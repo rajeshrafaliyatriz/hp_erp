@@ -496,6 +496,10 @@ Route::get('/skill-development/achievements', [SkillDevelopmentController::class
 Route::get('/skill-development/peer-comparison', [SkillDevelopmentController::class, 'getPeerComparison']);
 Route::get('/skill-development/calendar', [SkillDevelopmentController::class, 'getLearningCalendar']);
 Route::get('/skill-development/recent-activity', [SkillDevelopmentController::class, 'getRecentActivity']);
+// Phase 7.4 - graph-grounded explanation of the recommended development path,
+// grounded in this controller's own skill-progress snapshot plus the shared
+// competency-gap comparison. GET, read-only, no write.
+Route::get('/skill-development/explain', [SkillDevelopmentController::class, 'explainDevelopmentPath']);
 
 Route::get('/competency/workload-heatmap', [SubCompetencyDashboardController::class, 'getWorkloadHeatmap'])->middleware('api.token');
 Route::get('/competency/kpi', [SubCompetencyDashboardController::class, 'getKPI'])->middleware('api.token');
@@ -512,6 +516,9 @@ Route::get('/competency/alignment', [SubCompetencyDashboardController::class, 'g
 */
 Route::get('/competency/command-center', [CompetencyCommandCenterController::class, 'index']);
 Route::get('/competency/command-center/filters', [CompetencyCommandCenterController::class, 'filters']);
+// Phase 7.4 - organisation-wide executive narrative, grounded in index()'s own
+// dashboard payload plus aggregate (role-level, never per-person) graph facts.
+Route::get('/competency/command-center/narrative', [CompetencyCommandCenterController::class, 'narrative']);
 
 /*
 | Libraries & Taxonomy - the eight library tabs (Skill, Jobrole, Jobrole Task,
@@ -652,6 +659,10 @@ Route::get('/competency/employee-profiles/{id}/evidence', [EmployeeCompetencyPro
 Route::post('/competency/employee-profiles/{id}/evidence', [EmployeeCompetencyProfileController::class, 'storeEvidence'])->whereNumber('id')->middleware('profile:admin,hr,manager');
 Route::delete('/competency/employee-profiles/{id}/evidence/{evidenceId}', [EmployeeCompetencyProfileController::class, 'deleteEvidence'])->whereNumber('id')->whereNumber('evidenceId')->middleware('profile:admin,hr,manager');
 Route::get('/competency/employee-profiles/{id}/career-path', [EmployeeCompetencyProfileController::class, 'careerPath'])->whereNumber('id');
+// Phase 9, item 8 - "Summarize this employee's capability profile."
+// Graph-grounded via GraphRagRetriever, same explain()/narrative() pattern
+// as the other nine controllers. GET, read-only, no write.
+Route::get('/competency/employee-profiles/{id}/explain', [EmployeeCompetencyProfileController::class, 'explain'])->whereNumber('id');
 
 /* SLICE 1 item 1 - competency DEFINITIONS (competency + competency_kasba_item).
  * Distinct from /competency/competencies above, which serves the SKILL library
@@ -805,6 +816,10 @@ Route::get('/competency/development-plans/{id}/gaps', [CompetencyDevelopmentPlan
 Route::get('/competency/development-plans/{id}/history', [CompetencyDevelopmentPlanController::class, 'history'])->whereNumber('id');
 Route::get('/competency/development-plans/{id}/actions', [CompetencyDevelopmentPlanController::class, 'actions'])->whereNumber('id');
 Route::get('/competency/development-plans/{id}/narrative', [CompetencyDevelopmentPlanController::class, 'narrative'])->whereNumber('id');
+// Phase 7.4 - graph-grounded explanation of WHY this plan was recommended
+// (the competency-gap arm, via GraphRagRetriever), separate from the
+// progress-only narrative above. See DevelopmentPlanController::explain().
+Route::get('/competency/development-plans/{id}/explain', [CompetencyDevelopmentPlanController::class, 'explain'])->whereNumber('id');
 Route::post('/competency/development-plans/{id}/actions', [CompetencyDevelopmentPlanController::class, 'storeAction'])->whereNumber('id')->middleware('subject:people_managers');
 Route::put('/competency/development-plans/{id}/actions/{actionId}', [CompetencyDevelopmentPlanController::class, 'updateAction'])->whereNumber('id')->whereNumber('actionId')->middleware('subject:people_managers');
 Route::delete('/competency/development-plans/{id}/actions/{actionId}', [CompetencyDevelopmentPlanController::class, 'destroyAction'])->whereNumber('id')->whereNumber('actionId')->middleware('subject:people_managers');
@@ -1835,8 +1850,14 @@ Route::post('/gemini/generate-questions', [GenerateQuestionsController::class, '
 
 Route::get('/user-rejected-tasks', [SkillMatchingController::class, 'getUserRejectedTasks'])->middleware('api.token');
 Route::get('/user-rejected-tasks-courses', [SkillMatchingController::class, 'getCoursesForUserRejectedTasksSkills'])->middleware('api.token');
+// Phase 7.4 - graph-grounded explanation of why a person matches (or does
+// not match) a job role's competency requirements. GET, read-only, no write.
+Route::get('/skill-matching/explain', [SkillMatchingController::class, 'explainMatch'])->middleware('api.token');
 
 Route::post('/employee/course-suggestions', [SuggestedCourseController::class, 'store'])->middleware('api.token');
+// Phase 7.4 - graph-grounded "skill gap -> course -> competency" explanation
+// of an existing suggestion. GET, read-only, no write.
+Route::get('/employee/course-suggestions/{id}/explain', [SuggestedCourseController::class, 'explain'])->whereNumber('id')->middleware('api.token');
 
 // Task API Routes
 Route::get('/tasks/counts', [TaskController::class, 'getTaskCounts']);
@@ -2389,6 +2410,12 @@ Route::prefix('skill-heatmap')->middleware('api.token')->group(function () {
     // Drill-down detail for a heatmap cell
     Route::get('/drill', [SkillHeatmapController::class, 'drill']);
 
+    // Phase 9, item 4 - the SAME cell, grounded in the projected
+    // role-competency graph instead of the legacy skill_ids JSON blob.
+    // Additive: the aggregate heatmap() above and the SQL drill() above are
+    // both untouched.
+    Route::get('/drill-graph', [SkillHeatmapController::class, 'drillGraph']);
+
 });
 
 Route::post('/import-users', [UserImportController::class, 'importUsers']);
@@ -2474,6 +2501,9 @@ Route::post('/performance/reviews/bulk', [PerformanceReviewController::class, 'b
 Route::get('/performance/reviews', [PerformanceReviewController::class, 'index']);
 Route::get('/performance/reviews/{id}', [PerformanceReviewController::class, 'show'])->whereNumber('id');
 Route::get('/performance/reviews/{id}/narrative', [PerformanceReviewController::class, 'narrative'])->whereNumber('id');
+// Phase 7.4 - graph-grounded competency evidence behind the review (separate
+// from narrative() above, which is ratings/goals only). GET, read-only.
+Route::get('/performance/reviews/{id}/explain', [PerformanceReviewController::class, 'explain'])->whereNumber('id');
 Route::put('/performance/reviews/{id}', [PerformanceReviewController::class, 'update'])->whereNumber('id');
 Route::post('/performance/reviews/{id}/advance', [PerformanceReviewController::class, 'advance'])->whereNumber('id')->middleware('profile:admin,hr,manager');
 // Nudging somebody is a manager act - nobody reminds themselves. Matches the
@@ -2792,6 +2822,18 @@ Route::prefix('mobility')->group(function () {
     Route::get('/jobs', [App\Http\Controllers\Api\Mobility\MobilityJobController::class, 'index']);
     Route::get('/jobs/{id}', [App\Http\Controllers\Api\Mobility\MobilityJobController::class, 'show'])->whereNumber('id');
     /*
+     * Phase 7.4 - graph-grounded "job -> required skills -> matching
+     * candidates" explanation. NOT in the open-read tier above: unlike
+     * browsing the job board itself, this reveals named candidates' own
+     * competency gaps against the role, which is the same class of
+     * per-person sensitivity /successions and /pools are gated for (S9) -
+     * gated here at the SAME tier /applications POST already uses for acting
+     * on a specific person's application.
+     */
+    Route::middleware('profile:admin,hr')->group(function () {
+        Route::get('/jobs/{id}/explain', [App\Http\Controllers\Api\Mobility\MobilityJobController::class, 'explain'])->whereNumber('id');
+    });
+    /*
      * S10 - these three DO have a "mine" view, so they are scoped in their
      * controllers rather than gated here: an employee has a real interest in
      * their own internal application, transfer and promotion history, and
@@ -2800,7 +2842,16 @@ Route::prefix('mobility')->group(function () {
      */
     Route::get('/applications', [App\Http\Controllers\Api\Mobility\MobilityApplicationController::class, 'index']);
     Route::get('/transfers', [App\Http\Controllers\Api\Mobility\MobilityTransferController::class, 'index']);
+    // Phase 9, item 6 - "transfer impact on department skill coverage".
+    // Doc-flagged: deterministic graph traversal only, no LLM layer. Same
+    // tier as /transfers above - this reads one completed transfer's own
+    // department move, not a cross-employee slate.
+    Route::get('/transfers/{id}/department-skill-impact', [App\Http\Controllers\Api\Mobility\MobilityTransferController::class, 'departmentSkillImpact'])->whereNumber('id');
     Route::get('/promotions', [App\Http\Controllers\Api\Mobility\MobilityPromotionController::class, 'index']);
+    // Phase 9, item 6 - "promotion readiness". Doc-flagged: deterministic
+    // traversal only (the same SQL gap comparison every other readiness
+    // endpoint uses), no LLM layer.
+    Route::get('/promotions/{id}/readiness', [App\Http\Controllers\Api\Mobility\MobilityPromotionController::class, 'readiness'])->whereNumber('id');
     /*
      * S9 - SUCCESSION AND TALENT POOLS ARE NOT THE JOB BOARD.
      *
@@ -2817,6 +2868,11 @@ Route::prefix('mobility')->group(function () {
      */
     Route::middleware('subject:hr_elevated')->group(function () {
         Route::get('/successions', [App\Http\Controllers\Api\Mobility\MobilitySuccessionController::class, 'index']);
+        // Phase 7.4 - graph-grounded "who is the best successor" explanation
+        // of the EXISTING nomination slate (narrated only, never re-ranked).
+        // Same gate as /successions above: a succession slate is information
+        // about named people that they are not meant to have (S9).
+        Route::get('/successions/{criticalJobroleId}/explain', [App\Http\Controllers\Api\Mobility\MobilitySuccessionController::class, 'explain'])->whereNumber('criticalJobroleId');
         Route::get('/pools', [App\Http\Controllers\Api\Mobility\MobilityTalentPoolController::class, 'index']);
         Route::get('/pools/{id}/members', [App\Http\Controllers\Api\Mobility\MobilityTalentPoolController::class, 'members'])->whereNumber('id');
     });
@@ -3038,6 +3094,9 @@ Route::put('/terminology', [App\Http\Controllers\Api\Notifications\TerminologyCo
 | can see, so assigning one is a permission change in effect.
 */
 Route::get('/reporting-line/coverage', [App\Http\Controllers\Api\Org\ReportingLineController::class, 'coverage']);
+// Read-only, same reasoning as coverage above - no profile restriction, the
+// resolved caller's own tenant bounds what graph() can return regardless.
+Route::get('/reporting-line/graph/{userId}', [App\Http\Controllers\Api\Org\ReportingLineController::class, 'graph']);
 Route::post('/reporting-line/assign', [App\Http\Controllers\Api\Org\ReportingLineController::class, 'assign'])->middleware('profile:admin,hr');
 Route::post('/reporting-line/bulk', [App\Http\Controllers\Api\Org\ReportingLineController::class, 'bulkAssign'])->middleware('profile:admin,hr');
 Route::post('/reporting-line/department-head', [App\Http\Controllers\Api\Org\ReportingLineController::class, 'setDepartmentHead'])->middleware('profile:admin,hr');

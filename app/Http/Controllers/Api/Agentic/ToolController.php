@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api\Agentic;
 
 use App\Http\Controllers\Api\Agentic\Concerns\ResolvesAgenticContext;
 use App\Http\Controllers\Controller;
+use App\Services\Competency\GraphRagRetriever;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Throwable;
 
 /**
  * Agent tool invocations - the six forms on the agent detail screen.
@@ -24,6 +26,10 @@ use Illuminate\Support\Facades\Validator;
 class ToolController extends Controller
 {
     use ResolvesAgenticContext;
+
+    public function __construct(private readonly GraphRagRetriever $graph)
+    {
+    }
 
     private const TABLE = 'agentic_tool_invocations';
 
@@ -91,6 +97,23 @@ class ToolController extends Controller
                 'file_size'    => 'nullable|integer|min:0',
                 'storage_path' => 'nullable|string|max:500',
                 'uploaded_by'  => 'nullable|string|max:191',
+            ],
+        ],
+        /*
+         * Phase 7.4 - the only tool payload shape with NO free-text field at
+         * all. Every other tool here records whatever the caller sends as
+         * fact; this one accepts only two structured ids and invoke() below
+         * RESOLVES the actual context itself rather than trusting a
+         * client-supplied `response` - see the graph_context branch. That is
+         * the actual safety property: there is nothing shaped like a query
+         * anywhere on this path for an injection to use.
+         */
+        'graph_context' => [
+            'label' => 'Competency Graph Context',
+            'agent_tool' => 'graph_context',
+            'rules' => [
+                'user_id'    => 'required|integer|min:1',
+                'jobrole_id' => 'required|integer|min:1',
             ],
         ],
     ];
@@ -271,13 +294,42 @@ class ToolController extends Controller
             }
         }
 
+        // Phase 7.4 - graph_context is RESOLVED here, never trusted from the
+        // caller. Every other tool in this catalogue records whatever
+        // `response` the caller sends as the invocation's result; this is
+        // the one exception, and deliberately so: an agent "calling" this
+        // tool cannot make it return anything other than what this
+        // controller itself looked up, scoped to $sid - which is the actual
+        // guarantee that it "can't be used to run arbitrary Cypher or reach
+        // data outside the calling tenant's scope" (there is no Cypher-
+        // shaped input anywhere on this path to begin with).
+        $response = $request->has('response') ? ['response' => $request->input('response')] : null;
+
+        if ($tool === 'graph_context') {
+            $userId = (int) $payload['user_id'];
+            $jobroleId = (int) $payload['jobrole_id'];
+
+            $userOwned = DB::table('tbluser')->where('id', $userId)->where('sub_institute_id', $sid)->exists();
+            $jobroleOwned = DB::table('s_user_jobrole')->where('id', $jobroleId)->where('sub_institute_id', $sid)->whereNull('deleted_at')->exists();
+
+            if (!$userOwned || !$jobroleOwned) {
+                return $this->fail('Employee or job role not found.', 404);
+            }
+
+            try {
+                $response = $this->graph->contextFor($sid, $userId, $jobroleId);
+            } catch (Throwable $e) {
+                return $this->fail('The graph context could not be retrieved.', 502);
+            }
+        }
+
         $id = DB::table(self::TABLE)->insertGetId([
             'sub_institute_id' => $sid,
             'agent_id'         => $agent->id,
             'run_id'           => $request->input('run_id'),
             'tool'             => $tool,
             'payload'          => json_encode($payload),
-            'response'         => $request->has('response') ? json_encode(['response' => $request->input('response')]) : null,
+            'response'         => $response !== null ? json_encode($response) : null,
             'status'           => 'success',
             'created_by'       => $context['user_id'],
             'created_at'       => now(),

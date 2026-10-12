@@ -3,6 +3,7 @@
 namespace App\Services\Competency;
 
 use App\Services\DeepSeekService;
+use App\Services\Events\EventRecorder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -71,8 +72,10 @@ class AssessmentScoringService
      */
     public const AI_MARKED_FORMATS = ['short_answer', 'coding'];
 
-    public function __construct(private readonly DeepSeekService $ai)
-    {
+    public function __construct(
+        private readonly DeepSeekService $ai,
+        private readonly EventRecorder $events
+    ) {
     }
 
     /**
@@ -713,6 +716,25 @@ class AssessmentScoringService
             'changed_at' => now(),
             'created_at' => now(),
         ]);
+
+        // Graph projection needs to hear about this. Emitted after the same
+        // "unchanged, skip" guard above (line 692) that already governs the
+        // history row - a no-op approve emits neither.
+        $this->events->record(
+            'competency_kasba_rating.changed',
+            (int) $keys['sub_institute_id'],
+            'competency_kasba_rating',
+            (int) $keys['user_id'],
+            $values['assessor_id'] ?? null,
+            [
+                'kasba_item_id' => $keys['kasba_item_id'] ?? null,
+                'kasba_type' => $keys['kasba_type'] ?? null,
+                'item_id' => $keys['item_id'] ?? null,
+                'rating' => (int) $values['rating'],
+                'source' => $values['source'] ?? 'assessment',
+                'rated_at' => now()->toDateTimeString(),
+            ]
+        );
     }
 
     /** Reject: the result stays on record, the rating does not change. */

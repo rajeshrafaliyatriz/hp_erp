@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
+use App\Services\Events\EventRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -368,7 +369,38 @@ class ApprovalController extends Controller
             $approval->subject_name
         );
 
+        // Graph fact only (Phase 9, item 3) - the governing doc's own split:
+        // the approval WORKFLOW (this table, pending/approved/rejected) stays
+        // in SQL; the graph records only that this competency/framework WAS
+        // reviewed, as a property on the node, never the queue state itself.
+        $this->recordApprovalFact($sid, $approval->subject_type, (int) $approval->subject_id, $approve ? 'approved' : 'rejected', $context['user_id']);
+
         return $this->ok($approve ? 'Approved successfully' : 'Rejected successfully', ['id' => (int) $approval->id]);
+    }
+
+    /**
+     * One graph fact per decision - shared by update() and bulkApprove().
+     * Silently does nothing for a subject_type this graph has no node label
+     * for (there is only 'competency' and 'framework' today).
+     */
+    private function recordApprovalFact(int $sid, string $subjectType, int $subjectId, string $decision, ?int $actorId): void
+    {
+        if (!in_array($subjectType, ['competency', 'framework'], true)) {
+            return;
+        }
+
+        app(EventRecorder::class)->record(
+            'competency_approval.changed',
+            $sid,
+            $subjectType,
+            $subjectId,
+            $actorId,
+            [
+                'subject_type' => $subjectType,
+                'decision'     => $decision,
+                'reviewed_at'  => now()->toIso8601String(),
+            ]
+        );
     }
 
     /**
@@ -419,6 +451,8 @@ class ApprovalController extends Controller
                 'updated_by'       => $context['user_id'],
                 'updated_at'       => now(),
             ]);
+
+            $this->recordApprovalFact($sid, $approval->subject_type, (int) $approval->subject_id, 'approved', $context['user_id']);
         }
 
         $this->logCompetencyActivity(

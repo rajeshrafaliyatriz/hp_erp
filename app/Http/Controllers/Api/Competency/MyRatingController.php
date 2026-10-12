@@ -184,6 +184,22 @@ class MyRatingController extends Controller
             ]);
         }
 
+        // Graph projection needs to hear about this - same convention as every
+        // other EventRecorder call site.
+        app(\App\Services\Events\EventRecorder::class)->record(
+            'competency_kasba_rating.changed',
+            $sid,
+            'competency_kasba_rating',
+            $me,
+            $me,
+            [
+                'kasba_item_id' => $itemId,
+                'rating' => $values['rating'],
+                'source' => 'self',
+                'rated_at' => $values['rated_at']->toDateTimeString(),
+            ]
+        );
+
         return response()->json([
             'status'  => 1,
             'message' => 'Your rating was saved. It is recorded as your own view, not an assessment — '

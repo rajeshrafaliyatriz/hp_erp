@@ -2,6 +2,7 @@
 
 namespace App\Services\Competency;
 
+use App\Services\Events\EventRecorder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -83,6 +84,16 @@ class RatingWriter
     private const ASSESSOR_SOURCES = ['manual'];
 
     /**
+     * Phase 7.3 — injected so the graph hears about every rating this class
+     * writes. Safe to add: this class has no existing constructor, so every
+     * current injection site (QuizScoringService, CapabilityProgressController)
+     * keeps working with Laravel autowiring this in automatically.
+     */
+    public function __construct(private readonly EventRecorder $events)
+    {
+    }
+
+    /**
      * Write one KASBA-item rating and record what it replaced.
      *
      * @param  array{
@@ -150,6 +161,26 @@ class RatingWriter
                 'created_at' => $now,
             ]);
         });
+
+        // Graph projection needs to hear about this - after the transaction
+        // commits, not inside it, same convention as every other EventRecorder
+        // call site. Only reached on WRITTEN (line above already returned
+        // early for every other outcome), so no extra guard is needed here.
+        $this->events->record(
+            'competency_kasba_rating.changed',
+            (int) $c['tenant'],
+            'competency_kasba_rating',
+            (int) $c['user_id'],
+            $c['assessor_id'] ?? null,
+            [
+                'kasba_item_id' => (int) $c['kasba_item_id'],
+                'kasba_type' => $c['kasba_type'] ?? null,
+                'item_id' => $c['item_id'] ?? null,
+                'rating' => (int) $c['rating'],
+                'source' => $c['source'],
+                'rated_at' => $now->toDateTimeString(),
+            ]
+        );
 
         return self::WRITTEN;
     }

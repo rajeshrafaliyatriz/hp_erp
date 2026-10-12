@@ -233,6 +233,8 @@ class KasbaRatingController extends Controller
             return response()->json(['status' => 0, 'message' => 'Employee not found.'], 404);
         }
 
+        $ratedAt = now();
+
         DB::table('competency_kasba_rating')->updateOrInsert(
             ['sub_institute_id' => $sid, 'user_id' => $subject, 'kasba_item_id' => $itemId],
             [
@@ -240,8 +242,24 @@ class KasbaRatingController extends Controller
                 'assessor_id' => $actor,
                 'source'      => 'manual',
                 'note'        => $request->input('note'),
-                'rated_at'    => now(),
+                'rated_at'    => $ratedAt,
                 'updated_at'  => now(),
+            ]
+        );
+
+        // Graph projection needs to hear about this - same convention as every
+        // other EventRecorder call site.
+        app(\App\Services\Events\EventRecorder::class)->record(
+            'competency_kasba_rating.changed',
+            $sid,
+            'competency_kasba_rating',
+            $subject,
+            $actor,
+            [
+                'kasba_item_id' => $itemId,
+                'rating' => $request->integer('rating'),
+                'source' => 'manual',
+                'rated_at' => $ratedAt->toDateTimeString(),
             ]
         );
 
@@ -378,6 +396,44 @@ class KasbaRatingController extends Controller
                 );
             }
         });
+
+        // Graph projection needs to hear about this - after the transaction
+        // commits, not inside it, same convention as every other EventRecorder
+        // call site. Once for the direct (kasba_type, item_id) row, and once
+        // more per competency-linked kasba_item_id, matching the two write
+        // shapes above exactly.
+        $ratedAt = $shared['rated_at']->toDateTimeString();
+
+        app(\App\Services\Events\EventRecorder::class)->record(
+            'competency_kasba_rating.changed',
+            $sid,
+            'competency_kasba_rating',
+            $subject,
+            $actor,
+            [
+                'kasba_type' => $type,
+                'item_id' => $itemId,
+                'rating' => $shared['rating'],
+                'source' => $shared['source'],
+                'rated_at' => $ratedAt,
+            ]
+        );
+
+        foreach ($linkedItemIds as $kasbaItemId) {
+            app(\App\Services\Events\EventRecorder::class)->record(
+                'competency_kasba_rating.changed',
+                $sid,
+                'competency_kasba_rating',
+                $subject,
+                $actor,
+                [
+                    'kasba_item_id' => (int) $kasbaItemId,
+                    'rating' => $shared['rating'],
+                    'source' => $shared['source'],
+                    'rated_at' => $ratedAt,
+                ]
+            );
+        }
 
         return response()->json([
             'status'  => 1,

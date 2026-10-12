@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Http\Controllers\Controller;
+use App\Services\Competency\GraphRagRetriever;
 use App\Services\DeepSeekService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -995,6 +996,220 @@ class DevelopmentPlanController extends Controller
                     $a['status'],
                     $a['due_date_label'] ? ', due ' . $a['due_date_label'] : ''
                 );
+            }
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * GET /competency/development-plans/{id}/explain
+     *
+     * Graph-grounded explanation of WHY this plan was recommended - which of
+     * the employee's job-role competency requirements are not yet met, and
+     * the KASBA items `GraphRagRetriever` (Phase 7.4) finds behind each one.
+     *
+     * A SEPARATE, ADDITIVE ENDPOINT - NOT A CHANGE TO narrative() ABOVE.
+     * narrative() is deliberately grounded ONLY in the plan's own structure
+     * and explicitly does NOT cite gaps(), because gaps()'s "skill_gaps" arm
+     * compares against the legacy skill system, which can disagree with the
+     * KASBA rating system - see that method's own docblock. This endpoint
+     * needs a deterministic gap to explain, so it uses `competencyGapFor()`
+     * (the SAME trait `CompetencyGapController` and `SkillMatchingController`
+     * already call, via `ResolvesCompetencyGap`) - i.e. gaps()'s
+     * "competency_gaps" arm, never the skill arm - because that is exactly
+     * the KASBA-based requirement structure `GraphRagRetriever` itself reads
+     * (`JobRole`-REQUIRES_COMPETENCY->`Competency`, `Person`-RATED->
+     * `KasbaItem` - see that class's own docblock). Pairing the graph with
+     * the skill arm instead would reproduce the exact disagreement
+     * narrative() was written to avoid.
+     *
+     * THE GAP CALCULATION ITSELF IS UNCHANGED. The graph context adds
+     * grounding for the narrative's WORDING ONLY, same as
+     * `CompetencyGapController::narrative()` and
+     * `SkillMatchingController::explainMatch()` - it never recomputes or
+     * overrides the SQL gap numbers from `competencyGapFor()`.
+     *
+     * SAME FAILURE-CODE DISCIPLINE AS THE SIBLING ENDPOINTS: no employee on
+     * the plan, no job role resolved, or no requirements defined all return
+     * 200 with `explanation: null` and a message saying why (there is no gap
+     * to explain, not an error); no AI configured -> 503; a graph outage
+     * degrades to gap-only grounding rather than failing the endpoint; the
+     * AI call itself failing -> 502. Never a fabricated answer.
+     */
+    public function explain(Request $request, $id, DeepSeekService $ai, GraphRagRetriever $graph)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+        $sid = $context['sub_institute_id'];
+
+        $plan = $this->findPlan($id, $sid);
+        if (!$plan) {
+            return response()->json(['status' => 0, 'message' => 'Development plan not found'], 404);
+        }
+
+        if (!$plan->user_id) {
+            return response()->json([
+                'status'  => 1,
+                'data'    => ['plan_id' => (int) $plan->id, 'jobrole_id' => null, 'gap' => null, 'explanation' => null],
+                'message' => 'This plan has no employee assigned, so there is nothing to explain.',
+            ]);
+        }
+
+        // Same resolution gaps() uses: prefer the stored id, fall back to the
+        // stored name resolving to EXACTLY ONE job role.
+        $jobroleId = $plan->jobrole_id ?? $this->resolveJobroleIdByName($sid, $plan->jobrole);
+
+        if (!$jobroleId) {
+            return response()->json([
+                'status'  => 1,
+                'data'    => ['plan_id' => (int) $plan->id, 'jobrole_id' => null, 'gap' => null, 'explanation' => null],
+                'message' => 'No job role resolved for this plan, so there is nothing to compare against.',
+            ]);
+        }
+
+        // THE DETERMINISTIC NUMBER - unchanged, reused from the one place
+        // this comparison lives (ResolvesCompetencyGap). See this method's
+        // own docblock on why this is competencyGapFor(), not gaps()'s
+        // skill_gaps arm.
+        $gap = $this->competencyGapFor((int) $sid, (int) $plan->user_id, (int) $jobroleId);
+
+        if ($gap['competencies'] === []) {
+            return response()->json([
+                'status'  => 1,
+                'data'    => ['plan_id' => (int) $plan->id, 'jobrole_id' => (int) $jobroleId, 'gap' => $gap, 'explanation' => null],
+                'message' => 'This job role has no competency requirements defined yet.',
+            ]);
+        }
+
+        if (!$ai->isConfigured()) {
+            return response()->json(['status' => 0, 'message' => 'No AI model is configured.'], 503);
+        }
+
+        /*
+         * Tenant ownership, re-checked in SQL before any Cypher runs - the
+         * graph has no sub_institute_id property to filter on (see
+         * GraphRagRetriever's own docblock), so this is the only place that
+         * boundary is enforced. Same two checks
+         * SkillMatchingController::explainMatch() already makes; $plan was
+         * already tenant-scoped by findPlan(), but the employee and job role
+         * ids it carries are re-verified here rather than trusted, same
+         * discipline CompetencyGapController::narrative() applies.
+         */
+        $userOwned = DB::table('tbluser')->where('id', $plan->user_id)->where('sub_institute_id', $sid)->exists();
+        $jobroleOwned = DB::table('s_user_jobrole')->where('id', $jobroleId)->where('sub_institute_id', $sid)->whereNull('deleted_at')->exists();
+
+        $graphContext = null;
+        if ($userOwned && $jobroleOwned) {
+            try {
+                $graphContext = $graph->contextFor((int) $sid, (int) $plan->user_id, (int) $jobroleId);
+            } catch (Throwable $e) {
+                // A graph outage degrades the explanation to gap-only
+                // grounding, same as GraphRagRetriever's own "never
+                // fabricate" rule - it does not fail the whole endpoint.
+                $graphContext = null;
+            }
+        }
+
+        try {
+            $explanation = $ai->chat([
+                ['role' => 'system', 'content' => $this->planExplanationSystemPrompt()],
+                ['role' => 'user', 'content' => $this->planExplanationUserPrompt($plan, $gap, $graphContext)],
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['status' => 0, 'message' => 'The explanation could not be generated.'], 502);
+        }
+
+        return response()->json([
+            'status' => 1,
+            'data'   => [
+                'plan_id'     => (int) $plan->id,
+                'jobrole_id'  => (int) $jobroleId,
+                'gap'         => $gap,
+                'explanation' => trim($explanation),
+            ],
+        ]);
+    }
+
+    private function planExplanationSystemPrompt(): string
+    {
+        return 'You are explaining, to a manager, WHY this development plan was recommended for this employee - '
+            . 'i.e. which of their job role\'s competency requirements are not yet met. Use only the facts given '
+            . 'in the message - never invent a competency name, rating, or requirement that is not present in '
+            . 'the input. Lead with mandatory requirements that are not met, since those are the most '
+            . 'consequential finding; only mention a non-mandatory gap if nothing mandatory is short. A "Graph '
+            . 'context" section, if present, is for explaining WHY - e.g. which KASBA items sit under a short '
+            . 'competency, and what this person\'s own rated items show - never for a new number or a '
+            . 'different verdict than the gap data above it. If every requirement is met or unmeasured, say so '
+            . 'plainly rather than inventing a shortfall. Keep the answer to 2-4 sentences of plain language.';
+    }
+
+    /**
+     * @param object $plan raw row from findPlan()
+     * @param array{competencies:array,mandatory_below_required:array,coverage:array} $gap
+     * @param array{required_competencies:array,person_ratings:array}|null $graphContext
+     */
+    private function planExplanationUserPrompt(object $plan, array $gap, ?array $graphContext): string
+    {
+        $lines = [sprintf('Development plan: "%s".', $plan->title)];
+
+        if (!empty($plan->objective)) {
+            $lines[] = 'Objective: ' . $plan->objective;
+        }
+
+        foreach ($gap['competencies'] as $c) {
+            $lines[] = sprintf(
+                '- %s (%s): required %d, %s%s',
+                $c['competency_name'],
+                $c['competency_code'] ?: 'no code',
+                $c['required_proficiency'],
+                $c['state'],
+                $c['measured_level'] !== null ? sprintf(', measured %.1f', $c['measured_level']) : ''
+            );
+        }
+
+        if ($gap['mandatory_below_required'] !== []) {
+            $lines[] = '';
+            $lines[] = 'Mandatory requirements not met:';
+            foreach ($gap['mandatory_below_required'] as $m) {
+                $lines[] = sprintf(
+                    '- %s / %s: rated %d, required %d',
+                    $m['competency_name'],
+                    $m['kasba_type'],
+                    $m['rating'],
+                    $m['required']
+                );
+            }
+        }
+
+        $lines[] = '';
+        $lines[] = sprintf(
+            'Coverage: %d competencies required, %d unmeasured.',
+            $gap['coverage']['competencies_required'] ?? 0,
+            $gap['coverage']['competencies_unmeasured'] ?? 0
+        );
+
+        // Graph context, clearly labelled as grounding, never as new figures -
+        // see the system prompt's own instruction on this section.
+        if ($graphContext !== null && $graphContext['required_competencies'] !== []) {
+            $lines[] = '';
+            $lines[] = 'Graph context (for grounding and explanation only, not for new numbers):';
+            foreach ($graphContext['required_competencies'] as $rc) {
+                $itemNames = array_map(
+                    fn ($item) => sprintf('%s #%d', $item['kasba_type'], $item['item_id']),
+                    $rc['kasba_items']
+                );
+                $lines[] = sprintf(
+                    '- %s has %d KASBA item(s)%s',
+                    $rc['name'] ?: ('competency #' . $rc['competency_id']),
+                    count($rc['kasba_items']),
+                    $itemNames !== [] ? ': ' . implode(', ', $itemNames) : ''
+                );
+            }
+            if ($graphContext['person_ratings'] !== []) {
+                $lines[] = sprintf('This person has %d rated KASBA item(s) on record in the graph.', count($graphContext['person_ratings']));
             }
         }
 

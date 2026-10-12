@@ -5,14 +5,23 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Http\Controllers\Controller;
+use App\Services\Competency\GraphRagRetriever;
+use App\Services\DeepSeekService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Throwable;
 
 class EmployeeCompetencyProfileController extends Controller
 {
     use ResolvesCompetencyContext;
     use ResolvesEmployeeJobRole;
+
+    public function __construct(
+        private readonly DeepSeekService $ai,
+        private readonly GraphRagRetriever $graph
+    ) {
+    }
 
     /**
      * GET /competency/employee-profiles — THE LIST THIS SCREEN NEVER HAD.
@@ -297,6 +306,139 @@ class EmployeeCompetencyProfileController extends Controller
             'message' => 'Employee competency profile fetched successfully',
             'data' => $data
         ]);
+    }
+
+    /**
+     * GET /competency/employee-profiles/{id}/explain
+     *
+     * Phase 9, item 8 - "Summarize this employee's capability profile."
+     * Grounded in show()'s own numbers PLUS graph context from
+     * `GraphRagRetriever` (reused, unmodified - the same class
+     * `CompetencyGapController::narrative()`/`SkillMatchingController::
+     * explainMatch()` already use). THE PROFILE ITSELF IS UNCHANGED - this
+     * calls show() for the numbers (so the two endpoints can never disagree)
+     * and the graph only grounds the WORDING, never a new figure.
+     */
+    public function explain(Request $request, $id)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+
+        $sid = (int) $context['sub_institute_id'];
+
+        $profileResponse = $this->show($request, $id);
+        $profilePayload = json_decode((string) $profileResponse->getContent(), true) ?: [];
+
+        if (($profilePayload['status'] ?? 0) !== 1) {
+            return $profileResponse; // same refusal/error show() already produced
+        }
+
+        $data = $profilePayload['data'];
+
+        if (!$this->ai->isConfigured()) {
+            return response()->json(['status' => 0, 'message' => 'No AI model is configured.'], 503);
+        }
+
+        // Re-resolve the subject/job role for the graph call - see
+        // CompetencyGapController::narrative()'s own docblock on why this is
+        // re-resolved rather than trusted from the JSON show() returned.
+        $subjectId = $this->competencySubject($context, $id);
+        $graphContext = null;
+        if (is_int($subjectId)) {
+            $user = DB::table('tbluser')->where('id', $subjectId)
+                ->where('sub_institute_id', $sid)
+                ->first(['id', 'jobtitle_id', 'allocated_standards']);
+            $jobRole = $user ? $this->jobRoleFromUserRow($sid, $user) : null;
+
+            if ($jobRole) {
+                try {
+                    $graphContext = $this->graph->contextFor($sid, $subjectId, (int) $jobRole->id);
+                } catch (Throwable $e) {
+                    $graphContext = null; // graph outage degrades to SQL-only, never fails the endpoint
+                }
+            }
+        }
+
+        try {
+            $summary = $this->ai->chat([
+                ['role' => 'system', 'content' => $this->profileSummarySystemPrompt()],
+                ['role' => 'user', 'content' => $this->profileSummaryUserPrompt($data, $graphContext)],
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['status' => 0, 'message' => 'The summary could not be generated.'], 502);
+        }
+
+        return response()->json([
+            'status' => 1,
+            'data'   => $data + ['summary' => trim($summary)],
+        ]);
+    }
+
+    private function profileSummarySystemPrompt(): string
+    {
+        return 'You are summarising one employee\'s capability profile for their manager or HR. Use only the '
+            . 'facts given in the message - never invent a competency name, level, or count that is not '
+            . 'present in the input. Call out the largest gaps (current level below required) first, since '
+            . 'those are the most consequential finding. If every competency is met or unmeasured, say so '
+            . 'plainly rather than inventing a problem. A "Graph context" section, if present, is for '
+            . 'explaining WHY - e.g. which KASBA items sit under a competency - never for a new number; the '
+            . 'figures above it remain the only source of truth. Keep the answer to 3-5 sentences of plain '
+            . 'language.';
+    }
+
+    /**
+     * @param array{employee:array,metrics:array,competencies:array} $data
+     * @param array{required_competencies:array,person_ratings:array}|null $graphContext
+     */
+    private function profileSummaryUserPrompt(array $data, ?array $graphContext): string
+    {
+        $lines = [];
+        $emp = $data['employee'] ?? [];
+        $metrics = $data['metrics'] ?? [];
+
+        $lines[] = sprintf(
+            '%s - role: %s, department: %s.',
+            $emp['name'] ?? 'This employee',
+            $emp['role'] ?? 'N/A',
+            $emp['department'] ?? 'N/A'
+        );
+        $lines[] = sprintf(
+            'Overall score: %s. Latest assessment: %s (%s).',
+            $metrics['overall_score'] ?? 'N/A',
+            $metrics['latest_assessment'] ?? 'N/A',
+            $metrics['latest_cycle'] ?? 'no cycle'
+        );
+
+        foreach ((array) ($data['competencies'] ?? []) as $category) {
+            foreach ((array) ($category['items'] ?? []) as $item) {
+                $lines[] = sprintf(
+                    '- %s: current %d, required %d, gap %d',
+                    $item['name'],
+                    $item['current'],
+                    $item['required'],
+                    $item['gap']
+                );
+            }
+        }
+
+        if ($graphContext !== null && $graphContext['required_competencies'] !== []) {
+            $lines[] = '';
+            $lines[] = 'Graph context (for grounding and explanation only, not for new numbers):';
+            foreach ($graphContext['required_competencies'] as $rc) {
+                $lines[] = sprintf(
+                    '- %s has %d KASBA item(s)',
+                    $rc['name'] ?: ('competency #' . $rc['competency_id']),
+                    count($rc['kasba_items'])
+                );
+            }
+            if ($graphContext['person_ratings'] !== []) {
+                $lines[] = sprintf('This person has %d rated KASBA item(s) on record in the graph.', count($graphContext['person_ratings']));
+            }
+        }
+
+        return implode("\n", $lines);
     }
 
     /**
