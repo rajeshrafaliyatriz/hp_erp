@@ -217,137 +217,70 @@ class EventCatalogue
             'AuditLogProjector'           => self::PROJECTOR,
         ],
 
-        // Phase 3 (Neo4j graph projection). Neo4jProjector is PURE - it only
-        // MERGEs the Organization/Department/JobRole graph, never anything
-        // the old Neo4jSyncController touched (that class is dead: its
-        // source table does not exist in this database at all).
-        'organization.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-        'department.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-        'jobrole.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-        'competency.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-        'jobrole_competency_map.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-
-        // Phase 7.2 - reporting structure is one of the roadmap's four
-        // canonical-source decisions: G2G's tbluser.reporting_manager_id +
-        // ReportingLineValidator (real cycle-detection logic) is canonical
-        // over EB's hpbrain_reporting_structures (a separate, empty table).
-        // This is the first time that column's changes reach the graph.
-        'employee_reporting_line.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-
-        // Phase 7.3 - Framework-[:HAS_COMPETENCY]->Competency, previously
-        // entirely unprojected (s_competency_frameworks had no graph presence
-        // at all). Two event types because the framework's own metadata and
-        // its per-item competency links are written through different
-        // endpoints (FrameworkController::store()/update()/clone() vs
-        // storeItem()/destroyItem()) with different replace semantics.
-        'framework.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-        'framework_item.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-
-        // Phase 7.3 - Person-[:RATED]->KasbaItem, the measurement side of
-        // KASBA. Emitted independently from all five real write paths into
-        // competency_kasba_rating (RatingWriter, AssessmentScoringService,
-        // KasbaRatingController x2, MyRatingController) - same "one event
-        // type, several independent emitters" shape department.changed
-        // already has in this codebase. PROFICIENCY ITSELF IS STILL NOT
-        // PROJECTED - see this file's own docblock above; this event carries
-        // the raw rating, never the derived roll-up level.
-        'competency_kasba_rating.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-
-        // Phase 8, item 1 - JobRole-[:REQUIRES_SKILL]->KasbaItem, previously the
-        // KASBA ontology's one edge type with NO reproducible writer at all (see
-        // Neo4jProjector's "STILL NOT COVERED" note). s_user_skill_jobrole has a
-        // real writer: RoleMappingController's cell editor.
-        'jobrole_skill_map.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-
-        // Phase 8, item 2 - Competency-[:HAS_PROFICIENCY_LEVEL]->ProficiencyLevel,
-        // from competency_proficiency_levels. CompetencyLibraryCrudController's
-        // writeLevels() is the one writer behind all three of its callers.
-        'competency_proficiency_level.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-
-        // Phase 8, item 3 - Person-[:ASSIGNED_LEARNING]->(Competency|KasbaItem),
-        // "skill gap -> assigned learning -> competency". Three independent
-        // emitters: the manual screen and the two existing reactors that already
-        // write lms_assignments with a competency_id.
-        'learning_assignment.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-
-        // Phase 9, item 1 - Course-[:DEVELOPS]->Competency, from
-        // course_competency_map (CourseCompetencyMapController), previously
-        // entirely unprojected.
-        'course_competency_map.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-
-        // Phase 9, item 2 - JobRoleTask-[:EXERCISES_COMPETENCY]->Competency,
-        // the one map the Phase 7/8 REQUIRES_COMPETENCY/REQUIRES_SKILL work
-        // did NOT cover (JobroleTaskCompetencyMapController).
-        'jobrole_task_competency_map.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-
-        // Phase 9, item 3 - Competency Approval. The approval WORKFLOW stays
-        // in SQL (s_competency_approvals / s_competency_mapping_reviews) per
-        // the governing doc; this records only the FACT that a competency or
-        // framework was reviewed, as a property on the existing node - never
-        // the pending/approved/rejected queue state itself.
-        'competency_approval.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-        // The role-mapping review's equivalent fact, on the JobRole the
-        // reviewed mapping belongs to (MappingReviewController).
-        'role_mapping_review.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-
-        // Phase 9, item 5 - Goal-[:TARGETS]->Competency, from
-        // s_performance_goals (PerformanceGoalController). Calibration
-        // (PerformanceCalibrationController) was audited too: it calibrates
-        // s_performance_reviews.overall_rating and carries no competency_id
-        // anywhere in its schema, so there is nothing there to project.
-        'performance_goal.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-
-        // Phase 9, item 6 - Person-[:MEMBER_OF]->TalentPool, and the
-        // department edge a transfer's graph-side "department skill coverage"
-        // read needs. Doc-flagged: deterministic traversal only, no LLM.
-        'talent_pool_member.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-        'employee_department.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
-
-        // Phase 9, item 7 - Training-[:DEVELOPED]->Competency and
-        // Person-[:ATTENDED]->Training, closing the loop with Development
-        // Plan's ASSIGNED_LEARNING (Phase 8, item 3). From
-        // LmsSessionController::markAttendance().
-        'training_attendance.changed' => [
-            'Neo4jProjector'              => self::PROJECTOR,
-        ],
+        /*
+         * GTM & Revenue. Every gtm.* event the module records (App\Domain\Gtm\GtmEvents holds the same list;
+         * tests/Unit/Gtm/GtmEventsTest fails if the two differ). All are projected into g2g_audit_log by
+         * AuditLogProjector. The ones a workflow may start from are ALSO delivered to GtmWorkflowRunner, a reactor driven by
+         * the existing events:react command; workflow.* events are never triggerable, so a workflow cannot trigger itself.
+         */
+        'gtm.account.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.account.updated' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.account.deleted' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.account.icp_scored' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.contact.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.contact.updated' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.contact.deleted' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.contact.unsubscribed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.contact.replied' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.contact.bounced' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.contacts.imported' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.activity.logged' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.playbook.created' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.playbook.updated' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.playbook.restored' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.playbook.customised' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.playbook.archived' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.agent.run' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.deal.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.deal.updated' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.deal.stage_changed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.deal.deleted' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.deal.scored' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.deal.discovery_analysed' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.deal.health_flagged' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.outreach.created' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.outreach.updated' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.outreach.submitted' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.outreach.approved' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.outreach.approval_invalidated' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.outreach.scheduled' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.outreach.rejected' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.outreach.cancelled' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.outreach.sent' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.outreach.send_failed' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.inbound.received' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.suppression.added' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.suppression.removed' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.segment.created' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.segment.updated' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.segment.deleted' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.campaign.created' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.campaign.updated' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.campaign.status_changed' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.campaign.members_added' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.renewal.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.renewal.updated' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.renewal.status_changed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.renewal.due_soon' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.customer.at_risk' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'gtm.forecast.settings_updated' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.workflow.created' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.workflow.updated' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.workflow.status_changed' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.workflow.run_completed' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.workflow.run_failed' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.workflow.run_decided' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.report.exported' => ['AuditLogProjector' => self::PROJECTOR],
     ];
 
     /**

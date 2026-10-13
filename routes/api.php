@@ -183,6 +183,7 @@ use App\Http\Controllers\Api\Attendance\AttendanceReportApiController;
 use App\Http\Controllers\Api\Attendance\AttendanceDashboardApiController;
 use App\Http\Controllers\Api\Attendance\AttendanceAdminController;
 use App\Http\Controllers\Api\Attendance\DepartmentScheduleController;
+use App\Http\Controllers\Api\Attendance\EmployeeScheduleRequestController;
 use App\Http\Controllers\Api\Attendance\AttendanceRegularisationApiController;
 
 
@@ -1172,6 +1173,36 @@ Route::prefix('attendance')->group(function () {
         Route::post('/admin/schedules/preview', [DepartmentScheduleController::class, 'preview']);
         Route::post('/admin/schedules/apply', [DepartmentScheduleController::class, 'apply']);
     });
+
+    /*
+    | Employee office hours - propose, withdraw, decide. Phase 19.
+    |
+    | NO ROLE GATE ON THE FIRST THREE, ON PURPOSE.
+    |
+    | What makes them safe is not a role - it is that the SUBJECT is always the
+    | caller. `my-office-hours` and `store` take no employee id at all, and
+    | `destroy` is scoped to the caller's own pending row, so an id belonging to
+    | somebody else simply does not match. This is the same shape as `my-hr`,
+    | whose route comment says the same thing, and the My Leave Requests half of
+    | the leave split.
+    |
+    | `index` serves both halves: ?scope=mine is the caller's own and open to
+    | everybody, ?scope=team is the approver queue and the CONTROLLER refuses it
+    | for anybody who may not decide. Gating the route would have forced the
+    | queue onto a separate path, and a component that asks and renders nothing
+    | on 403 is better than one that guesses at a role.
+    |
+    | `decision` is the only thing in this feature that writes tbluser - and
+    | those columns are a payroll input, since PayrollController reads
+    | saturday_in_date to count 2nd-Saturday lateness. It needs BOTH admin/hr
+    | (authority) and approve_leave (scope); see the controller's docblock for
+    | why approve_leave alone is too wide.
+    */
+    Route::get('/my-office-hours', [EmployeeScheduleRequestController::class, 'mine']);
+    Route::get('/office-hours-requests', [EmployeeScheduleRequestController::class, 'index']);
+    Route::post('/office-hours-requests', [EmployeeScheduleRequestController::class, 'store']);
+    Route::delete('/office-hours-requests/{id}', [EmployeeScheduleRequestController::class, 'destroy'])->whereNumber('id');
+    Route::post('/office-hours-requests/{id}/decision', [EmployeeScheduleRequestController::class, 'decision'])->whereNumber('id');
 });
 
 
@@ -1652,6 +1683,18 @@ Route::prefix('employees-management')->middleware('api.token')->group(function (
          * separate route groups to keep it that way is how it comes back.
          */
         Route::get('/pending-access', [EmployeeDirectoryController::class, 'pendingAccess']);
+    });
+
+    /*
+     * Task Calendar: an administrator recolours a DIFFERENT employee's task
+     * cards. Deliberately its own `profile:admin` group, narrower than the
+     * `profile:admin,hr` block above - this was asked for administrators
+     * specifically, and the frontend's own admin check (Task Calendar's
+     * "Added Calendars" sidebar) matches this exactly, so there is no
+     * endpoint here the UI doesn't also offer.
+     */
+    Route::middleware('profile:admin')->group(function () {
+        Route::put('/{id}/task-card-color', [EmployeeDirectoryController::class, 'updateTaskCardColor'])->whereNumber('id');
     });
 
     Route::get('/', [EmployeeDirectoryController::class, 'index']);
@@ -2235,6 +2278,9 @@ Route::middleware('api.token')->group(function () {
     Route::post('/account/documents/{id}/versions', [\App\Http\Controllers\Documents\DocumentLibraryController::class, 'uploadVersion'])->whereNumber('id');
     Route::post('/account/documents/{id}/versions/{historyId}/restore', [\App\Http\Controllers\Documents\DocumentLibraryController::class, 'restoreVersion'])->whereNumber(['id', 'historyId']);
     Route::post('/account/documents/{id}/duplicate', [\App\Http\Controllers\Documents\DocumentLibraryController::class, 'duplicate'])->whereNumber('id');
+    Route::get('/account/documents/{id}/shares', [\App\Http\Controllers\Documents\DocumentShareController::class, 'index'])->whereNumber('id');
+    Route::post('/account/documents/{id}/shares', [\App\Http\Controllers\Documents\DocumentShareController::class, 'store'])->whereNumber('id');
+    Route::delete('/account/documents/{id}/shares/{shareId}', [\App\Http\Controllers\Documents\DocumentShareController::class, 'destroy'])->whereNumber(['id', 'shareId']);
 
     /*
      * "MY DEPARTMENT DOCUMENTS" — same no-id-parameter shape as
@@ -3523,6 +3569,12 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::post('/ingestion/sources/{id}/analyze', [$ing, 'analyze'])->whereNumber('id')->middleware('throttle:10,1');
         Route::delete('/ingestion/sources/{id}', [$ing, 'destroy'])->whereNumber('id');
         Route::patch('/ingestion/findings/{id}/{action}', [$ing, 'actOnFinding'])->whereNumber('id')->whereIn('action', ['review', 'dismiss']);
+
+        // Structured demand-side import (daily scan). Literal paths: no clash with /signals/{id}.
+        $market = \App\Http\Controllers\Api\Signals\MarketImportController::class;
+        Route::post('/market/import', [$market, 'import'])->middleware('throttle:10,1');
+        Route::get('/market/scan-log', [$market, 'scanLog']);
+        Route::get('/market/rejections', [$market, 'rejections']);
     });
 });
 
@@ -3542,6 +3594,10 @@ Route::prefix('portfolio')->middleware('api.token')->group(function () {
     Route::get('/partners/stats', [$part, 'stats']);
     Route::get('/partners', [$part, 'index']);
     Route::get('/partners/{id}', [$part, 'show']);
+
+    // Readiness confirmation: administrators only (not HR), audited, never automatic.
+    Route::middleware('profile:admin')->post('/offers/{id}/readiness', [$port, 'confirmReadiness']);
+    Route::middleware('profile:admin,hr')->get('/offers/{id}/readiness-log', [$port, 'readinessLog']);
 
     Route::middleware('profile:admin,hr')->group(function () use ($port, $part) {
         Route::post('/offers', [$port, 'store']);
@@ -3566,6 +3622,92 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
     Route::get('/ingestion/findings/{id}/opportunity-matches', [$intel, 'matchFinding'])->whereNumber('id');
     Route::get('/opportunity-matches', [$intel, 'listMatches']);
     Route::post('/matches/action', [$intel, 'actOnMatch']);
+});
+
+/*
+ * GTM & Revenue workspace - /api/gtm.
+ *
+ * Reads: administrator + executive. Writes: administrator only. The tenant always comes
+ * from the token (ResolvesApiIdentity); another organisation's record answers 404.
+ * Literal paths are declared before `/{id}` and every `{id}` is whereNumber.
+ */
+// Reply/bounce intake: PUBLIC, authenticated only by an HMAC signature (App\Domain\Gtm\Outreach\InboundSignature).
+Route::post('gtm/inbound', [\App\Http\Controllers\Api\Gtm\InboundController::class, 'webhook'])->middleware('throttle:120,1')->name('gtm.inbound');
+
+Route::get('gtm/unsubscribe/{contact}', \App\Http\Controllers\Api\Gtm\UnsubscribeController::class)->whereNumber('contact')->middleware(['signed', 'throttle:30,1'])->name('gtm.unsubscribe');
+
+Route::prefix('gtm')->middleware('api.token')->group(function () {
+    $acc = \App\Http\Controllers\Api\Gtm\AccountController::class;
+    $con = \App\Http\Controllers\Api\Gtm\ContactController::class;
+    $ovr = \App\Http\Controllers\Api\Gtm\OverviewController::class;
+    $pb = \App\Http\Controllers\Api\Gtm\PlaybookController::class;
+    $ag = \App\Http\Controllers\Api\Gtm\AgentController::class;
+    $dl = \App\Http\Controllers\Api\Gtm\DealController::class;
+    $ou = \App\Http\Controllers\Api\Gtm\OutreachController::class;
+    $ci = \App\Http\Controllers\Api\Gtm\ContactImportController::class;
+    $fc = \App\Http\Controllers\Api\Gtm\ForecastController::class;
+    $dr = \App\Http\Controllers\Api\Gtm\DirectoryController::class;
+
+    Route::middleware('profile:admin,executive')->group(function () use ($acc, $ovr, $pb, $ag, $dl, $ou, $fc, $dr) {
+        Route::get('/directory', [$dr, 'show']);
+        Route::get('/forecast', [$fc, 'show']);
+        Route::get('/forecast/settings', [$fc, 'settings']);
+        Route::get('/outreach', [$ou, 'index']);
+        Route::get('/outreach/readiness', [$ou, 'readiness']);
+        Route::get('/deals', [$dl, 'index']);
+        Route::get('/deals/pipeline', [$dl, 'pipeline']);
+        Route::get('/deals/health', [$dl, 'health']);
+        Route::get('/deals/{id}', [$dl, 'show'])->whereNumber('id');
+        Route::get('/agents', [$ag, 'index']);
+        Route::get('/agents/runs', [$ag, 'runs']);
+        Route::get('/agents/runs/{id}', [$ag, 'runDetail'])->whereNumber('id');
+        Route::get('/playbooks', [$pb, 'index']);
+        Route::get('/playbooks/{id}', [$pb, 'show'])->whereNumber('id');
+        Route::get('/overview', [$ovr, 'show']);
+        Route::get('/accounts', [$acc, 'index']);
+        Route::get('/accounts/candidates', [$acc, 'candidates']);
+        Route::get('/accounts/{id}', [$acc, 'show'])->whereNumber('id');
+    });
+
+    Route::middleware('profile:admin')->group(function () use ($acc, $con, $pb, $ag, $dl, $ou, $ci, $fc) {
+        Route::put('/forecast/settings', [$fc, 'update']);
+        Route::post('/contacts/import/preview', [$ci, 'preview'])->middleware('throttle:30,1');
+        Route::post('/contacts/import', [$ci, 'import'])->middleware('throttle:20,1');
+        Route::post('/outreach', [$ou, 'store']);
+        Route::post('/outreach/from-analysis', [$ou, 'fromAnalysis']);
+        Route::patch('/outreach/{id}', [$ou, 'update'])->whereNumber('id');
+        Route::post('/outreach/{id}/submit', [$ou, 'submit'])->whereNumber('id');
+        Route::post('/outreach/{id}/approve', [$ou, 'approve'])->whereNumber('id');
+        Route::post('/outreach/{id}/reject', [$ou, 'reject'])->whereNumber('id');
+        Route::post('/outreach/{id}/cancel', [$ou, 'cancel'])->whereNumber('id');
+        Route::post('/outreach/{id}/send', [$ou, 'send'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::post('/deals', [$dl, 'store']);
+        Route::patch('/deals/{id}', [$dl, 'update'])->whereNumber('id');
+        Route::post('/deals/{id}/stage', [$dl, 'stage'])->whereNumber('id');
+        Route::delete('/deals/{id}', [$dl, 'destroy'])->whereNumber('id');
+        Route::post('/deals/{id}/activities', [$dl, 'logActivity'])->whereNumber('id');
+        Route::post('/deals/{id}/score', [$dl, 'score'])->whereNumber('id')->middleware('throttle:20,1');
+        Route::post('/deals/{id}/discovery', [$dl, 'discovery'])->whereNumber('id')->middleware('throttle:20,1');
+        Route::post('/agents/{slug}/run', [$ag, 'run'])->where('slug', 'gtm-[a-z-]+')->middleware('throttle:10,1');
+        Route::post('/playbooks', [$pb, 'store']);
+        Route::post('/playbooks/{id}/customise', [$pb, 'customise'])->whereNumber('id');
+        Route::patch('/playbooks/{id}', [$pb, 'update'])->whereNumber('id');
+        Route::post('/playbooks/{id}/versions/{version}/restore', [$pb, 'restore'])->whereNumber('id')->whereNumber('version');
+        Route::delete('/playbooks/{id}', [$pb, 'destroy'])->whereNumber('id');
+        Route::post('/accounts', [$acc, 'store']);
+        Route::post('/accounts/from-company/{companyId}', [$acc, 'fromCompany'])->whereNumber('companyId');
+        Route::patch('/accounts/{id}', [$acc, 'update'])->whereNumber('id');
+        Route::post('/accounts/{id}/score-icp', [$acc, 'scoreIcp'])->whereNumber('id')->middleware('throttle:20,1');
+        Route::delete('/accounts/{id}', [$acc, 'destroy'])->whereNumber('id');
+
+        Route::post('/accounts/{accountId}/contacts', [$con, 'store'])->whereNumber('accountId');
+        Route::post('/accounts/{accountId}/activities', [$con, 'logActivity'])->whereNumber('accountId');
+        Route::patch('/contacts/{id}', [$con, 'update'])->whereNumber('id');
+        Route::delete('/contacts/{id}', [$con, 'destroy'])->whereNumber('id');
+    });
+
+    // Phase 5+ GTM routes (segments, campaigns, customers, workflows, reports, monitoring, inbound ...).
+    require __DIR__.'/gtm.php';
 });
 
 /*
@@ -3599,4 +3741,271 @@ Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function
     Route::get('browse/tree', [$idms, 'tree']);
     Route::get('tags', [$idms, 'tags']);
     Route::get('audit', [$idms, 'audit']);
+});
+
+/*
+ * CRM Marketing — Leads, Contacts, Organizations, Campaigns.
+ *
+ * Leads' menu id (201) was reactivated, not newly created
+ * (database/migrations/2026_11_20_085000_*) — confirmed identical on both
+ * the local and live connections, so `menuright:201,...` (id-based) is safe
+ * below. The 3 NEW leaf rows that same migration created (Contacts,
+ * Organizations, Campaigns) got their ids via plain insertGetId() and are
+ * confirmed to differ per host (e.g. Contacts is 451 locally, 435 on live) —
+ * their own routes (Phase 2/3) must use the access-link-resolving
+ * `platformright:<access_link>,<action>` middleware instead of
+ * `menuright:<id>,...`, never a hardcoded id.
+ *
+ * Tenant-scoped by sub_institute_id only (no syear) via ResolvesApiIdentity
+ * inside each controller — token owner's own tenant wins, never the request.
+ */
+Route::prefix('crm')->group(function () {
+    $crmLead = \App\Http\Controllers\Api\Crm\CrmLeadController::class;
+    $crmPicklist = \App\Http\Controllers\Api\Crm\CrmPicklistController::class;
+    $crmOrg = \App\Http\Controllers\Api\Crm\CrmOrganizationController::class;
+    $crmContact = \App\Http\Controllers\Api\Crm\CrmContactController::class;
+
+    Route::get('picklist-values', [$crmPicklist, 'index']);
+    Route::get('picklist-values/admin', [$crmPicklist, 'adminIndex']);
+    Route::post('picklist-values', [$crmPicklist, 'store']);
+    Route::put('picklist-values/{id}', [$crmPicklist, 'update'])->whereNumber('id');
+
+    Route::get('leads', [$crmLead, 'index'])->middleware('menuright:201,view');
+    Route::get('leads/{id}', [$crmLead, 'show'])->whereNumber('id')->middleware('menuright:201,view');
+    Route::post('leads', [$crmLead, 'store'])->middleware('menuright:201,add');
+    Route::put('leads/{id}', [$crmLead, 'update'])->whereNumber('id')->middleware('menuright:201,edit');
+    Route::delete('leads/{id}', [$crmLead, 'destroy'])->whereNumber('id')->middleware('menuright:201,delete');
+    Route::post('leads/{id}/convert', [$crmLead, 'convert'])->whereNumber('id')->middleware('menuright:201,edit');
+    Route::post('leads/bulk/delete', [$crmLead, 'bulkDelete'])->middleware('menuright:201,delete');
+    Route::post('leads/bulk/assign', [$crmLead, 'bulkAssign'])->middleware('menuright:201,edit');
+    Route::get('leads/duplicates', [$crmLead, 'duplicates'])->middleware('menuright:201,view');
+    Route::post('leads/merge', [$crmLead, 'merge'])->middleware('menuright:201,delete');
+    Route::get('leads/export', [$crmLead, 'export'])->middleware('menuright:201,view');
+    Route::post('leads/import', [$crmLead, 'import'])->middleware('menuright:201,add');
+
+    // Organizations + Contacts: their menu ids differ per database (confirmed
+    // above), so every route here uses the access-link-resolving
+    // `platformright:` middleware, never `menuright:<id>`.
+    $orgLink = '/module/crm/marketing/organizations';
+    Route::get('organizations', [$crmOrg, 'index'])->middleware("platformright:{$orgLink},view");
+    Route::get('organizations/{id}', [$crmOrg, 'show'])->whereNumber('id')->middleware("platformright:{$orgLink},view");
+    Route::get('organizations/{id}/hierarchy', [$crmOrg, 'hierarchy'])->whereNumber('id')->middleware("platformright:{$orgLink},view");
+    Route::post('organizations', [$crmOrg, 'store'])->middleware("platformright:{$orgLink},add");
+    Route::put('organizations/{id}', [$crmOrg, 'update'])->whereNumber('id')->middleware("platformright:{$orgLink},edit");
+    Route::delete('organizations/{id}', [$crmOrg, 'destroy'])->whereNumber('id')->middleware("platformright:{$orgLink},delete");
+    Route::post('organizations/{id}/transfer-ownership', [$crmOrg, 'transferOwnership'])->whereNumber('id')->middleware("platformright:{$orgLink},edit");
+    Route::post('organizations/bulk/delete', [$crmOrg, 'bulkDelete'])->middleware("platformright:{$orgLink},delete");
+    Route::post('organizations/bulk/assign', [$crmOrg, 'bulkAssign'])->middleware("platformright:{$orgLink},edit");
+    Route::get('organizations/duplicates', [$crmOrg, 'duplicates'])->middleware("platformright:{$orgLink},view");
+    Route::post('organizations/merge', [$crmOrg, 'merge'])->middleware("platformright:{$orgLink},delete");
+    Route::get('organizations/export', [$crmOrg, 'export'])->middleware("platformright:{$orgLink},view");
+    Route::post('organizations/import', [$crmOrg, 'import'])->middleware("platformright:{$orgLink},add");
+
+    $contactLink = '/module/crm/marketing/contacts';
+    Route::get('contacts', [$crmContact, 'index'])->middleware("platformright:{$contactLink},view");
+    Route::get('contacts/{id}', [$crmContact, 'show'])->whereNumber('id')->middleware("platformright:{$contactLink},view");
+    Route::post('contacts', [$crmContact, 'store'])->middleware("platformright:{$contactLink},add");
+    Route::put('contacts/{id}', [$crmContact, 'update'])->whereNumber('id')->middleware("platformright:{$contactLink},edit");
+    Route::delete('contacts/{id}', [$crmContact, 'destroy'])->whereNumber('id')->middleware("platformright:{$contactLink},delete");
+    Route::post('contacts/{id}/transfer-ownership', [$crmContact, 'transferOwnership'])->whereNumber('id')->middleware("platformright:{$contactLink},edit");
+    Route::post('contacts/bulk/delete', [$crmContact, 'bulkDelete'])->middleware("platformright:{$contactLink},delete");
+    Route::post('contacts/bulk/assign', [$crmContact, 'bulkAssign'])->middleware("platformright:{$contactLink},edit");
+    Route::get('contacts/duplicates', [$crmContact, 'duplicates'])->middleware("platformright:{$contactLink},view");
+    Route::post('contacts/merge', [$crmContact, 'merge'])->middleware("platformright:{$contactLink},delete");
+    Route::get('contacts/export', [$crmContact, 'export'])->middleware("platformright:{$contactLink},view");
+    Route::post('contacts/import', [$crmContact, 'import'])->middleware("platformright:{$contactLink},add");
+
+    $crmCampaign = \App\Http\Controllers\Api\Crm\CrmCampaignController::class;
+    $campaignLink = '/module/crm/marketing/campaigns';
+    Route::get('campaigns', [$crmCampaign, 'index'])->middleware("platformright:{$campaignLink},view");
+    Route::get('campaigns/{id}', [$crmCampaign, 'show'])->whereNumber('id')->middleware("platformright:{$campaignLink},view");
+    Route::post('campaigns', [$crmCampaign, 'store'])->middleware("platformright:{$campaignLink},add");
+    Route::put('campaigns/{id}', [$crmCampaign, 'update'])->whereNumber('id')->middleware("platformright:{$campaignLink},edit");
+    Route::delete('campaigns/{id}', [$crmCampaign, 'destroy'])->whereNumber('id')->middleware("platformright:{$campaignLink},delete");
+    Route::get('campaigns/{id}/targets', [$crmCampaign, 'getTargets'])->whereNumber('id')->middleware("platformright:{$campaignLink},view");
+    Route::post('campaigns/{id}/targets', [$crmCampaign, 'addTarget'])->whereNumber('id')->middleware("platformright:{$campaignLink},edit");
+    Route::post('campaigns/{id}/targets/bulk', [$crmCampaign, 'bulkAddFromSearch'])->whereNumber('id')->middleware("platformright:{$campaignLink},edit");
+    Route::delete('campaigns/{id}/targets/{targetRowId}', [$crmCampaign, 'removeTarget'])->whereNumber(['id', 'targetRowId'])->middleware("platformright:{$campaignLink},edit");
+    Route::put('campaigns/{id}/targets/{targetRowId}', [$crmCampaign, 'updateTargetStatus'])->whereNumber(['id', 'targetRowId'])->middleware("platformright:{$campaignLink},edit");
+    Route::post('campaigns/bulk/delete', [$crmCampaign, 'bulkDelete'])->middleware("platformright:{$campaignLink},delete");
+    Route::post('campaigns/bulk/assign', [$crmCampaign, 'bulkAssign'])->middleware("platformright:{$campaignLink},edit");
+    Route::get('campaigns/export', [$crmCampaign, 'export'])->middleware("platformright:{$campaignLink},view");
+    Route::post('campaigns/import', [$crmCampaign, 'import'])->middleware("platformright:{$campaignLink},add");
+
+    // Tax Rates: index() is intentionally ungated (same precedent as
+    // picklist-values' own index()) - any authenticated caller can read the
+    // active list to populate a dropdown; only admin-managed writes check
+    // the Quotes right internally (see CrmTaxRateController::canEdit()).
+    $crmTaxRate = \App\Http\Controllers\Api\Crm\CrmTaxRateController::class;
+    Route::get('tax-rates', [$crmTaxRate, 'index']);
+    Route::get('tax-rates/admin', [$crmTaxRate, 'adminIndex']);
+    Route::post('tax-rates', [$crmTaxRate, 'store']);
+    Route::put('tax-rates/{id}', [$crmTaxRate, 'update'])->whereNumber('id');
+
+    $crmOpportunity = \App\Http\Controllers\Api\Crm\CrmOpportunityController::class;
+    $oppLink = '/module/crm/sales/opportunities';
+    Route::get('opportunities', [$crmOpportunity, 'index'])->middleware("platformright:{$oppLink},view");
+    Route::get('opportunities/pipeline', [$crmOpportunity, 'pipeline'])->middleware("platformright:{$oppLink},view");
+    Route::get('opportunities/export', [$crmOpportunity, 'export'])->middleware("platformright:{$oppLink},view");
+    Route::get('opportunities/{id}', [$crmOpportunity, 'show'])->whereNumber('id')->middleware("platformright:{$oppLink},view");
+    Route::post('opportunities', [$crmOpportunity, 'store'])->middleware("platformright:{$oppLink},add");
+    Route::put('opportunities/{id}', [$crmOpportunity, 'update'])->whereNumber('id')->middleware("platformright:{$oppLink},edit");
+    Route::put('opportunities/{id}/stage', [$crmOpportunity, 'changeStage'])->whereNumber('id')->middleware("platformright:{$oppLink},edit");
+    Route::get('opportunities/{id}/stage-history', [$crmOpportunity, 'stageHistory'])->whereNumber('id')->middleware("platformright:{$oppLink},view");
+    Route::delete('opportunities/{id}', [$crmOpportunity, 'destroy'])->whereNumber('id')->middleware("platformright:{$oppLink},delete");
+    Route::get('opportunities/{id}/contacts', [$crmOpportunity, 'contacts'])->whereNumber('id')->middleware("platformright:{$oppLink},view");
+    Route::post('opportunities/{id}/contacts', [$crmOpportunity, 'addContact'])->whereNumber('id')->middleware("platformright:{$oppLink},edit");
+    Route::delete('opportunities/{id}/contacts/{rowId}', [$crmOpportunity, 'removeContact'])->whereNumber(['id', 'rowId'])->middleware("platformright:{$oppLink},edit");
+    Route::get('opportunities/{id}/products', [$crmOpportunity, 'products'])->whereNumber('id')->middleware("platformright:{$oppLink},view");
+    Route::post('opportunities/{id}/products', [$crmOpportunity, 'addProduct'])->whereNumber('id')->middleware("platformright:{$oppLink},edit");
+    Route::delete('opportunities/{id}/products/{rowId}', [$crmOpportunity, 'removeProduct'])->whereNumber(['id', 'rowId'])->middleware("platformright:{$oppLink},edit");
+    Route::post('opportunities/bulk/delete', [$crmOpportunity, 'bulkDelete'])->middleware("platformright:{$oppLink},delete");
+    Route::post('opportunities/bulk/assign', [$crmOpportunity, 'bulkAssign'])->middleware("platformright:{$oppLink},edit");
+    Route::post('opportunities/import', [$crmOpportunity, 'import'])->middleware("platformright:{$oppLink},add");
+
+    $crmQuote = \App\Http\Controllers\Api\Crm\CrmQuoteController::class;
+    $quoteLink = '/module/crm/sales/quotes';
+    Route::get('quotes', [$crmQuote, 'index'])->middleware("platformright:{$quoteLink},view");
+    Route::get('quotes/export', [$crmQuote, 'export'])->middleware("platformright:{$quoteLink},view");
+    Route::get('quotes/{id}', [$crmQuote, 'show'])->whereNumber('id')->middleware("platformright:{$quoteLink},view");
+    Route::post('quotes', [$crmQuote, 'store'])->middleware("platformright:{$quoteLink},add");
+    Route::put('quotes/{id}', [$crmQuote, 'update'])->whereNumber('id')->middleware("platformright:{$quoteLink},edit");
+    Route::delete('quotes/{id}', [$crmQuote, 'destroy'])->whereNumber('id')->middleware("platformright:{$quoteLink},delete");
+    Route::get('quotes/{id}/line-items', [$crmQuote, 'getLineItems'])->whereNumber('id')->middleware("platformright:{$quoteLink},view");
+    Route::put('quotes/{id}/line-items', [$crmQuote, 'saveLineItems'])->whereNumber('id')->middleware("platformright:{$quoteLink},edit");
+    Route::get('quotes/{id}/pdf', [$crmQuote, 'pdf'])->whereNumber('id')->middleware("platformright:{$quoteLink},view");
+    Route::post('quotes/bulk/delete', [$crmQuote, 'bulkDelete'])->middleware("platformright:{$quoteLink},delete");
+    Route::post('quotes/bulk/assign', [$crmQuote, 'bulkAssign'])->middleware("platformright:{$quoteLink},edit");
+    Route::post('quotes/import', [$crmQuote, 'import'])->middleware("platformright:{$quoteLink},add");
+
+    $crmPriceBook = \App\Http\Controllers\Api\Crm\CrmPriceBookController::class;
+    $priceBookLink = '/module/crm/sales/price-books';
+    Route::get('price-books', [$crmPriceBook, 'index'])->middleware("platformright:{$priceBookLink},view");
+    Route::get('price-books/active', [$crmPriceBook, 'active'])->middleware("platformright:{$priceBookLink},view");
+    Route::get('price-books/export', [$crmPriceBook, 'export'])->middleware("platformright:{$priceBookLink},view");
+    Route::get('price-books/{id}', [$crmPriceBook, 'show'])->whereNumber('id')->middleware("platformright:{$priceBookLink},view");
+    Route::post('price-books', [$crmPriceBook, 'store'])->middleware("platformright:{$priceBookLink},add");
+    Route::put('price-books/{id}', [$crmPriceBook, 'update'])->whereNumber('id')->middleware("platformright:{$priceBookLink},edit");
+    Route::delete('price-books/{id}', [$crmPriceBook, 'destroy'])->whereNumber('id')->middleware("platformright:{$priceBookLink},delete");
+    Route::post('price-books/bulk/delete', [$crmPriceBook, 'bulkDelete'])->middleware("platformright:{$priceBookLink},delete");
+    Route::post('price-books/bulk/assign', [$crmPriceBook, 'bulkAssign'])->middleware("platformright:{$priceBookLink},edit");
+    Route::get('price-books/{id}/items', [$crmPriceBook, 'items'])->whereNumber('id')->middleware("platformright:{$priceBookLink},view");
+    Route::post('price-books/{id}/items', [$crmPriceBook, 'addItem'])->whereNumber('id')->middleware("platformright:{$priceBookLink},edit");
+    Route::put('price-books/{id}/items/{rowId}', [$crmPriceBook, 'updateItem'])->whereNumber(['id', 'rowId'])->middleware("platformright:{$priceBookLink},edit");
+    Route::delete('price-books/{id}/items/{rowId}', [$crmPriceBook, 'removeItem'])->whereNumber(['id', 'rowId'])->middleware("platformright:{$priceBookLink},edit");
+
+    $crmVendor = \App\Http\Controllers\Api\Crm\CrmVendorController::class;
+    $vendorLink = '/module/crm/sales/vendors';
+    Route::get('vendors', [$crmVendor, 'index'])->middleware("platformright:{$vendorLink},view");
+    Route::get('vendors/export', [$crmVendor, 'export'])->middleware("platformright:{$vendorLink},view");
+    Route::get('vendors/duplicates', [$crmVendor, 'duplicates'])->middleware("platformright:{$vendorLink},view");
+    Route::get('vendors/{id}', [$crmVendor, 'show'])->whereNumber('id')->middleware("platformright:{$vendorLink},view");
+    Route::post('vendors', [$crmVendor, 'store'])->middleware("platformright:{$vendorLink},add");
+    Route::put('vendors/{id}', [$crmVendor, 'update'])->whereNumber('id')->middleware("platformright:{$vendorLink},edit");
+    Route::delete('vendors/{id}', [$crmVendor, 'destroy'])->whereNumber('id')->middleware("platformright:{$vendorLink},delete");
+    Route::get('vendors/{id}/contacts', [$crmVendor, 'contacts'])->whereNumber('id')->middleware("platformright:{$vendorLink},view");
+    Route::post('vendors/{id}/contacts', [$crmVendor, 'addContact'])->whereNumber('id')->middleware("platformright:{$vendorLink},edit");
+    Route::delete('vendors/{id}/contacts/{rowId}', [$crmVendor, 'removeContact'])->whereNumber(['id', 'rowId'])->middleware("platformright:{$vendorLink},edit");
+    Route::post('vendors/merge', [$crmVendor, 'merge'])->middleware("platformright:{$vendorLink},delete");
+    Route::post('vendors/bulk/delete', [$crmVendor, 'bulkDelete'])->middleware("platformright:{$vendorLink},delete");
+    Route::post('vendors/bulk/assign', [$crmVendor, 'bulkAssign'])->middleware("platformright:{$vendorLink},edit");
+    Route::post('vendors/import', [$crmVendor, 'import'])->middleware("platformright:{$vendorLink},add");
+
+    $crmSalesOrder = \App\Http\Controllers\Api\Crm\CrmSalesOrderController::class;
+    $soLink = '/module/crm/sales/sales-orders';
+    Route::get('sales-orders', [$crmSalesOrder, 'index'])->middleware("platformright:{$soLink},view");
+    Route::get('sales-orders/export', [$crmSalesOrder, 'export'])->middleware("platformright:{$soLink},view");
+    Route::get('sales-orders/{id}', [$crmSalesOrder, 'show'])->whereNumber('id')->middleware("platformright:{$soLink},view");
+    Route::post('sales-orders', [$crmSalesOrder, 'store'])->middleware("platformright:{$soLink},add");
+    Route::post('sales-orders/from-quote/{quoteId}', [$crmSalesOrder, 'fromQuote'])->whereNumber('quoteId')->middleware("platformright:{$soLink},add");
+    Route::put('sales-orders/{id}', [$crmSalesOrder, 'update'])->whereNumber('id')->middleware("platformright:{$soLink},edit");
+    Route::put('sales-orders/{id}/stage', [$crmSalesOrder, 'changeStage'])->whereNumber('id')->middleware("platformright:{$soLink},edit");
+    Route::get('sales-orders/{id}/stage-history', [$crmSalesOrder, 'stageHistory'])->whereNumber('id')->middleware("platformright:{$soLink},view");
+    Route::get('sales-orders/{id}/line-items', [$crmSalesOrder, 'getLineItems'])->whereNumber('id')->middleware("platformright:{$soLink},view");
+    Route::put('sales-orders/{id}/line-items', [$crmSalesOrder, 'saveLineItems'])->whereNumber('id')->middleware("platformright:{$soLink},edit");
+    Route::delete('sales-orders/{id}', [$crmSalesOrder, 'destroy'])->whereNumber('id')->middleware("platformright:{$soLink},delete");
+    Route::post('sales-orders/bulk/delete', [$crmSalesOrder, 'bulkDelete'])->middleware("platformright:{$soLink},delete");
+    Route::post('sales-orders/bulk/assign', [$crmSalesOrder, 'bulkAssign'])->middleware("platformright:{$soLink},edit");
+    Route::post('sales-orders/import', [$crmSalesOrder, 'import'])->middleware("platformright:{$soLink},add");
+
+    $crmPurchaseOrder = \App\Http\Controllers\Api\Crm\CrmPurchaseOrderController::class;
+    $poLink = '/module/crm/sales/purchase-orders';
+    Route::get('purchase-orders', [$crmPurchaseOrder, 'index'])->middleware("platformright:{$poLink},view");
+    Route::get('purchase-orders/export', [$crmPurchaseOrder, 'export'])->middleware("platformright:{$poLink},view");
+    Route::get('purchase-orders/{id}', [$crmPurchaseOrder, 'show'])->whereNumber('id')->middleware("platformright:{$poLink},view");
+    Route::post('purchase-orders', [$crmPurchaseOrder, 'store'])->middleware("platformright:{$poLink},add");
+    Route::post('purchase-orders/from-quote/{quoteId}', [$crmPurchaseOrder, 'fromQuote'])->whereNumber('quoteId')->middleware("platformright:{$poLink},add");
+    Route::put('purchase-orders/{id}', [$crmPurchaseOrder, 'update'])->whereNumber('id')->middleware("platformright:{$poLink},edit");
+    Route::put('purchase-orders/{id}/stage', [$crmPurchaseOrder, 'changeStage'])->whereNumber('id')->middleware("platformright:{$poLink},edit");
+    Route::get('purchase-orders/{id}/stage-history', [$crmPurchaseOrder, 'stageHistory'])->whereNumber('id')->middleware("platformright:{$poLink},view");
+    Route::get('purchase-orders/{id}/line-items', [$crmPurchaseOrder, 'getLineItems'])->whereNumber('id')->middleware("platformright:{$poLink},view");
+    Route::put('purchase-orders/{id}/line-items', [$crmPurchaseOrder, 'saveLineItems'])->whereNumber('id')->middleware("platformright:{$poLink},edit");
+    Route::delete('purchase-orders/{id}', [$crmPurchaseOrder, 'destroy'])->whereNumber('id')->middleware("platformright:{$poLink},delete");
+    Route::post('purchase-orders/bulk/delete', [$crmPurchaseOrder, 'bulkDelete'])->middleware("platformright:{$poLink},delete");
+    Route::post('purchase-orders/bulk/assign', [$crmPurchaseOrder, 'bulkAssign'])->middleware("platformright:{$poLink},edit");
+    Route::post('purchase-orders/import', [$crmPurchaseOrder, 'import'])->middleware("platformright:{$poLink},add");
+
+    $crmInvoice = \App\Http\Controllers\Api\Crm\CrmInvoiceController::class;
+    $invoiceLink = '/module/crm/sales/invoices';
+    Route::get('invoices', [$crmInvoice, 'index'])->middleware("platformright:{$invoiceLink},view");
+    Route::get('invoices/export', [$crmInvoice, 'export'])->middleware("platformright:{$invoiceLink},view");
+    Route::get('invoices/{id}', [$crmInvoice, 'show'])->whereNumber('id')->middleware("platformright:{$invoiceLink},view");
+    Route::post('invoices', [$crmInvoice, 'store'])->middleware("platformright:{$invoiceLink},add");
+    Route::post('invoices/from-sales-order/{salesOrderId}', [$crmInvoice, 'fromSalesOrder'])->whereNumber('salesOrderId')->middleware("platformright:{$invoiceLink},add");
+    Route::put('invoices/{id}', [$crmInvoice, 'update'])->whereNumber('id')->middleware("platformright:{$invoiceLink},edit");
+    Route::put('invoices/{id}/stage', [$crmInvoice, 'changeStage'])->whereNumber('id')->middleware("platformright:{$invoiceLink},edit");
+    Route::get('invoices/{id}/stage-history', [$crmInvoice, 'stageHistory'])->whereNumber('id')->middleware("platformright:{$invoiceLink},view");
+    Route::get('invoices/{id}/line-items', [$crmInvoice, 'getLineItems'])->whereNumber('id')->middleware("platformright:{$invoiceLink},view");
+    Route::put('invoices/{id}/line-items', [$crmInvoice, 'saveLineItems'])->whereNumber('id')->middleware("platformright:{$invoiceLink},edit");
+    Route::delete('invoices/{id}', [$crmInvoice, 'destroy'])->whereNumber('id')->middleware("platformright:{$invoiceLink},delete");
+    Route::post('invoices/bulk/delete', [$crmInvoice, 'bulkDelete'])->middleware("platformright:{$invoiceLink},delete");
+    Route::post('invoices/bulk/assign', [$crmInvoice, 'bulkAssign'])->middleware("platformright:{$invoiceLink},edit");
+    Route::post('invoices/import', [$crmInvoice, 'import'])->middleware("platformright:{$invoiceLink},add");
+
+    $crmSms = \App\Http\Controllers\Api\Crm\CrmSmsController::class;
+    $smsLink = '/module/crm/sales/sms-notifier';
+    Route::get('sms-log', [$crmSms, 'index'])->middleware("platformright:{$smsLink},view");
+    Route::get('sms-log/export', [$crmSms, 'export'])->middleware("platformright:{$smsLink},view");
+    Route::post('sms-log/send', [$crmSms, 'send'])->middleware("platformright:{$smsLink},edit");
+    Route::post('sms-log/bulk-send', [$crmSms, 'bulkSend'])->middleware("platformright:{$smsLink},edit");
+
+    // Products & Services: one controller, one table, two menu rights - no
+    // static middleware here either, for the same reason as Recycle Bin/
+    // Saved Views below, except the "which right" question here is answered
+    // by the request's own itemType field rather than a {module}/row type.
+    // CrmProductController checks internally on every action.
+    $crmProduct = \App\Http\Controllers\Api\Crm\CrmProductController::class;
+    Route::get('products', [$crmProduct, 'index']);
+    Route::get('products/duplicates', [$crmProduct, 'duplicates']);
+    Route::get('products/export', [$crmProduct, 'export']);
+    Route::get('products/{id}', [$crmProduct, 'show'])->whereNumber('id');
+    Route::post('products', [$crmProduct, 'store']);
+    Route::put('products/{id}', [$crmProduct, 'update'])->whereNumber('id');
+    Route::delete('products/{id}', [$crmProduct, 'destroy'])->whereNumber('id');
+    Route::post('products/bulk/delete', [$crmProduct, 'bulkDelete']);
+    Route::post('products/bulk/assign', [$crmProduct, 'bulkAssign']);
+    Route::post('products/merge', [$crmProduct, 'merge']);
+    Route::post('products/import', [$crmProduct, 'import']);
+    Route::get('products/{id}/bundle-items', [$crmProduct, 'bundleItems'])->whereNumber('id');
+    Route::post('products/{id}/bundle-items', [$crmProduct, 'addBundleItem'])->whereNumber('id');
+    Route::delete('products/{id}/bundle-items/{rowId}', [$crmProduct, 'removeBundleItem'])->whereNumber('id')->whereNumber('rowId');
+    Route::post('products/{id}/image', [$crmProduct, 'uploadImage'])->whereNumber('id');
+
+    // Recycle Bin: one shared screen across all 4 modules. No single static
+    // middleware here - CrmRecycleBinController checks each row's own type
+    // against that type's existing menu/platform right internally, since no
+    // "list trashed across modules" permission exists (or should exist) as
+    // its own menu row.
+    $crmRecycleBin = \App\Http\Controllers\Api\Crm\CrmRecycleBinController::class;
+    Route::get('recycle-bin', [$crmRecycleBin, 'index']);
+    Route::post('recycle-bin/{type}/{id}/restore', [$crmRecycleBin, 'restore'])->whereNumber('id');
+    Route::delete('recycle-bin/{type}/{id}', [$crmRecycleBin, 'forceDelete'])->whereNumber('id');
+
+    // Saved Views: same "no static middleware, check the right per-request"
+    // shape as the Recycle Bin above - the module name lives in the request
+    // body/query, not the URL, so one dedicated menu permission can't gate it.
+    $crmSavedView = \App\Http\Controllers\Api\Crm\CrmSavedViewController::class;
+    Route::get('saved-views', [$crmSavedView, 'index']);
+    Route::post('saved-views', [$crmSavedView, 'store']);
+    Route::delete('saved-views/{id}', [$crmSavedView, 'destroy'])->whereNumber('id');
 });
