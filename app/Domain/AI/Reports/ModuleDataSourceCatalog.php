@@ -53,6 +53,8 @@ final class ModuleDataSourceCatalog
             'label' => $s['label'],
             'description' => $s['description'],
             'arguments' => $s['arguments'],
+            // True for a source read straight from a table by schema discovery, false for a hand-written one.
+            'discovered' => (bool) ($s['discovered'] ?? false),
         ], $this->definitions());
     }
 
@@ -155,11 +157,89 @@ final class ModuleDataSourceCatalog
 
         $truncated = count($rows) > $limit;
 
-        return [
+        $result = [
             'rows' => array_slice($rows, 0, $limit),
             'total' => min(count($rows), $limit),
             'truncated' => $truncated,
         ];
+
+        // When the cap cut the rows off, `total` is only how many were read. The real size is
+        // counted separately so nothing downstream has to present a capped figure as a total.
+        if ($truncated) {
+            $result['exact_total'] = $this->exactTotal($definition, $scope, $arguments);
+        }
+
+        return $result;
+    }
+
+    /**
+     * How many rows a source really has for the caller, ignoring the row cap.
+     *
+     * Counted by the database over the same query the rows come from, so it carries the same
+     * organisation scope. Null when the count cannot be taken; callers then say "at least".
+     *
+     * @param  array<string, mixed>  $definition
+     * @param  array<string, mixed>  $arguments
+     */
+    private function exactTotal(array $definition, AiRequestScope $scope, array $arguments): ?int
+    {
+        try {
+            return (int) DB::query()->fromSub(($definition['query'])($scope, $arguments), 't')->count();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Exact counts per value of the given columns across ALL of a source's rows.
+     *
+     * The sample the assistant reads is capped, so a count taken from it ("498 pending") is
+     * the size of the sample, not of the data. This groups in the database instead. A column
+     * name is accepted only as a plain identifier, and the caller takes the names from the
+     * source's own output rows, so it can never be anything the source did not select.
+     *
+     * @param  array<int, string>  $columns
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, array<int, array{value:string, count:int}>>  Column => values, most common first.
+     */
+    public function exactCounts(string $name, AiRequestScope $scope, array $columns, array $arguments = [], int $maxValues = 8): array
+    {
+        $definition = $this->definition($name);
+
+        if ($definition === null) {
+            return [];
+        }
+
+        $out = [];
+
+        foreach ($columns as $column) {
+            if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $column) !== 1) {
+                continue;
+            }
+
+            try {
+                $rows = DB::query()
+                    ->fromSub(($definition['query'])($scope, $arguments), 't')
+                    ->selectRaw('`' . $column . '` as v, COUNT(*) as n')
+                    ->groupBy($column)
+                    ->orderByDesc('n')
+                    ->limit($maxValues + 1)
+                    ->get();
+            } catch (\Throwable) {
+                continue;
+            }
+
+            if ($rows->count() > $maxValues || $rows->count() < 2) {
+                continue;
+            }
+
+            $out[$column] = $rows->map(fn ($r) => [
+                'value' => ($r->v === null || $r->v === '') ? '(none)' : (string) $r->v,
+                'count' => (int) $r->n,
+            ])->all();
+        }
+
+        return $out;
     }
 
     /** @return array<string, mixed>|null */
@@ -830,6 +910,103 @@ final class ModuleDataSourceCatalog
                     return $q;
                 },
             ],
+            // Sales & Marketing unification, Phase 6: 'module' => 'crm' (not 'gtm'/'signals') on
+            // purpose - these GTM/Signals sources join the CRM module's existing AI Stack entry
+            // directly, needing no new `ai_modules` row (see Docs/sales-marketing-merge/DECISIONS.md).
+            [
+                'name' => 'gtm.deals_by_stage',
+                'module' => 'crm',
+                'label' => 'GTM deals by stage',
+                'description' => 'The GTM pipeline grouped by deal stage, with deal count and total amount per currency.',
+                'arguments' => [
+                    self::arg('owner_user_id', 'integer', 'Only deals owned by this user.'),
+                    $limitArg,
+                ],
+                'query' => function (AiRequestScope $scope, array $a): Builder {
+                    $q = DB::table('gtm_deals')
+                        ->where('sub_institute_id', $scope->selectedInstituteId)
+                        ->whereNull('deleted_at')
+                        ->groupBy('stage', 'currency')
+                        ->select(['stage', 'currency'])
+                        ->selectRaw('COUNT(*) as deals')
+                        ->selectRaw('SUM(amount) as total_amount')
+                        ->orderByDesc('total_amount');
+
+                    if (($u = $this->int($a, 'owner_user_id')) !== null) {
+                        $q->where('owner_user_id', $u);
+                    }
+
+                    return $q;
+                },
+            ],
+            [
+                'name' => 'gtm.accounts_by_stage',
+                'module' => 'crm',
+                'label' => 'GTM accounts by stage',
+                'description' => 'GTM accounts grouped by lifecycle stage (target/engaged/opportunity/customer/churned/disqualified), with a count in each.',
+                'arguments' => [
+                    $limitArg,
+                ],
+                'query' => function (AiRequestScope $scope, array $a): Builder {
+                    return DB::table('gtm_accounts')
+                        ->where('sub_institute_id', $scope->selectedInstituteId)
+                        ->whereNull('deleted_at')
+                        ->groupBy('stage')
+                        ->select(['stage'])
+                        ->selectRaw('COUNT(*) as accounts')
+                        ->orderByDesc('accounts');
+                },
+            ],
+            [
+                'name' => 'signals.company_opportunities_by_priority',
+                'module' => 'crm',
+                'label' => 'Signal leads by priority',
+                'description' => 'AI-discovered company opportunities (Signal Leads) grouped by priority and qualification, with a count and average score per group.',
+                'arguments' => [
+                    self::arg('pipeline_status', 'string', 'Only opportunities in this pipeline status.'),
+                    $limitArg,
+                ],
+                'query' => function (AiRequestScope $scope, array $a): Builder {
+                    $q = DB::table('g2g_company_opportunities')
+                        ->where('sub_institute_id', $scope->selectedInstituteId)
+                        ->where('is_sample', false)
+                        ->groupBy('priority', 'qualification')
+                        ->select(['priority', 'qualification'])
+                        ->selectRaw('COUNT(*) as opportunities')
+                        ->selectRaw('ROUND(AVG(score_total), 1) as average_score')
+                        ->orderByDesc('opportunities');
+
+                    if (($s = $this->text($a, 'pipeline_status')) !== null) {
+                        $q->where('pipeline_status', $s);
+                    }
+
+                    return $q;
+                },
+            ],
+            [
+                'name' => 'signals.org_signals_by_type',
+                'module' => 'crm',
+                'label' => 'Org signals by type',
+                'description' => 'Per-department AI organisational signals grouped by signal type and priority, with a count in each group.',
+                'arguments' => [
+                    self::arg('department_id', 'integer', 'Only signals for this department.'),
+                    $limitArg,
+                ],
+                'query' => function (AiRequestScope $scope, array $a): Builder {
+                    $q = DB::table('g2g_signals')
+                        ->where('sub_institute_id', $scope->selectedInstituteId)
+                        ->groupBy('signal_type', 'priority')
+                        ->select(['signal_type', 'priority'])
+                        ->selectRaw('COUNT(*) as signals')
+                        ->orderByDesc('signals');
+
+                    if (($d = $this->int($a, 'department_id')) !== null) {
+                        $q->where('department_id', $d);
+                    }
+
+                    return $q;
+                },
+            ],
             [
                 'name' => 'hrms.attendance',
                 'module' => 'hrit_management',
@@ -862,6 +1039,16 @@ final class ModuleDataSourceCatalog
         ];
 
         // Every module's own sources (one group per module), beside the ones above.
-        return array_merge($core, \App\Domain\AI\Examples\Sources\SourceRegistry::definitions());
+        $handWritten = array_merge($core, \App\Domain\AI\Examples\Sources\SourceRegistry::definitions());
+
+        // Modules nobody wrote sources for are read from their own tables (see Discovery\DiscoveredSources).
+        // A hand-written source of the same name always wins.
+        $taken = array_flip(array_column($handWritten, 'name'));
+        $discovered = array_values(array_filter(
+            app(\App\Domain\AI\Discovery\DiscoveredSources::class)->definitions(),
+            fn (array $d) => ! isset($taken[$d['name']])
+        ));
+
+        return array_merge($handWritten, $discovered);
     }
 }

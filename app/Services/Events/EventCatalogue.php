@@ -85,11 +85,91 @@ class EventCatalogue
         ],
         // X-06: NotificationDispatcher REMOVED from this event. RemediationRecommender
         // still consumes it, so the event survives the named-consumer test.
+        //
+        // NEVER EMITTED, STILL. See `competency.rating_changed` below for the
+        // chain that now actually does "a rating moved -> check the gap ->
+        // assign a course or flag HR" - built as its own event rather than by
+        // wiring an emitter onto this one, because RemediationRecommender's own
+        // header argues in writing that a FLAG must never AUTO-ASSIGN, and this
+        // feature's whole point is to assign one. Overloading this event would
+        // mean reversing that documented decision on a name that means
+        // something narrower. Left here, unemitted, rather than deleted, so a
+        // future `capability.flag_raised` consumer is not mistaken for dead.
         'capability.flag_raised' => [
             'RemediationRecommender'      => self::REACTOR,
         ],
         'capability.flag_resolved' => [
             'CapabilityEvidenceProjector' => self::PROJECTOR,
+        ],
+
+        /*
+         * Capability -> Learning. A capability rating changed (any of the 5
+         * write paths RatingWriter now covers - manual, self, kasba_library,
+         * assessment, quiz), once per (user, competency) per logical write.
+         *
+         * Deliberately NOT `competency.gap_detected` - see that entry in
+         * NOT_SHIPPED, DROPPED because a gap is derived and recomputing it is
+         * not a state change. This event names the thing that DID change (the
+         * rating) and lets its one consumer re-derive whether a gap opened or
+         * closed, fresh, via ResolvesCompetencyGap - never a guessed before/
+         * after level in the payload (EventCatalogue's own header explains why
+         * a guessed `from` is worse than no event).
+         */
+        'competency.rating_changed' => [
+            'CapabilityGapResponder'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+
+        /*
+         * A course got mapped (or re-mapped) to one or more competencies.
+         * Closes the HR course-request loop: CapabilityGapResponder re-checks
+         * everyone still waiting on that competency and assigns the course to
+         * them, rather than the gap staying open until their next rating tick.
+         */
+        'competency.course_mapped' => [
+            'CapabilityGapResponder'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+
+        /*
+         * CapabilityGapResponder assigned a course to close a detected gap.
+         * Tells the learner - the one notification `employee.role_assigned`
+         * never had (it is not in NOTIFIES either; this is the gap-driven
+         * path specifically, named separately because its recipient reason
+         * and copy are about a GAP, not a role change).
+         */
+        'learning.auto_assigned' => [
+            'NotificationDispatcher'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+
+        /*
+         * CapabilityGapResponder found a gap with no mapped course. Tells
+         * admin/HR - see RecipientResolver::capabilityAdmins() for why that is
+         * the only viable recipient (no employee->manager edge exists).
+         */
+        'capability.course_gap_flagged' => [
+            'NotificationDispatcher'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+
+        /*
+         * ScanLearningAssignmentsDue (daily sweep). Tells the learner their
+         * gap-driven (or any) course is due soon.
+         */
+        'learning.assignment_due_soon' => [
+            'NotificationDispatcher'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+
+        /*
+         * Same sweep, past the due date. PROJECTOR ONLY, deliberately - see
+         * ScanLearningAssignmentsDue's header: the overdue backlog has not
+         * been measured yet, and task.overdue's history is the warning for
+         * why that measurement has to come before this notifies anybody.
+         */
+        'learning.assignment_overdue' => [
+            'AuditLogProjector'           => self::PROJECTOR,
         ],
         'assessment.completed' => [
             'NotificationDispatcher'      => self::REACTOR,
@@ -202,6 +282,20 @@ class EventCatalogue
         ],
 
         /*
+         * Sales & Marketing gap-closure, Wave 6. Emitted by
+         * App\Domain\Crm\Support\TicketSlaEscalator (the hourly
+         * crm:tickets-escalate-sla sweep) the first time a ticket breaches
+         * its SLA with no response - the recipient is the ticket's own
+         * assignee plus, where an admin configured one, a named escalation
+         * contact for that priority. Both are a stored fact on the ticket/
+         * policy row at the moment this fires, not an inferred manager -
+         * same named-recipient standard every event in this file is held to.
+         */
+        'ticket.sla_breached' => [
+            'NotificationDispatcher'      => self::REACTOR,
+        ],
+
+        /*
          * Round 2 Platform Services. Emitted by SchedulerController::runNow() when an
          * administrator manually runs a tenant-scoped task and it fails.
          *
@@ -223,6 +317,32 @@ class EventCatalogue
          * AuditLogProjector. The ones a workflow may start from are ALSO delivered to GtmWorkflowRunner, a reactor driven by
          * the existing events:react command; workflow.* events are never triggerable, so a workflow cannot trigger itself.
          */
+        // CRM lead automation: recorded by LeadFactory::create() for every new lead, whichever path made it. Delivered to the
+        // same GtmWorkflowRunner reactor (GtmEvents lists it as triggerable), so no second automation loop exists.
+        'crm.lead.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.lead.qualified' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.lead.converted' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.lead.ready' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        // Notifies the lead's owner as well (a customer answered: a person has to look).
+        'crm.quote.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.quote.stage_changed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.sales_order.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.sales_order.stage_changed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.invoice.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.invoice.stage_changed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.invoice.paid' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        // Notifies the invoice's owner (a balance is past due: a person has to chase it).
+        'crm.invoice.overdue' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR, 'NotificationDispatcher' => self::REACTOR],
+        // Tells the ticket's assignee that onboarding work has landed on them.
+        'crm.ticket.created' => ['AuditLogProjector' => self::PROJECTOR, 'NotificationDispatcher' => self::REACTOR],
+        'crm.lead.replied' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR, 'NotificationDispatcher' => self::REACTOR],
+        'crm.opportunity.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.opportunity.stage_changed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.opportunity.inactive' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR, 'NotificationDispatcher' => self::REACTOR],
+        'crm.opportunity.overdue' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR, 'NotificationDispatcher' => self::REACTOR],
+        'crm.lead.reply_classified' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.lead.meeting_proposed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.lead.meeting_booked' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.account.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.account.updated' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.account.deleted' => ['AuditLogProjector' => self::PROJECTOR],
@@ -247,6 +367,7 @@ class EventCatalogue
         'gtm.deal.deleted' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.deal.scored' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.deal.discovery_analysed' => ['AuditLogProjector' => self::PROJECTOR],
+        'gtm.deal.converted_to_crm' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.deal.health_flagged' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.outreach.created' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.outreach.updated' => ['AuditLogProjector' => self::PROJECTOR],
@@ -281,6 +402,46 @@ class EventCatalogue
         'gtm.workflow.run_failed' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.workflow.run_decided' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.report.exported' => ['AuditLogProjector' => self::PROJECTOR],
+
+        /*
+         * Signals front door (agentic CRM slice 2). One event per decision a person makes on a signal, written by App\Domain\Signals\Review\SignalAudit
+         * in the same transaction as the decision's history row (g2g_signal_reviews), so the two cannot disagree. PROJECTOR only, like
+         * crm.lead.meeting_booked: nothing reacts to a decision yet; the event is the trail of who decided what and why.
+         * What the screens call "Contacted" is stored as the follow_up decision and recorded as `contacted`.
+         */
+        'signals.opportunity.reviewed' => ['AuditLogProjector' => self::PROJECTOR],
+        'signals.opportunity.dismissed' => ['AuditLogProjector' => self::PROJECTOR],
+        'signals.opportunity.contacted' => ['AuditLogProjector' => self::PROJECTOR],
+        'signals.opportunity.reopened' => ['AuditLogProjector' => self::PROJECTOR],
+        'signals.opportunity.promoted' => ['AuditLogProjector' => self::PROJECTOR],
+
+        /*
+         * Agent gateway (agentic CRM slice 7, thin: the Organisation agent), written by App\Domain\AgentGateway\AgentEvents. PROJECTOR only: nothing reacts
+         * to an agent's run or decision yet; the events are the audit trail of what the agent did, who accepted or dismissed what, and what was applied.
+         * The idempotency key of each carries the run or proposal id, so one run / one proposal makes one event of each kind and a coarser key can never lose one.
+         */
+        'agent.run.finished' => ['AuditLogProjector' => self::PROJECTOR],
+        'agent.proposal.decided' => ['AuditLogProjector' => self::PROJECTOR],
+        'agent.action.applied' => ['AuditLogProjector' => self::PROJECTOR],
+        // An administrator changed how much the agent may do alone, or switched it off for the organisation (S7b). Its key carries the audit row of that
+        // very change, because a setting is changed many times and a key naming the setting would lose every change after the first.
+        'agent.autonomy.changed' => ['AuditLogProjector' => self::PROJECTOR],
+
+        /*
+         * Approved product claims (slice 10, written by App\Domain\OutreachGate\ProductClaims). PROJECTOR only: nothing reacts to a claim being proposed, approved or
+         * retired; the events are the audit trail of who said what about a product. `proposed` has one event per claim; `decided` has one per decision and its key
+         * carries a unique stamp, because a claim can be approved, retired and approved again.
+         */
+        'outreach.claim.proposed' => ['AuditLogProjector' => self::PROJECTOR],
+        'outreach.claim.decided' => ['AuditLogProjector' => self::PROJECTOR],
+
+        /*
+         * Contact facts ledger (agentic CRM slice 4), written by App\Domain\Facts\FactEvents. PROJECTOR only: nothing reacts to a proposed or decided fact yet;
+         * the events are the trail of what was proposed, by whom, with what score, and who accepted or dismissed it. A fact is proposed once and decided
+         * once, so the idempotency key of each (type, tenant, fact id) names exactly one event.
+         */
+        'fact.proposed' => ['AuditLogProjector' => self::PROJECTOR],
+        'fact.decided' => ['AuditLogProjector' => self::PROJECTOR],
     ];
 
     /**

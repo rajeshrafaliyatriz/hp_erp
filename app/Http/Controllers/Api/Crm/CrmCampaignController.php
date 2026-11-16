@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers\Api\Crm;
 
+use App\Domain\Campaigns\CampaignFunnel;
+use App\Domain\Campaigns\CampaignLinks;
+use App\Domain\Campaigns\CampaignNames;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmAuditTrail;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmBulkActions;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmExport;
 use App\Http\Controllers\Controller;
+use App\Services\Crm\CrmOutreachMailer;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -84,11 +88,15 @@ class CrmCampaignController extends Controller
         $total = (clone $query)->count();
         $rows = $query->orderBy($sortBy, $sortDir)->forPage($page, $perPage)->get();
 
+        // The products the page's campaigns point at, read once for the whole page (slice 9).
+        $names = new CampaignNames((int) $identity['sub_institute_id']);
+        $names->warmProducts($rows);
+
         return response()->json([
             'status' => 1,
             'message' => 'Campaigns.',
             'data' => [
-                'items' => $rows->map(fn ($row) => $this->resource($row))->all(),
+                'items' => $rows->map(fn ($row) => $this->resource($row, $names))->all(),
                 'pagination' => [
                     'current_page' => $page,
                     'last_page' => (int) max(1, ceil($total / $perPage)),
@@ -113,7 +121,16 @@ class CrmCampaignController extends Controller
             return response()->json(['status' => 0, 'message' => 'Campaign not found.'], 404);
         }
 
-        return response()->json(['status' => 1, 'message' => 'Campaign.', 'data' => $this->resource($row)]);
+        // The detail adds how the campaign is doing and what it is tied to (slice 9; the campaign screen reads them). Every one is read through THIS
+        // organisation: the funnel starts from the campaign row, the GTM campaign and the leads are filtered by the organisation.
+        $tenantId = (int) $identity['sub_institute_id'];
+        $data = $this->resource($row) + [
+            'funnel' => CampaignFunnel::for($tenantId, $id),
+            'gtm_campaign' => CampaignLinks::gtmCampaignOf($tenantId, $id),
+            'leads' => ['count' => CampaignLinks::leadCount($tenantId, $id)],
+        ];
+
+        return response()->json(['status' => 1, 'message' => 'Campaign.', 'data' => $data]);
     }
 
     public function store(Request $request): JsonResponse
@@ -130,7 +147,16 @@ class CrmCampaignController extends Controller
             return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
         }
 
+        $link = $this->productLink((int) $identity['sub_institute_id'], $request->all());
+
+        if ($link['error'] !== null) {
+            return response()->json(['status' => 0, 'code' => $link['code'], 'message' => $link['error']], 422);
+        }
+
         $data = $this->payload($request);
+        if ($link['present']) {
+            $data['product_master_id'] = $link['id'];
+        }
         $data['campaign_no'] = 'CAM-' . Str::upper(Str::random(8));
         $data['sub_institute_id'] = $identity['sub_institute_id'];
         $data['created_by'] = $identity['user_id'];
@@ -163,7 +189,16 @@ class CrmCampaignController extends Controller
             return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
         }
 
+        $link = $this->productLink((int) $identity['sub_institute_id'], $request->all());
+
+        if ($link['error'] !== null) {
+            return response()->json(['status' => 0, 'code' => $link['code'], 'message' => $link['error']], 422);
+        }
+
         $data = $this->payload($request, forUpdate: true);
+        if ($link['present']) {
+            $data['product_master_id'] = $link['id'];
+        }
         $data['updated_by'] = $identity['user_id'];
         $data['updated_at'] = now();
 
@@ -278,7 +313,17 @@ class CrmCampaignController extends Controller
                 continue;
             }
 
+            $link = $this->productLink((int) $identity['sub_institute_id'], $rowRequest->all());
+
+            if ($link['error'] !== null) {
+                $results[] = ['row' => $index + 1, 'ok' => false, 'reason' => $link['error']];
+                continue;
+            }
+
             $data = $this->payload($rowRequest);
+            if ($link['present']) {
+                $data['product_master_id'] = $link['id'];
+            }
             $data['campaign_no'] = 'CAM-' . Str::upper(Str::random(8));
             $data['sub_institute_id'] = $identity['sub_institute_id'];
             $data['created_by'] = $identity['user_id'];
@@ -484,6 +529,230 @@ class CrmCampaignController extends Controller
         ]);
     }
 
+    /** Current send state - how many of this campaign's targets have already received it, before committing to another send. */
+    public function sendSummary(Request $request, int $id): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+
+        if (! is_array($identity)) {
+            return $identity;
+        }
+
+        if (! $this->ownRow($identity['sub_institute_id'], $id)) {
+            return response()->json(['status' => 0, 'message' => 'Campaign not found.'], 404);
+        }
+
+        $tenantId = $identity['sub_institute_id'];
+        $totalTargets = DB::table('crm_campaign_targets')->where('campaign_id', $id)->count();
+        $sentCount = DB::table('crm_emails')->where('campaign_id', $id)->where('sub_institute_id', $tenantId)->where('status', 'Sent')->count();
+        // "handled" = send() will skip this target on the next call - Queued/Sending count too
+        // (not just Sent), the same rule send()'s own idempotency check uses, so this preview
+        // and the real send can never disagree about what "remaining" means.
+        $handledCount = DB::table('crm_emails')->where('campaign_id', $id)->where('sub_institute_id', $tenantId)->whereIn('status', ['Queued', 'Sending', 'Sent'])->count();
+        $lastSentAt = DB::table('crm_emails')->where('campaign_id', $id)->where('sub_institute_id', $tenantId)->where('status', 'Sent')->max('sent_at');
+
+        return response()->json(['status' => 1, 'message' => 'Campaign send summary.', 'data' => [
+            'totalTargets' => $totalTargets,
+            'sentCount' => $sentCount,
+            'pendingCount' => max(0, $handledCount - $sentCount),
+            'remainingCount' => max(0, $totalTargets - $handledCount),
+            'lastSentAt' => $lastSentAt,
+            'sendingEnabled' => (bool) config('crm.email_sending_enabled'),
+        ]]);
+    }
+
+    /**
+     * Sends one message to every target on this campaign - the "actually
+     * send a marketing email" capability the gap analysis found entirely
+     * absent (Campaigns was a tag/ROI-tracking list only). Reuses
+     * CrmOutreachMailer unmodified: every safety gate that already governs
+     * a single compose() send (master switch, MailGate, unsubscribe
+     * reachability, recipient opt-out, the one shared daily cap) applies
+     * here exactly the same way, per recipient, with nothing new to
+     * circumvent them. The only new logic is which recipients to loop over
+     * and not sending the same campaign to the same target twice - see this
+     * controller's own `send()`-adjacent docblocks and the crm_emails.
+     * campaign_id migration's own docblock for why that needed a real
+     * column, not a guess.
+     *
+     * Bounded to `config('crm.campaign_send_batch_limit')` NEW sends per
+     * call (already-sent targets don't count against it) - large campaigns
+     * need a second "Send" click to finish, reported plainly in the
+     * response, never silently partial.
+     */
+    public function send(Request $request, int $id): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+
+        if (! is_array($identity)) {
+            return $identity;
+        }
+
+        if (! $this->ownRow($identity['sub_institute_id'], $id)) {
+            return response()->json(['status' => 0, 'message' => 'Campaign not found.'], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'subject' => 'required|string|max:255',
+            'body' => 'required|string',
+            'templateId' => 'nullable|integer',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $tenantId = $identity['sub_institute_id'];
+
+        if ($request->filled('templateId')) {
+            $templateExists = DB::table('crm_email_templates')
+                ->where('id', (int) $request->input('templateId'))
+                ->where('sub_institute_id', $tenantId)
+                ->whereNull('deleted_at')
+                ->exists();
+
+            if (! $templateExists) {
+                return response()->json(['status' => 0, 'message' => 'Email template not found.'], 422);
+            }
+        }
+
+        $targets = DB::table('crm_campaign_targets')->where('campaign_id', $id)->get(['target_type', 'target_id']);
+
+        if ($targets->isEmpty()) {
+            return response()->json(['status' => 0, 'message' => 'This campaign has no targets yet. Add targets first.'], 422);
+        }
+
+        // One query for every (linked_type, linked_id) this campaign has ALREADY queued, is
+        // sending, or has sent - not per-target, so this scales with campaigns, not targets.
+        // Deliberately not status='Sent' only: while config('crm.email_sending_enabled') is
+        // off (the default), nothing ever reaches Sent, so a Sent-only check would let every
+        // re-click of "Send" queue a fresh duplicate row per recipient - harmless while
+        // sending stays off, but each of those stale duplicates would actually fire the
+        // moment it's turned on and this is called again. Only a genuinely Failed row (a real
+        // delivery attempt that didn't work) is left eligible for a retry.
+        $alreadyHandled = DB::table('crm_emails as e')
+            ->join('crm_email_links as l', 'l.email_id', '=', 'e.id')
+            ->where('e.campaign_id', $id)->where('e.sub_institute_id', $tenantId)->whereIn('e.status', ['Queued', 'Sending', 'Sent'])
+            ->get(['l.linked_type', 'l.linked_id'])
+            ->map(fn ($row) => strtoupper($row->linked_type).':'.$row->linked_id)
+            ->flip();
+
+        $batchLimit = max(1, (int) config('crm.campaign_send_batch_limit'));
+        $mailer = new CrmOutreachMailer();
+        $counts = ['sent' => 0, 'notSent' => 0, 'failed' => 0, 'alreadyHandled' => 0, 'skippedNoEmail' => 0, 'skippedOptedOut' => 0];
+        $processed = 0;
+        $truncated = false;
+
+        foreach ($targets as $target) {
+            $linkedType = strtoupper($target->target_type);
+            $key = "{$linkedType}:{$target->target_id}";
+
+            if ($alreadyHandled->has($key)) {
+                $counts['alreadyHandled']++;
+
+                continue;
+            }
+
+            if ($processed >= $batchLimit) {
+                $truncated = true;
+
+                continue;
+            }
+
+            $contact = $this->targetContactInfo($target->target_type, (int) $target->target_id, $tenantId);
+
+            if (! $contact || empty($contact['email']) || ! filter_var($contact['email'], FILTER_VALIDATE_EMAIL)) {
+                $counts['skippedNoEmail']++;
+
+                continue;
+            }
+
+            if ($contact['optOut']) {
+                $counts['skippedOptedOut']++;
+
+                continue;
+            }
+
+            $processed++;
+
+            $emailId = DB::table('crm_emails')->insertGetId([
+                'subject' => $request->input('subject'),
+                'body' => $request->input('body'),
+                'to_address' => $contact['email'],
+                'template_id' => $request->filled('templateId') ? (int) $request->input('templateId') : null,
+                'campaign_id' => $id,
+                'status' => 'Queued',
+                'created_by' => $identity['user_id'],
+                'sub_institute_id' => $tenantId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('crm_email_links')->insert([
+                'email_id' => $emailId,
+                'linked_type' => $linkedType,
+                'linked_id' => (int) $target->target_id,
+                'sub_institute_id' => $tenantId,
+                'created_by' => $identity['user_id'],
+                'created_at' => now(),
+            ]);
+
+            if (! config('crm.email_sending_enabled')) {
+                $counts['notSent']++;
+
+                continue;
+            }
+
+            $row = DB::table('crm_emails')->where('id', $emailId)->first();
+            $result = $mailer->send($row, $identity['user_id'], $linkedType, (int) $target->target_id);
+
+            if ($result['ok']) {
+                $counts['sent']++;
+            } elseif ($result['code'] === 'send_failed') {
+                $counts['failed']++;
+            } else {
+                // mail_disabled / unsubscribe_unreachable / mailer_not_delivering / daily_cap /
+                // already_claimed - the row stays Queued either way, genuinely re-sendable.
+                $counts['notSent']++;
+            }
+        }
+
+        $message = $counts['sent'] > 0
+            ? "Sent to {$counts['sent']} recipient(s)."
+            : 'Nothing was actually sent this time - see the breakdown for why.';
+
+        if ($truncated) {
+            $message .= ' More targets remain - click Send again to continue.';
+        }
+
+        // `num_sent` already existed as a plain editable field on this entity (legacy
+        // vtiger's own column) - nothing ever kept it accurate before this feature existed,
+        // since there was nothing real to count. Recomputed from the real ledger every time,
+        // never incremented, so it can't drift the way a running counter could.
+        DB::table('crm_campaigns')->where('id', $id)->update([
+            'num_sent' => DB::table('crm_emails')->where('campaign_id', $id)->where('sub_institute_id', $tenantId)->where('status', 'Sent')->count(),
+        ]);
+
+        $this->recordCrmAudit('crm.campaign.sent', $tenantId, $this->auditEntityType(), $id, $identity['user_id'], [], ['sent' => $counts['sent'], 'subject' => $request->input('subject')]);
+
+        return response()->json(['status' => 1, 'message' => $message, 'data' => array_merge($counts, [
+            'totalTargets' => $targets->count(),
+            'truncated' => $truncated,
+            'batchLimit' => $batchLimit,
+        ])]);
+    }
+
+    /**
+     * The product the request names for this campaign, checked against THIS organisation (slice 9): see CampaignLinks::checkedProduct for the rules.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{present: bool, id: ?int, error: ?string, code: ?string}
+     */
+    private function productLink(int $tenantId, array $input): array
+    {
+        return CampaignLinks::checkedProduct($tenantId, $input);
+    }
+
     private function ownRow(int $tenantId, int $id): ?object
     {
         return DB::table('crm_campaigns')
@@ -502,6 +771,21 @@ class CrmCampaignController extends Controller
             ->where('sub_institute_id', $tenantId)
             ->whereNull('deleted_at')
             ->exists();
+    }
+
+    /**
+     * @return array{email: ?string, optOut: bool}|null null when the target row itself no longer exists.
+     *
+     * Lead/Contact/Organization all carry their own `email`/`email_opt_out` columns directly
+     * (confirmed via SHOW COLUMNS before writing this - Organizations are not an exception),
+     * so one shared lookup covers every target_type send() loops over.
+     */
+    private function targetContactInfo(string $targetType, int $targetId, int $tenantId): ?array
+    {
+        $table = self::TARGET_TABLES[$targetType];
+        $row = DB::table($table)->where('id', $targetId)->where('sub_institute_id', $tenantId)->whereNull('deleted_at')->first(['email', 'email_opt_out']);
+
+        return $row ? ['email' => $row->email, 'optOut' => (bool) $row->email_opt_out] : null;
     }
 
     /**
@@ -592,13 +876,18 @@ class CrmCampaignController extends Controller
             ->where('l.sub_institute_id', $tenantId)
             ->whereNull('l.deleted_at')
             ->orderBy('t.id')
-            ->get(['t.id as target_row_id', 't.target_id', 't.response_status', 'l.first_name', 'l.last_name', 'l.company'])
+            ->get(['t.id as target_row_id', 't.target_id', 't.response_status', 't.sent_at', 't.replied_at', 't.meeting_booked_at', 't.opted_out_at', 't.converted_at', 'l.first_name', 'l.last_name', 'l.company'])
             ->map(fn ($row) => [
                 'targetRowId' => (string) $row->target_row_id,
                 'targetId' => (string) $row->target_id,
                 'name' => trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? '')),
                 'subLabel' => $row->company,
                 'responseStatus' => $row->response_status,
+                'sentAt' => $row->sent_at,
+                'repliedAt' => $row->replied_at,
+                'meetingBookedAt' => $row->meeting_booked_at,
+                'optedOutAt' => $row->opted_out_at,
+                'convertedAt' => $row->converted_at,
             ])
             ->all();
 
@@ -610,13 +899,18 @@ class CrmCampaignController extends Controller
             ->where('c.sub_institute_id', $tenantId)
             ->whereNull('c.deleted_at')
             ->orderBy('t.id')
-            ->get(['t.id as target_row_id', 't.target_id', 't.response_status', 'c.first_name', 'c.last_name', 'o.name as organization_name'])
+            ->get(['t.id as target_row_id', 't.target_id', 't.response_status', 't.sent_at', 't.replied_at', 't.meeting_booked_at', 't.opted_out_at', 't.converted_at', 'c.first_name', 'c.last_name', 'o.name as organization_name'])
             ->map(fn ($row) => [
                 'targetRowId' => (string) $row->target_row_id,
                 'targetId' => (string) $row->target_id,
                 'name' => trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? '')),
                 'subLabel' => $row->organization_name,
                 'responseStatus' => $row->response_status,
+                'sentAt' => $row->sent_at,
+                'repliedAt' => $row->replied_at,
+                'meetingBookedAt' => $row->meeting_booked_at,
+                'optedOutAt' => $row->opted_out_at,
+                'convertedAt' => $row->converted_at,
             ])
             ->all();
 
@@ -627,13 +921,18 @@ class CrmCampaignController extends Controller
             ->where('o.sub_institute_id', $tenantId)
             ->whereNull('o.deleted_at')
             ->orderBy('t.id')
-            ->get(['t.id as target_row_id', 't.target_id', 't.response_status', 'o.name'])
+            ->get(['t.id as target_row_id', 't.target_id', 't.response_status', 't.sent_at', 't.replied_at', 't.meeting_booked_at', 't.opted_out_at', 't.converted_at', 'o.name'])
             ->map(fn ($row) => [
                 'targetRowId' => (string) $row->target_row_id,
                 'targetId' => (string) $row->target_id,
                 'name' => $row->name,
                 'subLabel' => null,
                 'responseStatus' => $row->response_status,
+                'sentAt' => $row->sent_at,
+                'repliedAt' => $row->replied_at,
+                'meetingBookedAt' => $row->meeting_booked_at,
+                'optedOutAt' => $row->opted_out_at,
+                'convertedAt' => $row->converted_at,
             ])
             ->all();
 
@@ -706,8 +1005,10 @@ class CrmCampaignController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function resource(object $row): array
+    private function resource(object $row, ?CampaignNames $names = null): array
     {
+        $names ??= new CampaignNames((int) ($row->sub_institute_id ?? 0));
+
         return [
             'id' => (string) $row->id,
             'campaignNo' => $row->campaign_no,
@@ -735,6 +1036,61 @@ class CrmCampaignController extends Controller
             'createdBy' => $row->created_by ? (string) $row->created_by : null,
             'createdAt' => $row->created_at,
             'updatedAt' => $row->updated_at,
+            // Slice 9 (the contract, snake_case as written there). Null where there is none, or where it is not this organisation's to show.
+            'product' => $names->product($row->product_master_id ?? null),
         ];
+    }
+
+    /**
+     * Record a touchpoint lifecycle event for a specific campaign target.
+     *
+     * Phase 1 CRM Automation — sets the corresponding *_at timestamp on
+     * crm_campaign_targets so attribution can follow a contact from first
+     * send through to meeting booked and conversion.
+     *
+     * POST campaigns/{id}/targets/{targetRowId}/events
+     * Body: { "event": "sent"|"opened"|"replied"|"meeting_booked"|"opted_out"|"converted" }
+     */
+    public function recordTargetEvent(Request $request, int $id, int $targetRowId): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+
+        if (! is_array($identity)) {
+            return $identity;
+        }
+
+        if (! $this->ownRow($identity['sub_institute_id'], $id)) {
+            return response()->json(['status' => 0, 'message' => 'Campaign not found.'], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'event' => 'required|in:sent,opened,replied,meeting_booked,opted_out,converted',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $columnMap = [
+            'sent'          => 'sent_at',
+            'opened'        => 'opened_at',
+            'replied'       => 'replied_at',
+            'meeting_booked' => 'meeting_booked_at',
+            'opted_out'     => 'opted_out_at',
+            'converted'     => 'converted_at',
+        ];
+
+        $col = $columnMap[$request->input('event')];
+
+        $affected = DB::table('crm_campaign_targets')
+            ->where('id', $targetRowId)
+            ->where('campaign_id', $id)
+            ->update([$col => now()]);
+
+        if (! $affected) {
+            return response()->json(['status' => 0, 'message' => 'Target not found.'], 404);
+        }
+
+        return response()->json(['status' => 1, 'message' => 'Event recorded.']);
     }
 }

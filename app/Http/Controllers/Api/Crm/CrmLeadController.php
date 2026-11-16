@@ -2,6 +2,20 @@
 
 namespace App\Http\Controllers\Api\Crm;
 
+use App\Domain\Campaigns\CampaignLinks;
+use App\Domain\Campaigns\CampaignNames;
+use App\Domain\Crm\Leads\LeadAssigner;
+use App\Domain\Crm\Leads\LeadActivity;
+use App\Domain\Crm\Leads\LeadConsentFilter;
+use App\Domain\Crm\Leads\LeadConverter;
+use App\Domain\Crm\Leads\LeadDescription;
+use App\Domain\Crm\Leads\LeadFactory;
+use App\Domain\Crm\Leads\LeadLinkNames;
+use App\Domain\Crm\Leads\LeadLinks;
+use App\Domain\Crm\Leads\LeadScorer;
+use App\Domain\Crm\Leads\LeadSignalEvidence;
+use App\Domain\Facts\ConsentGate;
+use App\Support\ColumnExists;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmAuditTrail;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmBulkActions;
@@ -45,6 +59,7 @@ class CrmLeadController extends Controller
         'company' => 'Company', 'designation' => 'Designation', 'email' => 'Email', 'secondary_email' => 'Secondary Email',
         'phone' => 'Phone', 'mobile' => 'Mobile', 'website' => 'Website', 'industry' => 'Industry',
         'lead_source' => 'Lead Source', 'lead_status' => 'Lead Status', 'rating' => 'Rating',
+        'lead_score' => 'Lead Score',
         'annual_revenue' => 'Annual Revenue', 'street' => 'Street', 'city' => 'City',
         'state' => 'State', 'country' => 'Country', 'postal_code' => 'Postal Code',
         'description' => 'Description', 'assigned_to' => 'Assigned To (user id)',
@@ -86,9 +101,29 @@ class CrmLeadController extends Controller
             $query->where('assigned_to', $assignedTo);
         }
 
+        // Slice 6 filters. Each is optional and an absent or empty one changes nothing. `product_id` (0 or empty = every product) needs the column: a host
+        // that has not run the migration says so instead of answering with every lead under a product's name.
+        $productId = (int) $request->input('product_id', 0);
+        if ($productId > 0) {
+            if (! in_array('product_master_id', ColumnExists::all('crm_leads'), true)) {
+                return response()->json(['status' => 0, 'code' => 'product_filter_unavailable', 'message' => 'Filtering by product is not available yet: the leads table has not been updated on this server.'], 422);
+            }
+            $query->where('product_master_id', $productId);
+        }
+        if ($request->boolean('has_signal')) {
+            $query->where('source_company_opportunity_id', '>', 0);
+        }
+        // `consent` is the consent gate's answer for EMAIL (LeadConsentFilter reads the gate's four sources for the whole list at once). It is applied last,
+        // over the leads every other filter lets through.
+        $consent = (string) $request->input('consent', '');
+        if ($consent === 'allowed' || $consent === 'blocked') {
+            $blocked = LeadConsentFilter::blockedIds($query->clone(), (int) $identity['sub_institute_id']);
+            $consent === 'blocked' ? $query->whereIn('id', $blocked) : $query->whereNotIn('id', $blocked);
+        }
+
         $sortableColumns = [
             'first_name', 'last_name', 'company', 'email', 'lead_status',
-            'lead_source', 'rating', 'created_at',
+            'lead_source', 'rating', 'lead_score', 'created_at',
         ];
         $sortBy = in_array($request->input('sort_by'), $sortableColumns, true)
             ? $request->input('sort_by')
@@ -100,11 +135,17 @@ class CrmLeadController extends Controller
             ->forPage($page, $perPage)
             ->get();
 
+        // The products and accounts the page's leads point at, read once for the whole page.
+        $names = new LeadLinkNames((int) $identity['sub_institute_id']);
+        $names->warm($rows);
+        $campaigns = new CampaignNames((int) $identity['sub_institute_id']);
+        $campaigns->warmCampaigns($rows);
+
         return response()->json([
             'status' => 1,
             'message' => 'Leads.',
             'data' => [
-                'items' => $rows->map(fn ($row) => $this->resource($row))->all(),
+                'items' => $rows->map(fn ($row) => $this->resource($row, $names, $campaigns))->all(),
                 'pagination' => [
                     'current_page' => $page,
                     'last_page' => (int) max(1, ceil($total / $perPage)),
@@ -133,7 +174,13 @@ class CrmLeadController extends Controller
             return response()->json(['status' => 0, 'message' => 'Lead not found.'], 404);
         }
 
-        return response()->json(['status' => 1, 'message' => 'Lead.', 'data' => $this->resource($row)]);
+        // The detail adds where the lead came from and whether it may be emailed (slice 6; the Evidence tab and the Consent chip read them).
+        $data = $this->resource($row) + [
+            'source_signal' => $this->sourceSignal((int) $identity['sub_institute_id'], $row),
+            'consent' => $this->consent((int) $identity['sub_institute_id'], $row),
+        ];
+
+        return response()->json(['status' => 1, 'message' => 'Lead.', 'data' => $data]);
     }
 
     public function store(Request $request): JsonResponse
@@ -142,6 +189,21 @@ class CrmLeadController extends Controller
 
         if (! is_array($identity)) {
             return $identity;
+        }
+
+        // An empty string (what a blank form field actually sends - distinct from the key
+        // being absent) fails Laravel's own `integer` check even under `nullable`, since
+        // `nullable` only skips the other rules when the value is genuinely null. Normalize
+        // it to real null first so "left blank" validates the same way as "never sent".
+        if ($request->has('assignedTo') && $request->input('assignedTo') === '') {
+            $request->merge(['assignedTo' => null]);
+        }
+
+        if ($request->has('product_master_id') && ! $request->has('productMasterId')) {
+            $request->merge(['productMasterId' => $request->input('product_master_id')]);
+        }
+        if ($request->has('productMasterId') && $request->input('productMasterId') === '') {
+            $request->merge(['productMasterId' => null]);
         }
 
         $validator = Validator::make($request->all(), [
@@ -154,20 +216,54 @@ class CrmLeadController extends Controller
             'industry' => 'nullable|string|max:191',
             'rating' => 'nullable|string|max:191',
             'annualRevenue' => 'nullable|numeric',
-            'assignedTo' => 'required|integer',
+            'description' => 'nullable|string|max:' . LeadDescription::MAX_CHARS,
+            // Nullable, not required: an omitted assignee falls back to the round-robin
+            // rotation below (Sales & Marketing gap-closure, Wave 2) when a tenant has
+            // turned it on; untouched tenants still must pick someone, exactly as before.
+            'assignedTo' => 'nullable|integer',
+            'productMasterId' => 'nullable|integer|min:1',
         ]);
 
         if ($validator->fails()) {
             return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
         }
 
-        $data = $this->payload($request, $identity['sub_institute_id']);
-        $data['lead_no'] = $this->nextLeadNo($identity['sub_institute_id']);
-        $data['created_by'] = $identity['user_id'];
-        $data['created_at'] = now();
-        $data['updated_at'] = now();
+        if ($request->filled('productMasterId')) {
+            $productMasterId = (int) $request->input('productMasterId');
+            if (! LeadLinks::productVisible((int) $identity['sub_institute_id'], $productMasterId)) {
+                return response()->json(['status' => 0, 'message' => 'Product not found.', 'errors' => ['productMasterId' => ['Choose one of your own products.']]], 422);
+            }
+        }
 
-        $id = DB::table('crm_leads')->insertGetId($data);
+        $assignedTo = $request->filled('assignedTo')
+            ? (int) $request->input('assignedTo')
+            : LeadAssigner::next($identity['sub_institute_id']);
+
+        if ($assignedTo === null) {
+            return response()->json(['status' => 0, 'message' => 'Choose who this lead is assigned to (no auto-assignment rotation is configured).', 'errors' => ['assignedTo' => ['The assigned to field is required.']]], 422);
+        }
+
+        // The campaign that first touched this lead (slice 9): the organisation's own, else 422. Only a NEW lead can name one (see update()).
+        $campaign = CampaignLinks::checkedLeadCampaign((int) $identity['sub_institute_id'], $request->all());
+
+        if ($campaign['error'] !== null) {
+            return response()->json(['status' => 0, 'code' => $campaign['code'], 'message' => $campaign['error']], 422);
+        }
+
+        $data = $this->payload($request, $identity['sub_institute_id']);
+        $data['assigned_to'] = $assignedTo;
+        if ($campaign['id'] !== null) {
+            $data['campaign_id'] = $campaign['id'];
+        }
+        if ($request->filled('productMasterId')) {
+            $data['product_master_id'] = (int) $request->input('productMasterId');
+        } elseif ($request->has('productMasterId') && $request->input('productMasterId') === null) {
+            $data['product_master_id'] = null;
+        }
+        // Tenant stamp/created_by/timestamps/lead_no are LeadFactory's job now - see
+        // app/Domain/Crm/Leads/LeadFactory.php (Sales & Marketing unification, Phase 4).
+        unset($data['sub_institute_id']);
+        $id = LeadFactory::create($data, $identity['sub_institute_id'], $identity['user_id']);
 
         $row = DB::table('crm_leads')->where('id', $id)->first();
 
@@ -192,25 +288,55 @@ class CrmLeadController extends Controller
             return response()->json(['status' => 0, 'message' => 'Lead not found.'], 404);
         }
 
+        if ($request->has('product_master_id') && ! $request->has('productMasterId')) {
+            $request->merge(['productMasterId' => $request->input('product_master_id')]);
+        }
+        if ($request->has('productMasterId') && $request->input('productMasterId') === '') {
+            $request->merge(['productMasterId' => null]);
+        }
+
         $validator = Validator::make($request->all(), [
             'lastName' => 'sometimes|required|string|max:191',
             'email' => 'nullable|email|max:191',
             'secondaryEmail' => 'nullable|email|max:191',
             'annualRevenue' => 'nullable|numeric',
+            'description' => 'nullable|string|max:' . LeadDescription::MAX_CHARS,
             'assignedTo' => 'sometimes|required|integer',
+            'productMasterId' => 'nullable|integer|min:1',
         ]);
 
         if ($validator->fails()) {
             return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
         }
 
+        if ($request->filled('productMasterId')) {
+            $productMasterId = (int) $request->input('productMasterId');
+            if (! LeadLinks::productVisible((int) $identity['sub_institute_id'], $productMasterId)) {
+                return response()->json(['status' => 0, 'message' => 'Product not found.', 'errors' => ['productMasterId' => ['Choose one of your own products.']]], 422);
+            }
+        }
+
+        // `campaign_id` is deliberately NOT read here (slice 9): the campaign a lead first came from is set when the lead is made and is never replaced by a
+        // later request. payload() maps a fixed list of fields and campaign_id is not one of them, so naming a campaign in an update changes nothing.
         $data = $this->payload($request, $identity['sub_institute_id'], forUpdate: true);
         $data['updated_by'] = $identity['user_id'];
         $data['updated_at'] = now();
 
+        if ($request->has('productMasterId') && in_array('product_master_id', ColumnExists::all('crm_leads'), true)) {
+            $data['product_master_id'] = $request->input('productMasterId') !== null ? (int) $request->input('productMasterId') : null;
+        }
+
+        // Scored against the row as it will stand AFTER this update, not just the changed
+        // fields - a rule on `industry` must still re-fire if only `rating` changed.
+        $scored = LeadScorer::score(array_merge((array) $existing, $data), $identity['sub_institute_id']);
+        $data['lead_score'] = $scored['total'];
+        $data['lead_score_basis'] = $scored['basis'] === [] ? null : json_encode($scored['basis']);
+
         DB::table('crm_leads')->where('id', $id)->update($data);
 
         $this->recordCrmAudit('crm.lead.updated', $identity['sub_institute_id'], $this->auditEntityType(), $id, $identity['user_id'], (array) $existing, array_merge((array) $existing, $data));
+        LeadActivity::announceQualified($identity['sub_institute_id'], $existing, $data['lead_status'] ?? null, $identity['user_id']);
+        LeadActivity::announceReady($identity['sub_institute_id'], $id, $existing, array_merge((array) $existing, $data), $identity['user_id']);
 
         $row = DB::table('crm_leads')->where('id', $id)->first();
 
@@ -286,7 +412,9 @@ class CrmLeadController extends Controller
         }
 
         $tenantId = $identity['sub_institute_id'];
-        $resource = fn ($row) => $this->resource($row);
+        $names = new LeadLinkNames((int) $tenantId);
+        $campaigns = new CampaignNames((int) $tenantId);
+        $resource = fn ($row) => $this->resource($row, $names, $campaigns);
         $excludeConverted = fn ($query) => $query->where('converted', false);
 
         $groups = array_merge(
@@ -307,7 +435,17 @@ class CrmLeadController extends Controller
 
         return $this->mergeRows(
             $request, 'crm_leads', $identity['sub_institute_id'], $identity['user_id'], 'Lead',
-            repoint: fn (int $fromId, int $toId) => $this->repointCampaignTargets('lead', $fromId, $toId),
+            repoint: function (int $fromId, int $toId) use ($identity) {
+                $this->repointCampaignTargets('lead', $fromId, $toId);
+
+                // The same as a contact merge (slice 4): the duplicate's facts follow it to the survivor, and what it said about being contacted is not lost
+                // with it (the field supplement copies a blank, and `email_opt_out = 0` is not blank, so a duplicate's opt-out used to vanish: defect D7).
+                // (A host that has not run the ledger's migration yet merges as it always did.)
+                if (\Illuminate\Support\Facades\Schema::hasTable('g2g_entity_facts')) {
+                    app(\App\Domain\Facts\FactRepoint::class)->move($identity['sub_institute_id'], 'lead', $fromId, $toId);
+                }
+                app(\App\Domain\Facts\ConsentRecorder::class)->carryOver($identity['sub_institute_id'], 'lead', $fromId, 'lead', $toId);
+            },
         );
     }
 
@@ -332,6 +470,22 @@ class CrmLeadController extends Controller
                     ->orWhere('company', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%");
             });
+        }
+
+        $productId = (int) $request->input('product_id', 0);
+        if ($productId > 0) {
+            if (! in_array('product_master_id', ColumnExists::all('crm_leads'), true)) {
+                return response()->json(['status' => 0, 'code' => 'product_filter_unavailable', 'message' => 'Filtering by product is not available yet: the leads table has not been updated on this server.'], 422);
+            }
+            $query->where('product_master_id', $productId);
+        }
+        if ($request->boolean('has_signal')) {
+            $query->where('source_company_opportunity_id', '>', 0);
+        }
+        $consent = (string) $request->input('consent', '');
+        if ($consent === 'allowed' || $consent === 'blocked') {
+            $blocked = LeadConsentFilter::blockedIds($query->clone(), (int) $identity['sub_institute_id']);
+            $consent === 'blocked' ? $query->whereIn('id', $blocked) : $query->whereNotIn('id', $blocked);
         }
 
         return $this->exportCsv($query, self::EXPORT_COLUMNS, 'leads.csv');
@@ -372,11 +526,18 @@ class CrmLeadController extends Controller
         foreach ($request->input('rows') as $index => $row) {
             $rowRequest = Request::create('/', 'POST', is_array($row) ? $row : []);
 
+            // Same normalization store() applies: a blank CSV cell arrives as '', which
+            // `nullable|integer` does not treat the same as a genuinely absent key.
+            if ($rowRequest->has('assignedTo') && $rowRequest->input('assignedTo') === '') {
+                $rowRequest->merge(['assignedTo' => null]);
+            }
+
             $rowValidator = Validator::make($rowRequest->all(), [
                 'lastName' => 'required|string|max:191',
                 'email' => 'nullable|email|max:191',
-                'assignedTo' => 'required|integer',
+                'assignedTo' => 'nullable|integer',
                 'annualRevenue' => 'nullable|numeric',
+                'description' => 'nullable|string|max:' . LeadDescription::MAX_CHARS,
             ]);
 
             if ($rowValidator->fails()) {
@@ -384,13 +545,30 @@ class CrmLeadController extends Controller
                 continue;
             }
 
-            $data = $this->payload($rowRequest, $identity['sub_institute_id']);
-            $data['lead_no'] = $this->nextLeadNo($identity['sub_institute_id']);
-            $data['created_by'] = $identity['user_id'];
-            $data['created_at'] = now();
-            $data['updated_at'] = now();
+            $assignedTo = $rowRequest->filled('assignedTo')
+                ? (int) $rowRequest->input('assignedTo')
+                : LeadAssigner::next($identity['sub_institute_id']);
 
-            DB::table('crm_leads')->insert($data);
+            if ($assignedTo === null) {
+                $results[] = ['row' => $index + 1, 'ok' => false, 'reason' => 'Assigned To is required (no auto-assignment rotation is configured).'];
+                continue;
+            }
+
+            // The campaign that first touched this row's lead (slice 9): the organisation's own, else the row is rejected with the reason.
+            $campaign = CampaignLinks::checkedLeadCampaign((int) $identity['sub_institute_id'], $rowRequest->all());
+
+            if ($campaign['error'] !== null) {
+                $results[] = ['row' => $index + 1, 'ok' => false, 'reason' => $campaign['error']];
+                continue;
+            }
+
+            $data = $this->payload($rowRequest, $identity['sub_institute_id']);
+            $data['assigned_to'] = $assignedTo;
+            if ($campaign['id'] !== null) {
+                $data['campaign_id'] = $campaign['id'];
+            }
+            unset($data['sub_institute_id']);
+            LeadFactory::create($data, $identity['sub_institute_id'], $identity['user_id']);
             $created++;
             $results[] = ['row' => $index + 1, 'ok' => true];
         }
@@ -483,121 +661,32 @@ class CrmLeadController extends Controller
 
         $assignedTo = (int) $request->input('assignedTo');
         $createOpportunity = $request->boolean('createOpportunity');
-        $organizationId = null;
-        $contactId = null;
-        $opportunityId = null;
 
-        DB::transaction(function () use ($request, $lead, $identity, $assignedTo, $existingContactId, $createOpportunity, &$organizationId, &$contactId, &$opportunityId) {
-            if ($request->boolean('createOrganization') && $lead->company) {
-                $existingOrg = DB::table('crm_organizations')
-                    ->where('sub_institute_id', $identity['sub_institute_id'])
-                    ->where('name', $lead->company)
-                    ->whereNull('deleted_at')
-                    ->first();
+        // A lead that names no person (a signal's lead is named after the company) cannot become a contact: no placeholder contact is made. If that is ALL the
+        // caller asked for, there is nothing to do, and the lead is not marked converted for nothing.
+        if ($request->boolean('createContact') && $existingContactId === null && LeadConverter::hasNoPerson($lead)
+            && ! $request->boolean('createOrganization') && ! $createOpportunity) {
+            return response()->json(['status' => 0, 'message' => 'This lead names no person (its last name is only the company name), so no contact can be made. Choose Organization, or pick an existing Contact.'], 422);
+        }
 
-                if ($existingOrg) {
-                    $organizationId = $existingOrg->id;
-                } else {
-                    $organizationId = DB::table('crm_organizations')->insertGetId([
-                        'account_no' => 'ORG-' . Str::upper(Str::random(8)),
-                        'name' => $lead->company,
-                        'industry' => $lead->industry,
-                        'phone' => $lead->phone,
-                        'fax' => $lead->fax,
-                        'rating' => $lead->rating,
-                        'website' => $lead->website,
-                        'billing_city' => $lead->city,
-                        'billing_state' => $lead->state,
-                        'billing_country' => $lead->country,
-                        'billing_code' => $lead->postal_code,
-                        'billing_street' => $lead->street,
-                        'billing_po_box' => $lead->po_box,
-                        'sub_institute_id' => $identity['sub_institute_id'],
-                        'assigned_to' => $assignedTo,
-                        'created_by' => $identity['user_id'],
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-            }
+        // The conversion itself lives in LeadConverter (moved there unchanged) so the lead-automation workflow runs the same code.
+        $converted = LeadConverter::convert($lead, $identity['sub_institute_id'], $identity['user_id'], $assignedTo, $request->boolean('createOrganization'), $request->boolean('createContact'), $existingContactId, $createOpportunity);
+        $organizationId = $converted['organization_id'];
+        $contactId = $converted['contact_id'];
+        $opportunityId = $converted['opportunity_id'];
+        LeadConverter::announce($identity['sub_institute_id'], $lead, $converted, $identity['user_id']);
 
-            if ($request->boolean('createContact')) {
-                if ($existingContactId !== null) {
-                    $contactId = $existingContactId;
-                } else {
-                    $contactId = DB::table('crm_contacts')->insertGetId([
-                        'contact_no' => 'CON-' . Str::upper(Str::random(8)),
-                        'organization_id' => $organizationId,
-                        'salutation' => $lead->salutation,
-                        'first_name' => $lead->first_name,
-                        'last_name' => $lead->last_name,
-                        'title' => $lead->designation ?? null,
-                        'email' => $lead->email,
-                        'secondary_email' => $lead->secondary_email,
-                        'phone' => $lead->phone,
-                        'mobile' => $lead->mobile,
-                        'fax' => $lead->fax,
-                        'lead_source' => $lead->lead_source,
-                        'email_opt_out' => $lead->email_opt_out,
-                        'mailing_city' => $lead->city,
-                        'mailing_state' => $lead->state,
-                        'mailing_country' => $lead->country,
-                        'mailing_code' => $lead->postal_code,
-                        'mailing_street' => $lead->street,
-                        'mailing_po_box' => $lead->po_box,
-                        'description' => $lead->description,
-                        'sub_institute_id' => $identity['sub_institute_id'],
-                        'assigned_to' => $assignedTo,
-                        'created_by' => $identity['user_id'],
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-            }
+        $data = [
+            'organizationId' => $organizationId ? (string) $organizationId : null,
+            'contactId' => $contactId ? (string) $contactId : null,
+            'opportunityId' => $opportunityId ? (string) $opportunityId : null,
+        ];
+        if ($converted['contact_skipped']) {
+            $data['contactSkipped'] = true;
+            $data['notice'] = 'No contact was created: this lead names no person (its last name is only the company name). Add the person from the organization when you know who it is.';
+        }
 
-            if ($createOpportunity) {
-                $dealName = $lead->company ? "{$lead->company} - Opportunity" : trim("{$lead->first_name} {$lead->last_name}") . ' - Opportunity';
-
-                $opportunityId = DB::table('crm_opportunities')->insertGetId([
-                    'opportunity_no' => 'OPP-' . Str::upper(Str::random(8)),
-                    'name' => $dealName,
-                    'organization_id' => $organizationId,
-                    'lead_source' => $lead->lead_source,
-                    'sub_institute_id' => $identity['sub_institute_id'],
-                    'assigned_to' => $assignedTo,
-                    'created_by' => $identity['user_id'],
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-                if ($contactId) {
-                    DB::table('crm_opportunity_contacts')->insert([
-                        'opportunity_id' => $opportunityId,
-                        'contact_id' => $contactId,
-                        'created_at' => now(),
-                    ]);
-                }
-            }
-
-            DB::table('crm_leads')->where('id', $lead->id)->update([
-                'converted' => true,
-                'converted_organization_id' => $organizationId,
-                'converted_contact_id' => $contactId,
-                'converted_opportunity_id' => $opportunityId,
-                'updated_by' => $identity['user_id'],
-                'updated_at' => now(),
-            ]);
-        });
-
-        return response()->json([
-            'status' => 1,
-            'message' => 'Lead converted.',
-            'data' => [
-                'organizationId' => $organizationId ? (string) $organizationId : null,
-                'contactId' => $contactId ? (string) $contactId : null,
-                'opportunityId' => $opportunityId ? (string) $opportunityId : null,
-            ],
-        ]);
+        return response()->json(['status' => 1, 'message' => 'Lead converted.', 'data' => $data]);
     }
 
     protected function commentsTable(): string
@@ -637,15 +726,6 @@ class CrmLeadController extends Controller
             ->where('sub_institute_id', $tenantId)
             ->whereNull('deleted_at')
             ->first();
-    }
-
-    private function nextLeadNo(int $subInstituteId): string
-    {
-        $max = (int) DB::table('crm_leads')
-            ->where('sub_institute_id', $subInstituteId)
-            ->max(DB::raw("CAST(SUBSTRING_INDEX(lead_no, '-', -1) AS UNSIGNED)"));
-
-        return 'LD-' . str_pad((string) ($max + 1), 5, '0', STR_PAD_LEFT);
     }
 
     /** @return array<string, mixed> */
@@ -691,6 +771,12 @@ class CrmLeadController extends Controller
             $data[$column] = $request->input($requestKey);
         }
 
+        // The validators allow LeadDescription::MAX_CHARS characters; on a host whose column is still the old TINYTEXT it is cut on a character boundary
+        // at what the column holds, by us, instead of silently by the database.
+        if (array_key_exists('description', $data)) {
+            $data['description'] = LeadDescription::fit($data['description']);
+        }
+
         // email_opt_out is NOT NULL (default false) - never pass through a
         // bare null for it, which would override that default with an error.
         if (array_key_exists('email_opt_out', $data)) {
@@ -704,9 +790,62 @@ class CrmLeadController extends Controller
         return $data;
     }
 
-    /** @return array<string, mixed> */
-    private function resource(object $row): array
+    /**
+     * The signal a lead came from, with what it says (the Evidence tab's header). Read for this organisation only: a pointer to another organisation's
+     * signal, or to one that no longer exists, is null. `quote` is the first source's own excerpt, else what the signal observed (`quote_kind` says which).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function sourceSignal(int $tenantId, object $lead): ?array
     {
+        $signalId = (int) ($lead->source_company_opportunity_id ?? 0);
+        if ($signalId <= 0 || ! \Illuminate\Support\Facades\Schema::hasTable('g2g_company_opportunities')) {
+            return null;
+        }
+
+        $signal = DB::table('g2g_company_opportunities')->where('id', $signalId)->where('sub_institute_id', $tenantId)->first();
+        if (! $signal) {
+            return null;
+        }
+        $evidence = LeadSignalEvidence::of($signal);
+
+        return [
+            'id' => $evidence['id'], 'title' => $evidence['title'], 'source_url' => $evidence['source_url'], 'event_date' => $evidence['event_date'], 'business_fit' => $evidence['business_fit'],
+            'source_published_at' => $evidence['source_published_at'], 'quote' => $evidence['quote'], 'quote_kind' => $evidence['quote_kind'],
+        ];
+    }
+
+    /**
+     * May this lead be emailed or texted? The consent gate's answer (one question, four sources: see ConsentGate), as {allowed, reason} per channel.
+     * Null when the gate cannot answer, so a broken source never breaks the page.
+     *
+     * @return array{email: array{allowed: bool, reason: ?string}, sms: array{allowed: bool, reason: ?string}}|null
+     */
+    private function consent(int $tenantId, object $lead): ?array
+    {
+        try {
+            $channels = app(ConsentGate::class)->report('lead', (int) $lead->id, $tenantId)['channels'];
+
+            return [
+                'email' => ['allowed' => (bool) $channels['email']['allowed'], 'reason' => $channels['email']['reason']],
+                'sms' => ['allowed' => (bool) $channels['sms']['allowed'], 'reason' => $channels['sms']['reason']],
+            ];
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function resource(object $row, ?LeadLinkNames $names = null, ?CampaignNames $campaigns = null): array
+    {
+        $names ??= new LeadLinkNames((int) ($row->sub_institute_id ?? 0));
+        $campaigns ??= new CampaignNames((int) ($row->sub_institute_id ?? 0));
+        $missing = \App\Domain\Crm\Leads\LeadCompleteness::missing($row);
+        $hasRealName = \App\Domain\Crm\Leads\LeadCompleteness::hasRealName($row);
+        $enrichmentStatus = $missing === [] ? 'Complete' : ((! empty($row->email) || ! empty($row->phone)) ? 'Partially Complete' : 'Needs Review');
+
         return [
             'id' => (string) $row->id,
             'leadNo' => $row->lead_no,
@@ -725,9 +864,16 @@ class CrmLeadController extends Controller
             'leadSource' => $row->lead_source,
             'leadStatus' => $row->lead_status,
             'rating' => $row->rating,
+            'leadScore' => (int) $row->lead_score,
+            'leadScoreBasis' => $row->lead_score_basis ? json_decode($row->lead_score_basis, true) : [],
             'annualRevenue' => $row->annual_revenue !== null ? (float) $row->annual_revenue : null,
             'numberOfEmp' => $row->number_of_emp,
             'emailOptOut' => (bool) $row->email_opt_out,
+            'lifecycleStatus' => $row->lifecycle_status ?? null,
+            'nextAction' => $row->next_action ?? null,
+            'followUpDueDate' => $row->follow_up_due_date ?? null,
+            'consentStatus' => $row->consent_status ?? null,
+            'suppressedAt' => $row->suppressed_at ?? null,
             'campaignText' => $row->campaign_text,
             'street' => $row->street,
             'city' => $row->city,
@@ -739,11 +885,23 @@ class CrmLeadController extends Controller
             'convertedOrganizationId' => $row->converted_organization_id ? (string) $row->converted_organization_id : null,
             'convertedContactId' => $row->converted_contact_id ? (string) $row->converted_contact_id : null,
             'convertedOpportunityId' => $row->converted_opportunity_id ? (string) $row->converted_opportunity_id : null,
+            'sourceCompanyOpportunityId' => isset($row->source_company_opportunity_id) && $row->source_company_opportunity_id ? (string) $row->source_company_opportunity_id : null,
             'description' => $row->description,
             'assignedTo' => $row->assigned_to ? (string) $row->assigned_to : null,
             'createdBy' => $row->created_by ? (string) $row->created_by : null,
             'createdAt' => $row->created_at,
             'updatedAt' => $row->updated_at,
+            'missingFields' => $missing,
+            'hasRealName' => $hasRealName,
+            'enrichmentStatus' => $enrichmentStatus,
+            'isQualifiedForOutreach' => $missing === [],
+            // Slice 6 (the contract, snake_case as written there). Null where there is nothing, or where it is not this organisation's to show.
+            'productMasterId' => isset($row->product_master_id) && $row->product_master_id ? (int) $row->product_master_id : null,
+            'product' => $names->product($row->product_master_id ?? null),
+            'organisation_account' => $names->account($row->org_account_id ?? null),
+            'source_signal_id' => ($row->source_company_opportunity_id ?? null) ? (int) $row->source_company_opportunity_id : null,
+            // Slice 9: the campaign that first touched this lead, `{id, name}`. Null where there is none, or where it is not this organisation's live campaign to show.
+            'campaign' => $campaigns->campaign($row->campaign_id ?? null),
         ];
     }
 }

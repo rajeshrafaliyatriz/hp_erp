@@ -74,7 +74,11 @@ class AssessmentScoringService
 
     public function __construct(
         private readonly DeepSeekService $ai,
+<<<<<<< HEAD
         private readonly EventRecorder $events
+=======
+        private readonly RatingWriter $ratings,
+>>>>>>> 15907a0d7af094e6aefc59f2774ff0284471f6ab
     ) {
     }
 
@@ -609,45 +613,39 @@ class AssessmentScoringService
 
         DB::transaction(function () use ($proposal, $tenantId, $actorId, $note) {
             /*
-             * `created_at` IS NOT IN HERE, AND THAT IS THE FIX.
+             * ONE CALL, BOTH KEYINGS, ONE EMISSION.
              *
-             * updateOrInsert() applies its second argument on BOTH branches, so
-             * carrying `created_at` in it rewrote the ORIGINAL creation time of
-             * an existing rating every time somebody approved a later proposal
-             * for the same item. The row then claimed to have been created at the
-             * moment of its most recent edit, which quietly destroys the one fact
-             * "when was this person first rated on this?" depends on.
+             * Writing through RatingWriter::writeAssessmentResult() rather than
+             * two separate upserts gets history (with the "created_at only on
+             * insert" fix this class always had) and a single
+             * `competency.rating_changed` for whichever competency this
+             * approval actually moved - not one per keying, which would make
+             * the gap-response chain re-check the same competency twice for
+             * one decision.
              *
-             * See upsertRating() below: the timestamp is set on insert only.
+             * force + allow_lower: an approved assessment is a person's
+             * considered decision to accept a proposed rating - the same
+             * standing as a manual rating, not a value a derived source
+             * silently applied, so it is neither blocked by an existing
+             * assessor-set rating nor one-way the way a quiz's auto-apply is.
              */
-            $common = [
-                'rating'      => (int) $proposal->proposed_rating,
-                'assessor_id' => $actorId,
-                'source'      => 'assessment',
-                'note'        => $note ?: 'From assessment result.',
-                'rated_at'    => now(),
-                'updated_at'  => now(),
-            ];
-
-            if ($proposal->kasba_item_id) {
-                $this->upsertRating(
-                    ['sub_institute_id' => $tenantId, 'user_id' => $proposal->user_id,
-                     'kasba_item_id' => $proposal->kasba_item_id],
-                    $common,
-                    $proposal
-                );
-            }
-
-            // The direct row too, when the item resolves to a library entry -
-            // the same pair storeByItem() keeps in step.
-            if ($proposal->kasba_type && $proposal->item_id) {
-                $this->upsertRating(
-                    ['sub_institute_id' => $tenantId, 'user_id' => $proposal->user_id,
-                     'kasba_type' => $proposal->kasba_type, 'item_id' => $proposal->item_id],
-                    $common,
-                    $proposal
-                );
-            }
+            $this->ratings->writeAssessmentResult([
+                'tenant'        => $tenantId,
+                'user_id'       => $proposal->user_id,
+                'kasba_item_id' => $proposal->kasba_item_id ?: null,
+                'kasba_type'    => $proposal->kasba_type ?: null,
+                'item_id'       => $proposal->item_id ?: null,
+                'item_label'    => $proposal->item_label,
+                'competency_id' => $proposal->competency_id,
+                'course_id'     => null,
+                'rating'        => (int) $proposal->proposed_rating,
+                'assessor_id'   => $actorId,
+                'source'        => 'assessment',
+                'source_ref_id' => $proposal->attempt_id,
+                'note'          => $note ?: 'From assessment result.',
+                'force'         => true,
+                'allow_lower'   => true,
+            ]);
 
             DB::table('competency_assessment_rating_proposal')->where('id', $proposal->id)->update([
                 'status' => 'approved', 'decided_by' => $actorId, 'decided_at' => now(),
@@ -660,6 +658,7 @@ class AssessmentScoringService
         )];
     }
 
+<<<<<<< HEAD
     /**
      * updateOrInsert, except `created_at` is written ONLY on the insert.
      *
@@ -739,6 +738,8 @@ class AssessmentScoringService
         );
     }
 
+=======
+>>>>>>> 15907a0d7af094e6aefc59f2774ff0284471f6ab
     /** Reject: the result stays on record, the rating does not change. */
     public function reject(int $proposalId, int $tenantId, ?int $actorId, ?string $note = null): array
     {

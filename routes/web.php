@@ -289,9 +289,18 @@ Route::get('AIassignTask', [AJAXController::class, 'AIassignTask'])->name('AIass
 
 /*Rajesh for only API temporary created for data fetch*/
 Route::get('getSkillCompetency', [AJAXController::class, 'getSkillCompetency'])->name('getSkillCompetency');
-Route::get('sendEmail', [AJAXController::class, 'sendEmail'])->name('sendEmail');
+// 'sendEmail' retired (centralized email-sending gap-closure, 2026-11) - a hand-built
+// PHPMailer bulk sender reachable with NO auth middleware and NO MailGate check,
+// confirmed to have zero live frontend callers before removal. See AJAXController's
+// own docblock on the removed method for the full reasoning.
 
 Route::post('gemini_chat',[AJAXController::class,'geminiChat']);
 Route::get('AICourseGeneration',[AJAXController::class,'AICourseGeneration']);
 Route::get('gammaContent',[AJAXController::class,'GammaContentGeneration']);
+Route::get('/import-data',[ImportController::class,'getImport'])->name('import.data');
+Route::get('/marks-import',[ImportController::class,'Import']);
+Route::post('/custom_import_parse', [ImportController::class,'customParseImport'])->name('custom_import_parse');
+Route::post('/import_parse', [ImportController::class,'parseImport'])->name('import_parse');
+Route::post('/import_parse_fields', [ImportController::class,'matchFields'])->name('update.match_fields');
+Route::post('/import_process', [ImportController::class,'processImport'])->name('import_process');
 Route::get('getSupervisor',[AJAXController::class,'getSupervisor']);
