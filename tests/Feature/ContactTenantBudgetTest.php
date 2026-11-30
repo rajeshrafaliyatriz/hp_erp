@@ -26,7 +26,9 @@ class ContactTenantBudgetTest extends TestCase
         Carbon::setTestNow('2026-11-20 10:00:00');
         Cache::flush();
         config(['signals.legacy_product_icp' => true, 'signals.web_search.driver' => 'tavily', 'signals.web_search.tavily_key' => 'tvly-test-key',
-            'signals.web_search.tavily_keys' => '', 'signals_connectors.contact_research.allow_in_tests' => true, 'signals_connectors.contact_research.enabled' => true]);
+            'signals.web_search.tavily_keys' => '', 'signals_connectors.contact_research.allow_in_tests' => true, 'signals_connectors.contact_research.enabled' => true,
+            // Budgets are tested on AUTOMATIC lookups, which are free-only by default now: restore the paid automatic behaviour here.
+            'signals_connectors.contact_research.auto_paid_searches' => true]);
         Schema::create('tenant_setting', function ($t) {
             $t->id();
             $t->unsignedBigInteger('sub_institute_id')->nullable();

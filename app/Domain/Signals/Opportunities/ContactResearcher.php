@@ -27,6 +27,8 @@ final class ContactResearcher
 
     private const COMPANY_NOISE = ['school', 'schools', 'public', 'pvt', 'ltd', 'private', 'limited', 'the', 'of', 'and', 'group', 'international', 'education', 'educational', 'institute', 'institutions', 'academy', 'senior', 'secondary', 'college', 'university', 'trust', 'society'];
 
+    public const AUTO_NOTE = "Automatic lookups read the organisation's own pages only; press Find contacts to search the web.";
+
     private int $searches = 0;
 
     /** @var int how many searches failed (provider error), so the caller can tell "found nothing" from "could not search". */
@@ -108,8 +110,11 @@ final class ContactResearcher
             return [];
         }
 
+        // Free-only run (automatic lookup): no paid search at all, so a missing website is not searched for either.
+        $freeOnly = ! empty($ctx['free_only']);
+
         // 1. The organisation's own website, when the signal did not carry one (source: get_company_website_info).
-        if ($domain === null) {
+        if ($domain === null && ! $freeOnly) {
             [$domain, $website] = $this->findWebsite($company, $location);
         }
 
@@ -127,6 +132,12 @@ final class ContactResearcher
 
                 return $this->finish($contacts, $domain);
             }
+        }
+
+        if ($freeOnly) {
+            $this->report['searches_skipped'] = self::AUTO_NOTE;
+
+            return $this->finish($contacts, $domain);
         }
 
         // 2. The organisation's published contact line: phone and email printed on its own pages (source: find_phone_free / find_email_free). Only when it is still missing.
