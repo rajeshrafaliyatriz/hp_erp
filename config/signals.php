@@ -255,6 +255,8 @@ return [
         'max_chars' => (int) env('SIGNALS_INGESTION_MAX_CHARS', 300000),
         'chunk_chars' => (int) env('SIGNALS_INGESTION_CHUNK_CHARS', 30000),
         'max_chunks' => (int) env('SIGNALS_INGESTION_MAX_CHUNKS', 4),
+        // One uploaded document is read in AI calls of this many ~5,000-character sections each (a long spreadsheet gives signals from every part, not just the first answer).
+        'lead_batch_blocks' => (int) env('SIGNALS_INGESTION_LEAD_BATCH_BLOCKS', 2),
         'url_max_bytes' => (int) env('SIGNALS_INGESTION_URL_MAX_BYTES', 2097152),
         'url_timeout' => (int) env('SIGNALS_INGESTION_URL_TIMEOUT', 12),
         // Total seconds for one website read (robots.txt + page + all their redirects). url_timeout bounds one fetch() call.
@@ -262,6 +264,9 @@ return [
         // Minimum gap between two page requests to the SAME host (ms). It only slows requests down: no request, page or retry is added. 0 = off.
         'min_host_interval_ms' => (int) env('SIGNALS_MIN_HOST_INTERVAL_MS', 300),
         'user_agent' => env('SIGNALS_FETCH_USER_AGENT', 'G2G-Signals-Bot/1.0'),
+        // A manual document/URL analysis stuck "running" past the stale window is re-queued this many times (through the same job) before it is
+        // closed as permanently failed. 2 = three attempts in all: enough to ride out a restarted worker, bounded so a poisonous source cannot loop.
+        'stuck_max_retries' => (int) env('SIGNALS_INGESTION_STUCK_MAX_RETRIES', 2),
     ],
 
     /*

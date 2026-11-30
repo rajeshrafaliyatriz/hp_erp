@@ -5,6 +5,9 @@ namespace App\Jobs;
 use App\Domain\Signals\Opportunities\Company;
 use App\Domain\Signals\Opportunities\CompanyOpportunity;
 use App\Domain\Signals\Opportunities\ContactResearcher;
+use App\Domain\Signals\Opportunities\ContactRoles;
+use App\Domain\Signals\Opportunities\KnownContacts;
+use App\Domain\Signals\Opportunities\OwnPageReader;
 use App\Domain\Signals\Opportunities\SearchProviderFactory;
 use App\Domain\Signals\Opportunities\SignalContactStore;
 use Illuminate\Bus\Queueable;
@@ -109,39 +112,105 @@ class EnrichSignalContactsJob implements ShouldQueue
             return;
         }
 
-        // Search credits are shared with signal generation. Never spend what the provider has already refused, and never spend more than the daily
-        // budget on LOOKUPS THAT NOBODY ASKED FOR (a person pressing Find contacts is a decision, and is not held to the budget).
+        // Search credits are shared with signal generation. Never spend what the provider has already refused.
+        // Daily limits apply to EVERY lookup, a person's Find contacts included (that only skips the 7-day recheck marker): this organisation's own
+        // allowance and the global provider cap shared by all organisations. The lookup is also held to what is left, so it cannot overshoot either.
+        // Both limits are about SEARCHES only: reading the organisation's own pages costs no credit, so when searches are not allowed the lookup still reads them.
+        $gate = null;
         if ($provider instanceof \App\Domain\Signals\Opportunities\TavilySearchProvider && $provider->allKeysResting()) {
-            SignalContactStore::recordAttempt($this->tenantId, (int) $company->id, ['outcome' => 'quota', 'searches' => 0, 'failed' => 0, 'found' => 0]);
-            Log::info('signals.contact_research_skipped', ['tenant' => $this->tenantId, 'opportunity' => $opp->id, 'why' => 'provider_quota']);
+            $gate = 'quota';
+        }
+        $remaining = SignalContactStore::searchesRemaining($this->tenantId);
+        if ($gate === null && $remaining !== null && $remaining <= 0) {
+            $gate = 'budget';
+        }
+        $reader = OwnPageReader::make();
+        if ($gate !== null && $reader === null) {
+            SignalContactStore::recordAttempt($this->tenantId, (int) $company->id, ['outcome' => $gate, 'searches' => 0, 'failed' => 0, 'found' => 0]);
+            Log::info('signals.contact_research_skipped', ['tenant' => $this->tenantId, 'opportunity' => $opp->id, 'why' => $gate === 'quota' ? 'provider_quota' : 'daily_budget']);
 
             return;
         }
-        $budget = (int) config('signals_connectors.contact_research.daily_search_budget', 40);
-        if (! $this->force && $budget > 0 && SignalContactStore::searchesToday() >= $budget) {
-            SignalContactStore::recordAttempt($this->tenantId, (int) $company->id, ['outcome' => 'budget', 'searches' => 0, 'failed' => 0, 'found' => 0]);
-            Log::info('signals.contact_research_skipped', ['tenant' => $this->tenantId, 'opportunity' => $opp->id, 'why' => 'daily_budget', 'budget' => $budget]);
-
-            return;
+        $maxSearches = (int) config('signals_connectors.contact_research.max_searches', 6);
+        if ($remaining !== null) {
+            $maxSearches = min($maxSearches, $remaining);
+        }
+        if ($gate !== null) {
+            $maxSearches = 0;
         }
 
-        $roles = ContactResearcher::rolesFor($company->type ?? null, (string) $company->name, $opp->likely_stakeholder ?: null, (array) config('signals_connectors.contact_research.roles', []));
-        $researcher = new ContactResearcher($provider, (int) config('signals_connectors.contact_research.max_searches', 6));
+        // What the signal is about decides which titles are looked for first; what is already known (saved contacts, the signal's own text, the same organisation in the
+        // CRM, all tenant-scoped and read-only) decides what the lookup still has to find.
+        $signal = [
+            'trigger_type' => $opp->trigger_type ?? null, 'category' => $opp->category ?? null,
+            'text' => mb_substr(implode(' ', array_filter([$opp->title ?? null, $opp->what_we_could_sell ?? null, $opp->product_fit ?? null, $opp->observed_event ?? null, $opp->likely_problem ?? null], fn ($v) => is_string($v) && $v !== '')), 0, 3000),
+        ];
+        $roles = ContactRoles::forSignal($company->type ?? null, (string) $company->name, $opp->likely_stakeholder ?: null, $signal, (array) config('signals_connectors.contact_research.roles', []),
+            (int) config('signals_connectors.contact_research.max_roles', 6));
+        $domain = ContactResearcher::domainOf($company->website);
+        $known = ['contacts' => [], 'counts' => []];
+        try {
+            $known = KnownContacts::gather($this->tenantId, $company, $opp, $domain);
+        } catch (\Throwable) {
+            // reuse is an optimisation only
+        }
+
+        $researcher = new ContactResearcher($provider, $maxSearches, $reader);
         $contacts = $researcher->research([
             'company_name' => (string) $company->name, 'website' => $company->website, 'location' => $company->location, 'roles' => $roles,
+            'known' => $known['contacts'], 'enough_contacts' => (int) config('signals_connectors.contact_research.enough_contacts', 3),
+            'min_decision_makers' => (int) config('signals_connectors.contact_research.min_decision_makers', 2),
         ]);
-        SignalContactStore::countSearches($researcher->searchesUsed());
+        SignalContactStore::countSearches($researcher->searchesUsed(), $this->tenantId);
         $saved = SignalContactStore::save($this->tenantId, (int) $company->id, (int) $opp->id, $contacts);
+        // One primary contact per organisation, only when it has none (a person's own choice is never replaced). A failure here never matters to the lookup.
+        try {
+            SignalContactStore::assignPrimary($this->tenantId, (int) $company->id, $roles, $domain);
+        } catch (\Throwable) {
+        }
 
         // A search that could not run at all is retried next time; one that ran and found nothing is remembered so credits are not spent again.
-        $couldNotSearch = $contacts === [] && $researcher->failures > 0 && $researcher->failures >= $researcher->searchesUsed();
-        SignalContactStore::recordAttempt($this->tenantId, (int) $company->id, [
-            'outcome' => $couldNotSearch ? 'failed' : ($saved > 0 || $contacts !== [] ? 'found' : 'none'),
+        $couldNotSearch = $gate === null && $contacts === [] && $researcher->failures > 0 && $researcher->failures >= $researcher->searchesUsed();
+        $r = $researcher->report;
+        $haveBefore = count($known['contacts']);
+        $summary = [
+            'outcome' => $gate ?? ($couldNotSearch ? 'failed' : ($saved > 0 || $contacts !== [] || $haveBefore > 0 && ($r['searches_skipped'] ?? null) !== null ? 'found' : 'none')),
             'searches' => $researcher->searchesUsed(), 'failed' => $researcher->failures, 'found' => count($contacts),
-        ]);
-        if (! $couldNotSearch) {
-            SignalContactStore::markSearched($this->tenantId, (int) $company->id, $saved > 0 ? 'found' : 'none');
+            'reused' => $r['reused'] ?? [], 'pages_read' => (int) ($r['pages_read'] ?? 0), 'pages_attempted' => (int) ($r['pages_attempted'] ?? 0),
+        ];
+        if (! empty($r['page_notes'])) {
+            $summary['page_notes'] = $r['page_notes'];
         }
-        Log::info('signals.contact_research', ['tenant' => $this->tenantId, 'opportunity' => $opp->id, 'searches' => $researcher->searchesUsed(), 'failed' => $researcher->failures, 'found' => count($contacts), 'saved' => $saved]);
+        if (! empty($r['searches_skipped'])) {
+            $summary['note'] = $r['searches_skipped'];
+        } elseif ($gate !== null) {
+            $summary['note'] = $gate === 'quota' ? 'The search provider is out of credits, so only known and own-website contacts were used.' : 'The daily search budget is used up, so only known and own-website contacts were used.';
+        }
+        if ($summary['outcome'] === 'none' || ($contacts === [] && $haveBefore === 0)) {
+            $summary['why_none'] = self::whyNone($researcher, $domain, $reader !== null);
+        }
+        SignalContactStore::recordAttempt($this->tenantId, (int) $company->id, $summary);
+        if ($gate === null && ! $couldNotSearch) {
+            SignalContactStore::markSearched($this->tenantId, (int) $company->id, $saved > 0 || ($haveBefore > 0 && ! empty($r['searches_skipped'])) ? 'found' : 'none');
+        }
+        Log::info('signals.contact_research', ['tenant' => $this->tenantId, 'opportunity' => $opp->id, 'searches' => $researcher->searchesUsed(), 'failed' => $researcher->failures, 'found' => count($contacts), 'saved' => $saved,
+            'pages_read' => $summary['pages_read'], 'reused' => $summary['reused'], 'gate' => $gate]);
+    }
+
+    /** One plain sentence on why nothing was found (no secrets, no URLs of searches). */
+    private static function whyNone(ContactResearcher $r, ?string $domain, bool $pagesEnabled): string
+    {
+        $parts = [];
+        if ($domain === null) {
+            $parts[] = 'no website is known for this organisation' . ($r->searchesUsed() > 0 ? ' and a search did not find one' : '');
+        } elseif ($pagesEnabled) {
+            $read = (int) ($r->report['pages_read'] ?? 0);
+            $parts[] = $read > 0 ? "{$read} page(s) of its own website were read and printed no usable contact" : 'its own website could not be read';
+        }
+        $parts[] = $r->searchesUsed() > 0
+            ? ($r->failures >= $r->searchesUsed() ? 'every search failed' : "{$r->searchesUsed()} search(es) returned nothing about this organisation")
+            : 'no search was made';
+
+        return ucfirst(implode('; ', $parts)) . '.';
     }
 }

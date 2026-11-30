@@ -1823,7 +1823,7 @@ class DataConnectorSyncLifecycleTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_a_sync_skipped_only_because_another_sync_holds_the_lock_changes_neither_status_nor_last_success(): void
+    public function test_a_sync_that_finds_the_lock_taken_is_deferred_not_skipped_and_changes_neither_status_nor_last_success(): void
     {
         Http::fake();
         $connector = $this->connector(['type' => 'youtube', 'external_account_id' => 'UC1', 'connection_status' => 'token_expired',
@@ -1833,13 +1833,14 @@ class DataConnectorSyncLifecycleTest extends TestCase
         $queued = $this->sync($connector, 'queued', 5);
         $before = $connector->fresh()->last_successful_sync_at;
 
-        $this->runJob($connector, $queued);   // finds the lock taken: skipped
+        $this->runJob($connector, $queued);   // finds the lock taken: deferred (stays queued for the retry), the request is not lost
 
-        $this->assertSame('skipped', $queued->fresh()->status);
+        $this->assertSame('queued', $queued->fresh()->status, 'deferred, not skipped and not lost');
+        $this->assertStringContainsString('Waiting', (string) $queued->fresh()->error_message);
         $fresh = $connector->fresh();
-        $this->assertSame('token_expired', $fresh->connection_status, 'a skipped sync proves nothing about the connection');
+        $this->assertSame('token_expired', $fresh->connection_status, 'a deferred sync proves nothing about the connection');
         $this->assertStringContainsString('expired', (string) $fresh->last_error, 'the real reason stays visible');
-        $this->assertEquals($before, $fresh->last_successful_sync_at, 'a skipped sync is not a success');
+        $this->assertEquals($before, $fresh->last_successful_sync_at, 'a deferred sync is not a success');
         $lock->release();
     }
 }

@@ -322,6 +322,28 @@ class OpportunityController extends Controller
                     'searches' => 0, 'sources' => 0, 'organisations' => 0, 'rejected' => 0, 'note' => 'Found by connectors or analysed pages and documents: no research run.'];
             }
         }
+        // API and CSV imports have no run and no ingestion link: they are days too, under the day they were saved.
+        $importedQuery = DB::table('g2g_company_opportunities')
+            ->where('sub_institute_id', $identity['sub_institute_id'])->whereNull('research_run_id')->whereNull('ingestion_source_id')
+            ->where(fn ($y) => $y->whereNull('import_source')->orWhere(fn ($z) => $z->whereNotIn('import_source', [MarketImporter::MANUAL_SOURCE, 'manual'])->where('import_source', 'not like', 'ai:%')));
+        if (! $isAllProducts && $key !== null) {
+            $importedQuery->where('product_key', $key);
+        }
+        $imported = $importedQuery
+            ->when(! $allSignals && $hasRunScope, function ($q) use ($model, $offerId, $regionJson) {
+                $q->where('customer_model', $model);
+                $offerId === null ? $q->whereNull('offer_id') : $q->where('offer_id', $offerId);
+                $regionJson === null ? $q->whereNull('region_scope') : $q->where('region_scope', $regionJson);
+            })
+            ->whereNotNull('created_at')->orderByDesc('created_at')->limit(1000)->pluck('created_at');
+        foreach ($imported->groupBy(fn ($at) => Carbon::parse($at, config('app.timezone'))->setTimezone($tz)->toDateString()) as $day => $rows) {
+            if ($dates->has($day)) {
+                $dates[$day] = ['qualified' => $dates[$day]['qualified'] + $rows->count()] + $dates[$day];
+            } else {
+                $dates[$day] = ['date' => $day, 'runs' => 0, 'status' => 'imported', 'last_completed_at' => null, 'qualified' => $rows->count(),
+                    'searches' => 0, 'sources' => 0, 'organisations' => 0, 'rejected' => 0, 'note' => 'Imported by API or file: no research run.'];
+            }
+        }
         $dates = $dates->sortByDesc('date')->values();
 
         return response()->json(['status' => 1, 'data' => ['product' => $isAllProducts ? 'all' : $key, 'timezone' => config('signals.timezone'), 'dates' => $dates]]);
@@ -673,7 +695,8 @@ class OpportunityController extends Controller
             'regions' => 'nullable|array|max:30',
             'latest_saved' => 'nullable|boolean',
             'all_signals' => 'nullable|boolean',
-            'source' => 'nullable|in:all,generated,manual',
+            'source' => 'nullable|in:all,generated,connectors,manual',
+            'include_unclassified' => 'nullable|boolean', 'include_unscoped' => 'nullable|boolean',
             'from' => 'nullable|date', 'to' => 'nullable|date|after_or_equal:from',
             'page' => 'nullable|integer|min:1', 'per_page' => 'nullable|integer|min:1|max:50',
             'sort' => 'nullable|in:default,priority,qualification,' . FeedFilters::SORT_RECENT,
@@ -748,7 +771,7 @@ class OpportunityController extends Controller
                 'market_intelligence' => (int) ($counts->market_intel_count ?? 0),
                 'competitor_intelligence' => (int) ($counts->competitor_intel_count ?? 0),
                 // Hidden by default; shown under the Expired filter / Include samples toggle.
-                'expired' => (int) $this->query($tenantId)->where('o.is_sample', false)->whereNotNull('o.expires_at')->where('o.expires_at', '<', Carbon::today()->toDateString())->count(),
+                'expired' => (int) $this->query($tenantId)->where('o.is_sample', false)->whereNotNull('o.expires_at')->where('o.expires_at', '<', Carbon::today((string) config('signals.timezone', 'Asia/Kolkata'))->toDateString())->count(),
                 'samples' => (int) $this->query($tenantId)->where('o.is_sample', true)->count(),
             ],
             'filters' => [
@@ -819,7 +842,7 @@ class OpportunityController extends Controller
         $tenantId = $identity['sub_institute_id'];
 
         try {
-            $review = $reviews->decide($tenantId, $id, $identity['user_id'], $request->only(['decision', 'reason_code', 'note', 'expected_status']));
+            $review = $reviews->decide($tenantId, $id, $identity['user_id'], $request->only(['decision', 'reason_code', 'note', 'expected_status', 'contact_id', 'channel']));
         } catch (\App\Domain\Signals\Review\SignalReviewRefused $e) {
             return $this->refusal($e);
         }
@@ -869,6 +892,37 @@ class OpportunityController extends Controller
         $start = Carbon::parse($day, (string) config('signals.timezone', 'Asia/Kolkata'))->startOfDay()->setTimezone((string) config('app.timezone', 'UTC'));
 
         return [$start->toDateTimeString(), $start->copy()->addDay()->toDateTimeString()];
+    }
+
+    /**
+     * The one date rule of the signal list, in the signals time zone (Asia/Kolkata): a signal belongs to the day it was GENERATED. A researched signal
+     * belongs to its successful run's report day; every other signal (typed by hand, found by a connector or an AI source, imported by API or CSV: no
+     * run) to the day it was saved, taken from its creation time. The source's own event date is never used here. Both ends are whole days in that
+     * zone. A picked day, a range and the Today button all call this, so they cannot disagree.
+     */
+    private static function applyDayWindow($q, ?string $from, ?string $to): void
+    {
+        $from = $from !== null ? Carbon::parse($from)->toDateString() : null;
+        $to = $to !== null ? Carbon::parse($to)->toDateString() : null;
+        $q->where(function ($w) use ($from, $to) {
+            $w->where(function ($x) use ($from, $to) {
+                $x->whereIn('r.status', self::SUCCESS_STATUSES)->whereNotNull('r.report_date');
+                if ($from !== null) {
+                    $x->whereDate('r.report_date', '>=', $from);
+                }
+                if ($to !== null) {
+                    $x->whereDate('r.report_date', '<=', $to);
+                }
+            })->orWhere(function ($x) use ($from, $to) {
+                $x->whereNull('o.research_run_id')->whereNotNull('o.created_at');
+                if ($from !== null) {
+                    $x->where('o.created_at', '>=', self::captureDayBounds($from)[0]);
+                }
+                if ($to !== null) {
+                    $x->where('o.created_at', '<', self::captureDayBounds($to)[1]);
+                }
+            });
+        });
     }
 
     /**
@@ -1005,19 +1059,19 @@ class OpportunityController extends Controller
 
         // One lead per opportunity, however many times (or at once) this is pressed. The opportunity's row is locked for the length of the
         // check-and-create, so a second request waits, then finds the lead the first one made instead of making another.
-        return DB::transaction(function () use ($t, $id, $opportunity, $identity, $reviews) {
+        return DB::transaction(function () use ($t, $id, $opportunity, $identity, $reviews, $request) {
             CompanyOpportunity::where('sub_institute_id', $t)->whereKey($id)->lockForUpdate()->first();
-            $existing = DB::table('crm_leads')->where('sub_institute_id', $t)->where('source_company_opportunity_id', $id)->first('id');
+            $existing = DB::table('crm_leads')->where('sub_institute_id', $t)->where('source_company_opportunity_id', $id)->whereNull('deleted_at')->first('id');
             if ($existing) {
                 return response()->json(['status' => 1, 'data' => ['lead_id' => (string) $existing->id, 'created' => false]]);
             }
 
-            return $this->createLeadFor($opportunity, $t, $identity, $reviews);
+            return $this->createLeadFor($opportunity, $t, $identity, $reviews, $request->filled('contact_id') ? (int) $request->input('contact_id') : null);
         });
     }
 
     /** @param array<string, mixed> $identity */
-    private function createLeadFor(CompanyOpportunity $opportunity, int $t, array $identity, \App\Domain\Signals\Review\SignalReviewService $reviews): JsonResponse
+    private function createLeadFor(CompanyOpportunity $opportunity, int $t, array $identity, \App\Domain\Signals\Review\SignalReviewService $reviews, ?int $contactId = null): JsonResponse
     {
         $company = $opportunity->company;
         $companyName = $company->name ?? (string) ($opportunity->product_name ?: 'Unnamed company');
@@ -1032,7 +1086,10 @@ class OpportunityController extends Controller
         $productId = LeadLinks::productForSignal($t, $opportunity);
         $orgAccountId = LeadLinks::orgAccountForCompany($t, (int) $opportunity->company_id);
 
-        $leadId = LeadFactory::create([
+        // The person found for this company (the one the request names, else the best one the contact lookup stored), when there is one: their real name, title,
+        // email, phone and consent go on the lead. With nobody found (or the person since removed) the lead is named after the company, as it always was.
+        $contact = $this->contactForLead($t, $opportunity, $contactId);
+        $leadId = LeadFactory::create(($contact ? array_intersect_key(\App\Domain\Signals\Outreach\OutreachLeadConverter::personAttributes((object) ['name' => $companyName], $contact), array_flip(\App\Support\ColumnExists::all('crm_leads'))) : []) + [
             'last_name' => mb_substr($companyName, 0, 191),
             'company' => mb_substr($companyName, 0, 191),
             'designation' => $opportunity->likely_stakeholder ? mb_substr($opportunity->likely_stakeholder, 0, 191) : null,
@@ -1050,11 +1107,41 @@ class OpportunityController extends Controller
         // Inside the caller's transaction: the lead, its line in the signal's history and its one note stand together or not at all. The note carries what the
         // signal says (its quote, source, date and fit) through the shared note writer; it is written here and nowhere else, and this runs only when the
         // signal has no lead yet (promoteToCrm's locked check), so a signal never gets a second note.
+        if ($contact !== null && \App\Support\ColumnExists::has('g2g_signal_contacts', 'lead_id')) {
+            // The loose pointer Outreach keeps from a person to the lead made about them, so Outreach shows it and never makes this person a second one.
+            DB::table('g2g_signal_contacts')->where('sub_institute_id', $t)->where('id', $contact->id)->whereNull('lead_id')->update(['lead_id' => $leadId, 'updated_at' => now()]);
+        }
         $reviews->recordPromotion($t, (int) $opportunity->id, $identity['user_id'], $leadId);
         (new RecordNote)->record($t, 'lead', $leadId, $identity['user_id'],
             LeadSignalEvidence::noteText(LeadSignalEvidence::of($opportunity), LeadSignalEvidence::productName($productId)));
 
         return response()->json(['status' => 1, 'data' => ['lead_id' => (string) $leadId, 'created' => true]], 201);
+    }
+
+    /**
+     * The found person a signal's lead is about: the one chosen (`contact_id`, which must be this organisation's and this signal's company's), else the primary one, else the
+     * most complete one who has not opted out. null when nobody is stored, the contacts table is missing, or the person has been removed: the lead is then company-based.
+     */
+    private function contactForLead(int $t, CompanyOpportunity $opportunity, ?int $contactId): ?object
+    {
+        $companyId = (int) $opportunity->company_id;
+        if ($companyId <= 0) {
+            return null;
+        }
+        $people = \App\Domain\Signals\Opportunities\SignalContactStore::forCompanies($t, [$companyId])[$companyId] ?? [];   // tenant-scoped, soft-deleted people left out, best first
+        if ($contactId !== null) {
+            foreach ($people as $p) {
+                if ((int) $p['id'] === $contactId) {
+                    return (object) $p;
+                }
+            }
+
+            return null;
+        }
+        $people = array_values(array_filter($people, fn ($p) => \App\Domain\Signals\Outreach\OutreachReach::forPerson($p) !== \App\Domain\Signals\Outreach\OutreachReach::BLOCKED));
+        usort($people, fn ($a, $b) => (int) ($b['is_primary'] ?? 0) <=> (int) ($a['is_primary'] ?? 0));   // stable: ties keep the best-first order
+
+        return $people === [] ? null : (object) $people[0];
     }
 
     /**
@@ -1151,6 +1238,26 @@ class OpportunityController extends Controller
         return ['kind' => 'ingestion', 'platform' => null, 'label' => ($row->ingestion_type ?? null) === 'file' ? 'Document' : 'Web page'];
     }
 
+    /**
+     * The Market Signals one ingested file or page produced, presented exactly as the Market Signals list presents them (same joined rows, same
+     * presenter), each with `generated_at` (the row's own creation time, apart from the source's event date). Tenant-scoped; newest first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function forIngestionSource(int $tenantId, int $sourceId, int $limit = 200): array
+    {
+        $rows = $this->query($tenantId)->where('o.ingestion_source_id', $sourceId)->orderByDesc('o.id')->limit($limit)->get();
+        if ($rows->isEmpty()) {
+            return [];
+        }
+        $created = $rows->pluck('created_at', 'id');
+
+        return array_map(
+            fn ($o) => $o + ['generated_at' => ($c = $created[$o['id']] ?? null) ? \Illuminate\Support\Carbon::parse($c)->toIso8601String() : null],
+            $this->presentMany($rows, $tenantId)
+        );
+    }
+
     private function query(int $tenantId)
     {
         return DB::table('g2g_company_opportunities as o')
@@ -1179,7 +1286,7 @@ class OpportunityController extends Controller
         }
         // Expiry: expired signals are hidden unless asked for (expired=only|include). A signal with no
         // expiry never expires.
-        $today = Carbon::today()->toDateString();
+        $today = Carbon::today((string) config('signals.timezone', 'Asia/Kolkata'))->toDateString();
         $expired = $request->query('expired', 'hide');
         if ($expired === 'hide') {
             $q->where(fn ($w) => $w->whereNull('o.expires_at')->orWhere('o.expires_at', '>=', $today));
@@ -1196,19 +1303,19 @@ class OpportunityController extends Controller
             }
         }
 
-        // Source filter: 'all' (default), 'generated', 'manual'
+        // Source tabs, applied here so totals and pages match the tab: 'all' (default), 'generated' (a research run's own signals), 'connectors'
+        // (found by a connector, an analysed page/document, or an AI source) and 'manual' (everything else with no run: typed by hand, API, CSV).
         $source = $request->query('source');
         $manualSources = [MarketImporter::MANUAL_SOURCE, 'manual'];
+        $viaConnector = fn ($w) => $w->whereNotNull('o.ingestion_source_id')->orWhere('o.import_source', 'like', 'ai:%');
+        // NULL-safe "not a connector": a row with no ingestion link and no import_source (an API row) is not one.
+        $notConnector = fn ($w) => $w->whereNull('o.ingestion_source_id')->where(fn ($i) => $i->whereNull('o.import_source')->orWhere('o.import_source', 'not like', 'ai:%'));
         if ($source === 'generated') {
-            $q->where(function ($w) use ($manualSources) {
-                $w->whereNotNull('o.research_run_id')
-                  ->orWhere(function ($m) use ($manualSources) {
-                      $m->whereNotIn('o.import_source', $manualSources)
-                        ->orWhereNull('o.import_source');
-                  });
-            });
+            $q->whereNotNull('o.research_run_id')->where($notConnector);
+        } elseif ($source === 'connectors') {
+            $q->where($viaConnector);
         } elseif ($source === 'manual') {
-            $q->whereNull('o.research_run_id')->whereIn('o.import_source', $manualSources);
+            $q->whereNull('o.research_run_id')->where($notConnector);
         }
 
         // The product filter uses the product stored on each record (product_key / business_fit), never the title or a keyword.
@@ -1270,39 +1377,17 @@ class OpportunityController extends Controller
         if ($code = $request->query('need_code')) {
             $q->where('o.candidate_need_codes', 'like', '%"' . $code . '"%');
         }
-        // A past day's saved results: the opportunities that came from a SUCCESSFUL research run on that day, or manual entries on that day.
+        // One day or a range of days (the picked day, the Today button and a from/to range all end up here): the same rule for each.
         if ($runDate = $request->query('run_date')) {
-            [$from, $to] = self::captureDayBounds((string) $runDate);
-            $q->where(function ($w) use ($runDate, $from, $to, $manualSources) {
-                $w->where(fn ($x) => $x->whereDate('r.report_date', $runDate)->whereIn('r.status', self::SUCCESS_STATUSES))
-                    ->orWhere(fn ($x) => $x->whereNull('o.research_run_id')->whereIn('o.import_source', $manualSources)
-                        ->where('o.created_at', '>=', $from)->where('o.created_at', '<', $to))
-                    // Signals found by a connector or an analysed page/document have no research run either: they belong to the day they were saved.
-                    // So do signals an AI source (Claude, GPT, DeepSeek, Gemini) delivered: import_source is `ai:<provider>`.
-                    ->orWhere(fn ($x) => $x->whereNull('o.research_run_id')->where(fn ($y) => $y->whereNotNull('o.ingestion_source_id')->orWhere('o.import_source', 'like', 'ai:%'))
-                        ->where('o.created_at', '>=', $from)->where('o.created_at', '<', $to));
-            });
+            self::applyDayWindow($q, (string) $runDate, (string) $runDate);
         }
         if ($date = $request->query('report_date')) {
             $q->whereDate('r.report_date', Carbon::parse($date)->toDateString());
         }
-        if ($from = $request->query('from')) {
-            $fromDate = Carbon::parse($from)->startOfDay();
-            $fromStr = Carbon::parse($from)->toDateString();
-            $q->where(function ($w) use ($fromDate, $fromStr) {
-                $w->where('o.first_discovered_at', '>=', $fromDate)
-                  ->orWhere('r.report_date', '>=', $fromStr)
-                  ->orWhere('o.created_at', '>=', $fromDate);
-            });
-        }
-        if ($to = $request->query('to')) {
-            $toDate = Carbon::parse($to)->endOfDay();
-            $toStr = Carbon::parse($to)->toDateString();
-            $q->where(function ($w) use ($toDate, $toStr) {
-                $w->where('o.first_discovered_at', '<=', $toDate)
-                  ->orWhere('r.report_date', '<=', $toStr)
-                  ->orWhere('o.created_at', '<=', $toDate);
-            });
+        $fromDay = $request->query('from');
+        $toDay = $request->query('to');
+        if (($fromDay !== null && $fromDay !== '') || ($toDay !== null && $toDay !== '')) {
+            self::applyDayWindow($q, $fromDay ? (string) $fromDay : null, $toDay ? (string) $toDay : null);
         }
         if ($search = trim((string) $request->query('search', ''))) {
             $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
@@ -1328,7 +1413,10 @@ class OpportunityController extends Controller
         }
         $model = $request->query('customer_model');
         if (is_string($model) && trim($model) !== '' && \App\Support\ColumnExists::has('g2g_company_opportunities', 'customer_model')) {
-            $q->where('o.customer_model', strtolower(trim($model)));
+            // The untouched default selector (include_unclassified) also keeps signals with no customer model (Unclassified); an explicit choice is strict.
+            $request->boolean('include_unclassified')
+                ? $q->where(fn ($w) => $w->where('o.customer_model', strtolower(trim($model)))->orWhereNull('o.customer_model')->orWhere('o.customer_model', ''))
+                : $q->where('o.customer_model', strtolower(trim($model)));
         }
         try {
             $region = \App\Domain\Signals\Support\RegionScope::fromInput($request->query('regions'));
@@ -1336,7 +1424,11 @@ class OpportunityController extends Controller
             abort(422, $e->getMessage());
         }
         if ($region !== null && \App\Support\ColumnExists::has('g2g_company_opportunities', 'region_scope')) {
-            $q->where(function ($w) use ($region) {
+            $keepUnscoped = $request->boolean('include_unscoped');
+            $q->where(function ($w) use ($region, $keepUnscoped) {
+                if ($keepUnscoped) {
+                    $w->orWhereNull('o.region_scope')->orWhere('o.region_scope', '');
+                }
                 foreach ($region->selections() as $place) {
                     $w->orWhereRaw("o.region_scope LIKE ? ESCAPE '!'", [self::regionLike($place)]);
                 }
@@ -1385,6 +1477,7 @@ class OpportunityController extends Controller
         $promotedLeads = \Illuminate\Support\Facades\Schema::hasTable('crm_leads') ? DB::table('crm_leads')
             ->where('sub_institute_id', $tenantId)
             ->whereIn('source_company_opportunity_id', $ids)
+            ->whereNull('deleted_at')   // a deleted lead no longer counts as "Lead created" (same rule as Outreach's converter)
             ->get()   // all columns: the contact block reads email/phone/designation/location only if the CRM table has them
             ->keyBy('source_company_opportunity_id') : collect();
         $converted = $this->convertedOpportunities($tenantId, $ids);
@@ -1467,7 +1560,9 @@ class OpportunityController extends Controller
         if (! \App\Jobs\EnrichSignalContactsJob::isAvailable()) {
             return response()->json(['status' => 0, 'message' => 'Contact search is not set up: no web-search provider key is configured.'], 422);
         }
-        \App\Jobs\EnrichSignalContactsJob::dispatchFor($tenantId, (int) $row->id, true);
+        if (! \App\Jobs\EnrichSignalContactsJob::dispatchFor($tenantId, (int) $row->id, true)) {
+            return response()->json(['status' => 0, 'message' => 'The contact search could not be started. Please try again in a moment.'], 503);
+        }
 
         return response()->json(['status' => 1, 'message' => 'Searching public sources for contacts. Reopen this signal in a minute.']);
     }
@@ -1788,6 +1883,10 @@ class OpportunityController extends Controller
             'region_scope' => ($row->region_scope ?? null) ? (is_string($row->region_scope) ? (json_decode($row->region_scope, true) ?: $row->region_scope) : $row->region_scope) : null,
             'icp_version' => ($row->icp_version ?? null) ? (int) $row->icp_version : null,
             'import_source' => $row->import_source ?? null,
+            // How it was ingested (additive): the ingestion source's type (file | url) and connector platform, from the existing join.
+            'ingestion_type' => $row->ingestion_type ?? null,
+            'ingestion_platform' => $row->ingestion_platform ?? null,
+            'updated_at' => ($row->updated_at ?? null) ? Carbon::parse($row->updated_at)->toIso8601String() : null,
             'created_at' => $row->created_at ? Carbon::parse($row->created_at)->toIso8601String() : null,
             'run_started_at' => isset($row->run_started_at) && $row->run_started_at ? Carbon::parse($row->run_started_at)->toIso8601String() : null,
             'sources' => $sources,

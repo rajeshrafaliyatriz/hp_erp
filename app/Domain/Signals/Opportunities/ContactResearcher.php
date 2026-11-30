@@ -12,13 +12,15 @@ namespace App\Domain\Signals\Opportunities;
  *   - a result is used only if it is about THIS organisation (its domain, or its name in the result), and a person only if their title is a
  *     decision-maker role, so unrelated employees of other companies are not returned.
  *
- * Nothing it returns is verified: every contact carries `verification_status = unverified` and the page it came from.
+ * Nothing is assumed verified: every contact carries the page it came from and a `verification_status` tier from ContactVerifier (verified only when printed on the
+ * organisation's own site; generic mailboxes and free-mail addresses are labelled as such). It first reuses what is already known and reads the organisation's own
+ * pages (no search credits), and searches only for what is still missing.
  * It does not read or change a signal, its qualification or its score, and a search failure only means fewer (or no) contacts.
  */
 final class ContactResearcher
 {
     /** Titles that make someone a person worth contacting about a purchase. */
-    private const DECISION_ROLE = '/\b(principal|vice[\s\-]?principal|director|founder|co[\s\-]?founder|owner|ceo|chief|managing director|md|chairman|chairperson|chair|trustee|correspondent|president|vice[\s\-]?president|vp|head|headmaster|headmistress|administrator|secretary|commissioner|registrar|dean|cto|coo|cfo|general manager|gm|manager|officer)\b/i';
+    public const DECISION_ROLE = '/\b(principal|vice[\s\-]?principal|director|founder|co[\s\-]?founder|owner|ceo|chief|managing director|md|chairman|chairperson|chair|trustee|correspondent|president|vice[\s\-]?president|vp|head|headmaster|headmistress|administrator|secretary|commissioner|registrar|dean|cto|coo|cfo|general manager|gm|manager|officer)\b/i';
 
     /** Hosts that list many organisations or only carry a profile: never taken as the organisation's own website. */
     private const NOT_A_WEBSITE = '/(^|\.)(linkedin|facebook|instagram|youtube|twitter|x|wikipedia|justdial|indiamart|sulekha|glassdoor|naukri|ambitionbox|zaubacorp|tofler|crunchbase|yellowpages|schoolmykids|eduvidya|shiksha|careers360|collegedunia|google|bing|pinterest|quora|medium)\.[a-z.]+$/i';
@@ -30,8 +32,16 @@ final class ContactResearcher
     /** @var int how many searches failed (provider error), so the caller can tell "found nothing" from "could not search". */
     public int $failures = 0;
 
-    public function __construct(private ?WebSearchProvider $search = null, private int $maxSearches = 6)
+    /** What the last research() call did, for the attempt summary: reuse, own pages read, searches skipped and why. No secrets. @var array<string, mixed> */
+    public array $report = [];
+
+    public function __construct(private ?WebSearchProvider $search = null, private int $maxSearches = 6, private ?OwnPageReader $pages = null)
     {
+    }
+
+    private function canSearch(): bool
+    {
+        return $this->search !== null && $this->search->isConfigured();
     }
 
     /**
@@ -61,60 +71,167 @@ final class ContactResearcher
     }
 
     /**
-     * @param  array{company_name: string, website?: ?string, location?: ?string, roles?: list<string>}  $ctx
-     * @return list<array<string, mixed>>  contacts, each with only the fields that were actually found
+     * Order of work, cheapest first: (1) what we already know, (2) the organisation's own pages (no credits), (3) paid searches for only what is still missing.
+     * After (1) and again after (2), if what we have is enough (see KnownContacts::assess) the searches are skipped altogether.
+     *
+     * @param  array{company_name: string, website?: ?string, location?: ?string, roles?: list<string>, known?: list<array<string, mixed>>, enough_contacts?: int, min_decision_makers?: int}  $ctx
+     *         `known` = contacts already known for this organisation (KnownContacts::gather); they decide what is missing and are NOT returned
+     * @return list<array<string, mixed>>  NEW contacts, each with only the fields that were actually found, and its verification_status
      */
     public function research(array $ctx): array
     {
+        $this->report = ['reused' => ['saved' => 0, 'crm' => 0, 'signal' => 0], 'pages_read' => 0, 'pages_attempted' => 0, 'page_notes' => [], 'searches_skipped' => null];
         $company = trim((string) ($ctx['company_name'] ?? ''));
-        if ($company === '' || $this->search === null || ! $this->search->isConfigured()) {
+        if ($company === '' || (! $this->canSearch() && $this->pages === null)) {
             return [];
         }
         $location = trim((string) ($ctx['location'] ?? ''));
         $domain = self::domainOf($ctx['website'] ?? null);
         $website = $domain !== null ? ($ctx['website'] ?: 'https://' . $domain) : null;
+        $known = array_values(array_filter((array) ($ctx['known'] ?? []), 'is_array'));
+        $threshold = (int) ($ctx['enough_contacts'] ?? 3);
+        $minDm = max(1, (int) ($ctx['min_decision_makers'] ?? 2));
+        foreach ($known as $k) {
+            $o = (string) ($k['origin'] ?? 'saved');
+            $this->report['reused'][$o] = ($this->report['reused'][$o] ?? 0) + 1;
+        }
+
+        $contacts = [];
+        $assess = function () use (&$contacts, $known, $threshold): array {   // by reference: it must see contacts found after it was defined
+            return KnownContacts::assess(array_merge($known, $contacts), $threshold);
+        };
+
+        // 0. Reuse before anything else: what is already saved, printed in the signal, or in the CRM for this same organisation.
+        if ($known !== [] && $assess()['enough']) {
+            $this->report['searches_skipped'] = 'Enough contacts were already known (a reachable decision-maker and the organisation\'s own contact line), so no search was made.';
+
+            return [];
+        }
 
         // 1. The organisation's own website, when the signal did not carry one (source: get_company_website_info).
         if ($domain === null) {
             [$domain, $website] = $this->findWebsite($company, $location);
         }
 
-        $contacts = [];
+        // 1b. The organisation's own pages, read directly: no search credits.
+        if ($domain !== null && $this->pages !== null) {
+            foreach ($this->pages->read((string) $website, $domain) as $c) {
+                $contacts[] = $c + ['website' => $website, 'location' => $location ?: null];
+            }
+            $this->report['pages_read'] = count($this->pages->pages);
+            $this->report['pages_attempted'] = $this->pages->attempts;
+            $this->report['page_notes'] = array_slice($this->pages->notes, 0, 6);
+            $this->report['pages'] = array_slice($this->pages->pages, 0, 6);
+            if ($assess()['enough']) {
+                $this->report['searches_skipped'] = 'The organisation\'s own pages gave enough contacts (a reachable decision-maker and its contact line), so no further search was made.';
 
-        // 2. The organisation's published contact line: phone and email printed on its own pages (source: find_phone_free / find_email_free).
-        if (($org = $this->organisationContact($company, $domain, $location)) !== null) {
-            $contacts[] = $org + ['website' => $website, 'location' => $location ?: null];
+                return $this->finish($contacts, $domain);
+            }
+        }
+
+        // 2. The organisation's published contact line: phone and email printed on its own pages (source: find_phone_free / find_email_free). Only when it is still missing.
+        if (! $assess()['org_line'] && ($org = $this->organisationContact($company, $domain, $location)) !== null) {
+            $contacts[] = $org + ['website' => $website, 'location' => $location ?: null, '_about' => true];
         }
 
         // 2b. The organisation's own public profile pages (LinkedIn company page, Facebook, Instagram): only addresses a search result returned, and only for a result about THIS organisation.
-        foreach ($this->socialProfiles($company, $domain, $location) as $profile) {
-            $contacts[] = $profile + ['website' => $profile['website'] ?? $website, 'location' => $location ?: null];
+        $hasLinkedIn = false;
+        foreach ($known as $k) {
+            $hasLinkedIn = $hasLinkedIn || (! empty($k['linkedin_url']) && str_starts_with((string) ($k['designation'] ?? ''), 'Company LinkedIn'));
+        }
+        if (! $hasLinkedIn) {
+            foreach ($this->socialProfiles($company, $domain, $location) as $profile) {
+                $contacts[] = $profile + ['website' => $profile['website'] ?? $website, 'location' => $location ?: null];
+            }
         }
 
-        // 3. Decision-makers by role (source: find_contact_person_free), then a published email for each at the company domain.
-        $people = [];
-        foreach (array_slice(array_values(array_unique(array_filter(array_map('trim', $ctx['roles'] ?? [])))), 0, 3) as $role) {
-            foreach ($this->peopleForRole($company, $domain, $location, $role) as $p) {
-                $people[strtolower($p['full_name'])] ??= $p;
+        // 3. Decision-makers by role (source: find_contact_person_free), only while fewer than $minDm are known; then a published email for each at the company domain.
+        $have = [];
+        foreach (array_merge($known, $contacts) as $c) {
+            if (! empty($c['full_name'])) {
+                $have[strtolower((string) $c['full_name'])] = true;
             }
-            if (count($people) >= 3) {
-                break;
+        }
+        $namedDm = $assess()['named_decision_makers'];
+        $found = [];
+        if ($namedDm < $minDm) {
+            foreach (array_slice(array_values(array_unique(array_filter(array_map('trim', $ctx['roles'] ?? [])))), 0, 3) as $role) {
+                foreach ($this->peopleForRole($company, $domain, $location, $role) as $p) {
+                    $k = strtolower($p['full_name']);
+                    if (! isset($have[$k])) {
+                        $found[$k] ??= $p;
+                    }
+                }
+                if (count($found) + $namedDm >= 3) {
+                    break;
+                }
+            }
+        } else {
+            $this->report['role_search_skipped'] = 'Decision-makers were already known.';
+        }
+        // Who still needs an email: people read from the own pages, people just found, then known saved people with no email. At most two lookups.
+        $needEmail = [];
+        foreach ($contacts as $i => $c) {
+            if (! empty($c['full_name']) && empty($c['email'])) {
+                $needEmail[] = ['at' => $i, 'name' => $c['full_name']];
+            }
+        }
+        foreach ($found as $k => $p) {
+            $needEmail[] = ['found' => $k, 'name' => $p['full_name']];
+        }
+        foreach ($known as $k) {
+            if (($k['origin'] ?? '') === 'saved' && ! empty($k['full_name']) && empty($k['email'])) {
+                $needEmail[] = ['known' => $k, 'name' => $k['full_name']];
             }
         }
         $emailLookups = 0;
-        foreach ($people as $p) {
-            if ($domain !== null && $emailLookups < 2) {
-                $emailLookups++;
-                if (($found = $this->emailFor($p['full_name'], $domain)) !== null) {
-                    $p['email'] = $found['email'];
-                    $p['email_source_url'] = $found['url'];
-                }
+        foreach ($needEmail as $n) {
+            if ($domain === null || $emailLookups >= 2) {
+                break;
             }
+            $emailLookups++;
+            if (($hit = $this->emailFor((string) $n['name'], $domain)) === null) {
+                continue;
+            }
+            if (isset($n['at'])) {
+                $contacts[$n['at']] += ['email' => $hit['email'], 'email_source_url' => $hit['url'], '_about' => true];
+            } elseif (isset($n['found'])) {
+                $found[$n['found']] += ['email' => $hit['email'], 'email_source_url' => $hit['url'], '_about' => true];
+            } else {
+                $k = $n['known'];   // the same person already saved: sent back with what identifies them so the store completes that row, not a second one
+                $contacts[] = array_filter(['full_name' => $k['full_name'], 'designation' => $k['designation'] ?? null, 'linkedin_url' => $k['linkedin_url'] ?? null,
+                    'source_url' => $k['source_url'] ?? null, 'email' => $hit['email'], 'email_source_url' => $hit['url'], 'website' => $website, 'location' => $location ?: null, '_about' => true],
+                    fn ($v) => $v !== null && $v !== '');
+            }
+        }
+        foreach ($found as $p) {
             $contacts[] = $p + ['website' => $website, 'location' => $location ?: null];
         }
 
-        return array_values(array_filter($contacts, fn ($c) => ! empty($c['email']) || ! empty($c['phone']) || ! empty($c['full_name']) || ! empty($c['linkedin_url'])
-            || (! empty($c['source_url']) && ! empty($c['website']) && str_starts_with((string) ($c['designation'] ?? ''), 'Company '))));
+        return $this->finish($contacts, $domain);
+    }
+
+    /**
+     * Keeps only contacts with something to show, and stamps each with its verification tier (never assumed verified).
+     *
+     * @param  list<array<string, mixed>>  $contacts
+     * @return list<array<string, mixed>>
+     */
+    private function finish(array $contacts, ?string $domain): array
+    {
+        $out = [];
+        foreach ($contacts as $c) {
+            $about = ! empty($c['_about']);
+            unset($c['_about']);
+            if (! (! empty($c['email']) || ! empty($c['phone']) || ! empty($c['full_name']) || ! empty($c['linkedin_url'])
+                || (! empty($c['source_url']) && ! empty($c['website']) && str_starts_with((string) ($c['designation'] ?? ''), 'Company ')))) {
+                continue;
+            }
+            $c['verification_status'] = ContactVerifier::forContact($c, $domain, $about);
+            $out[] = $c;
+        }
+
+        return $out;
     }
 
     /** @return array{0: ?string, 1: ?string} the domain and website URL of the organisation's own site, only if a result clearly belongs to it */
@@ -283,7 +400,7 @@ final class ContactResearcher
     /** @return list<array{url: string, title: string, excerpt: string}> empty when the budget is used up or the search fails */
     private function query(string $query, array $extra): array
     {
-        if ($this->search === null || $this->searches >= $this->maxSearches) {
+        if (! $this->canSearch() || $this->searches >= $this->maxSearches) {
             return [];
         }
         $this->searches++;

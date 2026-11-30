@@ -265,9 +265,18 @@ final class SignalContact
             'contacts' => array_map(fn ($s) => [
                 'name' => $s['full_name'] ?? null, 'designation' => $s['designation'] ?? null, 'email' => self::validEmail($s['email'] ?? null) ? $s['email'] : null,
                 'phone' => self::normalisePhone($s['phone'] ?? null), 'linkedin' => $s['linkedin_url'] ?? null, 'source_url' => $s['source_url'] ?? null,
-                'email_source_url' => $s['email_source_url'] ?? null, 'phone_source_url' => $s['phone_source_url'] ?? null, 'verification' => 'unverified',
+                'email_source_url' => $s['email_source_url'] ?? null, 'phone_source_url' => $s['phone_source_url'] ?? null,
+                // The stored verification state (never assumed verified); department and how the contact was added are sent too, as Outreach already does.
+                'verification' => (($s['verification_status'] ?? null) ?: 'unverified'),
+                'department' => ($s['department'] ?? null) ?: null, 'contact_source' => ($s['source'] ?? null) ?: null,
                 // Every detail that was saved is sent, so none is hidden: the address and the website or profile page of this contact too.
                 'website' => ($s['website'] ?? null) ?: null, 'location' => ($s['location'] ?? null) ?: null,
+                // Consent and discovery details as stored (null = the column or value is not recorded; never assumed to mean consent was given).
+                'consent_status' => ($s['consent_status'] ?? null) ?: null,
+                'email_opt_out' => isset($s['email_opt_out']) ? (bool) $s['email_opt_out'] : null,
+                'do_not_call' => isset($s['do_not_call']) ? (bool) $s['do_not_call'] : null,
+                'is_primary' => isset($s['is_primary']) ? (bool) $s['is_primary'] : null,
+                'researched_at' => ($s['researched_at'] ?? null) ?: null,
             ], $stored),
             'research' => $research,
             'verified' => false,
