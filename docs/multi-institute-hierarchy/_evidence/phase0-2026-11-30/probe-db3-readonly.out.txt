@@ -1,0 +1,82 @@
+session set READ ONLY
+host=128.199.17.97 db=hp_erp
+== version / sql_mode
+{"v":"10.1.48-MariaDB","m":"NO_ENGINE_SUBSTITUTION"}
+== tblclient: multischool
+{"multischool":null,"n":7}
+{"multischool":1,"n":9}
+== school_setup total / not deleted
+{"total":14,"active":"14"}
+== clients owning >1 school
+== schools with NULL client_id
+{"n":0}
+== tbluser is_admin x status
+{"is_admin":0,"status":0,"n":12}
+{"is_admin":0,"status":1,"n":397}
+{"is_admin":1,"status":1,"n":6}
+== tbluser.client_id set (status=1)
+{"with_client":"219","without_client":"184"}
+== tbluser tenant null/0
+{"n":0}
+== platform_owners active
+{"n":2}
+== personal_access_tokens columns
+{"Field":"id","Type":"bigint(20) unsigned","Null":"NO","Key":"PRI","Default":null,"Extra":"auto_increment"}
+{"Field":"tokenable_type","Type":"varchar(191)","Null":"NO","Key":"MUL","Default":null,"Extra":""}
+{"Field":"tokenable_id","Type":"bigint(20) unsigned","Null":"NO","Key":"","Default":null,"Extra":""}
+{"Field":"name","Type":"varchar(191)","Null":"NO","Key":"","Default":null,"Extra":""}
+{"Field":"token","Type":"varchar(64)","Null":"NO","Key":"UNI","Default":null,"Extra":""}
+{"Field":"abilities","Type":"text","Null":"YES","Key":"","Default":null,"Extra":""}
+{"Field":"last_used_at","Type":"timestamp","Null":"YES","Key":"","Default":null,"Extra":""}
+{"Field":"expires_at","Type":"timestamp","Null":"YES","Key":"","Default":null,"Extra":""}
+{"Field":"created_at","Type":"timestamp","Null":"YES","Key":"","Default":null,"Extra":""}
+{"Field":"updated_at","Type":"timestamp","Null":"YES","Key":"","Default":null,"Extra":""}
+== tbluser email index
+{"Table":"tbluser","Non_unique":0,"Key_name":"tbluser_email_unique","Seq_in_index":1,"Column_name":"email","Collation":"A","Cardinality":396,"Sub_part":null,"Packed":null,"Null":"","Index_type":"BTREE","Comment":"","Index_comment":""}
+== row format tbluser/school_setup
+{"TABLE_NAME":"personal_access_tokens","ROW_FORMAT":"Compact","ENGINE":"InnoDB"}
+{"TABLE_NAME":"school_setup","ROW_FORMAT":"Compact","ENGINE":"InnoDB"}
+{"TABLE_NAME":"tbluser","ROW_FORMAT":"Compact","ENGINE":"InnoDB"}
+
+-- new objects must NOT exist yet --
+== table group_admins exists?
+{"n":0}
+== table group_delegates exists?
+{"n":0}
+== table group_switch_audit exists?
+{"n":0}
+== school_setup.parent_sub_institute_id exists?
+{"n":0}
+== tbluser.group_home_user_id exists?
+{"n":0}
+
+-- what the demo seeder (TenantProvisioner) needs on live --
+school_setup: all present
+tbluserprofilemaster: all present
+tbluser: all present
+academic_year: all present
+org_details: all present
+tblgroupwise_rights_g2g: all present
+tblclient: all present
+== table platform_owners exists?
+{"n":1}
+== table tenant_setting exists?
+{"n":1}
+== table user_two_factor exists?
+{"n":1}
+== table org_details exists?
+{"n":1}
+== table academic_year exists?
+{"n":1}
+== table tblmenumaster_g2g exists?
+{"n":1}
+== newest 5 recorded migrations
+{"migration":"2026_12_30_100000_add_public_share_to_product_kit_items","batch":479}
+{"migration":"2026_12_30_090100_add_sales_kit_menu_row","batch":478}
+{"migration":"2026_12_30_090000_create_g2g_product_kit_items_table","batch":477}
+{"migration":"2026_12_29_100000_create_g2g_ai_deliveries_table","batch":476}
+{"migration":"2026_12_29_090000_add_outreach_fields_to_signal_contacts_and_companies","batch":475}
+== migrations rows total
+{"n":662}
+== this connection is read-only?
+{"ro":1}

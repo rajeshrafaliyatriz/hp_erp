@@ -1,0 +1,113 @@
+PASS entity 18 syear  expected="2026" actual="2026"
+PASS entity 18 total_employees  expected=1 actual=1
+PASS entity 18 pending_approvals  expected=0 actual=0
+PASS entity 18 overdue_tasks  expected=0 actual=0
+PASS entity 18 blocked_tasks  expected=0 actual=0
+PASS entity 18 compliance_rate  expected=null actual=null
+PASS entity 18 attendance value  expected=null actual=null
+PASS entity 18 course_completion percent  expected=null actual=null
+PASS entity 19 syear  expected="2026" actual="2026"
+PASS entity 19 total_employees  expected=7 actual=7
+PASS entity 19 pending_approvals  expected=0 actual=0
+PASS entity 19 overdue_tasks  expected=4 actual=4
+PASS entity 19 blocked_tasks  expected=1 actual=1
+PASS entity 19 compliance_rate  expected=null actual=null
+PASS entity 19 attendance value  expected=71.4 actual=71.4
+PASS entity 19 course_completion percent  expected=50 actual=50
+PASS entity 20 syear  expected="2026" actual="2026"
+PASS entity 20 total_employees  expected=7 actual=7
+PASS entity 20 pending_approvals  expected=0 actual=0
+PASS entity 20 overdue_tasks  expected=1 actual=1
+PASS entity 20 blocked_tasks  expected=0 actual=0
+PASS entity 20 compliance_rate  expected=null actual=null
+PASS entity 20 attendance value  expected=42.9 actual=42.9
+PASS entity 20 course_completion percent  expected=33 actual=33
+PASS entity 21 syear  expected="2026" actual="2026"
+PASS entity 21 total_employees  expected=7 actual=7
+PASS entity 21 pending_approvals  expected=0 actual=0
+PASS entity 21 overdue_tasks  expected=4 actual=4
+PASS entity 21 blocked_tasks  expected=2 actual=2
+PASS entity 21 compliance_rate  expected=null actual=null
+PASS entity 21 attendance value  expected=85.7 actual=85.7
+PASS entity 21 course_completion percent  expected=100 actual=100
+PASS GROUP TOTAL total_employees == sum of the direct per-institute calls  expected=22 actual=22
+PASS GROUP TOTAL pending_approvals == sum of the direct per-institute calls  expected=0 actual=0
+PASS GROUP TOTAL overdue_tasks == sum of the direct per-institute calls  expected=9 actual=9
+PASS GROUP TOTAL blocked_tasks == sum of the direct per-institute calls  expected=3 actual=3
+PASS GROUP TOTAL attendance == sum(present)/sum(active) of institutes that recorded  expected=66.7 actual=66.7
+PASS GROUP TOTAL course_completion == sum/sum  expected=55.6 actual=55.6
+PASS GROUP compliance is not summed  expected=null actual=null
+PASS entities are exactly the parent + its branches  expected=[18,19,20,21] actual=[18,19,20,21]
+PASS entity 18 departments  expected=0 actual=0
+PASS entity 18 job_roles  expected=0 actual=0
+PASS entity 18 competency_frameworks  expected=0 actual=0
+PASS entity 18 competency_assessments  expected=0 actual=0
+PASS entity 18 competencies  expected=0 actual=0
+PASS entity 18 open_positions  expected=0 actual=0
+PASS entity 18 candidates  expected=0 actual=0
+PASS entity 18 onboarding  expected=0 actual=0
+PASS entity 18 courses  expected=0 actual=0
+PASS entity 18 enrolments_in_progress  expected=0 actual=0
+PASS entity 18 enrolments_completed  expected=0 actual=0
+PASS entity 18 pending_leave_requests  expected=0 actual=0
+PASS entity 18 total_tasks  expected=0 actual=0
+PASS entity 18 completed_tasks  expected=0 actual=0
+PASS entity 19 departments  expected=0 actual=0
+PASS entity 19 job_roles  expected=0 actual=0
+PASS entity 19 competency_frameworks  expected=0 actual=0
+PASS entity 19 competency_assessments  expected=0 actual=0
+PASS entity 19 competencies  expected=0 actual=0
+PASS entity 19 open_positions  expected=0 actual=0
+PASS entity 19 candidates  expected=0 actual=0
+PASS entity 19 onboarding  expected=0 actual=0
+PASS entity 19 courses  expected=1 actual=1
+PASS entity 19 enrolments_in_progress  expected=1 actual=1
+PASS entity 19 enrolments_completed  expected=2 actual=2
+PASS entity 19 pending_leave_requests  expected=0 actual=0
+PASS entity 19 total_tasks  expected=6 actual=6
+PASS entity 19 completed_tasks  expected=2 actual=2
+PASS entity 20 departments  expected=0 actual=0
+PASS entity 20 job_roles  expected=0 actual=0
+PASS entity 20 competency_frameworks  expected=0 actual=0
+PASS entity 20 competency_assessments  expected=0 actual=0
+PASS entity 20 competencies  expected=0 actual=0
+PASS entity 20 open_positions  expected=0 actual=0
+PASS entity 20 candidates  expected=0 actual=0
+PASS entity 20 onboarding  expected=0 actual=0
+PASS entity 20 courses  expected=1 actual=1
+PASS entity 20 enrolments_in_progress  expected=2 actual=2
+PASS entity 20 enrolments_completed  expected=1 actual=1
+PASS entity 20 pending_leave_requests  expected=0 actual=0
+PASS entity 20 total_tasks  expected=2 actual=2
+PASS entity 20 completed_tasks  expected=1 actual=1
+PASS entity 21 departments  expected=0 actual=0
+PASS entity 21 job_roles  expected=0 actual=0
+PASS entity 21 competency_frameworks  expected=0 actual=0
+PASS entity 21 competency_assessments  expected=0 actual=0
+PASS entity 21 competencies  expected=0 actual=0
+PASS entity 21 open_positions  expected=0 actual=0
+PASS entity 21 candidates  expected=0 actual=0
+PASS entity 21 onboarding  expected=0 actual=0
+PASS entity 21 courses  expected=1 actual=1
+PASS entity 21 enrolments_in_progress  expected=0 actual=0
+PASS entity 21 enrolments_completed  expected=2 actual=2
+PASS entity 21 pending_leave_requests  expected=0 actual=0
+PASS entity 21 total_tasks  expected=4 actual=4
+PASS entity 21 completed_tasks  expected=0 actual=0
+PASS GROUP TOTAL departments == sum of direct moduleSummary figures  expected=0 actual=0
+PASS GROUP TOTAL job_roles == sum of direct moduleSummary figures  expected=0 actual=0
+PASS GROUP TOTAL competency_frameworks == sum of direct moduleSummary figures  expected=0 actual=0
+PASS GROUP TOTAL competency_assessments == sum of direct moduleSummary figures  expected=0 actual=0
+PASS GROUP TOTAL competencies == sum of direct moduleSummary figures  expected=0 actual=0
+PASS GROUP TOTAL open_positions == sum of direct moduleSummary figures  expected=0 actual=0
+PASS GROUP TOTAL candidates == sum of direct moduleSummary figures  expected=0 actual=0
+PASS GROUP TOTAL onboarding == sum of direct moduleSummary figures  expected=0 actual=0
+PASS GROUP TOTAL courses == sum of direct moduleSummary figures  expected=3 actual=3
+PASS GROUP TOTAL enrolments_in_progress == sum of direct moduleSummary figures  expected=3 actual=3
+PASS GROUP TOTAL enrolments_completed == sum of direct moduleSummary figures  expected=5 actual=5
+PASS GROUP TOTAL pending_leave_requests == sum of direct moduleSummary figures  expected=0 actual=0
+PASS GROUP TOTAL total_tasks == sum of direct moduleSummary figures  expected=12 actual=12
+PASS GROUP TOTAL completed_tasks == sum of direct moduleSummary figures  expected=3 actual=3
+(module totals that are non-zero, i.e. the comparison is not vacuous: 5 of 14)
+
+ORACLE PASSED (all checks)

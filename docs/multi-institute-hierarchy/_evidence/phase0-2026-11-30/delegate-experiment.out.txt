@@ -1,0 +1,21 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+
+..........                                                        10 / 10 (100%)
+
+Time: 00:01.457, Memory: 76.00 MB
+
+Group Delegate Current Behaviour (Tests\Security\GroupDelegateCurrentBehaviour)
+ ✔ A status zero administrators token is accepted by every token gate with data set "RequireApiToken"
+ ✔ A status zero administrators token is accepted by every token gate with data set "RequireProfile:admin"
+ ✔ A status zero administrators token is accepted by every token gate with data set "RequireAnyAccess:admin"
+ ✔ A status zero administrators token is accepted by every token gate with data set "AiAuth"
+ ✔ A status zero administrators token is accepted by every token gate with data set "authMiddleware"
+ ✔ A status zero administrators token is accepted by every token gate with data set "ResolvesApiIdentity trait"
+ ✔ The resolver returns the token of a status zero owner
+ ✔ The same token would be refused if the status check were reached
+ ✔ Intelligence identity refuses a status zero owner but not an active one
+ ✔ The two factor gate holds a status zero owner when the branch policy is on
+
+OK (10 tests, 14 assertions)

@@ -58,7 +58,8 @@ class IntelligenceIdentity
         }
 
         // Only an active employee of an organisation of their own. NULL status is not active (the canonical active-employee rule).
-        $active = (int) ($user->status ?? 0) === 1 && empty($user->terminated_date ?? null) && empty($user->deleted_at ?? null);
+        // A group delegate (status 0 by design, see App\Services\Group\GroupDelegates) is an active administrator of the branch the group admin entered.
+        $active = ((int) ($user->status ?? 0) === 1 || ! empty($user->group_home_user_id ?? null)) && empty($user->terminated_date ?? null) && empty($user->deleted_at ?? null);
         if (! $active) {
             return $this->refuse(self::UNAVAILABLE, 403);
         }
