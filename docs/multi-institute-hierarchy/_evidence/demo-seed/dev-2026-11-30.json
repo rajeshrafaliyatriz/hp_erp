@@ -1,0 +1,29 @@
+{
+    "database": "mysql",
+    "host": "202.47.117.220",
+    "at": "2026-11-30T09:31:02+00:00",
+    "parent_sub_institute_id": 18,
+    "institutes": {
+        "group": {
+            "tenant_id": 18,
+            "admin_user_id": 583,
+            "new": true
+        },
+        "branch1": {
+            "tenant_id": 19,
+            "admin_user_id": 584,
+            "new": true
+        },
+        "branch2": {
+            "tenant_id": 20,
+            "admin_user_id": 591,
+            "new": true
+        },
+        "branch3": {
+            "tenant_id": 21,
+            "admin_user_id": 598,
+            "new": true
+        }
+    },
+    "note": "ids only; passwords are never recorded"
+}

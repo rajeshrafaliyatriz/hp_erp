@@ -1,0 +1,25 @@
+{
+    "database": "mysql",
+    "host": "202.47.117.220",
+    "at": "2026-11-30T09:38:01+00:00",
+    "parent_sub_institute_id": 18,
+    "institutes": {
+        "group": {
+            "tenant_id": 18,
+            "new": false
+        },
+        "branch1": {
+            "tenant_id": 19,
+            "new": false
+        },
+        "branch2": {
+            "tenant_id": 20,
+            "new": false
+        },
+        "branch3": {
+            "tenant_id": 21,
+            "new": false
+        }
+    },
+    "note": "ids only; passwords are never recorded"
+}

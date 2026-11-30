@@ -1,0 +1,10 @@
+   0.4s  A. opening the login page (first compile can take a minute)
+   1.3s  screenshot 01-login-filled.png
+ 241.3s  FAIL  RUN COMPLETED WITHOUT AN EXCEPTION  — page.waitForURL: Timeout 240000ms exceeded.
+=========================== logs ===========================
+waiting for navigation until "load"
+============================================================
+ 241.4s  screenshot 99-failure-state.png
+ 241.4s  browser console/page errors (excluding expected 401/404): 0
+ 241.4s  
+RESULT: 0/1 checks passed — FAILED: RUN COMPLETED WITHOUT AN EXCEPTION
