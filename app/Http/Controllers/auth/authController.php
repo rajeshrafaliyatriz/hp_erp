@@ -25,7 +25,7 @@ class authController extends Controller
      * to every browser by default. That is the same reason
      * tbluserController::API_DETAIL_COLUMNS exists.
      */
-    private const LOGIN_RESPONSE_FIELDS = [
+    public const LOGIN_RESPONSE_FIELDS = [
         'id', 'user_name', 'first_name', 'middle_name', 'last_name',
         'email', 'mobile', 'image',
         'user_profile_id', 'user_profile', 'sub_institute_id', 'client_id',
@@ -248,6 +248,10 @@ class authController extends Controller
         $userId = $request->session()->get('user_id');
 
         if (is_numeric($userId)) {
+            // Group of institutes: a delegate's visit ends in the branch's audit trail, and a group admin's delegate tokens end with their own sign-out.
+            \App\Services\Group\GroupDelegates::closeEntriesOfDelegate((int) $userId);
+            \App\Services\Group\GroupDelegates::revokeWithAccount((int) $userId);
+
             try {
                 DB::table('personal_access_tokens')
                     ->where('tokenable_type', \App\Models\auth\tbluserModel::class)
@@ -409,283 +413,111 @@ class authController extends Controller
             return $challenge;
         }
 
-        // Get organization details through the relationship
-        $orgDetails = $user->organization;
+        /*
+         * The organisation / academic-year / profile half of the sign-in lives in LoginContextBuilder, moved out of this method UNCHANGED so the group
+         * "enter a branch" switch builds exactly the same context for a delegate user. The web-session writes it makes (client_id, is_admin, user_id,
+         * user_profile_id, user_profile_name, multiSchool, syear, then `sessionData`) happen in the same order as before, and a refused sign-in still leaves
+         * the ones made before the refusal: tests/Feature/LoginResponseCharacterizationTest pins both.
+         */
+        $context = app(\App\Services\Auth\LoginContextBuilder::class)->forUser($user, $request->session());
 
-        // Get client details through the organization relationship
-        $clientDetails = $orgDetails->client ?? null;
-
-        // Get year data through the relationship
-        $yearDetails = $user->yearData;
-
-        // Get profile data through the relationship
-        $profileDetails = $user->userProfile ?? [];
-        // echo "<pre>";print_r($orgDetails);exit;
-        session()->put('client_id', $orgDetails);
-        session()->put('is_admin', $clientDetails);
-        session()->put('user_id', $user->id);
-        session()->put('user_profile_id', $user->user_profile_id);
-        session()->put('user_profile_name', $profileDetails->name);
-
-        $sessionData = [
-            'user_id' => $user->id,
-            'user_name' => $user->first_name . ' ' . $user->last_name,
-            'first_name' => $user->first_name,
-            'last_name' => $user->last_name,
-            'user_email' => $user->email,
-            'user_image' => $user->image,
-            'user_profile_name' => $profileDetails->name,
-            'user_profile_id' => $user->user_profile_id,
-            /*
-             * F-104. The frontend had only the DISPLAY NAME to work with, so it
-             * guessed the role by substring: name.includes('admin') => admin,
-             * includes('manager') => dept-head. That promoted every Reporting
-             * Manager, collapsed Auditor, Executive and Recruiter to Employee,
-             * and turned "rename a profile to contain the word admin" into a
-             * privilege escalation.
-             *
-             * role_key (D-010) is the stable identifier the backend has
-             * authorised on since RequireProfile; sending it is what lets the
-             * frontend stop guessing. Null for the 13 legacy profiles that
-             * predate role_key - mapProfileNameToRole() still resolves those by
-             * an exact name match, never a substring.
-             */
-            'role_key' => $profileDetails->role_key ?? null,
-            'sub_institute_id' => $user->sub_institute_id,
-            'birthdate' => $user->birthdate,
-            'employee_no' => $user->employee_no,
-            'org_name' => $orgDetails->SchoolName,
-            'org_id' => $orgDetails->id,
-            'org_short_code' => $orgDetails->ShortCode,
-            'org_logo' => $orgDetails->Logo,
-            'org_type' => $orgDetails->institute_type,
-            'year_title' => $yearDetails->title ?? null,
-            'syear' => $yearDetails->syear ?? null,
-            'start_date' => $yearDetails->start_data ?? null,
-            'end_date' => $yearDetails->end_date ?? null,
-            'org_user' => strtoupper(substr($user->first_name, 0, 1)) . strtoupper(substr($user->last_name, 0, 1)),
-        ];
-        // echo "<pre>";print_r($sessionData);exit;
-        if (empty($user)) {
+        if ($context->termExpired) {
+            // when academic end date
             $res['status'] = 0;
-            $res['message'] = "Invalid User Id And Password";
+            $res['message'] = "Academic Term Date Expired";
 
             return is_mobile($type, 'login', $res, "view");
-        } else {
-            // if ($rightsMenusIds == 0) { //Check user Rights
-            //     $res['status'] = 0;
-            //     $res['message'] = "Please Contact Administrator For ERP Rights";
-
-            //     return is_mobile($type, 'login', $res, "view");
-            // } else {
-
-            $userprofiledetails = DB::table('tbluserprofilemaster')->where(['id' => $user->user_profile_id])->get()->toArray();
-            $request->session()->put('user_profile_id', $user->user_profile_id);
-            //START FOR MULTI-INSTITUTE
-            if ($user->is_admin == 1 || $user->is_admin == 2) {
-                if ($user->is_admin == 2) {
-                    $schoolData = DB::table('tblclient')->get()->toArray();
-                } else {
-                    $schoolData = DB::table('tblclient')->where(['id' => $user->client_id])->get()->toArray();
-                }
-
-                $schoolData = json_decode(json_encode($schoolData), true);
-                // return $schoolData;exit;
-                $ShortCode = isset($schoolData[0]) ? $schoolData[0]['short_code'] : '';
-                $SchoolName = isset($schoolData[0]) ? $schoolData[0]['client_name'] : '';
-                $Logo = isset($schoolData[0]) ? $schoolData[0]['logo'] : '';
-
-                if ($user['is_admin'] == 2) {
-                    $getMultiInst = DB::table('tblclient')->get()->toArray();
-                } else {
-                    $getMultiInst = DB::table('tblclient')->where(['id' => $user['client_id']])->get()->toArray();
-                }
-                if (isset($getMultiInst['0']->multischool)) {
-                    $request->session()->put('multiSchool', $getMultiInst['0']->multischool);
-                }
-                if ($user['is_admin'] == 2) {
-                    $schools = DB::table('school_setup')->whereIn('client_id', [2, 11, 20, 34, 81])->get()->toArray();
-                } else {
-                    $schools = DB::table('school_setup')->where(['client_id' => $user->client_id])
-                        ->get()->toArray();
-                }
-                // echo "<pre>";print_r($schools);exit;
-                $client_sub_institute_id = '';
-                if (count($schools) > 0) {
-                    $client_sub_institute_id = isset($schools[0]) ? $schools[0]->id : '';
-                    $request->session()->put('syear', isset($schools[0]) ? $schools[0]->syear : '');
-                }
-                if (empty($client_sub_institute_id) && !empty($user['sub_institute_id'])) {
-                    $client_sub_institute_id = $user['sub_institute_id'];
-                    $fallbackSchool = DB::table('school_setup')->where('id', $user['sub_institute_id'])->first();
-                    if ($fallbackSchool) {
-                        $request->session()->put('syear', $fallbackSchool->syear ?? '');
-                    }
-                }
-                if ($user['is_admin'] == 2) {
-                    $getTermId = DB::table('academic_year')->whereIn('sub_institute_id', [254, 195, 47, 72, 1])
-                        ->where('syear', session()->get('syear'))
-                        ->get()->toArray();
-                } else {
-                    $getTermId = DB::table('academic_year')->where(['sub_institute_id' => $client_sub_institute_id])
-                        ->whereRaw('"' . date('Y-m-d') . '" ' . 'between start_date and end_date')
-                        ->get()->toArray();
-                    // when academic end date
-                    if (empty($getTermId)) {
-                        $res['status'] = 0;
-                        $res['message'] = "Academic Term Date Expired";
-                        // return is_mobile($type, "login", $res, "view");
-                        return is_mobile($type, 'login', $res, "view");
-                    }
-                    $request->session()->put('syear', $getTermId[0]->syear);
-                }
-                $given_hrms_rights = '';
-                $getAcademicTerms = $getAcademicYear = array();
-                if ($user['is_admin'] == 2) {
-                    $getInstitutes = DB::table('school_setup as ss')->whereIn('id', [254, 195, 47, 72, 1])->get()->toArray();
-                } else {
-                    $getInstitutes = DB::table('school_setup')->where(
-                        'client_id',
-                        $user['client_id']
-                    )->get()->toArray();
-                }
-            } //END FOR MULTI-INSTITUTE
-            else {
-                $schoolData = DB::table('school_setup')->where(['id' => $user['sub_institute_id']])->get()->toArray();
-                // echo "<pre>";print_r($schoolData);exit;
-                $ShortCode = $schoolData[0]->ShortCode;
-                $SchoolName = $schoolData[0]->SchoolName;
-                $institute_type = $schoolData[0]->institute_type;
-                $Logo = $schoolData[0]->Logo;
-                // return $schoolData;exit;
-                if (isset($schoolData[0]->client_id)) {
-                    $getMultiInst = DB::table('tblclient')->where(['id' => $schoolData[0]->client_id])->get()->toArray();
-                    if (isset($getMultiInst['0']->multischool)) {
-                        $request->session()->put('multiSchool', $getMultiInst['0']->multischool);
-                    }
-                }
-                // DB::enableQueryLog();
-                $getTermId = DB::table('academic_year')->where(['sub_institute_id' => $user['sub_institute_id']])
-                    ->whereRaw('"' . date('Y-m-d') . '" ' . 'between start_date and end_date')
-                    ->get()->toArray();
-                // dd(DB::getQueryLog($getTermId));
-                // echo "<pre>";print_r($getTermId);exit;
-                // when academic end date
-                if (empty($getTermId)) {
-                    $res['status'] = 0;
-                    $res['message'] = "Academic Term Date Expired";
-                    // return is_mobile($type, "login", $res, "view");
-                    return is_mobile($type, 'login', $res, "view");
-                }
-
-                $getAcademicTerms = DB::table('academic_year')
-                    ->where('sub_institute_id', $user['sub_institute_id'])
-                    ->where('syear', $getTermId[0]->syear)
-                    ->orderBy('sort_order')
-                    ->get()->toArray();
-
-                $getAcademicYear = DB::table('academic_year')
-                    ->select('syear', DB::raw('MAX(id) as id')) // Adjust columns as needed
-                    ->where('sub_institute_id', $user['sub_institute_id'])
-                    ->groupBy('syear')
-                    ->get()
-                    ->toArray();
-            }
-            /*
-             * The second factor was checked BEFORE any of the work above, and
-             * before `user_id` reached the session - see the block after the
-             * account-active gate. Nothing usable for authentication exists between
-             * the password being accepted and the code being right.
-             */
-            session()->put($sessionData);
-            // return session()->all();
-            $sessionData['APP_URL'] = env('APP_URL');
-            $token = $user->createToken(
-                \App\Support\DeviceLabel::from($request->userAgent()),
-                ['*'],
-                /*
-                 * AN EXPIRY AT CREATION, not only once the token is used.
-                 *
-                 * `TouchTokenActivity` slides this forward on every use, so an
-                 * active session never ends. Setting it here as well closes the
-                 * window between signing in and the first authenticated request:
-                 * without it a token that is created and then abandoned - a
-                 * failed automation, somebody who signs in and closes the tab -
-                 * would be immortal, which is how the 4,960 on live came to be.
-                 */
-                now()->addDays(\App\Http\Middleware\TouchTokenActivity::IDLE_DAYS),
-            )->plainTextToken;
-            $this->recordSignIn($user->id);
-
-            /*
-             * AFTER the token exists, because "is this device new" is answered by
-             * comparing against the labels already on this account - and this
-             * sign-in's own label has to be among them for the count to work.
-             */
-            $this->alertOnNewDevice(
-                (int) $user->id,
-                \App\Support\DeviceLabel::from($request->userAgent()),
-                (int) $user->sub_institute_id
-            );
-            $sessionData['token'] = $token;
-
-            $res['status'] = 1;
-            $res['message'] = "User Successfully Login";
-            $user['user_profile'] = $userprofiledetails[0]->name;
-
-            /*
-             * ── THE LOGIN RESPONSE USED TO BE THE WHOLE tbluser ROW ─────────
-             *
-             * `$res['data'] = $user;` serialised all 99 columns to the browser
-             * on every single sign-in, including:
-             *
-             *     pan_no, aadhar_no, account_no, ifsc_code, plain_password,
-             *     bank_name, branch_name, pf_no, esic_no, uan_no, salary
-             *     amount, termination_reason, relieving_reason
-             *
-             * PAN and Aadhaar are national identity numbers. `plain_password`
-             * reads as a credential even though the column is now NULL
-             * everywhere - and it will be read that way by whoever finds it in
-             * a browser's network tab or a logged response body.
-             *
-             * The frontend needs SIXTEEN fields. Its own `LaravelLoginUser`
-             * type (services/auth/index.ts:14-31) declares exactly these, so
-             * this is not a guess about what is safe to remove - it is the
-             * contract the caller already published.
-             *
-             * tbluserController solved this months ago with API_LIST_COLUMNS /
-             * API_DETAIL_COLUMNS; the login controller was simply never given
-             * the same treatment.
-             */
-            /*
-             * `toArray()`, not `(array) $user`. Casting an Eloquent model with
-             * (array) yields its INTERNAL properties - attributes, original,
-             * relations, casts - so `only()` over it matched nothing and the
-             * first version of this shipped an empty `data`. Caught by the
-             * check below, which counts the fields rather than trusting them.
-             */
-            $res['data'] = collect($user->toArray())
-                ->only(self::LOGIN_RESPONSE_FIELDS)
-                ->all();
-            $res['academicTerms'] = $getAcademicTerms;
-            $res['academicYears'] = $getAcademicYear;
-            $res['sessionData'] = $sessionData;
-
-            // Check if multi-login is enabled
-            // $check_multilogin = DB::table('general_data')
-            //     ->where(['fieldname' => 'multi_login', 'sub_institute_id' => $user['sub_institute_id']])
-            //     ->value('fieldvalue');
-
-            // // If multi-login is disabled, update user's login IP
-            // if ($check_multilogin === "No") {
-            //     DB::table('tbluser')
-            //         ->where(['sub_institute_id' => $user['sub_institute_id'], 'id' => $user['id']])
-            //         ->update(["login_ip" => $user_token]);
-            // }
-            // echo "<pre>";print_r(session()->all());exit;
-            return is_mobile($type, 'login', $res, "view");
-            // }
         }
+
+        $sessionData = $context->sessionData;
+        $getAcademicTerms = $context->academicTerms;
+        $getAcademicYear = $context->academicYears;
+        // return session()->all();
+        $sessionData['APP_URL'] = env('APP_URL');
+        $token = $user->createToken(
+            \App\Support\DeviceLabel::from($request->userAgent()),
+            ['*'],
+            /*
+             * AN EXPIRY AT CREATION, not only once the token is used.
+             *
+             * `TouchTokenActivity` slides this forward on every use, so an
+             * active session never ends. Setting it here as well closes the
+             * window between signing in and the first authenticated request:
+             * without it a token that is created and then abandoned - a
+             * failed automation, somebody who signs in and closes the tab -
+             * would be immortal, which is how the 4,960 on live came to be.
+             */
+            now()->addDays(\App\Http\Middleware\TouchTokenActivity::IDLE_DAYS),
+        )->plainTextToken;
+        $this->recordSignIn($user->id);
+
+        /*
+         * AFTER the token exists, because "is this device new" is answered by
+         * comparing against the labels already on this account - and this
+         * sign-in's own label has to be among them for the count to work.
+         */
+        $this->alertOnNewDevice(
+            (int) $user->id,
+            \App\Support\DeviceLabel::from($request->userAgent()),
+            (int) $user->sub_institute_id
+        );
+        $sessionData['token'] = $token;
+
+        $res['status'] = 1;
+        $res['message'] = "User Successfully Login";
+        $user['user_profile'] = $context->userProfileName;
+
+        /*
+         * ── THE LOGIN RESPONSE USED TO BE THE WHOLE tbluser ROW ─────────
+         *
+         * `$res['data'] = $user;` serialised all 99 columns to the browser
+         * on every single sign-in, including:
+         *
+         *     pan_no, aadhar_no, account_no, ifsc_code, plain_password,
+         *     bank_name, branch_name, pf_no, esic_no, uan_no, salary
+         *     amount, termination_reason, relieving_reason
+         *
+         * PAN and Aadhaar are national identity numbers. `plain_password`
+         * reads as a credential even though the column is now NULL
+         * everywhere - and it will be read that way by whoever finds it in
+         * a browser's network tab or a logged response body.
+         *
+         * The frontend needs SIXTEEN fields. Its own `LaravelLoginUser`
+         * type (services/auth/index.ts:14-31) declares exactly these, so
+         * this is not a guess about what is safe to remove - it is the
+         * contract the caller already published.
+         *
+         * tbluserController solved this months ago with API_LIST_COLUMNS /
+         * API_DETAIL_COLUMNS; the login controller was simply never given
+         * the same treatment.
+         */
+        /*
+         * `toArray()`, not `(array) $user`. Casting an Eloquent model with
+         * (array) yields its INTERNAL properties - attributes, original,
+         * relations, casts - so `only()` over it matched nothing and the
+         * first version of this shipped an empty `data`. Caught by the
+         * check below, which counts the fields rather than trusting them.
+         */
+        $res['data'] = collect($user->toArray())
+            ->only(self::LOGIN_RESPONSE_FIELDS)
+            ->all();
+        $res['academicTerms'] = $getAcademicTerms;
+        $res['academicYears'] = $getAcademicYear;
+        $res['sessionData'] = $sessionData;
+
+        // Check if multi-login is enabled
+        // $check_multilogin = DB::table('general_data')
+        //     ->where(['fieldname' => 'multi_login', 'sub_institute_id' => $user['sub_institute_id']])
+        //     ->value('fieldvalue');
+
+        // // If multi-login is disabled, update user's login IP
+        // if ($check_multilogin === "No") {
+        //     DB::table('tbluser')
+        //         ->where(['sub_institute_id' => $user['sub_institute_id'], 'id' => $user['id']])
+        //         ->update(["login_ip" => $user_token]);
+        // }
+        // echo "<pre>";print_r(session()->all());exit;
+        return is_mobile($type, 'login', $res, "view");
     }
 
     public function menu_lists(Request $request)

@@ -4544,3 +4544,24 @@ Route::prefix('report-builder')->group(function () {
 */
 Route::get('/whatsapp/webhook', [\App\Http\Controllers\Api\WhatsappWebhookController::class, 'verify']);
 Route::post('/whatsapp/webhook', [\App\Http\Controllers\Api\WhatsappWebhookController::class, 'receive']);
+
+/*
+| GROUP OF INSTITUTES (a parent institute and its branches). See App\Services\Group\GroupAccess.
+|
+| `/group/me` answers "am I a group admin, and am I inside a branch?" for anybody signed in, so the navbar can decide whether to show the switcher (the
+| same shape as /platform/me: a hint, not a guard). The guard is `group.admin`, which answers 404 to everybody else. Entering and leaving a branch are WEB
+| routes (routes/web.php: POST /group/switch, POST /group/return) because they replace the server session as well as the token.
+*/
+Route::get('/group/me', [\App\Http\Controllers\Api\Group\GroupController::class, 'me'])
+    ->middleware('api.token');
+
+Route::get('/group/institutes', [\App\Http\Controllers\Api\Group\GroupController::class, 'institutes'])
+    ->middleware(['api.token', 'group.admin']);
+
+Route::get('/group/overview', [\App\Http\Controllers\Api\Group\GroupController::class, 'overview'])
+    ->middleware(['api.token', 'group.admin']);
+
+// The branch's own administrators see who from the group entered their institute (the transparency half of letting a group admin in). Scoped by the token
+// owner's own institute and gated to administrators inside the controller (RoleKey), so it carries no `group.admin`: the people it is FOR are not group admins.
+Route::get('/group/visits', [\App\Http\Controllers\Api\Group\GroupController::class, 'visits'])
+    ->middleware('api.token');
