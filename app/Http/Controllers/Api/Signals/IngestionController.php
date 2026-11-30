@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Signals;
 use App\Domain\Signals\Ingestion\DocumentExtractor;
 use App\Domain\Signals\Ingestion\IngestionAnalysis;
 use App\Domain\Signals\Products\ProductCatalog;
+use App\Domain\Signals\Ingestion\IngestionAnalysisReaper;
 use App\Domain\Signals\Ingestion\IngestionAnalyzer;
 use App\Domain\Signals\Ingestion\IngestionFinding;
 use App\Domain\Signals\Ingestion\IngestionService;
@@ -89,10 +90,15 @@ class IngestionController extends Controller
         // A bounded preview of the extracted text, so a user can see what was read.
         $preview = array_slice((array) json_decode((string) $source->segments, true), 0, 12);
 
+        // The Market Signals this source produced (already saved by the analysis through the one importer): shown under "Signals found" so the
+        // user sees what was persisted, with each signal's own generation time (created_at) apart from the source's event date.
+        $linkedOpportunities = app(OpportunityController::class)->forIngestionSource($tenantId, $id);
+
         return response()->json(['status' => 1, 'data' => $this->presentSource($source, $latest, $findings->count()) + [
             'preview' => array_map(fn ($s) => ['ref' => $s['ref'], 'text' => mb_substr($s['text'], 0, 600)], $preview),
             'analyses' => $analyses->map(fn ($a) => $this->presentAnalysis($a))->values(),
             'findings' => $findings->map(fn ($f) => $this->presentFinding($f))->values(),
+            'linked_opportunities' => $linkedOpportunities,
         ]]);
     }
 
@@ -312,7 +318,19 @@ class IngestionController extends Controller
     {
         $given = $request->input('product');
         if ($given === null || $given === '') {
-            return null;
+            // No product given (the Ingestion Engine always sends one). Never ScholarClone for an organisation that does not have it:
+            // 1. exactly one product and it is ready -> that is reliable, use it;
+            // 2. otherwise an organisation that has ScholarClone keeps the earlier behaviour (stored unassigned, read as ScholarClone's);
+            // 3. otherwise nothing is guessed: refused before anything is stored.
+            $catalog = new ProductCatalog();
+            if (($sole = $catalog->soleReadyProductFor($tenantId)) !== null) {
+                return $sole;
+            }
+            if (ProductCatalog::legacyProductFor($tenantId) !== null) {
+                return null;
+            }
+
+            return response()->json(['status' => 0, 'code' => 'product_required', 'message' => 'Choose a product for this document.'], 422);
         }
         $key = ProductCatalog::normalise((string) $given, $tenantId);
         if ($key === null) {
@@ -339,8 +357,12 @@ class IngestionController extends Controller
             return [false, 'already_running', 'This source is already being analysed.'];
         }
         // The signals found in a document are the product's own: the product must be configured before any AI is spent.
-        // (A source added before products were recorded belongs to ScholarClone.)
-        $product = (new ProductCatalog())->describe($tenantId, $source->product_key ?: 'scholarclone');
+        // (A source added before products were recorded belongs to ScholarClone only for an organisation that has it; else its single ready product; else it must be chosen.)
+        $key = (new ProductCatalog())->effectiveKeyFor($tenantId, $source->product_key);
+        if ($key === null) {
+            return [false, 'product_required', 'Choose a product for this document before it is analysed.'];
+        }
+        $product = (new ProductCatalog())->describe($tenantId, $key);
         if (! $product['ready']) {
             return [false, 'product_not_configured', $product['label'] . ' is not ready for discovery: ' . implode('; ', $product['missing']) . '.'];
         }
@@ -364,15 +386,13 @@ class IngestionController extends Controller
             ->where('created_at', '>=', now()->subSeconds(self::DUPLICATE_WINDOW_SECONDS))->orderByDesc('id')->first();
     }
 
-    /** An analysis still "running" past the stale window lost its worker: say so, allow Retry. */
+    /**
+     * An analysis still "running" past the stale window lost its worker. Recovery (retry through the same job, bounded, then a final
+     * failure with the reason) lives in IngestionAnalysisReaper, which the scheduler also runs; viewing a source just triggers it too.
+     */
     private function closeStale(int $tenantId): void
     {
-        IngestionAnalysis::where('sub_institute_id', $tenantId)->where('status', 'running')
-            ->where('started_at', '<', now()->subMinutes((int) config('signals.stale_run_minutes', 15)))
-            ->update([
-                'status' => 'failed', 'error_code' => 'timed_out', 'completed_at' => now(),
-                'error_message' => 'The analysis did not finish. Make sure the queue worker is running (php artisan queue:work), then retry.',
-            ]);
+        IngestionAnalysisReaper::sweepSafely($tenantId);
     }
 
     // ── presenters ───────────────────────────────────────────────────────────
@@ -400,7 +420,9 @@ class IngestionController extends Controller
 
         return match ($a->status) {
             'running' => ['status' => 'generating', 'label' => 'Generating signals', 'message' => null],
-            'success' => ['status' => 'completed', 'label' => 'Completed', 'message' => null],
+            'success' => $a->error_code === IngestionAnalyzer::NO_SIGNALS
+                ? ['status' => 'completed_no_signals', 'label' => 'Completed with no qualified signals', 'message' => $a->error_message]
+                : ['status' => 'completed', 'label' => 'Completed', 'message' => null],
             'partial' => ['status' => 'completed_with_warnings', 'label' => 'Completed with warnings', 'message' => $a->error_message],
             default => ['status' => 'failed', 'label' => 'Failed', 'message' => $a->error_message],
         };

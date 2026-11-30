@@ -26,10 +26,23 @@ return [
     'contact_research' => [
         'enabled' => (bool) env('SIGNALS_CONTACT_RESEARCH', true),
         'max_searches' => (int) env('SIGNALS_CONTACT_MAX_SEARCHES', 6),          // search credits spent per organisation per lookup
-        'daily_search_budget' => (int) env('SIGNALS_CONTACT_DAILY_SEARCHES', 40),   // searches the AUTOMATIC lookups may spend per day, all organisations together (0 = no limit); a person's Find contacts is not held to it
+        // GLOBAL provider safety cap: searches ALL contact lookups (automatic and a person's Find contacts) may spend per day, every organisation together (0 = no limit).
+        'daily_search_budget' => (int) env('SIGNALS_CONTACT_DAILY_SEARCHES', 40),
+        // Per-ORGANISATION (tenant) allowance per day, so one tenant cannot use up another's share; it defaults to the same figure as the global cap and is clamped by it (0 = no per-tenant limit).
+        'tenant_daily_search_budget' => (int) env('SIGNALS_CONTACT_TENANT_DAILY_SEARCHES', (int) env('SIGNALS_CONTACT_DAILY_SEARCHES', 40)),
         'recheck_days' => (int) env('SIGNALS_CONTACT_RECHECK_DAYS', 7),          // an organisation is not searched again within this many days
         // Extra titles tried after the ones chosen for the kind of organisation (school / government or company / other); separate with | in SIGNALS_CONTACT_ROLES.
         'roles' => array_values(array_filter(array_map('trim', explode('|', (string) env('SIGNALS_CONTACT_ROLES', ''))))),
+        'max_roles' => (int) env('SIGNALS_CONTACT_MAX_ROLES', 6),                // titles kept after ordering by the signal (the lookup searches only the first 3)
+        // "Enough" (searches are skipped): a reachable decision-maker AND the organisation's own contact line, OR this many named people with an email/phone.
+        'enough_contacts' => (int) env('SIGNALS_CONTACT_ENOUGH', 3),
+        'min_decision_makers' => (int) env('SIGNALS_CONTACT_MIN_DECISION_MAKERS', 2),   // role searches run only while fewer decision-makers than this are known
+        // The organisation's OWN website is read directly (no search credit): home page + the contact / about / leadership pages it links to.
+        'own_pages_enabled' => (bool) env('SIGNALS_CONTACT_OWN_PAGES', true),
+        'own_pages_max' => (int) env('SIGNALS_CONTACT_OWN_PAGES_MAX', 4),                  // page fetches per lookup, home page included
+        'own_pages_max_bytes' => (int) env('SIGNALS_CONTACT_OWN_PAGES_MAX_BYTES', 600000), // bytes read per page
+        'own_pages_timeout' => (int) env('SIGNALS_CONTACT_OWN_PAGES_TIMEOUT', 8),          // seconds per page
+        'own_pages_total_seconds' => (int) env('SIGNALS_CONTACT_OWN_PAGES_TOTAL_SECONDS', 25), // one budget for all pages and robots.txt
     ],
     // Email domains that are OUR OWN organisation's (comma separated, e.g. "scholarclone.com"): never shown as a prospect's contact.
     'own_contact_domains' => (string) env('SIGNALS_OWN_CONTACT_DOMAINS', ''),

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Signals\AiSignals;
 
+use App\Domain\Portfolio\ProductOffer;
 use App\Domain\Signals\Locations\LocationCatalog;
 use App\Domain\Signals\Opportunities\CompanyOpportunity;
 use App\Domain\Signals\Opportunities\ResearchRunScope;
@@ -21,6 +22,9 @@ use App\Support\ColumnExists;
  *              A state alone is resolved to its country ONLY when the catalogue has exactly one country with a state of that name; "Punjab" (India
  *              and Pakistan) or "Georgia" is ambiguous and gives no region. Never from a website, a language or a guess.
  *   product    from business_fit, when exactly one product of the organisation has that business fit.
+ *   offer      ONLY from an `offer_id` the record itself states, and only when that offer exists for the organisation AND belongs to the product
+ *              resolved above (its parent_product is one of the product's portfolio names). No offer is inferred from the product, the connector
+ *              (its product_key is a default chosen at set-up, not a statement about a signal) or the text. Anything else leaves offer_id empty.
  * A value that cannot be established stays empty and the signal is unclassified: it is found under "All ICP types" and "All Regions", and it never
  * matches a selector it was not classified for.
  *
@@ -39,17 +43,34 @@ final class AiSignalScope
     /** @var array<string, list<string>>|null folded state name => country codes that have such a state */
     private static ?array $stateIndex = null;
 
-    /** @return array{customer_model: ?string, region_scope: ?string, product_key: ?string} */
+    /** @return array{customer_model: ?string, region_scope: ?string, product_key: ?string, offer_id: ?string} */
     public static function forRecord(array $record, int $tenantId): array
     {
         $buyer = is_array($record['buyer'] ?? null) ? $record['buyer'] : [];
+        $productKey = self::productKey(isset($record['business_fit']) && is_string($record['business_fit']) ? $record['business_fit'] : null, $tenantId);
 
         return [
             // What the producer says outright wins ("customer_model" / "icp_type"); otherwise it is inferred from buyer.type as before.
             'customer_model' => self::explicitModel($record['customer_model'] ?? ($record['icp_type'] ?? null)) ?? self::customerModel($buyer['type'] ?? null),
             'region_scope' => self::region($buyer),
-            'product_key' => self::productKey(isset($record['business_fit']) && is_string($record['business_fit']) ? $record['business_fit'] : null, $tenantId),
+            'product_key' => $productKey,
+            'offer_id' => self::offerId($record['offer_id'] ?? null, $productKey, $tenantId),
         ];
+    }
+
+    /** The offer the record states, when it is one of the resolved product's own offers for this organisation; otherwise null (never guessed). */
+    public static function offerId(mixed $stated, ?string $productKey, int $tenantId): ?string
+    {
+        if ($productKey === null || ! is_string($stated) || trim($stated) === '' || mb_strlen($stated) > 120) {
+            return null;
+        }
+        $names = ProductCatalog::definitionsFor($tenantId)[$productKey]['portfolio_names'] ?? [];
+        if ($names === [] || ! \Illuminate\Support\Facades\Schema::hasTable('g2g_product_offers')) {
+            return null;
+        }
+        $row = ProductOffer::query()->forTenant($tenantId)->where('offer_id', trim($stated))->whereIn('parent_product', $names)->first();
+
+        return $row === null ? null : (string) $row->offer_id;
     }
 
     /** The three ICP types by every spelling a producer is likely to use. "b2b_partner" is the screen's "B2B Partner Acquisition", which is stored as b2c. */
@@ -138,17 +159,24 @@ final class AiSignalScope
      * Writes whatever of the scope is known into the signal's columns that are still empty. Each column is its own conditional update, so a value that is
      * already there (a person's, or an earlier delivery's) is never replaced.
      *
-     * @param  array{customer_model: ?string, region_scope: ?string, product_key: ?string}  $scope
+     * The offer is written only while the row's product is the one the offer belongs to (a signal already placed under another product is never given
+     * this product's offer).
+     *
+     * @param  array{customer_model: ?string, region_scope: ?string, product_key: ?string, offer_id?: ?string}  $scope
      * @return list<string> the columns that were filled
      */
     public static function fillGaps(int $tenantId, int $opportunityId, array $scope): array
     {
         $filled = [];
-        foreach (['customer_model', 'region_scope', 'product_key'] as $column) {
-            if ($scope[$column] === null || ! ColumnExists::has('g2g_company_opportunities', $column)) {
+        foreach (['customer_model', 'region_scope', 'product_key', 'offer_id'] as $column) {
+            if (($scope[$column] ?? null) === null || ! ColumnExists::has('g2g_company_opportunities', $column)) {
                 continue;
             }
-            $n = CompanyOpportunity::where('sub_institute_id', $tenantId)->whereKey($opportunityId)->whereNull($column)->update([$column => $scope[$column]]);
+            $q = CompanyOpportunity::where('sub_institute_id', $tenantId)->whereKey($opportunityId)->whereNull($column);
+            if ($column === 'offer_id') {
+                $q->where('product_key', $scope['product_key']);
+            }
+            $n = $q->update([$column => $scope[$column]]);
             if ($n === 1) {
                 $filled[] = $column;
             }

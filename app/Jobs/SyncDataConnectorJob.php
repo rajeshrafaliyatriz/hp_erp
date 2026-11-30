@@ -62,7 +62,16 @@ class SyncDataConnectorJob implements ShouldQueue
 
         $lock = Cache::lock(self::lockName($this->tenantId, $this->connectorId), self::LOCK_SECONDS);
         if (! $lock->get()) {
-            $this->finish($connector, $sync, 'skipped', 'Another sync is already running for this connector.');
+            // DEFERRED, not skipped: the person's Sync Now (or the schedule) must not be lost because a lost worker's lock has not expired
+            // yet. The sync stays `queued` with the reason and this job is released to try again; only after every attempt found the
+            // connector busy is it closed, as failed (it never ran), with the instruction to run it again.
+            if ($this->attempts() < $this->tries) {
+                $this->requeue($sync, 'Waiting: another sync holds this connector. This sync will start automatically when it is free.');
+                $this->release($this->backoff()[min(count($this->backoff()), max(1, $this->attempts())) - 1]);
+
+                return;
+            }
+            $this->finish($connector, $sync, 'failed', 'The connector stayed busy with another sync, so this sync could not start. Run Sync Now again.', null, false, false, true);
 
             return;
         }
@@ -237,8 +246,13 @@ class SyncDataConnectorJob implements ShouldQueue
                 : ($sync->records_processed === 0 && $sync->records_skipped > 0 ? 'skipped' : 'completed');
             $message = $sync->records_failed > 0 ? 'One or more items could not be processed.' : null;
             $message = $this->explainOutcome($sync, $summary ?? null) ?? $message;
-            // Reaching here means the provider was fetched and every item handled: even "everything was already known" (skipped) is a successful check.
-            $this->finish($connector, $sync, $status, $message, null, true);
+            // Posts deferred by the time budget are neither success nor skipped: the run is partial, says so, and does not count as a successful sync.
+            $deferred = (int) ($summary['deferred'] ?? 0);
+            if ($deferred > 0 && in_array($status, ['completed', 'skipped'], true)) {
+                $status = 'partial';
+            }
+            // The provider was fetched, so the connection is proven; "everything was already known" (skipped) is a real, intentional skip.
+            $this->finish($connector, $sync, $status, $message, null, true, $deferred > 0);
         } catch (SyncNoLongerActiveException $e) {
             // Our sync was closed under us (recovered as lost, or finished by a retry). Write nothing more: not the sync, not the
             // connector (a newer sync may own it now), and the finally below releases only this job's own lock.
@@ -283,7 +297,7 @@ class SyncDataConnectorJob implements ShouldQueue
      */
     private function analyseInBatches(DataConnectorSync $sync, array $pending): array
     {
-        $summary = ['ai_unavailable' => false, 'ai_stopped' => false, 'posts' => count($pending), 'candidates' => 0, 'rejected' => 0, 'qualified' => 0, 'left_for_next_sync' => 0];
+        $summary = ['ai_unavailable' => false, 'ai_stopped' => false, 'posts' => count($pending), 'candidates' => 0, 'rejected' => 0, 'qualified' => 0, 'left_for_next_sync' => 0, 'deferred' => 0];
         if ($pending === []) {
             return $summary;
         }
@@ -297,7 +311,7 @@ class SyncDataConnectorJob implements ShouldQueue
         }
         $researcher = app(\App\Domain\Signals\Opportunities\OpportunityResearcher::class);
         $size = max(1, (int) config('signals_connectors.analysis_batch_size', 10));
-        $deadline = microtime(true) + max(30, (int) config('signals_connectors.sync_time_budget_seconds', 240));
+        $deadline = microtime(true) + $this->syncTimeBudgetSeconds();
         $abort = false;
         foreach (array_chunk($pending, $size) as $batch) {
             $this->heartbeat($sync, true);
@@ -308,7 +322,8 @@ class SyncDataConnectorJob implements ShouldQueue
                 continue;
             }
             if (microtime(true) > $deadline) {
-                $sync->increment('records_skipped', count($batch));
+                // Time budget spent: these posts are DEFERRED (still pending, analysed by the next sync), not skipped.
+                $summary['deferred'] += count($batch);
                 $summary['left_for_next_sync'] += count($batch);
 
                 continue;
@@ -318,6 +333,9 @@ class SyncDataConnectorJob implements ShouldQueue
             try {
                 // The beat keeps this sync's heartbeat fresh inside the batch (before each AI attempt and card rewrite), not only between batches.
                 $result = $researcher->leadsFromSources($batch, $this->userId, fn () => $this->heartbeat($sync, true));
+                if (! empty($result['ai_unavailable'])) {
+                    throw new \App\Domain\AI\Support\AiNotConfiguredException('The AI provider is not configured for this organisation.');
+                }
             } catch (SyncNoLongerActiveException $e) {
                 throw $e;
             } catch (\Throwable $e) {
@@ -383,6 +401,12 @@ class SyncDataConnectorJob implements ShouldQueue
         }
 
         return $parts === [] ? null : implode(' ', $parts);
+    }
+
+    /** Seconds a sync may spend starting new analysis batches (never below 30). A hook so a test can shrink it. */
+    protected function syncTimeBudgetSeconds(): int
+    {
+        return max(30, (int) config('signals_connectors.sync_time_budget_seconds', 240));
     }
 
     /** Cache lock that serialises syncs of one connector. */
@@ -469,14 +493,20 @@ class SyncDataConnectorJob implements ShouldQueue
         DataConnectorSync::where('sub_institute_id', $sync->sub_institute_id)
             ->whereKey($sync->id)
             ->whereIn('status', ['queued', 'running'])
-            ->update(['status' => 'queued', 'error_message' => mb_substr($message, 0, 500), 'updated_at' => now()]);
+            ->update([
+                'status' => 'queued', 'error_message' => mb_substr($message, 0, 500), 'updated_at' => now(),
+                // The retry re-reads everything: counters from the interrupted attempt would be counted a second time.
+                'records_fetched' => 0, 'records_processed' => 0, 'records_skipped' => 0, 'records_failed' => 0, 'records_created' => 0, 'records_duplicate' => 0,
+            ]);
     }
 
     /**
+     * @param  bool  $deferred  the run left work for a later run (time budget): the provider was reached, but this is not a success, so `last_successful_sync_at` does not move.
+     * @param  bool  $notRun  the sync never ran (it could not start): it proves nothing about the connection and records no connector error.
      * @param  bool  $reachable  for a `skipped` sync only: the provider WAS contacted successfully (the page was fetched and had not changed). A sync skipped for any other
      *                           reason (disabled, disconnected, another sync holds the lock, submitted a moment ago) proved nothing about the connection, so it never changes it.
      */
-    private function finish(DataConnector $connector, DataConnectorSync $sync, string $status, ?string $message, ?string $connectionStatus = null, bool $reachable = false): void
+    private function finish(DataConnector $connector, DataConnectorSync $sync, string $status, ?string $message, ?string $connectionStatus = null, bool $reachable = false, bool $deferred = false, bool $notRun = false): void
     {
         $attributes = [
             'status' => $status,
@@ -502,17 +532,23 @@ class SyncDataConnectorJob implements ShouldQueue
             'last_sync_at' => now(),
             'last_error' => $message ? mb_substr($message, 0, 500) : null,
         ];
-        if ($status === 'skipped' && ! $reachable) {
+        if ($notRun || ($status === 'skipped' && ! $reachable)) {
             // The skip reason is on the sync row. The connector keeps its own state: a real error (an expired token, a refused permission) must not be replaced by "Another sync is already running".
             unset($changes['last_error']);
         }
         if ($connectionStatus !== null) {
             $changes['connection_status'] = $connectionStatus;
+        } elseif ($notRun) {
+            // nothing ran: the connector's own state is left exactly as it was
         } elseif (in_array($status, ['completed', 'partial'], true) || ($status === 'skipped' && $reachable)) {
             $changes['connection_status'] = 'connected';
             $changes['connected_at'] = $connector->connected_at ?: now();
-            $changes['last_successful_sync_at'] = now();
-            $changes['last_error'] = null;
+            if ($deferred) {
+                $changes['last_error'] = $message ? mb_substr($message, 0, 500) : null;   // reachable, but the work is not done: say why, no success timestamp
+            } else {
+                $changes['last_successful_sync_at'] = now();
+                $changes['last_error'] = null;
+            }
         } elseif ($status === 'failed' && $connector->type === 'public_web_page') {
             $changes['connection_status'] = 'error';
         }

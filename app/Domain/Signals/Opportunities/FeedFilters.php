@@ -53,7 +53,7 @@ final class FeedFilters
      */
     public static function apply(Builder $q, array $query, ?CarbonInterface $today = null, int $tenantId = 0): Builder
     {
-        $today ??= Carbon::today();
+        $today ??= Carbon::today((string) config('signals.timezone', 'Asia/Kolkata'));
 
         $status = (string) ($query['date_status'] ?? '');
         if ($status !== '') {
