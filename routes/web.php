@@ -304,3 +304,12 @@ Route::post('/import_parse', [ImportController::class,'parseImport'])->name('imp
 Route::post('/import_parse_fields', [ImportController::class,'matchFields'])->name('update.match_fields');
 Route::post('/import_process', [ImportController::class,'processImport'])->name('import_process');
 Route::get('getSupervisor',[AJAXController::class,'getSupervisor']);
+
+/*
+ * Group of institutes: enter a branch / come back. Web routes (not api.php) because they REPLACE the server session as well as the token; they pass CSRF only
+ * with a live token and `type=API` (VerifyCsrfTokenExceptApi). `group.admin` answers 404 to anyone who is not a group admin of the caller's parent institute.
+ */
+Route::post('/group/switch', [\App\Http\Controllers\Api\Group\GroupController::class, 'enter'])
+    ->middleware(['api.token', 'group.admin']);
+Route::post('/group/return', [\App\Http\Controllers\Api\Group\GroupController::class, 'leave'])
+    ->middleware(['api.token', 'group.admin']);

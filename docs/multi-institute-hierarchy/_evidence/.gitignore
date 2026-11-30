@@ -1,0 +1,7 @@
+# Bulky raw output kept on the machine that produced it, NOT in the repo. What matters is committed:
+# the failing-test lists and summaries (phase1-backend-*/failing-*.txt, final-regression-*/phpunit-summary.txt),
+# the READMEs of the failed browser runs, and the screenshots of the passing run.
+**/phpunit-default-suites.out.txt
+**/failing-files-*.out.txt
+g8-browser-*/run*/*.png
+**/.*finished

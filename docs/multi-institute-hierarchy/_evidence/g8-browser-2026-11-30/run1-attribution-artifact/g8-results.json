@@ -1,0 +1,870 @@
+{
+  "at": "2026-11-30T09:55:10.717Z",
+  "results": [
+    {
+      "name": "A1 signed in through the real form as the group admin (parent tenant 18)",
+      "ok": true,
+      "detail": "sub_institute_id=18 role=administrator org=G2G Demo Institute (Group)"
+    },
+    {
+      "name": "B1 the institute switcher is in the header for the group admin",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B2 the banner is NOT shown at the parent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B3 the dropdown lists the parent and exactly the 3 branches, no outsider",
+      "ok": true,
+      "detail": "Switch institute Group overview G2G Demo Institute (Group) Group HQ G2G Demo Branch 1 (Main) DEMOB1 G2G Demo Branch 2 (Mumbai) DEMOB2 G2G Demo Branch 3 (Pune) DEMOB3"
+    },
+    {
+      "name": "B4 the dropdown has the \"Group overview\" link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "C1 /group shows the group totals and every institute",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 a missing measurement is an em dash, not 0 (compliance total)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "C3 at phone width the PAGE does not scroll sideways (tables scroll inside their own box)",
+      "ok": true,
+      "detail": "scrollWidth=390 innerWidth=390"
+    },
+    {
+      "name": "D1 entered Branch 1: stored session is the branch (19), administrator, new token",
+      "ok": true,
+      "detail": "sub_institute_id=19 org=G2G Demo Branch 1 (Main) token …488f90 -> …ca1200"
+    },
+    {
+      "name": "D2 the banner names the branch",
+      "ok": true,
+      "detail": "Viewing G2G Demo Branch 1 (Main) as group admin Return to group"
+    },
+    {
+      "name": "D3 no sibling branch name anywhere in the visible page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "E1 hopped straight to Branch 2: session is tenant 20 with a third token",
+      "ok": true,
+      "detail": "sub_institute_id=20 org=G2G Demo Branch 2 (Mumbai) token …b78d4a"
+    },
+    {
+      "name": "E2 no Branch 1 or Branch 3 anywhere in the visible page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "F1 back at the parent: tenant 18, a fresh token, banner gone",
+      "ok": true,
+      "detail": "sub_institute_id=18 org=G2G Demo Institute (Group) token …987429"
+    },
+    {
+      "name": "G in-branch-1: 23 backend requests, 12 name a tenant — all name 19",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "G in-branch-1: not one request carried a previous institute's token",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "G in-branch-2: 28 backend requests, 17 name a tenant — all name 20",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "G in-branch-2: not one request carried a previous institute's token",
+      "ok": false,
+      "detail": "WRONG: [{\"phase\":\"in-branch-2\",\"method\":\"GET\",\"path\":\"/api/group/institutes\",\"token\":\"<token-redacted>\",\"queryTenant\":null,\"bodyTenant\":null}]"
+    },
+    {
+      "name": "H the parent token before entering (…488f90) is dead (HTTP 401)",
+      "ok": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "H the Branch 1 token (…ca1200) is dead (HTTP 401)",
+      "ok": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "H the Branch 2 token (…b78d4a) is dead (HTTP 401)",
+      "ok": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "H the current token is live and says: group admin, not inside a branch",
+      "ok": true,
+      "detail": "{\"is_group_admin\":true,\"is_inside_branch\":false,\"parent_sub_institute_id\":18,\"acting_sub_institute_id\":null,\"home_user_id\":583}"
+    }
+  ],
+  "requests_sample": [
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/login",
+      "token": "(none)",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/account/me",
+      "token": "…488f90",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/user/ajax_sidebar_menu_g2g",
+      "token": "…488f90",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "token": "…488f90",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/group/me",
+      "token": "…488f90",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/intelligence/insights",
+      "token": "…488f90",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/dashboard/hr/filters",
+      "token": "…488f90",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/dashboard/hr/summary",
+      "token": "…488f90",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/dashboard/hr/workforce",
+      "token": "…488f90",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/dashboard/hr/signals",
+      "token": "…488f90",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/user/ajax_platform_services_rights_g2g",
+      "token": "…488f90",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "token": "…488f90",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/intelligence/insights",
+      "token": "…488f90",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/platform/me",
+      "token": "…488f90",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/onboarding/next-steps",
+      "token": "…488f90",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/platform/me",
+      "token": "…488f90",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/onboarding/next-steps",
+      "token": "…488f90",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "after-login",
+      "method": "GET",
+      "path": "/api/group/institutes",
+      "token": "…488f90",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "overview",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "token": "…488f90",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "overview",
+      "method": "GET",
+      "path": "/api/group/overview",
+      "token": "…488f90",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "overview",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "token": "…488f90",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "overview",
+      "method": "GET",
+      "path": "/api/platform/me",
+      "token": "…488f90",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "overview",
+      "method": "GET",
+      "path": "/api/platform/me",
+      "token": "…488f90",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "POST",
+      "path": "/group/switch",
+      "token": "…488f90",
+      "queryTenant": null,
+      "bodyTenant": 19
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/user/ajax_sidebar_menu_g2g",
+      "token": "…ca1200",
+      "queryTenant": "19",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/group/me",
+      "token": "…ca1200",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/group/overview",
+      "token": "…ca1200",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/user/ajax_platform_services_rights_g2g",
+      "token": "…ca1200",
+      "queryTenant": "19",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/platform/me",
+      "token": "…ca1200",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/account/me",
+      "token": "…ca1200",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/account/me",
+      "token": "…ca1200",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/user/ajax_sidebar_menu_g2g",
+      "token": "…ca1200",
+      "queryTenant": "19",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "token": "…ca1200",
+      "queryTenant": "19",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/group/me",
+      "token": "…ca1200",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/intelligence/insights",
+      "token": "…ca1200",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/dashboard/hr/filters",
+      "token": "…ca1200",
+      "queryTenant": "19",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/dashboard/hr/summary",
+      "token": "…ca1200",
+      "queryTenant": "19",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/dashboard/hr/workforce",
+      "token": "…ca1200",
+      "queryTenant": "19",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/dashboard/hr/signals",
+      "token": "…ca1200",
+      "queryTenant": "19",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/user/ajax_platform_services_rights_g2g",
+      "token": "…ca1200",
+      "queryTenant": "19",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "token": "…ca1200",
+      "queryTenant": "19",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/intelligence/insights",
+      "token": "…ca1200",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/platform/me",
+      "token": "…ca1200",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/onboarding/next-steps",
+      "token": "…ca1200",
+      "queryTenant": "19",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/account/me",
+      "token": "…ca1200",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/platform/me",
+      "token": "…ca1200",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-1",
+      "method": "GET",
+      "path": "/api/onboarding/next-steps",
+      "token": "…ca1200",
+      "queryTenant": "19",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/group/institutes",
+      "token": "…ca1200",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "POST",
+      "path": "/group/switch",
+      "token": "…ca1200",
+      "queryTenant": null,
+      "bodyTenant": 20
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/user/ajax_sidebar_menu_g2g",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/group/me",
+      "token": "…b78d4a",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/dashboard/hr/filters",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/dashboard/hr/summary",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/dashboard/hr/workforce",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/dashboard/hr/signals",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/user/ajax_platform_services_rights_g2g",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/platform/me",
+      "token": "…b78d4a",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/onboarding/next-steps",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/account/me",
+      "token": "…b78d4a",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/account/me",
+      "token": "…b78d4a",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/user/ajax_sidebar_menu_g2g",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/group/me",
+      "token": "…b78d4a",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/intelligence/insights",
+      "token": "…b78d4a",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/dashboard/hr/filters",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/dashboard/hr/summary",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/dashboard/hr/workforce",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/dashboard/hr/signals",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/user/ajax_platform_services_rights_g2g",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/intelligence/insights",
+      "token": "…b78d4a",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/platform/me",
+      "token": "…b78d4a",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/onboarding/next-steps",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/account/me",
+      "token": "…b78d4a",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/platform/me",
+      "token": "…b78d4a",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "in-branch-2",
+      "method": "GET",
+      "path": "/api/onboarding/next-steps",
+      "token": "…b78d4a",
+      "queryTenant": "20",
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "POST",
+      "path": "/group/return",
+      "token": "…b78d4a",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/account/me",
+      "token": "…987429",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/user/ajax_sidebar_menu_g2g",
+      "token": "…987429",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "token": "…987429",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/group/me",
+      "token": "…987429",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/intelligence/insights",
+      "token": "…987429",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/dashboard/hr/filters",
+      "token": "…987429",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/dashboard/hr/summary",
+      "token": "…987429",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/dashboard/hr/workforce",
+      "token": "…987429",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/dashboard/hr/signals",
+      "token": "…987429",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/user/ajax_platform_services_rights_g2g",
+      "token": "…987429",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "token": "…987429",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/intelligence/insights",
+      "token": "…987429",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/platform/me",
+      "token": "…987429",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/onboarding/next-steps",
+      "token": "…987429",
+      "queryTenant": "18",
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/account/me",
+      "token": "…987429",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/platform/me",
+      "token": "…987429",
+      "queryTenant": null,
+      "bodyTenant": null
+    },
+    {
+      "phase": "back-at-parent",
+      "method": "GET",
+      "path": "/api/onboarding/next-steps",
+      "token": "…987429",
+      "queryTenant": "18",
+      "bodyTenant": null
+    }
+  ],
+  "consoleErrors": []
+}

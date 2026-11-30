@@ -1,0 +1,32 @@
+host=128.199.17.97 | read-only session 1
+
+demo tenants on live: {"group":{"tenant_id":17,"admin_user_id":585,"new":true},"branch1":{"tenant_id":18,"admin_user_id":586,"new":true},"branch2":{"tenant_id":19,"admin_user_id":593,"new":true},"branch3":{"tenant_id":20,"admin_user_id":600,"new":true}}
+
+PASS tblclient: +4 rows  -- now 20, was 16
+PASS school_setup: +4 rows  -- now 18, was 14
+PASS org_details: +4 rows  -- now 18, was 14
+PASS academic_year: +4 rows  -- now 18, was 14
+PASS tbluser: +22 rows  -- now 437, was 415
+PASS tbluserprofilemaster: +36 rows  -- now 102, was 66
+PASS hrms_attendances: +14 rows  -- now 4348, was 4334
+PASS task: +12 rows  -- now 4059, was 4047
+PASS sub_std_map: +3 rows  -- now 99, was 96
+PASS lms_course_enroll: +9 rows  -- now 1527, was 1518
+PASS personal_access_tokens: +0 rows  -- now 5143, was 5143
+PASS tblgroupwise_rights_g2g: grew by the demo profiles' rights only  -- +104 rows
+PASS all 14 pre-existing school_setup rows identical to the pre-change backup (and still no parent)  -- []
+PASS pre-existing tbluser rows were not added to or renumbered: the 22 new ids are all > 584 and all in demo tenants
+PASS 3 branches point at the parent, the parent has no parent  -- [18,19,20]
+PASS exactly one group_admins grant, for the group admin, in the parent, not revoked
+PASS no delegates and no audit rows yet (created on first entry)
+PASS group admin #585: active, administrator profile of its own tenant, a real password hash, open academic term, 13 menu rights
+PASS group: outbound email OFF
+PASS branch1 admin #586: active, administrator profile of its own tenant, a real password hash, open academic term, 13 menu rights
+PASS branch1: outbound email OFF
+PASS branch2 admin #593: active, administrator profile of its own tenant, a real password hash, open academic term, 13 menu rights
+PASS branch2: outbound email OFF
+PASS branch3 admin #600: active, administrator profile of its own tenant, a real password hash, open academic term, 13 menu rights
+PASS branch3: outbound email OFF
+PASS dev database unchanged by the live run  -- school_setup=20/22 tbluser=461/630 tbluserprofilemaster=111/120 tblgroupwise_rights_g2g=6557/13661 tblclient=22/22 task=3920/4577 hrms_attendances=4334/4340 lms_course_enroll=1496/12593 sub_std_map=98/209 personal_access_tokens=24/6372
+
+DB3 SEED VERIFIED (all checks)

@@ -1,0 +1,6 @@
+database: live (128.199.17.97) | mode: dry run
+  would create G2G Demo Institute (Group)  (admin demo.group.admin@g2g-demo.example)
+  would create G2G Demo Branch 1 (Main)  (admin demo.branch1.admin@g2g-demo.example)
+  would create G2G Demo Branch 2 (Mumbai)  (admin demo.branch2.admin@g2g-demo.example)
+  would create G2G Demo Branch 3 (Pune)  (admin demo.branch3.admin@g2g-demo.example)
+Dry run: nothing was written. Add --apply to create what is missing.

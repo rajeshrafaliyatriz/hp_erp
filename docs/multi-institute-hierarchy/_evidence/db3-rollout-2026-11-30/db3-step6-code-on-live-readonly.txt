@@ -1,0 +1,22 @@
+default connection=live host=128.199.17.97 read-only=1
+
+PASS GroupAccess::resolve(group admin) -> the group, parent 17, at the parent level  -- parent 17
+PASS GroupAccess::resolve(a branch admin) -> null (not a group admin)
+PASS children of the parent, term open for each
+PASS marker-column probe on live (Schema::hasColumn through the legacy grammar)
+PASS LoginContextBuilder(demo.group.admin@g2g-demo.example) -> tenant 17, administrator, term open  -- org='G2G Demo Institute (Group)' syear=2026
+PASS LoginContextBuilder(demo.branch1.admin@g2g-demo.example) -> tenant 18, administrator, term open  -- org='G2G Demo Branch 1 (Main)' syear=2026
+PASS overview has 4 entities: the parent then the 3 branches
+
+   institute                       emp  attend      overdue  blocked  completion  courses  enrol-done  tasks
+   G2G Demo Institute (Group)      1    - (-/-)     0        0        -           0        0           0
+   G2G Demo Branch 1 (Main)        7    71.4 (5/7)  4        1        50          1        2           6
+   G2G Demo Branch 2 (Mumbai)      7    42.9 (3/7)  1        0        33          1        1           2
+   G2G Demo Branch 3 (Pune)        7    85.7 (6/7)  4        2        100         1        2           4
+   GROUP TOTAL                     22   66.7 (14/21)9        3        55.6        3        5           12
+
+   cells that are "could not be measured" (null), by metric: {"attendance_today":"1 of 4","compliance_rate":"4 of 4","course_completion":"1 of 4"}
+PASS no adapter FAILED on live (a failed adapter would say "Could not be measured for this institute.")  -- []
+PASS demo activity shows: 22 people, 14/21 present (66.7%), 9 overdue, 3 blocked, 12 tasks  -- employees 22
+
+CODE ON LIVE VERIFIED (read-only)

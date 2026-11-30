@@ -1,0 +1,12 @@
+[mysql] host=202.47.117.220
+  every OTHER user: 457 users, hash-checksum a83ee63f3e61d064919284c99d884790
+  group-admin     id 583 tenant 18 hash-fingerprint 6c23523b8e  matches the chosen value: no  tokens: 8
+  branch1-admin   id 584 tenant 19 hash-fingerprint 4281efdd6e  matches the chosen value: no  tokens: 2
+  branch2-admin   id 591 tenant 20 hash-fingerprint 2908c41bfa  matches the chosen value: no  tokens: 0
+  branch3-admin   id 598 tenant 21 hash-fingerprint 2cc53bcf43  matches the chosen value: no  tokens: 0
+[live] host=128.199.17.97
+  every OTHER user: 433 users, hash-checksum c60612b85ac1e2ae918ae24ac33f9233
+  group-admin     id 585 tenant 17 hash-fingerprint 76e0fef5fd  matches the chosen value: no  tokens: 0
+  branch1-admin   id 586 tenant 18 hash-fingerprint f3767b11e4  matches the chosen value: no  tokens: 0
+  branch2-admin   id 593 tenant 19 hash-fingerprint 5b6b46652e  matches the chosen value: no  tokens: 0
+  branch3-admin   id 600 tenant 20 hash-fingerprint a099c6fbb0  matches the chosen value: no  tokens: 0

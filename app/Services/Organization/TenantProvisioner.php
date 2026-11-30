@@ -65,6 +65,7 @@ class TenantProvisioner
     /**
      * @param  array{name:string, short_code:?string, contact_person:?string,
      *               mobile:?string, email:?string, industry:?string, syear:?string,
+     *               parent_sub_institute_id:?int,
      *               admin_first_name:string, admin_last_name:?string,
      *               admin_email:string, admin_password:string,
      *               admin_mobile:?string}  $input
@@ -105,6 +106,14 @@ class TenantProvisioner
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
+
+            // ── 1b. A branch of a group ─────────────────────────────────────
+            //
+            // Inside the transaction on purpose: a refused link (the parent is itself a branch, it does not exist) throws, and the client, the tenant and
+            // everything after it roll back together rather than leaving a stand-alone organisation nobody asked for.
+            if (! empty($input['parent_sub_institute_id'])) {
+                \App\Services\Group\GroupAccess::attach($tenantId, (int) $input['parent_sub_institute_id']);
+            }
 
             // ── 2. All nine roles, in one place ─────────────────────────────
             //
