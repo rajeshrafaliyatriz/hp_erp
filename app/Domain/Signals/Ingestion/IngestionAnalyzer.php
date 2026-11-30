@@ -151,7 +151,9 @@ class IngestionAnalyzer
             }
 
             $discoveredNews = [];
-            if ($searchTarget && ! app()->environment('testing')) {
+            // QUOTA: this is a paid web search per analysis, so it is OFF unless signals.ingestion.related_news is on (SIGNALS_INGESTION_RELATED_NEWS=true).
+            // Off: no search is made and discovered_news stays as it was (the screen shows that block only when it has items).
+            if ($searchTarget && (bool) config('signals.ingestion.related_news', false)) {
                 if ($heartbeat !== null) {
                     $heartbeat();
                 }

@@ -38,7 +38,9 @@ class ContactResearchAuditTest extends TestCase
         Carbon::setTestNow('2026-11-20 10:00:00');
         Cache::flush();
         config(['signals.legacy_product_icp' => true, 'signals.web_search.driver' => 'tavily', 'signals.web_search.tavily_key' => 'tvly-test-key',
-            'signals.web_search.tavily_keys' => '', 'signals_connectors.contact_research.allow_in_tests' => true, 'signals_connectors.contact_research.enabled' => true]);
+            'signals.web_search.tavily_keys' => '', 'signals_connectors.contact_research.allow_in_tests' => true, 'signals_connectors.contact_research.enabled' => true,
+            // These tests exercise the paid-search budgets, recheck marker and queueing of AUTOMATIC lookups: they need the old automatic behaviour (default is now free-only).
+            'signals_connectors.contact_research.auto_paid_searches' => true]);
 
         Schema::create('personal_access_tokens', function ($t) {
             $t->id();

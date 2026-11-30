@@ -116,12 +116,15 @@ class EnrichSignalContactsJob implements ShouldQueue
         // Daily limits apply to EVERY lookup, a person's Find contacts included (that only skips the 7-day recheck marker): this organisation's own
         // allowance and the global provider cap shared by all organisations. The lookup is also held to what is left, so it cannot overshoot either.
         // Both limits are about SEARCHES only: reading the organisation's own pages costs no credit, so when searches are not allowed the lookup still reads them.
+        // QUOTA: an AUTOMATIC run (not forced) is free-only unless signals_connectors.contact_research.auto_paid_searches is on: it reuses known contacts and reads the
+        // organisation's own pages (no credit) and makes NO search, so no gate/budget applies to it. A person's Find contacts (force) keeps the full, budgeted behaviour.
+        $freeOnly = ! $this->force && ! (bool) config('signals_connectors.contact_research.auto_paid_searches', false);
         $gate = null;
-        if ($provider instanceof \App\Domain\Signals\Opportunities\TavilySearchProvider && $provider->allKeysResting()) {
+        if (! $freeOnly && $provider instanceof \App\Domain\Signals\Opportunities\TavilySearchProvider && $provider->allKeysResting()) {
             $gate = 'quota';
         }
         $remaining = SignalContactStore::searchesRemaining($this->tenantId);
-        if ($gate === null && $remaining !== null && $remaining <= 0) {
+        if (! $freeOnly && $gate === null && $remaining !== null && $remaining <= 0) {
             $gate = 'budget';
         }
         $reader = OwnPageReader::make();
@@ -135,7 +138,7 @@ class EnrichSignalContactsJob implements ShouldQueue
         if ($remaining !== null) {
             $maxSearches = min($maxSearches, $remaining);
         }
-        if ($gate !== null) {
+        if ($gate !== null || $freeOnly) {
             $maxSearches = 0;
         }
 
@@ -160,6 +163,7 @@ class EnrichSignalContactsJob implements ShouldQueue
             'company_name' => (string) $company->name, 'website' => $company->website, 'location' => $company->location, 'roles' => $roles,
             'known' => $known['contacts'], 'enough_contacts' => (int) config('signals_connectors.contact_research.enough_contacts', 3),
             'min_decision_makers' => (int) config('signals_connectors.contact_research.min_decision_makers', 2),
+            'free_only' => $freeOnly,
         ]);
         SignalContactStore::countSearches($researcher->searchesUsed(), $this->tenantId);
         $saved = SignalContactStore::save($this->tenantId, (int) $company->id, (int) $opp->id, $contacts);
@@ -190,11 +194,12 @@ class EnrichSignalContactsJob implements ShouldQueue
             $summary['why_none'] = self::whyNone($researcher, $domain, $reader !== null);
         }
         SignalContactStore::recordAttempt($this->tenantId, (int) $company->id, $summary);
-        if ($gate === null && ! $couldNotSearch) {
+        // A free-only run never sets the recheck marker: it did not search, so it must not stop a later automatic-with-searches or a manual search (force bypasses it anyway).
+        if ($gate === null && ! $couldNotSearch && ! $freeOnly) {
             SignalContactStore::markSearched($this->tenantId, (int) $company->id, $saved > 0 || ($haveBefore > 0 && ! empty($r['searches_skipped'])) ? 'found' : 'none');
         }
         Log::info('signals.contact_research', ['tenant' => $this->tenantId, 'opportunity' => $opp->id, 'searches' => $researcher->searchesUsed(), 'failed' => $researcher->failures, 'found' => count($contacts), 'saved' => $saved,
-            'pages_read' => $summary['pages_read'], 'reused' => $summary['reused'], 'gate' => $gate]);
+            'pages_read' => $summary['pages_read'], 'reused' => $summary['reused'], 'gate' => $gate, 'free_only' => $freeOnly]);
     }
 
     /** One plain sentence on why nothing was found (no secrets, no URLs of searches). */

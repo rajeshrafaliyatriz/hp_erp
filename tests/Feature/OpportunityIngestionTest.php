@@ -539,6 +539,30 @@ class OpportunityIngestionTest extends TestCase
         ];
     }
 
+    /** Quota saving: the "related news" web search is OFF by default (signals.ingestion.related_news), so an analysis makes no Tavily call. */
+    public function test_analysis_makes_no_tavily_search_by_default(): void
+    {
+        $this->fakeAnalysis([$this->finding()]);
+        Http::fake(['api.tavily.com/*' => Http::response(['results' => [['url' => 'https://n.test/a', 'title' => 'News', 'content' => 'x']]])]);
+        $this->upload('req.txt', 'Acme needs a payroll system by March.', $this->h())->assertStatus(201);
+
+        $this->assertSame(1, IngestionAnalysis::count());
+        $this->assertCount(0, Http::recorded(fn ($r) => str_contains($r->url(), 'tavily')));
+        $this->assertEmpty(IngestionSource::sole()->discovered_news);
+    }
+
+    /** Switching it on (SIGNALS_INGESTION_RELATED_NEWS=true) restores the search and stores the results. */
+    public function test_analysis_searches_related_news_when_the_flag_is_on(): void
+    {
+        config(['signals.ingestion.related_news' => true]);   // the search is opt-in now, so a test that expects it must enable it
+        $this->fakeAnalysis([$this->finding()]);
+        Http::fake(['api.tavily.com/*' => Http::response(['results' => [['url' => 'https://n.test/a', 'title' => 'Acme news', 'content' => 'Acme expands']]])]);
+        $this->upload('req.txt', 'Acme needs a payroll system by March.', $this->h())->assertStatus(201);
+
+        $this->assertCount(1, Http::recorded(fn ($r) => str_contains($r->url(), 'tavily')));
+        $this->assertSame('Acme news', IngestionSource::sole()->discovered_news[0]['title']);
+    }
+
     public function test_invalid_ai_json_is_a_failed_analysis_with_retry(): void
     {
         $h = $this->h();
