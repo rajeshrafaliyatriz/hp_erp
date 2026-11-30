@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
  *   php artisan group:demo-seed --apply              create what is missing
  *   php artisan group:demo-seed --apply --activity   also seed today's attendance, tasks and course enrolments (idempotent; off by default)
  *   php artisan group:demo-seed --apply --reset-passwords   also give the demo administrators new passwords
+ *   ... --reset-passwords --password=VALUE                  give them exactly VALUE instead of random ones (see the warning on --password)
  *   php artisan group:demo-seed --remove --apply     retire the demo (soft-delete; reversible); --remove alone is a dry run
  *   --database=live --confirm-live                   act on production (db3). Without --confirm-live a write to `live`/`db3` is refused.
  *   --evidence=path.json                             write the ids it created (NEVER a password) for the change log
@@ -38,6 +39,7 @@ class GroupDemoSeedCommand extends Command
                             {--employees=6 : Demo employees per branch}
                             {--activity : Also seed attendance for today, a few tasks and course enrolments per branch, so the overview has numbers to show}
                             {--reset-passwords : Give the demo administrators new passwords}
+                            {--password= : With --reset-passwords, or when creating: use exactly this password for every demo administrator instead of a random one. A WEAK value on a production database is a risk you are accepting: it is guessable, and any valid token can name another tenant on the legacy routes that trust a client-sent sub_institute_id. Retire the demo (--remove --apply) or rotate (--reset-passwords) when the demo is over}
                             {--confirm-live : Required to write to the live / db3 connection}
                             {--evidence= : Write the created ids (never passwords) to this JSON file}
                             {--database= : Connection to act on (default: the app default)}';
@@ -362,6 +364,13 @@ class GroupDemoSeedCommand extends Command
 
     private function password(): string
     {
+        // An explicit --password wins (demos); otherwise a random one that is shown once and stored nowhere.
+        $chosen = (string) $this->option('password');
+
+        if ($chosen !== '') {
+            return $chosen;
+        }
+
         // 18 characters, letters and digits only: easy to type and paste, no symbol a form or a shell would mangle.
         return Str::random(18);
     }
