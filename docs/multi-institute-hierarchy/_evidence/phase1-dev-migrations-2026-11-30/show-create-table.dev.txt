@@ -1,0 +1,57 @@
+host=202.47.117.220
+
+CREATE TABLE `group_admins` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `parent_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `note` varchar(191) DEFAULT NULL,
+  `granted_by` bigint(20) unsigned DEFAULT NULL,
+  `granted_at` timestamp NULL DEFAULT NULL,
+  `revoked_by` bigint(20) unsigned DEFAULT NULL,
+  `revoked_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `group_admins_user_parent_unique` (`user_id`,`parent_sub_institute_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `group_delegates` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `home_user_id` bigint(20) unsigned NOT NULL,
+  `parent_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `child_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `delegate_user_id` bigint(20) unsigned NOT NULL,
+  `revoked_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `group_delegates_home_child_unique` (`home_user_id`,`child_sub_institute_id`),
+  KEY `group_delegates_delegate_idx` (`delegate_user_id`),
+  KEY `group_delegates_parent_child_idx` (`parent_sub_institute_id`,`child_sub_institute_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `group_switch_audit` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `home_user_id` bigint(20) unsigned NOT NULL,
+  `parent_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `child_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `delegate_user_id` bigint(20) unsigned DEFAULT NULL,
+  `token_id` bigint(20) unsigned DEFAULT NULL,
+  `action` varchar(16) NOT NULL,
+  `ip` varchar(45) DEFAULT NULL,
+  `user_agent` varchar(191) DEFAULT NULL,
+  `entered_at` timestamp NULL DEFAULT NULL,
+  `ended_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `group_switch_audit_child_time_idx` (`child_sub_institute_id`,`entered_at`),
+  KEY `group_switch_audit_home_time_idx` (`home_user_id`,`entered_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+school_setup.parent_sub_institute_id => [{"Field":"parent_sub_institute_id","Type":"bigint(20) unsigned","Null":"YES","Key":"MUL","Default":null,"Extra":""}]
+indexes on school_setup: ["school_setup_parent_sub_institute_idx"]
+tbluser.group_home_user_id => [{"Field":"group_home_user_id","Type":"bigint(20) unsigned","Null":"YES","Key":"MUL","Default":null,"Extra":""}]
+indexes on tbluser: ["tbluser_group_home_user_idx"]
+
+existing rows read the new columns as NULL: school_setup non-null parent = 0, tbluser non-null marker = 0
+recorded: [{"migration":"2026_12_31_090000_add_parent_sub_institute_to_school_setup","batch":481},{"migration":"2026_12_31_090100_add_group_home_user_id_to_tbluser","batch":482},{"migration":"2026_12_31_090200_create_group_admins_table","batch":483},{"migration":"2026_12_31_090300_create_group_delegates_table","batch":484},{"migration":"2026_12_31_090400_create_group_switch_audit_table","batch":485}]
