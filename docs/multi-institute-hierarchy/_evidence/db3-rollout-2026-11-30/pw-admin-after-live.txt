@@ -1,0 +1,6 @@
+[live] host=128.199.17.97
+  every OTHER user: 433 users, hash-checksum c60612b85ac1e2ae918ae24ac33f9233
+  group-admin     id 585 tenant 17 hash-fingerprint 4e323f8aff  matches the chosen value: YES  tokens: 0
+  branch1-admin   id 586 tenant 18 hash-fingerprint 70d3361297  matches the chosen value: YES  tokens: 0
+  branch2-admin   id 593 tenant 19 hash-fingerprint 910e62f522  matches the chosen value: YES  tokens: 0
+  branch3-admin   id 600 tenant 20 hash-fingerprint a78b82c200  matches the chosen value: YES  tokens: 0
