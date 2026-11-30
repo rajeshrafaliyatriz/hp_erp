@@ -30,6 +30,9 @@ return [
         'daily_search_budget' => (int) env('SIGNALS_CONTACT_DAILY_SEARCHES', 40),
         // Per-ORGANISATION (tenant) allowance per day, so one tenant cannot use up another's share; it defaults to the same figure as the global cap and is clamped by it (0 = no per-tenant limit).
         'tenant_daily_search_budget' => (int) env('SIGNALS_CONTACT_TENANT_DAILY_SEARCHES', (int) env('SIGNALS_CONTACT_DAILY_SEARCHES', 40)),
+        // AUTOMATIC lookups (a newly saved signal, the backfill command) use only the free steps: contacts already known + the organisation's own pages. Paid web searches
+        // run only when a person presses Find contacts (force), unless this is true (SIGNALS_CONTACT_AUTO_PAID_SEARCHES=true restores the old automatic behaviour).
+        'auto_paid_searches' => (bool) env('SIGNALS_CONTACT_AUTO_PAID_SEARCHES', false),
         'recheck_days' => (int) env('SIGNALS_CONTACT_RECHECK_DAYS', 7),          // an organisation is not searched again within this many days
         // Extra titles tried after the ones chosen for the kind of organisation (school / government or company / other); separate with | in SIGNALS_CONTACT_ROLES.
         'roles' => array_values(array_filter(array_map('trim', explode('|', (string) env('SIGNALS_CONTACT_ROLES', ''))))),
