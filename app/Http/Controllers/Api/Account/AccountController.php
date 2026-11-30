@@ -653,6 +653,9 @@ class AccountController extends Controller
             ->when($currentTokenId, fn ($q) => $q->where('id', '!=', $currentTokenId))
             ->delete();
 
+        // A changed password also ends the group admin's entries into other institutes (their delegate tokens).
+        \App\Services\Group\GroupDelegates::revokeWithAccount((int) $user->id);
+
         /*
          * RECORDED, because this is the event somebody most needs to see.
          *
@@ -884,6 +887,9 @@ class AccountController extends Controller
             $ended = $query->where('id', $id)->delete();
         } else {
             $ended = $query->when($currentTokenId, fn ($q) => $q->where('id', '!=', $currentTokenId))->delete();
+
+            // "Sign out everywhere" includes the entries into other institutes this person made as a group admin.
+            \App\Services\Group\GroupDelegates::revokeWithAccount((int) $identity['user_id']);
         }
 
         /*
@@ -959,6 +965,9 @@ class AccountController extends Controller
                 ->where('tokenable_id', $identity['user_id'])
                 ->where('id', $currentTokenId)
                 ->delete();
+
+            // Inside a branch this token is a delegate's: record when the visit ended.
+            \App\Services\Group\GroupDelegates::closeEntriesOfDelegate((int) $identity['user_id']);
         }
 
         /*

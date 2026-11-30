@@ -125,7 +125,10 @@ class PersonalAccessTokenResolver
         // that survived, for example a status set straight in the database). Only an EXPLICIT status other than 1 or a deletion counts: a row with no status is as
         // before.
         $owner = $accessToken->tokenable;
-        if (isset($owner->status) && (int) $owner->status !== 1) {
+        // A group DELEGATE is stored with status 0 on purpose (it cannot sign in, and status-filtered readers skip it) and is exempt BY ITS MARKER, not by
+        // luck: the happy path above returns before this check, so today a status-0 token is accepted by accident. If that return is ever fixed, delegates
+        // must keep working - tests/Security/GroupDelegateCurrentBehaviourTest and tests/Feature/GroupDelegateGatesTest pin both halves.
+        if (isset($owner->status) && (int) $owner->status !== 1 && empty($owner->group_home_user_id)) {
             return null;
         }
         if (! empty($owner->deleted_at)) {

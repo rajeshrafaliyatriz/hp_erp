@@ -156,6 +156,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // can authorise this: every role the platform defines is scoped to
             // one organisation. Membership is a row in `platform_owners`.
             'platform.owner' => \App\Http\Middleware\RequirePlatformOwner::class,
+            // Entering the branches of a parent institute without a second login.
+            // Membership is a row in `group_admins` (App\Services\Group\GroupAccess).
+            'group.admin' => \App\Http\Middleware\RequireGroupAdmin::class,
         ]);
         // CSRF exemptions.
         //

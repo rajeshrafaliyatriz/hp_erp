@@ -417,3 +417,16 @@ TaskRunLedger::track(
         ->onOneServer(),
     'ai.sync-modules'
 );
+
+/*
+ * Group of institutes: end the access of delegates whose group admin was demoted, suspended or moved, whose branch was unlinked, or whose token ran out.
+ * Revocation is also done at the moment it happens (GroupDelegates::revokeFor from the grant/suspend/sign-out paths); this is the safety net for anything that
+ * changed a row directly, and it deletes expired delegate tokens because about 168 call sites resolve a token without checking its expiry. Idempotent.
+ */
+TaskRunLedger::track(
+    Schedule::command('group:reap')
+        ->hourly()
+        ->withoutOverlapping()
+        ->onOneServer(),
+    'group.reap'
+);

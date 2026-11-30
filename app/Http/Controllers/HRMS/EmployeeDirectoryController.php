@@ -174,6 +174,8 @@ class EmployeeDirectoryController extends Controller
             })
             ->where('u.sub_institute_id', $tenantId)
             ->whereNull('u.deleted_at')
+            // A group admin's delegate (App\Services\Group\GroupDelegates) is a technical identity, not an employee: never listed, whatever `status` says.
+            ->when(\App\Services\Group\GroupDelegates::markerColumnExists(), fn ($w) => $w->whereNull('u.group_home_user_id'))
             ->select(array_merge(self::LIST_COLUMNS, [
                 DB::raw(self::FULL_NAME_SQL),
                 DB::raw('sh.name as shift_name'),
@@ -797,6 +799,9 @@ class EmployeeDirectoryController extends Controller
                 ->where('tokenable_id', $id)
                 ->delete();
 
+            // A suspended group admin's delegate tokens (their entries into other institutes) end with their own.
+            \App\Services\Group\GroupDelegates::revokeWithAccount((int) $id);
+
             return response()->json([
                 'status'  => 1,
                 'message' => $ended > 0
@@ -1090,6 +1095,9 @@ class EmployeeDirectoryController extends Controller
             ->where('u.id', $id)
             ->where('u.sub_institute_id', $tenantId)
             ->whereNull('u.deleted_at')
+            // Nobody - including this branch's own administrator - can open, edit, suspend, RESTORE or invite a group delegate: "Restore access" would turn it
+            // into a counted employee, and invite() could hand out a credential for it. Every action on one person resolves the target here.
+            ->when(\App\Services\Group\GroupDelegates::markerColumnExists(), fn ($w) => $w->whereNull('u.group_home_user_id'))
             ->first(array_merge(
                 self::LIST_COLUMNS,
                 [
