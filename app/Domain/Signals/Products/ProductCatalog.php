@@ -139,6 +139,47 @@ final class ProductCatalog
     }
 
     /**
+     * The product a document with NO recorded product belongs to, for this organisation only. A document stored before products were recorded is
+     * ScholarClone's, but only where the organisation really has ScholarClone configured; for any other organisation that is never assumed.
+     */
+    public static function legacyProductFor(int $tenantId): ?string
+    {
+        return isset(self::definitionsFor($tenantId)['scholarclone']) ? 'scholarclone' : null;
+    }
+
+    /**
+     * The one product that can be used without being told: the organisation has EXACTLY ONE product and it is ready for discovery. With several
+     * products (or none, or one that is not ready) nothing is chosen for the user.
+     */
+    public function soleReadyProductFor(int $tenantId): ?string
+    {
+        $defs = self::definitionsFor($tenantId);
+        if (count($defs) !== 1) {
+            return null;
+        }
+        $key = (string) array_key_first($defs);
+        try {
+            return $this->describe($tenantId, $key)['ready'] ? $key : null;
+        } catch (ProductNotConfigured) {
+            return null;
+        }
+    }
+
+    /**
+     * The product key to work with for a stored document: its own when recorded; otherwise the organisation's legacy ScholarClone (only if it has
+     * it), otherwise its single ready product. Null when it cannot be told: the caller must ask for a product, never guess one.
+     */
+    public function effectiveKeyFor(int $tenantId, ?string $recorded): ?string
+    {
+        $recorded = is_string($recorded) ? trim($recorded) : '';
+        if ($recorded !== '') {
+            return $recorded;
+        }
+
+        return self::legacyProductFor($tenantId) ?? $this->soleReadyProductFor($tenantId);
+    }
+
+    /**
      * Creates one top-level product for the organisation. It gets its own ICP product line, so its ICP is saved and read separately from every
      * other product. Throws CustomProductInvalid (naming every problem) when the key or name cannot be used.
      *

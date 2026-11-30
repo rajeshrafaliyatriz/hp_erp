@@ -24,6 +24,8 @@ class ScheduleDataConnectorSyncs extends Command
         // and the close itself is a compare-and-set, so concurrent sweeps cannot close the same sync twice.
         // A failing sweep is logged by sweepSafely and must not stop scheduled dispatch below.
         DataConnectorSyncReaper::sweepSafely();
+        // Same housekeeping for manual document/URL analyses whose worker was lost: re-queued a bounded number of times, then failed with a reason.
+        \App\Domain\Signals\Ingestion\IngestionAnalysisReaper::sweepSafely();
 
         if (! config('signals_connectors.schedule_enabled')) {
             return self::SUCCESS;

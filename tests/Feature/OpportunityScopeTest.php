@@ -217,7 +217,7 @@ class OpportunityScopeTest extends TestCase
     {
         $src = file_get_contents(base_path('app/Http/Controllers/Api/Signals/OpportunityController.php'));
         $body = substr($src, (int) strpos($src, 'public function promoteToCrm'), 2200);
-        $lookup = "->where('source_company_opportunity_id', \$id)->first('id')";
+        $lookup = "->where('source_company_opportunity_id', \$id)->whereNull('deleted_at')->first('id')";
 
         $this->assertStringContainsString('DB::transaction(', $body);
         $this->assertStringContainsString('lockForUpdate()', $body);

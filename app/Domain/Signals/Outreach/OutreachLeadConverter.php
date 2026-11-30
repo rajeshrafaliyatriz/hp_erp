@@ -53,13 +53,21 @@ final class OutreachLeadConverter
             $signal = CompanyOpportunity::where('sub_institute_id', $tenant)->where('company_id', $company->id)->orderByDesc('id')->first();
             if ($signal) {
                 $already = DB::table('crm_leads')->where('sub_institute_id', $tenant)->where('source_company_opportunity_id', $signal->id)->whereNull('deleted_at')->value('id');
-                if ($already) {
+                if ($already && $person && $this->belongsToSomeoneElse($tenant, (int) $already, (int) $person->id)) {
+                    // The signal's lead is about ANOTHER person of this company: it is not this person's lead. They get their own, which is not tied to the signal
+                    // (a signal keeps one lead of its own), so converting B never hands back, or remembers, A's lead as B's.
+                    $signalLinked = false;
+                } elseif ($already) {
                     $this->remember($tenant, $person, $company, (int) $already);
 
                     return ['ok' => true, 'lead_id' => (int) $already, 'created' => false];
                 }
             }
-            $leadId = LeadFactory::create($this->attributes($tenant, $actor, $company, $person, $signal), $tenant, $actor);
+            $attrs = $this->attributes($tenant, $actor, $company, $person, $signal);
+            if (isset($signalLinked)) {
+                unset($attrs['source_company_opportunity_id']);
+            }
+            $leadId = LeadFactory::create($attrs, $tenant, $actor);
             $this->remember($tenant, $person, $company, $leadId);
             if ($signal) {
                 // Same history line and the same one note a signal's own "Convert to lead" writes, so the signal says where its lead came from.
@@ -73,20 +81,48 @@ final class OutreachLeadConverter
         });
     }
 
+    /**
+     * What a found person gives a lead: their name (first / last), title, email, phone, mobile and what they said about being contacted (it goes with the lead, so the CRM's
+     * consent checks honour it). Only what the person's row holds: nothing is guessed. Shared with the signal card's "Turn into lead".
+     *
+     * @return array<string, mixed>
+     */
+    public static function personAttributes(object $company, object $person): array
+    {
+        $name = trim((string) $person->full_name);
+        $parts = $name === '' ? [] : (preg_split('/\s+/u', $name) ?: []);
+
+        return [
+            'first_name' => count($parts) > 1 ? mb_substr(array_shift($parts), 0, 191) : null,
+            'last_name' => mb_substr($parts !== [] ? implode(' ', $parts) : (string) $company->name, 0, 191),
+            'designation' => $person->designation ? mb_substr((string) $person->designation, 0, 191) : null,
+            'email' => OutreachReach::emailOf($person),
+            'phone' => $person->phone ?: null,
+            'mobile' => ($person->mobile ?? null) ?: null,
+            'email_opt_out' => (bool) ($person->email_opt_out ?? false) || in_array((string) ($person->consent_status ?? ''), OutreachReach::CONSENT_BLOCKING, true) ? 1 : 0,
+            'consent_status' => ($person->consent_status ?? null) ?: 'unknown',
+            'suppressed_at' => $person->suppressed_at ?? null,
+            'suppressed_reason' => $person->suppressed_reason ?? null,
+            'linkedin_url' => ($person->linkedin_url ?? null) ?: null,
+        ];
+    }
+
+    private function belongsToSomeoneElse(int $tenant, int $leadId, int $personId): bool
+    {
+        return DB::table('g2g_signal_contacts')->where('sub_institute_id', $tenant)->where('lead_id', $leadId)->where('id', '!=', $personId)->exists();
+    }
+
     /** @return array<string, mixed> only columns this host has (the code can reach a server before its migration does) */
     private function attributes(int $tenant, int $actor, object $company, ?object $person, ?CompanyOpportunity $signal): array
     {
-        $name = $person ? trim((string) $person->full_name) : '';
-        $parts = $name === '' ? [] : (preg_split('/\s+/u', $name) ?: []);
         $summary = $signal ? trim(implode(' ', array_filter([$signal->observed_event, $signal->why_indicates_need, $signal->recommended_action]))) : '';
         $attrs = [
-            'first_name' => count($parts) > 1 ? mb_substr(array_shift($parts), 0, 191) : null,
-            'last_name' => mb_substr($parts !== [] ? implode(' ', $parts) : (string) $company->name, 0, 191),
+            'first_name' => null,
+            'last_name' => mb_substr((string) $company->name, 0, 191),
             'company' => mb_substr((string) $company->name, 0, 191),
-            'designation' => $person && $person->designation ? mb_substr((string) $person->designation, 0, 191) : null,
-            'email' => $person ? OutreachReach::emailOf($person) : ($company->email ?: null),
-            'phone' => $person ? ($person->phone ?: null) : ($company->phone ?: null),
-            'mobile' => $person && $person->mobile ? $person->mobile : null,
+            'designation' => null,
+            'email' => $company->email ?: null,
+            'phone' => $company->phone ?: null,
             'website' => $company->website ? mb_substr((string) $company->website, 0, 191) : null,
             'industry' => $company->industry ?: null,
             'lead_source' => $signal ? 'Signals' : 'Self Generated',
@@ -98,11 +134,7 @@ final class OutreachLeadConverter
             'org_account_id' => LeadLinks::orgAccountForCompany($tenant, (int) $company->id),
         ];
         if ($person) {
-            // What the person said about being contacted goes with the lead, so the CRM's consent checks honour it.
-            $attrs['email_opt_out'] = (bool) $person->email_opt_out || in_array((string) $person->consent_status, OutreachReach::CONSENT_BLOCKING, true) ? 1 : 0;
-            $attrs['consent_status'] = $person->consent_status ?: 'unknown';
-            $attrs['suppressed_at'] = $person->suppressed_at;
-            $attrs['suppressed_reason'] = $person->suppressed_reason;
+            $attrs = self::personAttributes($company, $person) + $attrs;
         }
         $present = ColumnExists::all('crm_leads');
 
