@@ -255,6 +255,8 @@ return [
         'max_chars' => (int) env('SIGNALS_INGESTION_MAX_CHARS', 300000),
         'chunk_chars' => (int) env('SIGNALS_INGESTION_CHUNK_CHARS', 30000),
         'max_chunks' => (int) env('SIGNALS_INGESTION_MAX_CHUNKS', 4),
+        // One paid web (Tavily) search per document/page analysis for "related news" about the organisation it identifies. OFF by default to save search quota.
+        'related_news' => (bool) env('SIGNALS_INGESTION_RELATED_NEWS', false),
         // One uploaded document is read in AI calls of this many ~5,000-character sections each (a long spreadsheet gives signals from every part, not just the first answer).
         'lead_batch_blocks' => (int) env('SIGNALS_INGESTION_LEAD_BATCH_BLOCKS', 2),
         'url_max_bytes' => (int) env('SIGNALS_INGESTION_URL_MAX_BYTES', 2097152),
