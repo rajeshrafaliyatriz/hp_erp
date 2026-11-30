@@ -584,8 +584,9 @@ class OpportunityIngestionTest extends TestCase
 
         $listed = $this->getJson('/api/signals/ingestion/sources', $h)->assertOk();
         $listed->assertJsonPath('data.0.processing_status', 'failed')->assertJsonPath('data.0.can_retry', true);
-        $this->assertStringContainsString('queue worker', (string) $listed->json('data.0.processing_message'));
-        $this->assertSame('timed_out', IngestionAnalysis::sole()->error_code);
+        // No AI provider here, so the recovery cannot queue it again: it is closed with that reason (the bounded-retry path is covered in StuckManualAnalysisRecoveryTest).
+        $this->assertStringContainsString('could not be queued again', (string) $listed->json('data.0.processing_message'));
+        $this->assertSame('stuck_exhausted', IngestionAnalysis::sole()->error_code);
     }
 
     // ── providers: status + real connection tests ────────────────────────────

@@ -210,12 +210,16 @@ class ContactResearchTest extends TestCase
             ['email' => 'not-an-email'],
         ]);
         $rows = DB::table('g2g_signal_contacts')->get();
-        $this->assertCount(1, $rows);
+        // INTENTIONALLY CHANGED (was: one merged row): the second "Asha Rao" shares only a name with the first, which is not enough to say they are
+        // the same person, so it is kept as its own row (see ContactDedupeTest). The row with only an invalid email is still dropped.
+        $this->assertCount(2, $rows);
         $this->assertSame(2, $n);
         $this->assertSame('asha@sunriseschool.in', $rows[0]->email);
-        $this->assertSame('+919822011223', $rows[0]->phone);
+        $this->assertNull($rows[0]->phone, 'the invalid phone was not stored');
         $this->assertSame('https://s/1', $rows[0]->email_source_url);
-        $this->assertSame('https://s/3', $rows[0]->phone_source_url);
+        $this->assertSame('+919822011223', $rows[1]->phone);
+        $this->assertSame('https://s/3', $rows[1]->phone_source_url);
+        $this->assertSame(0, SignalContactStore::save(self::T, 5, 9, [['full_name' => 'Asha Rao', 'phone' => '+91 98220 11223']]), 'the same phone again is the same person');
         $this->assertSame('unverified', $rows[0]->verification_status);
         $this->assertSame([], SignalContactStore::forCompanies(2, [5]), 'another organisation sees nothing');
     }

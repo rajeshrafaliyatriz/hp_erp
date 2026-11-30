@@ -270,7 +270,9 @@ class ContactResearchAuditTest extends TestCase
         $this->assertSame('https://www.sunriseschool.in/contact', $org->email_source_url);
         $this->assertSame('https://www.sunriseschool.in/contact', $org->phone_source_url);
         foreach ($first as $row) {
-            $this->assertSame('unverified', $row->verification_status);
+            // INTENTIONALLY CHANGED (was: every row 'unverified'): verification now has tiers (ContactVerifier). The organisation line's office@ is a shared inbox, so it is
+            // labelled 'generic' (never 'verified'); the LinkedIn people carry no email or phone printed on the organisation's own site, so they stay 'unverified'.
+            $this->assertSame($row->designation === 'Organisation contact (published)' ? 'generic' : 'unverified', $row->verification_status);
             $this->assertSame((string) self::T1, (string) $row->sub_institute_id);
             $this->assertSame((string) $s->company_id, (string) $row->company_id);
             $this->assertNotNull($row->source_url);
@@ -514,9 +516,9 @@ class ContactResearchAuditTest extends TestCase
 
     // ── search credits ───────────────────────────────────────────────────────
 
-    public function test_automatic_lookups_stop_at_the_daily_budget_but_a_persons_find_contacts_still_works(): void
+    public function test_automatic_lookups_stop_at_the_daily_budget_and_so_does_a_persons_find_contacts(): void
     {
-        config(['signals_connectors.contact_research.daily_search_budget' => 2]);
+        config(['signals_connectors.contact_research.daily_search_budget' => 2, 'signals_connectors.contact_research.tenant_daily_search_budget' => 2]);
         $a = $this->makeSignal(self::T1, 'Alpha Public School', 'https://news.test/alpha');
         $b = $this->makeSignal(self::T1, 'Beta Public School', 'https://news.test/beta');
         $c = $this->makeSignal(self::T1, 'Gamma Public School', 'https://news.test/gamma');
@@ -534,14 +536,17 @@ class ContactResearchAuditTest extends TestCase
         $this->assertSame(0, $attempt['searches']);
         $this->assertNull(SignalContactStore::lastSearch(self::T1, (int) $b->company_id), 'a skipped lookup is not remembered as done');
 
-        (new EnrichSignalContactsJob(self::T1, $c->id, true))->handle();     // a person asked: not held to the budget
-        $this->assertGreaterThan($spent, $this->searches());
+        // INTENTIONALLY CHANGED (was: a person's Find contacts is not held to the budget): a forced lookup now respects the daily limits too and
+        // only skips the 7-day recheck marker. See ContactTenantBudgetTest.
+        (new EnrichSignalContactsJob(self::T1, $c->id, true))->handle();
+        $this->assertSame($spent, $this->searches());
+        $this->assertSame('budget', SignalContactStore::lastAttempt(self::T1, (int) $c->company_id)['outcome']);
     }
 
     public function test_a_budget_of_zero_means_no_limit(): void
     {
-        config(['signals_connectors.contact_research.daily_search_budget' => 0]);
-        $s = $this->makeSignal(self::T1, 'Alpha Public School', 'https://news.test/alpha');
+        config(['signals_connectors.contact_research.daily_search_budget' => 0, 'signals_connectors.contact_research.tenant_daily_search_budget' => 0]);
+        $s =$this->makeSignal(self::T1, 'Alpha Public School', 'https://news.test/alpha');
         $this->fakeTavily();
         SignalContactStore::countSearches(5000);
         (new EnrichSignalContactsJob(self::T1, $s->id))->handle();

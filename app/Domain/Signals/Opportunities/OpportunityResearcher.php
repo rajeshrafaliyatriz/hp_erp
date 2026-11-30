@@ -703,7 +703,7 @@ class OpportunityResearcher
         $source = $docs[0];
         $tenantId = (int) $source->sub_institute_id;
         if (! $this->signals->aiConfigured($tenantId)) {
-            return $none;
+            return $none + ['ai_unavailable' => true];   // not "no signals": callers must not record this as an analysed source
         }
 
         $sources = [];
@@ -720,14 +720,27 @@ class OpportunityResearcher
             $docUrls[(int) $doc->id] = $url;
             $blocks = [];
             $current = '';
+            $headings = [];   // spreadsheet sheet name => its first row, repeated at the top of each block so every row keeps its column meaning
             foreach ((array) json_decode((string) $doc->segments, true) as $seg) {
                 $text = trim((string) ($seg['text'] ?? ''));
                 if ($text === '') {
                     continue;
                 }
+                $sheet = null;
+                $rowNo = null;
+                if (preg_match('/^(.+) row (\d+)$/', (string) ($seg['ref'] ?? ''), $rm)) {
+                    [$sheet, $rowNo] = [$rm[1], (int) $rm[2]];
+                    if ($rowNo === 1) {
+                        $headings[$sheet] = mb_substr($text, 0, 600);
+                    }
+                }
                 if ($current !== '' && mb_strlen($current) + mb_strlen($text) > 5000) {
                     $blocks[] = $current;
                     $current = '';
+                }
+                if ($current === '' && $sheet !== null && $rowNo !== 1 && isset($headings[$sheet])) {
+                    $current = "Column headings ({$sheet} row 1): {$headings[$sheet]}
+";
                 }
                 $current .= ($current === '' ? '' : "
 ") . $text;
@@ -744,7 +757,7 @@ class OpportunityResearcher
                 $sidDoc['S' . (count($sources) + 1)] = (int) $doc->id;
                 $sources[] = [
                     'id' => 'S' . (count($sources) + 1), 'url' => $url, 'title' => $title, 'published_at' => $publishedAt,
-                    'text' => mb_substr($text, 0, 6000), 'page_fetched' => true, 'retrieved_at' => now()->toIso8601String(),
+                    'text' => mb_substr($text, 0, 6000), 'prompt_chars' => 6000, 'page_fetched' => true, 'retrieved_at' => now()->toIso8601String(),
                 ];
             }
         }
@@ -755,9 +768,14 @@ class OpportunityResearcher
         $customerModel = in_array($source->customer_model, ['b2b', 'b2c', 'b2g'], true) ? $source->customer_model : 'b2b';
         $offerId = is_string($source->offer_id) && trim($source->offer_id) !== '' ? trim($source->offer_id) : null;
         $catalog = new ProductCatalog();
+        // A document without a recorded product is never assumed to be ScholarClone's for another organisation: see ProductCatalog::effectiveKeyFor.
+        $productKey = $catalog->effectiveKeyFor($tenantId, $source->product_key);
+        if ($productKey === null) {
+            throw new ProductNotConfigured('A product', ['no product was chosen for this document: choose one']);
+        }
         $this->ctx = $offerId !== null
-            ? $catalog->resolveSub($tenantId, $source->product_key ?: 'scholarclone', $offerId, $customerModel)
-            : $catalog->resolve($tenantId, $source->product_key ?: 'scholarclone', $customerModel);
+            ? $catalog->resolveSub($tenantId, $productKey, $offerId, $customerModel)
+            : $catalog->resolve($tenantId, $productKey, $customerModel);
         // A stored scope written before places were checked against the location data: if it no longer validates it is ignored, never guessed.
         try {
             $this->regionScope = \App\Domain\Signals\Support\RegionScope::fromInput($source->region_scope);
@@ -776,23 +794,50 @@ class OpportunityResearcher
             return ['per_source' => $this->outcomes($docs, [], [], [], [], [], [], $docUrls)] + $none;
         }
         $shownSids = array_column($sources, 'id');
-        $this->rejectedDetail = [];   // only this batch's drops are attributed to this batch's posts
-        $messages = $this->messages($profile, $sources, $pack);
-        $messages[0]['content'] .= "\n\nNOTE: the SOURCES here are sections of documents, pages or social posts supplied by the connected account, not search results. "
+        $note = "
+
+NOTE: the SOURCES here are sections of documents, pages or social posts supplied by the connected account, not search results. "
             . 'Use only what they state and apply the product and buyer definition in the system instructions. Find every distinct named buyer organisation with a concrete, product-relevant buying event or stated need; '
             . 'a bare list of names, general promotion, or unrelated conversation is not a signal. Do not infer a purchase, budget or intent. '
             . 'Return every qualifying organisation, up to 8 per source, one signal each; do not stop at the first few or repeat one. '
+            . 'Column headings of a spreadsheet are given at the top of each section: use them to read each row. '
             . 'Cite the section ids exactly as given.';
-
-        $result = $this->ai->json($tenantId, $messages, (int) config('signals.max_output_tokens'), $beat);
-        // An answer with no `opportunities` list at all is not "no signals": it is an unusable answer. Fail the batch so its posts stay
-        // pending and are retried, instead of recording them as analysed with a made-up reason.
-        if (! array_key_exists('opportunities', (array) ($result['data'] ?? [])) || ! is_array($result['data']['opportunities'])) {
-            throw new \RuntimeException('AI response was not valid JSON: the opportunities list is missing.');
+        // ONE uploaded document (a long spreadsheet or report) is read in several AI calls of a few sections each, so a single answer's size limit
+        // does not cap how many signals the file can give. Several posts of a connector stay ONE call, as before (a 50-post sync costs a handful of calls).
+        $perCall = count($docs) === 1 ? max(1, (int) config('signals.ingestion.lead_batch_blocks', 2)) : max(1, count($sources));
+        $this->rejectedDetail = [];   // only this batch's drops are attributed to this batch's posts
+        $rawItems = [];
+        $candidates = [];
+        $rejected = 0;
+        $dropped = [];
+        $configuredMax = config('signals.opportunities.max_opportunities', 10);
+        foreach (array_chunk($sources, $perCall) as $part) {
+            // One document read in sections: each call may return up to 8 signals per section (as the prompt note says), not the web-research cap of 10,
+            // or rows past the tenth would be dropped. Several posts in one call keep the configured cap, as before.
+            if (count($docs) === 1) {
+                config(['signals.opportunities.max_opportunities' => max((int) $configuredMax, 8 * count($part))]);
+            }
+            try {
+                $messages = $this->messages($profile, $part, $pack);
+                $messages[0]['content'] .= $note;
+                $result = $this->ai->json($tenantId, $messages, (int) config('signals.max_output_tokens'), $beat);
+                // An answer with no `opportunities` list at all is not "no signals": it is an unusable answer. Fail the batch so its posts stay
+                // pending and are retried, instead of recording them as analysed with a made-up reason.
+                if (! array_key_exists('opportunities', (array) ($result['data'] ?? [])) || ! is_array($result['data']['opportunities'])) {
+                    throw new \RuntimeException('AI response was not valid JSON: the opportunities list is missing.');
+                }
+                $items = (array) $result['data']['opportunities'];
+                [$found, $dropCount] = $this->validate($items, $part, $profile, $pack);
+            } finally {
+                config(['signals.opportunities.max_opportunities' => $configuredMax]);
+            }
+            $rawItems = array_merge($rawItems, $items);
+            $candidates = array_merge($candidates, $found);
+            $rejected += $dropCount;
+            $dropped = array_merge($dropped, $this->rejectedDetail);
+            $this->rejectedDetail = [];
         }
-        $rawItems = (array) $result['data']['opportunities'];
-        [$candidates, $rejected] = $this->validate($rawItems, $sources, $profile, $pack);
-        $dropped = $this->rejectedDetail;   // recordRejections() clears it
+        $this->rejectedDetail = $dropped;   // recordRejections() records and clears it
         $this->recordRejections($tenantId, 'ingestion:' . mb_substr((string) $source->name, 0, 60), $userId);
         $candidates = $this->tightenCards($tenantId, $candidates, $this->ctx->parts);
         if ($candidates === []) {
@@ -800,7 +845,7 @@ class OpportunityResearcher
                 'per_source' => $this->outcomes($docs, $sidDoc, $shownSids, $rawItems, $dropped, [], [], $docUrls)];
         }
 
-        $import = $this->importer->import($tenantId, $candidates, [
+        $meta = [
             'source_label' => 'ingestion:' . mb_substr((string) $source->name, 0, 60), 'origin' => 'ingestion', 'user_id' => $userId,
             'ingestion_source_id' => $source->id,
             'scope' => [
@@ -809,7 +854,34 @@ class OpportunityResearcher
                 'customer_model' => $customerModel,
                 'region_scope' => ResearchRunScope::regionJson($this->regionScope?->selections()),
             ],
-        ]);
+        ];
+        // Each signal is linked to the post it was read from (its own source link), not to the first post of the batch. A batch that drew on one
+        // post is one import call, exactly as before.
+        $docByUrl = [];
+        foreach ($docUrls as $docId => $docUrl) {
+            $docByUrl[$docUrl] ??= (int) $docId;
+        }
+        $groups = [];
+        foreach ($candidates as $i => $card) {
+            $groups[$docByUrl[(string) ($card['source_url'] ?? '')] ?? (int) $source->id][] = $i;
+        }
+        if (count($groups) <= 1) {
+            $import = $this->importer->import($tenantId, $candidates, ['ingestion_source_id' => (int) (array_key_first($groups) ?? $source->id)] + $meta);
+        } else {
+            $import = ['accepted' => 0, 'updated' => 0, 'duplicate' => 0, 'rejected' => 0, 'results' => []];
+            foreach ($groups as $docId => $indexes) {
+                $part = $this->importer->import($tenantId, array_map(fn ($i) => $candidates[$i], $indexes), ['ingestion_source_id' => $docId] + $meta);
+                foreach (['accepted', 'updated', 'duplicate', 'rejected'] as $k) {
+                    $import[$k] += (int) ($part[$k] ?? 0);
+                }
+                foreach ((array) ($part['results'] ?? []) as $r) {
+                    if (is_array($r) && isset($r['index'])) {
+                        $r['index'] = $indexes[(int) $r['index']] ?? $r['index'];
+                    }
+                    $import['results'][] = $r;
+                }
+            }
+        }
         $this->linkAccounts($tenantId, $pack, $candidates, $import['results']);
 
         return [
@@ -1859,7 +1931,7 @@ TXT;
             'today' => now(config('signals.timezone'))->toDateString(),
             'sources' => array_map(fn ($s) => [
                 'id' => $s['id'], 'url' => $s['url'], 'title' => $s['title'], 'published_at' => $s['published_at'],
-                'text' => mb_substr($s['text'], 0, 2500),
+                'text' => mb_substr($s['text'], 0, (int) ($s['prompt_chars'] ?? 2500)),
             ], $sources),
         ];
 
@@ -1990,7 +2062,7 @@ TXT;
             'today' => now(config('signals.timezone'))->toDateString(),
             'sources' => array_map(fn ($s) => [
                 'id' => $s['id'], 'url' => $s['url'], 'title' => $s['title'], 'published_at' => $s['published_at'],
-                'text' => mb_substr($s['text'], 0, 2500),
+                'text' => mb_substr($s['text'], 0, (int) ($s['prompt_chars'] ?? 2500)),
             ], $sources),
         ];
 

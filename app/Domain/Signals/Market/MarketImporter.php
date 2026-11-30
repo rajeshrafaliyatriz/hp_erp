@@ -198,6 +198,9 @@ class MarketImporter
         ];
 
         if (! QualificationGate::hasAdvanced($stored, $r)) {
+            // Seen again: only the "last seen" marker moves. Nothing that says when or in which run the signal was generated is touched.
+            CompanyOpportunity::where('sub_institute_id', $tenantId)->whereKey($existing->id)->update(['last_verified_at' => now()]);
+
             return ['outcome' => 'duplicate', 'public' => ['outcome' => 'duplicate', 'id' => $existing->id, 'reason' => 'Unchanged: nothing new since it was last imported.'], ...$base];
         }
 
@@ -214,6 +217,16 @@ class MarketImporter
         // Re-imports refresh the evidence fields; they never touch review_status / pipeline_status
         // (what a person decided) or first_discovered_at.
         unset($new['review_status'], $new['pipeline_status'], $new['first_discovered_at']);
+        // GENERATION IDENTITY is fixed at creation: the run / ingestion link defines the day the signal was generated on (the day views and
+        // report dates follow it), so a re-found signal keeps its original link and never moves to the newest run. created_at is never in $new.
+        // The scope columns are only filled where the row has none (an older row saved before scope was stored), never replaced: the scope
+        // is part of the signal's identity. "Last seen" is last_verified_at (set by columns()) and observed_at.
+        unset($new['research_run_id'], $new['ingestion_source_id']);
+        foreach (['product_key', 'offer_id', 'customer_model', 'icp_profile_id', 'icp_version', 'region_scope'] as $scopeColumn) {
+            if (array_key_exists($scopeColumn, $new) && $existing->getAttribute($scopeColumn) !== null) {
+                unset($new[$scopeColumn]);
+            }
+        }
         if (! $legacy) {
             unset($new['fingerprint']);
         }
