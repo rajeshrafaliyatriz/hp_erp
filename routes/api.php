@@ -3963,6 +3963,9 @@ Route::prefix('gtm')->middleware('api.token')->group(function () {
         Route::post('/outreach/{id}/reject', [$ou, 'reject'])->whereNumber('id');
         Route::post('/outreach/{id}/cancel', [$ou, 'cancel'])->whereNumber('id');
         Route::post('/outreach/{id}/send', [$ou, 'send'])->whereNumber('id')->middleware('throttle:30,1');
+        // Direct send from the Outreach send box (Email, SMS or WhatsApp): claim the message and save its text, then record how the channel answered. Sends nothing itself.
+        Route::post('/outreach/{id}/direct-start', [$ou, 'directStart'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('/outreach/{id}/direct-finish', [$ou, 'directFinish'])->whereNumber('id')->middleware('throttle:60,1');
     });
 
     Route::middleware(ModuleGate::gtm('/gtm/deals', 'view'))->group(function () use ($dl) {
