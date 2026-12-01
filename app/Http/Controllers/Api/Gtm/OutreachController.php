@@ -284,6 +284,78 @@ class OutreachController extends Controller
             : response()->json(['status' => 0, 'code' => $r['code'], 'message' => $r['message'], 'data' => ['message' => $m->fresh()]] + (isset($r['checks']) ? ['checks' => $r['checks']] : []), $r['http']);
     }
 
+    /**
+     * Direct send, step 1 of 2: a person sends this message now through Email, SMS or WhatsApp from the Outreach send box. The browser calls this BEFORE it hands the text to the channel,
+     * and `directFinish` after. This step does two things and sends nothing:
+     *   - it saves the text the person is looking at (they may have edited the draft), so what is stored is what is sent;
+     *   - it claims the message (`sending`) in one atomic update, so a second click, a second tab or the scheduler cannot send the same message too.
+     * A message that is sent, cancelled or already being sent is refused (409). A claim left behind for more than 15 minutes (the browser closed mid-send) may be taken again.
+     */
+    public function directStart(Request $request, int $id): JsonResponse
+    {
+        [$m, $identity, $err] = $this->load($request, $id);
+        if ($err) {
+            return $err;
+        }
+        $v = Validator::make($request->all(), ['channel' => 'required|in:email,sms,whatsapp', 'subject' => 'sometimes|nullable|string|max:255', 'body' => 'sometimes|string|min:1|max:20000']);
+        if ($v->fails()) {
+            return $this->invalid($v);
+        }
+        $d = $v->validated();
+        $subject = array_key_exists('subject', $d) ? (string) $d['subject'] : (string) $m->subject;
+        $body = array_key_exists('body', $d) ? (string) $d['body'] : (string) $m->body;
+        if ($d['channel'] === 'email' && trim($subject) === '') {
+            return response()->json(['status' => 0, 'code' => 'subject_required', 'message' => 'An email needs a subject.'], 422);
+        }
+        $changed = $subject !== (string) $m->subject || $body !== (string) $m->body;
+
+        $claim = ['status' => 'sending', 'subject' => $subject, 'body' => $body, 'scheduled_for' => null, 'next_attempt_at' => null, 'error' => null, 'updated_at' => now()];
+        if ($changed) {
+            // Changed text is new text: whatever was approved no longer describes it.
+            $claim += ['approved_by' => null, 'approved_at' => null, 'approved_hash' => null];
+        }
+        $won = GtmOutreachMessage::where('sub_institute_id', $identity['sub_institute_id'])->where('id', $m->id)
+            ->where(function ($q) {
+                $q->whereIn('status', ['draft', 'rejected', 'pending_approval', 'approved', 'failed'])
+                    ->orWhere(fn ($stale) => $stale->where('status', 'sending')->where('updated_at', '<', now()->subMinutes(15)));
+            })
+            ->update($claim);
+        if ($won === 0) {
+            $now = GtmOutreachMessage::where('sub_institute_id', $identity['sub_institute_id'])->find($m->id);
+
+            return response()->json(['status' => 0, 'code' => 'not_sendable', 'message' => $now && $now->status === 'sending' ? 'This message is already being sent.' : 'A '.($now->status ?? 'missing').' message cannot be sent again.', 'data' => ['message' => $now]], 409);
+        }
+        GtmAudit::record('gtm.outreach.direct_send_started', (int) $m->sub_institute_id, 'gtm_outreach_messages', $m->id, $identity['user_id'], ['channel' => $d['channel'], 'text_changed' => $changed]);
+
+        return response()->json(['status' => 1, 'data' => ['message' => $m->fresh()]]);
+    }
+
+    /** Direct send, step 2 of 2: records how the channel answered. `ok` -> sent; otherwise failed, with the reason, and the message can be sent again after a fix. */
+    public function directFinish(Request $request, int $id): JsonResponse
+    {
+        [$m, $identity, $err] = $this->load($request, $id);
+        if ($err) {
+            return $err;
+        }
+        $v = Validator::make($request->all(), ['ok' => 'required|boolean', 'channel' => 'required|in:email,sms,whatsapp', 'detail' => 'sometimes|nullable|string|max:1000']);
+        if ($v->fails()) {
+            return $this->invalid($v);
+        }
+        $d = $v->validated();
+        if ($m->status !== 'sending') {
+            return response()->json(['status' => 0, 'code' => 'not_sending', 'message' => "Only a message being sent can be finished; this one is {$m->status}."], 409);
+        }
+        $detail = mb_substr((string) ($d['detail'] ?? ''), 0, 250);
+        if ($d['ok']) {
+            $m->forceFill(['status' => 'sent', 'sent_at' => now(), 'error' => null])->save();
+        } else {
+            $m->forceFill(['status' => 'failed', 'error' => $detail !== '' ? $detail : 'The channel did not accept the message.'])->save();
+        }
+        GtmAudit::record($d['ok'] ? 'gtm.outreach.direct_sent' : 'gtm.outreach.direct_send_failed', (int) $m->sub_institute_id, 'gtm_outreach_messages', $m->id, $identity['user_id'], ['channel' => $d['channel'], 'detail' => $detail]);
+
+        return response()->json(['status' => 1, 'data' => ['message' => $m->fresh()]]);
+    }
+
     /** Approve one message and, optionally, set when the scheduler may send it. The approval pins the exact text. */
     private function markApproved(GtmOutreachMessage $m, array $identity, ?string $note, ?Carbon $sendAt): void
     {
