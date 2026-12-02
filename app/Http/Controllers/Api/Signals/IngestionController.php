@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Signals;
 
+use App\Domain\Signals\Context\MarketContext;
 use App\Domain\Signals\Ingestion\DocumentExtractor;
 use App\Domain\Signals\Ingestion\IngestionAnalysis;
 use App\Domain\Signals\Products\ProductCatalog;
@@ -189,14 +190,15 @@ class IngestionController extends Controller
         }
 
         $source = $this->ingestion->ingestFile($tenantId, $identity['user_id'], $file);
-        $source->forceFill(['content_hash' => $hash, 'product_key' => $product])->save();
+        $context = $this->contextFor($request, $tenantId, $product);
+        $source->forceFill(['content_hash' => $hash, 'product_key' => $product] + $this->contextColumns($context))->save();
 
         if ($source->status !== 'ready') {
             // Extraction failed: keep the record with its real reason; nothing is analysed.
             return $this->respond($source, 422, $source->error_message);
         }
 
-        return $this->afterIngest($source, $tenantId, $identity['user_id'], $signals);
+        return $this->afterIngest($source, $tenantId, $identity['user_id'], $signals, $context);
     }
 
     public function url(Request $request, SignalRunner $signals): JsonResponse
@@ -229,9 +231,10 @@ class IngestionController extends Controller
         } catch (UnsafeUrlException $e) {
             return response()->json(['status' => 0, 'message' => $e->getMessage()], 422);
         }
-        $source->forceFill(['content_hash' => $hash, 'product_key' => $product])->save();
+        $context = $this->contextFor($request, $tenantId, $product);
+        $source->forceFill(['content_hash' => $hash, 'product_key' => $product] + $this->contextColumns($context))->save();
 
-        return $this->afterIngest($source, $tenantId, $identity['user_id'], $signals);
+        return $this->afterIngest($source, $tenantId, $identity['user_id'], $signals, $context);
     }
 
     /** Retry: (re)start analysis for a source whose last analysis failed or never started. */
@@ -299,7 +302,7 @@ class IngestionController extends Controller
 
     // ── workflow ─────────────────────────────────────────────────────────────
 
-    private function afterIngest(IngestionSource $source, int $tenantId, ?int $userId, SignalRunner $signals): JsonResponse
+    private function afterIngest(IngestionSource $source, int $tenantId, ?int $userId, SignalRunner $signals, ?MarketContext $context = null): JsonResponse
     {
         [$started, $code, $message] = $this->startAnalysis($source, $tenantId, $userId, $signals);
 
@@ -307,7 +310,37 @@ class IngestionController extends Controller
             $source, 201,
             $started ? 'Source read. Generating signals automatically…' : "Source read, but analysis did not start: {$message} Use Retry once that is resolved.",
             ['analysis_started' => $started, 'analysis_code' => $code]
+            // The Market Context the source was submitted with. 'unassigned' = its signals will be saved Unassigned / Needs Classification.
+            + ($context === null ? [] : ['context' => ['status' => $context->valid() ? 'assigned' : 'unassigned', 'validation' => $context->status, 'problems' => $context->problems]])
         );
+    }
+
+    /**
+     * The Market Context a source was submitted with: a customer type (with optional sub-product and regions) validated against THIS organisation's
+     * catalogue. None sent = missing; something sent that does not validate = invalid. Either way the source is kept and its signals are Unassigned.
+     */
+    private function contextFor(Request $request, int $tenantId, ?string $product): MarketContext
+    {
+        $regions = $request->input('regions');
+        if (is_string($regions) && trim($regions) !== '') {
+            $decoded = json_decode($regions, true);
+            $regions = is_array($decoded) ? $decoded : $regions;
+        }
+        $given = array_filter([
+            'customer_model' => $request->input('customer_model') ?? $request->input('icp_type'),
+            'offer_id' => $request->input('offer_id'), 'regions' => $regions,
+        ], fn ($v) => $v !== null && $v !== '' && $v !== []);
+
+        return $given === [] ? MarketContext::missing() : MarketContext::fromInput($tenantId, $given + ['product' => $product]);
+    }
+
+    /** @return array<string, mixed> the source columns that carry a VALID context (nothing for an unassigned one) */
+    private function contextColumns(MarketContext $context): array
+    {
+        $scope = $context->scope();
+
+        // region_scope is an array-cast column on the source: it takes the list of places, not their JSON text.
+        return $scope === null ? [] : ['customer_model' => $scope['customer_model'], 'offer_id' => $scope['offer_id'], 'region_scope' => $scope['region_scope'] === null ? null : json_decode($scope['region_scope'], true)];
     }
 
     /**
