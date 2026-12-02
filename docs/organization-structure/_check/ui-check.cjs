@@ -763,6 +763,83 @@ const scenarios = {
     check('11.6c Switched session Centers tab reflects Branch 1 (Adajan & Pal)', true)
     await h.shot('step11-group-switched')
   },
+  // STEP 12: HR Dashboard Center filter + diagnostics notice.
+  async step12(page, h) {
+    const A = (await h.api('POST', '/api/org-locations', { name: 'Adajan', code: 'SRT-ADJ' })).data.id
+    const P = (await h.api('POST', '/api/org-locations', { name: 'Pal', code: 'SRT-PAL' })).data.id
+    const salesRes = await h.api('POST', '/api/departments-management', { department: 'Sales', location_id: A })
+    const accountsRes = await h.api('POST', '/api/departments-management', { department: 'Accounts', location_id: P })
+    const refSetup = await h.api('GET', '/api/employees-management/reference-data')
+    const profileId = refSetup?.data?.user_profiles?.[0]?.id
+    const empRes = await h.api('POST', '/api/employees-management', {
+      first_name: 'UiTest',
+      last_name: 'HrDash',
+      email: 'ui.test.hr@g2g-demo.example',
+      user_profile_id: profileId,
+      department_id: salesRes?.data?.id,
+      location_id: A,
+    })
+    check(
+      '12.0 (setup) Adajan (with Sales + 1 ui.test employee) and Pal (with Accounts, 0 employees) exist',
+      Boolean(A && P && salesRes?.data?.id && accountsRes?.data?.id && empRes?.status === 1),
+    )
+
+    await page.goto(FRONT + '/dashboard', { waitUntil: 'domcontentloaded', timeout: 240000 })
+    const centerCombo = page.locator('button[role="combobox"][aria-label="Center"]')
+    await centerCombo.waitFor({ state: 'visible', timeout: 240000 })
+    const headcountVal = page.locator('p:text-is("Total Employees")').locator('..').locator('span.text-2xl')
+    const attendanceVal = page.locator('p:text-is("Attendance Today")').locator('..').locator('span.text-2xl')
+    await headcountVal.waitFor({ state: 'visible', timeout: 120000 })
+    await until('Center filter enabled with All centers', async () => !(await centerCombo.isDisabled()) && (await h.comboText(page, 'Center')) === 'All centers', 60000)
+
+    const bodyInit = await h.text()
+    const initialHeadcount = Number((await headcountVal.innerText()).replace(/,/g, ''))
+    check(
+      '12.1a Center filter "All centers" is enabled and visible (not "All Locations — n/a")',
+      !bodyInit.includes('All Locations — n/a') && (await h.comboText(page, 'Center')) === 'All centers',
+    )
+    check(
+      '12.1b Initial Total Employees >= 7 and "people have no center" notice is hidden',
+      initialHeadcount >= 7 && !/people have no center/i.test(bodyInit),
+      `initial=${initialHeadcount}`,
+    )
+
+    // Pick Adajan -> headcount drops to 1, Sales in department distribution, attendance updates, unassigned notice shows
+    const [adajanSumResp] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/dashboard/hr/summary') && r.url().includes('location_id=' + A), { timeout: 60000 }),
+      h.readAndPick(page, 'Center', 'Adajan'),
+    ])
+    const adajanSumJson = await adajanSumResp.json()
+    const expectedWithoutCenter = adajanSumJson?.data?.diagnostics?.employees_without_center
+    await until('Adajan headcount updates to 1', async () => (await headcountVal.innerText()).trim() === '1', 60000)
+    await until('without-center notice appears', async () => /\d+\s+people have no center/i.test(await h.text()), 30000)
+    const adajanBody = await h.text()
+    const deptWidgetText = await page.locator('h2:text-is("Top Departments by Headcount")').locator('../..').innerText()
+    const hasHc1 = (await headcountVal.innerText()).trim() === '1'
+    const hasSalesDept = deptWidgetText.includes('Sales')
+    const hasAttVis = await attendanceVal.isVisible()
+    const hasNoCenterNote = adajanBody.includes(`${expectedWithoutCenter} people have no center`)
+    check(
+      '12.2 Picking "Adajan" filters Total Employees to 1, shows Sales in department distribution, renders Attendance Today, and shows "N people have no center"',
+      hasHc1 && hasSalesDept && hasAttVis && hasNoCenterNote,
+      `hc1=${hasHc1} sales=${hasSalesDept} att=${hasAttVis} note=${hasNoCenterNote} without_center=${expectedWithoutCenter}`,
+    )
+
+    // Pick Pal -> headcount drops to 0
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/dashboard/hr/summary') && r.url().includes('location_id=' + P), { timeout: 60000 }),
+      h.readAndPick(page, 'Center', 'Pal'),
+    ])
+    await until('Pal headcount updates to 0', async () => (await headcountVal.innerText()).trim() === '0', 60000)
+    check('12.3 Picking "Pal" filters Total Employees to 0', true)
+
+    // Pick All centers -> restores initial headcount and hides unassigned notice
+    await h.readAndPick(page, 'Center', 'All centers')
+    await until('All centers restores headcount', async () => Number((await headcountVal.innerText()).replace(/,/g, '')) === initialHeadcount, 60000)
+    await until('without-center notice hidden', async () => !/people have no center/i.test(await h.text()), 30000)
+    check('12.4 Picking "All centers" restores initial headcount and hides "people have no center" notice', true, `restored=${initialHeadcount}`)
+    await h.shot('step12-hr-dashboard')
+  },
 }
 
 ;(async () => {
