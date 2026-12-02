@@ -587,6 +587,182 @@ const scenarios = {
     check('10.6 BulkActionsBar surfaces skipped employee and server reason in page notice', true, noticeLine.slice(0, 120))
     await h.shot('step10-directory')
   },
+  // STEP 11: Organization Profile tabs (Profile, Institutes for group admin, Centers, Structure) + institute switch.
+  async step11(page, h) {
+    const ORG_PROFILE_URL = '/module/organizational-management/organization-setup/organization-profile'
+
+    const A = (await h.api('POST', '/api/org-locations', { name: 'Adajan', code: 'SRT-ADJ' })).data.id
+    const P = (await h.api('POST', '/api/org-locations', { name: 'Pal', code: 'SRT-PAL' })).data.id
+    const palUpd = await h.api('PUT', '/api/org-locations/' + P, { name: 'Pal', code: 'SRT-PAL', status: 0 })
+    const salesRes = await h.api('POST', '/api/departments-management', { department: 'Sales', location_id: A })
+    await h.api('POST', '/api/departments-management', { department: 'Org Wide HR' })
+    const refSetup = await h.api('GET', '/api/employees-management/reference-data')
+    const profileId = refSetup?.data?.user_profiles?.[0]?.id
+    const empRes = await h.api('POST', '/api/employees-management', {
+      first_name: 'UiTest',
+      last_name: 'Struct',
+      email: 'ui.test.struct@g2g-demo.example',
+      user_profile_id: profileId,
+      department_id: salesRes?.data?.id,
+      location_id: A,
+    })
+    check(
+      '11.0 (setup) Adajan (active) with Sales + 1 ui.test employee, Pal (inactive), and Org Wide HR exist',
+      Boolean(A && P && palUpd?.status === 1 && salesRes?.data?.id && empRes?.status === 1),
+    )
+
+    // Institute admin view
+    await page.goto(FRONT + ORG_PROFILE_URL, { waitUntil: 'domcontentloaded', timeout: 240000 })
+    await page.waitForSelector('[role="tablist"] [role="tab"]', { timeout: 240000 })
+    await sleep(1000)
+    const adminTabs = (await page.locator('[role="tablist"] [role="tab"]').allInnerTexts()).map((t) => t.trim())
+    check(
+      '11.1 Institute admin sees exactly 3 tabs (Profile, Centers, Structure) and no Institutes tab',
+      adminTabs.length === 3 &&
+        adminTabs.includes('Profile') &&
+        adminTabs.includes('Centers') &&
+        adminTabs.includes('Structure') &&
+        !adminTabs.includes('Institutes'),
+      adminTabs.join(' | '),
+    )
+
+    // Centers tab + Manage centers navigation
+    await page.locator('[role="tab"]', { hasText: 'Centers' }).click()
+    await until('Centers summary loaded', async () => {
+      const t = await h.text()
+      return !t.includes('Loading centers...') && t.includes('Adajan') && t.includes('Pal')
+    }, 60000)
+    const centersText = await h.text()
+    check(
+      '11.2a Centers tab shows Adajan (Active, 1 departments, 1 people) and Pal (Inactive)',
+      centersText.includes('Adajan') &&
+        centersText.includes('Active') &&
+        centersText.includes('Pal') &&
+        centersText.includes('Inactive') &&
+        centersText.includes('1 departments') &&
+        centersText.includes('1 people'),
+    )
+    await page.locator('button:has-text("Manage centers")').click()
+    await until('navigated to Centers page', async () => new URL(page.url()).pathname.endsWith('/centers'), 60000)
+    await page.waitForSelector('button:has-text("Add Center")', { timeout: 60000 })
+    check('11.2b "Manage centers" routes to /centers', true)
+
+    // Back to Organization Profile -> Structure tab
+    await page.goto(FRONT + ORG_PROFILE_URL, { waitUntil: 'domcontentloaded', timeout: 240000 })
+    await page.locator('[role="tab"]', { hasText: 'Structure' }).waitFor({ state: 'visible', timeout: 60000 })
+    await page.locator('[role="tab"]', { hasText: 'Structure' }).click()
+    await until('Structure tree loaded', async () => {
+      const t = await h.text()
+      return !t.includes('Loading organization structure...') && t.includes('Adajan') && t.includes('Org Wide HR')
+    }, 60000)
+    const structText = await h.text()
+    check(
+      '11.3a Structure tab shows Branch 1, Adajan (1 department · 1 people, Sales), Pal (Inactive), Org Wide HR, and No center count',
+      /G2G Demo Branch 1/i.test(structText) &&
+        structText.includes('Adajan') &&
+        structText.includes('1 department · 1 people') &&
+        structText.includes('Sales') &&
+        structText.includes('Pal') &&
+        structText.includes('Inactive') &&
+        structText.includes('Org Wide HR') &&
+        /No center:\s*\d+\s*people/.test(structText),
+    )
+
+    // Expand/collapse Adajan node in Structure tree
+    const adajanToggle = page.locator('button[aria-expanded]', { hasText: 'Adajan' }).first()
+    await adajanToggle.click()
+    await until('Adajan collapsed', async () => (await adajanToggle.getAttribute('aria-expanded')) === 'false', 10000)
+    await adajanToggle.click()
+    await until('Adajan expanded', async () => (await adajanToggle.getAttribute('aria-expanded')) === 'true', 10000)
+    check('11.3b Structure tree expand/collapse toggles Adajan cleanly', true)
+    await h.shot('step11-admin-structure')
+
+    // Group admin view: clear storage & cookies, sign in as demo.group.admin@g2g-demo.example
+    const GROUP_EMAIL = 'demo.group.admin@g2g-demo.example'
+    await page.context().clearCookies()
+    await page.evaluate(() => {
+      localStorage.clear()
+      sessionStorage.clear()
+    })
+    await page.goto(FRONT + '/login', { waitUntil: 'domcontentloaded', timeout: 240000 })
+    await page.waitForSelector('#email', { timeout: 240000 })
+    await until('group login fields to hold values', async () => {
+      await page.fill('#email', GROUP_EMAIL)
+      await page.fill('input[type="password"]', PW)
+      await sleep(1500)
+      return (await page.inputValue('#email')) === GROUP_EMAIL && (await page.inputValue('input[type="password"]')).length === PW.length
+    }, 120000)
+    await page.click('button[type="submit"]')
+    await until(
+      'group admin sign-in to finish',
+      async () => !new URL(page.url()).pathname.startsWith('/login') && (await page.evaluate(() => !!localStorage.getItem('userData'))),
+      240000,
+    )
+
+    await page.goto(FRONT + ORG_PROFILE_URL, { waitUntil: 'domcontentloaded', timeout: 240000 })
+    await until('4 tabs visible for group admin', async () => {
+      const tabs = await page.locator('[role="tablist"] [role="tab"]').allInnerTexts()
+      return tabs.length === 4 && tabs.some((t) => t.trim() === 'Institutes')
+    }, 60000)
+    const groupTabs = (await page.locator('[role="tablist"] [role="tab"]').allInnerTexts()).map((t) => t.trim())
+    check(
+      '11.4 Group admin sees all 4 tabs (Profile, Institutes, Centers, Structure)',
+      groupTabs.includes('Profile') && groupTabs.includes('Institutes') && groupTabs.includes('Centers') && groupTabs.includes('Structure'),
+      groupTabs.join(' | '),
+    )
+
+    // Structure tab as group admin shows organization + branches
+    await page.locator('[role="tab"]', { hasText: 'Structure' }).click()
+    await until('group structure loaded', async () => {
+      const t = await h.text()
+      return !t.includes('Loading organization structure...') && /Branch 1/i.test(t) && /Branch 2/i.test(t) && /Branch 3/i.test(t)
+    }, 60000)
+    const groupStructText = await h.text()
+    check(
+      '11.5 Group admin Structure tab shows G2G Demo Institute (Group) and Branches 1, 2, 3',
+      /G2G Demo Institute/i.test(groupStructText) && /Branch 1/i.test(groupStructText) && /Branch 2/i.test(groupStructText) && /Branch 3/i.test(groupStructText),
+    )
+
+    // Institutes tab -> verify Group HQ + 3 branches -> Open Branch 1 -> verify session switches to sub_institute_id === 19
+    await page.locator('[role="tab"]', { hasText: 'Institutes' }).click()
+    await until('Institutes tab loaded', async () => {
+      const t = await h.text()
+      return !t.includes('Loading institutes...') && /Branch 1/i.test(t) && /Branch 2/i.test(t) && /Branch 3/i.test(t)
+    }, 60000)
+    const instText = await h.text()
+    check(
+      '11.6a Institutes tab lists G2G Demo Institute (Group) and all 3 branches with counts',
+      /G2G Demo Institute/i.test(instText) && /Group HQ/i.test(instText) && /Branch 1/i.test(instText) && /Branch 2/i.test(instText) && /Branch 3/i.test(instText),
+    )
+
+    const branch1Card = page.locator('div.rounded-xl', { hasText: 'G2G Demo Branch 1' }).filter({ has: page.locator('button:has-text("Open")') }).last()
+    await branch1Card.locator('button:has-text("Open")').click()
+    await until(
+      'session switched to Branch 1 (sub_institute_id === 19)',
+      async () => {
+        const subId = await page.evaluate(() => {
+          try {
+            return Number(JSON.parse(localStorage.getItem('userData') || 'null')?.sub_institute_id)
+          } catch {
+            return 0
+          }
+        })
+        return subId === 19 && new URL(page.url()).pathname.startsWith('/dashboard')
+      },
+      120000,
+    )
+    check('11.6b Clicking Open on Branch 1 switches session to sub_institute_id === 19', true)
+
+    await page.goto(FRONT + ORG_PROFILE_URL, { waitUntil: 'domcontentloaded', timeout: 240000 })
+    await page.locator('[role="tab"]', { hasText: 'Centers' }).waitFor({ state: 'visible', timeout: 60000 })
+    await page.locator('[role="tab"]', { hasText: 'Centers' }).click()
+    await until('Branch 1 centers visible after switch', async () => {
+      const t = await h.text()
+      return !t.includes('Loading centers...') && t.includes('Adajan') && t.includes('Pal')
+    }, 60000)
+    check('11.6c Switched session Centers tab reflects Branch 1 (Adajan & Pal)', true)
+    await h.shot('step11-group-switched')
+  },
 }
 
 ;(async () => {
