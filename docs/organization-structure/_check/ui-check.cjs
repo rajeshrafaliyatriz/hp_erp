@@ -34,6 +34,7 @@ const until = async (label, fn, timeoutMs = 120000) => {
 }
 
 const CENTERS_URL = '/module/organizational-management/organization-setup/centers'
+const DEPT_URL = '/module/organizational-management/organization-setup/department-management'
 
 // ── scenarios: each is (page, helpers) => checks ────────────────────────────────────────────────────────────────────────────────────────────────
 const scenarios = {
@@ -199,6 +200,218 @@ const scenarios = {
     const kept = (await h.api('GET', '/api/employees-management/' + made.id)).data
     check('8.12 an unrelated edit (only the name) leaves the center untouched', kept.location_name === 'Adajan' && kept.department_name === 'Sales', `center=${kept.location_name}`)
     await h.shot('step8-drawer')
+  },
+  // STEP 9: Department Management UI (create in center, duplicate to centers, 409/422 refusal, center filter, R5 center lock).
+  async step9(page, h) {
+    const A = (await h.api('POST', '/api/org-locations', { name: 'Adajan', code: 'SRT-ADJ' })).data.id
+    const P = (await h.api('POST', '/api/org-locations', { name: 'Pal', code: 'SRT-PAL' })).data.id
+    await h.api('POST', '/api/departments-management', { department: 'Org Wide HR' })
+    check('9.0 (setup) two centers (Adajan, Pal) and one institute-wide department (Org Wide HR) exist', Boolean(A && P))
+
+    let deptMgmtAnswers = 0
+    let orgLocAnswers = 0
+    page.on('response', (r) => {
+      if (r.url().includes('/api/departments-management') && r.request().method() === 'GET') deptMgmtAnswers += 1
+      if (r.url().includes('/api/org-locations') && r.request().method() === 'GET') orgLocAnswers += 1
+    })
+
+    await page.goto(FRONT + DEPT_URL, { waitUntil: 'domcontentloaded', timeout: 240000 })
+    await page.waitForSelector('button:has-text("Add Department")', { timeout: 240000 })
+    await until('department management initial data (twice in dev)', async () => deptMgmtAnswers >= 2 && orgLocAnswers >= 2, 150000).catch(() => say(`saw ${deptMgmtAnswers} dept / ${orgLocAnswers} loc loads; continuing`))
+    await until('departments to finish loading', async () => !(await h.text()).includes('Loading departments...'), 120000)
+
+    const treeSection = page.locator('section').filter({ hasText: 'Department Hierarchy' })
+    const listSection = page.locator('section').filter({ hasText: 'Department List' })
+    const listSearch = listSection.locator('input[placeholder="Search department..."]')
+
+    // Check Org Wide HR is visible (search if paginated past page 1)
+    if ((await listSection.locator('tbody tr', { hasText: 'Org Wide HR' }).count()) === 0) {
+      await listSearch.fill('Org Wide HR')
+      await sleep(300)
+    }
+    await listSection.locator('tbody tr', { hasText: 'Org Wide HR' }).first().waitFor({ state: 'visible', timeout: 30000 })
+    const hrRowText = await listSection.locator('tbody tr', { hasText: 'Org Wide HR' }).first().innerText()
+    const treeText0 = await treeSection.innerText()
+    check(
+      '9.1 Department Management opens, shows Org Wide HR as Institute-wide, and groups tree under Institute-wide',
+      hrRowText.includes('Institute-wide') && /Institute-wide \(\d+\)/i.test(treeText0),
+      hrRowText.replace(/\s+/g, ' ').slice(0, 80),
+    )
+    if ((await listSearch.inputValue()) !== '') {
+      await listSearch.fill('')
+      await sleep(200)
+    }
+
+    // Create Sales in Adajan via the Create Department wizard (Basics -> Review -> Finish & activate)
+    const prevLoc1 = orgLocAnswers
+    await page.click('button:has-text("Add Department")')
+    const wizard = page.locator('[role="dialog"]').last()
+    await wizard.locator('#wizard-name').waitFor({ state: 'visible' })
+    await until('wizard centers to load', async () => orgLocAnswers > prevLoc1, 30000).catch(() => {})
+    await sleep(300)
+    await wizard.locator('#wizard-name').fill('Sales')
+    const wizCenterOpts = await h.readAndPick(wizard, 'Center', 'Adajan')
+    check('9.2a Create Department wizard Basics step offers Center picker with Adajan', wizCenterOpts.includes('Adajan') && wizCenterOpts.includes('Institute-wide'), wizCenterOpts.join(' | '))
+    await wizard.locator('button:has-text("Save & continue")').click()
+    await wizard.locator('button:has-text("Next")').waitFor({ state: 'visible', timeout: 60000 })
+    for (let i = 0; i < 4; i++) {
+      await wizard.locator('button:has-text("Next")').click()
+      await sleep(200)
+    }
+    await wizard.locator('button:has-text("Finish & activate")').waitFor({ state: 'visible', timeout: 60000 })
+    check('9.2b Create Department wizard Review step shows Center Adajan', /Center\s*Adajan/.test((await wizard.innerText()).replace(/\n+/g, ' ')))
+    await wizard.locator('button:has-text("Finish & activate")').click()
+    await until('wizard to close', async () => (await page.locator('[role="dialog"]').count()) === 0, 60000)
+
+    await listSearch.fill('Sales')
+    await until('Sales (Adajan) row active in table', async () => {
+      const row = listSection.locator('tbody tr', { hasText: 'Sales' }).filter({ hasText: 'Adajan' })
+      if ((await row.count()) === 0) return false
+      const t = await row.first().innerText()
+      return t.includes('Adajan') && t.includes('Active')
+    }, 60000)
+    await until('tree header Adajan (1)', async () => /Adajan \(1\)/i.test(await treeSection.innerText()), 30000)
+    check('9.2c created Sales appears in table with center Adajan and tree header shows Adajan (1)', true)
+
+    // Duplicate Sales (Adajan) -> Pal via RowMenu -> Duplicate to centers
+    const salesAdajanRow = listSection.locator('tbody tr', { hasText: 'Sales' }).filter({ hasText: 'Adajan' }).first()
+    await salesAdajanRow.locator('button[aria-label="Department actions"]').click()
+    await page.locator('[role="menuitem"]:has-text("Duplicate to centers")').click()
+    const dupDlg = page.locator('[role="dialog"]').last()
+    await dupDlg.locator('text=Duplicate to centers').waitFor({ state: 'visible' })
+    const rolesChecked = await dupDlg.locator('#duplicate-copy-roles').isChecked()
+    const docsChecked = await dupDlg.locator('#duplicate-copy-documents').isChecked()
+    const palBoxVisible = await dupDlg.locator(`#duplicate-center-${P}`).isVisible()
+    const adajanBoxCount = await dupDlg.locator(`#duplicate-center-${A}`).count()
+    check(
+      '9.3a Duplicate dialog excludes source center (Adajan), offers Pal, and defaults both copy checkboxes on',
+      palBoxVisible && adajanBoxCount === 0 && rolesChecked && docsChecked,
+    )
+    await dupDlg.locator(`#duplicate-center-${P}`).check()
+    await dupDlg.locator('button:has-text("Duplicate")').click()
+    await until('server-backed created result for Pal', async () => {
+      const txt = await dupDlg.innerText()
+      return /Created \(1\)/i.test(txt) && txt.includes('Pal')
+    }, 60000)
+    check('9.3b Duplicate dialog shows server-backed result listing Pal in Created (1)', true, (await dupDlg.innerText()).replace(/\s+/g, ' ').slice(0, 120))
+    await dupDlg.locator('button:has-text("Done")').click()
+    await until('duplicate dialog closed', async () => (await page.locator('[role="dialog"]').count()) === 0, 30000)
+
+    await until('Sales (Pal) row appears in table', async () => {
+      const adajanCount = await listSection.locator('tbody tr', { hasText: 'Sales' }).filter({ hasText: 'Adajan' }).count()
+      const palCount = await listSection.locator('tbody tr', { hasText: 'Sales' }).filter({ hasText: 'Pal' }).count()
+      return adajanCount >= 1 && palCount >= 1
+    }, 60000)
+    await until('tree headers Adajan (1) and Pal (1)', async () => {
+      const t = await treeSection.innerText()
+      return /Adajan \(1\)/i.test(t) && /Pal \(1\)/i.test(t)
+    }, 30000)
+    check('9.3c both Sales (Adajan) and Sales (Pal) appear in the table and tree headers show Adajan (1) and Pal (1)', true)
+
+    // Duplicate Sales (Adajan) -> Pal AGAIN -> verify 422 skipped reason from server
+    await salesAdajanRow.locator('button[aria-label="Department actions"]').click()
+    await page.locator('[role="menuitem"]:has-text("Duplicate to centers")').click()
+    await dupDlg.locator('text=Duplicate to centers').waitFor({ state: 'visible' })
+    await dupDlg.locator(`#duplicate-center-${P}`).check()
+    await dupDlg.locator('button:has-text("Duplicate")').click()
+    await until('422 skipped reason in duplicate dialog', async () => {
+      const txt = await dupDlg.innerText()
+      return /Skipped \(1\)/i.test(txt) && /already exists/i.test(txt)
+    }, 60000)
+    check('9.4 duplicating Sales (Adajan) to Pal again surfaces server 422 skipped reason ("already exists")', true)
+    await dupDlg.locator('button:has-text("Done")').click()
+    await until('duplicate dialog closed after skip check', async () => (await page.locator('[role="dialog"]').count()) === 0, 30000)
+
+    // Create a second Sales in Adajan via wizard -> verify server 409 message ("already exists")
+    const prevLoc2 = orgLocAnswers
+    await page.click('button:has-text("Add Department")')
+    await wizard.locator('#wizard-name').waitFor({ state: 'visible' })
+    await until('wizard centers to load (2)', async () => orgLocAnswers > prevLoc2, 30000).catch(() => {})
+    await sleep(300)
+    await wizard.locator('#wizard-name').fill('Sales')
+    await h.readAndPick(wizard, 'Center', 'Adajan')
+    await wizard.locator('button:has-text("Save & continue")').click()
+    await until('409 duplicate message in wizard', async () => /already exists/i.test(await wizard.locator('p.text-destructive').innerText().catch(() => '')), 60000)
+    check('9.5 creating a second Sales in Adajan shows the server 409 message in the wizard', true, (await wizard.locator('p.text-destructive').innerText()).slice(0, 90))
+    await wizard.locator('button:has-text("Cancel")').click()
+    await until('wizard closed after 409 check', async () => (await page.locator('[role="dialog"]').count()) === 0, 30000)
+
+    // Filter by Center (Adajan vs Pal vs Institute-wide vs All centers)
+    await listSearch.fill('')
+    await sleep(200)
+    await h.readAndPick(listSection, 'Center', 'Adajan')
+    await until('Adajan filter applied', async () => {
+      const hasAdajan = (await listSection.locator('tbody tr', { hasText: 'Sales' }).filter({ hasText: 'Adajan' }).count()) === 1
+      const hasPal = (await listSection.locator('tbody tr', { hasText: 'Pal' }).count()) > 0
+      const hasHr = (await listSection.locator('tbody tr', { hasText: 'Org Wide HR' }).count()) > 0
+      return hasAdajan && !hasPal && !hasHr
+    }, 30000)
+    check('9.6a Center filter "Adajan" shows only Adajan departments', true)
+
+    await h.readAndPick(listSection, 'Center', 'Pal')
+    await until('Pal filter applied', async () => {
+      const hasPal = (await listSection.locator('tbody tr', { hasText: 'Sales' }).filter({ hasText: 'Pal' }).count()) === 1
+      const hasAdajan = (await listSection.locator('tbody tr', { hasText: 'Adajan' }).count()) > 0
+      const hasHr = (await listSection.locator('tbody tr', { hasText: 'Org Wide HR' }).count()) > 0
+      return hasPal && !hasAdajan && !hasHr
+    }, 30000)
+    check('9.6b Center filter "Pal" shows only Pal departments', true)
+
+    await h.readAndPick(listSection, 'Center', 'Institute-wide')
+    if ((await listSection.locator('tbody tr', { hasText: 'Org Wide HR' }).count()) === 0) {
+      await listSearch.fill('Org Wide HR')
+    }
+    await until('Institute-wide filter applied', async () => {
+      const hasHr = (await listSection.locator('tbody tr', { hasText: 'Org Wide HR' }).count()) >= 1
+      const hasSales = (await listSection.locator('tbody tr', { hasText: 'Sales' }).count()) > 0
+      return hasHr && !hasSales
+    }, 30000)
+    check('9.6c Center filter "Institute-wide" shows Org Wide HR and excludes centered Sales rows', true)
+
+    await listSearch.fill('')
+    await h.readAndPick(listSection, 'Center', 'All centers')
+    await listSearch.fill('Sales')
+    await until('All centers shows both Sales rows', async () => {
+      const hasAdajan = (await listSection.locator('tbody tr', { hasText: 'Sales' }).filter({ hasText: 'Adajan' }).count()) >= 1
+      const hasPal = (await listSection.locator('tbody tr', { hasText: 'Sales' }).filter({ hasText: 'Pal' }).count()) >= 1
+      return hasAdajan && hasPal
+    }, 30000)
+    check('9.6d Center filter "All centers" restores both Adajan and Pal rows', true)
+
+    // Edit dialog R5 center lock: create ui.test.dept employee in Sales@Adajan via API, refresh, open Edit dialog
+    const refData = await h.api('GET', '/api/employees-management/reference-data')
+    const profileId = refData?.data?.user_profiles?.[0]?.id
+    const deptData = await h.api('GET', '/api/departments-management')
+    const salesAdajanDept = (deptData?.main_departments ?? []).find((d) => d.department === 'Sales' && Number(d.location_id) === Number(A))
+    const empCreated = await h.api('POST', '/api/employees-management', {
+      first_name: 'UiTest',
+      last_name: 'DeptLock',
+      email: 'ui.test.dept@g2g-demo.example',
+      user_profile_id: profileId,
+      department_id: salesAdajanDept?.id,
+      location_id: A,
+    })
+    check('9.7a (setup) created ui.test.dept employee in Sales (Adajan)', empCreated && empCreated.status === 1, empCreated?.message || '')
+
+    await listSection.locator('button:has-text("Refresh")').click()
+    await until('Sales (Adajan) shows 1 employee after refresh', async () => {
+      const t = await listSection.locator('tbody tr', { hasText: 'Sales' }).filter({ hasText: 'Adajan' }).first().innerText()
+      return /\b1\b/.test(t)
+    }, 60000)
+
+    await listSection.locator('tbody tr', { hasText: 'Sales' }).filter({ hasText: 'Adajan' }).first().locator('button[aria-label="Edit department"]').click()
+    const editDlg = page.locator('[role="dialog"]').last()
+    await editDlg.locator('#edit-department-name').waitFor({ state: 'visible' })
+    const centerSelectDisabled = await editDlg.locator('button[role="combobox"][aria-label="Center"]').isDisabled()
+    const editDlgText = await editDlg.innerText()
+    check(
+      '9.7b Edit dialog locks Center select (disabled) and shows R5 "Transfer the employees first" notice',
+      centerSelectDisabled && editDlgText.includes('Transfer the employees first'),
+      `disabled=${centerSelectDisabled}`,
+    )
+    await editDlg.locator('button:has-text("Cancel")').click()
+    await until('edit dialog closed', async () => (await page.locator('[role="dialog"]').count()) === 0, 30000)
+    await h.shot('step9-departments')
   },
 }
 
