@@ -3699,6 +3699,9 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
     // The Signal Review screen's strict decision (a dismissal needs a reason). Same tier as the original buttons above: nobody gains the power to decide.
     Route::post('/opportunities/{id}/decisions', [$opp, 'decide'])->whereNumber('id')
         ->middleware(ModuleGate::signals('/signals', 'edit', 'read'));
+    // Assign a Market Context to a signal that has none (Unassigned / Needs Classification). Same tier as the decisions: nobody gains a new power.
+    Route::post('/opportunities/{id}/context', [$opp, 'classifyContext'])->whereNumber('id')
+        ->middleware(ModuleGate::signals('/signals', 'edit', 'read'));
     // Look for public contacts for a signal's organisation now (queued). Information only; same tier as the decisions above.
     Route::post('/opportunities/{id}/contacts/research', [$opp, 'researchContacts'])->whereNumber('id')->middleware('throttle:20,1')
         ->middleware(ModuleGate::signals('/signals', 'edit', 'read'));

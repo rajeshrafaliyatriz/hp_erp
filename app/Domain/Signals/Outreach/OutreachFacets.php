@@ -2,6 +2,7 @@
 
 namespace App\Domain\Signals\Outreach;
 
+use App\Domain\Signals\Locations\LocationCatalog;
 use App\Support\ColumnExists;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -45,6 +46,9 @@ final class OutreachFacets
 
     /** The Region list shows the most common places only (and the chosen one). */
     public const REGION_LIMIT = 50;
+
+    /** The hierarchical place filter (Country > State / Province > City): the query-string name of each level, top first. Each level is optional; a level needs the one above it. */
+    public const LOCATION_PARAMS = ['country' => 'region_country', 'state' => 'region_state', 'city' => 'region_city'];
 
     private const MAX_TOKEN = 60;
 
@@ -96,7 +100,10 @@ final class OutreachFacets
      * (an ICP lower-cased, a region as a key). Anything that is not text (an array in the query string) counts as not chosen.
      *
      * @param  array<string, mixed>  $input
-     * @return array{product: ?string, subProduct: ?string, icp: ?string, region: ?string}
+     * `country`, `state` and `city` are the hierarchical place filter (`region_country`, `region_state`, `region_city`): each a region key or null. A level that is chosen without
+     * the level above it (a city without a state, a state without a country) is dropped, and `none` is not a place, so it is dropped too.
+     *
+     * @return array{product: ?string, subProduct: ?string, icp: ?string, region: ?string, country: ?string, state: ?string, city: ?string}
      */
     public static function selection(array $input): array
     {
@@ -121,13 +128,21 @@ final class OutreachFacets
             };
         }
 
+        $parent = true;
+        foreach (self::LOCATION_PARAMS as $level => $param) {
+            $raw = $input[$param] ?? null;
+            $key = is_string($raw) ? self::regionKey($raw) : '';
+            $out[$level] = $parent && $key !== '' && $key !== self::NONE && mb_strlen($key) <= 120 ? $key : null;
+            $parent = $out[$level] !== null;
+        }
+
         return $out;
     }
 
     /** @param array<string, ?string> $selection */
     public static function isActive(array $selection): bool
     {
-        foreach (self::FACETS as $facet) {
+        foreach (array_merge(self::FACETS, array_keys(self::LOCATION_PARAMS)) as $facet) {
             if (($selection[$facet] ?? null) !== null) {
                 return true;
             }
@@ -162,7 +177,84 @@ final class OutreachFacets
             }
         }
 
+        // The place filter is the Region facet's replacement on screen, so counting the Region options leaves it out too.
+        return $skip === self::REGION || self::passesLocation($sets[self::REGION] ?? [], $selection);
+    }
+
+    /**
+     * The hierarchical place filter against the places a row names (its Region set, keyed by region key). THE DEEPEST CHOSEN LEVEL decides: a city matches the places that name the
+     * city, a state the ones that name the state (whatever city they have or lack), a country the ones that name the country. Nothing is inferred upwards: a row that names only
+     * "Gujarat" is a Gujarat row, and a Country-only filter does not claim it (its country was never recorded). A higher chosen level only REFUSES a row that names a different one:
+     * the row "Surat, Gujarat" (no country) passes India > Gujarat, "Surat, Maharashtra" does not, and "Texas, United States" does not pass India > Gujarat.
+     *
+     * @param  array<int|string, mixed>  $set
+     * @param  array<string, ?string>  $selection
+     */
+    public static function passesLocation(array $set, array $selection): bool
+    {
+        $country = $selection['country'] ?? null;
+        $state = $selection['state'] ?? null;
+        $city = $selection['city'] ?? null;
+        if ($country === null) {
+            return true;
+        }
+        $deepest = $city ?? $state ?? $country;
+        if (! isset($set[$deepest])) {
+            return false;
+        }
+        $places = self::placeIndex($country, $state);
+        if ($state !== null && $places['states'] !== null && ! isset($places['states'][$state])) {
+            return false;   // the catalogue knows this country's states and the chosen state is not one of them: nothing can sit under it
+        }
+        if ($state !== null) {
+            // A different country named by the row, and not the chosen one, refuses it. The deepest name is never judged as a country ("Georgia" the state is not Georgia the country).
+            $named = array_filter(array_keys($set), fn ($key) => (string) $key !== $deepest && isset($places['countries'][(string) $key]));
+            if ($named !== [] && ! isset($set[$country])) {
+                return false;
+            }
+        }
+        if ($city !== null && $places['states'] !== null) {
+            $named = array_filter(array_keys($set), fn ($key) => (string) $key !== $deepest && isset($places['states'][(string) $key]));
+            if ($named !== [] && ! isset($set[$state])) {
+                return false;
+            }
+        }
+
         return true;
+    }
+
+    /**
+     * What the catalogue knows about the chosen country, folded to region keys: every country name (to tell a row that names another country) and, when a city is chosen, the chosen
+     * country's states (to tell a row that names another state). A country the catalogue does not know (a custom one) judges nothing. Built once per choice.
+     *
+     * @return array{countries: array<string, true>, states: ?array<string, true>}
+     */
+    private static function placeIndex(string $country, ?string $state): array
+    {
+        static $memo = [];
+        $id = $country . '|' . ($state ?? '');
+        if (isset($memo[$id])) {
+            return $memo[$id];
+        }
+        $catalog = LocationCatalog::shared();
+        $found = $catalog->country($country);
+        $countries = [];
+        $states = null;
+        if ($found !== null) {
+            foreach ($catalog->countries() as $c) {
+                if ($c['code'] !== $found['code']) {
+                    $countries[self::regionKey($c['name'])] = true;
+                }
+            }
+            if ($state !== null && $catalog->states($found['code']) !== []) {
+                $states = [];
+                foreach ($catalog->states($found['code']) as $s) {
+                    $states[self::regionKey($s['name'])] = true;
+                }
+            }
+        }
+
+        return $memo[$id] = ['countries' => $countries, 'states' => $states];
     }
 
     /** @return array{product: array<int|string, array<string, mixed>>, subProduct: array<int|string, array<string, mixed>>, icp: array<int|string, array<string, mixed>>, region: array<int|string, array<string, mixed>>} */

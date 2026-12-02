@@ -317,6 +317,10 @@ class SignalOutreachController extends Controller
             'sub_product' => $request->query('sub_product'),
             'icp' => $request->query('icp'),
             'region' => $request->query('region'),
+            // The hierarchical place filter (Country > State / Province > City; each optional, a level needs the one above it). Cleaned by OutreachFacets::selection.
+            'region_country' => $request->query('region_country'),
+            'region_state' => $request->query('region_state'),
+            'region_city' => $request->query('region_city'),
             'sort' => (string) $request->query('sort', 'name'),
             'dir' => $request->query('dir') === 'desc' ? 'desc' : 'asc',
             'page' => (int) $request->query('page', 1),
