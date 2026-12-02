@@ -1228,6 +1228,9 @@ class DepartmentManagementController extends Controller
         $applied = 0;
         $rows    = [];
 
+        // Centers (plan R7): the center of the department people are being moved INTO (NULL when institute-wide or when centers are not installed).
+        $deptCenter = $assigning && OrgLocations::ready() ? DepartmentCenterRules::centerOf($tenantId, (int) $department->id) : null;
+
         foreach ($request->input('user_ids') as $index => $userId) {
             $userId = (int) $userId;
 
@@ -1240,7 +1243,7 @@ class DepartmentManagementController extends Controller
                 // The job role columns come along because a department move
                 // that leaves the role behind is how the two halves of
                 // department -> job role -> employee drift apart.
-                ->first(['id', 'department_id', 'jobtitle_id', 'allocated_standards']);
+                ->first(array_merge(['id', 'department_id', 'jobtitle_id', 'allocated_standards'], OrgLocations::ready() ? ['location_id'] : []));
 
             if (!$employee) {
                 $rows[] = ['index' => $index, 'user_id' => $userId, 'ok' => false, 'reason' => 'Employee not found in this organisation'];
@@ -1267,6 +1270,26 @@ class DepartmentManagementController extends Controller
             if (!$assigning && $fromDepartmentId !== (int) $department->id) {
                 $rows[] = ['index' => $index, 'user_id' => $userId, 'ok' => false, 'reason' => 'Not in this department'];
                 continue;
+            }
+
+            // Centers: moving into a centered department puts a person with no center there; somebody who works at ANOTHER center is refused here, because
+            // that is a transfer between centers and belongs in Transfer (with a reason and a history), not in a department screen.
+            $fromLocationId = OrgLocations::ready() && $employee->location_id !== null ? (int) $employee->location_id : null;
+            $toLocationId   = $fromLocationId;
+
+            if ($assigning && $deptCenter !== null) {
+                if ($fromLocationId !== null && $fromLocationId !== $deptCenter) {
+                    $rows[] = [
+                        'index'   => $index,
+                        'user_id' => $userId,
+                        'ok'      => false,
+                        'reason'  => 'Works at ' . (DepartmentCenterRules::centerName($tenantId, $fromLocationId) ?? 'another center')
+                            . '. Use Transfer to move them to ' . (DepartmentCenterRules::centerName($tenantId, $deptCenter) ?? 'this center') . '.',
+                    ];
+                    continue;
+                }
+
+                $toLocationId = $deptCenter;
             }
 
             /*
@@ -1306,20 +1329,20 @@ class DepartmentManagementController extends Controller
                 }
             }
 
-            DB::transaction(function () use ($userId, $tenantId, $toDepartmentId, $fromDepartmentId, $effectiveDate, $remarks, $actorId, $newRoleId) {
+            DB::transaction(function () use ($userId, $tenantId, $toDepartmentId, $fromDepartmentId, $effectiveDate, $remarks, $actorId, $newRoleId, $fromLocationId, $toLocationId) {
                 DB::table('tbluser')
                     ->where('id', $userId)
                     ->where('sub_institute_id', $tenantId)
-                    ->update([
+                    ->update(array_merge([
                         'department_id' => $toDepartmentId,
                         // Both columns, so the two readers of an employee's
                         // role cannot disagree afterwards.
                         'jobtitle_id'         => $newRoleId ?: 0,
                         'allocated_standards' => $newRoleId !== null ? (string) $newRoleId : null,
                         'updated_at'          => now(),
-                    ]);
+                    ], OrgLocations::ready() && $toLocationId !== $fromLocationId ? ['location_id' => $toLocationId] : []));
 
-                DB::table('s_mobility_transfers')->insert([
+                DB::table('s_mobility_transfers')->insert(array_merge([
                     'sub_institute_id'   => $tenantId,
                     'user_id'            => $userId,
                     'from_department_id' => $fromDepartmentId,
@@ -1335,7 +1358,12 @@ class DepartmentManagementController extends Controller
                     'created_by'         => $actorId,
                     'created_at'         => now(),
                     'updated_at'         => now(),
-                ]);
+                ], OrgLocations::ready() ? [
+                    'from_location_id'   => $fromLocationId,
+                    'from_location'      => DepartmentCenterRules::centerName($tenantId, $fromLocationId),
+                    'to_location_id'     => $toLocationId,
+                    'to_location'        => DepartmentCenterRules::centerName($tenantId, $toLocationId),
+                ] : []));
             });
 
             $applied++;

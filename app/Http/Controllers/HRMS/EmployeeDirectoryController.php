@@ -8,6 +8,9 @@ use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Services\Account\ProfileVisibility;
 use App\Services\Events\EventRecorder;
 use App\Services\HRMS\EmployeeFactory;
+use App\Services\Org\DepartmentCenterRules;
+use App\Services\Org\EmployeeCenterRules;
+use App\Support\OrgLocations;
 use App\Support\RoleKey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -176,7 +179,8 @@ class EmployeeDirectoryController extends Controller
             ->whereNull('u.deleted_at')
             // A group admin's delegate (App\Services\Group\GroupDelegates) is a technical identity, not an employee: never listed, whatever `status` says.
             ->when(\App\Services\Group\GroupDelegates::markerColumnExists(), fn ($w) => $w->whereNull('u.group_home_user_id'))
-            ->select(array_merge(self::LIST_COLUMNS, [
+            ->when(OrgLocations::ready(), fn ($w) => $w->leftJoin('org_locations as loc', fn ($j) => $j->on('loc.id', '=', 'u.location_id')->where('loc.sub_institute_id', '=', $tenantId)))
+            ->select(array_merge(self::LIST_COLUMNS, $this->centerColumns(), [
                 DB::raw(self::FULL_NAME_SQL),
                 DB::raw('sh.name as shift_name'),
                 DB::raw('p.name as profile_name'),
@@ -211,6 +215,13 @@ class EmployeeDirectoryController extends Controller
 
         if ($request->filled('department_id')) {
             $query->where('u.department_id', (int) $request->input('department_id'));
+        }
+
+        // ?location_id=<center id>, or ?location_id=none for the people who have no center yet.
+        if (OrgLocations::ready() && $request->filled('location_id')) {
+            strtolower((string) $request->input('location_id')) === 'none'
+                ? $query->whereNull('u.location_id')
+                : $query->where('u.location_id', (int) $request->input('location_id'));
         }
 
         if ($request->filled('jobrole_id')) {
@@ -366,7 +377,18 @@ class EmployeeDirectoryController extends Controller
             ->where('status', 1)
             ->whereNull('deleted_at')
             ->orderBy('department')
-            ->get(['id', 'department as name', 'parent_id']);
+            ->get(array_merge(['id', 'department as name', 'parent_id'], OrgLocations::ready() ? ['location_id'] : []));
+
+        // Centers (plan): the active centers of this institute, and whether a NEW employee must pick one (R8).
+        $locations = OrgLocations::ready()
+            ? DB::table('org_locations')
+                ->where('sub_institute_id', $tenantId)
+                ->where('status', 1)
+                ->whereNull('deleted_at')
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get(['id', 'name', 'code'])
+            : collect();
 
         $jobRoles = DB::table('s_user_jobrole')
             ->where('sub_institute_id', $tenantId)
@@ -411,6 +433,8 @@ class EmployeeDirectoryController extends Controller
             'data'    => [
                 'shifts'                   => $shifts,
                 'departments'              => $departments,
+                'locations'                => $locations,
+                'centers_required'         => $locations->isNotEmpty(),
                 'job_roles'                => $jobRoles,
                 'user_profiles'            => $userProfiles,
                 'levels_of_responsibility' => $levels,
@@ -462,6 +486,20 @@ class EmployeeDirectoryController extends Controller
             return $error;
         }
 
+        // Centers (plan R7, R8): filled in from a centered department, refused when it clashes, required once the institute has centers.
+        [$locationId, $writeLocation, $centerError] = EmployeeCenterRules::resolve(
+            $tenantId,
+            true,
+            $request->has('location_id'),
+            $request->input('location_id'),
+            $request->filled('department_id'),
+            $request->filled('department_id') ? (int) $request->input('department_id') : null,
+            null
+        );
+        if ($centerError) {
+            return response()->json(['status' => 0, 'message' => $centerError, 'errors' => ['location_id' => [$centerError]]], 422);
+        }
+
         // The credential, user_name, tenancy, dual role write, department arrival
         // row and employee.hired event all live in EmployeeFactory, so that this
         // form and TalentOfferController::accept() create an employee the same way.
@@ -469,10 +507,14 @@ class EmployeeDirectoryController extends Controller
             $this->writableFrom($request),
             $this->scheduleColumns($request->input('schedule'))
         );
+        if ($writeLocation) {
+            $payload['location_id'] = $locationId;
+        }
 
         try {
             $newId = $this->employees->create($tenantId, $actorId, $payload, [
                 'department_id'  => $request->input('department_id'),
+                'location_id'    => $writeLocation ? $locationId : null,
                 'effective_date' => $request->input('joined_date'),
                 'remarks'        => 'Employee created in Employee Directory',
             ]);
@@ -562,6 +604,23 @@ class EmployeeDirectoryController extends Controller
             return $error;
         }
 
+        // Centers (plan R7): the center after this save, and whether it is a change. A save that touches neither center nor department leaves it alone.
+        $existingLoc = OrgLocations::ready() && isset($existing->location_id) && $existing->location_id !== null ? (int) $existing->location_id : null;
+        [$locationId, $writeLocation, $centerError] = EmployeeCenterRules::resolve(
+            $tenantId,
+            false,
+            $request->has('location_id'),
+            $request->input('location_id'),
+            $request->has('department_id'),
+            $request->has('department_id')
+                ? ($request->input('department_id') ? (int) $request->input('department_id') : null)
+                : ($existing->department_id ? (int) $existing->department_id : null),
+            $existingLoc
+        );
+        if ($centerError) {
+            return response()->json(['status' => 0, 'message' => $centerError, 'errors' => ['location_id' => [$centerError]]], 422);
+        }
+
         /*
          * ═══════════════════════════════════════════════════════════════════
          * A ROLE CHANGE IS NOT AN ORDINARY FIELD EDIT
@@ -605,6 +664,9 @@ class EmployeeDirectoryController extends Controller
         $payload = $this->writableFrom($request);
         $payload['updated_by'] = $actorId;
         $payload['updated_at'] = now();
+        if ($writeLocation) {
+            $payload['location_id'] = $locationId;
+        }
 
         if ($request->has('allocated_standards')) {
             $roleId = $request->input('allocated_standards');
@@ -625,7 +687,9 @@ class EmployeeDirectoryController extends Controller
         $movedDepartment = $request->has('department_id')
             && (int) $request->input('department_id') !== (int) $existing->department_id;
 
-        DB::transaction(function () use ($id, $tenantId, $actorId, $payload, $movedDepartment, $existing, $request) {
+        $movedLocation = $writeLocation && $locationId !== $existingLoc;
+
+        DB::transaction(function () use ($id, $tenantId, $actorId, $payload, $movedDepartment, $movedLocation, $existing, $existingLoc, $locationId, $request) {
             DB::table('tbluser')
                 ->where('id', $id)
                 ->where('sub_institute_id', $tenantId)
@@ -641,19 +705,31 @@ class EmployeeDirectoryController extends Controller
              */
             $this->stampRosterProvenance($payload, (int) $tenantId, (int) $id, $actorId);
 
-            if ($movedDepartment) {
-                DB::table('s_mobility_transfers')->insert([
+            // A movement is a change of department, or a change of center FROM one center to another. Giving somebody their first center is not a move.
+            if ($movedDepartment || ($movedLocation && $existingLoc !== null)) {
+                $fromDept = $existing->department_id ?: null;
+                $toDept   = $request->has('department_id') ? ($request->input('department_id') ?: null) : $fromDept;
+
+                DB::table('s_mobility_transfers')->insert(array_merge([
                     'sub_institute_id'   => $tenantId,
                     'user_id'            => (int) $id,
-                    'from_department_id' => $existing->department_id ?: null,
-                    'to_department_id'   => $request->input('department_id') ?: null,
+                    'from_department_id' => $fromDept,
+                    'from_department'    => EmployeeCenterRules::departmentName($tenantId, $fromDept ? (int) $fromDept : null),
+                    'to_department_id'   => $toDept,
+                    'to_department'      => EmployeeCenterRules::departmentName($tenantId, $toDept ? (int) $toDept : null),
                     'effective_date'     => now()->toDateString(),
                     'status'             => 'Completed',
-                    'remarks'            => 'Department changed from Employee Directory',
+                    'remarks'            => $movedDepartment && $movedLocation ? 'Department and center changed from Employee Directory'
+                        : ($movedLocation ? 'Center changed from Employee Directory' : 'Department changed from Employee Directory'),
                     'created_by'         => $actorId,
                     'created_at'         => now(),
                     'updated_at'         => now(),
-                ]);
+                ], OrgLocations::ready() ? [
+                    'from_location_id'   => $existingLoc,
+                    'from_location'      => DepartmentCenterRules::centerName($tenantId, $existingLoc),
+                    'to_location_id'     => $locationId,
+                    'to_location'        => DepartmentCenterRules::centerName($tenantId, $locationId),
+                ] : []));
 
                 $this->events->record(
                     'employee.role_assigned',
@@ -663,7 +739,9 @@ class EmployeeDirectoryController extends Controller
                     $actorId,
                     [
                         'from_department_id' => $existing->department_id,
-                        'to_department_id'   => $request->input('department_id'),
+                        'to_department_id'   => $toDept,
+                        'from_location_id'   => $existingLoc,
+                        'to_location_id'     => $locationId,
                         'jobrole_id'         => $request->input('allocated_standards'),
                     ]
                 );
@@ -1083,6 +1161,12 @@ class EmployeeDirectoryController extends Controller
         }
     }
 
+    /** The center columns of the employee SELECT (the matching leftJoin is added next to the delegate filter). Empty until the migrations have run. */
+    private function centerColumns(): array
+    {
+        return OrgLocations::ready() ? ['u.location_id', DB::raw('loc.name as location_name')] : [];
+    }
+
     private function findForTenant(int $id, int $tenantId)
     {
         // Aliased to `u` so FULL_NAME_SQL, which is written against that alias,
@@ -1098,8 +1182,10 @@ class EmployeeDirectoryController extends Controller
             // Nobody - including this branch's own administrator - can open, edit, suspend, RESTORE or invite a group delegate: "Restore access" would turn it
             // into a counted employee, and invite() could hand out a credential for it. Every action on one person resolves the target here.
             ->when(\App\Services\Group\GroupDelegates::markerColumnExists(), fn ($w) => $w->whereNull('u.group_home_user_id'))
+            ->when(OrgLocations::ready(), fn ($w) => $w->leftJoin('org_locations as loc', fn ($j) => $j->on('loc.id', '=', 'u.location_id')->where('loc.sub_institute_id', '=', $tenantId)))
             ->first(array_merge(
                 self::LIST_COLUMNS,
+                $this->centerColumns(),
                 [
                     DB::raw(self::FULL_NAME_SQL),
                     DB::raw('sh.name as shift_name'),
@@ -1169,6 +1255,8 @@ class EmployeeDirectoryController extends Controller
             'reporting_manager_id' => 'nullable|integer|min:1',
             'reporting_method'    => 'nullable|string|max:100',
             'shift_id'            => 'nullable|integer|min:1',
+            // Center (plan R7/R8). Not in WRITABLE on purpose: only EmployeeCenterRules decides what is stored.
+            'location_id'         => 'nullable|integer|min:1',
 
             'address'     => 'nullable|string|max:191',
             'address_2'   => 'nullable|string|max:191',
