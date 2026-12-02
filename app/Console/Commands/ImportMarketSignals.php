@@ -126,7 +126,7 @@ class ImportMarketSignals extends Command
                     'origin' => 'command',
                     'dry_run' => false,
                     'research_run_id' => $run?->id,
-                ]);
+                ] + \App\Domain\Signals\Context\SignalSource::import(str_ends_with(strtolower($path), '.csv') ? 'csv' : 'api'));
                 if ($run !== null) {
                     $finished = Carbon::now((string) config('signals.timezone', 'Asia/Kolkata'));
                     $accepted = $result['accepted'] + $result['updated'];
