@@ -13,13 +13,13 @@ Update this table after EVERY step (status, date, commit). Run only the step's 2
 | 5 | Transfer, history, bulk assign | M | Claude | [x] | 2026-12-02 | step-5 commit |
 | 6 | Structure endpoint, dashboard filter, `org:check` | M | Claude | [x] | 2026-12-02 | step-6 commit |
 | 7 | Centers screen | M | Claude | [x] | 2026-12-02 | g2gv0 f8bbd742 |
-| 8 | Add / Edit employee with Center → Department | M | Antigravity | [ ] | | |
+| 8 | Add / Edit employee with Center → Department | M | Claude | [x] | 2026-12-02 | g2gv0 e44bf648 (saving from the edit drawer was not browser-checked: see the handoff log) |
 | 9 | Department Management UI | M | Antigravity | [ ] | | |
 | 10 | Employee Directory: center column/filter, Transfer, History, bulk assign | M | Antigravity | [ ] | | |
 | 11 | Organization Profile tabs + Structure tree | M | Antigravity | [ ] | | |
 | 12 | HR dashboard Center filter | S | Antigravity | [ ] | | |
 | 13 | Setup checklist card + demo data | S | Antigravity | [ ] | | |
-| 14 | Roll out to db3 + PRs (needs the owner's "go") | M | Claude (needs the owner's go) | [ ] | | |
+| 14 | Roll out to db3 + PRs (needs the owner's "go") | M | Claude (the owner said go) | [x] | 2026-12-02 | db3 migrated and verified; hp_erp PR #623, g2gv0 PR #425 (open; the owner merges backend first) |
 
 ## Next action
 **The backend (steps 1-6) is finished and verified on dev. Next: STEP 7 (Centers screen, g2gv0 branch `milan1`).** Steps 7-12 are frontend. Step 13 touches both. Step 14 is the live rollout and needs the owner's go.
