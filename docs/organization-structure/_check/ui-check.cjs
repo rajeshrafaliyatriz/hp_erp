@@ -413,6 +413,180 @@ const scenarios = {
     await until('edit dialog closed', async () => (await page.locator('[role="dialog"]').count()) === 0, 30000)
     await h.shot('step9-departments')
   },
+  // STEP 10: Employee Directory Center column/filter, Bulk Assign Center (including skipped report), Transfer (row menu & drawer), Transfer History.
+  async step10(page, h) {
+    const refSetup = await h.api('GET', '/api/employees-management/reference-data')
+    const profileId = refSetup?.data?.user_profiles?.[0]?.id
+    const hrRes = await h.api('POST', '/api/departments-management', { department: 'Org Wide HR' })
+    const hrId = hrRes?.data?.id
+    const createdEmps = []
+    for (const [fn, ln, email] of [
+      ['UiTest1', 'Alpha', 'ui.test1@g2g-demo.example'],
+      ['UiTest2', 'Beta', 'ui.test2@g2g-demo.example'],
+      ['UiTest3', 'Gamma', 'ui.test3@g2g-demo.example'],
+    ]) {
+      createdEmps.push(
+        await h.api('POST', '/api/employees-management', {
+          first_name: fn,
+          last_name: ln,
+          email,
+          user_profile_id: profileId,
+          department_id: hrId,
+        }),
+      )
+    }
+    const A = (await h.api('POST', '/api/org-locations', { name: 'Adajan', code: 'SRT-ADJ' })).data.id
+    const P = (await h.api('POST', '/api/org-locations', { name: 'Pal', code: 'SRT-PAL' })).data.id
+    await h.api('POST', '/api/departments-management', { department: 'Sales', location_id: A })
+    await h.api('POST', '/api/departments-management', { department: 'Accounts', location_id: P })
+    check(
+      '10.0 (setup) created 3 ui.test* employees with No center, then Adajan/Pal centers and Sales/Accounts departments',
+      Boolean(A && P && hrId) && createdEmps.every((r) => r && r.status === 1),
+    )
+
+    let referenceAnswers = 0
+    page.on('response', (r) => {
+      if (r.url().includes('/employees-management/reference-data')) referenceAnswers += 1
+    })
+
+    await page.goto(FRONT + '/module/organizational-management/user-management/employee-directory', {
+      waitUntil: 'domcontentloaded',
+      timeout: 240000,
+    })
+    await page.waitForSelector('button:has-text("Add Employee")', { timeout: 240000 })
+    await until('reference data to arrive (twice in dev)', async () => referenceAnswers >= 2, 150000).catch(() =>
+      say('only ' + referenceAnswers + ' reference-data answer(s) seen; continuing'),
+    )
+    await sleep(1000)
+    await until('directory to finish loading', async () => !(await h.text()).includes('Loading...'), 120000)
+
+    const pickFilter = async (labelText, optionText) => {
+      const wrap = page.locator('div.flex.flex-col.gap-1', {
+        has: page.locator('label', { hasText: new RegExp('^' + labelText + '$') }),
+      })
+      await wrap.locator('button[role="combobox"]').click()
+      const box = page.locator('[role="listbox"]').last()
+      await box.waitFor({ state: 'visible' })
+      const exact = new RegExp('^\\s*' + optionText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$')
+      await box.locator('[role="option"]').filter({ hasText: exact }).first().click()
+      await until('filter listbox to close', async () => (await page.locator('[role="listbox"]').count()) === 0)
+    }
+
+    // Filter by "No center" and verify all 3 ui.test* employees appear with "No center"
+    await pickFilter('Center', 'No center')
+    await until('No center rows loaded', async () => {
+      const c1 = await page.locator('tbody tr', { hasText: 'ui.test1@g2g-demo.example' }).count()
+      const c2 = await page.locator('tbody tr', { hasText: 'ui.test2@g2g-demo.example' }).count()
+      const c3 = await page.locator('tbody tr', { hasText: 'ui.test3@g2g-demo.example' }).count()
+      return c1 === 1 && c2 === 1 && c3 === 1
+    }, 60000)
+    const r1NoCenter = await page.locator('tbody tr', { hasText: 'ui.test1@g2g-demo.example' }).first().innerText()
+    check('10.1 Center column shows "No center" and Center filter "No center" lists the 3 ui.test* employees', r1NoCenter.includes('No center'))
+
+    // Select the 3 ui.test* rows and bulk-assign center -> Adajan
+    for (const email of ['ui.test1@g2g-demo.example', 'ui.test2@g2g-demo.example', 'ui.test3@g2g-demo.example']) {
+      await page.locator('tbody tr', { hasText: email }).first().locator('input[type="checkbox"]').check()
+    }
+    const bulkBar = page.locator('div.rounded-lg.border', { hasText: '3 selected' }).first()
+    await bulkBar.waitFor({ state: 'visible', timeout: 30000 })
+    await h.readAndPick(bulkBar, 'Assign center', 'Adajan')
+    await bulkBar.locator('button:has-text("Assign")').click()
+    await until('3 people updated notice', async () => (await h.text()).includes('3 people updated.'), 60000)
+    check('10.2a BulkActionsBar assigns Adajan and surfaces server message "3 people updated."', true)
+
+    await pickFilter('Center', 'All')
+    await page.fill('input[placeholder="Search..."]', 'UiTest')
+    await until('all 3 ui.test* rows show Adajan', async () => {
+      for (const email of ['ui.test1@g2g-demo.example', 'ui.test2@g2g-demo.example', 'ui.test3@g2g-demo.example']) {
+        const row = page.locator('tbody tr', { hasText: email }).first()
+        if ((await row.count()) === 0) return false
+        if (!(await row.innerText()).includes('Adajan')) return false
+      }
+      return true
+    }, 60000)
+    check('10.2b Center column updates to Adajan for all 3 selected employees', true)
+
+    // Row menu -> Transfer ui.test1 to Adajan + Sales ("Assigned to Sales")
+    const row1 = page.locator('tbody tr', { hasText: 'ui.test1@g2g-demo.example' }).first()
+    await row1.locator('td').last().locator('button').click()
+    await page.locator('[role="menuitem"]:has-text("Transfer")').click()
+    const xferDlg1 = page.locator('[role="dialog"]', { hasText: 'Transfer employee' }).last()
+    await xferDlg1.locator('#transfer-reason').waitFor({ state: 'visible' })
+    check('10.3a Row menu Transfer dialog shows current center & department', (await xferDlg1.innerText()).includes('Adajan · Org Wide HR'))
+    await h.readAndPick(xferDlg1, 'Department', 'Sales')
+    await xferDlg1.locator('#transfer-reason').fill('Assigned to Sales')
+    await xferDlg1.locator('button[type="submit"]:has-text("Transfer")').click()
+    await until('row transfer dialog closed', async () => (await page.locator('[role="dialog"]', { hasText: 'Transfer employee' }).count()) === 0, 60000)
+    await until('ui.test1 moved to Sales in Adajan', async () => {
+      const txt = await page.locator('tbody tr', { hasText: 'ui.test1@g2g-demo.example' }).first().innerText()
+      return txt.includes('Adajan') && txt.includes('Sales')
+    }, 60000)
+    check('10.3b Row menu transfer updates ui.test1 to Adajan · Sales', (await h.text()).includes('Employee transferred.'))
+
+    // Open ui.test1 drawer -> click Transfer in header -> move to Pal + Accounts ("Relocated to Pal")
+    await page.locator('tbody tr', { hasText: 'ui.test1@g2g-demo.example' }).first().click()
+    const drawer = page.locator('[role="dialog"]').last()
+    const drawerTransferBtn = drawer.locator('button', { hasText: /^\s*Transfer\s*$/ })
+    await drawerTransferBtn.waitFor({ state: 'visible', timeout: 90000 })
+    await drawerTransferBtn.click()
+    const xferDlg2 = page.locator('[role="dialog"]', { hasText: 'Transfer employee' }).last()
+    await xferDlg2.locator('#transfer-reason').waitFor({ state: 'visible' })
+    check('10.4a Drawer Transfer dialog shows From: Adajan · Sales', (await xferDlg2.innerText()).includes('Adajan · Sales'))
+    await h.readAndPick(xferDlg2, 'Center', 'Pal')
+    await h.readAndPick(xferDlg2, 'Department', 'Accounts')
+    await xferDlg2.locator('#transfer-reason').fill('Relocated to Pal')
+    const [xferResp] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/transfer') && r.request().method() === 'POST', { timeout: 60000 }),
+      xferDlg2.locator('button[type="submit"]:has-text("Transfer")').click(),
+    ])
+    const xferJson = await xferResp.json()
+    check('10.4b Drawer transfer returns server message "Employee transferred."', xferJson?.status === 1 && xferJson?.message === 'Employee transferred.', xferJson?.message)
+    await until('drawer transfer dialog closed', async () => (await page.locator('[role="dialog"]', { hasText: 'Transfer employee' }).count()) === 0, 60000)
+    await until('drawer header updated to Pal and Accounts', async () => {
+      const t = await drawer.innerText()
+      return t.includes('• Pal') && t.includes('• Accounts')
+    }, 60000)
+    check('10.4c Drawer header updates live to • Accounts • Pal', true)
+
+    // Transfer History tab
+    await drawer.locator('button:has-text("Transfer History")').click()
+    await until('transfer history loaded', async () => {
+      const t = await drawer.innerText()
+      return !t.includes('Loading transfer history...') && t.includes('Relocated to Pal')
+    }, 60000)
+    const histText = await drawer.innerText()
+    check(
+      '10.4d Transfer History tab shows Adajan -> Pal, Sales -> Accounts, and "Relocated to Pal"',
+      histText.includes('Adajan') && histText.includes('Pal') && histText.includes('Sales') && histText.includes('Accounts') && histText.includes('Relocated to Pal'),
+    )
+    await drawer.locator('button:has(span.sr-only:has-text("Close"))').first().click()
+    await until('drawer closed', async () => (await page.locator('[role="dialog"]').count()) === 0, 30000)
+
+    // Filter by Center = Pal -> shows ui.test1, excludes ui.test2/ui.test3
+    await page.fill('input[placeholder="Search..."]', '')
+    await pickFilter('Center', 'Pal')
+    await until('Pal filter applied', async () => {
+      const has1 = (await page.locator('tbody tr', { hasText: 'ui.test1@g2g-demo.example' }).count()) === 1
+      const has2 = (await page.locator('tbody tr', { hasText: 'ui.test2@g2g-demo.example' }).count()) > 0
+      const has3 = (await page.locator('tbody tr', { hasText: 'ui.test3@g2g-demo.example' }).count()) > 0
+      return has1 && !has2 && !has3
+    }, 60000)
+    check('10.5 Center filter "Pal" shows ui.test1 and excludes Adajan employees (ui.test2, ui.test3)', true)
+
+    // BulkActionsBar skip reporting: select ui.test1 (in Accounts@Pal) and bulk-assign to Adajan -> skipped reason surfaced
+    await page.locator('tbody tr', { hasText: 'ui.test1@g2g-demo.example' }).first().locator('input[type="checkbox"]').check()
+    const bulkBar1 = page.locator('div.rounded-lg.border', { hasText: '1 selected' }).first()
+    await bulkBar1.waitFor({ state: 'visible', timeout: 30000 })
+    await h.readAndPick(bulkBar1, 'Assign center', 'Adajan')
+    await bulkBar1.locator('button:has-text("Assign")').click()
+    await until('bulk skip notice shown', async () => {
+      const t = await h.text()
+      return t.includes('Skipped (1):') && /department|Accounts|Pal/i.test(t)
+    }, 60000)
+    const noticeLine = await page.locator('div.rounded-lg.border', { hasText: 'Skipped (1):' }).first().innerText()
+    check('10.6 BulkActionsBar surfaces skipped employee and server reason in page notice', true, noticeLine.slice(0, 120))
+    await h.shot('step10-directory')
+  },
 }
 
 ;(async () => {
