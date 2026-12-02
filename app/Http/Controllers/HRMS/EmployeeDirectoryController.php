@@ -756,6 +756,344 @@ class EmployeeDirectoryController extends Controller
     }
 
     /**
+     * POST /api/employees-management/{id}/transfer
+     *   { "to_location_id": 6, "to_department_id": 2261, "effective_date": "2026-12-02", "reason": "Opening the Pal counter" }
+     *
+     * Moves ONE person inside THIS institute (plan decision D3, rule R10): to another center, another department, or both. Another institute is out of scope -
+     * that changes the tenant, the rights and the records, and is a later phase.
+     *
+     *   - at least one of to_location_id / to_department_id; a reason is required (it becomes the history remark); the effective date is today or in the past
+     *     (the move is immediate, never scheduled);
+     *   - the department decides the center when it has one (R7): a department of another center than the one asked for is refused, and "only the center"
+     *     while the current department belongs to the old center asks for a department of the new center instead of silently leaving them split;
+     *   - when the department changes the job role stays only if it belongs to the new department, otherwise it is cleared (a stale role reads as fact);
+     *   - one transaction: tbluser, one s_mobility_transfers row, the employee.role_assigned event. Giving somebody their FIRST center (none -> a center, same
+     *     department) is an assignment, not a movement, and writes no history row.
+     */
+    public function transfer(Request $request, $id)
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
+        }
+        $tenantId = $identity['sub_institute_id'];
+        $actorId  = $identity['user_id'];
+
+        if (!OrgLocations::ready()) {
+            return response()->json(['status' => 0, 'message' => 'Centers are not set up on this database yet.'], 503);
+        }
+
+        $employee = $this->findForTenant((int) $id, $tenantId);
+        if (!$employee) {
+            return response()->json(['status' => 0, 'message' => 'Employee not found'], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'to_location_id'   => 'nullable|integer|min:1',
+            'to_department_id' => 'nullable|integer|min:1',
+            'effective_date'   => 'nullable|date|before_or_equal:today',
+            'reason'           => 'required|string|max:1000',
+        ], [
+            'effective_date.before_or_equal' => 'The effective date cannot be in the future.',
+            'reason.required'                => 'Say why they are being moved.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first(), 'errors' => $validator->errors()], 422);
+        }
+
+        $fail = fn (string $message, string $field) => response()->json(['status' => 0, 'message' => $message, 'errors' => [$field => [$message]]], 422);
+
+        $toLocationInput = $request->filled('to_location_id') ? (int) $request->input('to_location_id') : null;
+        $toDeptInput     = $request->filled('to_department_id') ? (int) $request->input('to_department_id') : null;
+
+        if ($toLocationInput === null && $toDeptInput === null) {
+            return $fail('Choose a center or a department to move them to.', 'to_location_id');
+        }
+
+        $fromDept = $employee->department_id ? (int) $employee->department_id : null;
+        $fromLoc  = $employee->location_id !== null ? (int) $employee->location_id : null;
+        $toDept   = $toDeptInput ?? $fromDept;
+
+        if ($toDeptInput !== null && $toDeptInput !== $fromDept) {
+            $dept = DB::table('hrms_departments')
+                ->where('id', $toDeptInput)
+                ->where('sub_institute_id', $tenantId)
+                ->whereNull('deleted_at')
+                ->first(['id', 'status']);
+
+            if (!$dept || (int) $dept->status !== 1) {
+                return $fail('Department not found, or it is inactive.', 'to_department_id');
+            }
+        }
+
+        // R7: a department with a center decides the center.
+        $deptCenter = $toDept ? DepartmentCenterRules::centerOf($tenantId, $toDept) : null;
+
+        if ($deptCenter !== null) {
+            if ($toLocationInput !== null && $toLocationInput !== $deptCenter) {
+                $centerName = DepartmentCenterRules::centerName($tenantId, $deptCenter) ?? 'another center';
+
+                return $fail(
+                    $toDeptInput === null
+                        ? 'Their department (' . (EmployeeCenterRules::departmentName($tenantId, $toDept) ?? 'current') . ') belongs to center ' . $centerName
+                            . '. Choose a department of ' . (DepartmentCenterRules::centerName($tenantId, $toLocationInput) ?? 'the new center') . ' to move them to.'
+                        : 'This department belongs to center ' . $centerName . '. Choose that center, or a department of the center you picked.',
+                    $toDeptInput === null ? 'to_department_id' : 'to_location_id'
+                );
+            }
+
+            $toLoc = $deptCenter;
+        } else {
+            $toLoc = $toLocationInput ?? $fromLoc;
+        }
+
+        if ($toLoc !== null && $toLoc !== $fromLoc && ($error = DepartmentCenterRules::centerUsable($tenantId, $toLoc))) {
+            return $fail($error, 'to_location_id');
+        }
+
+        $deptChanged = $toDept !== $fromDept;
+        $locChanged  = $toLoc !== $fromLoc;
+
+        if (!$deptChanged && !$locChanged) {
+            return $fail('They are already there. Choose a different center or department.', 'to_location_id');
+        }
+
+        $changes = ['location_id' => $toLoc, 'updated_by' => $actorId, 'updated_at' => now()];
+
+        if ($deptChanged) {
+            $roleId = $this->resolveJobRoleId($employee);
+            $keep   = $roleId !== null && $toDept !== null
+                && (int) DB::table('s_user_jobrole')->where('id', $roleId)->where('sub_institute_id', $tenantId)->value('department_id') === $toDept;
+
+            // Both columns, so the two readers of an employee's role cannot disagree (the same pair applyEmployeeAssignment writes).
+            $changes += [
+                'department_id'       => $toDept,
+                'jobtitle_id'         => $keep ? $roleId : 0,
+                'allocated_standards' => $keep ? (string) $roleId : null,
+            ];
+        }
+
+        $writeHistory = $deptChanged || ($locChanged && $fromLoc !== null);
+        $historyId    = null;
+
+        DB::transaction(function () use ($id, $tenantId, $actorId, $changes, $writeHistory, &$historyId, $request, $fromDept, $toDept, $fromLoc, $toLoc) {
+            DB::table('tbluser')->where('id', (int) $id)->where('sub_institute_id', $tenantId)->update($changes);
+
+            if (!$writeHistory) {
+                return;
+            }
+
+            $historyId = (int) DB::table('s_mobility_transfers')->insertGetId([
+                'sub_institute_id'   => $tenantId,
+                'user_id'            => (int) $id,
+                'from_department_id' => $fromDept,
+                'from_department'    => EmployeeCenterRules::departmentName($tenantId, $fromDept),
+                'to_department_id'   => $toDept,
+                'to_department'      => EmployeeCenterRules::departmentName($tenantId, $toDept),
+                'from_location_id'   => $fromLoc,
+                'from_location'      => DepartmentCenterRules::centerName($tenantId, $fromLoc),
+                'to_location_id'     => $toLoc,
+                'to_location'        => DepartmentCenterRules::centerName($tenantId, $toLoc),
+                'effective_date'     => $request->input('effective_date') ?: now()->toDateString(),
+                'status'             => 'Completed',
+                'remarks'            => trim((string) $request->input('reason')),
+                'created_by'         => $actorId,
+                'created_at'         => now(),
+                'updated_at'         => now(),
+            ]);
+
+            $this->events->record('employee.role_assigned', $tenantId, 'employee', (int) $id, $actorId, [
+                'from_department_id' => $fromDept,
+                'to_department_id'   => $toDept,
+                'from_location_id'   => $fromLoc,
+                'to_location_id'     => $toLoc,
+            ]);
+        });
+
+        return response()->json([
+            'status'  => 1,
+            'message' => $writeHistory ? 'Employee transferred.' : 'Center assigned.',
+            'data'    => ['id' => (int) $id, 'location_id' => $toLoc, 'department_id' => $toDept, 'history_id' => $historyId],
+        ]);
+    }
+
+    /**
+     * GET /api/employees-management/{id}/transfers - one person's movement history, newest first (at most 200 rows).
+     *
+     * Reads s_mobility_transfers, which the Talent mobility screen also writes: rows from before names were stored fall back to the department's current name,
+     * and rows from before centers existed answer null centers.
+     */
+    public function transfers(Request $request, $id)
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
+        }
+        $tenantId = $identity['sub_institute_id'];
+
+        if (!$this->findForTenant((int) $id, $tenantId)) {
+            return response()->json(['status' => 0, 'message' => 'Employee not found'], 404);
+        }
+
+        $withCenters = OrgLocations::ready();
+
+        $rows = DB::table('s_mobility_transfers as t')
+            ->leftJoin('hrms_departments as fd', fn ($j) => $j->on('fd.id', '=', 't.from_department_id')->where('fd.sub_institute_id', '=', $tenantId))
+            ->leftJoin('hrms_departments as td', fn ($j) => $j->on('td.id', '=', 't.to_department_id')->where('td.sub_institute_id', '=', $tenantId))
+            ->leftJoin('tbluser as cb', fn ($j) => $j->on('cb.id', '=', 't.created_by')->where('cb.sub_institute_id', '=', $tenantId))
+            ->where('t.sub_institute_id', $tenantId)
+            ->where('t.user_id', (int) $id)
+            ->whereNull('t.deleted_at')
+            ->orderByDesc('t.effective_date')
+            ->orderByDesc('t.id')
+            ->limit(200)
+            ->get(array_merge([
+                't.id', 't.effective_date', 't.status', 't.remarks', 't.created_at',
+                't.from_department_id', 't.to_department_id',
+                DB::raw('COALESCE(t.from_department, fd.department) as from_department'),
+                DB::raw('COALESCE(t.to_department, td.department) as to_department'),
+                DB::raw("TRIM(CONCAT_WS(' ', cb.first_name, cb.last_name)) as created_by_name"),
+            ], $withCenters ? ['t.from_location_id', 't.to_location_id', 't.from_location', 't.to_location'] : []));
+
+        return response()->json(['status' => 1, 'data' => $rows]);
+    }
+
+    /**
+     * POST /api/employees-management/bulk-center
+     *   { "user_ids": [12, 13], "location_id": 6 }      (location_id null = take the center away)
+     *
+     * Gives many people a center at once (at most 200). A person is SKIPPED, with the reason, when their department belongs to another center (the department
+     * decides, R7: use Transfer), when they are already there, or when they are not an employee of this institute. Nobody is rejected as a whole.
+     * First assignment from "no center" writes no history row; a change from one center to another (or to none) does.
+     */
+    public function bulkCenter(Request $request)
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
+        }
+        $tenantId = $identity['sub_institute_id'];
+        $actorId  = $identity['user_id'];
+
+        if (!OrgLocations::ready()) {
+            return response()->json(['status' => 0, 'message' => 'Centers are not set up on this database yet.'], 503);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'user_ids'      => 'required|array|min:1|max:200',
+            'user_ids.*'    => 'integer|min:1',
+            'location_id'   => 'present|nullable|integer|min:1',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first(), 'errors' => $validator->errors()], 422);
+        }
+
+        $target = DepartmentCenterRules::normalise($request->input('location_id'));
+
+        if ($target !== null && ($error = DepartmentCenterRules::centerUsable($tenantId, $target))) {
+            return response()->json(['status' => 0, 'message' => $error, 'errors' => ['location_id' => [$error]]], 422);
+        }
+
+        $ids = array_values(array_unique(array_map('intval', (array) $request->input('user_ids'))));
+
+        $people = DB::table('tbluser')
+            ->where('sub_institute_id', $tenantId)
+            ->whereIn('id', $ids)
+            ->whereNull('deleted_at')
+            ->when(\App\Services\Group\GroupDelegates::markerColumnExists(), fn ($w) => $w->whereNull('group_home_user_id'))
+            ->get(['id', 'department_id', 'location_id'])
+            ->keyBy('id');
+
+        $deptCenters = DB::table('hrms_departments')
+            ->where('sub_institute_id', $tenantId)
+            ->whereIn('id', $people->pluck('department_id')->filter()->unique()->all())
+            ->pluck('location_id', 'id');
+
+        $updates = [];
+        $skipped = [];
+
+        foreach ($ids as $userId) {
+            $person = $people->get($userId);
+
+            if (!$person) {
+                $skipped[] = ['id' => $userId, 'reason' => 'Employee not found.'];
+                continue;
+            }
+
+            $deptCenter = $person->department_id && ($deptCenters[$person->department_id] ?? null) !== null
+                ? (int) $deptCenters[$person->department_id]
+                : null;
+            $current = $person->location_id !== null ? (int) $person->location_id : null;
+
+            if ($deptCenter !== null && $deptCenter !== $target) {
+                $skipped[] = ['id' => $userId, 'reason' => 'Their department belongs to center ' . (DepartmentCenterRules::centerName($tenantId, $deptCenter) ?? 'another center')
+                    . '. Use Transfer to move them.'];
+                continue;
+            }
+
+            if ($current === $target) {
+                $skipped[] = ['id' => $userId, 'reason' => 'Already there.'];
+                continue;
+            }
+
+            $updates[] = ['id' => $userId, 'from' => $current, 'department_id' => $person->department_id ? (int) $person->department_id : null];
+        }
+
+        if ($updates !== []) {
+            DB::transaction(function () use ($updates, $tenantId, $actorId, $target) {
+                $toName = DepartmentCenterRules::centerName($tenantId, $target);
+
+                foreach ($updates as $u) {
+                    DB::table('tbluser')
+                        ->where('id', $u['id'])
+                        ->where('sub_institute_id', $tenantId)
+                        ->update(['location_id' => $target, 'updated_by' => $actorId, 'updated_at' => now()]);
+
+                    if ($u['from'] === null) {
+                        continue;
+                    }
+
+                    $deptName = EmployeeCenterRules::departmentName($tenantId, $u['department_id']);
+
+                    DB::table('s_mobility_transfers')->insert([
+                        'sub_institute_id'   => $tenantId,
+                        'user_id'            => $u['id'],
+                        'from_department_id' => $u['department_id'],
+                        'from_department'    => $deptName,
+                        'to_department_id'   => $u['department_id'],
+                        'to_department'      => $deptName,
+                        'from_location_id'   => $u['from'],
+                        'from_location'      => DepartmentCenterRules::centerName($tenantId, $u['from']),
+                        'to_location_id'     => $target,
+                        'to_location'        => $toName,
+                        'effective_date'     => now()->toDateString(),
+                        'status'             => 'Completed',
+                        'remarks'            => 'Center changed (bulk) from Employee Directory',
+                        'created_by'         => $actorId,
+                        'created_at'         => now(),
+                        'updated_at'         => now(),
+                    ]);
+
+                    $this->events->record('employee.role_assigned', $tenantId, 'employee', $u['id'], $actorId, [
+                        'from_department_id' => $u['department_id'],
+                        'to_department_id'   => $u['department_id'],
+                        'from_location_id'   => $u['from'],
+                        'to_location_id'     => $target,
+                    ]);
+                }
+            });
+        }
+
+        return response()->json([
+            'status'  => 1,
+            'message' => count($updates) === 1 ? '1 person updated.' : count($updates) . ' people updated.',
+            'data'    => ['updated' => count($updates), 'skipped' => $skipped],
+        ]);
+    }
+
+    /**
      * PUT /api/employees-management/{id}/task-card-color
      *
      * Lets an administrator set how a DIFFERENT employee's tasks/events are

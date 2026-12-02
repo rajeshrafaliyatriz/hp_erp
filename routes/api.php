@@ -1861,6 +1861,11 @@ Route::prefix('employees-management')->middleware('api.token')->group(function (
             ->whereNumber('employee')->whereNumber('document');
         Route::post('/', [EmployeeDirectoryController::class, 'store']);
         Route::put('/{id}', [EmployeeDirectoryController::class, 'update'])->whereNumber('id');
+        // Centers (docs/organization-structure/PLAN.md R10): move one person between centers/departments of THIS institute, read their movement history,
+        // and give many people a center at once.
+        Route::post('/{id}/transfer', [EmployeeDirectoryController::class, 'transfer'])->whereNumber('id');
+        Route::get('/{id}/transfers', [EmployeeDirectoryController::class, 'transfers'])->whereNumber('id');
+        Route::post('/bulk-center', [EmployeeDirectoryController::class, 'bulkCenter']);
         Route::patch('/{id}/status', [EmployeeDirectoryController::class, 'setStatus'])->whereNumber('id');
         Route::post('/{id}/invite', [EmployeeDirectoryController::class, 'invite'])->whereNumber('id');
 
