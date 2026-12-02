@@ -6,7 +6,7 @@ Update this table after EVERY step (status, date, commit). Run only the step's 2
 | Step | Title | Size | Who | Done | Date | Commit |
 |---|---|---|---|---|---|---|
 | 0 | Put this plan in the repo | S | Antigravity | [ ] | | |
-| 1 | Database: 4 migrations + helper (DEV only) | M | Claude | [ ] | | |
+| 1 | Database: 4 migrations + helper (DEV only) | M | Claude | [x] | 2026-12-02 | step-1 commit |
 | 2 | Centers API + menu row + rights | M | Claude | [ ] | | |
 | 3 | Departments backend | M, high care | Claude | [ ] | | |
 | 4 | Employees backend | M, high care | Claude | [ ] | | |
