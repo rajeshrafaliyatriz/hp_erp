@@ -17,7 +17,7 @@ JSON body: `{"source_label": "daily-agent", "records": [ ... ]}` or a bare array
 Multipart: `file` (`.json` or `.csv`), optional `source_label`, `dry_run=1`, `ingestion_source_id`.
 Limits: 500 records and 5 MB per request (`SIGNALS_MARKET_IMPORT_MAX_RECORDS`, `SIGNALS_MARKET_IMPORT_MAX_KB`).
 **XLSX is not read in Phase 1**: save the sheet as CSV. CSV headers are the field names below with the
-nested parts flattened: `buyer_name`, `buyer_type`, `buyer_state`, `buyer_aliases` (use `|` between aliases),
+nested parts flattened: `buyer_name`, `buyer_type`, `buyer_state`, `buyer_city`, `buyer_pincode`, `buyer_country`, `buyer_address`, `buyer_aliases` (use `|` between aliases),
 `buyer_website`, `score_buying_signal` ... `score_evidence_quality`, `score_reasoning`; list cells such as
 `candidate_need_codes` use `|`.
 
@@ -25,7 +25,7 @@ nested parts flattened: `buyer_name`, `buyer_type`, `buyer_state`, `buyer_aliase
 
 ```json
 {
-  "buyer": { "name": "string (required)", "type": "government|institutional|sme|school|enterprise|other", "state": "string?", "aliases": ["string?"], "website": "url?" },
+  "buyer": { "name": "string (required)", "type": "government|institutional|sme|school|enterprise|other", "state": "string?", "city": "string?", "pincode": "string?", "country": "string?", "address": "string?", "aliases": ["string?"], "website": "url?" },
   "trigger_type": "tender|rfp|eoi|rfq|programme|regulation|expansion|funding|acquisition|leadership|hiring|partnership|other",
   "trigger_summary": "string (required): the specific event that could cause a purchase",
   "what_happened": "string: confirmed fact only",
@@ -65,6 +65,7 @@ nested parts flattened: `buyer_name`, `buyer_type`, `buyer_state`, `buyer_aliase
 * **Evidence grade.** `search_snippet` or `blocked` can never be `confirmed`: it is stored as `inference`, with the reason in `evidence_note` and an `evidence_downgraded` event.
 * **Expiry.** `expires_at`, else the closing date of a tender/RFP/EOI/RFQ, else none ("no expiry").
 * **Government track.** A government buyer with no state whose text names CBP / CBC / Mission Karmayogi / iGOT is flagged `is_government_track` and its `entry_point` defaults to `si_partnership`. State departments and institutions are never auto-flagged. `is_government_track: true` is always honoured.
+* **Place (state, city).** `buyer.state`, `buyer.city`, `buyer.pincode`, `buyer.country`, `buyer.address` (CSV: `buyer_state`, `buyer_city`, `buyer_pincode`, `buyer_country`, `buyer_address`; `buyer.location` free text is read too) are all optional and are read against the location data (Region > State > City). What is stored is only what the record says: the buyer's company and the signal get `state_id`, `city_id` and `country_code` when the words name a place the data knows; a signal that names none takes its company's place. **Never a guess:** an ambiguous city ("Aurangabad" is in two states), an unknown place, or a box with two places ("Ahmednagar and Pune") gives no state and no city (the words you sent are kept as sent). A country alone ("India", "Singapore") stores the country only (`IN`, `SG`), no state or city. A placeholder ("Identified from Source", "N/A", "Unknown", "TBD", "Not specified", "Not available", "Not recorded", "null") is no place: nothing is stored for it, not even as words. A record that names no place at all is India-wide (`country_code` `IN`, state and city empty). The scope a run or a connector is aimed at is **never** copied into a signal as its place. A state READ from a source text (research, a document) does not cancel the government-track flag below; a `buyer.state` a producer declares does.
 * **Buyer resolution.** Exact match on the normalised name, then on aliases. A near-match is only *reported* in the scan log (`buyer_suggestions`), never merged.
 * **Scores** are stored exactly as sent (total out of 35); nothing is invented. `priority` is derived: total >= 28 High, >= 20 Medium, else Low (Low when unscored).
 * **Samples.** Records with `"is_sample": true` are stored with `is_sample=1` so feeds can exclude them.

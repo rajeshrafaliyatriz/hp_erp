@@ -1,0 +1,15 @@
+DRY RUN (nothing written)
+kind             checked   parent     city    state unmatched  no text to write
+company               71        0       17       24         5       25       41
+    not matched (5 rows): location: India
+signal_contact        12        0        2        0         0       10        2
+gtm_account            7        0        3        0         2        2        3
+    not matched (1 rows): location: India
+    not matched (1 rows): location: Kathmandu, Nepal
+signal                79        0        0        0         0       79        0
+lead                  99        0       86       10         0        3       96
+organization          26        0       21        2         1        2       23
+    not matched (1 rows): country: Nepal | state: Bagmati Province | city: Kathmandu
+contact              109        0       90       10         0        9      100
+opportunity           21        0        0        0         0       21        0
+Summary saved to Docs/agentic-crm/_evidence/geo-2026-12-01/dev-backfill-dryrun.json

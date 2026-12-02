@@ -72,6 +72,7 @@ final class SignalContactStore
         }
         $changed = 0;
         $existing = DB::table(self::TABLE)->where('sub_institute_id', $tenantId)->where('company_id', $companyId)->get();
+        $place = null;   // the company's place, read once and only when a new person is added
         foreach ($contacts as $c) {
             $row = [];
             foreach (self::FIELDS as $f) {
@@ -123,7 +124,9 @@ final class SignalContactStore
 
                 continue;
             }
-            $id = DB::table(self::TABLE)->insertGetId($row + [
+            // A person found for a company is at that company: they take its place (state, city, country) when they are added - the `location` text they already got was the company's too.
+            $place ??= self::companyPlace($tenantId, $companyId);
+            $id = DB::table(self::TABLE)->insertGetId($row + $place + [
                 'sub_institute_id' => $tenantId, 'company_id' => $companyId, 'opportunity_id' => $opportunityId,
                 'verification_status' => $status, 'researched_at' => $now, 'created_at' => $now, 'updated_at' => $now,
             ]);
@@ -132,6 +135,26 @@ final class SignalContactStore
         }
 
         return $changed;
+    }
+
+    /**
+     * The columns that carry a company's place onto a new person of it (GeoWriter: ids, country, how it was found; only the columns this host has). Nothing when this host has not run
+     * the database step for either table, or the company names no place, so the person is stored exactly as before. A place is copied, never worked out: a company with no place
+     * gives its people none.
+     *
+     * @return array<string, mixed>
+     */
+    private static function companyPlace(int $tenantId, int $companyId): array
+    {
+        if (! \App\Domain\Geo\GeoWriter::ready('company') || ! \App\Domain\Geo\GeoWriter::ready('signal_contact')) {
+            return [];
+        }
+        $company = DB::table('g2g_companies')->where('sub_institute_id', $tenantId)->where('id', $companyId)->first();
+        if ($company === null) {
+            return [];
+        }
+
+        return \App\Domain\Geo\GeoWriter::attributes('signal_contact', \App\Domain\Geo\GeoWriter::placeOf('company', $company));
     }
 
     /** @param  list<int>  $companyIds  @return array<int, list<array<string, mixed>>> contacts per company, most complete first */
