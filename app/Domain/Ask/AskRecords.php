@@ -2,6 +2,7 @@
 
 namespace App\Domain\Ask;
 
+use App\Domain\Geo\GeoCatalog;
 use App\Support\ColumnExists;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -361,6 +362,8 @@ final class AskRecords
         $owners = self::userNames($caller, array_map(fn ($r) => $r->assigned_to ?? null, $records));
         $orgs = in_array($type, ['contact', 'opportunity'], true)
             ? self::organisationNames($caller, array_map(fn ($r) => $r->organization_id ?? null, $records)) : [];
+        // An opportunity has no place WORDS of its own, only the state / city ids (Region > State > City), so its place is read from the reference tables, once for the whole page.
+        $places = $type === 'opportunity' ? self::placeLabels($records) : [];
 
         $out = [];
         foreach ($records as $r) {
@@ -372,13 +375,14 @@ final class AskRecords
                     'status' => $r->lead_status ?? null, 'lifecycle' => $r->lifecycle_status ?? null, 'source' => $r->lead_source ?? null, 'rating' => $r->rating ?? null,
                     'score' => $r->lead_score ?? null, 'owner' => $owner, 'follow_up_due' => self::day($r->follow_up_due_date ?? null),
                     'came_from_a_signal' => isset($r->source_company_opportunity_id) ? (int) $r->source_company_opportunity_id > 0 : null,
-                    'city' => AskText::clip($r->city ?? null, 60), 'created' => self::day($r->created_at ?? null),
+                    'city' => AskText::clip($r->city ?? null, 60), 'state' => AskText::clip($r->state ?? null, 60), 'created' => self::day($r->created_at ?? null),
                     'email_on_file' => self::filled($r->email ?? null, $r->secondary_email ?? null), 'phone_on_file' => self::filled($r->phone ?? null, $r->mobile ?? null),
                     'not_shown_to_you' => 'email addresses, phone numbers and street addresses',
                 ]),
                 'contact' => new AskRow('contact', $id, self::personLabel($r), self::page('contact', $id), [
                     'contact_no' => $r->contact_no ?? null, 'job_title' => AskText::clip($r->title ?? null, 100), 'department' => AskText::clip($r->department ?? null, 100),
                     'organisation' => ($r->organization_id ?? null) !== null ? ($orgs[(int) $r->organization_id] ?? null) : null, 'source' => $r->lead_source ?? null,
+                    'city' => AskText::clip($r->mailing_city ?? null, 60), 'state' => AskText::clip($r->mailing_state ?? null, 60),
                     'owner' => $owner, 'created' => self::day($r->created_at ?? null),
                     'email_on_file' => self::filled($r->email ?? null, $r->secondary_email ?? null), 'phone_on_file' => self::filled($r->phone ?? null, $r->mobile ?? null),
                     'not_shown_to_you' => 'email addresses, phone numbers and street addresses',
@@ -391,11 +395,40 @@ final class AskRecords
                 ]),
                 'opportunity' => new AskRow('opportunity', $id, (string) (AskText::clip($r->name ?? null, 120) ?? "Opportunity #{$id}"), self::page('opportunity', $id), [
                     'opportunity_no' => $r->opportunity_no ?? null, 'organisation' => ($r->organization_id ?? null) !== null ? ($orgs[(int) $r->organization_id] ?? null) : null,
+                    'place' => $places[(int) $r->id] ?? null,
                     'stage' => $r->sales_stage ?? null, 'amount' => isset($r->amount) ? round((float) $r->amount, 2) : null, 'currency' => self::currency($r->currency ?? null),
                     'expected_close' => self::day($r->closing_date ?? null), 'probability' => $r->probability ?? null, 'forecast' => $r->forecast_category ?? null,
                     'source' => $r->lead_source ?? null, 'owner' => $owner, 'created' => self::day($r->created_at ?? null),
                 ]),
             };
+        }
+
+        return $out;
+    }
+
+    /**
+     * "Ahmedabad, Gujarat" for each opportunity that records a place, by its state / city ids, read in two queries for the whole page (the names of the ids). An opportunity with no ids,
+     * or a host that has no place columns yet, has no entry: its fact is left out, never printed as empty.
+     *
+     * @param  list<object>  $records
+     * @return array<int, string> opportunity id => place
+     */
+    private static function placeLabels(array $records): array
+    {
+        $stateIds = array_values(array_filter(array_map(fn ($r) => (int) ($r->state_id ?? 0), $records)));
+        $cityIds = array_values(array_filter(array_map(fn ($r) => (int) ($r->city_id ?? 0), $records)));
+        if (($stateIds === [] && $cityIds === []) || ! GeoCatalog::ready()) {
+            return [];
+        }
+        $catalog = GeoCatalog::shared();
+        $states = $catalog->stateNames($stateIds);
+        $cities = $catalog->cityNames($cityIds);
+        $out = [];
+        foreach ($records as $r) {
+            $label = implode(', ', array_filter([$cities[(int) ($r->city_id ?? 0)] ?? null, $states[(int) ($r->state_id ?? 0)] ?? null]));
+            if ($label !== '') {
+                $out[(int) $r->id] = $label;
+            }
         }
 
         return $out;

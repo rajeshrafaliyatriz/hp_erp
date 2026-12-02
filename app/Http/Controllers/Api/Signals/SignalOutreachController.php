@@ -317,6 +317,8 @@ class SignalOutreachController extends Controller
             'sub_product' => $request->query('sub_product'),
             'icp' => $request->query('icp'),
             'region' => $request->query('region'),
+            // The Region > State > City filter (GEO-CONTRACT 2.2): `zone`, `state`, `city` (comma lists, `none` = Not recorded) and `geo_facets=1` for the options. The old `region` above is unchanged.
+            'zone' => $request->query('zone'), 'state' => $request->query('state'), 'city' => $request->query('city'), 'geo_facets' => $request->boolean('geo_facets'),
             'sort' => (string) $request->query('sort', 'name'),
             'dir' => $request->query('dir') === 'desc' ? 'desc' : 'asc',
             'page' => (int) $request->query('page', 1),
@@ -331,6 +333,8 @@ class SignalOutreachController extends Controller
             'website' => 'sometimes|nullable|string|max:490', 'industry' => 'sometimes|nullable|string|max:191', 'location' => 'sometimes|nullable|string|max:191', 'type' => 'sometimes|nullable|string|max:30',
             'state' => 'sometimes|nullable|string|max:100', 'phone' => 'sometimes|nullable|string|max:40', 'email' => 'sometimes|nullable|string|max:191',
             'description' => 'sometimes|nullable|string|max:2000', 'assigned_to' => 'sometimes|nullable|integer',
+            // The place picked from the State > City lists (our ids, GEO-CONTRACT 2.3); the writer checks them. null = no place picked.
+            'state_id' => 'sometimes|nullable|integer|min:1', 'city_id' => 'sometimes|nullable|integer|min:1',
         ];
 
         return ($creating ? ['name' => 'required|string|max:191'] : ['name' => 'sometimes|string|max:191']) + $rules;
@@ -344,6 +348,7 @@ class SignalOutreachController extends Controller
         return [
             'full_name' => $text(191), 'designation' => $text(191), 'department' => $text(100), 'contact_role' => $text(40), 'email' => $text(191), 'secondary_email' => $text(191),
             'phone' => $text(40), 'mobile' => $text(40), 'linkedin_url' => $text(490), 'description' => $text(2000), 'is_primary' => 'sometimes|boolean', 'assigned_to' => 'sometimes|nullable|integer',
+            'state_id' => 'sometimes|nullable|integer|min:1', 'city_id' => 'sometimes|nullable|integer|min:1',
         ];
     }
 
