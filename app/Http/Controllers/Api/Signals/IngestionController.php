@@ -9,9 +9,12 @@ use App\Domain\Signals\Products\ProductCatalog;
 use App\Domain\Signals\Ingestion\IngestionAnalysisReaper;
 use App\Domain\Signals\Ingestion\IngestionAnalyzer;
 use App\Domain\Signals\Ingestion\IngestionFinding;
+use App\Domain\Signals\Ingestion\IngestionGeo;
 use App\Domain\Signals\Ingestion\IngestionService;
 use App\Domain\Signals\Ingestion\IngestionSource;
 use App\Domain\Signals\SignalRunner;
+use App\Domain\Signals\Support\RegionInvalid;
+use App\Domain\Signals\Support\RegionScope;
 use App\Domain\Signals\Support\UnsafeUrlException;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
@@ -56,17 +59,30 @@ class IngestionController extends Controller
         $this->closeStale($tenantId);
 
         $product = ProductCatalog::normalise((string) $request->query('product', ''), $tenantId);
-        $sources = IngestionSource::where('sub_institute_id', $tenantId)
+        $query = IngestionSource::where('sub_institute_id', $tenantId)
             ->when($product, fn ($q) => $q->where(fn ($w) => $product === 'scholarclone'
                 ? $w->whereNull('product_key')->orWhere('product_key', $product)
-                : $w->where('product_key', $product)))
-            ->orderByDesc('id')->limit(100)->get();
+                : $w->where('product_key', $product)));
+        // The Region > State > City filter (GEO-CONTRACT 2.2). A source has no place of its own: its place is that of the signals it produced (IngestionGeo), several possibly.
+        $geo = \App\Domain\Geo\GeoFilter::fromInput($request);
+        $geoFacets = null;
+        if ($request->boolean('geo_facets')) {
+            $every = (clone $query)->pluck('id')->all();
+            $byAll = IngestionGeo::placesBySource($tenantId, $every);
+            $geoFacets = IngestionGeo::can() ? IngestionGeo::facets(array_map(fn ($id) => $byAll[(int) $id] ?? [], $every), $geo) : \App\Domain\Geo\GeoFacets::unavailable();
+        }
+        if ($geo->isActive() && IngestionGeo::can()) {
+            IngestionGeo::narrow($query->getQuery(), 'g2g_ingestion_sources.id', $tenantId, $geo);
+        }
+        $sources = $query->orderByDesc('id')->limit(100)->get();
         $ids = $sources->pluck('id');
+        $places = IngestionGeo::placesBySource($tenantId, $ids->map(fn ($i) => (int) $i)->all());
         $latest = IngestionAnalysis::where('sub_institute_id', $tenantId)->whereIn('source_id', $ids)->orderByDesc('id')->get()->unique('source_id')->keyBy('source_id');
         $counts = IngestionFinding::where('sub_institute_id', $tenantId)->whereIn('source_id', $ids)
             ->whereIn('analysis_id', $latest->pluck('id'))->selectRaw('source_id, COUNT(*) as c')->groupBy('source_id')->pluck('c', 'source_id');
 
-        return response()->json(['status' => 1, 'data' => $sources->map(fn ($s) => $this->presentSource($s, $latest->get($s->id), (int) ($counts[$s->id] ?? 0)))->values()]);
+        return response()->json(['status' => 1, 'data' => $sources->map(fn ($s) => $this->presentSource($s, $latest->get($s->id), (int) ($counts[$s->id] ?? 0)) + IngestionGeo::keys($places[(int) $s->id] ?? []))->values()]
+            + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : []));
     }
 
     public function show(Request $request, int $id): JsonResponse
@@ -134,7 +150,10 @@ class IngestionController extends Controller
             ->whereIn('f.analysis_id', $latestIds)
             ->select('f.*', 's.name as source_name', 's.type as source_type', 's.url as source_url');
 
-        $base = fn () => (clone $query)
+        $geo = \App\Domain\Geo\GeoFilter::fromInput($request);
+        $geoOn = $geo->isActive() && IngestionGeo::can();
+        // Every filter but the place, then the place on top (the options are counted without it).
+        $nonGeo = fn () => (clone $query)
             ->when($request->query('source_id'), fn ($q, $id) => $q->where('f.source_id', (int) $id))
             // Only the findings of this product's documents (a document added before products were recorded is ScholarClone's).
             ->when($request->query('product'), fn ($q, $p) => $q->where(fn ($w) => $p === 'scholarclone'
@@ -144,21 +163,35 @@ class IngestionController extends Controller
                 $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $request->query('search'))) . '%';
                 $q->where(fn ($w) => $w->where('f.title', 'like', $like)->orWhere('f.detail', 'like', $like));
             });
+        // A finding has no place of its own and no link to a signal (it records only its source): its place is that of the signals of its source (IngestionGeo).
+        $base = fn () => $geoOn ? tap($nonGeo(), fn ($q) => IngestionGeo::narrow($q, 's.id', $tenantId, $geo)) : $nonGeo();
 
         $page = $base()->when($request->query('kind'), fn ($q, $k) => $q->where('f.kind', $k))
             ->orderByDesc('f.id')->paginate((int) $request->query('per_page', 12));
 
         $kindCounts = $base()->selectRaw('f.kind, COUNT(*) as c')->groupBy('f.kind')->pluck('c', 'kind');
 
+        $geoFacets = null;
+        if ($request->boolean('geo_facets')) {
+            if (IngestionGeo::can()) {
+                $rows = $nonGeo()->when($request->query('kind'), fn ($q, $k) => $q->where('f.kind', $k))->get(['f.id', 'f.source_id']);
+                $bySource = IngestionGeo::placesBySource($tenantId, $rows->pluck('source_id')->map(fn ($i) => (int) $i)->unique()->all());
+                $geoFacets = IngestionGeo::facets($rows->map(fn ($r) => $bySource[(int) $r->source_id] ?? [])->all(), $geo);
+            } else {
+                $geoFacets = \App\Domain\Geo\GeoFacets::unavailable();
+            }
+        }
+        $pageSources = IngestionGeo::placesBySource($tenantId, collect($page->items())->pluck('source_id')->map(fn ($i) => (int) $i)->unique()->all());
+
         return response()->json([
             'status' => 1,
             'data' => collect($page->items())->map(fn ($f) => $this->presentFinding($f) + [
                 'source_id' => (int) $f->source_id, 'source_name' => $f->source_name, 'source_type' => $f->source_type, 'source_url' => $f->source_url,
                 'created_at' => \Illuminate\Support\Carbon::parse($f->created_at)->toIso8601String(),
-            ])->all(),
+            ] + IngestionGeo::keys($pageSources[(int) $f->source_id] ?? []))->all(),
             'meta' => ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()],
             'kind_counts' => $kindCounts,
-        ]);
+        ] + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : []));
     }
 
     public function upload(Request $request, SignalRunner $signals): JsonResponse
@@ -180,6 +213,10 @@ class IngestionController extends Controller
         if ($product instanceof JsonResponse) {
             return $product;
         }
+        $regions = $this->requestedRegions($request);
+        if ($regions instanceof JsonResponse) {
+            return $regions;
+        }
 
         $file = $request->file('file');
         $hash = hash_file('sha256', $file->getRealPath());
@@ -191,7 +228,8 @@ class IngestionController extends Controller
 
         $source = $this->ingestion->ingestFile($tenantId, $identity['user_id'], $file);
         $context = $this->contextFor($request, $tenantId, $product);
-        $source->forceFill(['content_hash' => $hash, 'product_key' => $product] + $this->contextColumns($context))->save();
+        // The context (main) carries customer_model / offer_id / region_scope; the region read by requestedRegions() fills region_scope only when the context did not.
+        $source->forceFill(['content_hash' => $hash, 'product_key' => $product] + $this->contextColumns($context) + $this->regionColumn($regions))->save();
 
         if ($source->status !== 'ready') {
             // Extraction failed: keep the record with its real reason; nothing is analysed.
@@ -218,6 +256,10 @@ class IngestionController extends Controller
         if ($product instanceof JsonResponse) {
             return $product;
         }
+        $regions = $this->requestedRegions($request);
+        if ($regions instanceof JsonResponse) {
+            return $regions;
+        }
 
         $url = trim((string) $request->input('url'));
         $hash = hash('sha256', 'url:' . mb_strtolower($url));
@@ -232,7 +274,8 @@ class IngestionController extends Controller
             return response()->json(['status' => 0, 'message' => $e->getMessage()], 422);
         }
         $context = $this->contextFor($request, $tenantId, $product);
-        $source->forceFill(['content_hash' => $hash, 'product_key' => $product] + $this->contextColumns($context))->save();
+        // The context (main) carries customer_model / offer_id / region_scope; the region read by requestedRegions() fills region_scope only when the context did not.
+        $source->forceFill(['content_hash' => $hash, 'product_key' => $product] + $this->contextColumns($context) + $this->regionColumn($regions))->save();
 
         return $this->afterIngest($source, $tenantId, $identity['user_id'], $signals, $context);
     }
@@ -375,6 +418,37 @@ class IngestionController extends Controller
         }
 
         return $key;
+    }
+
+    /**
+     * The optional place scope of an uploaded document or a submitted link (GEO-CONTRACT part 7, item 3): the same `regions` a Generate Signals request takes (a country, a state,
+     * a city, or an India zone), checked the same way. Nothing sent, or All Regions, stores nothing. A scope narrows what the document may give (a source that does not name the
+     * place is left out, exactly as in a research run); it is never copied into a signal as its place - the place of each signal is what the document itself states.
+     *
+     * @return array<int, array<string, mixed>>|JsonResponse|null the places to store, null for none, or the 422 to answer
+     */
+    private function requestedRegions(Request $request): array|JsonResponse|null
+    {
+        if (! $request->has('regions')) {
+            return null;
+        }
+        $raw = $request->input('regions');
+        if (is_string($raw) && trim($raw) !== '' && trim($raw) !== 'all') {
+            // A multipart upload carries the list as JSON text.
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : $raw;
+        }
+        try {
+            return RegionScope::fromInput($raw)?->selections();
+        } catch (RegionInvalid $e) {
+            return response()->json(['status' => 0, 'code' => 'invalid_region', 'message' => $e->getMessage(), 'errors' => ['regions' => $e->problems]], 422);
+        }
+    }
+
+    /** The column that holds a source's place scope, only on a host that has it (an older host stores nothing and reads the source as before). @return array<string, mixed> */
+    private function regionColumn(?array $regions): array
+    {
+        return $regions !== null && \App\Support\ColumnExists::has('g2g_ingestion_sources', 'region_scope') ? ['region_scope' => $regions] : [];
     }
 
     /** @return array{0: bool, 1: ?string, 2: ?string} started, code, message */

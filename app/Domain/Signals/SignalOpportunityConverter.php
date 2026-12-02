@@ -2,6 +2,7 @@
 
 namespace App\Domain\Signals;
 
+use App\Domain\Crm\Geo\CrmPlace;
 use App\Domain\Crm\Leads\ConversionRecords;
 use App\Domain\Crm\Leads\LeadConversionOptions;
 use App\Domain\Crm\Leads\LeadLinks;
@@ -93,15 +94,20 @@ final class SignalOpportunityConverter
                 return ['http' => 200, 'body' => ['status' => 1, 'data' => ['opportunity_id' => (int) $existing->id, 'opportunity_name' => $existing->name, 'organization_id' => $existing->organization_id ? (int) $existing->organization_id : null, 'created' => false]]];
             }
 
+            // Where the signal is (Region > State > City): the ids of the signal's own row, else its company's (a signal made before the place was recorded on it has only the company's).
+            // They go to the organisation (when one is made), to a NEW person (a person found at the company works where the company is) and to the opportunity.
+            $place = CrmPlace::firstOf([['signal', $signal->getAttributes()], ['company', $company?->getAttributes()]]);
+
             $organizationFresh = false;
             $organizationId = null;
             if ($options['existing_organization_id'] !== null) {
                 $organizationId = (int) $options['existing_organization_id'];
             } elseif ($withOrganization) {
-                $made = ConversionRecords::organization($tenant, $actorId, $assignedTo, (string) $organizationName, [
+                $facts = [
                     'industry' => $options['industry'] ?? ($company->industry ?? null),
                     'website' => ($company->website ?? null) ? mb_substr((string) $company->website, 0, 191) : null,
-                ]);
+                ];
+                $made = ConversionRecords::organization($tenant, $actorId, $assignedTo, (string) $organizationName, $facts + CrmPlace::copyPlace($place, 'organization', $facts));
                 $organizationId = $made['id'];
                 $organizationFresh = $made['fresh'];
             }
@@ -110,7 +116,8 @@ final class SignalOpportunityConverter
             $contactFresh = false;
             if ($contactId === null && $person !== null) {
                 $contactFresh = true;
-                $contactId = ConversionRecords::contact($tenant, $actorId, $assignedTo, $organizationId, $person + ['lead_source' => 'Signals']);
+                $fresh = $person + ['lead_source' => 'Signals'];
+                $contactId = ConversionRecords::contact($tenant, $actorId, $assignedTo, $organizationId, $fresh + CrmPlace::copyPlace($place, 'contact', $fresh));
             }
             // The star and role are a person's place at a COMPANY: with no organization yet there is none to give.
             $primarySet = $organizationId !== null ? ConversionRecords::personAtCompany($tenant, $contactId, $organizationId, $contactFresh, (bool) $options['make_primary'], $options['contact_role']) : false;
@@ -119,7 +126,7 @@ final class SignalOpportunityConverter
             $defaultName = mb_substr($companyName !== '' ? ($title !== '' ? "{$companyName} - {$title}" : "{$companyName} - Opportunity") : ($title !== '' ? $title : 'Opportunity'), 0, 191);
             $opportunityId = ConversionRecords::opportunity(
                 $tenant, $actorId, $assignedTo, $defaultName, $organizationId, 'Signals', $options['opportunity'],
-                ['product_master_id' => $productId, 'source_company_opportunity_id' => (int) $signal->id], $contactId,
+                ['product_master_id' => $productId, 'source_company_opportunity_id' => (int) $signal->id], $contactId, CrmPlace::copyPlace($place, 'opportunity'),
             );
             $name = (string) DB::table('crm_opportunities')->where('id', $opportunityId)->value('name');
 

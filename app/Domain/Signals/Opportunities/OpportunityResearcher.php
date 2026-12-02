@@ -1914,6 +1914,7 @@ STRICT RULES
 - Do NOT state how certain the evidence is. The system works that out itself. Only add "inference_reasoning" when your signal is REASONED from a stated fact rather than stated by the source (say which fact and what you infer). Otherwise null.
 - "what_we_could_sell" must be CONCRETE: the part of ScholarClone, its scope and the school unit, for example "school ERP for the new Surat campus" or "teacher development pilot for 40 teachers". Lines such as "our platform" or "a digital solution" are rejected. Set "product_part" to the part it is built on.
 - "likely_stakeholder" is a job role only if a source NAMES that role in connection with this event; otherwise null. Never guess a decision-maker.
+- "state", "city", "pincode" and "address" are where the ORGANISATION itself is, and only if a source states it for that organisation. Never work out a city from a state or a state from a city, never take the place from a website's domain or from where a news outlet is based, and never use the region this search was aimed at. If a source does not state one, use null.
 - Do not claim budget, intent to buy or a chosen vendor unless a source says so explicitly.
 - entry_point 'other' requires "entry_point_reason". Prefer a listed entry point.
 - Respect the exclusions in the IDEAL CUSTOMER block.
@@ -1936,7 +1937,7 @@ soft_marketing_angle: "Call the principal this week and offer a short demo. Ask 
 
 {$icp}
 Reply with one JSON object only:
-{"opportunities":[{"company_name":"","website":"<only if stated in a source, else null>","industry":"<only if stated, else null>","location":"<city or state, only if stated, else null>","buyer_type":"<one of: {$buyers}, or null>","context":"competitor|market|null","trigger_type":"<one of: {$triggers}>","intent_indicators":[{"indicator":"<key from the list>","quote":"<verbatim>"}],"sales_pull":[{"category":"<key>","rationale":"","basis":"observed|inferred","quote":"<verbatim, only if observed>"}],"needs_statement":"<ONE plain sentence of at most 16 words: school name + what it needs + why now>","closing_date":"<YYYY-MM-DD only if a source states it, else null>","what_happened":"<plain: the fact, then context>","trigger_summary":"<one sentence: why now (detail for our team)>","likely_problem":"<plain: exactly two sentences, why they are a buyer + which part fits>","what_we_could_sell":"<concrete>","product_part":"<one of: {$parts}>","fit_reason":"<one sentence: which stated fact this part solves>","unverified":["<what the sources do NOT establish>"],"entry_point":"<one of: {$entries}>","entry_point_reason":"<required only for other, else null>","soft_marketing_angle":"<plain: next step and who to approach>","likely_stakeholder":"<role named in a source, else null>","inference_reasoning":"<only when reasoned, else null>","event_date":"<YYYY-MM-DD or null>","source_ids":["S1"],"evidence_quote":"<verbatim>"}]}
+{"opportunities":[{"company_name":"","website":"<only if stated in a source, else null>","industry":"<only if stated, else null>","location":"<city or state, only if stated, else null>","state":"<state or union territory of the organisation, only if a source states it, else null>","city":"<city or town of the organisation, only if a source states it, else null>","pincode":"<6-digit PIN code of the organisation, only if a source states it, else null>","address":"<street address of the organisation, only if a source states it, else null>","buyer_type":"<one of: {$buyers}, or null>","context":"competitor|market|null","trigger_type":"<one of: {$triggers}>","intent_indicators":[{"indicator":"<key from the list>","quote":"<verbatim>"}],"sales_pull":[{"category":"<key>","rationale":"","basis":"observed|inferred","quote":"<verbatim, only if observed>"}],"needs_statement":"<ONE plain sentence of at most 16 words: school name + what it needs + why now>","closing_date":"<YYYY-MM-DD only if a source states it, else null>","what_happened":"<plain: the fact, then context>","trigger_summary":"<one sentence: why now (detail for our team)>","likely_problem":"<plain: exactly two sentences, why they are a buyer + which part fits>","what_we_could_sell":"<concrete>","product_part":"<one of: {$parts}>","fit_reason":"<one sentence: which stated fact this part solves>","unverified":["<what the sources do NOT establish>"],"entry_point":"<one of: {$entries}>","entry_point_reason":"<required only for other, else null>","soft_marketing_angle":"<plain: next step and who to approach>","likely_stakeholder":"<role named in a source, else null>","inference_reasoning":"<only when reasoned, else null>","event_date":"<YYYY-MM-DD or null>","source_ids":["S1"],"evidence_quote":"<verbatim>"}]}
 TXT;
 
         $payload = [
@@ -2057,6 +2058,7 @@ STRICT RULES
 - Do NOT state how certain the evidence is. Only add "inference_reasoning" when your signal is REASONED from a stated fact rather than stated by the source. Otherwise null.
 - "what_we_could_sell" must be CONCRETE: the part of {$name}, its scope and the unit it applies to. Lines such as "our platform" or "a digital solution" are rejected.
 - "likely_stakeholder" is a job role only if a source NAMES that role in connection with this event; otherwise null. Never guess a decision-maker.
+- "state", "city", "pincode" and "address" are where the ORGANISATION itself is, and only if a source states it for that organisation. Never work out a city from a state or a state from a city, never take the place from a website's domain or from where a news outlet is based, and never use the region this search was aimed at. If a source does not state one, use null.
 - Do not claim budget, intent to buy or a chosen vendor unless a source says so explicitly.
 - entry_point 'other' requires "entry_point_reason". Prefer a listed entry point.
 - Respect the exclusions in the IDEAL CUSTOMER block.
@@ -2067,7 +2069,7 @@ Short sentences under 20 words. Plain words. Never use: entry point, inference, 
 
 {$icp}
 Reply with one JSON object only:
-{"opportunities":[{"company_name":"","website":"<only if stated in a source, else null>","industry":"<only if stated, else null>","location":"<city or state, only if stated, else null>","buyer_type":"<one of: {$buyers}, or null>","context":"competitor|market|null","trigger_type":"<one of: {$triggers}>","intent_indicators":[{"indicator":"<key from the list>","quote":"<verbatim>"}],"needs_statement":"<ONE plain sentence of at most 16 words: organisation name + what it needs + why now>","closing_date":"<YYYY-MM-DD only if a source states it, else null>","what_happened":"<plain: the fact, then context>","trigger_summary":"<one sentence: why now>","likely_problem":"<plain: exactly two sentences>","what_we_could_sell":"<concrete>","product_part":"<one of: {$parts}>","fit_reason":"<one sentence: which stated fact this part solves>","unverified":["<what the sources do NOT establish>"],"entry_point":"<one of: {$entries}>","entry_point_reason":"<required only for other, else null>","soft_marketing_angle":"<plain: next step and who to approach>","likely_stakeholder":"<role named in a source, else null>","inference_reasoning":"<only when reasoned, else null>","event_date":"<YYYY-MM-DD or null>","source_ids":["S1"],"evidence_quote":"<verbatim>"}]}
+{"opportunities":[{"company_name":"","website":"<only if stated in a source, else null>","industry":"<only if stated, else null>","location":"<city or state, only if stated, else null>","state":"<state or union territory of the organisation, only if a source states it, else null>","city":"<city or town of the organisation, only if a source states it, else null>","pincode":"<6-digit PIN code of the organisation, only if a source states it, else null>","address":"<street address of the organisation, only if a source states it, else null>","buyer_type":"<one of: {$buyers}, or null>","context":"competitor|market|null","trigger_type":"<one of: {$triggers}>","intent_indicators":[{"indicator":"<key from the list>","quote":"<verbatim>"}],"needs_statement":"<ONE plain sentence of at most 16 words: organisation name + what it needs + why now>","closing_date":"<YYYY-MM-DD only if a source states it, else null>","what_happened":"<plain: the fact, then context>","trigger_summary":"<one sentence: why now>","likely_problem":"<plain: exactly two sentences>","what_we_could_sell":"<concrete>","product_part":"<one of: {$parts}>","fit_reason":"<one sentence: which stated fact this part solves>","unverified":["<what the sources do NOT establish>"],"entry_point":"<one of: {$entries}>","entry_point_reason":"<required only for other, else null>","soft_marketing_angle":"<plain: next step and who to approach>","likely_stakeholder":"<role named in a source, else null>","inference_reasoning":"<only when reasoned, else null>","event_date":"<YYYY-MM-DD or null>","source_ids":["S1"],"evidence_quote":"<verbatim>"}]}
 TXT;
 
         $payload = [
@@ -2262,7 +2264,21 @@ TXT;
         // Industry, location and state are kept only if the supporting source actually says so.
         $stated = fn (?string $v) => ($v !== null && $v !== '' && str_contains($support['norm'], StructuredAi::normalise($v))) ? $v : null;
         $industry = $stated($industry);
-        $location = $stated($text('location', 191) ?: null);
+        $location = $stated(\App\Domain\Signals\Support\PlacePlaceholders::clean($text('location', 191)));
+        // The organisation's own state, city, PIN code and address (GEO-CONTRACT part 3): each is kept ONLY when the supporting source names it, as a whole word or number (never a
+        // piece of another word: "mp" inside "ramp"), and never from the chosen run scope, the website's domain, where a news outlet is based or the model's knowledge. A placeholder
+        // ("Identified from Source") is dropped. Under three letters (a state code such as "UP" or "MP") is not accepted: it is too easily another word, and a wrong place is worse
+        // than a missing one. What is dropped here is simply not recorded: the signal keeps no state or city and shows under Not recorded.
+        $named = fn (string $v): bool => ($needle = StructuredAi::normalise($v)) !== '' && preg_match('/(?<![\p{L}\p{N}])' . preg_quote($needle, '/') . '(?![\p{L}\p{N}])/u', $support['norm']) === 1;
+        $placeWord = function (string $key, int $max) use ($text, $named): ?string {
+            $v = \App\Domain\Signals\Support\PlacePlaceholders::clean($text($key, $max));
+
+            return $v !== null && mb_strlen(StructuredAi::normalise($v)) >= 3 && $named($v) ? $v : null;
+        };
+        $placeState = $placeWord('state', 100);
+        $placeCity = $placeWord('city', 100);
+        $pin = preg_match('/(?<!\d)[1-9]\d{5}(?!\d)/', $text('pincode', 40), $pm) === 1 && $named($pm[0]) ? $pm[0] : null;
+        $placeAddress = $stated(\App\Domain\Signals\Support\PlacePlaceholders::clean($text('address', 255)));
         // A request limited to a region: the SOURCE itself must name a requested city or state (a country-only request that the source does not
         // name is kept and marked unconfirmed). The model's own "location" and the website's domain are never proof.
         $regionEvidence = null;
@@ -2569,7 +2585,9 @@ TXT;
             'icp_vendor' => $pack->looksLikeVendor($company, $industry, $happened),
             'buyer' => [
                 'name' => $company, 'type' => $this->gateBuyerType($buyerType),
-                'state' => null, 'website' => $website, 'aliases' => [],
+                // The place the SOURCE states for the organisation (never the run's scope, never a guess): the state and city ids are worked out from these words by the importer.
+                'state' => $placeState, 'city' => $placeCity, 'pincode' => $pin, 'address' => $placeAddress, 'place_source' => 'evidence',
+                'website' => $website, 'aliases' => [],
                 'industry' => $industry, 'location' => $location,
             ],
             'context' => $context,

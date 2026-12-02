@@ -1,0 +1,10 @@
+g2g_company_opportunities  rows  181 | new columns missing: [] | geo indexes: ["geo_g2g_company_opportunities_state_idx","geo_g2g_company_opportunities_city_idx"] | non-NULL values in new columns: 0
+g2g_companies              rows  151 | new columns missing: [] | geo indexes: ["geo_g2g_companies_state_idx","geo_g2g_companies_city_idx"] | non-NULL values in new columns: 0
+g2g_signal_contacts        rows   26 | new columns missing: [] | geo indexes: ["geo_g2g_signal_contacts_state_idx","geo_g2g_signal_contacts_city_idx"] | non-NULL values in new columns: 0
+gtm_accounts               rows  126 | new columns missing: [] | geo indexes: ["geo_gtm_accounts_state_idx","geo_gtm_accounts_city_idx"] | non-NULL values in new columns: 0
+crm_leads                  rows   99 | new columns missing: [] | geo indexes: ["geo_crm_leads_state_idx","geo_crm_leads_city_idx"] | non-NULL values in new columns: 0
+crm_organizations          rows   23 | new columns missing: [] | geo indexes: ["geo_crm_organizations_billing_state_idx","geo_crm_organizations_billing_city_idx"] | non-NULL values in new columns: 0
+crm_contacts               rows  105 | new columns missing: [] | geo indexes: ["geo_crm_contacts_mailing_state_idx","geo_crm_contacts_mailing_city_idx"] | non-NULL values in new columns: 0
+crm_opportunities          rows   20 | new columns missing: [] | geo indexes: ["geo_crm_opportunities_state_idx","geo_crm_opportunities_city_idx"] | non-NULL values in new columns: 0
+recorded on live: ["2027_01_01_090000_create_geo_reference_tables","2027_01_01_100000_add_geo_columns_to_g2g_company_opportunities","2027_01_01_110000_add_geo_columns_to_g2g_companies","2027_01_01_120000_add_geo_columns_to_g2g_signal_contacts","2027_01_01_130000_add_geo_columns_to_gtm_accounts","2027_01_01_140000_add_geo_columns_to_crm_leads","2027_01_01_150000_add_geo_columns_to_crm_organizations","2027_01_01_160000_add_geo_columns_to_crm_contacts","2027_01_01_170000_add_geo_columns_to_crm_opportunities"]
+ALL EIGHT TABLES OK

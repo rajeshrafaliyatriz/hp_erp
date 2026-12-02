@@ -63,6 +63,25 @@ class OutreachController extends Controller
         $only = null;
         if (OutreachFacets::isActive($selection)) {
             $only = array_keys(array_filter($sets, fn (array $s) => OutreachFacets::passes($s, $selection)));
+        }
+        // The Region > State > City filter (GEO-CONTRACT 2.2): a message's place is its person's own, else the person's company's. The options are counted over the messages that pass the four
+        // filters above (never the status tab or the contact, like the options above), the place choices above a level only; `geo_facets=1` sends them in `data.geo_facets`.
+        $geoFacets = null;
+        $geoFilter = \App\Domain\Geo\GeoFilter::fromInput($request);
+        $canGeo = \App\Domain\Geo\GeoCatalog::ready() && \App\Domain\Geo\GeoWriter::ready('company');
+        if ($canGeo && ($geoFilter->isActive() || $request->boolean('geo_facets'))) {
+            $places = $facets->tenantMessagePlaces();
+            $passing = $only ?? array_keys($sets);
+            if ($request->boolean('geo_facets')) {
+                $geoFacets = \App\Domain\Geo\GeoFacets::compute(OutreachFacets::placeGroups($places, $passing), $geoFilter);
+            }
+            if ($geoFilter->isActive()) {
+                $only = array_values(array_filter($passing, fn (int $id) => $geoFilter->matches($places[$id]['state'] ?? null, $places[$id]['city'] ?? null)));
+            }
+        } elseif (! $canGeo && $request->boolean('geo_facets')) {
+            $geoFacets = \App\Domain\Geo\GeoFacets::unavailable();
+        }
+        if ($only !== null) {
             $this->onlyIds($q, 'gtm_outreach_messages.id', $only);
         }
 
@@ -73,7 +92,7 @@ class OutreachController extends Controller
         }
         $counts = $counts->selectRaw('status, COUNT(*) c')->groupBy('status')->pluck('c', 'status');
 
-        return response()->json(['status' => 1, 'data' => ['items' => $items, 'counts' => $counts, 'facets' => $options]]);
+        return response()->json(['status' => 1, 'data' => ['items' => $items, 'counts' => $counts, 'facets' => $options] + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : [])]);
     }
 
     /** Keep only these ids (in chunks, so a long list never makes one huge IN). An empty list keeps nothing: an empty nested group would be dropped and keep everything. @param list<int> $ids */
