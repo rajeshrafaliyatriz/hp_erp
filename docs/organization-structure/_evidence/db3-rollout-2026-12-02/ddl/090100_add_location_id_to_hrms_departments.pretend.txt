@@ -1,0 +1,7 @@
+
+   INFO  Running migrations.  
+
+  2027_01_10_090100_add_location_id_to_hrms_departments ..............................................................  
+  ⇂ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'hrms_departments' AND COLUMN_NAME = 'location_id' LIMIT 1  
+  ⇂ ALTER TABLE `hrms_departments` ADD COLUMN `location_id` BIGINT UNSIGNED NULL, ADD KEY `hrms_departments_location_idx` (`sub_institute_id`, `location_id`)  
+
