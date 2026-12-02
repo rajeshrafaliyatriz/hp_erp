@@ -1,0 +1,22 @@
+DRY RUN (nothing written)
+kind             checked   parent     city    state unmatched  no text to write
+company              151        0       28       35        27       61       63
+    not matched (14 rows): location: India
+    not matched (7 rows): location: Singapore
+    not matched (4 rows): location: Identified from Source
+    not matched (1 rows): location: Tuas, Singapore
+    not matched (1 rows): location: Ahmednagar and Pune
+signal_contact        26        0        2        3         2       19        5
+    not matched (2 rows): location: India
+gtm_account          126        0       85        2         5       34       87
+    not matched (2 rows): location: India
+    not matched (1 rows): location: Identified from Source
+    not matched (1 rows): location: Kathmandu, Nepal
+    not matched (1 rows): location: Aehmdabad
+signal               181        0        0        0         0      181        0
+lead                  99        0       77       10         0       12       87
+organization          23        0       19        3         1        0       22
+    not matched (1 rows): country: Nepal | state: Bagmati Province | city: Kathmandu
+contact              105        0       81       15         0        9       96
+opportunity           20        0        0        0         0       20        0
+Summary saved to Docs/agentic-crm/_evidence/geo-2026-12-01/live-backfill-dryrun.json
