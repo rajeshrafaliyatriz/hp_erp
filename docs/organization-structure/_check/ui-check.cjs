@@ -113,8 +113,16 @@ const scenarios = {
     await h.api('POST', '/api/departments-management', { department: 'Org Wide HR' })
     check('8.0 (setup) two centers, a department in each and one institute-wide department exist', true)
 
+    // The Add Employee sheet RESETS its form whenever the reference data arrives, and behind the single-threaded dev server that can be a minute after the page
+    // loads. Wait for that response (and a beat for React to apply it) BEFORE opening the sheet, or whatever the script types is wiped.
+    // In `next dev`, React StrictMode runs the page's data-loading effect TWICE: two reference-data requests, the first answer is ignored by design and the
+    // SECOND is the one that applies (behind the single-threaded dev server, tens of seconds later). Wait for both, or the form is wiped under the script's hands.
+    let referenceAnswers = 0
+    page.on('response', (r) => { if (r.url().includes('/employees-management/reference-data')) referenceAnswers += 1 })
     await page.goto(FRONT + '/module/organizational-management/user-management/employee-directory', { waitUntil: 'domcontentloaded', timeout: 240000 })
     await page.waitForSelector('button:has-text("Add Employee")', { timeout: 240000 })
+    await until('the reference data to arrive (twice in dev)', async () => referenceAnswers >= 2, 150000).catch(() => say('only ' + referenceAnswers + ' reference-data answer(s) seen; continuing'))
+    await sleep(2000)
     await until('the directory to load', async () => !(await h.text()).includes('Loading'), 120000)
     await page.click('button:has-text("Add Employee")')
     const sheet = page.locator('[role="dialog"]').last()
@@ -156,7 +164,10 @@ const scenarios = {
     check("8.6 with Pal chosen the departments are Pal's and the institute-wide ones, not Adajan's", forPal.includes('Accounts') && forPal.includes('Org Wide HR') && !forPal.some((t) => t.startsWith('Sales')), forPal.join(' | '))
 
     // go to Review, check the Center row, create
-    for (let i = 0; i < 4; i++) await sheet.locator('button:has-text("Next Step")').click()
+    for (let i = 0; i < 3; i++) await sheet.locator('button:has-text("Next Step")').click()   // Address, Reporting & Bank, Attendance
+    // this demo institute has no default working week, and the Attendance step (rightly) wants at least one working day
+    await sheet.locator('label:has-text("Monday")').click()
+    await sheet.locator('button:has-text("Next Step")').click()
     await sheet.locator('button:has-text("Create Employee")').waitFor({ state: 'visible' })
     check('8.7 the Review step lists the Center', /Center\s*Pal/.test((await sheet.innerText()).replace(/\n+/g, ' ')), '')
     await sheet.locator('button:has-text("Create Employee")').click()
