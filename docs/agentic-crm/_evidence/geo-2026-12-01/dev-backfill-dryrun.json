@@ -1,0 +1,130 @@
+{
+    "applied": false,
+    "at": "2026-12-01T13:14:11+00:00",
+    "host": "mysql",
+    "entities": {
+        "company": {
+            "table": "g2g_companies",
+            "ready": true,
+            "checked": 71,
+            "from_parent": 0,
+            "matched_city": 17,
+            "matched_state": 24,
+            "unmatched": 5,
+            "no_text": 25,
+            "written": 41,
+            "samples": [
+                {
+                    "text": "location: India",
+                    "rows": 5
+                }
+            ],
+            "ids": []
+        },
+        "signal_contact": {
+            "table": "g2g_signal_contacts",
+            "ready": true,
+            "checked": 12,
+            "from_parent": 0,
+            "matched_city": 2,
+            "matched_state": 0,
+            "unmatched": 0,
+            "no_text": 10,
+            "written": 2,
+            "samples": [],
+            "ids": []
+        },
+        "gtm_account": {
+            "table": "gtm_accounts",
+            "ready": true,
+            "checked": 7,
+            "from_parent": 0,
+            "matched_city": 3,
+            "matched_state": 0,
+            "unmatched": 2,
+            "no_text": 2,
+            "written": 3,
+            "samples": [
+                {
+                    "text": "location: India",
+                    "rows": 1
+                },
+                {
+                    "text": "location: Kathmandu, Nepal",
+                    "rows": 1
+                }
+            ],
+            "ids": []
+        },
+        "signal": {
+            "table": "g2g_company_opportunities",
+            "ready": true,
+            "checked": 79,
+            "from_parent": 0,
+            "matched_city": 0,
+            "matched_state": 0,
+            "unmatched": 0,
+            "no_text": 79,
+            "written": 0,
+            "samples": [],
+            "ids": []
+        },
+        "lead": {
+            "table": "crm_leads",
+            "ready": true,
+            "checked": 99,
+            "from_parent": 0,
+            "matched_city": 86,
+            "matched_state": 10,
+            "unmatched": 0,
+            "no_text": 3,
+            "written": 96,
+            "samples": [],
+            "ids": []
+        },
+        "organization": {
+            "table": "crm_organizations",
+            "ready": true,
+            "checked": 26,
+            "from_parent": 0,
+            "matched_city": 21,
+            "matched_state": 2,
+            "unmatched": 1,
+            "no_text": 2,
+            "written": 23,
+            "samples": [
+                {
+                    "text": "country: Nepal | state: Bagmati Province | city: Kathmandu",
+                    "rows": 1
+                }
+            ],
+            "ids": []
+        },
+        "contact": {
+            "table": "crm_contacts",
+            "ready": true,
+            "checked": 109,
+            "from_parent": 0,
+            "matched_city": 90,
+            "matched_state": 10,
+            "unmatched": 0,
+            "no_text": 9,
+            "written": 100,
+            "samples": [],
+            "ids": []
+        },
+        "opportunity": {
+            "table": "crm_opportunities",
+            "ready": true,
+            "checked": 21,
+            "from_parent": 0,
+            "matched_city": 0,
+            "matched_state": 0,
+            "unmatched": 0,
+            "no_text": 21,
+            "written": 0,
+            "samples": [],
+            "ids": []
+        }
+    }
+}

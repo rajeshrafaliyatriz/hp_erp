@@ -18,7 +18,9 @@ use App\Support\ColumnExists;
  *   ICP type   from buyer.type, by the product catalogue's own definition of the types (ProductCatalog::synthesizeConfig): government bodies and
  *              public-sector organisations are B2G; an enterprise, a business, a school, a college, a university or an institution is B2B.
  *              Any other value, or none, gives NO ICP type. (A government-run school must be sent as "government" or "public_sector".)
- *   region     from buyer.country and/or buyer.state, checked against the location catalogue exactly as a person's own region selection is.
+ *   region     from buyer.country and/or buyer.state (and buyer.city, when the catalogue has that city in that state), checked against the location catalogue exactly as a
+ *              person's own region selection is. This is the stored scope the selectors read; the signal's own state and city IDS (and PIN, address) are written by the importer
+ *              for every delivery, file and API record alike (MarketImporter + SignalPlace), not here.
  *              A state alone is resolved to its country ONLY when the catalogue has exactly one country with a state of that name; "Punjab" (India
  *              and Pakistan) or "Georgia" is ambiguous and gives no region. Never from a website, a language or a guess.
  *   product    from business_fit, when exactly one product of the organisation has that business fit.
@@ -104,6 +106,7 @@ final class AiSignalScope
     {
         $state = self::text($buyer['state'] ?? null);
         $country = self::text($buyer['country'] ?? null);
+        $city = self::text($buyer['city'] ?? null);
         if ($state === null && $country === null) {
             return null;
         }
@@ -121,12 +124,13 @@ final class AiSignalScope
         // Only a place the location catalogue VERIFIES is stored: the state must belong to the country. A state the catalogue does not have in that country
         // ("Karnataka" in the United States, a misspelling) is not kept; an explicitly named country alone still is, because that was stated outright.
         $catalog = LocationCatalog::shared();
-        foreach (array_filter([['country' => $country] + ($state !== null ? ['state' => $state] : []), $explicitCountry && $state !== null ? ['country' => $country] : null]) as $place) {
+        // The most specific place first: the city when the catalogue has it in that state (a city it does not know is simply left out, never guessed), then the state, then the country.
+        foreach (array_filter([$state !== null && $city !== null ? ['country' => $country, 'state' => $state, 'city' => $city] : null, ['country' => $country] + ($state !== null ? ['state' => $state] : []), $explicitCountry && $state !== null ? ['country' => $country] : null]) as $place) {
             $resolved = $catalog->resolve($place);
             if ($resolved['problems'] !== [] || ($resolved['selection']['verified'] ?? false) !== true) {
                 continue;
             }
-            $canonical = array_filter(['country' => $resolved['selection']['country'], 'state' => $resolved['selection']['state']], fn ($v) => $v !== null);
+            $canonical = array_filter(['country' => $resolved['selection']['country'], 'state' => $resolved['selection']['state'], 'city' => $resolved['selection']['city'] ?? null], fn ($v) => $v !== null);
             try {
                 $region = RegionScope::fromInput([$canonical]);
             } catch (RegionInvalid) {
@@ -192,7 +196,8 @@ final class AiSignalScope
         }
         $t = trim($v);
 
-        return $t === '' || mb_strlen($t) > 80 ? null : $t;
+        // A placeholder ("Identified from Source", "N/A") is no place.
+        return $t === '' || mb_strlen($t) > 80 || \App\Domain\Signals\Support\PlacePlaceholders::is($t) ? null : $t;
     }
 
     /** @return list<string> ISO codes of the countries whose catalogue has a state with this name (read once per process) */

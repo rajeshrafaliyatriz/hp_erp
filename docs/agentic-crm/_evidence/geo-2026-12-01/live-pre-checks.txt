@@ -1,0 +1,16 @@
+host db=hp_erp version=10.1.48-MariaDB
+geo migrations already recorded on live: []
+table geo_zones: absent
+table geo_states: absent
+table geo_cities: absent
+table geo_aliases: absent
+table zz_probe_geo_zones: absent
+table zz_probe_geo_host: absent
+g2g_company_opportunities: rows 181; cols 78; engine InnoDB row_format Compact; geo names already there: []
+g2g_companies: rows 151; cols 22; engine InnoDB row_format Compact; geo names already there: []
+g2g_signal_contacts: rows 26; cols 36; engine InnoDB row_format Compact; geo names already there: []
+gtm_accounts: rows 126; cols 30; engine InnoDB row_format Compact; geo names already there: []
+crm_leads: rows 99; cols 54; engine InnoDB row_format Compact; geo names already there: ["postal_code"]
+crm_organizations: rows 23; cols 42; engine InnoDB row_format Compact; geo names already there: []
+crm_contacts: rows 105; cols 49; engine InnoDB row_format Compact; geo names already there: []
+crm_opportunities: rows 20; cols 29; engine InnoDB row_format Compact; geo names already there: []

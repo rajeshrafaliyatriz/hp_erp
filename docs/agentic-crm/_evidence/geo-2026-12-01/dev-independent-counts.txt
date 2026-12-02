@@ -1,0 +1,18 @@
+zones 6
+states 5327 (IN 36, IN without zone 0)
+cities 4335 (IN 4335)
+aliases 58
+  zone central 4
+  zone east 4
+  zone north 8
+  zone north_east 8
+  zone south 8
+  zone west 4
+g2g_company_opportunities rows 79
+g2g_companies rows 71
+g2g_signal_contacts rows 12
+gtm_accounts rows 7
+crm_leads rows 99
+crm_organizations rows 26
+crm_contacts rows 109
+crm_opportunities rows 21
