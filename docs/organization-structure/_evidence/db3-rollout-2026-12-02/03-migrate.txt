@@ -1,0 +1,15 @@
+##### 090000_create_org_locations_table  15:47:02
+   INFO  Running migrations.  
+  2027_01_10_090000_create_org_locations_table ......................................................... 496.67ms DONE
+##### 090100_add_location_id_to_hrms_departments  15:47:04
+   INFO  Running migrations.  
+  2027_01_10_090100_add_location_id_to_hrms_departments ................................................ 266.52ms DONE
+##### 090200_add_location_id_to_tbluser  15:47:06
+   INFO  Running migrations.  
+  2027_01_10_090200_add_location_id_to_tbluser ......................................................... 453.52ms DONE
+##### 090300_add_location_columns_to_s_mobility_transfers  15:47:08
+   INFO  Running migrations.  
+  2027_01_10_090300_add_location_columns_to_s_mobility_transfers ....................................... 345.15ms DONE
+##### 090400_add_centers_menu_row  15:47:10
+   INFO  Running migrations.  
+  2027_01_10_090400_add_centers_menu_row ..................................................................... 1s DONE
