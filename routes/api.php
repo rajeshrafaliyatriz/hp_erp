@@ -1655,6 +1655,10 @@ Route::prefix('departments-management')->group(function () use ($departmentPage,
     // The alternative to deleting: everything becomes the target's.
     Route::post('/{id}/merge', [DepartmentManagementController::class, 'merge'])
         ->middleware('anyaccess:admin+hr,' . $departmentPage . '@view');
+    // Copy a department (and, on request, its job roles, SOPs, policies and rules) into other centers. One department ROW per center.
+    Route::post('/{id}/duplicate', [DepartmentManagementController::class, 'duplicate'])
+        ->middleware('anyaccess:admin+hr,' . $departmentPage . '@view')
+        ->whereNumber('id');
     Route::post('/{id}/merge', [DepartmentManagementController::class, 'merge']);
 
     /*
