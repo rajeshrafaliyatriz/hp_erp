@@ -327,11 +327,13 @@ class SignalDateFilterIstTest extends TestCase
 
         $get = fn (string $source, int $page = 1) => $this->withHeaders($this->headers())->getJson('/api/signals/opportunities?product=scholarclone&scope_filter=1&run_date=2026-12-01&per_page=5&page=' . $page . '&source=' . $source)->assertOk();
 
-        $c1 = $get('connectors');
+        // AI deliveries are their own tab (LLM Models); the Connectors tab is the social connectors, so it has none of these.
+        $this->assertSame(0, $get('connectors')->json('meta.total'));
+        $c1 = $get('llm');
         $this->assertSame(12, $c1->json('meta.total'));
         $this->assertSame(3, $c1->json('meta.last_page'));
         $this->assertCount(5, $c1->json('data'));
-        $this->assertCount(2, $get('connectors', 3)->json('data'));
+        $this->assertCount(2, $get('llm', 3)->json('data'));
         foreach ($c1->json('data') as $row) {
             $this->assertContains($row['id'], $conn);
         }

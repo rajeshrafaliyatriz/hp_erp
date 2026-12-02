@@ -43,7 +43,7 @@ final class AiSignalNormalizer
      */
     public static function parse(string $raw): array
     {
-        $empty = ['delivery_ref' => null, 'provider' => null, 'generated_at' => null, 'task' => null, 'schema' => null];
+        $empty = ['delivery_ref' => null, 'provider' => null, 'generated_at' => null, 'task' => null, 'schema' => null, 'market_context' => null];
         $data = self::decode($raw);
         if (! is_array($data)) {
             return ['ok' => false, 'error' => 'The delivery is not valid JSON.', 'meta' => $empty, 'records' => [], 'canonical_hash' => null];
@@ -66,6 +66,8 @@ final class AiSignalNormalizer
             'generated_at' => self::text($envelope['generated_at'] ?? ($envelope['run_at'] ?? null), 40),
             'task' => self::text($envelope['task'] ?? ($envelope['task_name'] ?? null), 191),
             'schema' => self::text($envelope['schema'] ?? null, 60),
+            // The Market Context the whole delivery was made for (a record may carry its own `market_context`). Only passed on, never read into or completed.
+            'market_context' => is_array($envelope['market_context'] ?? null) ? $envelope['market_context'] : null,
         ];
         // A "source" that is a URL or a sentence is not a provider name; only a short word we recognise is used as one.
         if ($meta['provider'] !== null && AiSignalProviders::normaliseName($meta['provider']) === null) {
