@@ -314,6 +314,7 @@ class OrgLocationController extends Controller
 
         $employees = $this->people($tenantId)
             ->where('status', 1)
+            ->whereNull('terminated_date')
             ->whereNotNull('location_id')
             ->groupBy('location_id')
             ->select('location_id', DB::raw('COUNT(*) as total'))

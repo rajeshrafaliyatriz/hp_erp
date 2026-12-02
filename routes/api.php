@@ -1496,6 +1496,8 @@ Route::post('/organization/modules', [\App\Http\Controllers\Api\Organization\Mod
  * work for); writing is admin and HR, matching the rights the menu grants.
  */
 Route::get('/organization/profile', [\App\Http\Controllers\Api\Organization\OrganizationProfileController::class, 'show'])->middleware('api.token');
+// Organization -> institutes -> centers -> departments with head counts. A group admin sees every branch of the group; anybody else sees their own institute.
+Route::get('/organization/structure', [\App\Http\Controllers\Api\Organization\OrgStructureController::class, 'index'])->middleware('profile:admin,hr');
 Route::post('/organization/profile', [\App\Http\Controllers\Api\Organization\OrganizationProfileController::class, 'save'])->middleware('profile:admin,hr');
 
 /*
