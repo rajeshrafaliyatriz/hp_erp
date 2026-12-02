@@ -5,7 +5,7 @@ Update this table after EVERY step (status, date, commit). Run only the step's 2
 
 | Step | Title | Size | Who | Done | Date | Commit |
 |---|---|---|---|---|---|---|
-| 0 | Put this plan in the repo | S | Antigravity | [ ] | | |
+| 0 | Put this plan in the repo | S | Claude | [x] | 2026-12-02 | e068bbe6 |
 | 1 | Database: 4 migrations + helper (DEV only) | M | Claude | [x] | 2026-12-02 | step-1 commit |
 | 2 | Centers API + menu row + rights | M | Claude | [x] | 2026-12-02 | step-2 commit |
 | 3 | Departments backend | M, high care | Claude | [x] | 2026-12-02 | step-3 commit |
@@ -22,7 +22,18 @@ Update this table after EVERY step (status, date, commit). Run only the step's 2
 | 14 | Roll out to db3 + PRs (needs the owner's "go") | M | Claude (needs the owner's go) | [ ] | | |
 
 ## Next action
-Do the first unchecked step. Steps 1-6 are backend (hp_erp, branch `Milan-2`). Steps 7-12 are frontend (g2gv0, branch `milan1`). Step 13 touches both. Step 14 is the live rollout and needs the owner's go.
+**The backend (steps 1-6) is finished and verified on dev. Next: STEP 7 (Centers screen, g2gv0 branch `milan1`).** Steps 7-12 are frontend. Step 13 touches both. Step 14 is the live rollout and needs the owner's go.
+
+State on 2026-12-02: steps 0-6 are committed on hp_erp `Milan-2` and NOT pushed; the migrations are applied to DEV only (db3/live untouched). Nothing has been written in g2gv0 yet.
+
+API the frontend can rely on now (all verified; tenant always comes from the token):
+- Centers: `GET/POST /api/org-locations`, `GET/PUT/DELETE /api/org-locations/{id}` (409 with counts when a center still has people or departments).
+- Departments: `location_id` on create/update/list; `?location_id=<id>|none`; `POST /api/departments-management/{id}/duplicate` `{location_ids,copy_roles,copy_documents}`.
+- Employees: `location_id` on create/update; `GET /api/employees-management/reference-data` now also returns `locations`, `centers_required` and `location_id` on every department; list/detail rows carry `location_id` + `location_name`; `?location_id=<id>|none`.
+- Movement: `POST /api/employees-management/{id}/transfer` `{to_location_id?,to_department_id?,effective_date?,reason*}`, `GET /api/employees-management/{id}/transfers`, `POST /api/employees-management/bulk-center` `{user_ids,location_id|null}`.
+- Structure: `GET /api/organization/structure` (a group admin gets every branch, anybody else their own institute).
+- HR dashboard: send `location_id=<center>` to `/api/dashboard/hr/summary`; `/api/dashboard/hr/filters` returns `centers`, `centers_available`; `diagnostics.employees_without_center` says how many people a center filter hides.
+- Errors for the forms come back as 422 `{message, errors:{location_id:[...]}}`.
 
 ## Rules that are easy to forget
 - Tenant comes from the token, never from the request. New reads of new columns go behind `OrgLocations::ready()`.
