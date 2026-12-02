@@ -35,6 +35,13 @@ API the frontend can rely on now (all verified; tenant always comes from the tok
 - HR dashboard: send `location_id=<center>` to `/api/dashboard/hr/summary`; `/api/dashboard/hr/filters` returns `centers`, `centers_available`; `diagnostics.employees_without_center` says how many people a center filter hides.
 - Errors for the forms come back as 422 `{message, errors:{location_id:[...]}}`.
 
+## HANDOFF LOG (newest first). Claude updates this after EVERY unit of work
+**If Claude stops suddenly (limit reached), Antigravity resumes from the newest line below.** Each line says what is done, which files are saved but NOT committed, and the exact next action. Before continuing: run `git status` in BOTH repos (hp_erp `Milan-2`, g2gv0 `milan1`); any file listed as "uncommitted" is finished work, keep it. Frontend commits go in g2gv0 (`C:\Users\MILAN\Downloads\g2gv0`, branch `milan1`); this file lives in hp_erp.
+
+| When | Step | Done | Uncommitted / half-done | Resume here |
+|---|---|---|---|---|
+| 2026-12-02 | 7 | Started. g2gv0 `milan1` is clean at 96f6c81f. Backend steps 0-6 are done (hp_erp c201137f). | none | Build the Centers screen: copy `components/domain/organization/shift-master.tsx` and `services/organization/shifts.ts` (STEP-07.md). |
+
 ## Rules that are easy to forget
 - Tenant comes from the token, never from the request. New reads of new columns go behind `OrgLocations::ready()`.
 - Never edit an old migration. Additive only. Never run on db3/live before step 14.
