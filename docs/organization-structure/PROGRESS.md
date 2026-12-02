@@ -12,7 +12,7 @@ Update this table after EVERY step (status, date, commit). Run only the step's 2
 | 4 | Employees backend | M, high care | Claude | [x] | 2026-12-02 | step-4 commit |
 | 5 | Transfer, history, bulk assign | M | Claude | [x] | 2026-12-02 | step-5 commit |
 | 6 | Structure endpoint, dashboard filter, `org:check` | M | Claude | [x] | 2026-12-02 | step-6 commit |
-| 7 | Centers screen | M | Antigravity | [ ] | | |
+| 7 | Centers screen | M | Claude | [x] | 2026-12-02 | g2gv0 f8bbd742 |
 | 8 | Add / Edit employee with Center → Department | M | Antigravity | [ ] | | |
 | 9 | Department Management UI | M | Antigravity | [ ] | | |
 | 10 | Employee Directory: center column/filter, Transfer, History, bulk assign | M | Antigravity | [ ] | | |
@@ -40,7 +40,8 @@ API the frontend can rely on now (all verified; tenant always comes from the tok
 
 | When | Step | Done | Uncommitted / half-done | Resume here |
 |---|---|---|---|---|
-| 2026-12-02 | 7 | Code written, NOT yet type-checked or committed. | g2gv0, uncommitted: NEW `services/organization/centers.ts`, NEW `components/domain/organization/center-master.tsx`; edited `lib/gtg-navigation.ts` (CENTERS_ACCESS_LINK) and `hooks/content-map-m1.ts` (import + row). | In g2gv0: run eslint + tsc on those 4 files (use `node node_modules/eslint/bin/eslint.js`, NOT npx), fix errors, then browser check (STEP-07.md), commit `org-structure step 7: Centers screen`, tick Step 7. |
+| 2026-12-02 | 8 | Starting Step 8 (Center -> Department in the add and edit employee forms). Findings so far: the edit drawer ALREADY saves through the validated `PUT /api/employees-management/{id}` (`handleSavePersonalInfo` in `employee-directory-sheets.tsx`), so `location_id` just goes in that payload; the legacy route only loads (its departments are raw rows, so `location_id` comes free). Send `location_id` from the edit form ONLY when the user changed it (an unrelated save must never clear a center). | none yet | Build `components/domain/organization/center-department-fields.tsx`; add `location_id`/`locations`/`centers_required` to `ReferenceData` in `services/organization/employee-directory.ts`; carry `location_id`+`location_name` in the list mapper (`employee-directory.tsx` `toEmployee`) and `types/employee.ts`; use the fields in `employee-directory-parts/add-employee-sheet.tsx` (step 2) and `edit-employee/personal-info-tab.tsx`; show Center in the drawer header (`employee-directory-sheets.tsx` ~line 770). Browser scenario `step8` goes in `docs/organization-structure/_check/ui-check.cjs`. |
+| 2026-12-02 | 7 | DONE and committed: g2gv0 f8bbd742 (Centers screen, 13 browser checks pass). The reusable browser check is `docs/organization-structure/_check/` (`run-ui-check.sh <scenario>`; scenario `step7` exists; each later step adds one). Lesson: an assertion matched the confirm dialog's own text, not the server's refusal, so assert on wording only the SERVER produces. | none | Step 8. |
 | 2026-12-02 | 7 | Started. g2gv0 `milan1` is clean at 96f6c81f. Backend steps 0-6 are done (hp_erp c201137f). | none | Build the Centers screen: copy `components/domain/organization/shift-master.tsx` and `services/organization/shifts.ts` (STEP-07.md). |
 
 ## Rules that are easy to forget
