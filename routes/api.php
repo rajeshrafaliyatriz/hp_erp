@@ -3699,6 +3699,9 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
     // The Signal Review screen's strict decision (a dismissal needs a reason). Same tier as the original buttons above: nobody gains the power to decide.
     Route::post('/opportunities/{id}/decisions', [$opp, 'decide'])->whereNumber('id')
         ->middleware(ModuleGate::signals('/signals', 'edit', 'read'));
+    // Assign a Market Context to a signal that has none (Unassigned / Needs Classification). Same tier as the decisions: nobody gains a new power.
+    Route::post('/opportunities/{id}/context', [$opp, 'classifyContext'])->whereNumber('id')
+        ->middleware(ModuleGate::signals('/signals', 'edit', 'read'));
     // Look for public contacts for a signal's organisation now (queued). Information only; same tier as the decisions above.
     Route::post('/opportunities/{id}/contacts/research', [$opp, 'researchContacts'])->whereNumber('id')->middleware('throttle:20,1')
         ->middleware(ModuleGate::signals('/signals', 'edit', 'read'));
@@ -3963,6 +3966,9 @@ Route::prefix('gtm')->middleware('api.token')->group(function () {
         Route::post('/outreach/{id}/reject', [$ou, 'reject'])->whereNumber('id');
         Route::post('/outreach/{id}/cancel', [$ou, 'cancel'])->whereNumber('id');
         Route::post('/outreach/{id}/send', [$ou, 'send'])->whereNumber('id')->middleware('throttle:30,1');
+        // Direct send from the Outreach send box (Email, SMS or WhatsApp): claim the message and save its text, then record how the channel answered. Sends nothing itself.
+        Route::post('/outreach/{id}/direct-start', [$ou, 'directStart'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('/outreach/{id}/direct-finish', [$ou, 'directFinish'])->whereNumber('id')->middleware('throttle:60,1');
     });
 
     Route::middleware(ModuleGate::gtm('/gtm/deals', 'view'))->group(function () use ($dl) {
