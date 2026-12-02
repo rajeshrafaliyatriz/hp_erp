@@ -1722,6 +1722,21 @@ Route::prefix('shifts')->middleware('api.token')->group(function () {
 });
 
 /*
+ * Centers (org_locations): a place inside ONE institute. Anyone with a token may read (the employee and department forms list them); creating, editing and
+ * deleting are HR/admin only, the same gate as Shift Master. See docs/organization-structure/PLAN.md.
+ */
+Route::prefix('org-locations')->middleware('api.token')->group(function () {
+    Route::get('/', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'index']);
+    Route::get('/{id}', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'show'])->whereNumber('id');
+
+    Route::middleware('profile:admin,hr')->group(function () {
+        Route::post('/', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'store']);
+        Route::put('/{id}', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'update'])->whereNumber('id');
+        Route::delete('/{id}', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'destroy'])->whereNumber('id');
+    });
+});
+
+/*
  * Expense Management (HRIT).
  *
  * Categories: anyone with a token reads (the claim form lists them); HR/admin
