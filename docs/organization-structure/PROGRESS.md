@@ -40,6 +40,7 @@ API the frontend can rely on now (all verified; tenant always comes from the tok
 
 | When | Step | Done | Uncommitted / half-done | Resume here |
 |---|---|---|---|---|
+| 2026-12-02 | 7 | Code written, NOT yet type-checked or committed. | g2gv0, uncommitted: NEW `services/organization/centers.ts`, NEW `components/domain/organization/center-master.tsx`; edited `lib/gtg-navigation.ts` (CENTERS_ACCESS_LINK) and `hooks/content-map-m1.ts` (import + row). | In g2gv0: run eslint + tsc on those 4 files (use `node node_modules/eslint/bin/eslint.js`, NOT npx), fix errors, then browser check (STEP-07.md), commit `org-structure step 7: Centers screen`, tick Step 7. |
 | 2026-12-02 | 7 | Started. g2gv0 `milan1` is clean at 96f6c81f. Backend steps 0-6 are done (hp_erp c201137f). | none | Build the Centers screen: copy `components/domain/organization/shift-master.tsx` and `services/organization/shifts.ts` (STEP-07.md). |
 
 ## Rules that are easy to forget
