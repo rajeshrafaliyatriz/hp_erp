@@ -18,7 +18,7 @@ Update this table after EVERY step (status, date, commit). Run only the step's 2
 | 10 | Employee Directory: center column/filter, Transfer, History, bulk assign | M | Antigravity | [x] | 2026-12-02 | g2gv0 d824ac57 |
 | 11 | Organization Profile tabs + Structure tree | M | Antigravity | [x] | 2026-12-02 | g2gv0 528431bf |
 | 12 | HR dashboard Center filter | S | Antigravity | [x] | 2026-12-02 | g2gv0 66e08009 |
-| 13 | Setup checklist card + demo data | S | Antigravity | [ ] | | |
+| 13 | Setup checklist card + demo data | S | Antigravity | [x] | 2026-12-02 | c8e1944f |
 | 14 | Roll out to db3 + PRs (needs the owner's "go") | M | Claude (the owner said go) | [x] | 2026-12-02 | db3 migrated and verified; hp_erp PR #623, g2gv0 PR #425 (open; the owner merges backend first) |
 
 ## Next action
@@ -40,6 +40,7 @@ API the frontend can rely on now (all verified; tenant always comes from the tok
 
 | When | Step | Done | Uncommitted / half-done | Resume here |
 |---|---|---|---|---|
+| 2026-12-02 | 13 | DONE and pushed: hp_erp c8e1944f (PR #623: NextStepsService "Add your centers" card + OrgDemoCentersCommand) + g2gv0 51a7a6ba (PR #425: removed misleading "No center" option from EmployeeTransferDialog). Checked: php -l pass, org:demo-centers dry run & --apply idempotent (0 created/0 moved on 2nd run), org:check 0 problems, NextStepsService::forUser returns 'centers' for 0-center admin/hr_manager and omits when >=1 center, dev/live migrations all Ran, eslint 0 new errors, tsc 0 errors in touched files; Chrome steps 9-12 already 49/49 pass. | none | All steps 7-13 done and pushed. Owner merges PRs: backend (hp_erp #623) first, then front end (g2gv0 #425). |
 | 2026-12-02 | 12 | DONE and pushed: g2gv0 66e08009 (in PR #425) + step12 scenario in ui-check.cjs (hp_erp Milan-2). Checked: eslint 0 errors, tsc 0 errors in touched files, Chrome step12 7/7 pass (All centers select + React Query key update across Adajan/Pal/All centers + headcount/attendance/department split + "7 people have no center" diagnostics notice). All frontend steps 7-12 done. | none | Step 13: Setup checklist card + demo data (`STEP-13.md`, hp_erp `Milan-2`). |
 | 2026-12-02 | 11 | DONE and pushed: g2gv0 528431bf (in PR #425) + step11 scenario in ui-check.cjs (hp_erp Milan-2). Checked: organization-information.tsx untouched, eslint 0 errors, tsc 0 errors in touched files, Chrome step11 12/12 pass (institute admin 3 tabs w/ Centers summary + Structure tree expand/collapse + inactive/unassigned; group admin 4 tabs + Institutes Open switch to Branch 1). | none | Step 12: HR dashboard Center filter (`STEP-12.md`). |
 | 2026-12-02 | 10 | DONE and pushed: g2gv0 d824ac57 (in PR #425) + step10 scenario in ui-check.cjs (hp_erp Milan-2). Checked: eslint 0 new errors, tsc 0 errors in touched files, Chrome step10 13/13 pass (Center column/filter incl. No center, bulk Assign center + skipped reasons banner, row-menu & drawer Transfer with live header sync, Transfer History tab). | none | Step 11: Organization Profile tabs + Structure tree (`STEP-11.md`). |
