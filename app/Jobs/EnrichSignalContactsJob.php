@@ -98,6 +98,27 @@ class EnrichSignalContactsJob implements ShouldQueue
             }
         } catch (\Throwable $e) {
             Log::warning('signals.contact_research_failed', ['tenant' => $this->tenantId, 'opportunity' => $this->opportunityId, 'error' => class_basename($e)]);
+            $this->recordFailure();
+        }
+    }
+
+    /** The queue gave up on the job (timeout, repeated exception): the signal is untouched, and the screen can say the lookup failed instead of "not searched". */
+    public function failed(?\Throwable $exception = null): void
+    {
+        Log::warning('signals.contact_research_job_failed', ['tenant' => $this->tenantId, 'opportunity' => $this->opportunityId, 'error' => $exception ? class_basename($exception) : null]);
+        $this->recordFailure();
+    }
+
+    /** Enrichment status 'failed' for the signal's organisation. Never throws, and never touches the signal. */
+    private function recordFailure(): void
+    {
+        try {
+            $companyId = (int) CompanyOpportunity::where('sub_institute_id', $this->tenantId)->whereKey($this->opportunityId)->value('company_id');
+            if ($companyId > 0) {
+                SignalContactStore::recordAttempt($this->tenantId, $companyId, ['outcome' => 'failed', 'searches' => 0, 'failed' => 0, 'found' => 0,
+                    'note' => 'The contact lookup did not finish. The signal is unaffected; try Find contacts again.']);
+            }
+        } catch (\Throwable) {
         }
     }
 
