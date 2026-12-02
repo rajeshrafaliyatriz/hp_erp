@@ -98,6 +98,7 @@ class OpportunityIngestionTest extends TestCase
         (require base_path('database/migrations/2026_12_01_090000_add_product_key_to_signals_runs_and_sources.php'))->up();
         (require base_path('database/migrations/2026_12_01_090000_add_product_key_to_signals_runs_and_sources.php'))->up();
         (require base_path('database/migrations/2026_12_07_090000_add_scope_to_g2g_company_opportunities.php'))->up();
+        (require base_path('database/migrations/2026_12_31_090000_add_source_identity_and_context_audit_to_company_opportunities.php'))->up();
         (require base_path('database/migrations/2026_11_04_120000_create_g2g_data_connector_tables.php'))->up();
         (require base_path('database/migrations/2026_11_04_140000_extend_g2g_data_connectors_for_social_sync.php'))->up();
 
@@ -1536,5 +1537,131 @@ Beta Works,Surat
             ->assertStatus(409);
         $this->postJson("/api/signals/ingestion/connectors/{$connectorId}/connect", [], $headers)
             ->assertOk()->assertJsonPath('data.connection_status', 'not_configured');
+    }
+
+    // ── Unified Market Signals: the Market Context of a submitted website / document and of a connector's page ──
+
+    /** A fetched page + the AI, both mocked, for the website / connector cases. */
+    private function fakePageAndAi(): void
+    {
+        $this->freshHttp();
+        Http::fake(function ($request) {
+            if (str_ends_with($request->url(), '/robots.txt')) {
+                return Http::response('', 404);
+            }
+            if (str_contains($request->url(), 'generativelanguage.googleapis.com')) {
+                $isFindings = str_contains((string) $request->body(), 'extract signals relevant to the business');
+                $text = json_encode($isFindings ? ['summary' => 'A note.', 'entities' => [], 'findings' => []] : ['opportunities' => [$this->opportunity()]]);
+
+                return Http::response([
+                    'candidates' => [['content' => ['parts' => [['text' => $text]]], 'finishReason' => 'STOP']],
+                    'usageMetadata' => ['promptTokenCount' => 1, 'candidatesTokenCount' => 1],
+                ], 200);
+            }
+
+            return Http::response('<html><head><title>Acme update</title></head><body><p>' . self::SNIPPET . '</p></body></html>', 200, ['Content-Type' => 'text/html']);
+        });
+    }
+
+    public function test_a_website_submitted_with_a_valid_context_gives_its_signals_that_context_and_a_website_source_identity(): void
+    {
+        config(['queue.default' => 'sync']);
+        $this->profile();
+        $this->fakePageAndAi();
+
+        $res = $this->postJson('/api/signals/ingestion/url', [
+            'url' => 'https://news.example.com/acme', 'product' => 'scholarclone', 'customer_model' => 'b2b',
+        ], $this->h())->assertStatus(201);
+        $res->assertJsonPath('context.status', 'assigned');
+
+        $source = IngestionSource::sole();
+        $this->assertSame('b2b', $source->customer_model);
+        $opp = CompanyOpportunity::sole();
+        $this->assertSame('b2b', $opp->customer_model);
+        $this->assertNull($opp->region_scope, 'no region was chosen: none is invented');
+        $this->assertSame(['ingestion', 'website', 'ingestion:' . $source->id], [$opp->source_type, $opp->source_provider, $opp->source_ref]);
+        $this->assertSame($source->id, (int) $opp->ingestion_source_id, 'the original page stays linked');
+
+        // A chosen region travels with the source as the list of places (the column is array-cast), ready for the analysis.
+        $this->postJson('/api/signals/ingestion/url', ['url' => 'https://news.example.com/acme-2', 'product' => 'scholarclone', 'customer_model' => 'b2b', 'regions' => [['country' => 'India', 'state' => 'Maharashtra']]], $this->h())->assertStatus(201);
+        $this->assertSame('Maharashtra', IngestionSource::orderByDesc('id')->first()->region_scope[0]['state']);
+    }
+
+    public function test_a_document_submitted_without_a_context_is_analysed_and_its_signals_are_unassigned_never_defaulted_to_b2b(): void
+    {
+        $this->profile();
+        $this->fakeDocumentAi([$this->opportunity()]);
+
+        $res = $this->upload('note.txt', self::SNIPPET, $this->h())->assertStatus(201);
+        $res->assertJsonPath('context.status', 'unassigned');
+
+        $opp = CompanyOpportunity::sole();
+        $this->assertNull($opp->customer_model, 'the b2b used to read the document is not stamped on its signals');
+        $this->assertNull($opp->region_scope);
+        $this->assertSame(['ingestion', 'document'], [$opp->source_type, $opp->source_provider]);
+        $this->assertSame(IngestionSource::sole()->id, (int) $opp->ingestion_source_id, 'the document and its evidence stay linked');
+    }
+
+    public function test_a_document_submitted_with_an_invalid_context_is_kept_reported_and_unassigned(): void
+    {
+        $this->profile();
+        $this->fakeDocumentAi([$this->opportunity()]);
+
+        $res = $this->post('/api/signals/ingestion/upload', ['file' => UploadedFile::fake()->createWithContent('note.txt', self::SNIPPET), 'customer_model' => 'zzz'], $this->h() + ['Accept' => 'application/json'])->assertStatus(201);
+        $res->assertJsonPath('context.status', 'unassigned')->assertJsonPath('context.validation', 'invalid');
+        $this->assertNotEmpty($res->json('context.problems'));
+        $this->assertNull(IngestionSource::sole()->customer_model, 'the invalid value is not stored or replaced by a default');
+        $this->assertNull(CompanyOpportunity::sole()->customer_model);
+    }
+
+    public function test_a_connector_sync_gives_its_signals_the_connectors_context_or_leaves_them_unassigned_when_it_has_none(): void
+    {
+        config(['queue.default' => 'sync']);
+        $this->profile();
+        $this->fakePageAndAi();
+        $headers = $this->h();
+
+        $with = (int) $this->postJson('/api/signals/ingestion/connectors', ['type' => 'public_web_page', 'name' => 'With context', 'url' => 'https://news.example.com/acme', 'product_key' => 'scholarclone'], $headers)->assertCreated()->json('data.id');
+        $this->postJson("/api/signals/ingestion/connectors/{$with}/sync", [], $headers)->assertStatus(202);
+        $opp = CompanyOpportunity::sole();
+        $this->assertSame('b2b', $opp->customer_model);
+        $this->assertSame(['connector', 'web_page'], [$opp->source_type, $opp->source_provider]);
+
+        // A second connector whose stored context is blank: its sync still analyses the page, but its signals are Unassigned.
+        CompanyOpportunity::query()->delete();
+        DB::table('g2g_ingestion_sources')->delete();
+        $without = (int) $this->postJson('/api/signals/ingestion/connectors', ['type' => 'public_web_page', 'name' => 'No context', 'url' => 'https://news.example.com/other', 'product_key' => 'scholarclone'], $headers)->assertCreated()->json('data.id');
+        DB::table('g2g_data_connectors')->where('id', $without)->update(['customer_model' => '']);
+        $this->postJson("/api/signals/ingestion/connectors/{$without}/sync", [], $headers)->assertStatus(202);
+        $opp = CompanyOpportunity::sole();
+        $this->assertNull($opp->customer_model);
+        $this->assertSame('connector', $opp->source_type);
+    }
+
+    public function test_a_sync_started_with_its_own_context_uses_it_and_an_invalid_one_leaves_the_signals_unassigned_without_changing_the_connector(): void
+    {
+        config(['queue.default' => 'sync']);
+        $this->profile();
+        $this->fakePageAndAi();
+        $headers = $this->h();
+
+        // The connector itself has no context. The sync that is started with a valid one gives its signals that context.
+        $a = (int) $this->postJson('/api/signals/ingestion/connectors', ['type' => 'public_web_page', 'name' => 'Multi-market A', 'url' => 'https://news.example.com/acme', 'product_key' => 'scholarclone'], $headers)->assertCreated()->json('data.id');
+        DB::table('g2g_data_connectors')->where('id', $a)->update(['customer_model' => '']);
+        $res = $this->postJson("/api/signals/ingestion/connectors/{$a}/sync", ['context' => ['customer_model' => 'b2b']], $headers)->assertStatus(202);
+        $res->assertJsonPath('context.status', 'assigned');
+        $this->assertSame('b2b', CompanyOpportunity::sole()->customer_model);
+        $this->assertSame('', DB::table('g2g_data_connectors')->where('id', $a)->value('customer_model'), 'the connector is not locked to the market of one sync');
+
+        // A sync started with a context that does not validate: it still runs, its signals are Unassigned, and the reason is reported; the connector's own
+        // configured context is NOT used instead of the invalid one.
+        CompanyOpportunity::query()->delete();
+        DB::table('g2g_ingestion_sources')->delete();
+        $b = (int) $this->postJson('/api/signals/ingestion/connectors', ['type' => 'public_web_page', 'name' => 'Multi-market B', 'url' => 'https://news.example.com/other', 'product_key' => 'scholarclone'], $headers)->assertCreated()->json('data.id');
+        $res = $this->postJson("/api/signals/ingestion/connectors/{$b}/sync", ['context' => ['customer_model' => 'zzz']], $headers)->assertStatus(202);
+        $res->assertJsonPath('context.status', 'unassigned')->assertJsonPath('context.validation', 'invalid');
+        $this->assertNotEmpty($res->json('context.problems'));
+        $this->assertNull(CompanyOpportunity::sole()->customer_model);
+        $this->assertSame('b2b', DB::table('g2g_data_connectors')->where('id', $b)->value('customer_model'), 'the connector row is untouched');
     }
 }
