@@ -143,8 +143,8 @@ final class OutreachDirectory
         }
 
         return DB::table('gtm_outreach_messages')->where('sub_institute_id', $tenant)->where('contact_id', $gtm)->orderByDesc('id')->limit(50)
-            ->get(['id', 'subject', 'status', 'created_at', 'sent_at'])
-            ->map(fn ($m) => ['id' => (int) $m->id, 'subject' => (string) $m->subject, 'status' => (string) $m->status, 'created_at' => $m->created_at, 'sent_at' => $m->sent_at])->all();
+            ->get(['id', 'subject', 'body', 'status', 'created_at', 'sent_at'])
+            ->map(fn ($m) => ['id' => (int) $m->id, 'subject' => (string) $m->subject, 'body' => (string) $m->body, 'status' => (string) $m->status, 'created_at' => $m->created_at, 'sent_at' => $m->sent_at])->all();
     }
 
     // ── building rows ────────────────────────────────────────────────────────────

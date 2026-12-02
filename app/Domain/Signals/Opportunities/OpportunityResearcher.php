@@ -241,7 +241,7 @@ class OpportunityResearcher
      * @param  string|null  $productKey  the product to find buyers for (see ProductCatalog); ScholarClone when not given
      * @param  array<string, mixed>|null  $custom  a custom scan (topic / industry / geography / signal_type / recency_days): its own searches replace the rotation
      */
-    public function run(int $tenantId, string $trigger, ?int $userId = null, ?string $company = null, ?int $existingRunId = null, ?array $custom = null, ?string $productKey = null, ?array $regions = null, ?string $offerId = null, string $customerModel = 'b2b'): ResearchRun
+    public function run(int $tenantId, string $trigger, ?int $userId = null, ?string $company = null, ?int $existingRunId = null, ?array $custom = null, ?string $productKey = null, ?array $regions = null, ?string $offerId = null, string $customerModel = 'b2b', bool $contextAssigned = true): ResearchRun
     {
         // The lock outlives a dead holder only briefly: a killed worker never releases it, and a long TTL used to block the next run for 30 minutes.
         $lock = Cache::lock("signals:research:{$tenantId}", max(60, (int) config('signals.run_lock_seconds', 1000)));
@@ -361,6 +361,10 @@ class OpportunityResearcher
                 // The Product Master row this run is for; one already on the run (set when it was queued) is kept.
                 'product_master_id' => $run?->product_master_id ?? \App\Domain\Signals\Run\RunCost::productMasterId($tenantId, $this->ctx->key, $offerId),
             ];
+            if (! $contextAssigned) {
+                // No Market Context was chosen: the run records none (its signals are saved Unassigned), whatever ICP type it was analysed with.
+                $scopeAttrs['customer_model'] = null;
+            }
             foreach (array_keys($scopeAttrs) as $column) {
                 if (! \App\Support\ColumnExists::has('g2g_research_runs', $column)) unset($scopeAttrs[$column]);
             }
@@ -553,7 +557,8 @@ class OpportunityResearcher
                 ? ['accepted' => 0, 'updated' => 0, 'duplicate' => 0, 'rejected' => 0, 'results' => []]
                 : $this->importer->import($tenantId, $candidates, [
                     'source_label' => 'web-research', 'origin' => 'research', 'user_id' => $userId, 'research_run_id' => $run->id,
-                ]);
+                    'context_assigned' => $contextAssigned,
+                ] + \App\Domain\Signals\Context\SignalSource::web($search->name(), (int) $run->id));
 
             $this->diag['import'] = ['accepted' => $import['accepted'], 'updated' => $import['updated'], 'duplicate' => $import['duplicate'], 'rejected_by_gate' => $import['rejected']];
             $new = $import['accepted'];
@@ -765,7 +770,10 @@ class OpportunityResearcher
             return ['per_source' => $this->outcomes($docs, [], [], [], [], [], [], $docUrls)] + $none;
         }
 
-        $customerModel = in_array($source->customer_model, ['b2b', 'b2c', 'b2g'], true) ? $source->customer_model : 'b2b';
+        // The Market Context of this read is the one the source was SUBMITTED with (a customer type is what makes it one). A source with none is still
+        // analysed (with the b2b ICP, as before), but its signals are saved Unassigned: that default is never stamped on them.
+        $contextAssigned = in_array($source->customer_model, ['b2b', 'b2c', 'b2g'], true);
+        $customerModel = $contextAssigned ? $source->customer_model : 'b2b';
         $offerId = is_string($source->offer_id) && trim($source->offer_id) !== '' ? trim($source->offer_id) : null;
         $catalog = new ProductCatalog();
         // A document without a recorded product is never assumed to be ScholarClone's for another organisation: see ProductCatalog::effectiveKeyFor.
@@ -854,7 +862,16 @@ NOTE: the SOURCES here are sections of documents, pages or social posts supplied
                 'customer_model' => $customerModel,
                 'region_scope' => ResearchRunScope::regionJson($this->regionScope?->selections()),
             ],
+            'context_assigned' => $contextAssigned,
+            // The product the source was READ for (the one chosen at submission, or the organisation's own default) is kept even when no customer type was (see MarketImporter).
+            'unassigned_scope' => ['product_key' => $this->ctx->key, 'offer_id' => $offerId],
         ];
+        $docsById = [];
+        foreach ($docs as $d) {
+            $docsById[(int) $d->id] = $d;
+        }
+        // The source identity of each signal is its OWN post / page / document (a batch can hold several).
+        $identity = fn (int $docId) => \App\Domain\Signals\Context\SignalSource::ingestion($docsById[$docId] ?? $source);
         // Each signal is linked to the post it was read from (its own source link), not to the first post of the batch. A batch that drew on one
         // post is one import call, exactly as before.
         $docByUrl = [];
@@ -866,11 +883,12 @@ NOTE: the SOURCES here are sections of documents, pages or social posts supplied
             $groups[$docByUrl[(string) ($card['source_url'] ?? '')] ?? (int) $source->id][] = $i;
         }
         if (count($groups) <= 1) {
-            $import = $this->importer->import($tenantId, $candidates, ['ingestion_source_id' => (int) (array_key_first($groups) ?? $source->id)] + $meta);
+            $firstDoc = (int) (array_key_first($groups) ?? $source->id);
+            $import = $this->importer->import($tenantId, $candidates, ['ingestion_source_id' => $firstDoc] + $identity($firstDoc) + $meta);
         } else {
             $import = ['accepted' => 0, 'updated' => 0, 'duplicate' => 0, 'rejected' => 0, 'results' => []];
             foreach ($groups as $docId => $indexes) {
-                $part = $this->importer->import($tenantId, array_map(fn ($i) => $candidates[$i], $indexes), ['ingestion_source_id' => $docId] + $meta);
+                $part = $this->importer->import($tenantId, array_map(fn ($i) => $candidates[$i], $indexes), ['ingestion_source_id' => $docId] + $identity((int) $docId) + $meta);
                 foreach (['accepted', 'updated', 'duplicate', 'rejected'] as $k) {
                     $import[$k] += (int) ($part[$k] ?? 0);
                 }

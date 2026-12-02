@@ -319,6 +319,10 @@ class SignalOutreachController extends Controller
             'region' => $request->query('region'),
             // The Region > State > City filter (GEO-CONTRACT 2.2): `zone`, `state`, `city` (comma lists, `none` = Not recorded) and `geo_facets=1` for the options. The old `region` above is unchanged.
             'zone' => $request->query('zone'), 'state' => $request->query('state'), 'city' => $request->query('city'), 'geo_facets' => $request->boolean('geo_facets'),
+            // The hierarchical place filter (Country > State / Province > City; each optional, a level needs the one above it). Cleaned by OutreachFacets::selection.
+            'region_country' => $request->query('region_country'),
+            'region_state' => $request->query('region_state'),
+            'region_city' => $request->query('region_city'),
             'sort' => (string) $request->query('sort', 'name'),
             'dir' => $request->query('dir') === 'desc' ? 'desc' : 'asc',
             'page' => (int) $request->query('page', 1),

@@ -484,8 +484,18 @@ class DataConnectorController extends Controller
                 return response()->json(['status' => 0, 'message' => 'A sync is already running for this connector.'], 409);
             }
 
+            // The Market Context of THIS sync (optional): the posts it reads are saved under it. A context that does not validate for this organisation is
+            // not replaced by a default: the sync still runs, and its signals are saved Unassigned (the response says why).
+            $syncContext = null;
+            $contextReport = null;
+            $given = $request->input('context');
+            if (is_array($given) && $given !== []) {
+                $mc = \App\Domain\Signals\Context\MarketContext::fromInput($tenantId, $given + ['product' => $connector->product_key]);
+                $syncContext = ['assigned' => $mc->valid(), 'scope' => $mc->scope()];
+                $contextReport = ['status' => $mc->valid() ? 'assigned' : 'unassigned', 'validation' => $mc->status, 'problems' => $mc->problems];
+            }
             try {
-                SyncDataConnectorJob::dispatch($tenantId, (int) $connector->id, (int) $sync->id, $identity['user_id']);
+                SyncDataConnectorJob::dispatch($tenantId, (int) $connector->id, (int) $sync->id, $identity['user_id'], $syncContext);
             } catch (\Throwable $exception) {
                 Log::warning('signals.connector_sync_dispatch_failed', [
                     'tenant' => $tenantId,
@@ -513,7 +523,8 @@ class DataConnectorController extends Controller
 
             return response()->json(['status' => 1, 'message' => $sync->status === 'queued'
                 ? 'Connector sync queued. It stays "queued" until a Signals queue worker picks it up, then shows "running" and its final result in the sync history.'
-                : 'Connector sync is ' . $sync->status . ' in the existing ingestion pipeline.', 'data' => $this->presentSync($sync)], 202);
+                : 'Connector sync is ' . $sync->status . ' in the existing ingestion pipeline.', 'data' => $this->presentSync($sync)]
+                + ($contextReport === null ? [] : ['context' => $contextReport]), 202);
         } catch (QueryException $e) {
             Log::error('signals.connectors.sync_failed', ['error' => $e->getMessage()]);
             return response()->json([
