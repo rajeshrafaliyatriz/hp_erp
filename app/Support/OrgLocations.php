@@ -19,7 +19,7 @@ final class OrgLocations
 {
     private const KEY = 'org.locations.ready';
 
-    /** True only when the table and both columns exist: then every center rule can run. */
+    /** True only when the table and ALL the columns exist (departments, employees, movement history): then every center rule can run. */
     public static function ready(): bool
     {
         $app = app();
@@ -60,7 +60,9 @@ final class OrgLocations
         try {
             return Schema::hasTable('org_locations')
                 && Schema::hasColumn('hrms_departments', 'location_id')
-                && Schema::hasColumn('tbluser', 'location_id');
+                && Schema::hasColumn('tbluser', 'location_id')
+                // The movement history stores the center beside the department; a half-migrated database must not 500 on a save.
+                && Schema::hasColumn('s_mobility_transfers', 'to_location_id');
         } catch (\Throwable) {
             // Never let a schema probe be the reason a request fails: "not ready" is the safe answer.
             return false;

@@ -10,7 +10,7 @@ Update this table after EVERY step (status, date, commit). Run only the step's 2
 | 2 | Centers API + menu row + rights | M | Claude | [x] | 2026-12-02 | step-2 commit |
 | 3 | Departments backend | M, high care | Claude | [x] | 2026-12-02 | step-3 commit |
 | 4 | Employees backend | M, high care | Claude | [x] | 2026-12-02 | step-4 commit |
-| 5 | Transfer, history, bulk assign | M | Claude | [ ] | | |
+| 5 | Transfer, history, bulk assign | M | Claude | [x] | 2026-12-02 | step-5 commit |
 | 6 | Structure endpoint, dashboard filter, `org:check` | M | Claude | [ ] | | |
 | 7 | Centers screen | M | Antigravity | [ ] | | |
 | 8 | Add / Edit employee with Center → Department | M | Antigravity | [ ] | | |
