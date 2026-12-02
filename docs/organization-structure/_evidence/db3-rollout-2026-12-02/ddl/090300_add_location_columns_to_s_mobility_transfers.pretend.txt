@@ -1,0 +1,10 @@
+
+   INFO  Running migrations.  
+
+  2027_01_10_090300_add_location_columns_to_s_mobility_transfers .....................................................  
+  ⇂ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 's_mobility_transfers' AND COLUMN_NAME = 'from_location_id' LIMIT 1  
+  ⇂ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 's_mobility_transfers' AND COLUMN_NAME = 'to_location_id' LIMIT 1  
+  ⇂ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 's_mobility_transfers' AND COLUMN_NAME = 'from_location' LIMIT 1  
+  ⇂ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 's_mobility_transfers' AND COLUMN_NAME = 'to_location' LIMIT 1  
+  ⇂ ALTER TABLE `s_mobility_transfers` ADD COLUMN `from_location_id` BIGINT UNSIGNED NULL, ADD COLUMN `to_location_id` BIGINT UNSIGNED NULL, ADD COLUMN `from_location` VARCHAR(191) NULL, ADD COLUMN `to_location` VARCHAR(191) NULL  
+

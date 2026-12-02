@@ -1496,6 +1496,8 @@ Route::post('/organization/modules', [\App\Http\Controllers\Api\Organization\Mod
  * work for); writing is admin and HR, matching the rights the menu grants.
  */
 Route::get('/organization/profile', [\App\Http\Controllers\Api\Organization\OrganizationProfileController::class, 'show'])->middleware('api.token');
+// Organization -> institutes -> centers -> departments with head counts. A group admin sees every branch of the group; anybody else sees their own institute.
+Route::get('/organization/structure', [\App\Http\Controllers\Api\Organization\OrgStructureController::class, 'index'])->middleware('profile:admin,hr');
 Route::post('/organization/profile', [\App\Http\Controllers\Api\Organization\OrganizationProfileController::class, 'save'])->middleware('profile:admin,hr');
 
 /*
@@ -1655,6 +1657,10 @@ Route::prefix('departments-management')->group(function () use ($departmentPage,
     // The alternative to deleting: everything becomes the target's.
     Route::post('/{id}/merge', [DepartmentManagementController::class, 'merge'])
         ->middleware('anyaccess:admin+hr,' . $departmentPage . '@view');
+    // Copy a department (and, on request, its job roles, SOPs, policies and rules) into other centers. One department ROW per center.
+    Route::post('/{id}/duplicate', [DepartmentManagementController::class, 'duplicate'])
+        ->middleware('anyaccess:admin+hr,' . $departmentPage . '@view')
+        ->whereNumber('id');
     Route::post('/{id}/merge', [DepartmentManagementController::class, 'merge']);
 
     /*
@@ -1718,6 +1724,21 @@ Route::prefix('shifts')->middleware('api.token')->group(function () {
         Route::post('/assign', [\App\Http\Controllers\HRMS\ShiftController::class, 'assign']);
         Route::put('/{id}', [\App\Http\Controllers\HRMS\ShiftController::class, 'update'])->whereNumber('id');
         Route::delete('/{id}', [\App\Http\Controllers\HRMS\ShiftController::class, 'destroy'])->whereNumber('id');
+    });
+});
+
+/*
+ * Centers (org_locations): a place inside ONE institute. Anyone with a token may read (the employee and department forms list them); creating, editing and
+ * deleting are HR/admin only, the same gate as Shift Master. See docs/organization-structure/PLAN.md.
+ */
+Route::prefix('org-locations')->middleware('api.token')->group(function () {
+    Route::get('/', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'index']);
+    Route::get('/{id}', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'show'])->whereNumber('id');
+
+    Route::middleware('profile:admin,hr')->group(function () {
+        Route::post('/', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'store']);
+        Route::put('/{id}', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'update'])->whereNumber('id');
+        Route::delete('/{id}', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'destroy'])->whereNumber('id');
     });
 });
 
@@ -1842,6 +1863,11 @@ Route::prefix('employees-management')->middleware('api.token')->group(function (
             ->whereNumber('employee')->whereNumber('document');
         Route::post('/', [EmployeeDirectoryController::class, 'store']);
         Route::put('/{id}', [EmployeeDirectoryController::class, 'update'])->whereNumber('id');
+        // Centers (docs/organization-structure/PLAN.md R10): move one person between centers/departments of THIS institute, read their movement history,
+        // and give many people a center at once.
+        Route::post('/{id}/transfer', [EmployeeDirectoryController::class, 'transfer'])->whereNumber('id');
+        Route::get('/{id}/transfers', [EmployeeDirectoryController::class, 'transfers'])->whereNumber('id');
+        Route::post('/bulk-center', [EmployeeDirectoryController::class, 'bulkCenter']);
         Route::patch('/{id}/status', [EmployeeDirectoryController::class, 'setStatus'])->whereNumber('id');
         Route::post('/{id}/invite', [EmployeeDirectoryController::class, 'invite'])->whereNumber('id');
 

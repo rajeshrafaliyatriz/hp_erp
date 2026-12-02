@@ -373,6 +373,15 @@ class MobilityTransferController extends Controller
             'updated_at' => now(),
         ];
 
+        // Centers (plan R7): a department that belongs to a center puts the person in that center too. An institute-wide department leaves the center alone.
+        if (\App\Support\OrgLocations::ready() && $transfer->to_department_id) {
+            $toCenter = \App\Services\Org\DepartmentCenterRules::centerOf((int) $transfer->sub_institute_id, (int) $transfer->to_department_id);
+
+            if ($toCenter !== null) {
+                $changes['location_id'] = $toCenter;
+            }
+        }
+
         if ($jobroleId) {
             $changes['allocated_standards'] = $jobroleId;
         } else {
