@@ -2,6 +2,7 @@
 
 namespace App\Services\Onboarding;
 
+use App\Support\OrgLocations;
 use App\Support\RoleKey;
 use Illuminate\Support\Facades\DB;
 
@@ -92,6 +93,28 @@ class NextStepsService
      */
     private const MODULE_CONFIG_LINK = '/settings/module-configuration';
 
+    private const CENTERS_ACCESS_LINK = '/module/organizational-management/organization-setup/centers';
+
+    /**
+     * Resolve the Centers menu id dynamically from tblmenumaster_g2g because
+     * numeric menu ids differ across hosts. Returns 0 (never null) when the
+     * menu row is absent so `forUser()` enters the menu branch and drops the
+     * step cleanly instead of falling into `$step['link']`.
+     */
+    private function centersMenuId(): int
+    {
+        try {
+            $id = DB::table('tblmenumaster_g2g')
+                ->where('access_link', self::CENTERS_ACCESS_LINK)
+                ->where('status', 1)
+                ->value('id');
+
+            return $id !== null ? (int) $id : 0;
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
     /**
      * The people of a tenant, for the setup nudges that COUNT them ("Add your people", "Record who reports to whom", "Measure your people").
      *
@@ -178,6 +201,27 @@ class NextStepsService
                     return $have >= $need
                         ? [false, sprintf('All %d roles exist.', $need)]
                         : [true, sprintf('%d of %d exist. Permissions and approvals key on the missing ones.', $have, $need)];
+                },
+            ],
+            [
+                'key' => 'centers',
+                'roles' => ['administrator', 'hr_manager'],
+                'menu' => $this->centersMenuId(),
+                'title' => 'Add your centers',
+                'action' => 'Open centers',
+                'measure' => function (int $tenant) {
+                    if (!OrgLocations::ready()) {
+                        return [false, 'Centers are not installed yet.'];
+                    }
+
+                    $n = DB::table('org_locations')
+                        ->where('sub_institute_id', $tenant)
+                        ->whereNull('deleted_at')
+                        ->count();
+
+                    return $n > 0
+                        ? [false, sprintf('%d center%s.', $n, $n === 1 ? '' : 's')]
+                        : [true, 'Add the branches or locations inside your institute before organizing departments and people.'];
                 },
             ],
             [
