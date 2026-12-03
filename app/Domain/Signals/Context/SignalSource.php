@@ -128,31 +128,35 @@ final class SignalSource
         if ($tab === null || $tab === '' || $tab === 'all' || ! in_array($tab, self::TABS, true)) {
             return;
         }
+        $q->where(fn ($w) => self::applyTabPredicate($w, $tab, $hasSourceType, $hasConnectorColumn));
+    }
+
+    /** Restrict an existing builder clause (`$w`) to rows belonging to one source tab (`o` + `isrc` join). */
+    public static function applyTabPredicate($w, string $tab, bool $hasSourceType, bool $hasConnectorColumn = true): void
+    {
         $tab = $tab === 'generated' ? 'web_search' : $tab;
         $type = ['web_search' => self::WEB, 'llm' => self::LLM, 'connectors' => self::CONNECTOR, 'ingestion' => self::INGESTION][$tab] ?? null;
 
         // The rule for a row with no stored source_type.
         $legacy = match ($tab) {
-            'web_search' => fn ($w) => $w->whereNotNull('o.research_run_id')->whereNull('o.ingestion_source_id')
+            'web_search' => fn ($q) => $q->whereNotNull('o.research_run_id')->whereNull('o.ingestion_source_id')
                 ->where(fn ($i) => $i->whereNull('o.import_source')->orWhere('o.import_source', 'not like', 'ai:%')),
-            'llm' => fn ($w) => $w->where('o.import_source', 'like', 'ai:%'),
+            'llm' => fn ($q) => $q->where('o.import_source', 'like', 'ai:%'),
             // Without the connector columns (a database that has no social connectors yet) every ingested source is a submitted website / document.
-            'connectors' => fn ($w) => $hasConnectorColumn ? $w->whereNotNull('o.ingestion_source_id')->whereNotNull('isrc.connector_id') : $w->whereRaw('1 = 0'),
-            'ingestion' => fn ($w) => $hasConnectorColumn ? $w->whereNotNull('o.ingestion_source_id')->whereNull('isrc.connector_id') : $w->whereNotNull('o.ingestion_source_id'),
-            default => fn ($w) => $w->whereNull('o.research_run_id')->whereNull('o.ingestion_source_id')
+            'connectors' => fn ($q) => $hasConnectorColumn ? $q->whereNotNull('o.ingestion_source_id')->whereNotNull('isrc.connector_id') : $q->whereRaw('1 = 0'),
+            'ingestion' => fn ($q) => $hasConnectorColumn ? $q->whereNotNull('o.ingestion_source_id')->whereNull('isrc.connector_id') : $q->whereNotNull('o.ingestion_source_id'),
+            default => fn ($q) => $q->whereNull('o.research_run_id')->whereNull('o.ingestion_source_id')
                 ->where(fn ($i) => $i->whereNull('o.import_source')->orWhere('o.import_source', 'not like', 'ai:%')),
         };
 
         if (! $hasSourceType) {
-            $q->where($legacy);
+            $w->where($legacy);
 
             return;
         }
-        $q->where(function ($w) use ($tab, $type, $legacy) {
-            $w->where(function ($stored) use ($tab, $type) {
-                $tab === 'manual' ? $stored->whereIn('o.source_type', [self::MANUAL, self::IMPORT]) : $stored->where('o.source_type', $type);
-            })->orWhere(fn ($old) => $old->whereNull('o.source_type')->where($legacy));
-        });
+        $w->where(function ($stored) use ($tab, $type) {
+            $tab === 'manual' ? $stored->whereIn('o.source_type', [self::MANUAL, self::IMPORT]) : $stored->where('o.source_type', $type);
+        })->orWhere(fn ($old) => $old->whereNull('o.source_type')->where($legacy));
     }
 
     private static function clean(?string $v): ?string
