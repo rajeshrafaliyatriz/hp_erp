@@ -251,7 +251,7 @@ return [
     */
     'ingestion' => [
         'disk' => env('SIGNALS_INGESTION_DISK', 'local'),   // must be a PRIVATE disk
-        'max_upload_kb' => (int) env('SIGNALS_INGESTION_MAX_KB', 15360),
+        'max_upload_kb' => (int) env('SIGNALS_INGESTION_MAX_KB', 20480),
         'max_chars' => (int) env('SIGNALS_INGESTION_MAX_CHARS', 300000),
         'chunk_chars' => (int) env('SIGNALS_INGESTION_CHUNK_CHARS', 30000),
         'max_chunks' => (int) env('SIGNALS_INGESTION_MAX_CHUNKS', 4),
