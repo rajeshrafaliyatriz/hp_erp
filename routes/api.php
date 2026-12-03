@@ -1498,6 +1498,9 @@ Route::post('/organization/modules', [\App\Http\Controllers\Api\Organization\Mod
 Route::get('/organization/profile', [\App\Http\Controllers\Api\Organization\OrganizationProfileController::class, 'show'])->middleware('api.token');
 // Organization -> institutes -> centers -> departments with head counts. A group admin sees every branch of the group; anybody else sees their own institute.
 Route::get('/organization/structure', [\App\Http\Controllers\Api\Organization\OrgStructureController::class, 'index'])->middleware('profile:admin,hr');
+Route::get('/organization/structure/departments/{department}/employees', [\App\Http\Controllers\Api\Organization\OrgStructureController::class, 'employees'])
+    ->whereNumber('department')
+    ->middleware('profile:admin,hr');
 Route::post('/organization/profile', [\App\Http\Controllers\Api\Organization\OrganizationProfileController::class, 'save'])->middleware('profile:admin,hr');
 
 /*
