@@ -39,4 +39,26 @@ class OrgStructureController extends Controller
             'data' => $this->structure->build((int) $identity['sub_institute_id'], GroupAccess::resolve($owner)),
         ]);
     }
+
+    public function employees(Request $request, int $department)
+    {
+        $identity = $this->resolveApiIdentity($request);
+
+        if (! is_array($identity)) {
+            return $identity;
+        }
+
+        $token = trim((string) ($request->bearerToken() ?: $request->input('token')));
+        $owner = PersonalAccessTokenResolver::findToken($token)?->tokenable;
+        $actor = GroupAccess::resolve($owner);
+
+        return response()->json([
+            'status' => 1,
+            'data' => $this->structure->employees(
+                (int) $identity['sub_institute_id'],
+                $actor,
+                $department,
+            ),
+        ]);
+    }
 }
