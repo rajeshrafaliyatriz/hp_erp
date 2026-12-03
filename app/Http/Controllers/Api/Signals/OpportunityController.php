@@ -308,10 +308,19 @@ class OpportunityController extends Controller
             $ingestedQuery->where('product_key', $key);
         }
         $ingested = $ingestedQuery
-            ->when(! $allSignals && $hasRunScope, function ($q) use ($model, $offerId, $regionJson) {
-                $q->where('customer_model', $model);
-                $offerId === null ? $q->whereNull('offer_id') : $q->where('offer_id', $offerId);
-                $regionJson === null ? $q->whereNull('region_scope') : $q->where('region_scope', $regionJson);
+            ->when(! $allSignals && $hasRunScope, function ($q) use ($model, $offerId, $regionScope) {
+                $q->where(fn ($m) => $m->where('customer_model', $model)->orWhereNull('customer_model')->orWhere('customer_model', ''));
+                if ($offerId !== null) {
+                    $q->where('offer_id', $offerId);
+                }
+                if ($regionScope !== null) {
+                    $q->where(function ($w) use ($regionScope) {
+                        $w->whereNull('region_scope')->orWhere('region_scope', '');
+                        foreach ($regionScope->selections() as $place) {
+                            $w->orWhereRaw("region_scope LIKE ? ESCAPE '!'", [self::regionLike($place)]);
+                        }
+                    });
+                }
             })
             ->orderByDesc('created_at')->limit(1000)->pluck('created_at');
         foreach ($ingested->groupBy(fn ($at) => Carbon::parse($at, config('app.timezone'))->setTimezone($tz)->toDateString()) as $day => $rows) {
@@ -1452,12 +1461,15 @@ class OpportunityController extends Controller
         }
 
         // `scope_filter` (Company Opportunities' selectors): independent, inclusive filters, for any product including `all`; they replace the exact
-        // run-scope match below, which stays as it was for every request that does not send it.
-        if ($request->boolean('scope_filter') && $contextStatus !== 'unassigned') {
-            $this->applyScopeFilters($q, $request);
+        // run-scope match below, which stays as it was for every request that does not send it. Unassigned signals have no market context, so
+        // neither block may filter them by customer_model / region / offer.
+        if ($request->boolean('scope_filter')) {
+            if ($contextStatus !== 'unassigned') {
+                $this->applyScopeFilters($q, $request);
+            }
         }
         // Specific scope filters: bypassed in All Signals mode. In specific-scope mode, they narrow results.
-        elseif (! $allSignals && $product !== '' && $product !== 'all' && $request->query('customer_model')) {
+        elseif ($contextStatus !== 'unassigned' && ! $allSignals && $product !== '' && $product !== 'all' && $request->query('customer_model')) {
             try {
                 $region = \App\Domain\Signals\Support\RegionScope::fromInput($request->query('regions'));
             } catch (\App\Domain\Signals\Support\RegionInvalid $e) {
@@ -1552,9 +1564,18 @@ class OpportunityController extends Controller
         }
         if ($region !== null && \App\Support\ColumnExists::has('g2g_company_opportunities', 'region_scope')) {
             $keepUnscoped = $request->boolean('include_unscoped');
-            $q->where(function ($w) use ($region, $keepUnscoped) {
+            $hasSourceType = \App\Support\ColumnExists::has('g2g_company_opportunities', 'source_type');
+            $hasConnectorCol = \App\Support\ColumnExists::has('g2g_ingestion_sources', 'connector_id');
+            $q->where(function ($w) use ($region, $keepUnscoped, $hasSourceType, $hasConnectorCol) {
                 if ($keepUnscoped) {
                     $w->orWhereNull('o.region_scope')->orWhere('o.region_scope', '');
+                } else {
+                    // Submitted documents and links without a stored region cannot carry a region filter in Ingestion Engine:
+                    // keep them visible under a region selection unless the ingested record itself has an explicit region_scope.
+                    $w->orWhere(function ($ing) use ($hasSourceType, $hasConnectorCol) {
+                        $ing->where(fn ($r) => $r->whereNull('o.region_scope')->orWhere('o.region_scope', ''));
+                        $ing->where(fn ($s) => \App\Domain\Signals\Context\SignalSource::applyTabPredicate($s, 'ingestion', $hasSourceType, $hasConnectorCol));
+                    });
                 }
                 foreach ($region->selections() as $place) {
                     $w->orWhereRaw("o.region_scope LIKE ? ESCAPE '!'", [self::regionLike($place)]);
