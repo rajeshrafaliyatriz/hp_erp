@@ -67,6 +67,76 @@ final class OrgStructureService
         ];
     }
 
+    /**
+     * Employees for one department, limited to the same institute visibility
+     * boundary as the structure graph. The graph deliberately receives only
+     * display-safe fields; it must never become a second employee-directory
+     * export endpoint.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function employees(int $callerTenantId, ?GroupActor $actor, int $departmentId): array
+    {
+        $tenantIds = $this->visibleInstituteIds($callerTenantId, $actor);
+
+        $department = DB::table('hrms_departments')
+            ->where('id', $departmentId)
+            ->whereIn('sub_institute_id', $tenantIds)
+            ->whereNull('deleted_at')
+            ->first(['id', 'sub_institute_id']);
+
+        if ($department === null) {
+            return [];
+        }
+
+        $ready = OrgLocations::ready();
+
+        return DB::table('tbluser as u')
+            ->leftJoin('s_user_jobrole as j', function ($join) use ($department) {
+                $join->on('u.jobtitle_id', '=', 'j.id')
+                    ->where('j.sub_institute_id', '=', $department->sub_institute_id)
+                    ->whereNull('j.deleted_at');
+            })
+            ->when($ready, fn ($query) => $query->leftJoin('org_locations as loc', function ($join) use ($department) {
+                $join->on('u.location_id', '=', 'loc.id')
+                    ->where('loc.sub_institute_id', '=', $department->sub_institute_id)
+                    ->whereNull('loc.deleted_at');
+            }))
+            ->where('u.sub_institute_id', $department->sub_institute_id)
+            ->where('u.department_id', $departmentId)
+            ->where('u.status', 1)
+            ->whereNull('u.deleted_at')
+            ->whereNull('u.terminated_date')
+            ->when(GroupDelegates::markerColumnExists(), fn ($query) => $query->whereNull('u.group_home_user_id'))
+            ->orderBy('u.first_name')
+            ->orderBy('u.last_name')
+            ->get(array_merge([
+                'u.id',
+                'u.first_name',
+                'u.middle_name',
+                'u.last_name',
+                'u.employee_no',
+                'u.status',
+                'u.department_id',
+                'u.location_id',
+                DB::raw("TRIM(CONCAT_WS(' ', NULLIF(u.first_name, ''), NULLIF(u.middle_name, ''), NULLIF(u.last_name, ''))) as full_name"),
+                DB::raw('j.jobrole as jobrole'),
+            ], $ready ? [DB::raw('loc.name as location_name')] : []))
+            ->map(fn ($employee) => [
+                'id' => (int) $employee->id,
+                'full_name' => (string) ($employee->full_name ?: 'Unnamed employee'),
+                'employee_no' => $employee->employee_no,
+                'status' => (int) $employee->status,
+                'department_id' => $employee->department_id !== null ? (int) $employee->department_id : null,
+                'location_id' => $employee->location_id !== null ? (int) $employee->location_id : null,
+                'location_name' => $ready ? $employee->location_name : null,
+                'jobrole' => $employee->jobrole,
+                'institute_id' => (int) $department->sub_institute_id,
+            ])
+            ->values()
+            ->all();
+    }
+
     /** One institute's branch of the tree, or null when it does not exist. */
     public function institute(int $sid): ?array
     {
@@ -161,5 +231,18 @@ final class OrgStructureService
             ->where('id', $id)
             ->whereNull('deleted_at')
             ->first(['id', 'SchoolName', 'ShortCode', 'parent_sub_institute_id']) ?: null;
+    }
+
+    /** @return array<int, int> */
+    private function visibleInstituteIds(int $callerTenantId, ?GroupActor $actor): array
+    {
+        if ($actor === null) {
+            return [$callerTenantId];
+        }
+
+        return array_values(array_unique(array_merge(
+            [(int) $actor->parentId],
+            array_map(fn ($child) => (int) $child->id, GroupAccess::children((int) $actor->parentId)),
+        )));
     }
 }
