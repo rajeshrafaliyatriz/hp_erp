@@ -25,13 +25,13 @@ final class ConnectorDuplicates
     }
 
     /** The web-page connector that already watches this page for this product, or null. Compared by host (without www), path (without a trailing slash) and query. */
-    public static function pageHolder(int $tenantId, string $productKey, string $url, ?int $exceptId = null): ?DataConnector
+    public static function pageHolder(int $tenantId, string $productKey, string $url, ?int $exceptId = null, string $type = 'public_web_page'): ?DataConnector
     {
         $wanted = self::pageKey($url);
         if ($wanted === null) {
             return null;
         }
-        foreach (DataConnector::where('sub_institute_id', $tenantId)->where('type', 'public_web_page')->where('product_key', $productKey)
+        foreach (DataConnector::where('sub_institute_id', $tenantId)->where('type', $type)->where('product_key', $productKey)
             ->when($exceptId !== null, fn ($q) => $q->where('id', '!=', $exceptId))->orderBy('id')->get(['id', 'name', 'url', 'type', 'product_key', 'sub_institute_id']) as $c) {
             if (self::pageKey((string) $c->url) === $wanted) {
                 return $c;

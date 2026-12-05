@@ -1241,8 +1241,8 @@ class DataConnectorSyncLifecycleTest extends TestCase
         $this->getJson($this->settingsUrl())->assertStatus(401);
         $this->assertSame(0, DB::table('g2g_connector_provider_settings')->count(), 'nothing was written by a refused caller');
 
-        $this->getJson($this->settingsUrl(), $this->h())->assertOk()->assertJsonCount(3, 'data.providers');
-        $this->assertSame(['youtube', 'linkedin', 'meta'], array_column($this->getJson($this->settingsUrl(), $this->h())->json('data.providers'), 'provider'));
+        $this->getJson($this->settingsUrl(), $this->h())->assertOk()->assertJsonCount(6, 'data.providers');
+        $this->assertSame(['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'], array_column($this->getJson($this->settingsUrl(), $this->h())->json('data.providers'), 'provider'));
     }
 
     public function test_the_connector_list_tells_the_screen_whether_the_caller_may_open_settings(): void
