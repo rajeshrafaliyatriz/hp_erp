@@ -7,6 +7,8 @@ use App\Domain\Portfolio\OpportunityMatch;
 use App\Domain\Signals\Opportunities\CompanyOpportunity;
 use App\Domain\Signals\Opportunities\ResearchRun;
 use App\Domain\Signals\Opportunities\SignalStamps;
+use App\Domain\Geo\GeoWriter;
+use App\Domain\Signals\Support\SignalPlace;
 use App\Domain\Signals\Support\SourceUrl;
 use Illuminate\Support\Facades\DB;
 
@@ -174,7 +176,7 @@ class MarketImporter
 
         if ($existing === null) {
             try {
-                $opportunity = CompanyOpportunity::create($this->columns($tenantId, $company->id, $r, $fingerprint, $meta) + SignalStamps::forNew($tenantId, $r, $meta['scope']['offer_id'] ?? null));
+                $opportunity = CompanyOpportunity::create($this->columns($tenantId, $company->id, $r, $fingerprint, $meta) + SignalStamps::forNew($tenantId, $r, $meta['scope']['offer_id'] ?? null) + $this->placeColumns($company, $r));
             } catch (\Illuminate\Database\UniqueConstraintViolationException) {
                 // A second import saved the same event between the lookup above and this insert (the database refuses two of the same
                 // fingerprint): it is one opportunity, so this one is a duplicate of it, not an error.
@@ -213,6 +215,8 @@ class MarketImporter
         }
 
         $new = $this->columns($tenantId, $company->id, $r, $fingerprint, $meta);
+        // The place: only the gaps of the row (a state or city already recorded on it is never replaced by a later record).
+        $new += $this->placeColumns($company, $r, $existing->getAttributes());
         $changes = [];
         foreach (['event_date', 'expires_at', 'claim_level', 'fetch_level', 'trigger_summary', 'score_total', 'entry_point', 'what_we_could_sell', 'feed_section'] as $field) {
             $old = $existing->{$field};
@@ -256,6 +260,26 @@ class MarketImporter
         $matches = $this->snapshotMatches($tenantId, $existing->refresh());
 
         return ['outcome' => 'updated', 'public' => ['outcome' => 'updated', 'id' => $existing->id, 'changes' => array_keys($changes), 'matches' => $matches], ...$base];
+    }
+
+    /**
+     * The signal's own place (state, city, country, how it was found): what the RECORD names, resolved to ids; when the record names no state or city, its company's (a signal never has
+     * less than the company it is about); when neither names one, India only (the signals flow's default: country_code IN, state and city left empty). NEVER the scope of the run that
+     * found it: a run aimed at Gujarat does not make an unplaced signal a Gujarat signal. Fills gaps only, only into columns this host has; nothing on a host that has not run the
+     * database step.
+     *
+     * @param  array<string, mixed>  $r  the record that passed the gate
+     * @param  array<string, mixed>|null  $current  the stored row (an update), null for a new signal
+     * @return array<string, mixed>
+     */
+    private function placeColumns(\App\Domain\Signals\Opportunities\Company $company, array $r, ?array $current = null): array
+    {
+        if (! GeoWriter::ready('signal')) {
+            return [];
+        }
+        $place = SignalPlace::forSignal(SignalPlace::ofBuyer(is_array($r['buyer'] ?? null) ? $r['buyer'] : []), $company->getAttributes());
+
+        return GeoWriter::attributes('signal', $place, $current);
     }
 
     /**

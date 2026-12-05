@@ -1,0 +1,6 @@
+[mysql] host=202.47.117.220
+  every OTHER user: 457 users, hash-checksum a83ee63f3e61d064919284c99d884790
+  group-admin     id 583 tenant 18 hash-fingerprint 3bc4dc2eab  matches the chosen value: YES  tokens: 0
+  branch1-admin   id 584 tenant 19 hash-fingerprint 5edc130906  matches the chosen value: YES  tokens: 0
+  branch2-admin   id 591 tenant 20 hash-fingerprint ce7192aec7  matches the chosen value: YES  tokens: 0
+  branch3-admin   id 598 tenant 21 hash-fingerprint fb49a9d128  matches the chosen value: YES  tokens: 0

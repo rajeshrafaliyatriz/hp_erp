@@ -2,9 +2,13 @@
 
 namespace App\Domain\Signals\Outreach;
 
+use App\Domain\Geo\GeoPlace;
+use App\Domain\Geo\GeoWriter;
 use App\Domain\OrgAccounts\OrgNormalizer;
 use App\Domain\Signals\Opportunities\Company;
 use App\Domain\Signals\Opportunities\SignalContact;
+use App\Domain\Signals\Support\PlacePlaceholders;
+use App\Domain\Signals\Support\SignalPlace;
 use App\Domain\Signals\Support\StructuredAi;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -44,13 +48,24 @@ final class OutreachWriter
         if ($assigned === false) {
             return $this->fail(422, 'bad_owner', 'That person is not one of your users.');
         }
-        $id = (int) DB::table('g2g_companies')->insertGetId([
+        $row = [
             'sub_institute_id' => $tenant, 'name' => mb_substr($name, 0, 191), 'normalized_name' => mb_substr($normalized, 0, 191), 'website' => $website,
             'domain' => $website ? (OrgNormalizer::domain($website) ?: null) : null, 'industry' => $this->clean($in['industry'] ?? null, 191), 'location' => $this->clean($in['location'] ?? null, 191),
             'type' => $this->clean($in['type'] ?? null, 30), 'state' => $this->clean($in['state'] ?? null, 100), 'phone' => $phone, 'email' => $email,
             'description' => $this->clean($in['description'] ?? null, 2000), 'source' => 'manual', 'assigned_to' => $assigned, 'created_by' => $actor,
             'first_seen_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-        ]);
+        ];
+        // The place (GEO-CONTRACT 2.3): ids picked from the list, else the typed words resolved; nothing named = nothing stored. A host without the columns is written as before.
+        $place = $this->placeFor('company', $in, ['state', 'location'], true);
+        if (! $place['ok']) {
+            return $place;
+        }
+        foreach ($place['attrs'] as $column => $value) {
+            if ($place['replace'] || ! isset($row[$column]) || $row[$column] === '') {
+                $row[$column] = $value;   // a picked place replaces the typed words; resolved words only fill what the person left empty
+            }
+        }
+        $id = (int) DB::table('g2g_companies')->insertGetId($row);
 
         return ['ok' => true, 'id' => $id];
     }
@@ -63,7 +78,7 @@ final class OutreachWriter
      */
     public function updateCompany(int $tenant, int $id, array $in): array
     {
-        $c = DB::table('g2g_companies')->where('sub_institute_id', $tenant)->where('id', $id)->whereNull('deleted_at')->first(['id', 'source', 'normalized_name']);
+        $c = DB::table('g2g_companies')->where('sub_institute_id', $tenant)->where('id', $id)->whereNull('deleted_at')->first();
         if (! $c) {
             return $this->fail(404, 'not_found', 'Company not found.');
         }
@@ -112,6 +127,15 @@ final class OutreachWriter
             if (array_key_exists('website', $in)) {
                 $set['website'] = $this->clean($in['website'], 490);
                 $set['domain'] = $set['website'] ? (OrgNormalizer::domain($set['website']) ?: null) : null;
+            }
+            // The place of a company added by hand: ids picked from the list replace it; words changed in this request are read again (and clear the ids when they name nothing
+            // the data knows); a request that says nothing about the place leaves it alone. A company signals found keeps the place those signals gave it.
+            $place = $this->placeFor('company', $in, ['state', 'location'], false, $c);
+            if (! $place['ok']) {
+                return $place;
+            }
+            foreach ($place['attrs'] as $column => $value) {
+                $set[$column] = $value;
             }
         }
         if ($set !== []) {
@@ -166,6 +190,16 @@ final class OutreachWriter
         if ($row['full_name'] === null && $row['email'] === null && $row['phone'] === null && $row['mobile'] === null && $row['linkedin_url'] === null) {
             return $this->fail(422, 'nothing_to_go_on', 'Give a name, an email address or a phone number.');
         }
+        // The person's place: what they were given (ids picked, or the location typed), else - like every person found for a company - the company's own.
+        $place = $this->placeFor('signal_contact', $in, ['location'], true);
+        if (! $place['ok']) {
+            return $place;
+        }
+        $row += $place['attrs'];
+        if (! $place['sent'] && GeoWriter::ready('company') && GeoWriter::ready('signal_contact')) {
+            $company = DB::table('g2g_companies')->where('sub_institute_id', $tenant)->where('id', $companyId)->first();
+            $row += $company ? GeoWriter::attributes('signal_contact', GeoWriter::placeOf('company', $company)) : [];
+        }
         if ($dupe = $this->duplicate($tenant, $companyId, $row, null)) {
             return $this->fail(422, 'duplicate', "{$dupe['label']} is already listed for this company.", ['person_id' => (int) $dupe['id']]);
         }
@@ -200,6 +234,11 @@ final class OutreachWriter
             return $built;
         }
         $set = $built['row'];
+        $place = $this->placeFor('signal_contact', $in, ['location'], false, $p);
+        if (! $place['ok']) {
+            return $place;
+        }
+        $set = $place['attrs'] + $set;
         foreach (['email', 'phone'] as $field) {
             if (array_key_exists($field, $set) && $set[$field] !== $p->{$field}) {
                 $set["{$field}_source_url"] = null;
@@ -309,6 +348,69 @@ final class OutreachWriter
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────────
+
+    /**
+     * The place columns of a company or a person a person is adding or editing by hand (GEO-CONTRACT 2.3), in this order:
+     *   1. `state_id` / `city_id` sent: the person PICKED a place. The ids are checked (a city must belong to its state; an unknown id is refused and nothing is written) and replace
+     *      everything - ids, country, source - and the words follow the catalogue's names (GeoWriter::explicit). Both sent as null clears the ids (the words stay).
+     *   2. no ids, but the place WORDS (`state`, `location`) are in this request: they are read again. A place they name replaces the ids; words that name nothing the data knows
+     *      CLEAR the ids (so they never point at an old place) and stay exactly as typed. Reading never guesses: an ambiguous city, or a placeholder, gives no state and no city.
+     *   3. nothing about the place in the request: nothing is changed.
+     * A create with only words resolves them and fills the gaps (GeoWriter::attributes). The signals flow's India default applies (country_code IN, state and city only when named).
+     *
+     * Returns `{ok, attrs, sent, replace}`: the attributes to write, whether the request said anything about the place, and whether they replace what the caller already holds (a
+     * picked place) or only fill gaps (resolved words); or a refusal (`ok` false). A host without the columns gets nothing: it is written as before.
+     *
+     * @param  array<string, mixed>  $in
+     * @param  list<string>  $textKeys  the request keys that hold the place as words
+     * @param  array<string, mixed>|object|null  $current  the stored row (an edit), so a word that is not in the request still counts
+     * @return array<string, mixed>
+     */
+    private function placeFor(string $entity, array $in, array $textKeys, bool $creating, array|object|null $current = null): array
+    {
+        $none = ['ok' => true, 'attrs' => [], 'sent' => false, 'replace' => false];
+        if (! GeoWriter::ready($entity)) {
+            return $none;
+        }
+        $resolver = SignalPlace::resolver();
+        $cur = $current === null ? [] : (array) $current;
+        if (array_key_exists('state_id', $in) || array_key_exists('city_id', $in)) {
+            $stateId = $in['state_id'] ?? null;
+            $cityId = $in['city_id'] ?? null;
+            $place = GeoPlace::none();
+            if ($stateId !== null || $cityId !== null) {
+                $place = $resolver->resolve(['state_id' => $stateId, 'city_id' => $cityId, 'source' => 'selected'], SignalPlace::DEFAULT_COUNTRY);
+                if ($place->isEmpty()) {
+                    return $this->fail(422, 'bad_place', 'That state or city is not in the list of places, or the city is not in that state. Nothing was changed.');
+                }
+            }
+
+            return ['ok' => true, 'attrs' => GeoWriter::explicit($entity, $place), 'sent' => true, 'replace' => true];
+        }
+        if (array_values(array_filter($textKeys, fn (string $k) => array_key_exists($k, $in))) === []) {
+            return $none;
+        }
+        $words = [];
+        foreach ($textKeys as $k) {
+            $words[$k] = PlacePlaceholders::clean(array_key_exists($k, $in) ? $in[$k] : ($cur[$k] ?? null));
+        }
+        $place = $resolver->resolve(array_filter($words, fn ($v) => $v !== null), SignalPlace::DEFAULT_COUNTRY);
+        if ($creating) {
+            return ['ok' => true, 'attrs' => GeoWriter::attributes($entity, $place), 'sent' => true, 'replace' => false];
+        }
+        $attrs = GeoWriter::explicit($entity, $place);
+        if ($place->isEmpty()) {
+            // Words that name no place the data knows: the ids go, the typed words stay exactly as typed (the caller writes them).
+            foreach (['text_state', 'text_city', 'text_country'] as $role) {
+                $column = GeoWriter::columns($entity)[$role] ?? null;
+                if ($column !== null) {
+                    unset($attrs[$column]);
+                }
+            }
+        }
+
+        return ['ok' => true, 'attrs' => $attrs, 'sent' => true, 'replace' => false];
+    }
 
     private function load(int $tenant, int $id): ?object
     {

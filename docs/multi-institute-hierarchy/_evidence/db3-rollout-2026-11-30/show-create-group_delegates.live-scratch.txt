@@ -1,0 +1,14 @@
+CREATE TABLE `zz_probe_group_delegates` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `home_user_id` bigint(20) unsigned NOT NULL,
+  `parent_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `child_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `delegate_user_id` bigint(20) unsigned NOT NULL,
+  `revoked_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `group_delegates_home_child_unique` (`home_user_id`,`child_sub_institute_id`),
+  KEY `group_delegates_delegate_idx` (`delegate_user_id`),
+  KEY `group_delegates_parent_child_idx` (`parent_sub_institute_id`,`child_sub_institute_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

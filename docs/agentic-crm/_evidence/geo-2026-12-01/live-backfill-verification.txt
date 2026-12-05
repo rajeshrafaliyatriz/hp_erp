@@ -1,0 +1,11 @@
+g2g_company_opportunities  rows  181 | with state   67 | with city   29 | source=backfill   67 | city not in its state 0 | words changed that were filled before 0 | empty words now filled 0
+g2g_companies              rows  151 | with state   63 | with city   28 | source=backfill   63 | city not in its state 0 | words changed that were filled before 0 | empty words now filled 49
+g2g_signal_contacts        rows   26 | with state   15 | with city    0 | source=backfill   15 | city not in its state 0 | words changed that were filled before 0 | empty words now filled 0
+gtm_accounts               rows  126 | with state   88 | with city   85 | source=backfill   88 | city not in its state 0 | words changed that were filled before 0 | empty words now filled 0
+crm_leads                  rows   99 | with state   87 | with city   77 | source=backfill   87 | city not in its state 0 | words changed that were filled before 0 | empty words now filled 0
+crm_organizations          rows   23 | with state   22 | with city   19 | source=backfill   22 | city not in its state 0 | words changed that were filled before 0 | empty words now filled 0
+crm_contacts               rows  105 | with state   96 | with city   81 | source=backfill   96 | city not in its state 0 | words changed that were filled before 0 | empty words now filled 0
+crm_opportunities          rows   20 | with state   20 | with city   17 | source=backfill   20 | city not in its state 0 | words changed that were filled before 0 | empty words now filled 0
+crm_leads: 77 rows have both typed city and resolved city; differ: 0
+crm_organizations: 19 rows have both typed city and resolved city; differ: 0
+crm_contacts: 81 rows have both typed city and resolved city; differ: 0

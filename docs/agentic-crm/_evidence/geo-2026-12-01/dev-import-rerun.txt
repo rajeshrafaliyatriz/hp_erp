@@ -1,0 +1,5 @@
+DRY RUN (nothing written) - data version v5.2.0-export.1-2026.11.03
+zones   new 0, same 6
+states  new 0, changed 0, same 5327, retired 0
+cities IN  new 0, changed 0, same 4335, retired 0, without a state 0
+aliases new 0, same 58, equal to the name 1

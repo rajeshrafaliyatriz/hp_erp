@@ -1,0 +1,30 @@
+{
+    "at": "2026-12-02T10:15:52+00:00",
+    "host": "128.199.17.97",
+    "live": {
+        "hrms_departments": {
+            "rows": 1269,
+            "max_id": 2248
+        },
+        "tbluser": {
+            "rows": 439,
+            "max_id": 608
+        },
+        "s_mobility_transfers": {
+            "rows": 105,
+            "max_id": 105
+        },
+        "tblmenumaster_g2g": {
+            "rows": 283,
+            "max_id": 500
+        },
+        "tblgroupwise_rights_g2g": {
+            "rows": 6579,
+            "max_id": 13625
+        },
+        "school_setup": {
+            "rows": 18,
+            "max_id": 20
+        }
+    }
+}

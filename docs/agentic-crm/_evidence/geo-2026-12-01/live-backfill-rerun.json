@@ -1,0 +1,159 @@
+{
+    "applied": false,
+    "at": "2026-12-02T07:32:00+00:00",
+    "host": "live",
+    "entities": {
+        "company": {
+            "table": "g2g_companies",
+            "ready": true,
+            "checked": 88,
+            "from_parent": 0,
+            "matched_city": 0,
+            "matched_state": 0,
+            "unmatched": 27,
+            "no_text": 61,
+            "written": 0,
+            "samples": [
+                {
+                    "text": "location: India",
+                    "rows": 14
+                },
+                {
+                    "text": "location: Singapore",
+                    "rows": 7
+                },
+                {
+                    "text": "location: Identified from Source",
+                    "rows": 4
+                },
+                {
+                    "text": "location: Tuas, Singapore",
+                    "rows": 1
+                },
+                {
+                    "text": "location: Ahmednagar and Pune",
+                    "rows": 1
+                }
+            ],
+            "ids": []
+        },
+        "signal_contact": {
+            "table": "g2g_signal_contacts",
+            "ready": true,
+            "checked": 11,
+            "from_parent": 0,
+            "matched_city": 0,
+            "matched_state": 0,
+            "unmatched": 2,
+            "no_text": 9,
+            "written": 0,
+            "samples": [
+                {
+                    "text": "location: India",
+                    "rows": 2
+                }
+            ],
+            "ids": []
+        },
+        "gtm_account": {
+            "table": "gtm_accounts",
+            "ready": true,
+            "checked": 38,
+            "from_parent": 0,
+            "matched_city": 0,
+            "matched_state": 0,
+            "unmatched": 5,
+            "no_text": 33,
+            "written": 0,
+            "samples": [
+                {
+                    "text": "location: India",
+                    "rows": 2
+                },
+                {
+                    "text": "location: Identified from Source",
+                    "rows": 1
+                },
+                {
+                    "text": "location: Kathmandu, Nepal",
+                    "rows": 1
+                },
+                {
+                    "text": "location: Aehmdabad",
+                    "rows": 1
+                }
+            ],
+            "ids": []
+        },
+        "signal": {
+            "table": "g2g_company_opportunities",
+            "ready": true,
+            "checked": 114,
+            "from_parent": 0,
+            "matched_city": 0,
+            "matched_state": 0,
+            "unmatched": 0,
+            "no_text": 114,
+            "written": 0,
+            "samples": [],
+            "ids": []
+        },
+        "lead": {
+            "table": "crm_leads",
+            "ready": true,
+            "checked": 12,
+            "from_parent": 0,
+            "matched_city": 0,
+            "matched_state": 0,
+            "unmatched": 0,
+            "no_text": 12,
+            "written": 0,
+            "samples": [],
+            "ids": []
+        },
+        "organization": {
+            "table": "crm_organizations",
+            "ready": true,
+            "checked": 1,
+            "from_parent": 0,
+            "matched_city": 0,
+            "matched_state": 0,
+            "unmatched": 1,
+            "no_text": 0,
+            "written": 0,
+            "samples": [
+                {
+                    "text": "country: Nepal | state: Bagmati Province | city: Kathmandu",
+                    "rows": 1
+                }
+            ],
+            "ids": []
+        },
+        "contact": {
+            "table": "crm_contacts",
+            "ready": true,
+            "checked": 9,
+            "from_parent": 0,
+            "matched_city": 0,
+            "matched_state": 0,
+            "unmatched": 0,
+            "no_text": 9,
+            "written": 0,
+            "samples": [],
+            "ids": []
+        },
+        "opportunity": {
+            "table": "crm_opportunities",
+            "ready": true,
+            "checked": 0,
+            "from_parent": 0,
+            "matched_city": 0,
+            "matched_state": 0,
+            "unmatched": 0,
+            "no_text": 0,
+            "written": 0,
+            "samples": [],
+            "ids": []
+        }
+    }
+}

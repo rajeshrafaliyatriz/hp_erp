@@ -1,0 +1,40 @@
+host=202.47.117.220
+== server version
+{"v":"10.11.9-MariaDB-log"}
+== tblclient: multischool distribution
+{"multischool":null,"n":8}
+{"multischool":1,"n":9}
+== school_setup total (not deleted)
+{"n":15}
+== clients that own >1 school
+== schools with NULL client_id
+{"n":0}
+== tbluser is_admin distribution (status=1)
+{"is_admin":0,"n":394}
+{"is_admin":1,"n":7}
+== tbluser.client_id set (status=1)
+{"with_client":"220","without_client":"181"}
+== tbluser sub_institute_id null/0
+{"n":0}
+== platform_owners active
+{"n":2}
+== personal_access_tokens columns
+{"Field":"id","Type":"bigint(20) unsigned","Null":"NO","Key":"PRI","Default":null,"Extra":"auto_increment"}
+{"Field":"tokenable_type","Type":"varchar(191)","Null":"NO","Key":"MUL","Default":null,"Extra":""}
+{"Field":"tokenable_id","Type":"bigint(20) unsigned","Null":"NO","Key":"","Default":null,"Extra":""}
+{"Field":"name","Type":"varchar(191)","Null":"NO","Key":"","Default":null,"Extra":""}
+{"Field":"token","Type":"varchar(64)","Null":"NO","Key":"UNI","Default":null,"Extra":""}
+{"Field":"abilities","Type":"text","Null":"YES","Key":"","Default":null,"Extra":""}
+{"Field":"last_used_at","Type":"timestamp","Null":"YES","Key":"","Default":null,"Extra":""}
+{"Field":"expires_at","Type":"timestamp","Null":"YES","Key":"","Default":null,"Extra":""}
+{"Field":"created_at","Type":"timestamp","Null":"YES","Key":"","Default":null,"Extra":""}
+{"Field":"updated_at","Type":"timestamp","Null":"YES","Key":"","Default":null,"Extra":""}
+== tbluser key columns
+{"Field":"email","Type":"varchar(191)","Null":"NO","Key":"UNI","Default":null,"Extra":""}
+{"Field":"sub_institute_id","Type":"bigint(20) unsigned","Null":"YES","Key":"MUL","Default":null,"Extra":""}
+{"Field":"client_id","Type":"bigint(20) unsigned","Null":"YES","Key":"MUL","Default":null,"Extra":""}
+{"Field":"is_admin","Type":"tinyint(1)","Null":"YES","Key":"MUL","Default":"0","Extra":""}
+== tbluser email index
+{"Table":"tbluser","Non_unique":0,"Key_name":"tbluser_email_unique","Seq_in_index":1,"Column_name":"email","Collation":"A","Cardinality":393,"Sub_part":null,"Packed":null,"Null":"","Index_type":"BTREE","Comment":"","Index_comment":"","Ignored":"NO"}
+== live tokens (not expired)
+{"n":14}

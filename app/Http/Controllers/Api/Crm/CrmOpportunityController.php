@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Crm;
 
+use App\Domain\Crm\Geo\CrmPlace;
 use App\Domain\Crm\Leads\LeadLinkNames;
 use App\Domain\Crm\Leads\LeadLinks;
 use App\Domain\Crm\Sales\GtmSyncGuard;
@@ -9,6 +10,7 @@ use App\Domain\Crm\Sales\OpportunityEvents;
 use App\Domain\Crm\Sales\OpportunityRules;
 use App\Domain\Crm\Sales\OpportunityStageHistory;
 use App\Domain\Crm\Sales\OpportunityWon;
+use App\Domain\Geo\GeoFilter;
 use App\Domain\ProductMaster\ProductAccess;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmAuditTrail;
@@ -97,6 +99,12 @@ class CrmOpportunityController extends Controller
             });
         }
 
+        // Region / State / City (GEO-CONTRACT 2.2) on the opportunity's own place; ANDed with the search, the stage, the organisation and the person. The facets count the rows
+        // those leave, not the place itself.
+        $geo = GeoFilter::fromInput($request);
+        $geoFacets = CrmPlace::facets($request, $geo, 'opportunity', $query, 'op.state_id', 'op.city_id');
+        CrmPlace::filter($geo, 'opportunity', $query, 'op.state_id', 'op.city_id');
+
         $sortableColumns = ['name', 'amount', 'sales_stage', 'closing_date', 'created_at'];
         $sortBy = in_array($request->input('sort_by'), $sortableColumns, true) ? $request->input('sort_by') : 'created_at';
         $sortDir = strtolower((string) $request->input('sort_dir')) === 'desc' ? 'desc' : 'asc';
@@ -117,7 +125,7 @@ class CrmOpportunityController extends Controller
                     'total' => $total,
                 ],
             ],
-        ]);
+        ] + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : []));
     }
 
     /**
@@ -200,8 +208,9 @@ class CrmOpportunityController extends Controller
 
         $this->acceptLinkAliases($request);
         $linked = $this->hasLinkColumns();
+        CrmPlace::normalise($request, 'opportunity');
 
-        $validator = Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), CrmPlace::rules('opportunity') + [
             'name' => 'required|string|max:191',
             'assignedTo' => 'required|integer',
             'organizationId' => 'nullable|integer',
@@ -225,6 +234,14 @@ class CrmOpportunityController extends Controller
         }
 
         $data = $this->payload($request, withLinks: $linked);
+        // The place (GEO-CONTRACT 2.3): the picker's ids; with none sent, a new opportunity starts in its organisation's place, so the deal is where its customer is.
+        $place = CrmPlace::forWrite('opportunity', $request->all(), $data);
+        if ($place['problem'] !== null) {
+            return response()->json(CrmPlace::problemBody($place['problem']), 422);
+        }
+        $data = $place['attributes'] === []
+            ? CrmPlace::copyPlace(CrmPlace::ofOrganization((int) $identity['sub_institute_id'], ($data['organization_id'] ?? null) !== null ? (int) $data['organization_id'] : null), 'opportunity', $data) + $data
+            : $place['attributes'] + $data;
 
         // The product and the loss reason, the reason a lost deal needs, and the fields a stage may ask for (config/crm_sales.php; slice 11).
         if (($rejection = $this->rejectByLinksAndRules((int) $identity['sub_institute_id'], null, $data, $linked)) !== null) {
@@ -273,8 +290,9 @@ class CrmOpportunityController extends Controller
 
         $this->acceptLinkAliases($request);
         $linked = $this->hasLinkColumns();
+        CrmPlace::normalise($request, 'opportunity');
 
-        $validator = Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), CrmPlace::rules('opportunity') + [
             'name' => 'sometimes|required|string|max:191',
             'assignedTo' => 'sometimes|required|integer',
             'organizationId' => 'nullable|integer',
@@ -295,6 +313,12 @@ class CrmOpportunityController extends Controller
         }
 
         $data = $this->payload($request, forUpdate: true, withLinks: $linked);
+        // A pick replaces the place; nothing said leaves it alone (an opportunity has no words of its own to re-resolve).
+        $place = CrmPlace::forWrite('opportunity', $request->all(), $data, $existing);
+        if ($place['problem'] !== null) {
+            return response()->json(CrmPlace::problemBody($place['problem']), 422);
+        }
+        $data = $place['attributes'] + $data;
         $data['updated_by'] = $identity['user_id'];
         $data['updated_at'] = now();
 
@@ -789,6 +813,7 @@ class CrmOpportunityController extends Controller
         if ($search = trim((string) $request->input('search', ''))) {
             $query->where('name', 'like', "%{$search}%");
         }
+        CrmPlace::filter(GeoFilter::fromInput($request), 'opportunity', $query, 'crm_opportunities.state_id', 'crm_opportunities.city_id');
 
         return $this->exportCsv($query, self::EXPORT_COLUMNS, 'opportunities.csv');
     }
@@ -814,7 +839,9 @@ class CrmOpportunityController extends Controller
         foreach ($request->input('rows') as $index => $row) {
             $rowRequest = Request::create('/', 'POST', is_array($row) ? $row : []);
 
-            $rowValidator = Validator::make($rowRequest->all(), [
+            CrmPlace::normalise($rowRequest, 'opportunity');
+
+            $rowValidator = Validator::make($rowRequest->all(), CrmPlace::rules('opportunity') + [
                 'name' => 'required|string|max:191',
                 'assignedTo' => 'required|integer',
                 'organizationId' => 'nullable|integer',
@@ -837,6 +864,14 @@ class CrmOpportunityController extends Controller
             }
 
             $data = $this->payload($rowRequest);
+            $place = CrmPlace::forWrite('opportunity', $rowRequest->all(), $data);
+            if ($place['problem'] !== null) {
+                $results[] = ['row' => $index + 1, 'ok' => false, 'reason' => $place['problem']['message']];
+                continue;
+            }
+            $data = $place['attributes'] === []
+                ? CrmPlace::copyPlace(CrmPlace::ofOrganization((int) $identity['sub_institute_id'], ($data['organization_id'] ?? null) !== null ? (int) $data['organization_id'] : null), 'opportunity', $data) + $data
+                : $place['attributes'] + $data;
             $data['opportunity_no'] = 'OPP-' . Str::upper(Str::random(8));
             $data['sub_institute_id'] = $identity['sub_institute_id'];
             $data['created_by'] = $identity['user_id'];
@@ -1061,6 +1096,8 @@ class CrmOpportunityController extends Controller
             // Slice 11 (the contract, snake_case as written there; null where there is nothing, or where it is not this organisation's to show).
             'product' => $this->names((int) $row->sub_institute_id)->product(isset($row->product_master_id) ? (int) $row->product_master_id : null),
             'loss_reason' => OpportunityRules::lossReason($row->loss_reason_code ?? null),
+            // Region > State > City (GEO-CONTRACT 2.3): the opportunity's own place; null where none is recorded (or this host has no place columns yet).
+            ...CrmPlace::ids('opportunity', $row),
         ];
     }
 }

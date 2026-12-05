@@ -1,0 +1,33 @@
+host=128.199.17.97 | version 10.1.48-MariaDB | sql_mode [NO_ENGINE_SUBSTITUTION]
+
+PASS org_locations: created on MariaDB 10.1
+PASS org_locations: utf8mb4_unicode_ci, InnoDB
+PASS org_locations: no timestamp gained ON UPDATE / default (live runs explicit_defaults_for_timestamp OFF)
+PASS org_locations: no JSON column, no foreign key
+PASS org_locations: sub_institute_id is BIGINT UNSIGNED NOT NULL
+PASS org_locations: both keys present, neither unique (uniqueness is in code, soft deletes)
+PASS org_locations: a minimal insert works; status defaults to 1, timestamps stay NULL
+PASS hrms_departments copy: the exact ALTER ran (1269 rows, 307 ms)
+PASS hrms_departments copy: all 1269 rows kept
+PASS hrms_departments copy: `location_id` is BIGINT UNSIGNED NULL, no default, no ON UPDATE  -- bigint(20) unsigned
+PASS hrms_departments copy: `location_id` is NULL on every existing row
+PASS hrms_departments copy: index hrms_departments_location_idx present
+PASS tbluser copy: the exact ALTER ran (439 rows, 386 ms)
+PASS tbluser copy: all 439 rows kept
+PASS tbluser copy: `location_id` is BIGINT UNSIGNED NULL, no default, no ON UPDATE  -- bigint(20) unsigned
+PASS tbluser copy: `location_id` is NULL on every existing row
+PASS tbluser copy: index tbluser_location_idx present
+PASS s_mobility_transfers copy: the exact ALTER ran (105 rows, 95 ms)
+PASS s_mobility_transfers copy: all 105 rows kept
+PASS s_mobility_transfers copy: `from_location_id` is BIGINT UNSIGNED NULL, no default, no ON UPDATE  -- bigint(20) unsigned
+PASS s_mobility_transfers copy: `from_location_id` is NULL on every existing row
+PASS s_mobility_transfers copy: `to_location_id` is BIGINT UNSIGNED NULL, no default, no ON UPDATE  -- bigint(20) unsigned
+PASS s_mobility_transfers copy: `to_location_id` is NULL on every existing row
+PASS s_mobility_transfers copy: `from_location` is VARCHAR(191) NULL, no default, no ON UPDATE  -- varchar(191)
+PASS s_mobility_transfers copy: `from_location` is NULL on every existing row
+PASS s_mobility_transfers copy: `to_location` is VARCHAR(191) NULL, no default, no ON UPDATE  -- varchar(191)
+PASS s_mobility_transfers copy: `to_location` is NULL on every existing row
+
+scratch tables dropped; leftover zz_probe_* on live: 0
+
+REHEARSAL: ALL PASS

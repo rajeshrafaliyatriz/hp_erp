@@ -1,0 +1,7 @@
+
+   INFO  Running migrations.  
+
+  2027_01_10_090000_create_org_locations_table .......................................................................  
+  ⇂ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'org_locations' LIMIT 1  
+  ⇂ CREATE TABLE `org_locations` ( `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `sub_institute_id` BIGINT UNSIGNED NOT NULL, `name` VARCHAR(191) NOT NULL, `code` VARCHAR(50) NULL, `address` VARCHAR(500) NULL, `city` VARCHAR(100) NULL, `state` VARCHAR(100) NULL, `pincode` VARCHAR(20) NULL, `phone` VARCHAR(30) NULL, `email` VARCHAR(191) NULL, `head_user_id` BIGINT UNSIGNED NULL, `status` TINYINT(1) NOT NULL DEFAULT 1, `sort_order` INT NOT NULL DEFAULT 0, `created_by` BIGINT UNSIGNED NULL, `updated_by` BIGINT UNSIGNED NULL, `deleted_by` BIGINT UNSIGNED NULL, `created_at` TIMESTAMP NULL, `updated_at` TIMESTAMP NULL, `deleted_at` TIMESTAMP NULL, PRIMARY KEY (`id`), KEY `org_locations_tenant_status_idx` (`sub_institute_id`, `status`), KEY `org_locations_tenant_name_idx` (`sub_institute_id`, `name`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci  
+

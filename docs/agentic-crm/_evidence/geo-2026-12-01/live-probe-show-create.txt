@@ -1,0 +1,72 @@
+CREATE TABLE `zz_probe_geo_zones` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `code` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sort_order` smallint(6) NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `zz_probe_geo_zones_code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `zz_probe_geo_states` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `country_code` char(2) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `code` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kind` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `zone_id` int(10) unsigned DEFAULT NULL,
+  `zone_basis` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `name_key` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source_version` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `retired_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `zz_probe_geo_states_country_code` (`country_code`,`code`),
+  KEY `zz_probe_geo_states_country_name` (`country_code`,`name_key`),
+  KEY `zz_probe_geo_states_zone` (`zone_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `zz_probe_geo_cities` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `state_id` int(10) unsigned NOT NULL,
+  `country_code` char(2) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name_key` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source_id` int(10) unsigned NOT NULL,
+  `retired_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `zz_probe_geo_cities_country_source` (`country_code`,`source_id`),
+  KEY `zz_probe_geo_cities_state_name` (`state_id`,`name_key`),
+  KEY `zz_probe_geo_cities_country_name` (`country_code`,`name_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `zz_probe_geo_aliases` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `country_code` char(2) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kind` varchar(8) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `alias_key` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_id` int(10) unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `zz_probe_geo_aliases_lookup` (`country_code`,`kind`,`alias_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `zz_probe_geo_host` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `state` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `location` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `country_code` char(2) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `state_id` int(10) unsigned DEFAULT NULL,
+  `city_id` int(10) unsigned DEFAULT NULL,
+  `geo_source` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `postal_code` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `address_line` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `zz_probe_state_id` (`state_id`),
+  KEY `zz_probe_city_id` (`city_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

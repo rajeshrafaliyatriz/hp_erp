@@ -1,0 +1,91 @@
+{
+ "GJ": [
+  {
+   "id": 1001,
+   "name": "Ahmedabad"
+  },
+  {
+   "id": 1002,
+   "name": "Surat"
+  },
+  {
+   "id": 1003,
+   "name": "Vadodara"
+  }
+ ],
+ "MH": [
+  {
+   "id": 1101,
+   "name": "Mumbai"
+  },
+  {
+   "id": 1102,
+   "name": "Pune"
+  },
+  {
+   "id": 1103,
+   "name": "Aurangabad"
+  }
+ ],
+ "BR": [
+  {
+   "id": 1201,
+   "name": "Patna"
+  },
+  {
+   "id": 1202,
+   "name": "Aurangabad"
+  }
+ ],
+ "DL": [
+  {
+   "id": 1301,
+   "name": "Delhi"
+  }
+ ],
+ "KA": [
+  {
+   "id": 1401,
+   "name": "Bengaluru"
+  },
+  {
+   "id": 1402,
+   "name": "Mysuru"
+  }
+ ],
+ "OR": [
+  {
+   "id": 1501,
+   "name": "Bhubaneswar"
+  }
+ ],
+ "UP": [
+  {
+   "id": 1601,
+   "name": "Noida"
+  },
+  {
+   "id": 1602,
+   "name": "Salem"
+  }
+ ],
+ "TN": [
+  {
+   "id": 1701,
+   "name": "Chennai"
+  },
+  {
+   "id": 1702,
+   "name": "Salem"
+  }
+ ],
+ "WB": [
+  {
+   "id": 1801,
+   "name": "Kolkata"
+  }
+ ],
+ "JK": [],
+ "AN": [],
+ "SK": []
+}

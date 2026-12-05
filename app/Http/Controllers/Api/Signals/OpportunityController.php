@@ -766,6 +766,20 @@ class OpportunityController extends Controller
             ->when($request->query('sort') === FeedFilters::SORT_RECENT, fn ($q) => FeedFilters::orderRecent($q->reorder()))
             ->paginate((int) $request->query('per_page', 10));
 
+        // The place options, only when asked (`geo_facets=1`): over the signals that pass every filter but the place, so choosing an option with its parents kept lists exactly its count.
+        $geoFacets = null;
+        if ($request->boolean('geo_facets')) {
+            $geo = \App\Domain\Geo\GeoFilter::fromInput($request);
+            $geoFacets = $geo->canApply('signal')
+                ? \App\Domain\Geo\GeoFacets::compute(\App\Domain\Geo\GeoFilter::groups(
+                    $this->filtered($request, $tenantId, false)
+                        ->when($request->query('review_status'), fn ($q, $s) => $q->where('o.review_status', $s))
+                        ->when($request->query('priority'), fn ($q, $p) => $q->where('o.priority', $p)),
+                    'o.state_id', 'o.city_id'
+                ), $geo)
+                : \App\Domain\Geo\GeoFacets::unavailable();
+        }
+
         $counts = $base()->selectRaw(
             "COUNT(*) AS total,
              COALESCE(SUM(CASE WHEN o.review_status = 'New' THEN 1 ELSE 0 END), 0) AS new_count,
@@ -807,7 +821,7 @@ class OpportunityController extends Controller
                 'review_reasons' => FeedFilters::reviewReasons(),
                 'date_statuses' => FeedFilters::dateStatusOptions(),
             ],
-        ]);
+        ] + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : []));
     }
 
     public function show(Request $request, int $id): JsonResponse
@@ -973,6 +987,8 @@ class OpportunityController extends Controller
             'contact' => 'nullable|string|max:191',
             'website' => 'nullable|url:http,https|max:500',
             'location' => 'nullable|string|max:191',
+            // The place picked from the State > City lists (our ids, GEO-CONTRACT 2.3); checked when the signal is saved (a city must belong to its state).
+            'state_id' => 'nullable|integer|min:1', 'city_id' => 'nullable|integer|min:1',
         ]);
         $v->after(function ($validator) use ($request, $tz) {
             $link = SourceUrl::normalize((string) $request->input('source_url'));
@@ -1019,8 +1035,11 @@ class OpportunityController extends Controller
         $url = (string) SourceUrl::normalize((string) $request->input('source_url'))['url'];
         $summary = trim((string) $request->input('summary'));
         $record = [
+            // The place is what the person typed in `location` (read against the location data by the importer: a city, a state, "Surat, Gujarat") or picked (`state_id` / `city_id`).
+            // Nothing is taken from the scope the signal is entered for.
             'buyer' => ['name' => trim((string) $request->input('company_name')), 'type' => null, 'state' => null,
-                'website' => $request->input('website') ?: null, 'location' => trim((string) $request->input('location', '')) ?: null],
+                'website' => $request->input('website') ?: null, 'location' => trim((string) $request->input('location', '')) ?: null,
+                'state_id' => $request->input('state_id'), 'city_id' => $request->input('city_id')],
             'trigger_type' => 'other', 'trigger_summary' => $summary, 'what_happened' => $summary,
             'source_url' => $url, 'source_title' => trim((string) $request->input('source_title', '')) ?: null,
             // The post's own date, if the person knows it. Kept as the source's date; it never becomes the record's date.
@@ -1093,6 +1112,40 @@ class OpportunityController extends Controller
         });
     }
 
+    /**
+     * A signal's place as the list and the card read it (GEO-CONTRACT 2.3): `state_id`, `city_id`, `country_code` and the words `place` ("Ahmedabad, Gujarat", null when it names none),
+     * `place_state`, `place_city`. Only on a host that has run the database step; before it a signal is exactly what it was. India-wide signals have a country and no place.
+     *
+     * @return array<string, mixed>
+     */
+    private function signalPlaceKeys(object $row): array
+    {
+        if (! \App\Domain\Geo\GeoWriter::ready('signal') || ! \App\Domain\Geo\GeoCatalog::ready()) {
+            return [];
+        }
+        $p = \App\Domain\Geo\GeoWriter::placeOf('signal', $row);
+
+        return ['state_id' => $p->stateId, 'city_id' => $p->cityId, 'country_code' => $p->countryCode, 'place' => $p->label() ?: null, 'place_state' => $p->stateName, 'place_city' => $p->cityName];
+    }
+
+    /**
+     * The place the new lead is born with: the signal's own state and city (read from its own ids), else its company's, copied - never worked out again and never taken from the scope
+     * the signal was generated for. GeoWriter writes the ids, the country and the catalogue's words into the lead's own columns, only those this host has (none before the database
+     * step), so the lead carries the same place as the signal and the conversions after it can copy it on. LeadFactory just inserts what it is given.
+     *
+     * @return array<string, mixed>
+     */
+    private function leadPlace(CompanyOpportunity $opportunity, ?object $company): array
+    {
+        if (! \App\Domain\Geo\GeoWriter::ready('lead')) {
+            return [];
+        }
+        $own = \App\Domain\Geo\GeoWriter::ready('signal') ? \App\Domain\Geo\GeoWriter::placeOf('signal', $opportunity->getAttributes()) : \App\Domain\Geo\GeoPlace::none();
+        $place = \App\Domain\Signals\Support\SignalPlace::forSignal($own, $company?->getAttributes());
+
+        return \App\Domain\Geo\GeoWriter::attributes('lead', $place);
+    }
+
     /** @param array<string, mixed> $identity */
     private function createLeadFor(CompanyOpportunity $opportunity, int $t, array $identity, \App\Domain\Signals\Review\SignalReviewService $reviews, ?int $contactId = null): JsonResponse
     {
@@ -1125,7 +1178,7 @@ class OpportunityController extends Controller
             'assigned_to' => $identity['user_id'],
             'product_master_id' => $productId,
             'org_account_id' => $orgAccountId,
-        ], $t, $identity['user_id']);
+        ] + $this->leadPlace($opportunity, $company), $t, $identity['user_id']);
 
         // Inside the caller's transaction: the lead, its line in the signal's history and its one note stand together or not at all. The note carries what the
         // signal says (its quote, source, date and fit) through the shared note writer; it is written here and nowhere else, and this runs only when the
@@ -1451,7 +1504,7 @@ class OpportunityController extends Controller
         return $q;
     }
 
-    private function filtered(Request $request, int $tenantId)
+    private function filtered(Request $request, int $tenantId, bool $withPlace = true)
     {
         $q = $this->query($tenantId);
         $allSignals = $request->boolean('all_signals');
@@ -1583,6 +1636,14 @@ class OpportunityController extends Controller
         }
         // Signal Review facets (freshness, date status, product): each adds a condition only when it is sent.
         FeedFilters::apply($q, $request->query(), null, $tenantId);
+        // The Region > State > City filter (GEO-CONTRACT 2.2): `zone`, `state`, `city` on the signal's own ids. ANDed with everything above; ignored (not an error) on a host that has not run the
+        // database step. Switched off for the facets, which count every other filter's rows (GeoFacets).
+        if ($withPlace) {
+            $place = \App\Domain\Geo\GeoFilter::fromInput($request);
+            if ($place->isActive() && $place->canApply('signal')) {
+                $place->apply($q, 'o.state_id', 'o.city_id');
+            }
+        }
         // Market date range: the SIGNAL's published / event date (FeedFilters::effectiveDate), never the import or generation time. Undated signals are
         // not fabricated into a range; they stay reachable through freshness=undated or by not sending a range.
         if ($request->query('event_from')) {
@@ -1635,6 +1696,19 @@ class OpportunityController extends Controller
                     });
                 }
                 foreach ($region->selections() as $place) {
+                    if (isset($place['zone'])) {
+                        // A zone is ANY of its states: a signal stored for that very zone, or for one state of it (by the stored scope), or whose own state is one of them. A signal with
+                        // no state, or in another zone, is not in it.
+                        $w->orWhereRaw("o.region_scope LIKE ? ESCAPE '!'", ['%"zone":"' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], (string) $place['zone']) . '"%']);
+                        foreach (\App\Domain\Signals\Support\RegionScope::zoneStates((string) $place['zone']) as $stateName) {
+                            $w->orWhereRaw("o.region_scope LIKE ? ESCAPE '!'", [self::regionLike(['country' => (string) $place['country'], 'state' => $stateName, 'city' => null])]);
+                        }
+                        if (\App\Domain\Geo\GeoWriter::ready('signal')) {
+                            $w->orWhereIn('o.state_id', \App\Domain\Geo\GeoCatalog::shared()->stateIdsOfZones([(string) $place['zone']]) ?: [0]);
+                        }
+
+                        continue;
+                    }
                     $w->orWhereRaw("o.region_scope LIKE ? ESCAPE '!'", [self::regionLike($place)]);
                 }
             });
@@ -2102,6 +2176,8 @@ class OpportunityController extends Controller
             'run_started_at' => isset($row->run_started_at) && $row->run_started_at ? Carbon::parse($row->run_started_at)->toIso8601String() : null,
             'sources' => $sources,
         ];
+
+        $out += $this->signalPlaceKeys($row);
 
         if ($detail) {
             $out['sources'] = $sources;

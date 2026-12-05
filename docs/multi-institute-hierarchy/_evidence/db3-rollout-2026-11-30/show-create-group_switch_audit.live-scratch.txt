@@ -1,0 +1,17 @@
+CREATE TABLE `zz_probe_group_switch_audit` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `home_user_id` bigint(20) unsigned NOT NULL,
+  `parent_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `child_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `delegate_user_id` bigint(20) unsigned DEFAULT NULL,
+  `token_id` bigint(20) unsigned DEFAULT NULL,
+  `action` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `user_agent` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `entered_at` timestamp NULL DEFAULT NULL,
+  `ended_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `group_switch_audit_child_time_idx` (`child_sub_institute_id`,`entered_at`),
+  KEY `group_switch_audit_home_time_idx` (`home_user_id`,`entered_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
