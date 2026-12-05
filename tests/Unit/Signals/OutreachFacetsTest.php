@@ -668,6 +668,12 @@ class OutreachFacetsTest extends TestCase
 
     public function test_the_four_chosen_values_are_cleaned(): void
     {
+        $this->assertSame(['product' => null, 'subProduct' => null, 'icp' => null, 'region' => null, 'country' => null, 'state' => null, 'city' => null], OutreachFacets::selection([]));
+        $this->assertSame(['product' => null, 'subProduct' => null, 'icp' => null, 'region' => null, 'country' => null, 'state' => null, 'city' => null], OutreachFacets::selection(['product' => '', 'sub_product' => '  ', 'icp' => null, 'region' => ['x']]));
+        $this->assertSame(['product' => '12', 'subProduct' => 'offer:G2G-02', 'icp' => 'b2g', 'region' => 'new delhi', 'country' => null, 'state' => null, 'city' => null],
+            OutreachFacets::selection(['product' => ' 12 ', 'sub_product' => 'offer:G2G-02', 'icp' => 'B2G', 'region' => "  New   Delhi "]));
+        $this->assertSame(['product' => 'none', 'subProduct' => 'none', 'icp' => 'none', 'region' => 'none', 'country' => null, 'state' => null, 'city' => null],
+            OutreachFacets::selection(['product' => 'None', 'sub_product' => 'NONE', 'icp' => ' none ', 'region' => 'none', 'country' => null, 'state' => null, 'city' => null]));
         $this->assertSame(['product' => null, 'subProduct' => null, 'icp' => null, 'region' => null], $this->four(OutreachFacets::selection([])));
         $this->assertSame(['product' => null, 'subProduct' => null, 'icp' => null, 'region' => null], $this->four(OutreachFacets::selection(['product' => '', 'sub_product' => '  ', 'icp' => null, 'region' => ['x']])));
         $this->assertSame(['product' => '12', 'subProduct' => 'offer:G2G-02', 'icp' => 'b2g', 'region' => 'new delhi'],

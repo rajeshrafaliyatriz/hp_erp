@@ -141,6 +141,21 @@ final class AiDeliveryImporter
         return [$total, $contexts];
     }
 
+    /**
+     * Imports ONE delivery now (a person confirmed a previewed file, or retried a stored failure), with exactly the code a sync uses for each delivery.
+     *
+     * @return array{records: int, accepted: int, updated: int, duplicate: int, rejected: int, failed: bool}
+     */
+    public function importOne(DataConnector $connector, AiDelivery $delivery, ?int $userId = null): array
+    {
+        $provider = AiSignalProviders::keyFromType($connector->type);
+        if ($provider === null || (int) $delivery->connector_id !== (int) $connector->id || (int) $delivery->sub_institute_id !== (int) $connector->sub_institute_id) {
+            return ['records' => 0, 'accepted' => 0, 'updated' => 0, 'duplicate' => 0, 'rejected' => 0, 'failed' => true];
+        }
+
+        return $this->import($connector, $delivery, $provider, $userId);
+    }
+
     /** @return array{records: int, accepted: int, updated: int, duplicate: int, rejected: int, failed: bool} */
     private function import(DataConnector $connector, AiDelivery $delivery, string $provider, ?int $userId): array
     {
@@ -268,6 +283,7 @@ final class AiDeliveryImporter
             $i = (int) ($x['index'] ?? -1);
             $record = is_array($records[$i] ?? null) ? $records[$i] : null;
             $label = $record !== null && is_array($record['buyer'] ?? null) ? trim((string) ($record['buyer']['name'] ?? '')) : '';
+            $summary = $record !== null ? trim((string) ($record['trigger_summary'] ?? '')) : '';
             $outcome = (string) ($x['outcome'] ?? '');
 
             // The Market Context was given by the delivery (importByContext) or the signal is Unassigned: nothing is inferred here.
@@ -277,6 +293,9 @@ final class AiDeliveryImporter
 
             $item = [
                 'index' => $i, 'outcome' => $outcome, 'id' => $x['id'] ?? null, 'label' => $label !== '' ? mb_substr($label, 0, 120) : null,
+                'summary' => $summary !== '' ? mb_substr($summary, 0, 500) : null,
+                'event_date' => $record['event_date'] ?? null,
+                'source_url' => isset($record['source_url']) ? mb_substr((string) $record['source_url'], 0, 2048) : null,
                 'reason_code' => $x['reason_code'] ?? null, 'reason' => isset($x['reason']) ? mb_substr((string) $x['reason'], 0, 600) : null,
                 'hint' => $outcome === 'rejected' ? AiRejectionHints::for($x['reason_code'] ?? null) : null,
             ];

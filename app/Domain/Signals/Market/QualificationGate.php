@@ -140,7 +140,11 @@ final class QualificationGate
         }
         $fetch = $this->enum($r['fetch_level'] ?? null, array_keys(self::FETCH_LEVELS));
         if ($fetch === null) {
-            return $this->reject('invalid_fetch_level', 'fetch_level must be one of: ' . implode(', ', array_keys(self::FETCH_LEVELS)) . '.');
+            $rawFetch = $r['fetch_level'] ?? null;
+            $shownFetch = is_scalar($rawFetch) ? mb_substr(trim((string) $rawFetch), 0, 80) : get_debug_type($rawFetch);
+
+            return $this->reject('invalid_fetch_level', 'Unsupported fetch_level ' . json_encode($shownFetch, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                . '. Use one of: ' . implode(', ', array_keys(self::FETCH_LEVELS)) . '.');
         }
 
         $trigger = $this->enum($r['trigger_type'] ?? 'other', self::TRIGGER_TYPES);

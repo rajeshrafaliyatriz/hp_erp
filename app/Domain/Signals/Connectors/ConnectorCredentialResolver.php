@@ -28,6 +28,9 @@ class ConnectorCredentialResolver
         'youtube' => ['google', 'client_id', 'client_secret'],
         'linkedin' => ['linkedin', 'client_id', 'client_secret'],
         'meta' => ['meta', 'app_id', 'app_secret'],
+        'x' => ['x', 'client_id', 'client_secret'],
+        'reddit' => ['reddit', 'client_id', 'client_secret'],
+        'pinterest' => ['pinterest', 'client_id', 'client_secret'],
     ];
 
     /** @var array<string, array{client_id: ?string, client_secret: ?string, source: string, updated_at: ?string}> */
@@ -40,7 +43,7 @@ class ConnectorCredentialResolver
         return array_keys(self::ENV);
     }
 
-    /** The OAuth provider (youtube | linkedin | meta) a connector type signs in with, or null. */
+    /** The OAuth provider (youtube | linkedin | meta | x | reddit | pinterest) a connector type signs in with, or null. */
     public static function providerFor(string $connectorType): ?string
     {
         return ConnectorProviderCatalog::oauthProvider($connectorType);

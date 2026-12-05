@@ -3691,8 +3691,17 @@ Route::middleware('auth:sanctum')->prefix('my-hr')->group(function () {
  * All literal paths; none can collide with `/signals/opportunities/{id}` (whereNumber).
  */
 Route::get('/signals/ingestion/connectors/oauth/{provider}/callback', [\App\Http\Controllers\Api\Signals\DataConnectorOAuthController::class, 'callback'])
-    ->whereIn('provider', ['youtube', 'linkedin', 'meta'])
+    ->whereIn('provider', ['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'])
     ->middleware('throttle:20,1');
+// WhatsApp Business (Meta Cloud API) webhook, one address per connector. PUBLIC: no session or token; authenticated inside the controller only by the
+// connector's verify token (GET) and the HMAC signature of the body made with its Meta app secret (POST). Throttled.
+Route::get('/signals/webhooks/whatsapp/{id}', [\App\Http\Controllers\Api\Signals\WhatsAppWebhookController::class, 'verify'])
+    ->whereNumber('id')->middleware('throttle:60,1')->name('signals.whatsapp-webhook.verify');
+Route::post('/signals/webhooks/whatsapp/{id}', [\App\Http\Controllers\Api\Signals\WhatsAppWebhookController::class, 'receive'])
+    ->whereNumber('id')->middleware('throttle:600,1')->name('signals.whatsapp-webhook.receive');
+// Newsletter inbound (signed forwarded email), one address per connector. PUBLIC: authenticated inside the controller by the connector's token and HMAC signature.
+Route::post('/signals/webhooks/newsletter/{id}/{token}', [\App\Http\Controllers\Api\Signals\NewsletterWebhookController::class, 'receive'])
+    ->whereNumber('id')->where('token', '[A-Za-z0-9]{20,100}')->middleware('throttle:120,1')->name('signals.newsletter-webhook.receive');
 // A scheduled AI task (Claude, GPT, DeepSeek, Gemini) delivers its finished signals here. PUBLIC: authenticated only by the connector's secret token, inside the
 // controller (an unknown connector and a wrong token answer the same 401). It stores the delivery and queues the import; it never runs a model.
 Route::post('/signals/ai-delivery', [\App\Http\Controllers\Api\Signals\AiDeliveryController::class, 'receive'])
@@ -3815,6 +3824,9 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::get('/ingestion/ai-signals', [$aiSignals, 'index']);
         Route::get('/ingestion/ai-signals/{provider}/deliveries', [$aiSignals, 'deliveries'])->whereIn('provider', \App\Domain\Signals\AiSignals\AiSignalProviders::keys());
         Route::get('/ingestion/ai-signals/{provider}/deliveries/{deliveryId}', [$aiSignals, 'delivery'])->whereIn('provider', \App\Domain\Signals\AiSignals\AiSignalProviders::keys())->whereNumber('deliveryId');
+        Route::get('/ingestion/ai-signals/{provider}/files/{deliveryId}/preview', [$aiSignals, 'showPreview'])->whereIn('provider', \App\Domain\Signals\AiSignals\AiSignalProviders::keys())->whereNumber('deliveryId');
+        // Signals Received: the common list for the LLM sources and for the social / web connectors (filters and pages on the server).
+        Route::get('/ingestion/received/{workspace}', [\App\Http\Controllers\Api\Signals\SignalsReceivedController::class, 'index'])->whereIn('workspace', ['llm', 'social']);
     });
     Route::middleware(ModuleGate::signals('/ingestion', 'add', 'write'))->group(function () use ($ing) {
         Route::post('/ingestion/upload', [$ing, 'upload'])->middleware('throttle:20,1');
@@ -3822,7 +3834,7 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::post('/ingestion/sources/{id}/analyze', [$ing, 'analyze'])->whereNumber('id')->middleware('throttle:10,1');
         $connectors = \App\Http\Controllers\Api\Signals\DataConnectorController::class;
         Route::post('/ingestion/connectors', [$connectors, 'store'])->middleware('throttle:20,1');
-        Route::post('/ingestion/connectors/{id}/connect', [$connectors, 'connect'])->whereNumber('id');
+        Route::post('/ingestion/connectors/{id}/connect', [$connectors, 'connect'])->whereNumber('id')->middleware('throttle:20,1');
         Route::post('/ingestion/connectors/{id}/oauth', [\App\Http\Controllers\Api\Signals\DataConnectorOAuthController::class, 'start'])->whereNumber('id')->middleware('throttle:10,1');
         Route::post('/ingestion/connectors/{id}/accounts', [\App\Http\Controllers\Api\Signals\DataConnectorOAuthController::class, 'selectAccount'])->whereNumber('id');
         Route::post('/ingestion/connectors/{id}/sync', [$connectors, 'sync'])->whereNumber('id')->middleware('throttle:10,1');
@@ -3832,9 +3844,9 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
     Route::middleware('profile:admin')->group(function () {
         $settings = \App\Http\Controllers\Api\Signals\ConnectorSettingsController::class;
         Route::get('/ingestion/connector-settings', [$settings, 'index']);
-        Route::put('/ingestion/connector-settings/{provider}', [$settings, 'update'])->whereIn('provider', ['youtube', 'linkedin', 'meta'])->middleware('throttle:20,1');
-        Route::delete('/ingestion/connector-settings/{provider}', [$settings, 'destroy'])->whereIn('provider', ['youtube', 'linkedin', 'meta'])->middleware('throttle:20,1');
-        Route::post('/ingestion/connector-settings/{provider}/test', [$settings, 'test'])->whereIn('provider', ['youtube', 'linkedin', 'meta'])->middleware('throttle:10,1');
+        Route::put('/ingestion/connector-settings/{provider}', [$settings, 'update'])->whereIn('provider', ['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'])->middleware('throttle:20,1');
+        Route::delete('/ingestion/connector-settings/{provider}', [$settings, 'destroy'])->whereIn('provider', ['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'])->middleware('throttle:20,1');
+        Route::post('/ingestion/connector-settings/{provider}/test', [$settings, 'test'])->whereIn('provider', ['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'])->middleware('throttle:10,1');
     });
     Route::put('/ingestion/connectors/{id}', [\App\Http\Controllers\Api\Signals\DataConnectorController::class, 'update'])
         ->whereNumber('id')->middleware(ModuleGate::signals('/ingestion', 'edit', 'write'));
@@ -3852,12 +3864,16 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
     $aiSignalsEdit = \App\Http\Controllers\Api\Signals\AiSignalConnectorController::class;
     $aiKeys = \App\Domain\Signals\AiSignals\AiSignalProviders::keys();
     Route::middleware(ModuleGate::signals('/ingestion', 'edit', 'write'))->group(function () use ($aiSignalsEdit, $aiKeys) {
+        Route::post('/ingestion/ai-signals/{provider}/files/preview', [$aiSignalsEdit, 'previewFile'])->whereIn('provider', $aiKeys)->middleware('throttle:20,1');
+        Route::post('/ingestion/ai-signals/{provider}/files/{deliveryId}/import', [$aiSignalsEdit, 'confirmPreview'])->whereIn('provider', $aiKeys)->whereNumber('deliveryId')->middleware('throttle:10,1');
+        Route::post('/ingestion/ai-signals/{provider}/files/{deliveryId}/cancel', [$aiSignalsEdit, 'cancelPreview'])->whereIn('provider', $aiKeys)->whereNumber('deliveryId')->middleware('throttle:20,1');
         Route::post('/ingestion/ai-signals/sync-all', [$aiSignalsEdit, 'syncAll'])->middleware('throttle:10,1');
         Route::post('/ingestion/ai-signals/{provider}/enable', [$aiSignalsEdit, 'enable'])->whereIn('provider', $aiKeys)->middleware('throttle:20,1');
         Route::post('/ingestion/ai-signals/{provider}/token', [$aiSignalsEdit, 'rotate'])->whereIn('provider', $aiKeys)->middleware('throttle:10,1');
         Route::put('/ingestion/ai-signals/{provider}', [$aiSignalsEdit, 'toggle'])->whereIn('provider', $aiKeys)->middleware('throttle:20,1');
         Route::post('/ingestion/ai-signals/{provider}/sync', [$aiSignalsEdit, 'sync'])->whereIn('provider', $aiKeys)->middleware('throttle:10,1');
         Route::post('/ingestion/ai-signals/{provider}/deliveries', [$aiSignalsEdit, 'submit'])->whereIn('provider', $aiKeys)->middleware('throttle:10,1');
+        Route::post('/ingestion/ai-signals/{provider}/deliveries/{deliveryId}/retry', [$aiSignalsEdit, 'retryDelivery'])->whereIn('provider', $aiKeys)->whereNumber('deliveryId')->middleware('throttle:10,1');
     });
     Route::delete('/ingestion/sources/{id}', [$ing, 'destroy'])->whereNumber('id')->middleware(ModuleGate::signals('/ingestion', 'delete', 'write'));
     Route::patch('/ingestion/findings/{id}/{action}', [$ing, 'actOnFinding'])->whereNumber('id')->whereIn('action', ['review', 'dismiss'])

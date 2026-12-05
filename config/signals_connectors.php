@@ -21,6 +21,8 @@ return [
         'max_kb' => (int) env('SIGNALS_AI_DELIVERY_MAX_KB', 2048),          // largest delivery body accepted
         'max_records' => (int) env('SIGNALS_AI_DELIVERY_MAX_RECORDS', 200),  // most signals in one delivery
         'stuck_minutes' => (int) env('SIGNALS_AI_DELIVERY_STUCK_MINUTES', 30),   // a delivery left "importing" this long (its worker died) is imported again
+        'file_max_kb' => (int) env('SIGNALS_AI_FILE_MAX_KB', 5120),             // largest signal file (JSON, CSV, XLSX, XLS) a person may upload for preview
+        'preview_ttl_hours' => (int) env('SIGNALS_AI_PREVIEW_TTL_HOURS', 24),    // an unconfirmed preview is discarded (and its stored rows blanked) after this long
     ],
     // Public contact lookup for the organisation behind a signal (queued after the signal exists; never blocks or changes a signal).
     'contact_research' => [
@@ -83,6 +85,23 @@ return [
             'instagram_business' => env('META_LOGIN_CONFIG_ID_INSTAGRAM'),
         ],
         'redirect_uri' => env('META_OAUTH_REDIRECT_URI', env('APP_URL') . '/api/signals/ingestion/connectors/oauth/meta/callback'),
+    ],
+    'x' => [
+        'client_id' => env('X_CLIENT_ID'),
+        'client_secret' => env('X_CLIENT_SECRET'),
+        'redirect_uri' => env('X_OAUTH_REDIRECT_URI', env('APP_URL') . '/api/signals/ingestion/connectors/oauth/x/callback'),
+    ],
+    'reddit' => [
+        'client_id' => env('REDDIT_CLIENT_ID'),
+        'client_secret' => env('REDDIT_CLIENT_SECRET'),
+        // Reddit requires a unique, descriptive User-Agent that names the app and its operator, e.g. "g2g-signals/1.0 (by /u/your_reddit_username)".
+        'user_agent' => env('REDDIT_USER_AGENT', 'g2g-signals-connector/1.0 (by /u/your_reddit_username)'),
+        'redirect_uri' => env('REDDIT_OAUTH_REDIRECT_URI', env('APP_URL') . '/api/signals/ingestion/connectors/oauth/reddit/callback'),
+    ],
+    'pinterest' => [
+        'client_id' => env('PINTEREST_CLIENT_ID'),
+        'client_secret' => env('PINTEREST_CLIENT_SECRET'),
+        'redirect_uri' => env('PINTEREST_OAUTH_REDIRECT_URI', env('APP_URL') . '/api/signals/ingestion/connectors/oauth/pinterest/callback'),
     ],
     'frontend_return_url' => $connectorReturnUrl,
     // True only when SIGNALS_CONNECTORS_FRONTEND_URL was set on purpose: then it is always used. Otherwise the site the person started from is.
