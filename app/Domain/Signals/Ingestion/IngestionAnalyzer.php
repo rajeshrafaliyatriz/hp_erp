@@ -35,7 +35,10 @@ use Illuminate\Support\Facades\Schema;
  */
 class IngestionAnalyzer
 {
-    public const KINDS = ['requirement', 'opportunity', 'risk', 'gap', 'recommendation', 'insight', 'company_info'];
+    /** Bump on any edit to the extraction prompt: it is part of the LLM cache key, so an old answer is never reused for a new prompt. */
+    public const PROMPT_VERSION = 'ingest-extract-v1';
+
+    public const KINDS =['requirement', 'opportunity', 'risk', 'gap', 'recommendation', 'insight', 'company_info'];
     private const LEVELS = ['High', 'Medium', 'Low'];
     /** error_code of a `failed` analysis whose source was read but whose signal extraction failed (retryable). */
     public const EXTRACTION_FAILED = 'extraction_failed';
@@ -96,7 +99,7 @@ class IngestionAnalyzer
                     $heartbeat();
                 }
                 try {
-                    $result = $this->ai->json($tenantId, $this->messages($source, $segments, $i + 1, count($chunks)), (int) config('signals.max_output_tokens'), $heartbeat);
+                    $result = StructuredAi::scoped(StructuredAi::TASK_EXTRACT, self::PROMPT_VERSION, fn () => $this->ai->json($tenantId, $this->messages($source, $segments, $i + 1, count($chunks)), (int) config('signals.max_output_tokens'), $heartbeat));
                     $provider = $result['completion']->provider;
                     $model = $result['completion']->model;
 
@@ -280,6 +283,7 @@ class IngestionAnalyzer
         $current = [];
         $length = 0;
         $truncated = false;
+        $seenText = [];
 
         foreach ((array) json_decode((string) $source->segments, true) as $segment) {
             $text = (string) ($segment['text'] ?? '');
@@ -294,6 +298,15 @@ class IngestionAnalyzer
                     $truncated = true;
                     break;
                 }
+            }
+            // The same paragraph repeated (page headers/footers, copied sections) is read once: the first copy keeps its ref for citations.
+            $norm = StructuredAi::normalise($text);
+            if (mb_strlen($norm) >= 60) {
+                $h = hash('sha1', $norm);
+                if (isset($seenText[$h])) {
+                    continue;
+                }
+                $seenText[$h] = true;
             }
             $current[] = ['ref' => (string) $segment['ref'], 'text' => $text];
             $length += mb_strlen($text);

@@ -16,6 +16,9 @@ use App\Domain\Signals\Support\StructuredAi;
  */
 final class QueryExpander
 {
+    /** Bump on any edit to the follow-up prompt: part of the LLM cache key. */
+    public const PROMPT_VERSION = 'query-followup-v1';
+
     private const EDUCATION_TERMS = '/\b(school|schools|principal|campus|campuses|cbse|icse|ib|gseb|education|academic|teacher|teachers|admission|admissions|trust|erp|lms|student|students|parents|fee|fees)\b/i';
 
     /**
@@ -46,10 +49,10 @@ Reply with one JSON object only: {"queries":[{"q":"","why":""}]}
 TXT;
 
         try {
-            $result = $ai->json($tenantId, [
+            $result = StructuredAi::scoped(StructuredAi::TASK_LIGHT, self::PROMPT_VERSION, fn () => $ai->json($tenantId, [
                 ['role' => 'system', 'content' => $system],
                 ['role' => 'user', 'content' => json_encode(['pages' => $brief], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)],
-            ], 600);
+            ], 600));
         } catch (\Throwable) {
             return [];   // a failed follow-up costs nothing: the first round stands
         }

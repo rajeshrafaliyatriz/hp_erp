@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api\Signals;
 
 use App\Domain\Signals\AiSignals\AiDelivery;
 use App\Domain\Signals\AiSignals\AiDeliveryReceiver;
+use App\Domain\Signals\AiSignals\AiDeliveryImporter;
 use App\Domain\Signals\AiSignals\AiDeliveryToken;
+use App\Domain\Signals\AiSignals\AiFilePreview;
+use App\Domain\Signals\AiSignals\AiSignalNormalizer;
 use App\Domain\Signals\AiSignals\AiSignalProviders;
 use App\Domain\Signals\AiSignals\AiSyncStarter;
 use App\Domain\Signals\Ingestion\DataConnector;
@@ -175,7 +178,48 @@ class AiSignalConnectorController extends Controller
             return response()->json(['status' => 0, 'message' => 'Delivery not found.'], 404);
         }
 
+        if ($d->status === 'preview') {
+            return response()->json(['status' => 1, 'data' => $this->presentDelivery($d) + ['results' => [], 'preview' => app(AiFilePreview::class)->show($connector, (int) $d->id)]]);
+        }
+
         return response()->json(['status' => 1, 'data' => $this->presentDelivery($d) + ['results' => json_decode((string) $d->results, true) ?: []]]);
+    }
+
+    /** Retry a stored transient/system failure without asking the producer to send its payload again. */
+    public function retryDelivery(Request $request, string $provider, int $deliveryId): JsonResponse
+    {
+        [$identity, $connector, $error] = $this->resolve($request, $provider);
+        if ($error) {
+            return $error;
+        }
+        $delivery = AiDelivery::where('sub_institute_id', $connector->sub_institute_id)->where('connector_id', $connector->id)->whereKey($deliveryId)->first();
+        if (! $delivery) {
+            return response()->json(['status' => 0, 'message' => 'Delivery not found.'], 404);
+        }
+        $parsed = AiSignalNormalizer::parse((string) $delivery->payload);
+        if ($delivery->status !== 'failed' || ! $parsed['ok'] || (int) $delivery->records_rejected > 0) {
+            return response()->json(['status' => 0, 'message' => 'This delivery has a permanent payload or quality-check failure. Correct the output and send it again; it cannot be retried as stored.'], 409);
+        }
+        if ($delivery->via === 'file') {
+            // A file import was started by a person, from the screen: its retry is immediate too (the source need not be switched on for a scheduled sync).
+            $won = AiDelivery::where('sub_institute_id', $connector->sub_institute_id)->whereKey($delivery->id)->where('status', 'failed')->update(['status' => 'importing', 'attempts' => 0, 'error_message' => null]);
+            if ($won !== 1) {
+                return response()->json(['status' => 0, 'message' => 'This delivery is already being retried.'], 409);
+            }
+            @set_time_limit(300);
+            app(AiDeliveryImporter::class)->importOne($connector, $delivery->refresh(), $identity['user_id'] ?? null);
+
+            return response()->json(['status' => 1, 'message' => 'Retry finished from the stored delivery.', 'data' => $this->presentDelivery($delivery->refresh())]);
+        }
+        $delivery->forceFill(['status' => 'received', 'attempts' => 0, 'error_message' => null])->save();
+        $started =$this->starter->start($connector, $identity['user_id'] ?? null);
+        if (! in_array($started['code'], ['started', 'already_running'], true)) {
+            $delivery->forceFill(['status' => 'failed', 'error_message' => 'The retry could not be queued. Please retry after checking the Signals queue worker.'])->save();
+
+            return response()->json(['status' => 0, 'message' => 'The retry could not be queued. Please retry after checking the Signals queue worker.'], 503);
+        }
+
+        return response()->json(['status' => 1, 'message' => $started['code'] === 'started' ? 'Retry started from the stored delivery.' : 'Retry queued for the running import.', 'data' => $this->presentDelivery($delivery->refresh())], 202);
     }
 
     /** A person pastes the output of a task that cannot deliver by itself (or re-sends one): the same storage, the same import. */
@@ -198,6 +242,83 @@ class AiSignalConnectorController extends Controller
         $sync = $this->starter->start($connector, $identity['user_id'] ?? null);
 
         return response()->json(['status' => 1, 'message' => $sync['code'] === 'started' ? 'Received. The import has started.' : 'Received. It will be imported by the sync that is already running.', 'data' => $this->slot((int) $identity['sub_institute_id'], $provider)], 202);
+    }
+
+    // ── file import: upload -> preview -> import ─────────────────────────────
+
+    /** A person's signal file for ONE source. It is read and checked and a preview is kept; NOTHING is imported until the preview is confirmed. */
+    public function previewFile(Request $request, string $provider, AiFilePreview $files): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (! is_array($identity)) {
+            return $identity;
+        }
+        if (! in_array($provider, AiSignalProviders::keys(), true)) {
+            return response()->json(['status' => 0, 'message' => 'Unknown AI source.'], 404);
+        }
+        if (! $this->ready()) {
+            return response()->json(['status' => 0, 'code' => 'not_ready', 'message' => 'AI signal delivery is not set up on this server yet. Run the pending migration first.'], 503);
+        }
+        $file = $request->file('file');
+        if (! $file instanceof \Illuminate\Http\UploadedFile) {
+            return response()->json(['status' => 0, 'code' => 'no_file', 'message' => 'Choose a JSON, CSV or Excel file to upload.'], 422);
+        }
+        $connector = $files->connectorFor((int) $identity['sub_institute_id'], $provider, $identity['user_id'] ?? null);
+        $r = $files->preview($connector, $file, $identity['user_id'] ?? null);
+        if (! $r['ok']) {
+            $http = ['too_large' => 413, 'already_received' => 409, 'not_ready' => 503];
+
+            return response()->json([
+                'status' => 0, 'code' => $r['code'], 'message' => $r['message'],
+                'delivery' => $r['delivery'] ? $this->presentDelivery($r['delivery']) : null,
+            ], $http[$r['code']] ?? 422);
+        }
+
+        return response()->json(['status' => 1, 'message' => $r['message'], 'data' => $r['preview']]);
+    }
+
+    public function showPreview(Request $request, string $provider, int $deliveryId, AiFilePreview $files): JsonResponse
+    {
+        [$identity, $connector, $error] = $this->resolve($request, $provider);
+        if ($error) {
+            return $error;
+        }
+        $preview = $files->show($connector, $deliveryId);
+
+        return $preview === null
+            ? response()->json(['status' => 0, 'message' => 'This preview is no longer available. Upload the file again.'], 404)
+            : response()->json(['status' => 1, 'data' => $preview]);
+    }
+
+    /** The person reviewed the preview and chose Import: only now are signals saved, through the existing importer. */
+    public function confirmPreview(Request $request, string $provider, int $deliveryId, AiFilePreview $files): JsonResponse
+    {
+        [$identity, $connector, $error] = $this->resolve($request, $provider);
+        if ($error) {
+            return $error;
+        }
+        $r = $files->confirm($connector, $deliveryId, $identity['user_id'] ?? null);
+        if (! $r['ok']) {
+            return response()->json(['status' => 0, 'code' => $r['code'], 'message' => $r['message']], ['not_found' => 404, 'expired' => 410, 'not_a_preview' => 409][$r['code']] ?? 422);
+        }
+        $d = $r['delivery'];
+        $ok = in_array($d->status, ['imported', 'partial'], true);
+
+        return response()->json([
+            'status' => $ok ? 1 : 0, 'code' => $r['code'], 'message' => $r['message'],
+            'data' => $this->presentDelivery($d) + ['results' => json_decode((string) $d->results, true) ?: []],
+        ], $ok ? 200 : 422);
+    }
+
+    public function cancelPreview(Request $request, string $provider, int $deliveryId, AiFilePreview $files): JsonResponse
+    {
+        [$identity, $connector, $error] = $this->resolve($request, $provider);
+        if ($error) {
+            return $error;
+        }
+        $r = $files->cancel($connector, $deliveryId);
+
+        return response()->json(['status' => $r['ok'] ? 1 : 0, 'code' => $r['code'], 'message' => $r['message']], $r['ok'] ? 200 : 409);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
@@ -297,6 +418,7 @@ class AiSignalConnectorController extends Controller
         $hasToken = ! empty($credentials['delivery_token_hash']);
 
         [$state, $label] = match (true) {
+            ! $enabled && ! $hasToken => ['not_configured', 'Not set up'],
             ! $enabled => ['off', 'Switched off'],
             ! $hasToken => ['no_secret', 'No secret yet'],
             $running => ['syncing', 'Importing'],
@@ -331,21 +453,33 @@ class AiSignalConnectorController extends Controller
         $items = json_decode((string) $d->results, true);
         $items = is_array($items) ? $items : [];
         $rejected = array_values(array_filter($items, fn ($x) => ($x['outcome'] ?? null) === 'rejected'));
+        $signals = array_values(array_filter($items, fn ($x) => in_array(($x['outcome'] ?? null), ['accepted', 'updated', 'duplicate'], true) && ! empty($x['id'])));
         $lookAlikes = array_values(array_filter($items, fn ($x) => ! empty($x['possible_duplicate'])));
         $open = in_array($d->status, ['received', 'importing'], true);
+        $retryable = $d->status === 'failed' && (int) $d->records_rejected === 0
+            && AiSignalNormalizer::parse((string) $d->payload)['ok'];
 
         return [
             'id' => (int) $d->id, 'status' => $d->status, 'via' => $d->via, 'delivery_ref' => $d->delivery_ref,
+            'filename' => $d->via === 'file' ? preg_replace('/^file:/', '', (string) $d->delivery_ref) : null, 'attempts' => (int) $d->attempts,
             'records' => (int) $d->records_total, 'imported' => (int) $d->records_accepted, 'updated' => (int) $d->records_updated,
             'duplicate' => (int) $d->records_duplicate, 'failed' => (int) $d->records_rejected,
             // Not yet imported: every signal of a delivery that is still waiting (or being imported).
             'pending' => $open ? (int) $d->records_total : 0,
             'message' => $d->error_message,
+            'can_retry' => $retryable,
             'rejections' => array_map(fn ($x) => [
                 'index' => $x['index'] ?? null, 'label' => $x['label'] ?? null, 'reason_code' => $x['reason_code'] ?? null,
                 'reason' => $x['reason'] ?? null, 'hint' => $x['hint'] ?? null,
             ], array_slice($rejected, 0, 20)),
             'rejections_more' => max(0, count($rejected) - 20),
+            // Safe, compact descriptions of saved signals. The delivery payload itself remains hidden.
+            'signals' => array_map(fn ($x) => [
+                'index' => $x['index'] ?? null, 'id' => $x['id'] ?? null, 'outcome' => $x['outcome'],
+                'label' => $x['label'] ?? null, 'summary' => $x['summary'] ?? null,
+                'event_date' => $x['event_date'] ?? null, 'source_url' => $x['source_url'] ?? null,
+            ], array_slice($signals, 0, 20)),
+            'signals_more' => max(0, count($signals) - 20),
             // Look-alike organisations that were NOT merged: a person decides whether they are the same.
             'look_alikes' => array_map(fn ($x) => ['index' => $x['index'] ?? null, 'label' => $x['label'] ?? null] + (array) $x['possible_duplicate'], array_slice($lookAlikes, 0, 10)),
             'received_at' => $d->received_at?->toIso8601String(), 'imported_at' => $d->imported_at?->toIso8601String(),

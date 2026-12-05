@@ -29,6 +29,13 @@ final class ConnectorProviderReadiness
         'signals_connectors.linkedin.client_secret' => '/^\S{8,}$/',
         'signals_connectors.meta.app_id' => '/^\d{8,20}$/',
         'signals_connectors.meta.app_secret' => '/^[A-Fa-f0-9]{32}$/',
+        // Deliberately loose: the exact shape of these ids is not documented by the providers, so only an obviously truncated or spaced value is flagged.
+        'signals_connectors.x.client_id' => '/^[A-Za-z0-9_-]{8,}$/',
+        'signals_connectors.x.client_secret' => '/^\S{16,}$/',
+        'signals_connectors.reddit.client_id' => '/^[A-Za-z0-9_-]{8,}$/',
+        'signals_connectors.reddit.client_secret' => '/^\S{8,}$/',
+        'signals_connectors.pinterest.client_id' => '/^\S{4,}$/',
+        'signals_connectors.pinterest.client_secret' => '/^\S{8,}$/',
     ];
 
     /**
@@ -44,7 +51,12 @@ final class ConnectorProviderReadiness
             return $this->result(false, self::CONFIGURATION_REQUIRED, 'This connector type is not supported.', [], null, []);
         }
 
-        // Website connectors need no provider application.
+        // A type that may never be connected (Quora) is never "ready"; the reason is the catalog's.
+        if (($definition['available'] ?? true) === false) {
+            return $this->result(false, 'unavailable', (string) ($definition['unavailable_reason'] ?? 'This connector is not available.'), [], null, []);
+        }
+
+        // Website and token connectors (Telegram, WhatsApp) need no provider application.
         if ($definition['oauth_provider'] === null) {
             return $this->result(true, self::READY, null, [], null, []);
         }
@@ -117,6 +129,9 @@ final class ConnectorProviderReadiness
         return (string) config(match ($oauthProvider) {
             'youtube' => 'signals_connectors.google.redirect_uri',
             'linkedin' => 'signals_connectors.linkedin.redirect_uri',
+            'x' => 'signals_connectors.x.redirect_uri',
+            'reddit' => 'signals_connectors.reddit.redirect_uri',
+            'pinterest' => 'signals_connectors.pinterest.redirect_uri',
             default => 'signals_connectors.meta.redirect_uri',
         });
     }
