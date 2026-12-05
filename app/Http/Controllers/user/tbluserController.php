@@ -107,6 +107,8 @@ class tbluserController extends Controller
         'id', 'sub_institute_id', 'client_id', 'is_admin', 'portal_user',
         'password', 'plain_password', 'otp', 'remember_token', 'fcm_token',
         'created_by', 'created_at', 'deleted_by', 'deleted_at', 'last_login',
+        // The center is set only through EmployeeDirectoryController (EmployeeCenterRules): this controller copies ANY request key that is a tbluser column.
+        'location_id',
     ];
 
     public function index(Request $request)

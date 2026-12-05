@@ -1,0 +1,64 @@
+{
+    "at": "2026-11-30T10:42:47+00:00",
+    "host": "128.199.17.97",
+    "live": {
+        "tblclient": {
+            "rows": 16,
+            "max_id": 16
+        },
+        "school_setup": {
+            "rows": 14,
+            "max_id": 16
+        },
+        "tbluserprofilemaster": {
+            "rows": 66,
+            "max_id": 75
+        },
+        "tblgroupwise_rights_g2g": {
+            "rows": 6475,
+            "max_id": 13521
+        },
+        "org_details": {
+            "rows": 14,
+            "max_id": 14
+        },
+        "academic_year": {
+            "rows": 14,
+            "max_id": 14
+        },
+        "tbluser": {
+            "rows": 415,
+            "max_id": 584
+        },
+        "hrms_attendances": {
+            "rows": 4334,
+            "max_id": 4335
+        },
+        "task": {
+            "rows": 4047,
+            "max_id": 4698
+        },
+        "sub_std_map": {
+            "rows": 96,
+            "max_id": 207
+        },
+        "lms_course_enroll": {
+            "rows": 1518,
+            "max_id": 12614
+        },
+        "personal_access_tokens": {
+            "rows": 5143,
+            "max_id": 6500
+        }
+    },
+    "dev": {
+        "school_setup": {
+            "rows": 20,
+            "max_id": 22
+        },
+        "tbluser": {
+            "rows": 461,
+            "max_id": 630
+        }
+    }
+}

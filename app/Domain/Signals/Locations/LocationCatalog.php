@@ -159,6 +159,16 @@ final class LocationCatalog
         return null;
     }
 
+    /**
+     * Every city of a country, grouped by state code ("" = listed directly under the country). For the geography import only: a screen never asks for this, it searches.
+     *
+     * @return array<string, list<array{id: int, name: string}>>
+     */
+    public function cityGroups(string $countryCode): array
+    {
+        return $this->cityMap($countryCode);
+    }
+
     /** Does this country have any city data at all (under a state or directly)? */
     public function hasCities(string $countryCode): bool
     {

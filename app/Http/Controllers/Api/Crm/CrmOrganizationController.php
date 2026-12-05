@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\Crm;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Domain\Crm\Contacts\CompanyPeople;
 use App\Domain\Crm\Contacts\ContactPrimary;
+use App\Domain\Crm\Geo\CrmPlace;
+use App\Domain\Geo\GeoFilter;
 use App\Http\Controllers\Api\Crm\Concerns\HasCompanyPeopleInclude;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmAuditTrail;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmBulkActions;
@@ -94,6 +96,11 @@ class CrmOrganizationController extends Controller
             $query->where('account_type', $accountType);
         }
 
+        // Region / State / City (GEO-CONTRACT 2.2) on the organisation's own billing place; ANDed with the search and the type. The facets count the rows those leave, not the place itself.
+        $geo = GeoFilter::fromInput($request);
+        $geoFacets = CrmPlace::facets($request, $geo, 'organization', $query, 'crm_organizations.billing_state_id', 'crm_organizations.billing_city_id');
+        CrmPlace::filter($geo, 'organization', $query, 'crm_organizations.billing_state_id', 'crm_organizations.billing_city_id');
+
         $sortableColumns = ['name', 'account_type', 'industry', 'rating', 'billing_city', 'created_at'];
         $sortBy = in_array($request->input('sort_by'), $sortableColumns, true) ? $request->input('sort_by') : 'name';
         $sortDir = strtolower((string) $request->input('sort_dir')) === 'desc' ? 'desc' : 'asc';
@@ -114,7 +121,7 @@ class CrmOrganizationController extends Controller
                     'total' => $total,
                 ],
             ],
-        ]);
+        ] + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : []));
     }
 
     public function show(Request $request, int $id): JsonResponse
@@ -142,7 +149,9 @@ class CrmOrganizationController extends Controller
             return $identity;
         }
 
-        $validator = Validator::make($request->all(), [
+        CrmPlace::normalise($request, 'organization');
+
+        $validator = Validator::make($request->all(), CrmPlace::rules('organization') + [
             'name' => 'required|string|max:191',
             'email' => 'nullable|email|max:191',
             'assignedTo' => 'required|integer',
@@ -164,6 +173,12 @@ class CrmOrganizationController extends Controller
         }
 
         $data = $this->payload($request);
+        // The billing place (GEO-CONTRACT 2.3): the picker's ids, or the typed words resolved to ids; a place that does not exist is refused, not ignored.
+        $place = CrmPlace::forWrite('organization', $request->all(), $data);
+        if ($place['problem'] !== null) {
+            return response()->json(CrmPlace::problemBody($place['problem']), 422);
+        }
+        $data = $place['attributes'] + $data;
         $data['account_no'] = 'ORG-' . Str::upper(Str::random(8));
         $data['sub_institute_id'] = $identity['sub_institute_id'];
         $data['created_by'] = $identity['user_id'];
@@ -208,7 +223,9 @@ class CrmOrganizationController extends Controller
             return response()->json(['status' => 0, 'message' => 'Organization not found.'], 404);
         }
 
-        $validator = Validator::make($request->all(), [
+        CrmPlace::normalise($request, 'organization');
+
+        $validator = Validator::make($request->all(), CrmPlace::rules('organization') + [
             'name' => 'sometimes|required|string|max:191',
             'email' => 'nullable|email|max:191',
             'assignedTo' => 'sometimes|required|integer',
@@ -237,6 +254,12 @@ class CrmOrganizationController extends Controller
         }
 
         $data = $this->payload($request, forUpdate: true);
+        // A pick replaces the billing place; changed words are re-resolved (and clear ids they no longer match); nothing said leaves it alone.
+        $place = CrmPlace::forWrite('organization', $request->all(), $data, $existing);
+        if ($place['problem'] !== null) {
+            return response()->json(CrmPlace::problemBody($place['problem']), 422);
+        }
+        $data = $place['attributes'] + $data;
         $data['updated_by'] = $identity['user_id'];
         $data['updated_at'] = now();
 
@@ -405,6 +428,7 @@ class CrmOrganizationController extends Controller
                     ->orWhere('phone', 'like', "%{$search}%");
             });
         }
+        CrmPlace::filter(GeoFilter::fromInput($request), 'organization', $query, 'crm_organizations.billing_state_id', 'crm_organizations.billing_city_id');
 
         return $this->exportCsv($query, self::EXPORT_COLUMNS, 'organizations.csv');
     }
@@ -437,7 +461,9 @@ class CrmOrganizationController extends Controller
         foreach ($request->input('rows') as $index => $row) {
             $rowRequest = Request::create('/', 'POST', is_array($row) ? $row : []);
 
-            $rowValidator = Validator::make($rowRequest->all(), [
+            CrmPlace::normalise($rowRequest, 'organization');
+
+            $rowValidator = Validator::make($rowRequest->all(), CrmPlace::rules('organization') + [
                 'name' => 'required|string|max:191',
                 'email' => 'nullable|email|max:191',
                 'assignedTo' => 'required|integer',
@@ -462,6 +488,12 @@ class CrmOrganizationController extends Controller
             }
 
             $data = $this->payload($rowRequest);
+            $place = CrmPlace::forWrite('organization', $rowRequest->all(), $data);
+            if ($place['problem'] !== null) {
+                $results[] = ['row' => $index + 1, 'ok' => false, 'reason' => $place['problem']['message']];
+                continue;
+            }
+            $data = $place['attributes'] + $data;
             $data['account_no'] = 'ORG-' . Str::upper(Str::random(8));
             $data['sub_institute_id'] = $identity['sub_institute_id'];
             $data['created_by'] = $identity['user_id'];
@@ -867,6 +899,8 @@ class CrmOrganizationController extends Controller
             'billingCode' => $row->billing_code,
             'billingCountry' => $row->billing_country,
             'billingPoBox' => $row->billing_po_box,
+            // Region > State > City (GEO-CONTRACT 2.3): the ids behind the billing words; null where no place is recorded (or this host has no place columns yet).
+            ...CrmPlace::ids('organization', $row),
             'shippingStreet' => $row->shipping_street,
             'shippingCity' => $row->shipping_city,
             'shippingState' => $row->shipping_state,

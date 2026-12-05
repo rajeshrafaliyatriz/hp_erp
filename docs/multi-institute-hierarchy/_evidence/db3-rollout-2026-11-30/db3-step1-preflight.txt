@@ -1,0 +1,64 @@
+live host=128.199.17.97 | dev host=202.47.117.220
+live read-only session: 1
+
+== school_setup: live 23 cols, dev 24 cols
+   only on dev  : ["parent_sub_institute_id"]
+   only on live : []
+   type/null differs on shared cols: []
+   live row format: Compact | rows: 14
+== tbluser: live 100 cols, dev 101 cols
+   only on dev  : ["group_home_user_id"]
+   only on live : []
+   type/null differs on shared cols: []
+   live row format: Compact | rows: 415
+
+== migrations table on live
+   2026_12_31_090000_add_parent_sub_institute_to_school_setup: recorded on live = 0 | on dev = 1
+   2026_12_31_090100_add_group_home_user_id_to_tbluser: recorded on live = 0 | on dev = 1
+   2026_12_31_090200_create_group_admins_table: recorded on live = 0 | on dev = 1
+   2026_12_31_090300_create_group_delegates_table: recorded on live = 0 | on dev = 1
+   2026_12_31_090400_create_group_switch_audit_table: recorded on live = 0 | on dev = 1
+   newest on live: 2026_12_30_100000_add_public_share_to_product_kit_items (batch 479), total rows 662
+   leftover zz_probe_* scratch tables on live: 0
+
+== collisions (all must be 0)
+   ShortCode DEMO*: 0 | demo emails: 0
+
+== before-image (live)
+   tblclient                 rows=16     max_id=16
+   school_setup              rows=14     max_id=16
+   tbluserprofilemaster      rows=66     max_id=75
+   tblgroupwise_rights_g2g   rows=6475   max_id=13521
+   org_details               rows=14     max_id=14
+   academic_year             rows=14     max_id=14
+   tbluser                   rows=415    max_id=584
+   hrms_attendances          rows=4334   max_id=4335
+   task                      rows=4047   max_id=4698
+   sub_std_map               rows=96     max_id=207
+   lms_course_enroll         rows=1518   max_id=12614
+   personal_access_tokens    rows=5143   max_id=6500
+
+backup written: C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/eb9e7421-1020-45f5-9b62-15e3dd2e6956/scratchpad/db3-backup/school_setup.before.json (14 rows)
+before-image saved: C:/Users/MILAN/Downloads/hp_erp/Docs/multi-institute-hierarchy/_evidence/db3-rollout-2026-11-30/db3-before-image.json
+   Error  Class "App\Http\Controllers\school_setup\SchoolSetupController" not found.
+live host=128.199.17.97 | dev host=202.47.117.220
+live read-only session: 1
+
+
+== default-grant menu ids: 13 wanted | active on dev: 13 | active on live: 13
+   Illuminate\Database\QueryException  SQLSTATE[42S22]: Column not found: 1054 Unknown column 'name' in 'field list' (Connection: live, Host: 128.199.17.97, Port: 3306, Database: hp_erp, SQL: select `name` from `tblmenumaster_g2g` where `id` = 300 and `status` = 1 limit 1).
+name column: menu_name
+same 1    dev='Organizational Management'  live='Organizational Management'
+same 2    dev='Capability Intelligence'  live='Capability Intelligence'
+same 7    dev='Organization Setup'  live='Organization Setup'
+same 8    dev='User Management'  live='User Management'
+same 12   dev='Organization Profile'  live='Organization Profile'
+same 13   dev='Department Management'  live='Department Management'
+same 22   dev='Employee Directory'  live='Employee Directory'
+same 23   dev='Role & Permissions'  live='Role & Permissions'
+same 34   dev='Competency Library'  live='Competency Library'
+same 154  dev='Competency Framework'  live='Competency Framework'
+same 223  dev='Capability Library'  live='Capability Library'
+same 300  dev='Main Dashboard'  live='Main Dashboard'
+same 304  dev='Readiness Gates'  live='Readiness Gates'
+ids whose meaning differs between dev and live: 0 of 13

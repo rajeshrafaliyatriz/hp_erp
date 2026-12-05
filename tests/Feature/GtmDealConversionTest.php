@@ -7,6 +7,7 @@ use App\Models\auth\tbluserModel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\BuildsGeoWorld;
 use Tests\TestCase;
 
 /**
@@ -16,6 +17,8 @@ use Tests\TestCase;
  */
 class GtmDealConversionTest extends TestCase
 {
+    use BuildsGeoWorld;
+
     private const T = 1;
     private const T2 = 2;
 
@@ -101,6 +104,40 @@ class GtmDealConversionTest extends TestCase
         $this->assertSame($probability, (int) $history[0]->probability, 'and its real probability');
         $this->assertSame($opportunity->sales_stage, $history[0]->to_stage);
         $this->assertEquals($opportunity->amount, $history[0]->amount);
+    }
+
+    public function test_the_accounts_place_goes_onto_the_organisation_and_opportunity_and_an_organisation_with_a_place_is_left_alone(): void
+    {
+        $this->buildGeoWorld();
+        foreach (['gtm_account', 'organization', 'opportunity'] as $entity) {
+            \App\Domain\Geo\GeoColumnsMigration::up($entity);
+        }
+        \App\Domain\Geo\GeoWriter::flush();
+        $gj = $this->stateId('GJ');
+        $ahmedabad = $this->cityId('Ahmedabad', 'GJ');
+
+        // 1. a new organisation and the opportunity take the place of the account
+        $deal = $this->deal('proposal');
+        $accountId = (int) DB::table('gtm_deals')->where('id', $deal)->value('account_id');
+        DB::table('gtm_accounts')->where('id', $accountId)->update(['state_id' => $gj, 'city_id' => $ahmedabad, 'country_code' => 'IN', 'geo_source' => 'text']);
+        $data = $this->convert($deal)->getData(true)['data'];
+        $org = DB::table('crm_organizations')->find((int) $data['crm_organization_id']);
+        $opp = DB::table('crm_opportunities')->find((int) $data['crm_opportunity_id']);
+        $this->assertSame([$gj, $ahmedabad], [(int) $org->billing_state_id, (int) $org->billing_city_id]);
+        $this->assertSame([$gj, $ahmedabad], [(int) $opp->state_id, (int) $opp->city_id]);
+        $this->assertSame('Gujarat', $org->billing_state, 'the words follow the ids');
+
+        // 2. an existing organisation that already records a place is never overwritten (the account says Gujarat, the organisation says Maharashtra)
+        $deal2 = $this->deal('won');
+        $account2 = (int) DB::table('gtm_deals')->where('id', $deal2)->value('account_id');
+        $name2 = (string) DB::table('gtm_accounts')->where('id', $account2)->value('name');
+        DB::table('gtm_accounts')->where('id', $account2)->update(['state_id' => $gj, 'city_id' => $ahmedabad, 'geo_source' => 'text']);
+        $existing = DB::table('crm_organizations')->insertGetId(['sub_institute_id' => self::T, 'name' => $name2, 'account_no' => 'ORG-X', 'billing_state' => 'Maharashtra',
+            'billing_state_id' => $this->stateId('MH'), 'billing_city_id' => $this->cityId('Pune', 'MH'), 'geo_source' => 'selected', 'created_at' => now(), 'updated_at' => now()]);
+        $this->convert($deal2);
+        $kept = DB::table('crm_organizations')->find($existing);
+        $this->assertSame([$this->stateId('MH'), $this->cityId('Pune', 'MH')], [(int) $kept->billing_state_id, (int) $kept->billing_city_id], 'the organisation keeps its own place');
+        $this->assertSame('Maharashtra', $kept->billing_state);
     }
 
     public function test_converting_twice_creates_one_opportunity_and_one_history_row(): void

@@ -1,0 +1,34 @@
+   2.2s  A. opening the login page (first compile can take a minute)
+  12.6s  screenshot 01-login-filled.png
+  50.6s  signed in, landed on /dashboard
+  51.3s  PASS  A1 signed in through the real form as the group admin (parent tenant 18)  — sub_institute_id=18 role=administrator org=G2G Demo Institute (Group)
+  68.1s  PASS  B1 the institute switcher is in the header for the group admin
+  68.1s  PASS  B2 the banner is NOT shown at the parent
+  83.7s  PASS  B3 the dropdown lists the parent and exactly the 3 branches, no outsider  — Switch institute Group overview G2G Demo Institute (Group) Group HQ G2G Demo Branch 1 (Main) DEMOB1 G2G Demo Branch 2 (Mumbai) DEMOB2 G2G Demo Branch 3 (Pune) DEMOB3
+  83.7s  PASS  B4 the dropdown has the "Group overview" link
+  83.8s  screenshot 02-switcher-open-at-parent.png
+  88.8s  PASS  C1 /group shows the group totals and every institute
+  88.8s  PASS  C2 a missing measurement is an em dash, not 0 (compliance total)
+  88.9s  screenshot 03-group-overview-desktop.png
+  89.8s  PASS  C3 at phone width the PAGE does not scroll sideways (tables scroll inside their own box)  — scrollWidth=390 innerWidth=390
+  89.8s  screenshot 04-group-overview-phone.png
+ 103.6s  PASS  D1 entered Branch 1: stored session is the branch (19), administrator, new token  — sub_institute_id=19 org=G2G Demo Branch 1 (Main) token …488f90 -> …ca1200
+ 103.6s  PASS  D2 the banner names the branch  — Viewing G2G Demo Branch 1 (Main) as group admin Return to group
+ 111.6s  PASS  D3 no sibling branch name anywhere in the visible page
+ 111.7s  screenshot 05-inside-branch-1.png
+ 127.0s  PASS  E1 hopped straight to Branch 2: session is tenant 20 with a third token  — sub_institute_id=20 org=G2G Demo Branch 2 (Mumbai) token …b78d4a
+ 135.0s  PASS  E2 no Branch 1 or Branch 3 anywhere in the visible page
+ 135.1s  screenshot 06-inside-branch-2.png
+ 136.8s  PASS  F1 back at the parent: tenant 18, a fresh token, banner gone  — sub_institute_id=18 org=G2G Demo Institute (Group) token …987429
+ 137.0s  screenshot 07-back-at-parent.png
+ 137.0s  PASS  G in-branch-1: 23 backend requests, 12 name a tenant — all name 19
+ 137.0s  PASS  G in-branch-1: not one request carried a previous institute's token
+ 137.0s  PASS  G in-branch-2: 28 backend requests, 17 name a tenant — all name 20
+ 137.0s  FAIL  G in-branch-2: not one request carried a previous institute's token  — WRONG: [{"phase":"in-branch-2","method":"GET","path":"/api/group/institutes","token":"<token-redacted>","queryTenant":null,"bodyTenant":null}]
+ 139.6s  PASS  H the parent token before entering (…488f90) is dead (HTTP 401)  — HTTP 401
+ 145.0s  PASS  H the Branch 1 token (…ca1200) is dead (HTTP 401)  — HTTP 401
+ 148.7s  PASS  H the Branch 2 token (…b78d4a) is dead (HTTP 401)  — HTTP 401
+ 152.5s  PASS  H the current token is live and says: group admin, not inside a branch  — {"is_group_admin":true,"is_inside_branch":false,"parent_sub_institute_id":18,"acting_sub_institute_id":null,"home_user_id":583}
+ 152.5s  browser console/page errors (excluding expected 401/404): 0
+ 152.5s  
+RESULT: 21/22 checks passed — FAILED: G in-branch-2: not one request carried a previous institute's token

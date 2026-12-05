@@ -137,6 +137,7 @@ class DataConnectorController extends Controller
             'regions.*.country' => 'required|string|max:80',
             'regions.*.state' => 'nullable|string|max:80',
             'regions.*.city' => 'nullable|string|max:80',
+            'regions.*.zone' => 'nullable|string|max:20',   // an India zone (north, central, east, west, south, north_east): every state of it, one place of the five
         ]);
         if ($validator->fails()) {
             return response()->json(['status' => 0, 'message' => 'Validation failed', 'errors' => $validator->errors()], 422);
@@ -230,6 +231,7 @@ class DataConnectorController extends Controller
                 'regions.*.country' => 'required|string|max:80',
                 'regions.*.state' => 'nullable|string|max:80',
                 'regions.*.city' => 'nullable|string|max:80',
+            'regions.*.zone' => 'nullable|string|max:20',   // an India zone (north, central, east, west, south, north_east): every state of it, one place of the five
             ]);
             if ($validator->fails()) {
                 return response()->json(['status' => 0, 'message' => 'Validation failed', 'errors' => $validator->errors()], 422);

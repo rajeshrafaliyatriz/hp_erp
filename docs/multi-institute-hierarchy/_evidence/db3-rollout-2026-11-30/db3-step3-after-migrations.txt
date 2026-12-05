@@ -1,0 +1,79 @@
+host=128.199.17.97
+
+CREATE TABLE `group_admins` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `parent_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `note` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `granted_by` bigint(20) unsigned DEFAULT NULL,
+  `granted_at` timestamp NULL DEFAULT NULL,
+  `revoked_by` bigint(20) unsigned DEFAULT NULL,
+  `revoked_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `group_admins_user_parent_unique` (`user_id`,`parent_sub_institute_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  rows: 0
+
+CREATE TABLE `group_delegates` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `home_user_id` bigint(20) unsigned NOT NULL,
+  `parent_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `child_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `delegate_user_id` bigint(20) unsigned NOT NULL,
+  `revoked_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `group_delegates_home_child_unique` (`home_user_id`,`child_sub_institute_id`),
+  KEY `group_delegates_delegate_idx` (`delegate_user_id`),
+  KEY `group_delegates_parent_child_idx` (`parent_sub_institute_id`,`child_sub_institute_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  rows: 0
+
+CREATE TABLE `group_switch_audit` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `home_user_id` bigint(20) unsigned NOT NULL,
+  `parent_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `child_sub_institute_id` bigint(20) unsigned NOT NULL,
+  `delegate_user_id` bigint(20) unsigned DEFAULT NULL,
+  `token_id` bigint(20) unsigned DEFAULT NULL,
+  `action` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `user_agent` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `entered_at` timestamp NULL DEFAULT NULL,
+  `ended_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `group_switch_audit_child_time_idx` (`child_sub_institute_id`,`entered_at`),
+  KEY `group_switch_audit_home_time_idx` (`home_user_id`,`entered_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  rows: 0
+
+school_setup.parent_sub_institute_id => [{"Field":"parent_sub_institute_id","Type":"bigint(20) unsigned","Null":"YES","Key":"MUL","Default":null,"Extra":""}]
+  index: ["school_setup_parent_sub_institute_idx"]
+  rows with the new column set (must be 0): 0
+
+tbluser.group_home_user_id => [{"Field":"group_home_user_id","Type":"bigint(20) unsigned","Null":"YES","Key":"MUL","Default":null,"Extra":""}]
+  index: ["tbluser_group_home_user_idx"]
+  rows with the new column set (must be 0): 0
+
+== row counts unchanged by the migrations (must all match the before-image)
+same tblclient                 rows 16 (was 16) max_id 16 (was 16)
+same school_setup              rows 14 (was 14) max_id 16 (was 16)
+same tbluserprofilemaster      rows 66 (was 66) max_id 75 (was 75)
+same tblgroupwise_rights_g2g   rows 6475 (was 6475) max_id 13521 (was 13521)
+same org_details               rows 14 (was 14) max_id 14 (was 14)
+same academic_year             rows 14 (was 14) max_id 14 (was 14)
+same tbluser                   rows 415 (was 415) max_id 584 (was 584)
+same hrms_attendances          rows 4334 (was 4334) max_id 4335 (was 4335)
+same task                      rows 4047 (was 4047) max_id 4698 (was 4698)
+same sub_std_map               rows 96 (was 96) max_id 207 (was 207)
+same lms_course_enroll         rows 1518 (was 1518) max_id 12614 (was 12614)
+same personal_access_tokens    rows 5143 (was 5143) max_id 6500 (was 6500)
+
+migrations recorded: 667 (was 662); new rows: [{"migration":"2026_12_31_090000_add_parent_sub_institute_to_school_setup","batch":480},{"migration":"2026_12_31_090100_add_group_home_user_id_to_tbluser","batch":481},{"migration":"2026_12_31_090200_create_group_admins_table","batch":482},{"migration":"2026_12_31_090300_create_group_delegates_table","batch":483},{"migration":"2026_12_31_090400_create_group_switch_audit_table","batch":484}]
+leftover zz_probe_* tables: 0
+
+MIGRATIONS VERIFIED: nothing but the five additions changed

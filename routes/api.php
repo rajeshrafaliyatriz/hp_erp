@@ -1496,6 +1496,11 @@ Route::post('/organization/modules', [\App\Http\Controllers\Api\Organization\Mod
  * work for); writing is admin and HR, matching the rights the menu grants.
  */
 Route::get('/organization/profile', [\App\Http\Controllers\Api\Organization\OrganizationProfileController::class, 'show'])->middleware('api.token');
+// Organization -> institutes -> centers -> departments with head counts. A group admin sees every branch of the group; anybody else sees their own institute.
+Route::get('/organization/structure', [\App\Http\Controllers\Api\Organization\OrgStructureController::class, 'index'])->middleware('profile:admin,hr');
+Route::get('/organization/structure/departments/{department}/employees', [\App\Http\Controllers\Api\Organization\OrgStructureController::class, 'employees'])
+    ->whereNumber('department')
+    ->middleware('profile:admin,hr');
 Route::post('/organization/profile', [\App\Http\Controllers\Api\Organization\OrganizationProfileController::class, 'save'])->middleware('profile:admin,hr');
 
 /*
@@ -1655,6 +1660,10 @@ Route::prefix('departments-management')->group(function () use ($departmentPage,
     // The alternative to deleting: everything becomes the target's.
     Route::post('/{id}/merge', [DepartmentManagementController::class, 'merge'])
         ->middleware('anyaccess:admin+hr,' . $departmentPage . '@view');
+    // Copy a department (and, on request, its job roles, SOPs, policies and rules) into other centers. One department ROW per center.
+    Route::post('/{id}/duplicate', [DepartmentManagementController::class, 'duplicate'])
+        ->middleware('anyaccess:admin+hr,' . $departmentPage . '@view')
+        ->whereNumber('id');
     Route::post('/{id}/merge', [DepartmentManagementController::class, 'merge']);
 
     /*
@@ -1718,6 +1727,21 @@ Route::prefix('shifts')->middleware('api.token')->group(function () {
         Route::post('/assign', [\App\Http\Controllers\HRMS\ShiftController::class, 'assign']);
         Route::put('/{id}', [\App\Http\Controllers\HRMS\ShiftController::class, 'update'])->whereNumber('id');
         Route::delete('/{id}', [\App\Http\Controllers\HRMS\ShiftController::class, 'destroy'])->whereNumber('id');
+    });
+});
+
+/*
+ * Centers (org_locations): a place inside ONE institute. Anyone with a token may read (the employee and department forms list them); creating, editing and
+ * deleting are HR/admin only, the same gate as Shift Master. See docs/organization-structure/PLAN.md.
+ */
+Route::prefix('org-locations')->middleware('api.token')->group(function () {
+    Route::get('/', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'index']);
+    Route::get('/{id}', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'show'])->whereNumber('id');
+
+    Route::middleware('profile:admin,hr')->group(function () {
+        Route::post('/', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'store']);
+        Route::put('/{id}', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'update'])->whereNumber('id');
+        Route::delete('/{id}', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'destroy'])->whereNumber('id');
     });
 });
 
@@ -1842,6 +1866,11 @@ Route::prefix('employees-management')->middleware('api.token')->group(function (
             ->whereNumber('employee')->whereNumber('document');
         Route::post('/', [EmployeeDirectoryController::class, 'store']);
         Route::put('/{id}', [EmployeeDirectoryController::class, 'update'])->whereNumber('id');
+        // Centers (docs/organization-structure/PLAN.md R10): move one person between centers/departments of THIS institute, read their movement history,
+        // and give many people a center at once.
+        Route::post('/{id}/transfer', [EmployeeDirectoryController::class, 'transfer'])->whereNumber('id');
+        Route::get('/{id}/transfers', [EmployeeDirectoryController::class, 'transfers'])->whereNumber('id');
+        Route::post('/bulk-center', [EmployeeDirectoryController::class, 'bulkCenter']);
         Route::patch('/{id}/status', [EmployeeDirectoryController::class, 'setStatus'])->whereNumber('id');
         Route::post('/{id}/invite', [EmployeeDirectoryController::class, 'invite'])->whereNumber('id');
 
@@ -3982,6 +4011,9 @@ Route::prefix('gtm')->middleware('api.token')->group(function () {
         Route::post('/outreach/{id}/reject', [$ou, 'reject'])->whereNumber('id');
         Route::post('/outreach/{id}/cancel', [$ou, 'cancel'])->whereNumber('id');
         Route::post('/outreach/{id}/send', [$ou, 'send'])->whereNumber('id')->middleware('throttle:30,1');
+        // Direct send from the Outreach send box (Email, SMS or WhatsApp): claim the message and save its text, then record how the channel answered. Sends nothing itself.
+        Route::post('/outreach/{id}/direct-start', [$ou, 'directStart'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('/outreach/{id}/direct-finish', [$ou, 'directFinish'])->whereNumber('id')->middleware('throttle:60,1');
     });
 
     Route::middleware(ModuleGate::gtm('/gtm/deals', 'view'))->group(function () use ($dl) {
@@ -4563,3 +4595,24 @@ Route::prefix('report-builder')->group(function () {
 */
 Route::get('/whatsapp/webhook', [\App\Http\Controllers\Api\WhatsappWebhookController::class, 'verify']);
 Route::post('/whatsapp/webhook', [\App\Http\Controllers\Api\WhatsappWebhookController::class, 'receive']);
+
+/*
+| GROUP OF INSTITUTES (a parent institute and its branches). See App\Services\Group\GroupAccess.
+|
+| `/group/me` answers "am I a group admin, and am I inside a branch?" for anybody signed in, so the navbar can decide whether to show the switcher (the
+| same shape as /platform/me: a hint, not a guard). The guard is `group.admin`, which answers 404 to everybody else. Entering and leaving a branch are WEB
+| routes (routes/web.php: POST /group/switch, POST /group/return) because they replace the server session as well as the token.
+*/
+Route::get('/group/me', [\App\Http\Controllers\Api\Group\GroupController::class, 'me'])
+    ->middleware('api.token');
+
+Route::get('/group/institutes', [\App\Http\Controllers\Api\Group\GroupController::class, 'institutes'])
+    ->middleware(['api.token', 'group.admin']);
+
+Route::get('/group/overview', [\App\Http\Controllers\Api\Group\GroupController::class, 'overview'])
+    ->middleware(['api.token', 'group.admin']);
+
+// The branch's own administrators see who from the group entered their institute (the transparency half of letting a group admin in). Scoped by the token
+// owner's own institute and gated to administrators inside the controller (RoleKey), so it carries no `group.admin`: the people it is FOR are not group admins.
+Route::get('/group/visits', [\App\Http\Controllers\Api\Group\GroupController::class, 'visits'])
+    ->middleware('api.token');

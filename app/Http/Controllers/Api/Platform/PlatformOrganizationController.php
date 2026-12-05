@@ -178,6 +178,9 @@ class PlatformOrganizationController extends Controller
             'email' => ['nullable', 'email', 'max:191'],
             'industry' => ['nullable', 'string', 'max:191'],
             'syear' => ['nullable', 'string', 'max:50'],
+            // Create this organisation as a BRANCH of an existing parent institute (a group; see App\Services\Group\GroupAccess). Depth is two: the parent must
+            // itself be top-level. Absent = an ordinary stand-alone organisation, exactly as before.
+            'parent_sub_institute_id' => ['nullable', 'integer', Rule::exists('school_setup', 'id')->whereNull('deleted_at')],
 
             'admin_first_name' => ['required', 'string', 'max:191'],
             'admin_last_name' => ['nullable', 'string', 'max:191'],
@@ -198,7 +201,12 @@ class PlatformOrganizationController extends Controller
             ? $data['short_code']
             : $provisioner->deriveShortCode($data['name']);
 
-        $result = $provisioner->provision($data, $identity['user_id']);
+        try {
+            $result = $provisioner->provision($data, $identity['user_id']);
+        } catch (\InvalidArgumentException $e) {
+            // A refused link (the parent is itself a branch, ...) rolls the whole organisation back; say why.
+            return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
+        }
 
         return response()->json([
             'status' => true,

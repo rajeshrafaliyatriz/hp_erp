@@ -126,6 +126,7 @@ class DepartmentsDedupe extends Command
                 ->where('sub_institute_id', $group->sub_institute_id)
                 ->where('department', $group->department)
                 ->where('parent_id', $group->parent_id)
+                ->when(property_exists($group, 'location_id'), fn ($q) => $group->location_id === null ? $q->whereNull('location_id') : $q->where('location_id', $group->location_id))
                 ->whereNull('deleted_at')
                 ->orderBy('id')
                 ->pluck('id')
@@ -171,12 +172,27 @@ class DepartmentsDedupe extends Command
         return $this->executeMerge($db, $report, $connectionName);
     }
 
+    /** Does hrms_departments on THIS connection have the center column yet? (live may be behind dev) */
+    private function hasCenterColumn($db): bool
+    {
+        try {
+            return $db->getSchemaBuilder()->hasColumn('hrms_departments', 'location_id');
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     private function findDuplicateGroups($db): array
     {
+        // CENTERS (docs/organization-structure/PLAN.md): "Sales" in Adajan and "Sales" in Pal are NOT duplicates. When this database has the center column, a
+        // duplicate is the same name under the same parent in the SAME center (or both institute-wide), so the group key includes location_id.
+        $withCenter = $this->hasCenterColumn($db);
+
         $query = $db->table('hrms_departments')
-            ->select('sub_institute_id', 'department', 'parent_id', DB::raw('COUNT(*) as total'))
+            ->select(array_merge(['sub_institute_id', 'department', 'parent_id'], $withCenter ? ['location_id'] : []))
+            ->selectRaw('COUNT(*) as total')
             ->whereNull('deleted_at')
-            ->groupBy('sub_institute_id', 'department', 'parent_id')
+            ->groupBy(array_merge(['sub_institute_id', 'department', 'parent_id'], $withCenter ? ['location_id'] : []))
             ->havingRaw('COUNT(*) > 1')
             ->orderByDesc('total');
 
