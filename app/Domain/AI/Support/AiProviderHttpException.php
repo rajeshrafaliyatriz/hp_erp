@@ -22,6 +22,9 @@ class AiProviderHttpException extends RuntimeException
         public readonly array $quotaIds = [],
         public readonly ?int $retryAfterSeconds = null,
         public readonly ?string $providerMessage = null,
+        /** Tokens the provider itself reported on this failed response (null = it reported none; nothing is estimated). */
+        public readonly ?int $inputTokens = null,
+        public readonly ?int $outputTokens = null,
     ) {
         parent::__construct($message, $httpStatus);
     }

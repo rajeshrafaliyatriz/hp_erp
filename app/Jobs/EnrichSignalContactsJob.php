@@ -88,18 +88,44 @@ class EnrichSignalContactsJob implements ShouldQueue
             if (! $held) {
                 return;
             }
+            // A database claim as well: it works on cache stores that cannot lock (array / file), so two workers never look the same organisation up together.
+            $claimed = SignalContactStore::claimLookup($this->tenantId, (int) $company->id, 300);
+            if ($claimed === false) {
+                try {
+                    $lock?->release();
+                } catch (\Throwable) {
+                }
+
+                return;
+            }
             try {
                 $this->lookup($opp, $company);
             } finally {
+                if ($claimed === true) {
+                    SignalContactStore::releaseLookup($this->tenantId, (int) $company->id);
+                }
                 try {
                     $lock?->release();
                 } catch (\Throwable) {
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('signals.contact_research_failed', ['tenant' => $this->tenantId, 'opportunity' => $this->opportunityId, 'error' => class_basename($e)]);
+            Log::warning('signals.contact_research_failed', ['tenant' => $this->tenantId, 'opportunity' => $this->opportunityId, 'error' => class_basename($e), 'attempt' => $this->job !== null ? $this->attempts() : null]);
+            // A queued job with attempts left is put back and tried again (this used to swallow the error, so `tries` never retried anything). Only when the
+            // attempts are used up, or when there is no queue to retry on, is the lookup recorded as failed.
+            if ($this->job !== null && $this->attempts() < $this->tries) {
+                $this->release($this->retryDelay());
+
+                return;
+            }
             $this->recordFailure();
         }
+    }
+
+    /** Seconds before the next attempt: 30 s after the first failure, 2 minutes after the second. */
+    private function retryDelay(): int
+    {
+        return [30, 120][max(0, min($this->attempts() - 1, 1))];
     }
 
     /** The queue gave up on the job (timeout, repeated exception): the signal is untouched, and the screen can say the lookup failed instead of "not searched". */
@@ -149,18 +175,31 @@ class EnrichSignalContactsJob implements ShouldQueue
             $gate = 'budget';
         }
         $reader = OwnPageReader::make();
-        if ($gate !== null && $reader === null) {
-            SignalContactStore::recordAttempt($this->tenantId, (int) $company->id, ['outcome' => $gate, 'searches' => 0, 'failed' => 0, 'found' => 0]);
-            Log::info('signals.contact_research_skipped', ['tenant' => $this->tenantId, 'opportunity' => $opp->id, 'why' => $gate === 'quota' ? 'provider_quota' : 'daily_budget']);
-
-            return;
-        }
         $maxSearches = (int) config('signals_connectors.contact_research.max_searches', 6);
         if ($remaining !== null) {
             $maxSearches = min($maxSearches, $remaining);
         }
         if ($gate !== null || $freeOnly) {
             $maxSearches = 0;
+        }
+        // RESERVE the searches before making them (an atomic, durable claim on today's organisation and global budgets), so concurrent lookups cannot overshoot;
+        // what is not really spent is given back afterwards. Nothing granted = the budget is gone: only free own-page reading is left.
+        $reservation = null;
+        if ($maxSearches > 0) {
+            $reservation = SignalContactStore::reserveSearches($this->tenantId, $maxSearches);
+            if ($reservation['granted'] <= 0) {
+                $gate = 'budget';
+                $maxSearches = 0;
+                $reservation = null;
+            } else {
+                $maxSearches = min($maxSearches, $reservation['granted']);
+            }
+        }
+        if ($gate !== null && $reader === null) {
+            SignalContactStore::recordAttempt($this->tenantId, (int) $company->id, ['outcome' => $gate, 'searches' => 0, 'failed' => 0, 'found' => 0]);
+            Log::info('signals.contact_research_skipped', ['tenant' => $this->tenantId, 'opportunity' => $opp->id, 'why' => $gate === 'quota' ? 'provider_quota' : 'daily_budget']);
+
+            return;
         }
 
         // What the signal is about decides which titles are looked for first; what is already known (saved contacts, the signal's own text, the same organisation in the
@@ -180,13 +219,19 @@ class EnrichSignalContactsJob implements ShouldQueue
         }
 
         $researcher = new ContactResearcher($provider, $maxSearches, $reader);
-        $contacts = $researcher->research([
-            'company_name' => (string) $company->name, 'website' => $company->website, 'location' => $company->location, 'roles' => $roles,
-            'known' => $known['contacts'], 'enough_contacts' => (int) config('signals_connectors.contact_research.enough_contacts', 3),
-            'min_decision_makers' => (int) config('signals_connectors.contact_research.min_decision_makers', 2),
-            'free_only' => $freeOnly,
-        ]);
-        SignalContactStore::countSearches($researcher->searchesUsed(), $this->tenantId);
+        try {
+            $contacts = $researcher->research([
+                'company_name' => (string) $company->name, 'website' => $company->website, 'location' => $company->location, 'roles' => $roles,
+                'known' => $known['contacts'], 'enough_contacts' => (int) config('signals_connectors.contact_research.enough_contacts', 3),
+                'min_decision_makers' => (int) config('signals_connectors.contact_research.min_decision_makers', 2),
+                'free_only' => $freeOnly,
+            ]);
+        } finally {
+            // Reconcile the reservation with what really ran, even when the lookup threw: a search that could not run (failed) costs no budget.
+            if ($reservation !== null) {
+                SignalContactStore::settleSearches($this->tenantId, $reservation, max(0, $researcher->searchesUsed() - $researcher->failures));
+            }
+        }
         $saved = SignalContactStore::save($this->tenantId, (int) $company->id, (int) $opp->id, $contacts);
         // One primary contact per organisation, only when it has none (a person's own choice is never replaced). A failure here never matters to the lookup.
         try {

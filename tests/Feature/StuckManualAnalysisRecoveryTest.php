@@ -30,7 +30,8 @@ class StuckManualAnalysisRecoveryTest extends TestCase
     {
         parent::setUp();
         $this->bootIngestionFixtures();
-        config(['signals.ingestion.stuck_max_retries' => 2, 'signals.stale_run_minutes' => 15]);
+        // These tests re-run the same text on purpose and count real provider calls, so the answer cache (which would return the earlier answer) is off here.
+        config(['signals.ingestion.stuck_max_retries' => 2, 'signals.stale_run_minutes' => 15, 'signals.ai_cache.ttl_minutes' => 0]);
     }
 
     protected function tearDown(): void

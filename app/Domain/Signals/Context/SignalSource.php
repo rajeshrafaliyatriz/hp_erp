@@ -26,6 +26,8 @@ final class SignalSource
     private const CONNECTOR_PROVIDERS = [
         'youtube' => 'youtube', 'linkedin' => 'linkedin', 'facebook_page' => 'facebook', 'facebook' => 'facebook',
         'instagram_business' => 'instagram', 'instagram' => 'instagram', 'public_web_page' => 'web_page',
+        'x_account' => 'x', 'x' => 'x', 'reddit' => 'reddit', 'pinterest' => 'pinterest',
+        'telegram_channel' => 'telegram', 'telegram' => 'telegram', 'whatsapp_business' => 'whatsapp', 'whatsapp' => 'whatsapp',
     ];
 
     private const LABELS = [
@@ -35,6 +37,7 @@ final class SignalSource
     private const PROVIDER_LABELS = [
         'tavily' => 'Tavily', 'brave' => 'Brave', 'claude' => 'Claude', 'gpt' => 'ChatGPT', 'deepseek' => 'DeepSeek', 'gemini' => 'Gemini',
         'linkedin' => 'LinkedIn', 'youtube' => 'YouTube', 'facebook' => 'Facebook', 'instagram' => 'Instagram', 'web_page' => 'Web page',
+        'x' => 'X', 'reddit' => 'Reddit', 'pinterest' => 'Pinterest', 'telegram' => 'Telegram', 'whatsapp' => 'WhatsApp',
         'website' => 'Website', 'document' => 'Document', 'user' => 'User', 'csv' => 'CSV', 'api' => 'API',
     ];
 
@@ -129,6 +132,34 @@ final class SignalSource
             return;
         }
         $q->where(fn ($w) => self::applyTabPredicate($w, $tab, $hasSourceType, $hasConnectorColumn));
+    }
+
+    /**
+     * Narrow the list to one provider inside whatever source tab is selected (LinkedIn, X, Claude ...). A row with a stored source_provider matches
+     * it; a row saved before source_type existed matches by the connector platform it was ingested from. Additive: an empty value changes nothing.
+     */
+    public static function applyProvider($q, ?string $provider, bool $hasSourceType, bool $hasConnectorColumn = true): void
+    {
+        $provider = $provider === null ? '' : strtolower(trim($provider));
+        if ($provider === '' || $provider === 'all' || ! preg_match('/^[a-z0-9_]{1,40}$/', $provider)) {
+            return;
+        }
+        $platforms = array_keys(array_filter(self::CONNECTOR_PROVIDERS, fn ($p) => $p === $provider));
+        $q->where(function ($w) use ($provider, $platforms, $hasSourceType, $hasConnectorColumn) {
+            if ($hasSourceType) {
+                $w->where('o.source_provider', $provider);
+            } else {
+                $w->whereRaw('1 = 0');
+            }
+            if ($platforms !== [] && $hasConnectorColumn) {
+                $w->orWhere(function ($l) use ($platforms, $hasSourceType) {
+                    if ($hasSourceType) {
+                        $l->whereNull('o.source_type');
+                    }
+                    $l->whereIn('isrc.source_platform', $platforms);
+                });
+            }
+        });
     }
 
     /** Restrict an existing builder clause (`$w`) to rows belonging to one source tab (`o` + `isrc` join). */
