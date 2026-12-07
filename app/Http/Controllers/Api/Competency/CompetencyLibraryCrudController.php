@@ -4,6 +4,10 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
+use App\Support\ColumnExists;
+use App\Support\Competency\ApprovalGate;
+use App\Support\Competency\CompetencyArchive;
+use App\Support\Competency\CompetencyDetails;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -51,9 +55,14 @@ use Illuminate\Support\Facades\Validator;
  *                             unrelated skill row. Both are fixed; this returns
  *                             the real value, and NULL still means "never
  *                             submitted" rather than a decision nobody made.
- *   the eight detail columns  free-text skill fields with no competency
- *                             equivalent. NULL, not blank strings: absent and
- *                             empty are different answers.
+ *   the ten detail fields     department, proficiency-scale note, business link,
+ *                             learning resources, assessment method,
+ *                             certifications, experience, SOP link, related
+ *                             competencies, tags. Stored since FO3 in the side
+ *                             table `competency_detail` (CompetencyDetails) and
+ *                             returned by show() and detail() in a `details`
+ *                             block - never on a list row, where they stay
+ *                             NULL. Absent and empty are different answers.
  *
  * WHAT A COMPETENCY HAS THAT A SKILL NEVER DID is returned as well: its KASBA
  * items, counted by dimension. That is the whole point of the model and no skill
@@ -150,6 +159,18 @@ class CompetencyLibraryCrudController extends Controller
             ->leftJoin('s_competency_frameworks as f', 'f.id', '=', 'c.framework_id')
             ->where('c.sub_institute_id', $sid)
             ->whereNull('c.deleted_at')
+            /*
+             * ARCHIVED COMPETENCIES ARE LEFT OUT UNLESS THE CALLER ASKS (QF2b).
+             *
+             * This list feeds two kinds of reader. The Competency Library itself must see archived rows - that is where an archive is undone - and so sends
+             * `include_archived=1` (and its "Archived competencies" view sends status = Cancelled, which asks for them by name). Every other reader is a picker
+             * (the Job Role and Course inline panels, and the two create forms) and must not OFFER an archived competency for a new choice. Putting the default here
+             * rather than in each picker is what fixes all of them at once. The export shares this query, so it follows the screen's own switch.
+             */
+            ->when(!$this->listsArchived($request), fn ($w) => CompetencyArchive::scopeNotArchived($w, 'c.approve_status'))
+            // FO10 (DEC6 = A): with the organisation's approval gate ON, the same readers that must not be OFFERED an archived competency are offered only APPROVED ones. The Library itself
+            // sends include_archived=1 (it lists everything: that is where a competency is approved), so it is not affected; while the gate is OFF nothing is added.
+            ->when(!$this->listsArchived($request), fn ($w) => ApprovalGate::scopeUsable($w, $sid, 'c.approve_status'))
             ->when($search !== '', function ($w) use ($search) {
                 $w->where(function ($x) use ($search) {
                     $x->where('c.name', 'like', "%{$search}%")
@@ -204,6 +225,19 @@ class CompetencyLibraryCrudController extends Controller
             });
     }
 
+    /**
+     * Does this list request want archived competencies? Yes when it says so (`include_archived`), or when it asks for them by name: the screen's saved view
+     * "Archived competencies" sends status = Cancelled, and an older copy of the screen that does not send the switch must still be able to reach and restore them.
+     */
+    private function listsArchived(Request $request): bool
+    {
+        if (CompetencyArchive::wantsArchived($request)) {
+            return true;
+        }
+
+        return strtolower(trim((string) $request->input('status', ''))) === 'cancelled';
+    }
+
     /** GET /competency-library/competency/{id} */
     public function show(Request $request, $id)
     {
@@ -244,6 +278,19 @@ class CompetencyLibraryCrudController extends Controller
          * what they were replacing.
          */
         $shaped['levels'] = $this->readLevels((int) $row->id, $sid);
+
+        /*
+         * THE TEN DETAILS (FO3) - department, proficiency-scale note, business link, learning resources, assessment method, certifications, experience, SOP link,
+         * related competencies, tags - from their side table, in ONE block.
+         *
+         * The block is present ONLY when that table exists. An older database answers exactly as before, and the form takes the block's presence as proof that this
+         * server stores those fields: a record that does not carry it is never shown the boxes and never sends the keys (a save would otherwise throw away what was typed).
+         * Nested rather than flat because `proficiency_level` already means CRITICALITY in this response and `department` is null on every row.
+         */
+        $details = CompetencyDetails::read((int) $row->id, $sid);
+        if ($details !== null) {
+            $shaped['details'] = $details;
+        }
 
         /*
          * WHO A CHANGE HERE WOULD REACH.
@@ -315,7 +362,7 @@ class CompetencyLibraryCrudController extends Controller
             'levels.*.level'      => 'required_with:levels|integer|min:1|max:5',
             'levels.*.descriptor' => 'nullable|string',
             'levels.*.indicators' => 'nullable|string',
-        ]);
+        ] + CompetencyDetails::rules(), [], CompetencyDetails::attributes());
         if ($validator->fails()) {
             return response()->json(['status' => false, 'message' => $validator->errors()->first()], 422);
         }
@@ -354,10 +401,13 @@ class CompetencyLibraryCrudController extends Controller
         $items = $request->input('items', []);
         $id = null;
         $written = 0;
+        // FO3: only the detail keys this request carries. `null` after the transaction means "asked for, but the side table is not there yet".
+        $details = CompetencyDetails::given($request);
+        $detailChanges = [];
 
         // ONE TRANSACTION. A competency that lands without its items is worse
         // than one that fails outright: it looks authored and measures nothing.
-        DB::transaction(function () use (&$id, &$written, $sid, $fw, $code, $actor, $request, $items) {
+        DB::transaction(function () use (&$id, &$written, &$detailChanges, $sid, $fw, $code, $actor, $request, $items, $details) {
             $id = DB::table('competency')->insertGetId([
                 'sub_institute_id' => $sid,
                 'framework_id'     => $fw,
@@ -393,14 +443,27 @@ class CompetencyLibraryCrudController extends Controller
             // through the SAME writer the standalone endpoint uses. A blank
             // level stores nothing and inherits the organisation default.
             $this->writeLevels($id, $sid, $request->input('levels', []), $actor);
+
+            // The ten details, in the SAME transaction: null means the side table is not there yet.
+            $detailChanges = CompetencyDetails::write($id, $sid, $actor, $details);
         });
+
+        $message = $written
+            ? sprintf('Competency created with %d capability item(s).', $written)
+            : 'Competency created.';
+        $data = ['id' => $id, 'items_created' => $written];
+        if ($details !== []) {
+            // Said plainly, never swallowed: asking for details on a database that cannot hold them yet must not look like a save.
+            $data['details_stored'] = $detailChanges !== null;
+            if ($detailChanges === null) {
+                $message .= ' Its extra details were not stored: the database has not been updated for them yet.';
+            }
+        }
 
         return response()->json([
             'status'  => true,
-            'message' => $written
-                ? sprintf('Competency created with %d capability item(s).', $written)
-                : 'Competency created.',
-            'data'    => ['id' => $id, 'items_created' => $written],
+            'message' => $message,
+            'data'    => $data,
             // Said plainly rather than left for the user to discover: a
             // competency with no items cannot be rated against.
             'next_step' => $written
@@ -487,7 +550,7 @@ class CompetencyLibraryCrudController extends Controller
             'levels.*.level'      => 'required_with:levels|integer|min:1|max:5',
             'levels.*.descriptor' => 'nullable|string',
             'levels.*.indicators' => 'nullable|string',
-        ]);
+        ] + CompetencyDetails::rules(), [], CompetencyDetails::attributes());
         if ($validator->fails()) {
             return response()->json(['status' => false, 'message' => $validator->errors()->first()], 422);
         }
@@ -512,14 +575,52 @@ class CompetencyLibraryCrudController extends Controller
         $update['updated_by'] = (int) $context['user_id'];
         $update['updated_at'] = now();
 
+        // FO10 (DEC6 = A): with the organisation's approval gate ON, editing an APPROVED competency sends it back for approval. The new review state and the version bump ride in the SAME
+        // update as the edit, so the two cannot come apart; the queue row and the audit row are written in the same transaction below. Only an Approved competency re-opens - never-submitted,
+        // Pending, Rejected and archived ones keep their state. While the gate is OFF (the default) nothing here runs and the save is exactly what it was.
+        $reopen        = ApprovalGate::isOn($sid)
+            && ApprovalGate::isApproved(DB::table('competency')->where('id', (int) $id)->where('sub_institute_id', $sid)->value('approve_status'));
+        $versionBumped = false;
+        if ($reopen) {
+            $update['approve_status'] = ApprovalGate::PENDING;
+            if (ColumnExists::has('competency', 'version')) {
+                $update['version'] = DB::raw('version + 1');
+                $versionBumped     = true;
+            }
+        }
+
         $itemsGiven = $request->has('items');
         $items      = $request->input('items', []);
         $written    = 0;
+        // FO3: ONLY the detail keys this request carries - a key that is not here is left exactly as stored.
+        $details       = CompetencyDetails::given($request);
+        $detailChanges = [];
 
         // One transaction: a competency whose row updated but whose composition
         // did not is a competency that measures something other than it claims.
-        DB::transaction(function () use ($id, $sid, $update, $itemsGiven, $items, $request, $context, &$written) {
+        DB::transaction(function () use ($id, $sid, $update, $itemsGiven, $items, $request, $context, &$written, $details, &$detailChanges, $reopen, $versionBumped) {
             DB::table('competency')->where('id', (int) $id)->where('sub_institute_id', $sid)->update($update);
+
+            // FO10: the competency is Pending again, so a reviewer must be able to find it (a pending row in the queue) and the trail must say why. ONE audit row; its readable detail is
+            // in `description` (the log's `changes` column is varchar(50) on live). Inside the transaction ON PURPOSE: a re-opened approval with no queue row or no audit row is worse
+            // than a refused save, so if either cannot be written the edit is undone with them.
+            if ($reopen) {
+                $now = DB::table('competency')->where('id', (int) $id)->where('sub_institute_id', $sid)->first($versionBumped ? ['name', 'version'] : ['name']);
+                ApprovalGate::queueAgain($sid, (int) $id, (string) $now->name, (int) $context['user_id'], 'Edited after it was approved.');
+                $this->logCompetencyActivity(
+                    $sid,
+                    (int) $context['user_id'],
+                    ApprovalGate::ACTION_REOPENED,
+                    'Edited competency "' . $now->name . '", which was approved. Approval is switched on for this organisation, so it is back in the approval queue'
+                        . ($versionBumped ? ' (version ' . (int) $now->version . ').' : '.'),
+                    'competency',
+                    (int) $id,
+                    (string) $now->name
+                );
+            }
+
+            // The ten details, BEFORE the early return below (an edit that sends no items must still save them). Null = the side table is not there yet.
+            $detailChanges = CompetencyDetails::write((int) $id, $sid, (int) $context['user_id'], $details);
 
             /*
              * Levels are written BEFORE the items early-return, because a
@@ -613,10 +714,54 @@ class CompetencyLibraryCrudController extends Controller
                 ->delete();
         });
 
+        /*
+         * ONE AUDIT ROW when a detail actually changed (a re-send of the same values is not a change), through the module's own helper so it shows in the Audit &
+         * Activity Center as a Competency edit with its field-by-field summary. This controller logged nothing before; the details are the part a person types
+         * the most prose into, so they are the part worth a trail. AFTER the transaction and never allowed to fail the save: the competency is already stored.
+         */
+        if ($detailChanges !== null && $detailChanges !== []) {
+            try {
+                $name = (string) DB::table('competency')->where('id', (int) $id)->value('name');
+                // The readable diff goes in `description` (text). `changes` is varchar(50) on dev AND live - every one of its 612 stored values is cut at exactly 50 characters - so a
+                // field-by-field diff cannot live there: dev (strict) refuses it with error 1406 and the catch below would swallow it; live (non-strict) would cut it into broken JSON.
+                $summary = implode('; ', array_map(
+                    fn ($c) => $c['label'] . ': "' . (($c['old'] ?? '') === '' ? '(empty)' : $c['old']) . '" -> "' . (($c['new'] ?? '') === '' ? '(empty)' : $c['new']) . '"',
+                    $detailChanges
+                ));
+                $this->logCompetencyActivity(
+                    $sid,
+                    (int) $context['user_id'],
+                    'updated_competency_details',
+                    'Updated the details of competency "' . $name . '": ' . $summary,
+                    'competency',
+                    (int) $id,
+                    $name,
+                    null
+                );
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        $message = 'Competency updated.';
+        $data    = ['id' => (int) $id, 'items_written' => $itemsGiven ? $written : null];
+        if ($reopen) {
+            // Said plainly: it is no longer Approved, and the person who edited it should not be surprised to see it in the queue.
+            $data['approval_reopened'] = true;
+            $message .= ' It was approved, so it is back in the approval queue.';
+        }
+        if ($details !== []) {
+            // Said plainly, never swallowed: asking for details on a database that cannot hold them yet must not look like a save.
+            $data['details_stored'] = $detailChanges !== null;
+            if ($detailChanges === null) {
+                $message .= ' Its extra details were not stored: the database has not been updated for them yet.';
+            }
+        }
+
         return response()->json([
             'status'  => true,
-            'message' => 'Competency updated.',
-            'data'    => ['id' => (int) $id, 'items_written' => $itemsGiven ? $written : null],
+            'message' => $message,
+            'data'    => $data,
         ]);
     }
 
@@ -990,6 +1135,9 @@ class CompetencyLibraryCrudController extends Controller
                     'description' => $l->description,
                 ])->values();
 
+        // FO3: the stored details and what the Attachments tab is built from. `details` is left out entirely while the side table does not exist.
+        $drawer = CompetencyDetails::forDrawer($cid, $sid);
+
         return response()->json([
             'status'  => true,
             'message' => 'Success',
@@ -1022,13 +1170,17 @@ class CompetencyLibraryCrudController extends Controller
                     'role_count'      => $roles->count(),
                     'framework_count' => $frameworks->count(),
                 ],
-                // EMPTY, AND SAYING SO. There is no attachment store for a
-                // competency and no per-row change log; returning [] is the
-                // truthful answer, and inventing entries from created_at/
-                // updated_at would be fabricating a history.
-                'attachments' => [],
+                // Built from the stored details (FO3): learning resources, assessment
+                // method, certifications, experience, SOP link, business link - only
+                // the ones somebody filled in. EMPTY, AND SAYING SO, when none is (or
+                // the side table is not there yet): there is no file store for a
+                // competency, and inventing entries would be fabricating evidence.
+                'attachments' => $drawer['attachments'],
+                // No per-row change log for a competency: [] is the truthful answer,
+                // and inventing entries from created_at/updated_at would be
+                // fabricating a history.
                 'history'     => [],
-            ],
+            ] + ($drawer['details'] !== null ? ['details' => $drawer['details']] : []),
         ]);
     }
 
@@ -1085,12 +1237,10 @@ class CompetencyLibraryCrudController extends Controller
             return $context;
         }
 
+        // Only the shape of the file is validated up front. Each ROW is checked in the loop below, so one bad row is named and the rest still import (QF26): validating
+        // `rows.*.name` as required here answered 422 for the WHOLE file when a single row had no name, which is the opposite of what this method promises.
         $validator = Validator::make($request->all(), [
-            'rows'          => 'required|array|min:1|max:2000',
-            'rows.*.name'   => 'required|string|max:191',
-            'rows.*.code'   => 'nullable|string|max:64',
-            'rows.*.description'     => 'nullable|string',
-            'rows.*.competency_type' => 'nullable|string|max:64',
+            'rows' => 'required|array|min:1|max:2000',
         ]);
         if ($validator->fails()) {
             return response()->json(['status' => false, 'message' => $validator->errors()->first()], 422);
@@ -1099,14 +1249,33 @@ class CompetencyLibraryCrudController extends Controller
         $sid    = (int) $context['sub_institute_id'];
         $userId = (int) $context['user_id'];
 
-        $created = 0;
-        $skipped = 0;
-        $errors  = [];
+        $created     = 0;
+        $skipped     = 0;
+        $skippedRows = [];
+        $errors      = [];
 
         foreach ($request->input('rows') as $index => $raw) {
+            // `row` counts the competencies in the file: row 1 is the first one under the header.
+            $row  = $index + 1;
+            $raw  = is_array($raw) ? $raw : [];
             $name = trim((string) ($raw['name'] ?? ''));
+            $code = trim((string) ($raw['code'] ?? ''));
+            $type = trim((string) ($raw['competency_type'] ?? ''));
+
             if ($name === '') {
-                $errors[] = ['row' => $index + 1, 'reason' => 'Name is required.'];
+                $errors[] = ['row' => $row, 'reason' => 'Name is required.'];
+                continue;
+            }
+            if (mb_strlen($name) > 191) {
+                $errors[] = ['row' => $row, 'name' => mb_substr($name, 0, 60) . '…', 'reason' => 'Name is longer than 191 characters.'];
+                continue;
+            }
+            if (mb_strlen($code) > 64) {
+                $errors[] = ['row' => $row, 'name' => $name, 'reason' => 'Code is longer than 64 characters.'];
+                continue;
+            }
+            if (mb_strlen($type) > 64) {
+                $errors[] = ['row' => $row, 'name' => $name, 'reason' => 'Category is longer than 64 characters.'];
                 continue;
             }
 
@@ -1121,6 +1290,9 @@ class CompetencyLibraryCrudController extends Controller
 
             if ($exists) {
                 $skipped++;
+                // Named, not only counted (QF26): the screen has to be able to say WHICH rows were left out. A name repeated inside the file lands here too, the
+                // second time, because the first copy has been inserted by then.
+                $skippedRows[] = ['row' => $row, 'name' => $name, 'reason' => 'Already in the library.'];
                 continue;
             }
 
@@ -1131,11 +1303,9 @@ class CompetencyLibraryCrudController extends Controller
                 // is very often blank. Generated from the name when absent —
                 // the same fallback store() uses — so a valid file is not
                 // rejected row by row over a column nobody filled in.
-                'code'             => trim((string) ($raw['code'] ?? '')) !== ''
-                    ? $raw['code']
-                    : $this->generateCode($sid, $name),
-                'description'      => $raw['description'] ?? null,
-                'competency_type'  => $raw['competency_type'] ?? null,
+                'code'             => $code !== '' ? $code : $this->generateCode($sid, $name),
+                'description'      => isset($raw['description']) && is_string($raw['description']) ? $raw['description'] : null,
+                'competency_type'  => $type !== '' ? $type : null,
                 // An imported competency is a draft until somebody reviews it.
                 // Landing a file straight into 'active' would let a spreadsheet
                 // publish to the whole organisation.
@@ -1153,9 +1323,10 @@ class CompetencyLibraryCrudController extends Controller
             'message' => sprintf('%d imported, %d already present%s.',
                 $created, $skipped, $errors === [] ? '' : ', ' . count($errors) . ' rejected'),
             'data'    => [
-                'created' => $created,
-                'skipped' => $skipped,
-                'errors'  => $errors,
+                'created'      => $created,
+                'skipped'      => $skipped,
+                'skipped_rows' => $skippedRows,
+                'errors'       => $errors,
             ],
         ]);
     }
@@ -1230,6 +1401,9 @@ class CompetencyLibraryCrudController extends Controller
                 ]);
             }
 
+            // FO3: the ten details travel with the copy (nothing happens until the side table exists).
+            CompetencyDetails::copy((int) $row->id, $newId, $sid, $userId);
+
             return $newId;
         });
 
@@ -1243,14 +1417,32 @@ class CompetencyLibraryCrudController extends Controller
     /**
      * PUT /competency-library/competency/{id}/archive
      *
-     * Archive is `approve_status = 'Cancelled'`, and restore clears it back to
-     * NULL. NOT a delete: the competency stays referenced by role mappings,
-     * framework items, ratings, plans and certifications, and removing the row
-     * would orphan every one of them.
+     * Archive is `approve_status = 'Cancelled'`. NOT a delete: the competency stays
+     * referenced by role mappings, framework items, ratings, plans and
+     * certifications, and removing the row would orphan every one of them. What it
+     * does mean (QF2b, see App\Support\Competency\CompetencyArchive): the pickers
+     * stop OFFERING it; the gap and the engine still count it until FO11.
      *
-     * Restore returns it to NULL — never-submitted — rather than to 'Approved'.
-     * Un-archiving is not an approval, and the row's real review state before it
-     * was archived is not recorded anywhere.
+     * EACH ARCHIVE AND EACH RESTORE LEAVES ONE AUDIT ROW (GAP24), through the
+     * module's own logCompetencyActivity, and the archive row records the review
+     * state the competency had (Approved, Pending, Rejected, or never submitted).
+     * Archive used to overwrite that state and write nothing anywhere, so an
+     * Approved competency archived by mistake came back as "Not submitted" and had
+     * to go through approval again.
+     *
+     * A RESTORE PUTS THAT STATE BACK, read from the competency's latest archive row.
+     * With no such row - it was archived before this step - it returns to NULL
+     * (never submitted), exactly as before, and the answer says so. Nothing is
+     * invented: only Approved, Pending or Rejected can be put back.
+     *
+     * NOTHING-TO-DO IS NOT AN ERROR AND WRITES NOTHING: a second archive, or a
+     * restore of a competency that is not archived (which used to wipe its Approved
+     * state), answers 200 with `changed: false`. The change itself is conditional on
+     * the competency still being in the state this request saw, so a double click
+     * cannot write two rows.
+     *
+     * THE AUDIT ROW NEVER FAILS THE CHANGE - and is never silent: `audit_recorded`
+     * says whether it was written, and the message says so when it was not.
      */
     public function archive(Request $request, $id)
     {
@@ -1260,6 +1452,7 @@ class CompetencyLibraryCrudController extends Controller
         }
 
         $sid     = (int) $context['sub_institute_id'];
+        $userId  = (int) $context['user_id'];
         $restore = filter_var($request->input('restore', false), FILTER_VALIDATE_BOOLEAN);
 
         $row = DB::table('competency')
@@ -1270,17 +1463,87 @@ class CompetencyLibraryCrudController extends Controller
             return response()->json(['status' => false, 'message' => 'Competency not found.'], 404);
         }
 
-        DB::table('competency')->where('id', $row->id)->update([
-            'approve_status' => $restore ? null : 'Cancelled',
-            'updated_by'     => (int) $context['user_id'],
-            'updated_at'     => now(),
-        ]);
+        // Asking for what is already so (archive an archived one, restore one that is not archived) changes nothing and logs nothing.
+        if ($restore !== CompetencyArchive::isArchived($row->approve_status)) {
+            return $this->archiveUnchanged((int) $row->id, $restore, $row->approve_status);
+        }
+
+        $query = DB::table('competency')->where('id', (int) $row->id)->where('sub_institute_id', $sid)->whereNull('deleted_at');
+        $stamp = ['updated_by' => $userId, 'updated_at' => now()];
+        $name  = (string) $row->name;
+
+        if ($restore) {
+            $trail  = CompetencyArchive::stateBeforeArchive($sid, (int) $row->id);
+            $entry  = CompetencyArchive::restoreEntry($name, $trail['recorded'], $trail['state']);
+            $moved  = CompetencyArchive::scopeArchived($query)->update(['approve_status' => $trail['state']] + $stamp);
+            $action = CompetencyArchive::RESTORED_ACTION;
+        } else {
+            $before = CompetencyArchive::recordable($row->approve_status);
+            $entry  = CompetencyArchive::archiveEntry($name, $before);
+            $moved  = CompetencyArchive::scopeNotArchived($query)->update(['approve_status' => CompetencyArchive::MARKER] + $stamp);
+            $action = CompetencyArchive::ARCHIVED_ACTION;
+        }
+
+        if ($moved === 0) {
+            // Somebody changed it between the read and the write: this request changed nothing, so it logs nothing.
+            return $this->archiveUnchanged((int) $row->id, $restore, DB::table('competency')->where('id', (int) $row->id)->value('approve_status'));
+        }
+
+        $recorded = $this->logArchiveTrail($sid, $userId, $action, (int) $row->id, $name, $entry);
+
+        if ($restore) {
+            return response()->json([
+                'status'  => true,
+                'message' => 'Competency restored. ' . $entry['sentence'] . ($recorded ? '' : ' The audit entry could not be saved.'),
+                'data'    => [
+                    'id'                   => (int) $row->id,
+                    'approve_status'       => $trail['state'],
+                    'restored_from_record' => $trail['recorded'],
+                    'changed'              => true,
+                    'audit_recorded'       => $recorded,
+                ],
+            ]);
+        }
 
         return response()->json([
             'status'  => true,
-            'message' => $restore ? 'Competency restored.' : 'Competency archived.',
-            'data'    => ['id' => (int) $row->id, 'approve_status' => $restore ? null : 'Cancelled'],
+            'message' => 'Competency archived.' . ($recorded ? '' : ' The audit entry could not be saved, so a restore will not bring back its earlier review state.'),
+            'data'    => [
+                'id'                      => (int) $row->id,
+                'approve_status'          => CompetencyArchive::MARKER,
+                'previous_approve_status' => $before,
+                'changed'                 => true,
+                'audit_recorded'          => $recorded,
+            ],
         ]);
+    }
+
+    /** The answer for an archive / restore that had nothing to do. */
+    private function archiveUnchanged(int $id, bool $restore, $approveStatus)
+    {
+        return response()->json([
+            'status'  => true,
+            'message' => $restore ? 'This competency is not archived, so there is nothing to restore.' : 'This competency is already archived.',
+            'data'    => [
+                'id'             => $id,
+                'approve_status' => $approveStatus !== null && $approveStatus !== '' ? (string) $approveStatus : null,
+                'changed'        => false,
+            ],
+        ]);
+    }
+
+    /** One audit row for an archive or a restore. It must not fail the change, so a failure is reported and returned (false), never thrown. */
+    private function logArchiveTrail(int $sid, int $userId, string $action, int $id, string $name, array $entry): bool
+    {
+        try {
+            $this->logCompetencyActivity($sid, $userId, $action, $entry['description'], 'competency', $id, $name, $entry['changes']);
+
+            return true;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
     }
 
     /** "Name (copy)", then "(copy 2)" and so on — never a silent duplicate. */

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Support\Competency\LibraryUsage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -51,7 +52,10 @@ class LibraryDependantsController extends Controller
      * beside it (L-11's twelve sites). `text` is used ONLY to compute the
      * divergence, never to produce the headline number.
      *
-     * @var array<string, array{table:string, rows:array<int,array{table:string,key:string,text:?string,label:string}>}>
+     * `where` (optional) narrows the dependant rows by column = value. `competency_kasba_item.item_id` is only meaningful together with its `kasba_type`: item 5 under
+     * 'skill' and item 5 under 'knowledge' are different library rows (QF27 - the skill entry counted by id alone, mixing the five kinds).
+     *
+     * @var array<string, array{table:string, title:string, rows:array<int,array{table:string,key:string,text:?string,label:string,where?:array<string,string>}>}>
      */
     private const DEPENDANTS = [
         'skill' => [
@@ -59,8 +63,34 @@ class LibraryDependantsController extends Controller
             'title' => 'title',
             'rows'  => [
                 ['table' => 's_user_skill_jobrole', 'key' => 'skill_id', 'text' => 'skill', 'label' => 'job role mappings'],
-                ['table' => 'competency_kasba_item', 'key' => 'item_id', 'text' => null, 'label' => 'competency items'],
+                ['table' => 'competency_kasba_item', 'key' => 'item_id', 'text' => null, 'label' => 'competency items', 'where' => ['kasba_type' => 'skill']],
             ],
+        ],
+        // QF27: the four other KASBA kinds and the job-role task, so the delete dialog can say what depends on them (it asked for these kinds and got a 422).
+        'knowledge' => [
+            'table' => 's_user_knowledge',
+            'title' => 'title',
+            'rows'  => [['table' => 'competency_kasba_item', 'key' => 'item_id', 'text' => null, 'label' => 'competency items', 'where' => ['kasba_type' => 'knowledge']]],
+        ],
+        'ability' => [
+            'table' => 's_user_ability',
+            'title' => 'title',
+            'rows'  => [['table' => 'competency_kasba_item', 'key' => 'item_id', 'text' => null, 'label' => 'competency items', 'where' => ['kasba_type' => 'ability']]],
+        ],
+        'attitude' => [
+            'table' => 's_user_attitude',
+            'title' => 'title',
+            'rows'  => [['table' => 'competency_kasba_item', 'key' => 'item_id', 'text' => null, 'label' => 'competency items', 'where' => ['kasba_type' => 'attitude']]],
+        ],
+        'behaviour' => [
+            'table' => 's_user_behaviour',
+            'title' => 'title',
+            'rows'  => [['table' => 'competency_kasba_item', 'key' => 'item_id', 'text' => null, 'label' => 'competency items', 'where' => ['kasba_type' => 'behaviour']]],
+        ],
+        'jobrole-task' => [
+            'table' => 's_user_jobrole_task',
+            'title' => 'task',
+            'rows'  => [['table' => 'jobrole_task_competency_map', 'key' => 'user_jobrole_task_id', 'text' => null, 'label' => 'competency mappings']],
         ],
         'jobrole' => [
             'table' => 's_user_jobrole',
@@ -119,6 +149,7 @@ class LibraryDependantsController extends Controller
             $byKey = DB::table($dep['table'])
                 ->where($dep['key'], $subject->id)
                 ->where('sub_institute_id', $tenant)
+                ->when(isset($dep['where']), fn ($q) => $q->where($dep['where']))
                 ->count();
 
             $total += $byKey;
@@ -130,6 +161,7 @@ class LibraryDependantsController extends Controller
                 $textTotal += DB::table($dep['table'])
                     ->where($dep['text'], $titleValue)
                     ->where('sub_institute_id', $tenant)
+                    ->when(isset($dep['where']), fn ($q) => $q->where($dep['where']))
                     ->count();
             } else {
                 $textTotal += $byKey;
@@ -138,12 +170,17 @@ class LibraryDependantsController extends Controller
 
         $divergence = $anyTextComparable ? $textTotal - $total : 0;
 
+        // QF27: what stops the delete outright - the competencies built from this row (null when none). The same helper the delete path asks, so the dialog and the
+        // refusal can never disagree.
+        $blocking = LibraryUsage::competenciesUsing($kind, (int) $subject->id, (int) $tenant);
+
         return response()->json([
             'status' => 1,
             'data'   => [
                 'total'     => $total,
                 'basis'     => 'key',
                 'breakdown' => $breakdown,
+                'blocking'  => $blocking['count'] > 0 ? $blocking : null,
                 // Present ONLY when it is not zero. Null means "nothing to say",
                 // which is what the dialog needs to decide whether to mention it.
                 'divergence' => $divergence !== 0 ? [

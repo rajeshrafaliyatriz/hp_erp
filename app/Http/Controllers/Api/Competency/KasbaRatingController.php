@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Services\Competency\RatingWriter;
+use App\Support\Competency\RatingSubjectRule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -220,6 +221,11 @@ class KasbaRatingController extends Controller
         $itemId = $request->integer('kasba_item_id');
         $subject = $request->integer('user_id');
 
+        // QF7 (DEC8): a person's own opinion of themselves is not an assessor's judgement. Own record -> My Capability (saved as a self-rating).
+        if ($refusal = RatingSubjectRule::refusal((int) $actor, (int) $subject)) {
+            return response()->json(['status' => 0, 'message' => $refusal], 422);
+        }
+
         // The item must be the caller's own tenant's. Without this a rating could
         // be hung off another tenant's competency item - the same hole that made
         // item_id dangle before it was validated per dimension.
@@ -334,6 +340,11 @@ class KasbaRatingController extends Controller
         $rating  = $request->integer('rating');
         $note    = $request->input('note');
 
+        // QF7 (DEC8): a person's own opinion of themselves is not an assessor's judgement. Own record -> My Capability (saved as a self-rating).
+        if ($refusal = RatingSubjectRule::refusal((int) $actor, (int) $subject)) {
+            return response()->json(['status' => 0, 'message' => $refusal], 422);
+        }
+
         // The subject must be the caller's own tenant's employee. A rating names
         // a person; naming someone else's is a leak in both directions.
         $userOk = DB::table('tbluser')
@@ -422,6 +433,11 @@ class KasbaRatingController extends Controller
         ]);
         if ($validator->fails()) {
             return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        // QF7 (DEC8): the same rule for removing a rating - your own record is handled in My Capability, not through the HR path.
+        if ($refusal = RatingSubjectRule::refusal((int) $context['user_id'], $request->integer('user_id'))) {
+            return response()->json(['status' => 0, 'message' => $refusal], 422);
         }
 
         $outcome = $this->ratings->clearItem(

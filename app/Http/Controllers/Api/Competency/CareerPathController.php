@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -312,6 +313,28 @@ class CareerPathController extends Controller
      * Each node past the current role carries match_percent for the employee in
      * scope (when one can be resolved).
      */
+    /**
+     * May the caller open the explorer of this person? Null when yes, the 403 when not (QF22, 5 Dec 2026; gap GAP9).
+     *
+     * Yes for: no particular person (the generic explorer), the person themself, the approver of the plan the explorer was asked for through, and the roles of
+     * SubjectAuthority::RECORD_READERS. A plan's approver counts only for THAT plan's person (`employee_id` may override the plan's person).
+     */
+    private function explorerRefusal(array $context, $employeeId, $viaPlan): ?JsonResponse
+    {
+        if (!$employeeId) {
+            return null;
+        }
+
+        $me = (int) ($context['user_id'] ?? 0);
+        $approvesIt = $viaPlan && (int) $employeeId === (int) $viaPlan->user_id && (int) $viaPlan->approver_id === $me;
+
+        if ((int) $employeeId === $me || $approvesIt || $this->competencyReadsEveryone($context)) {
+            return null;
+        }
+
+        return response()->json(['status' => 0, 'message' => 'You can only open your own career path.'], 403);
+    }
+
     public function explorer(Request $request)
     {
         $context = $this->competencyContext($request);
@@ -323,11 +346,13 @@ class CareerPathController extends Controller
         $employeeId = null;
         $currentRole = null;
         $path = null;
+        $viaPlan = null;
 
         if ($planId = $this->activeFilter($request->input('plan_id'))) {
             $plan = DB::table('s_competency_development_plans')
                 ->where('id', $planId)->where('sub_institute_id', $sid)->whereNull('deleted_at')->first();
             if ($plan) {
+                $viaPlan = $plan;
                 $employeeId = $plan->user_id;
                 $currentRole = $plan->jobrole;
                 if ($plan->career_path_id) {
@@ -339,6 +364,12 @@ class CareerPathController extends Controller
         if ($userId = $this->activeFilter($request->input('employee_id'))) {
             $employeeId = (int) $userId;
             $currentRole = null; // re-resolve below for the employee actually asked for
+        }
+
+        // QF22 (gap GAP9): the explorer of ANOTHER person - asked for by employee_id, or through their plan - is for that person, the plan's approver and the readers. Before this an
+        // employee could open a colleague's career explorer (measured on the dev backend, tenant 6).
+        if ($refusal = $this->explorerRefusal($context, $employeeId, $viaPlan)) {
+            return $refusal;
         }
 
         // Knowing the employee's own role is what lets the explorer mark the

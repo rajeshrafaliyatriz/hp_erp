@@ -126,6 +126,19 @@ final class SubjectAuthority
 
 
     /**
+     * May READ somebody else's development record (a plan, its actions and history, the learning assigned to them, their career explorer). QF22, 5 Dec 2026.
+     *
+     * Everybody who may read an organisation's people records (HR_ELEVATED: administrator, HR, executive, auditor) plus the two line-management roles that already WRITE plans
+     * (PEOPLE_MANAGERS). TENANT-WIDE for the managers, for the reason PEOPLE_MANAGERS gives: tbluser.reporting_manager_id is too sparse to scope to "my team" yet, so this grants more
+     * than "my team" means and far less than what was enforced before - which was nothing: any signed-in person could read any plan (measured on the dev backend, tenant 6).
+     */
+    public const RECORD_READERS = [
+        ...self::HR_ELEVATED,
+        'reporting_manager',
+        'department_head',
+    ];
+
+    /**
      * Task Management's elevated set, moved verbatim.
      *
      * Differs from PEOPLE_MANAGERS by dropping `auditor` - the only tier here
@@ -144,6 +157,7 @@ final class SubjectAuthority
         'hr_elevated'     => self::HR_ELEVATED,
         'people_managers' => self::PEOPLE_MANAGERS,
         'record_owners'   => self::RECORD_OWNERS,
+        'record_readers'  => self::RECORD_READERS,
     ];
 
     /**

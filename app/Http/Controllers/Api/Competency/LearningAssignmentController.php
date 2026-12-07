@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
+use App\Support\Competency\CompetencyNames;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -52,6 +53,11 @@ class LearningAssignmentController extends Controller
             ->where('a.source', self::SOURCE)
             ->whereNull('a.deleted_at');
 
+        // QF22: a person sees the learning assigned to THEM; the readers see all. The filters below are ANDed after this, so `employee_id` cannot widen it.
+        if (!$this->competencyReadsEveryone($context)) {
+            $query->where('a.user_id', (int) ($context['user_id'] ?? 0));
+        }
+
         if ($status = $this->activeFilter($request->input('status'))) {
             $query->where('a.status', $status);
         }
@@ -94,14 +100,14 @@ class LearningAssignmentController extends Controller
                 ->pluck('title', 'id')->all();
         }
 
-        $competencyNames = [];
-        $competencyIds = $rows->pluck('competency_id')->filter()->unique()->all();
-        if ($competencyIds) {
-            $competencyNames = DB::table('s_users_skills')
-                ->whereIn('id', $competencyIds)->pluck('title', 'id')->all();
-        }
+        // QF3: names are resolved per ROW inside this organisation (competency or skill, by when the row was saved), not by a bare-id skills lookup. An assignment
+        // made by hand holds a skill id; one made by the gap responder holds a competency id - see CompetencyNames.
+        $competencyNames = CompetencyNames::resolveMany(
+            (int) $sid,
+            $rows->map(fn ($r) => ['id' => $r->competency_id, 'saved_at' => $r->created_at ?? null])->all()
+        );
 
-        $data = $rows->map(function ($r) use ($users, $planTitles, $competencyNames) {
+        $data = $rows->map(function ($r, $i) use ($users, $planTitles, $competencyNames) {
             $employee = $r->user_id ? ($users[$r->user_id] ?? null) : null;
 
             return [
@@ -124,7 +130,7 @@ class LearningAssignmentController extends Controller
                 'development_plan_id' => $r->development_plan_id ? (int) $r->development_plan_id : null,
                 'plan_title'          => $r->development_plan_id ? ($planTitles[$r->development_plan_id] ?? null) : null,
                 'competency_id'       => $r->competency_id ? (int) $r->competency_id : null,
-                'competency_name'     => $r->competency_id ? ($competencyNames[$r->competency_id] ?? null) : null,
+                'competency_name'     => $r->competency_id ? ($competencyNames[$i] ?? null) : null,
             ];
         })->all();
 

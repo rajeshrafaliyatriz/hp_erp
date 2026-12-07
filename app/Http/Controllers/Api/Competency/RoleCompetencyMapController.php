@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
+use App\Support\Competency\ApprovalGate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -157,6 +158,29 @@ class RoleCompetencyMapController extends Controller
                 'status'  => 0,
                 'message' => 'These competencies do not exist in this organisation: ' . implode(', ', $unknown),
             ], 422);
+        }
+
+        // FO10 (DEC6 = A): with the organisation's approval gate ON, a competency that is not approved cannot be ADDED to a requirement. It is judged only for the competencies this
+        // role does not already require: a requirement it already holds is not re-judged, or one re-opened competency would make the whole role impossible to save. All or nothing:
+        // a refusal writes nothing and records no event. With the gate OFF (the default) none of this runs and the save is exactly what it was.
+        if (ApprovalGate::isOn($sid)) {
+            $already = DB::table('jobrole_competency_map')
+                ->where('sub_institute_id', $sid)
+                ->where('jobrole_id', $jobroleId)
+                ->pluck('competency_id')
+                ->map(fn ($c) => (int) $c)
+                ->all();
+
+            $blocked = ApprovalGate::unusable($sid, array_values(array_diff(array_keys($seen), $already)));
+            if ($blocked) {
+                return response()->json([
+                    'status'  => 0,
+                    'message' => 'Approval is switched on for this organisation, so only approved competencies can be added as a requirement. Not approved: '
+                        . implode(', ', array_map(fn ($b) => $b['name'] . ' (' . $b['reason'] . ')', $blocked))
+                        . '. Approve them first, or take them out of the list.',
+                    'data'    => ['unusable' => $blocked],
+                ], 422);
+            }
         }
 
         $result = DB::transaction(function () use ($request, $sid, $actor, $jobroleId, $seen) {

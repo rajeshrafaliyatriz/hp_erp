@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
+use App\Support\Competency\TaskRoleList;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -611,9 +612,10 @@ class JobroleTaskCompetencyMapController extends Controller
 
         // Everything this tenant could map, so the picker has options without a
         // second request.
-        $available = DB::table('competency')
-            ->where('sub_institute_id', $sid)->whereNull('deleted_at')
-            ->orderBy('name')->get(['id', 'name', 'code']);
+        // QF2b: an archived competency is not offered for a new choice (the names of ones already mapped come from the map read above, not from this list).
+        $available = \App\Support\Competency\CompetencyArchive::scopeNotArchived(
+            DB::table('competency')->where('sub_institute_id', $sid)->whereNull('deleted_at')
+        )->orderBy('name')->get(['id', 'name', 'code']);
 
         return response()->json([
             'status' => 1,
@@ -971,6 +973,15 @@ class JobroleTaskCompetencyMapController extends Controller
             ], 422);
         }
 
+        // FO10 (DEC6 = A): with the organisation's approval gate ON, a competency that is not approved cannot be ADDED to a task; the ones the task already holds are not re-judged.
+        // Nothing has been written yet, so a refusal leaves the task exactly as it was. While the gate is OFF (the default) none of this runs.
+        if (\App\Support\Competency\ApprovalGate::isOn($sid)) {
+            $held = DB::table('jobrole_task_competency_map')->where('sub_institute_id', $sid)->where(self::scopeToTask($key))->pluck('competency_id')->all();
+            if ($refusal = \App\Support\Competency\ApprovalGate::refusalFor($sid, array_keys($seen), $held, 'a task')) {
+                return response()->json($refusal, 422);
+            }
+        }
+
         // CHANGED FROM APPEND TO SYNC 2026-08-13, and the reason is the same one
         // the course map carries: A COMPETENCY REMOVED FROM A TASK MUST STOP
         // COUNTING. An append-only writer gives a user no way to unsay something -
@@ -1109,12 +1120,25 @@ class JobroleTaskCompetencyMapController extends Controller
             ->orderBy('jobrole')
             ->get();
 
+        // QF6: this organisation's own job roles go FIRST. The catalogue is global (2,761 role names from every industry) and the screen used to show it A-Z cut to 200,
+        // so "Full Stack Developer" (number 999) looked missing. Same set of roles, better order, each with a `mine` flag - see TaskRoleList.
+        // The name list is tenant-scoped (the organisation id comes from the token, never from the request).
+        $ownRoleNames = DB::table('s_user_jobrole')
+            ->where('sub_institute_id', (int) $context['sub_institute_id'])
+            ->whereNull('deleted_at')
+            ->whereNotNull('jobrole')
+            ->pluck('jobrole')
+            ->all();
+
+        $ordered = TaskRoleList::order(
+            $rows->map(fn ($r) => ['jobrole' => (string) $r->jobrole, 'task_count' => (int) $r->task_count])->all(),
+            $ownRoleNames
+        );
+
         return response()->json([
-            'status' => 1,
-            'data'   => $rows->map(fn ($r) => [
-                'jobrole'    => $r->jobrole,
-                'task_count' => (int) $r->task_count,
-            ])->values(),
+            'status'     => 1,
+            'data'       => $ordered,
+            'mine_count' => count(array_filter(array_column($ordered, 'mine'))),
         ]);
     }
 

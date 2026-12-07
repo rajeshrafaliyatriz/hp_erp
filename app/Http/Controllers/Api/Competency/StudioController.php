@@ -664,6 +664,12 @@ class StudioController extends Controller
             ->where('c.sub_institute_id', $sid)
             ->whereNull('c.deleted_at');
 
+        // QF2b: an archived competency is not offered as a NEW row - but one a role already requires must stay a visible, editable row, or its requirement would become invisible.
+        $compQuery->where(function ($w) use ($sid) {
+            \App\Support\Competency\CompetencyArchive::scopeNotArchived($w, 'c.approve_status');
+            $w->orWhereIn('c.id', DB::table('jobrole_competency_map')->where('sub_institute_id', $sid)->select('competency_id'));
+        });
+
         if ($frameworkId !== null) {
             $compQuery->where('c.framework_id', $frameworkId);
         }

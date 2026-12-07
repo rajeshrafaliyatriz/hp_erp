@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
+use App\Support\Competency\CompetencyNames;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -511,7 +512,8 @@ class FrameworkController extends Controller
             ]);
         }
 
-        $competencyName = DB::table('s_users_skills')->where('id', $competencyId)->value('title');
+        // QF3: resolved inside this organisation (competency or skill, see CompetencyNames) - it used to be the bare-id skills lookup.
+        $competencyName = CompetencyNames::resolve((int) $sid, $competencyId, now());
 
         $this->logCompetencyActivity(
             $sid,
@@ -560,7 +562,7 @@ class FrameworkController extends Controller
             'deleted_at' => now(),
         ]);
 
-        $competencyName = DB::table('s_users_skills')->where('id', $item->competency_id)->value('title');
+        $competencyName = CompetencyNames::resolve((int) $context['sub_institute_id'], $item->competency_id, $item->created_at ?? null);
         $frameworkName = DB::table('s_competency_frameworks')->where('id', $id)->value('name');
 
         $this->logCompetencyActivity(
@@ -712,35 +714,37 @@ class FrameworkController extends Controller
     }
 
     /* ----------------------------------------------------------------- *
-     * Shared: framework items joined to the skill catalog.
+     * Shared: framework items with the name (and category columns) of the row each saved id points at.
+     *
+     * QF3: this used to LEFT JOIN `s_users_skills` on the bare competency id, so every tenant-6 item showed an unrelated skill of ANOTHER organisation (and that
+     * skill's category). CompetencyNames resolves each id inside this organisation - competency or skill - by the rule documented on that class.
      * ----------------------------------------------------------------- */
     private function frameworkItems(int $sid, int $frameworkId): array
     {
-        return DB::table('s_competency_framework_items as fi')
-            ->leftJoin('s_users_skills as s', 's.id', '=', 'fi.competency_id')
-            ->where('fi.framework_id', $frameworkId)
-            ->where('fi.sub_institute_id', $sid)
-            ->whereNull('fi.deleted_at')
-            ->orderBy('s.category')
-            ->orderBy('s.title')
-            ->get([
-                'fi.id',
-                'fi.competency_id',
-                'fi.required_proficiency',
-                's.title as competency_name',
-                's.category',
-                's.sub_category',
-                's.competency_type',
-            ])
-            ->map(fn ($r) => [
+        $rows = DB::table('s_competency_framework_items')
+            ->where('framework_id', $frameworkId)
+            ->where('sub_institute_id', $sid)
+            ->whereNull('deleted_at')
+            ->get(['id', 'competency_id', 'required_proficiency', 'created_at']);
+
+        $found = CompetencyNames::lookupMany(
+            $sid,
+            $rows->map(fn ($r) => ['id' => $r->competency_id, 'saved_at' => $r->created_at])->all()
+        );
+
+        return $rows
+            ->map(fn ($r, $i) => [
                 'id'                   => (int) $r->id,
                 'competency_id'        => (int) $r->competency_id,
-                'competency_name'      => $r->competency_name,
-                'category'             => $r->category,
-                'sub_category'         => $r->sub_category,
-                'competency_type'      => $r->competency_type,
+                'competency_name'      => $found[$i]['name'],
+                'category'             => $found[$i]['category'],
+                'sub_category'         => $found[$i]['sub_category'],
+                'competency_type'      => $found[$i]['competency_type'],
                 'required_proficiency' => $r->required_proficiency,
             ])
+            // same order as before (category, then name), now in PHP because the two columns come from different tables
+            ->sortBy(fn ($r) => [mb_strtolower((string) $r['category']), mb_strtolower((string) $r['competency_name'])])
+            ->values()
             ->all();
     }
 }

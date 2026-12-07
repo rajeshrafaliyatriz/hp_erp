@@ -6,6 +6,9 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Http\Controllers\Controller;
 use App\Services\DeepSeekService;
+use App\Support\Competency\CompetencyNames;
+use App\Support\Competency\PlanOrigin;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -71,6 +74,10 @@ class DevelopmentPlanController extends Controller
         'due_date'        => 'Due Date',
         'approver_id'     => 'Approver',
         'approval_status' => 'Approval Status',
+        // PL1: where the plan started, where it must get to, where it came from (only ever present in an update while the columns exist)
+        'starting_level'  => 'Starting Level',
+        'target_level'    => 'Target Level',
+        'source'          => 'Plan Source',
     ];
 
     /* ================================================================== *
@@ -98,6 +105,9 @@ class DevelopmentPlanController extends Controller
         $query = DB::table(self::TABLE)
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at');
+
+        // QF22: a person sees their own plans and the plans they approve; the readers see every plan. Every filter below is ANDed after this, so none can widen it.
+        $this->scopeToWhatTheCallerMayRead($query, $context);
 
         if ($status = $this->activeFilter($request->input('status'))) {
             $query->where('status', $status);
@@ -166,9 +176,13 @@ class DevelopmentPlanController extends Controller
         }
         $sid = $context['sub_institute_id'];
 
-        $base = fn () => DB::table(self::TABLE)
+        // QF22: the cards count a person's own plans and own learning; the readers see the organisation's.
+        $mine = !$this->competencyReadsEveryone($context);
+        $me = (int) ($context['user_id'] ?? 0);
+
+        $base = fn () => $this->scopeToWhatTheCallerMayRead(DB::table(self::TABLE)
             ->where('sub_institute_id', $sid)
-            ->whereNull('deleted_at');
+            ->whereNull('deleted_at'), $context);
 
         $monthStart = now()->startOfMonth();
         $prevStart = now()->subMonthNoOverflow()->startOfMonth();
@@ -212,7 +226,8 @@ class DevelopmentPlanController extends Controller
         //    LMS module's own assignments out of the competency count).
         $learningQuery = fn () => DB::table('lms_assignments')
             ->where('sub_institute_id', $sid)->whereNull('deleted_at')
-            ->where('source', 'competency');
+            ->where('source', 'competency')
+            ->when($mine, fn ($q) => $q->where('user_id', $me));
         $learning = $learningQuery()->count();
         $learningCurrent = $learningQuery()->where('created_at', '>=', $monthStart)->count();
         $learningPrevious = $learningQuery()
@@ -223,7 +238,7 @@ class DevelopmentPlanController extends Controller
             'message' => 'Development plan metrics fetched successfully',
             'data'    => [
                 'active_plans'          => $active,
-                'active_plans_delta'    => $createdDelta(self::TABLE, 'created_at', fn ($q) => $q->where('status', 'active')),
+                'active_plans_delta'    => $createdDelta(self::TABLE, 'created_at', fn ($q) => $this->scopeToWhatTheCallerMayRead($q->where('status', 'active'), $context)),
                 'in_progress'           => $inProgress,
                 'in_progress_percent'   => (int) round($avgProgress),
                 'completed'             => $completed,
@@ -253,6 +268,11 @@ class DevelopmentPlanController extends Controller
             return $context;
         }
         $sid = $context['sub_institute_id'];
+
+        // QF22: the "Plan Owner" filter is for the readers; for everybody else it is empty (an empty list, not an error, so their screen does not break).
+        if (!$this->competencyReadsEveryone($context)) {
+            return response()->json(['status' => 1, 'message' => 'Plan owners fetched successfully', 'data' => []]);
+        }
 
         $ids = DB::table(self::TABLE)
             ->where('sub_institute_id', $sid)->whereNull('deleted_at')
@@ -359,9 +379,9 @@ class DevelopmentPlanController extends Controller
         }
         $sid = $context['sub_institute_id'];
 
-        $plan = $this->findPlan($id, $sid);
-        if (!$plan) {
-            return response()->json(['status' => 0, 'message' => 'Development plan not found'], 404);
+        $plan = $this->readablePlan($context, $id);
+        if ($plan instanceof JsonResponse) {
+            return $plan;
         }
 
         $data = $this->decorateRows(collect([$plan]), $sid)[0];
@@ -405,7 +425,10 @@ class DevelopmentPlanController extends Controller
             return $context;
         }
 
-        $validator = Validator::make($request->all(), $this->planRules(true));
+        // PL1: the three origin columns, only while they exist. While they are absent those keys are ignored exactly as before.
+        $origin = PlanOrigin::available();
+
+        $validator = Validator::make($request->all(), $this->planRules(true, $origin), [], PlanOrigin::attributes());
 
         if ($validator->fails()) {
             return response()->json([
@@ -415,6 +438,11 @@ class DevelopmentPlanController extends Controller
             ], 422);
         }
 
+        // PL1: a competency the plan points at must be one of THIS organisation (the form now sends it; a number from another organisation is refused).
+        $competencyId = (int) $request->input('competency_id');
+        if ($competencyId > 0 && !PlanOrigin::competencyIsThisOrganisations((int) $context['sub_institute_id'], $competencyId)) {
+            return $this->competencyRefusal();
+        }
 
         /*
          * THE SUBJECT MUST BE SOMEBODY IN THIS ORGANISATION.
@@ -438,6 +466,9 @@ class DevelopmentPlanController extends Controller
                 return $subject;
             }
         }
+        // resolved once: the plan stores it, and the target level is read through it (PL1)
+        $jobroleId = $this->resolveJobRoleIdFromRequest($request, (int) $context['sub_institute_id']);
+
         $id = DB::table(self::TABLE)->insertGetId([
             'sub_institute_id' => $context['sub_institute_id'],
             'title'            => $request->input('title'),
@@ -452,7 +483,7 @@ class DevelopmentPlanController extends Controller
             // the name stays because ~20 screens still read it. NULL when the
             // name is ambiguous - ResolvesJobRoleId refuses to guess.
             'jobrole'          => $request->input('jobrole'),
-            'jobrole_id' => $this->resolveJobRoleIdFromRequest($request, (int) $context['sub_institute_id']),
+            'jobrole_id' => $jobroleId,
             'status'           => $request->input('status', 'active'),
             'progress'         => (int) $request->input('progress', 0),
             'start_date'       => $request->input('start_date'),
@@ -463,7 +494,7 @@ class DevelopmentPlanController extends Controller
             'updated_by'       => $context['user_id'],
             'created_at'       => now(),
             'updated_at'       => now(),
-        ]);
+        ] + ($origin ? $this->newPlanOrigin($request, (int) $context['sub_institute_id'], $subjectId, $competencyId, $jobroleId) : []));
 
         $this->logCompetencyActivity(
             $context['sub_institute_id'],
@@ -496,13 +527,24 @@ class DevelopmentPlanController extends Controller
             return response()->json(['status' => 0, 'message' => 'Development plan not found'], 404);
         }
 
-        $validator = Validator::make($request->all(), $this->planRules(false));
+        // PL1: the three origin columns, only while they exist. While they are absent those keys are ignored exactly as before.
+        $origin = PlanOrigin::available();
+
+        $validator = Validator::make($request->all(), $this->planRules(false, $origin), [], PlanOrigin::attributes());
         if ($validator->fails()) {
             return response()->json([
                 'status'  => 0,
                 'message' => $validator->errors()->first(),
                 'errors'  => $validator->errors(),
             ], 422);
+        }
+
+        // PL1: a competency the plan is MOVED to must be one of this organisation. The id the plan already holds is not checked: older plans hold skill-era ids that a client may re-send.
+        if ($request->has('competency_id')) {
+            $movedTo = (int) $request->input('competency_id');
+            if ($movedTo > 0 && $movedTo !== (int) $plan->competency_id && !PlanOrigin::competencyIsThisOrganisations((int) $sid, $movedTo)) {
+                return $this->competencyRefusal();
+            }
         }
 
         $update = ['updated_by' => $context['user_id'], 'updated_at' => now()];
@@ -553,6 +595,9 @@ class DevelopmentPlanController extends Controller
         }
         if ($request->has('approval_status')) {
             $update['approval_status'] = $this->activeFilter($request->input('approval_status'));
+        }
+        if ($origin) {
+            $update += $this->editedPlanOrigin($request, $plan, $update, (int) $sid);
         }
 
         DB::table(self::TABLE)->where('id', $plan->id)->update($update);
@@ -626,9 +671,9 @@ class DevelopmentPlanController extends Controller
         }
         $sid = $context['sub_institute_id'];
 
-        $plan = $this->findPlan($id, $sid);
-        if (!$plan) {
-            return response()->json(['status' => 0, 'message' => 'Development plan not found'], 404);
+        $plan = $this->readablePlan($context, $id);
+        if ($plan instanceof JsonResponse) {
+            return $plan;
         }
 
         if (!$plan->user_id) {
@@ -863,29 +908,36 @@ class DevelopmentPlanController extends Controller
         }
         $sid = $context['sub_institute_id'];
 
-        if (!$this->findPlan($id, $sid)) {
-            return response()->json(['status' => 0, 'message' => 'Development plan not found'], 404);
+        $plan = $this->readablePlan($context, $id);
+        if ($plan instanceof JsonResponse) {
+            return $plan;
         }
 
+        // QF3: the competency name used to be `s_users_skills.title` joined on the bare id - another organisation's skill for every tenant-6 row. CompetencyNames
+        // resolves each saved id in THIS organisation, competency or skill, by the rule documented there.
         $rows = DB::table('s_competency_plan_actions as a')
-            ->leftJoin('s_users_skills as s', 's.id', '=', 'a.competency_id')
             ->where('a.plan_id', $id)
             ->where('a.sub_institute_id', $sid)
             ->whereNull('a.deleted_at')
             ->orderBy('a.sequence')
             ->orderBy('a.id')
-            ->get(['a.*', 's.title as competency_name']);
+            ->get(['a.*']);
+
+        $competencyNames = CompetencyNames::resolveMany(
+            (int) $sid,
+            $rows->map(fn ($r) => ['id' => $r->competency_id, 'saved_at' => $r->created_at ?? null])->all()
+        );
 
         $owners = $this->userMap($rows->pluck('owner_id')->filter()->all());
 
-        $data = $rows->map(fn ($r) => [
+        $data = $rows->map(fn ($r, $i) => [
             'id'              => (int) $r->id,
             'title'           => $r->title,
             'description'     => $r->description,
             'action_type'     => $r->action_type,
             'status'          => $r->status,
             'competency_id'   => $r->competency_id ? (int) $r->competency_id : null,
-            'competency_name' => $r->competency_name,
+            'competency_name' => $competencyNames[$i] ?? null,
             'owner_id'        => $r->owner_id ? (int) $r->owner_id : null,
             'owner_name'      => $r->owner_id ? ($owners[$r->owner_id]['name'] ?? null) : null,
             'due_date'        => $r->due_date,
@@ -1226,9 +1278,9 @@ class DevelopmentPlanController extends Controller
         }
         $sid = $context['sub_institute_id'];
 
-        $plan = $this->findPlan($id, $sid);
-        if (!$plan) {
-            return response()->json(['status' => 0, 'message' => 'Development plan not found'], 404);
+        $plan = $this->readablePlan($context, $id);
+        if ($plan instanceof JsonResponse) {
+            return $plan;
         }
 
         $rows = DB::table('s_competency_activity_log')
@@ -1258,7 +1310,8 @@ class DevelopmentPlanController extends Controller
      * Helpers
      * ================================================================== */
 
-    private function planRules(bool $creating): array
+    /** @param bool $withOrigin PL1: also validate the three origin keys - pass true only while the columns exist, so while they are absent those keys are ignored exactly as before */
+    private function planRules(bool $creating, bool $withOrigin = false): array
     {
         return [
             'title'          => ($creating ? 'required' : 'sometimes|required') . '|string|max:191',
@@ -1274,7 +1327,121 @@ class DevelopmentPlanController extends Controller
             'start_date'     => 'nullable|date',
             'due_date'       => 'nullable|date',
             'approver_id'    => 'nullable|integer',
+        ] + ($withOrigin ? PlanOrigin::rules() : []);
+    }
+
+    /** PL1: the refusal for a competency that is not this organisation's (or is deleted). 422, like every other bad value on this form. */
+    private function competencyRefusal(): JsonResponse
+    {
+        $message = 'That competency is not in this organisation.';
+
+        return response()->json(['status' => 0, 'message' => $message, 'errors' => ['competency_id' => [$message]]], 422);
+    }
+
+    /**
+     * PL1: what an EDIT does to the three origin columns. A key the request carries is stored (null clears it); a key it does not carry is left alone. The one exception: when the edit
+     * moves the plan to another competency or another person and says nothing about a level, that level is recorded again for the new pair (or emptied when the engine has none) -
+     * it must never sit beside a competency or a person it does not describe. An unrelated edit never touches them, so the level when the plan was made does not drift.
+     *
+     * @param  object  $plan    the plan as it stood
+     * @param  array   $update  what the edit is already going to write
+     * @return array<string, int|float|string|null>
+     */
+    private function editedPlanOrigin(Request $request, object $plan, array $update, int $sid): array
+    {
+        $given = PlanOrigin::given($request);
+
+        $competencyBefore = (int) $plan->competency_id;
+        $competencyAfter = array_key_exists('competency_id', $update) ? (int) $update['competency_id'] : $competencyBefore;
+        $personBefore = (int) $plan->user_id;
+        $personAfter = array_key_exists('user_id', $update) ? (int) $update['user_id'] : $personBefore;
+
+        if ($competencyAfter === $competencyBefore && $personAfter === $personBefore) {
+            return $given;
+        }
+
+        // the role the plan names after this edit (jobrole_id is not kept in step by update(), so a changed name is resolved afresh)
+        $roleName = array_key_exists('jobrole', $update) ? $update['jobrole'] : $plan->jobrole;
+        $jobroleId = array_key_exists('jobrole', $update) || !$plan->jobrole_id
+            ? $this->jobRoleIdByName((string) $roleName, $sid)
+            : (int) $plan->jobrole_id;
+
+        $derived = $competencyAfter > 0
+            ? PlanOrigin::derive($sid, $personAfter > 0 ? $personAfter : null, $competencyAfter, $jobroleId, $competencyAfter !== $competencyBefore ? now() : $plan->created_at)
+            : ['starting_level' => null, 'target_level' => null];
+
+        foreach (['starting_level', 'target_level'] as $key) {
+            if (!array_key_exists($key, $given)) {
+                $given[$key] = $derived[$key];
+            }
+        }
+
+        return $given;
+    }
+
+    /**
+     * PL1: the three origin columns of a NEW plan. A value the request carries wins; otherwise the SERVER records the person's level on the competency today (the one roll-up) and
+     * what their role requires of it - a level is never typed on a form, and "nobody rated" is NULL, never 0. A plan with no competency has nothing to measure.
+     *
+     * @return array{starting_level: int|float|null, target_level: int|null, source: string|null}
+     */
+    private function newPlanOrigin(Request $request, int $sid, int $subjectId, int $competencyId, ?int $jobroleId): array
+    {
+        $given = PlanOrigin::given($request);
+        $derived = $competencyId > 0
+            ? PlanOrigin::derive($sid, $subjectId > 0 ? $subjectId : null, $competencyId, $jobroleId, now())
+            : ['starting_level' => null, 'target_level' => null];
+
+        return [
+            'starting_level' => $given['starting_level'] ?? $derived['starting_level'],
+            'target_level'   => $given['target_level'] ?? $derived['target_level'],
+            'source'         => $given['source'] ?? null,
         ];
+    }
+
+    /**
+     * Restrict a plans query to what the caller may read: their own plans and the plans they approve, unless they are one of the readers (QF22). Returns the query.
+     */
+    private function scopeToWhatTheCallerMayRead($query, array $context)
+    {
+        if ($this->competencyReadsEveryone($context)) {
+            return $query;
+        }
+
+        $me = (int) ($context['user_id'] ?? 0);
+
+        return $query->where(function ($q) use ($me) {
+            $q->where('user_id', $me)->orWhere('approver_id', $me);
+        });
+    }
+
+    /**
+     * Open a plan for READING (QF22, 5 Dec 2026; gap GAP9). Allowed for: the person the plan is for, the person who approves it, and the roles of SubjectAuthority::RECORD_READERS.
+     *
+     * Before this, show / gaps / actions / history / narrative looked the plan up by id and tenant only: employee 42 read employee 63's whole plan (measured on the dev backend, tenant 6).
+     * One method, so the five views cannot disagree. 404 for a plan of another organisation comes first (findPlan is tenant-scoped), so a 403 never confirms that another organisation's id exists.
+     *
+     * @return object|JsonResponse the plan row, or the refusal
+     */
+    private function readablePlan(array $context, $id)
+    {
+        $plan = $this->findPlan($id, $context['sub_institute_id']);
+
+        if (!$plan) {
+            return response()->json(['status' => 0, 'message' => 'Development plan not found'], 404);
+        }
+
+        $me = (int) ($context['user_id'] ?? 0);
+
+        if ($me > 0 && ((int) $plan->user_id === $me || (int) $plan->approver_id === $me)) {
+            return $plan;
+        }
+
+        if ($this->competencyReadsEveryone($context)) {
+            return $plan;
+        }
+
+        return response()->json(['status' => 0, 'message' => 'You can only open your own development plans.'], 403);
     }
 
     private function findPlan($id, int $sid)
@@ -1310,11 +1477,14 @@ class DevelopmentPlanController extends Controller
                 ->all();
         }
 
-        return $rows->map(function ($r) use ($users, $departments) {
+        // PL1: the competency's name, the starting level, the target and the source - only while the three columns exist, so a back end deployed before the migration answers exactly as before.
+        $origin = PlanOrigin::available() ? PlanOrigin::describe($rows, $sid) : null;
+
+        return $rows->map(function ($r) use ($users, $departments, $origin) {
             $employee = $r->user_id ? ($users[$r->user_id] ?? null) : null;
             $owner = $r->approver_id ? ($users[$r->approver_id] ?? null) : null;
 
-            return [
+            $row = [
                 'id'               => (int) $r->id,
                 'title'            => $r->title,
                 'user_id'          => $r->user_id ? (int) $r->user_id : null,
@@ -1340,6 +1510,8 @@ class DevelopmentPlanController extends Controller
                 'career_path_id'   => isset($r->career_path_id) && $r->career_path_id ? (int) $r->career_path_id : null,
                 'completed_at'     => $this->humanDate($r->completed_at),
             ];
+
+            return $origin === null ? $row : $row + $origin[(int) $r->id];
         })->values()->all();
     }
 

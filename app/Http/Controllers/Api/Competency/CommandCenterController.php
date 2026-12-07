@@ -11,9 +11,10 @@ use Illuminate\Http\Request;
  * Competency Command Center dashboard.
  *
  * GET /api/competency/command-center          -> the full dashboard payload
- * GET /api/competency/command-center/filters  -> options for the five filters
+ * GET /api/competency/command-center/filters  -> options for the filters (the five role filters + Centers)
  *
- * Token authenticated + tenant scoped via ResolvesCompetencyContext.
+ * Token authenticated + tenant scoped via ResolvesCompetencyContext. `location_id` is a CENTER (tbluser.location_id), not the free-text `location` role
+ * filter; it must be a plain integer or it is ignored, and a center that belongs to another institute simply matches nobody here.
  */
 class CommandCenterController extends Controller
 {
@@ -28,7 +29,10 @@ class CommandCenterController extends Controller
             return $context;
         }
 
-        $filters = $this->competencyFilters($request);
+        $center = $this->activeFilter($request->input('location_id'));
+        $filters = $this->competencyFilters($request) + [
+            'location_id' => $center !== null && ctype_digit($center) ? (int) $center : null,
+        ];
 
         $data = $this->service->dashboard(
             $context['sub_institute_id'],

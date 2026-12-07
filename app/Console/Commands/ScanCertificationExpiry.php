@@ -56,11 +56,22 @@ use Illuminate\Support\Facades\Log;
  * while only 22 carry `status='expired'`. No code recomputed it — the column was
  * written once at creation and left. Since this command is already the thing that
  * walks every certification against today's date, it owns the correction.
+ *
+ * ── THE WINDOWS ARE 90 / 60 / 30 (PL4b, owner's decision DEC7, 5 Dec 2026) ──
+ *
+ * The default was 30 and 7. The owner chose renewal reminders at 90, 60 and 30 days for professional
+ * credentials, so a person hears about it three times while there is still time to book the renewal.
+ * Nothing else changes: only the tightest unmet window is emitted, each window once per certification
+ * (the idempotency key carries the window), and a requirement's own `renewal_reminder_days` still wins.
+ * The old 7-day last call is gone; add `--windows=90,60,30,7` to the schedule line to bring it back.
+ *
+ * DORMANT UNTIL THE SCHEDULER RUNS (owner's answer DEC17, 5 Dec: "I do not know" whether it does). The command works
+ * when run by hand; in production it does nothing until someone sets up `php artisan schedule:run` every minute.
  */
 class ScanCertificationExpiry extends Command
 {
     protected $signature = 'certifications:scan-expiry
-                            {--windows=30,7 : Comma-separated day thresholds, used when a requirement names none}
+                            {--windows=90,60,30 : Comma-separated day thresholds, used when a requirement names none}
                             {--limit=1000 : Maximum certifications examined per run}
                             {--database= : Connection to sweep; omit for the default}
                             {--dry-run : Report what would be emitted and changed, write nothing}';
@@ -271,6 +282,8 @@ class ScanCertificationExpiry extends Command
     private function isDuplicateKey(QueryException $e): bool
     {
         return ($e->errorInfo[1] ?? null) === 1062
-            || str_contains($e->getMessage(), 'Duplicate entry');
+            || str_contains($e->getMessage(), 'Duplicate entry')
+            // the same refusal as sqlite words it, which is what the tests run on
+            || str_contains($e->getMessage(), 'UNIQUE constraint failed');
     }
 }

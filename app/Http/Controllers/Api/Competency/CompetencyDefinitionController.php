@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Services\Graph\GraphVocabulary;
+use App\Support\Competency\ApprovalGate;
+use App\Support\Competency\CompetencyArchive;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -75,7 +77,14 @@ class CompetencyDefinitionController extends Controller
         'behaviour' => 's_user_behaviour',
     ];
 
-    /** Competencies with their KASBA composition and its resolution state. */
+    /**
+     * Competencies with their KASBA composition and its resolution state.
+     *
+     * THIS IS THE PICKER LIST (QF2b): the Role Requirements, Course Competencies and Task Competencies panels offer what it returns for a NEW choice. An ARCHIVED competency
+     * (approve_status = 'Cancelled') is therefore left out unless the caller asks for it with `include_archived=1`, and every row says whether it is archived. A screen that
+     * must still print the name of something already picked does not need the switch - the mapping reads carry their own names - but one that lists everything does.
+     * The gap and the engine are not changed by this (FO11).
+     */
     public function index(Request $request)
     {
         $context = $this->competencyContext($request);
@@ -83,9 +92,17 @@ class CompetencyDefinitionController extends Controller
             return $context;
         }
 
+        // FO10: with the organisation's approval gate ON, a picker offers only APPROVED competencies. The same `include_archived` switch that brings archived ones back is the "whole list"
+        // switch for the screens that list everything (the Definitions screen, where a new competency has to be visible before it is approved). While the gate is OFF - the default -
+        // nothing is added and the answer is exactly what it was.
+        $wholeList = CompetencyArchive::wantsArchived($request);
+        $gated     = !$wholeList && ApprovalGate::isOn((int) $context['sub_institute_id']);
+
         $rows = DB::table('competency')
             ->where('sub_institute_id', $context['sub_institute_id'])
             ->whereNull('deleted_at')
+            ->when(!$wholeList, fn ($q) => CompetencyArchive::scopeNotArchived($q))
+            ->when($gated, fn ($q) => ApprovalGate::scopeUsable($q, (int) $context['sub_institute_id']))
             ->orderBy('name')
             ->get();
 
@@ -95,7 +112,7 @@ class CompetencyDefinitionController extends Controller
             ->get()
             ->groupBy('competency_id');
 
-        return response()->json([
+        return response()->json(($gated ? ['gate_on' => true] : []) + [
             'status' => 1,
             'data'   => $rows->map(function ($c) use ($items) {
                 $own = $items->get($c->id, collect());
@@ -107,6 +124,8 @@ class CompetencyDefinitionController extends Controller
                     'type'         => $c->competency_type,
                     'criticality'  => $c->criticality,
                     'status'       => $c->status,
+                    // QF2b: lets a screen that asked for the archived ones (include_archived) tell them apart. Additive: an older screen ignores it.
+                    'archived'     => CompetencyArchive::isArchived($c->approve_status ?? null),
                     'items'        => $own->map(fn ($i) => [
                         'kasba_type' => $i->kasba_type,
                         'item_id'    => $i->item_id ? (int) $i->item_id : null,

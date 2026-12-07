@@ -184,6 +184,15 @@ class CourseCompetencyMapController extends Controller
             ], 422);
         }
 
+        // FO10 (DEC6 = A): with the organisation's approval gate ON, a competency that is not approved cannot be ADDED to a course; the ones the course already holds are not re-judged.
+        // Nothing has been written yet, so a refusal leaves the course exactly as it was. While the gate is OFF (the default) none of this runs.
+        if (\App\Support\Competency\ApprovalGate::isOn($sid)) {
+            $held = DB::table('course_competency_map')->where('sub_institute_id', $sid)->where('course_id', $courseId)->pluck('competency_id')->all();
+            if ($refusal = \App\Support\Competency\ApprovalGate::refusalFor($sid, array_keys($seen), $held, 'a course')) {
+                return response()->json($refusal, 422);
+            }
+        }
+
         $result = DB::transaction(function () use ($request, $sid, $actor, $courseId, $seen) {
             // SYNC, NOT APPEND. A competency dropped from a course must stop
             // being recommended for it; an append-only writer would leave

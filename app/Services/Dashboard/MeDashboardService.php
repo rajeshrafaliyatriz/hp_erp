@@ -4,6 +4,7 @@ namespace App\Services\Dashboard;
 
 use App\Services\Competency\ProficiencyService;
 use Illuminate\Support\Facades\DB;
+use App\Support\Competency\CertificationCompliance;
 
 /**
  * EVERY NUMBER ON THE EMPLOYEE'S OWN DASHBOARD.
@@ -275,7 +276,7 @@ class MeDashboardService
             return [
                 'axes'         => [],
                 'empty_reason' => 'Your job role does not have any competencies mapped to it yet, so there is nothing to measure against. Ask your HR team to map them.',
-                'action_key'   => 'capability_explorer',
+                'action_key'   => 'my_capability',
             ];
         }
 
@@ -332,7 +333,7 @@ class MeDashboardService
             'empty_reason'      => count($measured) === 0
                 ? 'None of your competencies have been rated yet, so there is a target but nothing to compare against. Ratings arrive from a self-assessment or from your manager.'
                 : null,
-            'action_key'        => 'capability_explorer',
+            'action_key'        => 'my_capability',
         ];
     }
 
@@ -694,7 +695,7 @@ class MeDashboardService
             ->get(['id', 'name', 'issuing_body', 'status', 'issued_date', 'expiry_date']);
 
         $today  = date('Y-m-d');
-        $cutoff = date('Y-m-d', strtotime('+90 days'));
+        $cutoff = date('Y-m-d', strtotime('+' . CertificationCompliance::EXPIRING_WINDOW_DAYS . ' days'));   // QF14: the one shared window
 
         $expiring = 0;
         $expired  = 0;

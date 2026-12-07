@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
+use App\Support\Competency\CompetencyNames;
 use App\Services\Documents\Federation\CompetencyEvidenceIndexer;
 use App\Support\Competency\CertificationCompliance;
 use Illuminate\Http\Request;
@@ -283,6 +284,7 @@ class CertificationController extends Controller
                     ['value' => 'non_compliant', 'label' => 'Non-Compliant'],
                 ],
                 'expiry_windows'      => [
+                    ['value' => 'soon', 'label' => 'Expiring soon (next ' . self::EXPIRING_WINDOW_DAYS . ' days)'],
                     ['value' => '30', 'label' => 'Next 30 days'],
                     ['value' => '60', 'label' => 'Next 60 days'],
                     ['value' => '90', 'label' => 'Next 90 days'],
@@ -326,8 +328,9 @@ class CertificationController extends Controller
             ? DB::table(self::REQUIREMENTS)->where('id', $row->requirement_id)
                 ->where('sub_institute_id', $sid)->whereNull('deleted_at')->first()
             : null;
+        // QF3: resolved inside this organisation (competency or skill), not the bare-id skills lookup.
         $data['competency'] = $row->competency_id
-            ? DB::table('s_users_skills')->where('id', $row->competency_id)->value('title')
+            ? CompetencyNames::resolve((int) $sid, $row->competency_id, $row->created_at ?? null)
             : null;
 
         return response()->json([
@@ -1354,8 +1357,11 @@ class CertificationController extends Controller
                             $inner->whereNotNull('expiry_date')->where('expiry_date', '<', $today);
                         });
                 });
-            } elseif (is_numeric($window)) {
-                $until = now()->addDays((int) $window)->toDateString();
+            } elseif ($window === 'soon' || is_numeric($window)) {
+                // `soon` is the ONE shared "expiring soon" window (QF14, owner decision: 90 days). The Expiring Soon tab and tile send it, so no screen types a number of its
+                // own; the explicit "Next 30 / 60 / 90 days" choices below it stay as ordinary filters.
+                $days  = $window === 'soon' ? self::EXPIRING_WINDOW_DAYS : (int) $window;
+                $until = now()->addDays($days)->toDateString();
                 $query->whereNotIn('status', ['revoked', 'expired'])
                     ->whereNotNull('expiry_date')
                     ->whereBetween('expiry_date', [$today, $until]);

@@ -8,6 +8,7 @@ use App\Services\Documents\Federation\LmsCertificateIndexer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use App\Support\Competency\CertificationCompliance;
 
 /**
  * My Learning - the course player.
@@ -2340,7 +2341,8 @@ class LmsLearningController extends Controller
      */
     private function certificateWarningDays(): int
     {
-        return (int) config('lms.certificate_warning_days', env('LMS_CERT_EXPIRY_WARNING_DAYS', 90));
+        // QF14: defaults to the one shared window (90 days); the setting stays as an operations override.
+        return (int) config('lms.certificate_warning_days', env('LMS_CERT_EXPIRY_WARNING_DAYS', CertificationCompliance::EXPIRING_WINDOW_DAYS));
     }
 
     /**

@@ -32,6 +32,11 @@ class AssessmentController extends Controller
             ->where('sub_institute_id', $context['sub_institute_id'])
             ->whereNull('deleted_at');
 
+        // QF24: a person sees the assessments assigned to THEM; the readers see every one. The filters below are ANDed after this, so none can widen it.
+        if (!$this->competencyReadsEveryone($context)) {
+            $query->where('user_id', (int) ($context['user_id'] ?? 0));
+        }
+
         if ($status = $this->activeFilter($request->input('status'))) {
             $query->where('status', $status);
         }

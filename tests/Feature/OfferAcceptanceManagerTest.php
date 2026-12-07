@@ -1,0 +1,205 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\HRMS\EmployeeFactory;
+use App\Services\Talent\OfferAcceptanceService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/**
+ * A hire arrives with the manager the offer named (QF12, 5 Dec 2026; owner point 21; decision DEC10 = "the Employee Directory is the master").
+ *
+ * The offer form lets HR pick who the new person will report to (`talent_offers.reportmanager`, a tbluser id) and the onboarding journey already copied it, but the employee record did not:
+ * OfferAcceptanceService passed no `reporting_manager_id`, so a new hire's profile said "Reports to: Not recorded". It now passes the manager - after re-checking it, because the offer form
+ * validates the id against tbluser GLOBALLY (`exists:tbluser,id`), so an offer could name a person of another organisation or a deleted one.
+ *
+ * Runs the real service on in-memory tables; the employee creator is replaced by one that remembers what it was asked to create (tenant 6 has no accepted offer to replay: 0 on any database).
+ */
+class OfferAcceptanceManagerTest extends TestCase
+{
+    private const TENANT = 6301;
+
+    private const OTHER_TENANT = 6302;
+
+    private const MANAGER = 71;
+
+    private const MANAGER_OF_OTHER_ORG = 72;
+
+    private const DELETED_MANAGER = 73;
+
+    private object $factory;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Schema::create('tbluser', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->string('first_name')->nullable();
+            $t->softDeletes();
+        });
+        Schema::create('talent_offer_acceptances', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->string('syear')->nullable();
+            $t->unsignedBigInteger('offer_id');
+            $t->unsignedBigInteger('application_id')->nullable();
+            $t->string('decision')->nullable();
+            $t->timestamp('decided_at')->nullable();
+            $t->string('decided_via')->nullable();
+            $t->unsignedBigInteger('accepted_employee_id')->nullable();
+            $t->string('candidate_email')->nullable();
+            $t->text('note')->nullable();
+            $t->unsignedBigInteger('created_by')->nullable();
+            $t->unsignedBigInteger('updated_by')->nullable();
+            $t->timestamps();
+            $t->softDeletes();
+        });
+        Schema::create('talent_job_applications', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->string('first_name')->nullable();
+            $t->string('middle_name')->nullable();
+            $t->string('last_name')->nullable();
+            $t->string('email')->nullable();
+            $t->string('mobile')->nullable();
+            $t->string('status')->nullable();
+            $t->timestamps();
+        });
+        Schema::create('tbluserprofilemaster', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->string('role_key')->nullable();
+        });
+        Schema::create('talent_job_postings', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->unsignedBigInteger('department_id')->nullable();
+            $t->string('title')->nullable();
+        });
+        Schema::create('s_user_jobrole', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->string('jobrole')->nullable();
+            $t->softDeletes();
+        });
+
+        DB::table('tbluser')->insert([
+            ['id' => self::MANAGER, 'sub_institute_id' => self::TENANT, 'first_name' => 'Kalpesh', 'deleted_at' => null],
+            ['id' => self::MANAGER_OF_OTHER_ORG, 'sub_institute_id' => self::OTHER_TENANT, 'first_name' => 'Outsider', 'deleted_at' => null],
+            ['id' => self::DELETED_MANAGER, 'sub_institute_id' => self::TENANT, 'first_name' => 'Gone', 'deleted_at' => now()],
+        ]);
+        DB::table('tbluserprofilemaster')->insert(['id' => 7, 'sub_institute_id' => self::TENANT, 'role_key' => 'employee']);
+        DB::table('talent_job_postings')->insert(['id' => 1, 'sub_institute_id' => self::TENANT, 'department_id' => 4, 'title' => 'Full Stack Developer']);
+        DB::table('talent_job_applications')->insert(['id' => 1, 'sub_institute_id' => self::TENANT, 'first_name' => 'Asha', 'last_name' => 'Patel', 'email' => 'asha@example.test', 'mobile' => '9999999999', 'status' => 'Offer']);
+
+        $this->factory = new class extends EmployeeFactory {
+            /** @var list<array{0:int,1:int,2:array}> */
+            public array $created = [];
+
+            public ?int $existingEmployee = null;
+
+            public function __construct() {}
+
+            public function findByEmail(int $tenantId, ?string $email): ?int
+            {
+                return $this->existingEmployee;
+            }
+
+            public function create(int $tenantId, int $actorId, array $attributes, array $options = []): int
+            {
+                $this->created[] = [$tenantId, $actorId, $attributes];
+
+                return 500;
+            }
+
+            public function issueInvite(?string $email, ?int $tenantId = null, string $purpose = 'invite'): array
+            {
+                return ['delivered' => 'none', 'link' => null, 'error' => null, 'expires_hours' => 0, 'sent' => false];
+            }
+        };
+    }
+
+    private function accept(?int $reportManager): array
+    {
+        $offer = (object) ['id' => 1, 'application_id' => 1, 'job_id' => 1, 'status' => 'sent', 'start_date' => '2026-12-15', 'reportmanager' => $reportManager];
+
+        return (new OfferAcceptanceService($this->factory))->accept($offer, self::TENANT, '2026', 28, 'hr');
+    }
+
+    /** The attributes the creator was asked to create the employee with. */
+    private function createdWith(): array
+    {
+        $this->assertCount(1, $this->factory->created, 'the employee creator was called once');
+
+        return $this->factory->created[0][2];
+    }
+
+    public function test_the_manager_the_offer_named_becomes_the_new_hires_reporting_manager(): void
+    {
+        $result = $this->accept(self::MANAGER);
+
+        $this->assertTrue($result['ok']);
+        $this->assertTrue($result['created']);
+        $this->assertSame(self::MANAGER, $this->createdWith()['reporting_manager_id']);
+    }
+
+    public function test_an_offer_with_no_manager_leaves_it_empty_not_zero(): void
+    {
+        $this->accept(null);
+
+        $attributes = $this->createdWith();
+        $this->assertArrayHasKey('reporting_manager_id', $attributes);
+        $this->assertNull($attributes['reporting_manager_id']);
+    }
+
+    public function test_a_manager_from_another_organisation_is_never_copied(): void
+    {
+        // The offer form validates the id against tbluser globally, so this can be stored.
+        $this->accept(self::MANAGER_OF_OTHER_ORG);
+
+        $this->assertNull($this->createdWith()['reporting_manager_id']);
+    }
+
+    public function test_a_deleted_manager_is_never_copied(): void
+    {
+        $this->accept(self::DELETED_MANAGER);
+
+        $this->assertNull($this->createdWith()['reporting_manager_id']);
+    }
+
+    public function test_an_id_that_points_at_nobody_is_never_copied(): void
+    {
+        $this->accept(99999);
+
+        $this->assertNull($this->createdWith()['reporting_manager_id']);
+    }
+
+    public function test_an_employee_who_already_exists_is_adopted_and_their_manager_is_left_alone(): void
+    {
+        $this->factory->existingEmployee = 321;
+
+        $result = $this->accept(self::MANAGER);
+
+        $this->assertTrue($result['ok']);
+        $this->assertFalse($result['created']);
+        $this->assertSame(321, $result['employee_id']);
+        $this->assertSame([], $this->factory->created, 'nothing is created, so nothing about an existing person is overwritten');
+    }
+
+    public function test_the_rest_of_the_hire_is_unchanged(): void
+    {
+        $this->accept(self::MANAGER);
+
+        $a = $this->createdWith();
+        $this->assertSame(['first_name', 'middle_name', 'last_name', 'email', 'mobile', 'department_id', 'allocated_standards', 'user_profile_id', 'joined_date', 'reporting_manager_id'], array_keys($a));
+        $this->assertSame('asha@example.test', $a['email']);
+        $this->assertSame(4, $a['department_id']);
+        $this->assertSame(7, $a['user_profile_id']);
+        $this->assertSame('2026-12-15', $a['joined_date']);
+        $this->assertSame(self::TENANT, $this->factory->created[0][0]);
+    }
+}

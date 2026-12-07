@@ -131,6 +131,8 @@ class AuditController extends Controller
         'saved'        => ['Updated',   'update'],
         'deleted'      => ['Deleted',   'delete'],
         'removed'      => ['Deleted',   'delete'],
+        'archived'     => ['Archived',  'update'],
+        'restored'     => ['Restored',  'update'],
     ];
 
     /** Tab id => the action classes it shows. 'history' and 'actions' are special. */

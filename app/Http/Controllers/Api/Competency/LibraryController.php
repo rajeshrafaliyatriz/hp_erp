@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
+use App\Support\Competency\LibraryUsage;
+use App\Support\Competency\TaxonomyTree;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -213,7 +215,7 @@ class LibraryController extends Controller
         'user_id', 'organization_id', 'org_type', '_method',
     ];
 
-    /** KASA tabs share one shape, so one set of routes serves all four. */
+    /** The Knowledge, Ability, Attitude and Behaviour tabs share one shape, so one set of routes serves all four (Skill, the fifth KASBA kind, has its own routes). */
     private const KASA_TYPES = ['knowledge', 'ability', 'attitude', 'behaviour'];
 
     /**
@@ -1072,6 +1074,33 @@ class LibraryController extends Controller
             }
         }
 
+        /*
+         * ═══════════════════════════════════════════════════════════════════
+         * A LIBRARY ITEM A COMPETENCY IS BUILT FROM IS NOT DELETABLE (QF27, GAP20)
+         * ═══════════════════════════════════════════════════════════════════
+         *
+         * Only a held job role was guarded above. A skill, Knowledge, Ability, Attitude or
+         * Behaviour item, or a job-role task, was soft-deleted even when competencies were
+         * built from it, and those competencies silently lost a part (competency_kasba_item /
+         * jobrole_task_competency_map keep pointing at a row that no longer lists). Same
+         * reasoning as the job-role check: the dialog asks, but a confirmation is not a
+         * guard, so the refusal lives where the write happens. 409 - the caller may delete,
+         * the data says not yet - and the response names the competencies so the person knows
+         * where to go. Counted per kind and per organisation; see App\Support\Competency\LibraryUsage.
+         */
+        $usage = LibraryUsage::competenciesUsing($type, $id, (int) $context['sub_institute_id']);
+        if ($usage['count'] > 0) {
+            return response()->json([
+                'status' => 0,
+                'message' => LibraryUsage::message(
+                    LibraryUsage::noun($type, $resource['label']),
+                    $usage['count'],
+                    array_column($usage['competencies'], 'name')
+                ),
+                'data' => $usage,
+            ], 409);
+        }
+
         if ($resource['soft']) {
             DB::table($resource['table'])->where('id', $id)->update([
                 'deleted_by' => $context['user_id'],
@@ -1104,7 +1133,7 @@ class LibraryController extends Controller
      * ================================================================== */
 
     /**
-     * What a skill is wired to: job roles, proficiency levels, its KASA
+     * What a skill is wired to: job roles, proficiency levels, its KASBA
      * classification items and its applications.
      *
      * @return array<string, mixed>
@@ -1139,7 +1168,7 @@ class LibraryController extends Controller
             ->orderBy('proficiency_level')
             ->get(['id', 'application', 'proficiency_level']);
 
-        // Group the KASA rows the way the detail panel renders them.
+        // Group the KASBA rows the way the detail panel renders them.
         $grouped = ['knowledge' => [], 'ability' => [], 'attitude' => [], 'behaviour' => []];
         foreach ($classification as $row) {
             $key = strtolower((string) $row->classification);
@@ -1242,16 +1271,16 @@ class LibraryController extends Controller
         }
 
         foreach ($skills as $s) {
-            // Assign KASA to the individual skill
+            // Assign KASBA to the individual skill
             $kasaForSkill = $s->skill && isset($kasaItemsByTitleAndLevel[$s->skill][$s->proficiency_level])
                 ? $kasaItemsByTitleAndLevel[$s->skill][$s->proficiency_level]
                 : ['knowledge' => [], 'ability' => [], 'attitude' => [], 'behaviour' => [], 'skill' => []];
                 
             $s->kasa = $kasaForSkill;
 
-            // Merge this skill's KASA into the aggregated jobrole KASA
+            // Merge this skill's KASBA into the aggregated jobrole KASBA
             if (!empty($skillIds) && isset($kasas)) {
-                // To merge full objects for the Jobrole KASA tab, we match by skill title
+                // To merge full objects for the Jobrole KASBA tab, we match by skill title
                 foreach ($kasas as $k) {
                     if ($k->skill_title === $s->skill) {
                         $cat = strtolower(trim($k->classification));
@@ -1461,7 +1490,7 @@ class LibraryController extends Controller
         return $this->destroyResource('jobrole-task', (int) $id, $request);
     }
 
-    /* ------------------------------- KASA ----------------------------- */
+    /* ------------- KASBA: the four kinds that share one shape ------------- */
 
     private function kasaType(string $type): ?string
     {
@@ -1712,6 +1741,9 @@ class LibraryController extends Controller
         $categoryColumn = $resource['category'];
         $subColumn = $resource['sub'];
         $titleColumn = $resource['title'];
+        // QF5: the skill library stores a THIRD level (`micro_category`) that this endpoint never read, so the drawer could only ever show two. No other
+        // library type has one. The tree itself is built by TaxonomyTree (pure, unit-tested; rules in its class comment).
+        $microColumn = ($subColumn && $resource['table'] === 's_users_skills') ? 'micro_category' : null;
 
         $select = [DB::raw($categoryColumn . ' as category')];
         $groupBy = [$categoryColumn];
@@ -1719,36 +1751,29 @@ class LibraryController extends Controller
             $select[] = DB::raw($subColumn . ' as sub_category');
             $groupBy[] = $subColumn;
         }
+        if ($microColumn) {
+            $select[] = DB::raw($microColumn . ' as micro_category');
+            $groupBy[] = $microColumn;
+        }
         // Placeholder rows (category only, no name) keep an empty branch alive
         // but are not entries, so they must not be counted as ones.
         $select[] = DB::raw("SUM(CASE WHEN {$titleColumn} IS NULL OR {$titleColumn} = '' THEN 0 ELSE 1 END) as total");
 
-        $rows = $this->baseQuery($resource, $context['sub_institute_id'])
+        $query = $this->baseQuery($resource, $context['sub_institute_id'])
             ->whereNotNull($categoryColumn)
             ->where($categoryColumn, '!=', '')
             ->groupBy($groupBy)
-            ->orderBy($categoryColumn)
-            ->get($select);
-
-        $tree = [];
-        foreach ($rows as $row) {
-            $category = (string) $row->category;
-            if (!isset($tree[$category])) {
-                $tree[$category] = ['category' => $category, 'total' => 0, 'sub_categories' => []];
-            }
-
-            $tree[$category]['total'] += (int) $row->total;
-
-            $sub = $subColumn ? trim((string) ($row->sub_category ?? '')) : '';
-            if ($sub !== '') {
-                $tree[$category]['sub_categories'][] = ['name' => $sub, 'total' => (int) $row->total];
-            }
+            ->orderBy($categoryColumn);
+        if ($subColumn) {
+            $query->orderBy($subColumn);
         }
+        $rows = $query->get($select);
 
         return $this->ok('Taxonomy fetched successfully', [
-            'type'          => $type,
-            'has_sub_level' => (bool) $subColumn,
-            'categories'    => array_values($tree),
+            'type'           => $type,
+            'has_sub_level'  => (bool) $subColumn,
+            'has_micro_level' => (bool) $microColumn,
+            'categories'     => TaxonomyTree::build($rows, (bool) $subColumn, (bool) $microColumn),
         ]);
     }
 

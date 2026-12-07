@@ -160,6 +160,8 @@ class MyCertificationsController extends Controller
             'meta'    => [
                 'total'     => count($items),
                 'truncated' => $truncated,
+                // QF14: the "expiring soon" window the rows were classified with, so the screen never types a number into its own label.
+                'window_days' => CertificationCompliance::EXPIRING_WINDOW_DAYS,
             ],
         ]);
     }
