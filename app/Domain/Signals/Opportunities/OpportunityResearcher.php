@@ -137,6 +137,10 @@ class OpportunityResearcher
     /** @var array<string, mixed> the candidate being judged (for the rejection record) */
     private array $current = [];
 
+    /** Bump on any edit to the extraction prompts / the card-rewrite prompt: they are part of the LLM cache key. */
+    public const PROMPT_VERSION_EXTRACT = 'opp-extract-v1';
+    public const PROMPT_VERSION_TIGHTEN = 'opp-tighten-v1';
+
     private const REJECTION_REASONS = [
         'incomplete_candidate' => 'The model returned no school name, no account of what happened, or a quote under 20 characters.',
         'no_cited_source' => 'The candidate cites no source that was actually retrieved.',
@@ -479,7 +483,7 @@ class OpportunityResearcher
                 return $this->finish($run, $started, 'success', ['stage' => 'completed', 'stage_message' => 'Search finished: every page found was unusable.', 'stage_stats' => $this->stageStats(0, 0)]);
             }
             try {
-                $result = $this->ai->json($tenantId, $this->messages($profile, $sources, $planPack), (int) config('signals.max_output_tokens'));
+                $result = StructuredAi::scoped(StructuredAi::TASK_EXTRACT, self::PROMPT_VERSION_EXTRACT, fn () => $this->ai->json($tenantId, $this->messages($profile, $sources, $planPack), (int) config('signals.max_output_tokens')));
             } catch (\Throwable $e) {
                 $this->diag['ai']['main_failed'] = 1;   // counted, then handled exactly as before by the catches below
                 throw $e;
@@ -701,9 +705,48 @@ class OpportunityResearcher
             . 'never claim it intends to buy or has a budget. Use the network or group as the organisation when the fact is about the network. '
             . 'Return EVERY school in the document that qualifies, up to 8, one signal each; do not stop at the first few, and do not repeat one. '
             . 'Cite the section ids exactly as given.';
+<<<<<<< HEAD
 
         $result = $this->ai->json($tenantId, $messages, (int) config('signals.max_output_tokens'));
         [$candidates, $rejected] = $this->validate((array) ($result['data']['opportunities'] ?? []), $sources, $profile, $pack);
+=======
+        // ONE uploaded document (a long spreadsheet or report) is read in several AI calls of a few sections each, so a single answer's size limit
+        // does not cap how many signals the file can give. Several posts of a connector stay ONE call, as before (a 50-post sync costs a handful of calls).
+        $perCall = count($docs) === 1 ? max(1, (int) config('signals.ingestion.lead_batch_blocks', 2)) : max(1, count($sources));
+        $this->rejectedDetail = [];   // only this batch's drops are attributed to this batch's posts
+        $rawItems = [];
+        $candidates = [];
+        $rejected = 0;
+        $dropped = [];
+        $configuredMax = config('signals.opportunities.max_opportunities', 10);
+        foreach (array_chunk($sources, $perCall) as $part) {
+            // One document read in sections: each call may return up to 8 signals per section (as the prompt note says), not the web-research cap of 10,
+            // or rows past the tenth would be dropped. Several posts in one call keep the configured cap, as before.
+            if (count($docs) === 1) {
+                config(['signals.opportunities.max_opportunities' => max((int) $configuredMax, 8 * count($part))]);
+            }
+            try {
+                $messages = $this->messages($profile, $part, $pack);
+                $messages[0]['content'] .= $note;
+                $result = StructuredAi::scoped(StructuredAi::TASK_EXTRACT, self::PROMPT_VERSION_EXTRACT, fn () => $this->ai->json($tenantId, $messages, (int) config('signals.max_output_tokens'), $beat));
+                // An answer with no `opportunities` list at all is not "no signals": it is an unusable answer. Fail the batch so its posts stay
+                // pending and are retried, instead of recording them as analysed with a made-up reason.
+                if (! array_key_exists('opportunities', (array) ($result['data'] ?? [])) || ! is_array($result['data']['opportunities'])) {
+                    throw new \RuntimeException('AI response was not valid JSON: the opportunities list is missing.');
+                }
+                $items = (array) $result['data']['opportunities'];
+                [$found, $dropCount] = $this->validate($items, $part, $profile, $pack);
+            } finally {
+                config(['signals.opportunities.max_opportunities' => $configuredMax]);
+            }
+            $rawItems = array_merge($rawItems, $items);
+            $candidates = array_merge($candidates, $found);
+            $rejected += $dropCount;
+            $dropped = array_merge($dropped, $this->rejectedDetail);
+            $this->rejectedDetail = [];
+        }
+        $this->rejectedDetail = $dropped;   // recordRejections() records and clears it
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
         $this->recordRejections($tenantId, 'ingestion:' . mb_substr((string) $source->name, 0, 60), $userId);
         $candidates = $this->tightenCards($tenantId, $candidates, $this->ctx->parts);
         if ($candidates === []) {
@@ -1346,8 +1389,13 @@ TXT;
             'today' => now(config('signals.timezone'))->toDateString(),
             'sources' => array_map(fn ($s) => [
                 'id' => $s['id'], 'url' => $s['url'], 'title' => $s['title'], 'published_at' => $s['published_at'],
+<<<<<<< HEAD
                 'text' => mb_substr($s['text'], 0, 2500),
             ], $sources),
+=======
+                'text' => mb_substr($s['text'], 0, (int) ($s['prompt_chars'] ?? 2500)),
+            ], StructuredAi::dedupeSources($sources)),
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
         ];
 
         return [
@@ -1477,8 +1525,13 @@ TXT;
             'today' => now(config('signals.timezone'))->toDateString(),
             'sources' => array_map(fn ($s) => [
                 'id' => $s['id'], 'url' => $s['url'], 'title' => $s['title'], 'published_at' => $s['published_at'],
+<<<<<<< HEAD
                 'text' => mb_substr($s['text'], 0, 2500),
             ], $sources),
+=======
+                'text' => mb_substr($s['text'], 0, (int) ($s['prompt_chars'] ?? 2500)),
+            ], StructuredAi::dedupeSources($sources)),
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
         ];
 
         return [
@@ -1535,10 +1588,14 @@ TXT;
 
         try {
             $system = $this->productWords('You fix lead cards that broke the writing rules. Rewrite ONLY the fields named in each item\'s problems, using only the facts already given (the source_quote is the evidence); invent nothing. Rules: short sentences under 20 words, one idea each; a headline is ONE sentence of at most 16 words: the school, what it needs, why now; plain words a colleague would say; never the words entry point, inference, hypothesis, qualification, signal, evidence level, pipeline, scoring, buying trigger; name product parts in words, never as codes; numbers written the way people say them, e.g. ₹170 crore; likely_problem is exactly two sentences (why they are a buyer, then which part of ScholarClone fits); what_we_could_sell is a concrete part of ScholarClone with scope and school unit. Reply with one JSON object only: {"fixes":[{"index":0,"headline":"","what_happened":"","likely_problem":"","soft_marketing_angle":"","what_we_could_sell":""}]} and include only the fields you changed.');
-            $result = $this->ai->json($tenantId, [
+            $result = StructuredAi::scoped(StructuredAi::TASK_LIGHT, self::PROMPT_VERSION_TIGHTEN, fn () => $this->ai->json($tenantId, [
                 ['role' => 'system', 'content' => $system],
                 ['role' => 'user', 'content' => json_encode(['product_parts' => array_values($parts), 'items' => array_values($broken)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)],
+<<<<<<< HEAD
             ], 2048);
+=======
+            ], 2048, $this->beat));
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
             foreach ((array) ($result['data']['fixes'] ?? []) as $fix) {
                 $i = $fix['index'] ?? null;
                 if (! is_int($i) || ! isset($broken[$i])) {

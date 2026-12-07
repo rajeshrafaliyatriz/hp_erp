@@ -50,6 +50,16 @@ return [
     'thinking_budget' => env('SIGNALS_THINKING_BUDGET', 0),
     'ai_attempts' => (int) env('SIGNALS_AI_ATTEMPTS', 2),
 
+    // LLM response cache (StructuredAi). Reused only when tenant, prompt version, provider+model, options and the exact input are all identical.
+    // 0 disables. Only call sites that pass a PROMPT_VERSION are cached. Stored in the default Laravel cache; no schema.
+    'ai_cache' => [
+        'ttl_minutes' => (int) env('SIGNALS_AI_CACHE_TTL_MINUTES', 60),
+    ],
+
+    // Optional cheaper model (same provider and credential as the tenant's configuration) for cosmetic / low-stakes calls only: the card
+    // rewrite and search-query expansion. Empty (default) = every call uses the tenant's configured model, exactly as before.
+    'ai_light_model' => env('SIGNALS_AI_LIGHT_MODEL', ''),
+
     // Caps that bound cost and prompt size.
     'max_signals_per_run' => (int) env('SIGNALS_MAX_PER_RUN', 8),
     'max_departments_in_prompt' => (int) env('SIGNALS_MAX_DEPARTMENTS', 40),

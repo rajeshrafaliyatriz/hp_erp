@@ -123,15 +123,20 @@ class MatchingEngine
     {
         $all = ProductOffer::forTenant($tenantId)->get();
         $fit = is_object($signal) ? (string) ($signal->business_fit ?? '') : '';
-        if ($fit === '' || $tenantId === null || ! config('signals.matching.limit_to_product', true)) {
+        $ownKey = is_object($signal) ? trim((string) ($signal->product_key ?? '')) : '';
+        if (($fit === '' && $ownKey === '') || $tenantId === null || ! config('signals.matching.limit_to_product', true)) {
             return $all;
         }
         $catalog = new \App\Domain\Signals\Products\ProductCatalog();
-        $key = null;
-        foreach (\App\Domain\Signals\Products\ProductCatalog::definitionsFor($tenantId) as $k => $def) {
-            if (($def['business_fit'] ?? null) === $fit) {
-                $key = $k;
-                break;
+        $definitions = \App\Domain\Signals\Products\ProductCatalog::definitionsFor($tenantId);
+        // The signal's own product_key is the primary relationship; business_fit is only the fallback for an older record that has no product_key.
+        $key = $ownKey !== '' && isset($definitions[$ownKey]) ? $ownKey : null;
+        if ($key === null && $ownKey === '') {
+            foreach ($definitions as $k => $def) {
+                if (($def['business_fit'] ?? null) === $fit) {
+                    $key = $k;
+                    break;
+                }
             }
         }
         if ($key === null) {

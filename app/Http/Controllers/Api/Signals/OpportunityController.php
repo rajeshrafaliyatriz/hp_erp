@@ -300,6 +300,62 @@ class OpportunityController extends Controller
                     'searches' => 0, 'sources' => 0, 'organisations' => 0, 'rejected' => 0, 'note' => 'Added by hand: no research ran for these.'];
             }
         }
+<<<<<<< HEAD
+=======
+        // Days on which a connector or an analysed page/document SAVED signals for this scope are days too (they have no run).
+        $ingestedQuery = DB::table('g2g_company_opportunities')
+            ->where('sub_institute_id', $identity['sub_institute_id'])->whereNull('research_run_id')
+            ->where(fn ($y) => $y->whereNotNull('ingestion_source_id')->orWhere('import_source', 'like', 'ai:%'));
+        if (! $isAllProducts && $key !== null) {
+            $ingestedQuery->where('product_key', $key);
+        }
+        $ingested = $ingestedQuery
+            ->when(! $allSignals && $hasRunScope, function ($q) use ($model, $offerId, $regionScope) {
+                $q->where(fn ($m) => $m->where('customer_model', $model)->orWhereNull('customer_model')->orWhere('customer_model', ''));
+                if ($offerId !== null) {
+                    $q->where('offer_id', $offerId);
+                }
+                if ($regionScope !== null) {
+                    $q->where(function ($w) use ($regionScope) {
+                        $w->whereNull('region_scope')->orWhere('region_scope', '');
+                        foreach ($regionScope->selections() as $place) {
+                            $w->orWhereRaw("region_scope LIKE ? ESCAPE '!'", [self::regionLike($place)]);
+                        }
+                    });
+                }
+            })
+            ->orderByDesc('created_at')->limit(1000)->pluck('created_at');
+        foreach ($ingested->groupBy(fn ($at) => Carbon::parse($at, config('app.timezone'))->setTimezone($tz)->toDateString()) as $day => $rows) {
+            if ($dates->has($day)) {
+                $dates[$day] = ['qualified' => $dates[$day]['qualified'] + $rows->count()] + $dates[$day];
+            } else {
+                $dates[$day] = ['date' => $day, 'runs' => 0, 'status' => 'connector', 'last_completed_at' => null, 'qualified' => $rows->count(),
+                    'searches' => 0, 'sources' => 0, 'organisations' => 0, 'rejected' => 0, 'note' => 'Found by connectors or analysed pages and documents: no research run.'];
+            }
+        }
+        // API and CSV imports have no run and no ingestion link: they are days too, under the day they were saved.
+        $importedQuery = DB::table('g2g_company_opportunities')
+            ->where('sub_institute_id', $identity['sub_institute_id'])->whereNull('research_run_id')->whereNull('ingestion_source_id')
+            ->where(fn ($y) => $y->whereNull('import_source')->orWhere(fn ($z) => $z->whereNotIn('import_source', [MarketImporter::MANUAL_SOURCE, 'manual'])->where('import_source', 'not like', 'ai:%')));
+        if (! $isAllProducts && $key !== null) {
+            $importedQuery->where('product_key', $key);
+        }
+        $imported = $importedQuery
+            ->when(! $allSignals && $hasRunScope, function ($q) use ($model, $offerId, $regionJson) {
+                $q->where('customer_model', $model);
+                $offerId === null ? $q->whereNull('offer_id') : $q->where('offer_id', $offerId);
+                $regionJson === null ? $q->whereNull('region_scope') : $q->where('region_scope', $regionJson);
+            })
+            ->whereNotNull('created_at')->orderByDesc('created_at')->limit(1000)->pluck('created_at');
+        foreach ($imported->groupBy(fn ($at) => Carbon::parse($at, config('app.timezone'))->setTimezone($tz)->toDateString()) as $day => $rows) {
+            if ($dates->has($day)) {
+                $dates[$day] = ['qualified' => $dates[$day]['qualified'] + $rows->count()] + $dates[$day];
+            } else {
+                $dates[$day] = ['date' => $day, 'runs' => 0, 'status' => 'imported', 'last_completed_at' => null, 'qualified' => $rows->count(),
+                    'searches' => 0, 'sources' => 0, 'organisations' => 0, 'rejected' => 0, 'note' => 'Imported by API or file: no research run.'];
+            }
+        }
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
         $dates = $dates->sortByDesc('date')->values();
 
         return response()->json(['status' => 1, 'data' => ['product' => $isAllProducts ? 'all' : $key, 'timezone' => config('signals.timezone'), 'dates' => $dates]]);
@@ -622,7 +678,15 @@ class OpportunityController extends Controller
             'regions' => 'nullable|array|max:30',
             'latest_saved' => 'nullable|boolean',
             'all_signals' => 'nullable|boolean',
+<<<<<<< HEAD
             'source' => 'nullable|in:all,generated,manual',
+=======
+            'source' => 'nullable|in:' . implode(',', \App\Domain\Signals\Context\SignalSource::TABS),
+            'source_provider' => 'nullable|string|max:40',
+            // The Market Context status: assigned (has a customer type), unassigned (Needs Classification) or needs_review (a possible duplicate that was not merged).
+            'context' => 'nullable|in:all,assigned,unassigned,needs_review',
+            'include_unclassified' => 'nullable|boolean', 'include_unscoped' => 'nullable|boolean',
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
             'from' => 'nullable|date', 'to' => 'nullable|date|after_or_equal:from',
             'page' => 'nullable|integer|min:1', 'per_page' => 'nullable|integer|min:1|max:50',
             'sort' => 'nullable|in:default,priority,qualification,' . FeedFilters::SORT_RECENT,
@@ -1013,17 +1077,231 @@ class OpportunityController extends Controller
 
     // ── internals ────────────────────────────────────────────────────────────
 
+<<<<<<< HEAD
+=======
+    /** Platform names as people say them. */
+    private const PLATFORM_LABELS = [
+        'youtube' => 'YouTube', 'linkedin' => 'LinkedIn', 'facebook_page' => 'Facebook', 'instagram_business' => 'Instagram',
+        'public_web_page' => 'Web page connector',
+        'x_account' => 'X', 'reddit' => 'Reddit', 'pinterest' => 'Pinterest', 'telegram_channel' => 'Telegram', 'whatsapp_business' => 'WhatsApp',
+    ];
+
+    /**
+     * Where an opportunity that did not come from a research run was found: a connector (with its platform), or a page or document
+     * someone analysed in the Ingestion Engine. Null for researched and hand-entered records.
+     *
+     * @return array{kind: string, platform: ?string, label: string}|null
+     */
+    private static function foundVia(object $row): ?array
+    {
+        return self::foundViaRaw($row);
+    }
+
+    /**
+     * The origin of a signal that came through a connector: name, platform, original post URL, account and the three dates. Null without an ingestion
+     * source. A value that is not stored is null (never guessed); published_at is the source's own date and is never replaced by the received or synced time.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function connectorOrigin(object $row): ?array
+    {
+        if (empty($row->ingestion_source_id)) {
+            return null;
+        }
+        $iso = static fn ($v) => ! empty($v) ? Carbon::parse($v)->toIso8601String() : null;
+        $platform = isset($row->ingestion_platform) && $row->ingestion_platform !== '' ? (string) $row->ingestion_platform : null;
+        $url = isset($row->ingestion_url) && preg_match('#^https?://#i', (string) $row->ingestion_url) ? (string) $row->ingestion_url : null;
+
+        return [
+            'connector_id' => ! empty($row->ingestion_connector_id) ? (int) $row->ingestion_connector_id : null,
+            'name' => $row->connector_name ?? null,
+            'platform' => $platform,
+            'platform_label' => $platform === null ? null : (self::PLATFORM_LABELS[$platform] ?? ucfirst(str_replace('_', ' ', $platform))),
+            'account' => $row->connector_account ?? null,
+            'original_url' => $url,
+            'published_at' => $iso($row->ingestion_published_at ?? null),
+            'received_at' => $iso($row->ingestion_received_at ?? null),
+            'synced_at' => $iso($row->ingestion_synced_at ?? null),
+        ];
+    }
+
+    private static function foundViaRaw(object $row): ?array
+    {
+        // Delivered by an AI source (Claude, GPT, DeepSeek, Gemini): its import_source says which.
+        if (($ai = \App\Domain\Signals\AiSignals\AiSignalProviders::keyFromSourceLabel($row->import_source ?? null)) !== null) {
+            return ['kind' => 'connector', 'platform' => 'ai_' . $ai, 'label' => \App\Domain\Signals\AiSignals\AiSignalProviders::label($ai)];
+        }
+        if (empty($row->ingestion_source_id)) {
+            return null;
+        }
+        $platform = isset($row->ingestion_platform) && $row->ingestion_platform !== '' ? (string) $row->ingestion_platform : null;
+        if ($platform !== null) {
+            return ['kind' => 'connector', 'platform' => $platform, 'label' => self::PLATFORM_LABELS[$platform] ?? ucfirst(str_replace('_', ' ', $platform))];
+        }
+
+        return ['kind' => 'ingestion', 'platform' => null, 'label' => ($row->ingestion_type ?? null) === 'file' ? 'Document' : 'Web page'];
+    }
+
+    /**
+     * Source identity (type, provider, original reference) and the Market Context of a row. A row saved before source_type existed is read by the rule the
+     * list always used (never guessed: 'unknown' when it says nothing). A row with no customer type is Unassigned.
+     *
+     * @return array<string, mixed>
+     */
+    private static function identityFields(object $row): array
+    {
+        $legacy = \App\Domain\Signals\Context\SignalSource::legacy(
+            ! empty($row->research_run_id) ? (int) $row->research_run_id : null,
+            ! empty($row->ingestion_source_id) ? (int) $row->ingestion_source_id : null,
+            $row->import_source ?? null,
+            isset($row->ingestion_platform) ? (string) $row->ingestion_platform : null,
+            isset($row->ingestion_type) ? (string) $row->ingestion_type : null,
+        );
+        $type = ! empty($row->source_type) ? (string) $row->source_type : $legacy['source_type'];
+        $provider = ! empty($row->source_type) ? ($row->source_provider ?? null) : $legacy['source_provider'];
+        $model = isset($row->customer_model) && $row->customer_model !== '' ? (string) $row->customer_model : null;
+        $region = isset($row->region_scope) && is_string($row->region_scope) && $row->region_scope !== '' ? json_decode($row->region_scope, true) : null;
+
+        return [
+            'source_type' => $type, 'source_provider' => $provider, 'source_label' => \App\Domain\Signals\Context\SignalSource::label($type, $provider),
+            'source_ref' => $row->source_ref ?? null,
+            'context' => [
+                'status' => $model === null ? 'unassigned' : 'assigned',
+                'id' => \App\Domain\Signals\Context\MarketContext::idFor((int) $row->sub_institute_id, $row->product_key ?? null, $row->offer_id ?? null, $model, is_string($row->region_scope ?? null) ? $row->region_scope : null),
+                'product_key' => $row->product_key ?? null, 'offer_id' => $row->offer_id ?? null, 'customer_model' => $model,
+                'regions' => is_array($region) ? $region : null,
+                'classified_by' => $row->context_classified_by ?? null,
+                'classified_at' => ! empty($row->context_classified_at) ? Carbon::parse($row->context_classified_at)->toIso8601String() : null,
+            ],
+            'possible_duplicate_of' => ! empty($row->possible_duplicate_of) ? (int) $row->possible_duplicate_of : null,
+        ];
+    }
+
+    /**
+     * POST /signals/opportunities/{id}/context: a person assigns a Market Context to a signal that has none. Only an UNASSIGNED signal can be classified
+     * (an assigned one is never re-assigned here), the context is validated against THIS organisation's catalogue (a product or sub-product of another
+     * organisation is invalid), the source and its evidence are untouched, and who classified it and when is kept. `dry_run=1` only describes the context
+     * that would be saved, so the screen can show it before the person confirms. Nothing is ever assigned automatically.
+     */
+    public function classifyContext(Request $request, int $id): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (! is_array($identity)) {
+            return $identity;
+        }
+        $tenantId = $identity['sub_institute_id'];
+
+        $input = array_filter([
+            'product' => $request->input('product'), 'offer_id' => $request->input('offer_id'),
+            'customer_model' => $request->input('customer_model') ?? $request->input('icp_type'), 'regions' => $request->input('regions'),
+        ], fn ($v) => $v !== null && $v !== '' && $v !== []);
+        $context = \App\Domain\Signals\Context\MarketContext::fromInput($tenantId, $input);
+        if (! $context->valid()) {
+            return response()->json([
+                'status' => 0, 'code' => $context->status === 'missing' ? 'context_missing' : 'context_invalid',
+                'message' => $context->status === 'missing' ? 'Choose a Market Context (at least a customer type).' : 'That Market Context is not valid for this organisation.',
+                'problems' => $context->problems,
+            ], 422);
+        }
+        $scope = (array) $context->scope();
+        $details = $scope + ['id' => \App\Domain\Signals\Context\MarketContext::idFor($tenantId, $scope['product_key'], $scope['offer_id'], $scope['customer_model'], $scope['region_scope']),
+            'product_label' => $scope['product_key'] === null ? 'All Products' : (ProductCatalog::definitionsFor($tenantId)[$scope['product_key']]['label'] ?? $scope['product_key']),
+            'regions' => $scope['region_scope'] === null ? null : json_decode($scope['region_scope'], true)];
+
+        $row = $this->query($tenantId)->where('o.id', $id)->first();
+        if ($row === null) {
+            return response()->json(['status' => 0, 'code' => 'not_found', 'message' => 'Signal not found.'], 404);
+        }
+        if (isset($row->customer_model) && $row->customer_model !== null && $row->customer_model !== '') {
+            return response()->json(['status' => 0, 'code' => 'already_assigned', 'message' => 'This signal already has a Market Context.'], 409);
+        }
+        if ($request->boolean('dry_run')) {
+            return response()->json(['status' => 1, 'dry_run' => true, 'data' => ['context' => $details]]);
+        }
+
+        // Only an unassigned signal is written to (the condition is in the UPDATE, so two people classifying at once cannot overwrite each other).
+        $changes = array_filter($scope, fn ($v) => $v !== null);
+        $update = $changes + (\App\Support\ColumnExists::has('g2g_company_opportunities', 'context_classified_by')
+            ? ['context_classified_by' => $identity['user_id'], 'context_classified_at' => now()] : []);
+        $done = DB::transaction(function () use ($tenantId, $id, $update, $details, $identity) {
+            $n = CompanyOpportunity::where('sub_institute_id', $tenantId)->whereKey($id)->where(fn ($w) => $w->whereNull('customer_model')->orWhere('customer_model', ''))->update($update);
+            if ($n === 1) {
+                \App\Domain\Signals\Market\OpportunityEvent::create(['sub_institute_id' => $tenantId, 'opportunity_id' => $id, 'event_type' => 'context_classified',
+                    'changes' => ['context' => [null, $details['id']], 'by' => $identity['user_id']]]);
+            }
+
+            return $n === 1;
+        });
+        if (! $done) {
+            return response()->json(['status' => 0, 'code' => 'already_assigned', 'message' => 'This signal already has a Market Context.'], 409);
+        }
+
+        $row = $this->query($tenantId)->where('o.id', $id)->first();
+
+        return response()->json(['status' => 1, 'data' => $this->presentMany([$row], $tenantId)[0] + $this->presentOpportunity($row, true), 'context' => $details]);
+    }
+
+    /**
+     * The Market Signals one ingested file or page produced, presented exactly as the Market Signals list presents them (same joined rows, same
+     * presenter), each with `generated_at` (the row's own creation time, apart from the source's event date). Tenant-scoped; newest first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function forIngestionSource(int $tenantId, int $sourceId, int $limit = 200): array
+    {
+        $rows = $this->query($tenantId)->where('o.ingestion_source_id', $sourceId)->orderByDesc('o.id')->limit($limit)->get();
+        if ($rows->isEmpty()) {
+            return [];
+        }
+        $created = $rows->pluck('created_at', 'id');
+
+        return array_map(
+            fn ($o) => $o + ['generated_at' => ($c = $created[$o['id']] ?? null) ? \Illuminate\Support\Carbon::parse($c)->toIso8601String() : null],
+            $this->presentMany($rows, $tenantId)
+        );
+    }
+
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
     private function query(int $tenantId)
     {
-        return DB::table('g2g_company_opportunities as o')
+        $hasConnector = \App\Support\ColumnExists::has('g2g_ingestion_sources', 'connector_id') && \App\Support\ColumnExists::has('g2g_data_connectors', 'name');
+        $hasSync = $hasConnector && \App\Support\ColumnExists::has('g2g_ingestion_sources', 'connector_sync_id') && \App\Support\ColumnExists::has('g2g_data_connector_syncs', 'started_at');
+        $q = DB::table('g2g_company_opportunities as o')
             ->leftJoin('g2g_companies as c', function ($join) use ($tenantId) {
                 $join->on('c.id', '=', 'o.company_id')->where('c.sub_institute_id', '=', $tenantId);
             })
             ->leftJoin('g2g_research_runs as r', function ($join) use ($tenantId) {
                 $join->on('r.id', '=', 'o.research_run_id')->where('r.sub_institute_id', '=', $tenantId);
             })
+<<<<<<< HEAD
             ->where('o.sub_institute_id', $tenantId)
             ->select('o.*', 'c.name as company_name', 'c.website as company_website', 'c.industry as company_industry', 'c.location as company_location', 'c.type as company_type', 'c.state as company_state', 'r.report_date', 'r.started_at as run_started_at', 'r.completed_at as run_completed_at');
+=======
+            ->leftJoin('g2g_ingestion_sources as isrc', function ($join) use ($tenantId) {
+                $join->on('isrc.id', '=', 'o.ingestion_source_id')->where('isrc.sub_institute_id', '=', $tenantId);
+            })
+            ->when($hasConnector, fn ($qq) => $qq->leftJoin('g2g_data_connectors as dcn', function ($join) use ($tenantId) {
+                $join->on('dcn.id', '=', 'isrc.connector_id')->where('dcn.sub_institute_id', '=', $tenantId);
+            }))
+            ->when($hasSync, fn ($qq) => $qq->leftJoin('g2g_data_connector_syncs as dsy', function ($join) use ($tenantId) {
+                $join->on('dsy.id', '=', 'isrc.connector_sync_id')->where('dsy.sub_institute_id', '=', $tenantId);
+            }))
+            ->where('o.sub_institute_id', $tenantId)
+            ->select('o.*', 'c.name as company_name', 'c.website as company_website', 'c.industry as company_industry', 'c.location as company_location', 'c.type as company_type', 'c.state as company_state', 'r.report_date', 'r.started_at as run_started_at', 'r.completed_at as run_completed_at', 'isrc.type as ingestion_type', DB::raw(\App\Support\ColumnExists::has('g2g_ingestion_sources', 'source_platform') ? 'isrc.source_platform as ingestion_platform' : 'NULL as ingestion_platform'));
+        // The origin of a connector post, from the same joined rows (additive; no existing column is replaced): where it was posted, when it was
+        // received (the ingestion row's creation) and which sync fetched it.
+        if (\App\Support\ColumnExists::has('g2g_ingestion_sources', 'published_at')) {
+            $q->addSelect(DB::raw('isrc.url as ingestion_url'), DB::raw('isrc.published_at as ingestion_published_at'), DB::raw('isrc.created_at as ingestion_received_at'), DB::raw('isrc.connector_id as ingestion_connector_id'), DB::raw('isrc.connector_sync_id as ingestion_sync_id'));
+            if ($hasConnector) {
+                $q->addSelect(DB::raw('dcn.name as connector_name'), DB::raw(\App\Support\ColumnExists::has('g2g_data_connectors', 'account_name') ? 'dcn.account_name as connector_account' : 'NULL as connector_account'));
+            }
+            if ($hasSync) {
+                $q->addSelect(DB::raw('COALESCE(dsy.completed_at, dsy.started_at) as ingestion_synced_at'));
+            }
+        }
+
+        return $q;
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
     }
 
     private function filtered(Request $request, int $tenantId)
@@ -1055,6 +1333,7 @@ class OpportunityController extends Controller
             }
         }
 
+<<<<<<< HEAD
         // Source filter: 'all' (default), 'generated', 'manual'
         $source = $request->query('source');
         $manualSources = [MarketImporter::MANUAL_SOURCE, 'manual'];
@@ -1068,6 +1347,29 @@ class OpportunityController extends Controller
             });
         } elseif ($source === 'manual') {
             $q->whereNull('o.research_run_id')->whereIn('o.import_source', $manualSources);
+=======
+        // Source tabs, applied here so totals and pages match the tab: 'all' (default), 'generated' (a research run's own signals), 'connectors'
+        // (found by a connector, an analysed page/document, or an AI source) and 'manual' (everything else with no run: typed by hand, API, CSV).
+        // One definition of the tabs (SignalSource): web_search (also `generated`), llm, connectors (social), ingestion (website / document) and manual
+        // (typed by hand, CSV or API). A row saved before source_type existed is placed by the rule this list always used.
+        \App\Domain\Signals\Context\SignalSource::applyFilter($q, is_string($request->query('source')) ? $request->query('source') : null, \App\Support\ColumnExists::has('g2g_company_opportunities', 'source_type'), \App\Support\ColumnExists::has('g2g_ingestion_sources', 'connector_id'));
+        \App\Domain\Signals\Context\SignalSource::applyProvider($q, is_string($request->query('source_provider')) ? $request->query('source_provider') : null, \App\Support\ColumnExists::has('g2g_company_opportunities', 'source_type'), \App\Support\ColumnExists::has('g2g_ingestion_sources', 'source_platform'));
+
+        // Market Context status. Unassigned signals are never counted as assigned, and they are not filtered by the context selectors (they have none).
+        $contextStatus = (string) $request->query('context', 'all');
+        $hasModel = fn ($w) => $w->whereNotNull('o.customer_model')->where('o.customer_model', '<>', '');
+        if ($contextStatus === 'assigned') {
+            $q->where($hasModel);
+        } elseif ($contextStatus === 'unassigned') {
+            $q->where(fn ($w) => $w->whereNull('o.customer_model')->orWhere('o.customer_model', ''));
+        } elseif ($contextStatus === 'needs_review') {
+            // The one explicit review flag the system sets: a signal that looks like another one but was NOT merged (possible_duplicate_of).
+            if (\App\Support\ColumnExists::has('g2g_company_opportunities', 'possible_duplicate_of')) {
+                $q->whereNotNull('o.possible_duplicate_of');
+            } else {
+                $q->whereRaw('1 = 0');
+            }
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
         }
 
         // The product filter uses the product stored on each record (product_key / business_fit), never the title or a keyword.
@@ -1084,8 +1386,21 @@ class OpportunityController extends Controller
             });
         }
 
+<<<<<<< HEAD
         // Specific scope filters: bypassed in All Signals mode. In specific-scope mode, they narrow results.
         if (! $allSignals && $product !== '' && $product !== 'all' && $request->query('customer_model')) {
+=======
+        // `scope_filter` (Company Opportunities' selectors): independent, inclusive filters, for any product including `all`; they replace the exact
+        // run-scope match below, which stays as it was for every request that does not send it. Unassigned signals have no market context, so
+        // neither block may filter them by customer_model / region / offer.
+        if ($request->boolean('scope_filter')) {
+            if ($contextStatus !== 'unassigned') {
+                $this->applyScopeFilters($q, $request);
+            }
+        }
+        // Specific scope filters: bypassed in All Signals mode. In specific-scope mode, they narrow results.
+        elseif ($contextStatus !== 'unassigned' && ! $allSignals && $product !== '' && $product !== 'all' && $request->query('customer_model')) {
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
             try {
                 $region = \App\Domain\Signals\Support\RegionScope::fromInput($request->query('regions'));
             } catch (\App\Domain\Signals\Support\RegionInvalid $e) {
@@ -1165,6 +1480,91 @@ class OpportunityController extends Controller
     }
 
     /**
+<<<<<<< HEAD
+=======
+     * The selectors as filters of the list (`scope_filter`). Each one narrows only when it is sent, and each looks at the scope stored ON the record:
+     * `offer_id` = the sub-product; `customer_model` = b2b|b2c|b2g (the controller has already refused anything else); `regions` = the record's stored
+     * places contain at least one of the chosen places (a country matches every place in it, a state every city in it). A record with no stored
+     * region (All Regions) is not in a region filter. Plain LIKE on the stored text: no JSON functions, so it also runs on MariaDB 10.1.
+     */
+    private function applyScopeFilters($q, Request $request): void
+    {
+        $offerId = $request->query('offer_id');
+        if (is_string($offerId) && trim($offerId) !== '' && \App\Support\ColumnExists::has('g2g_company_opportunities', 'offer_id')) {
+            $q->where('o.offer_id', trim($offerId));
+        }
+        $model = $request->query('customer_model');
+        if (is_string($model) && trim($model) !== '' && \App\Support\ColumnExists::has('g2g_company_opportunities', 'customer_model')) {
+            // The untouched default selector (include_unclassified) also keeps signals with no customer model (Unclassified); an explicit choice is strict.
+            $request->boolean('include_unclassified')
+                ? $q->where(fn ($w) => $w->where('o.customer_model', strtolower(trim($model)))->orWhereNull('o.customer_model')->orWhere('o.customer_model', ''))
+                : $q->where('o.customer_model', strtolower(trim($model)));
+        }
+        try {
+            $region = \App\Domain\Signals\Support\RegionScope::fromInput($request->query('regions'));
+        } catch (\App\Domain\Signals\Support\RegionInvalid $e) {
+            abort(422, $e->getMessage());
+        }
+        if ($region !== null && \App\Support\ColumnExists::has('g2g_company_opportunities', 'region_scope')) {
+            $keepUnscoped = $request->boolean('include_unscoped');
+            $hasSourceType = \App\Support\ColumnExists::has('g2g_company_opportunities', 'source_type');
+            $hasConnectorCol = \App\Support\ColumnExists::has('g2g_ingestion_sources', 'connector_id');
+            $q->where(function ($w) use ($region, $keepUnscoped, $hasSourceType, $hasConnectorCol) {
+                if ($keepUnscoped) {
+                    $w->orWhereNull('o.region_scope')->orWhere('o.region_scope', '');
+                } else {
+                    // Submitted documents and links without a stored region cannot carry a region filter in Ingestion Engine:
+                    // keep them visible under a region selection unless the ingested record itself has an explicit region_scope.
+                    $w->orWhere(function ($ing) use ($hasSourceType, $hasConnectorCol) {
+                        $ing->where(fn ($r) => $r->whereNull('o.region_scope')->orWhere('o.region_scope', ''));
+                        $ing->where(fn ($s) => \App\Domain\Signals\Context\SignalSource::applyTabPredicate($s, 'ingestion', $hasSourceType, $hasConnectorCol));
+                    });
+                }
+                foreach ($region->selections() as $place) {
+                    if (isset($place['zone'])) {
+                        // A zone is ANY of its states: a signal stored for that very zone, or for one state of it (by the stored scope), or whose own state is one of them. A signal with
+                        // no state, or in another zone, is not in it.
+                        $w->orWhereRaw("o.region_scope LIKE ? ESCAPE '!'", ['%"zone":"' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], (string) $place['zone']) . '"%']);
+                        foreach (\App\Domain\Signals\Support\RegionScope::zoneStates((string) $place['zone']) as $stateName) {
+                            $w->orWhereRaw("o.region_scope LIKE ? ESCAPE '!'", [self::regionLike(['country' => (string) $place['country'], 'state' => $stateName, 'city' => null])]);
+                        }
+                        if (\App\Domain\Geo\GeoWriter::ready('signal')) {
+                            $w->orWhereIn('o.state_id', \App\Domain\Geo\GeoCatalog::shared()->stateIdsOfZones([(string) $place['zone']]) ?: [0]);
+                        }
+
+                        continue;
+                    }
+                    $w->orWhereRaw("o.region_scope LIKE ? ESCAPE '!'", [self::regionLike($place)]);
+                }
+            });
+        }
+    }
+
+    /**
+     * The LIKE pattern for one chosen place, written the way ResearchRunScope::regionJson stores it ({"country":..,"state":..,"city":..}, in that order,
+     * a missing part as null). A state is a prefix of its cities and a country of its states, so the places in the chosen one match too. `!` is the escape
+     * character (the same on MySQL and sqlite) for the wildcards `%` and `_` in a name.
+     *
+     * @param array{country: string, state: ?string, city: ?string} $place
+     */
+    private static function regionLike(array $place): string
+    {
+        $part = fn (string $v): string => str_replace(['!', '%', '_'], ['!!', '!%', '!_'], substr((string) json_encode($v, JSON_UNESCAPED_UNICODE), 1, -1));
+        $text = '"country":"' . $part($place['country']) . '"';
+        if ($place['state'] !== null) {
+            $text .= ',"state":"' . $part($place['state']) . '"';
+        } elseif ($place['city'] !== null) {
+            $text .= ',"state":null';
+        }
+        if ($place['city'] !== null) {
+            $text .= ',"city":"' . $part($place['city']) . '"';
+        }
+
+        return '%' . $text . '%';
+    }
+
+    /**
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
      * A page of rows, each with its stored offer matches (one query for the whole page).
      *
      * @param  iterable<object>  $rows
@@ -1390,6 +1790,16 @@ class OpportunityController extends Controller
             'research_run_id' => (int) $row->research_run_id,
             'research_run_id' => $row->research_run_id ? (int) $row->research_run_id : null,
             // Added by a person, not found by research: it has no run, and its day is the day it was saved.
+<<<<<<< HEAD
+=======
+            'found_via' => self::foundVia($row),
+            // Where a connector post came from, with its three dates kept apart (published by the source / received into G2G / fetched by a sync).
+            'connector' => self::connectorOrigin($row),
+            // Source identity and Market Context, kept apart: where it came from vs which market it was found for (or Unassigned).
+        ] + self::identityFields($row) + [
+            // Which AI delivered it (claude | gpt | deepseek | gemini), or null.
+            'ai_source' => \App\Domain\Signals\AiSignals\AiSignalProviders::keyFromSourceLabel($row->import_source ?? null),
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
             'entered_manually' => in_array($row->import_source ?? null, [MarketImporter::MANUAL_SOURCE, 'manual'], true) && ! $row->research_run_id,
             // The day it was saved, in the signals timezone (the day it is listed under). Null for researched rows.
             'captured_on' => in_array($row->import_source ?? null, [MarketImporter::MANUAL_SOURCE, 'manual'], true) && ! $row->research_run_id && $row->created_at
@@ -1454,6 +1864,8 @@ class OpportunityController extends Controller
             'product_master_name' => $productId > 0 ? (($productNames ?? FeedFilters::productNames((int) ($row->sub_institute_id ?? 0), [$row]))[$productId] ?? null) : null,
             'product_key' => $row->product_key ?? $this->productKeyOf($row->business_fit ?? null, (int) ($row->sub_institute_id ?? 0)),
             'offer_id' => $row->offer_id ?? null,
+            // How the product relationship is known (additive): the signal's own product_key, or an older record's business_fit; null when neither is stored.
+            'product_match_basis' => trim((string) ($row->product_key ?? '')) !== '' ? 'product_key' : ($this->productKeyOf($row->business_fit ?? null, (int) ($row->sub_institute_id ?? 0)) !== null ? 'business_fit' : null),
             'customer_model' => $row->customer_model ?? null,
             'region_scope' => ($row->region_scope ?? null) ? (is_string($row->region_scope) ? (json_decode($row->region_scope, true) ?: $row->region_scope) : $row->region_scope) : null,
             'icp_version' => ($row->icp_version ?? null) ? (int) $row->icp_version : null,

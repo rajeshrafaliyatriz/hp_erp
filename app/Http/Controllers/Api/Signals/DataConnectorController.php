@@ -99,11 +99,19 @@ class DataConnectorController extends Controller
             ], 503);
         }
 
+        // A type listed only so people can see why it is not offered (Quora) can never be created, whatever else the request holds.
+        $requestedType = (string) $request->input('type');
+        if (\App\Domain\Signals\Connectors\ConnectorProviderCatalog::find($requestedType) !== null && ! \App\Domain\Signals\Connectors\ConnectorProviderCatalog::isAvailable($requestedType)) {
+            $reason = (string) \App\Domain\Signals\Connectors\ConnectorProviderCatalog::unavailableReason($requestedType);
+
+            return response()->json(['status' => 0, 'code' => 'connector_unavailable', 'message' => $reason, 'errors' => ['type' => [$reason]]], 422);
+        }
+
         $validator = Validator::make($request->all(), [
             'type' => 'required|string|in:public_web_page,youtube,linkedin,facebook_page,instagram_business',
             'name' => 'required|string|max:191',
             'url' => 'nullable|string|max:2000',
-            'external_account_id' => 'nullable|string|max:191|required_if:type,linkedin|regex:/^[0-9]+$/',
+            'external_account_id' => $this->externalAccountRules($requestedType),
             'product_key' => ['required', 'string', 'in:' . implode(',', array_keys(ProductCatalog::definitionsFor($identity['sub_institute_id'])))],
             'offer_id' => 'nullable|string|max:191',
             'customer_model' => 'nullable|string|in:b2b,b2c,b2g',
@@ -127,9 +135,9 @@ class DataConnectorController extends Controller
 
         $type = (string) $request->input('type');
         $url = trim((string) $request->input('url'));
-        if ($type === 'public_web_page') {
+        if (in_array($type, ['public_web_page', 'blog_feed'], true)) {
             if ($url === '') {
-                return response()->json(['status' => 0, 'message' => 'A page URL is required.'], 422);
+                return response()->json(['status' => 0, 'message' => $type === 'blog_feed' ? 'A blog or feed address is required.' : 'A page URL is required.'], 422);
             }
             try {
                 $this->fetcher->validate($url);
@@ -137,6 +145,16 @@ class DataConnectorController extends Controller
                 return response()->json(['status' => 0, 'message' => $e->getMessage()], 422);
             }
         }
+<<<<<<< HEAD
+=======
+        // One connector per page / organisation per product: a second would import everything twice and show two cards for one thing.
+        $holder = in_array($type, ['public_web_page', 'blog_feed'], true)
+            ? \App\Domain\Signals\Connectors\ConnectorDuplicates::pageHolder((int) $identity['sub_institute_id'], $product, $url, null, $type)
+            : (in_array($type, ['linkedin', 'reddit'], true) ? \App\Domain\Signals\Connectors\ConnectorDuplicates::accountHolder((int) $identity['sub_institute_id'], $type, $product, $this->accountIdFor($type, (string) $request->input('external_account_id'))) : null);
+        if ($holder) {
+            return response()->json(['status' => 0, 'code' => 'duplicate_connector', 'message' => \App\Domain\Signals\Connectors\ConnectorDuplicates::message($holder, $type === 'public_web_page' ? 'page' : ($type === 'blog_feed' ? 'blog feed' : ($type === 'reddit' ? 'Reddit source' : 'LinkedIn organisation'))), 'existing_connector_id' => (int) $holder->id], 409);
+        }
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
 
         try {
             $connector = DataConnector::create([
@@ -144,10 +162,13 @@ class DataConnectorController extends Controller
                 'type' => $type,
                 'name' => trim((string) $request->input('name')),
                 'url' => $url !== '' ? $url : null,
-                'external_account_id' => $type === 'linkedin' ? trim((string) $request->input('external_account_id')) ?: null : null,
+                'external_account_id' => in_array($type, ['linkedin', 'reddit', 'telegram_channel', 'whatsapp_business', 'newsletter_inbound'], true)
+                    ? $this->accountIdFor($type, (string) $request->input('external_account_id')) ?: null : null,
                 'product_key' => $product,
                 ...$scope,
-                'connection_status' => 'not_configured',
+                // A blog feed has no sign-in: it is usable as soon as its address passed the safe-URL check above.
+                'connection_status' => $type === 'blog_feed' ? 'connected' : 'not_configured',
+                'connected_at' => $type === 'blog_feed' ? now() : null,
                 'created_by' => $identity['user_id'],
             ]);
 
@@ -209,9 +230,9 @@ class DataConnectorController extends Controller
             }
 
             $url = trim((string) $request->input('url'));
-            if ($connector->type === 'public_web_page') {
+            if (in_array($connector->type, ['public_web_page', 'blog_feed'], true)) {
                 if ($url === '') {
-                    return response()->json(['status' => 0, 'message' => 'A page URL is required.'], 422);
+                    return response()->json(['status' => 0, 'message' => $connector->type === 'blog_feed' ? 'A blog or feed address is required.' : 'A page URL is required.'], 422);
                 }
                 try {
                     $this->fetcher->validate($url);
@@ -222,6 +243,16 @@ class DataConnectorController extends Controller
 
             $oldAccountId = (string) $connector->external_account_id;
             $newAccountId = $connector->type === 'linkedin' ? trim((string) $request->input('external_account_id', $oldAccountId)) : $oldAccountId;
+            if ($connector->type === 'reddit' && $request->exists('external_account_id')) {
+                $given = trim((string) $request->input('external_account_id'));
+                if ($given !== '' && preg_match('/^(r\/)?[A-Za-z0-9_]{2,21}$/', $given) !== 1) {
+                    return response()->json(['status' => 0, 'message' => 'Enter only the subreddit name, for example "education", or leave it empty to read your own submissions.', 'errors' => ['external_account_id' => ['Invalid subreddit name.']]], 422);
+                }
+                $newAccountId = $this->accountIdFor('reddit', $given);
+                if ($newAccountId !== '' && ($holder = \App\Domain\Signals\Connectors\ConnectorDuplicates::accountHolder((int) $identity['sub_institute_id'], 'reddit', $product, $newAccountId, (int) $connector->id))) {
+                    return response()->json(['status' => 0, 'code' => 'duplicate_connector', 'message' => \App\Domain\Signals\Connectors\ConnectorDuplicates::message($holder, 'Reddit source'), 'existing_connector_id' => (int) $holder->id], 409);
+                }
+            }
             if ($connector->type === 'linkedin' && $newAccountId !== '' && ! ctype_digit($newAccountId)) {
                 return response()->json(['status' => 0, 'message' => 'LinkedIn organization IDs must be numeric.'], 422);
             }
@@ -275,6 +306,26 @@ class DataConnectorController extends Controller
             if (! $connector) {
                 return response()->json(['status' => 0, 'message' => 'Connector not found.'], 404);
             }
+            if (! \App\Domain\Signals\Connectors\ConnectorProviderCatalog::isAvailable((string) $connector->type)) {
+                return response()->json(['status' => 0, 'code' => 'connector_unavailable', 'message' => \App\Domain\Signals\Connectors\ConnectorProviderCatalog::unavailableReason((string) $connector->type)], 422);
+            }
+            // Telegram and WhatsApp sign in with a pasted token (no OAuth): the platform is asked first and nothing is stored unless it accepts it.
+            if (\App\Domain\Signals\Connectors\TokenConnectorSetup::handles((string) $connector->type)) {
+                try {
+                    $extra = app(\App\Domain\Signals\Connectors\TokenConnectorSetup::class)->connect($connector, $request->only(['bot_token', 'chat', 'phone_number_id', 'access_token', 'app_secret', 'sender']));
+                } catch (\App\Domain\Signals\Connectors\SocialConnectorApiException $e) {
+                    $http = in_array($e->httpStatus, [409, 422, 503], true) ? $e->httpStatus : 422;
+
+                    return response()->json(['status' => 0, 'code' => $e->connectionStatus, 'message' => $e->getMessage()], $http);
+                }
+
+                return response()->json(['status' => 1, 'data' => $this->presentConnector($connector->refresh(), collect())] + $extra);
+            }
+            if ($connector->type === 'blog_feed') {
+                $connector->forceFill(['connection_status' => 'connected', 'connected_at' => $connector->connected_at ?: now(), 'disconnected_at' => null, 'last_error' => null, 'sync_enabled' => true])->save();
+
+                return response()->json(['status' => 1, 'data' => $this->presentConnector($connector, collect())]);
+            }
             if ($connector->type !== 'public_web_page') {
                 return response()->json(['status' => 0, 'message' => 'Use the platform OAuth flow to connect this account.'], 422);
             }
@@ -315,6 +366,21 @@ class DataConnectorController extends Controller
                 'connection_status' => 'disconnected', 'disconnected_at' => now(), 'last_error' => null,
                 'credentials' => null, 'sync_enabled' => false, 'schedule_enabled' => false, 'next_sync_at' => null,
             ])->save();
+<<<<<<< HEAD
+=======
+            $message = \App\Domain\Signals\Connectors\TokenConnectorSetup::handles((string) $connector->type)
+                ? ($connector->type === 'newsletter_inbound'
+                    ? 'Disconnected. The webhook address and signing secret were deleted here, so anything still sent to them is refused. Stop the forwarding rule on your side too.'
+                    : ($connector->type === 'telegram_channel'
+                    ? 'Disconnected and the saved bot token was deleted here. To make the token unusable everywhere, revoke it in @BotFather (/revoke).'
+                    : 'Disconnected and the saved token and app secret were deleted here. Messages are no longer accepted for this connector; remove the webhook in the Meta app and, to invalidate the token, revoke it in Meta Business settings.'))
+                : match ($revocation) {
+                'revoked' => 'Disconnected. The platform confirmed the authorization was revoked.',
+                'failed' => 'Disconnected here and the saved authorization was deleted, but the platform could not be asked to revoke it. Remove this app in your account settings on the platform to be sure.',
+                'not_supported' => 'Disconnected here and the saved authorization was deleted. This platform is not asked to revoke it: remove the app in your account settings on the platform.',
+                default => 'Disconnected.',
+                };
+>>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
 
             return response()->json(['status' => 1, 'data' => $this->presentConnector($connector, collect())]);
         } catch (QueryException $e) {
@@ -402,6 +468,9 @@ class DataConnectorController extends Controller
             $connector = DataConnector::where('sub_institute_id', $tenantId)->find($id);
             if (! $connector) {
                 return response()->json(['status' => 0, 'message' => 'Connector not found.'], 404);
+            }
+            if (! \App\Domain\Signals\Connectors\ConnectorProviderCatalog::isAvailable((string) $connector->type)) {
+                return response()->json(['status' => 0, 'code' => 'connector_unavailable', 'message' => \App\Domain\Signals\Connectors\ConnectorProviderCatalog::unavailableReason((string) $connector->type)], 422);
             }
             if ($connector->connection_status === 'disconnected' || ! $connector->sync_enabled) {
                 return response()->json(['status' => 0, 'message' => 'Enable and connect this connector before syncing.'], 409);
@@ -568,6 +637,26 @@ class DataConnectorController extends Controller
         }
     }
 
+    /** Validation of the optional account field, by connector type. Every other type keeps the original numeric rule. */
+    private function externalAccountRules(string $type): array|string
+    {
+        return match ($type) {
+            'telegram_channel' => ['required', 'string', 'max:191', 'regex:/^(@[A-Za-z][A-Za-z0-9_]{4,31}|-?\d{5,20})$/'],
+            'reddit' => ['nullable', 'string', 'max:191', 'regex:/^(r\/)?[A-Za-z0-9_]{2,21}$/'],
+            'whatsapp_business' => ['nullable', 'string', 'max:191', 'regex:/^\d{5,25}$/'],
+            'newsletter_inbound' => ['nullable', 'string', 'max:191', 'regex:/^([A-Za-z0-9._%+-]+@)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/'],
+            default => 'nullable|string|max:191|required_if:type,linkedin|regex:/^[0-9]+$/',
+        };
+    }
+
+    /** The stored form of the account field: a subreddit without its "r/", everything else trimmed. */
+    private function accountIdFor(string $type, string $value): string
+    {
+        $value = trim($value);
+
+        return $type === 'reddit' ? (string) preg_replace('/^r\//i', '', $value) : $value;
+    }
+
     private function tablesExist(): bool
     {
         try {
@@ -661,6 +750,8 @@ class DataConnectorController extends Controller
             'last_sync_at' => $connector->last_sync_at?->toIso8601String(),
             'last_successful_sync_at' => $connector->last_successful_sync_at?->toIso8601String(),
             'last_error' => $connector->last_error,
+            // WhatsApp only: where Meta delivers messages. The address is not a secret; the verify token and app secret are never returned (the verify token is shown once, when connecting).
+            'webhook_url' => $connector->type === 'whatsapp_business' ? \App\Domain\Signals\Connectors\WhatsAppInbound::webhookUrl($connector) : null,
             'history' => $history->take(10)->map(fn (DataConnectorSync $sync) => $this->presentSync($sync))->values(),
         ];
     }
