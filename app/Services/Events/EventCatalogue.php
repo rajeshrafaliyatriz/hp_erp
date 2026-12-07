@@ -219,6 +219,19 @@ class EventCatalogue
             'NotificationDispatcher'      => self::REACTOR,
             'AuditLogProjector'           => self::PROJECTOR,
         ],
+
+        /*
+         * EV-B (Scenario B, 7 Dec 2026). Recorded by App\Services\Lms\CourseAlerts: `lms.assessment_missing` when a course with lessons has no valid assessment (to the organisation's
+         * administrators and HR, once per raise; one digest for a first sweep) and `lms.assessment_ready` when it gets one (to each learner who was waiting, once). Both IN-APP ONLY.
+         */
+        'lms.assessment_missing' => [
+            'NotificationDispatcher'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+        'lms.assessment_ready' => [
+            'NotificationDispatcher'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
         'employee.role_assigned' => [
             // X-12: MandatoryLearningAssigner ABSORBED into LearningAssigner.
             // They differed only in where the course list came from, and two

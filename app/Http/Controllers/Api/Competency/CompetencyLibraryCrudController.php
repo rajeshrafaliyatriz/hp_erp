@@ -9,6 +9,7 @@ use App\Support\Competency\ApprovalGate;
 use App\Support\Competency\CompetencyArchive;
 use App\Support\Competency\CompetencyDetails;
 use App\Support\Competency\ProficiencyDescriptions;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -315,7 +316,7 @@ class CompetencyLibraryCrudController extends Controller
                 ->where('sub_institute_id', $sid)
                 ->where('competency_id', $row->id)
                 ->count(),
-            'employees_rated' => (int) DB::table('competency_kasba_rating as r')
+            'employees_rated' => (int) UsableRatings::scope(DB::table('competency_kasba_rating as r'), 'r')
                 ->join('competency_kasba_item as k', 'k.id', '=', 'r.kasba_item_id')
                 ->where('k.competency_id', $row->id)
                 ->where('r.sub_institute_id', $sid)
@@ -1150,7 +1151,7 @@ class CompetencyLibraryCrudController extends Controller
             ->limit(100)
             ->get(['fr.id', 'fr.name', 'fr.status', 'fi.required_proficiency']);
 
-        $ratedEmployees = (int) DB::table('competency_kasba_rating as r')
+        $ratedEmployees = (int) UsableRatings::scope(DB::table('competency_kasba_rating as r'), 'r')
             ->join('competency_kasba_item as i', 'i.id', '=', 'r.kasba_item_id')
             ->where('i.competency_id', $cid)
             ->where('r.sub_institute_id', $sid)

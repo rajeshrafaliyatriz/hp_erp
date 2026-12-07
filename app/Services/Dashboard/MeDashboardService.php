@@ -5,6 +5,7 @@ namespace App\Services\Dashboard;
 use App\Services\Competency\EngineRules;
 use App\Services\Competency\EngineStates;
 use App\Services\Competency\ProficiencyService;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 use App\Support\Competency\CertificationCompliance;
 use App\Support\Competency\UsableCompetencies;
@@ -266,6 +267,8 @@ class MeDashboardService
                 $j->on('r.kasba_item_id', '=', 'k.id')
                   ->where('r.user_id', '=', $me)
                   ->where('r.sub_institute_id', '=', $sid);
+                // X1: a rating marked as test data is not a rating (in the ON clause, so the competency is still listed)
+                UsableRatings::scope($j, 'r');
             })
             ->where('m.sub_institute_id', $sid)
             ->where('m.jobrole_id', $jobroleId)

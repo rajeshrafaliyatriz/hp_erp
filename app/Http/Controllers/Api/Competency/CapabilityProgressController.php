@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Competency;
 
+use App\Support\Competency\UsableRatings;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Http\Controllers\Controller;
@@ -10,6 +11,7 @@ use App\Services\Competency\EngineStates;
 use App\Services\Competency\EngineSwitches;
 use App\Services\Competency\ProficiencyService;
 use App\Services\Competency\RatingWriter;
+use App\Services\Competency\TaskEvidenceRecorder;
 use App\Support\Competency\UsableCompetencies;
 use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
@@ -181,6 +183,15 @@ class CapabilityProgressController extends Controller
             })->values();
         }
 
+        /*
+         * EV-C (7 Dec 2026): the evidence strength line - "3 verified tasks" - beside each requirement. NEW KEY ONLY: `task_evidence` is an object
+         * {verified, awaiting, last_verified_at, line} when the person has task evidence on that competency, else null; no existing key changes, so an older screen ignores it. It counts
+         * tasks a person other than the assignee checked, in this organisation, that are still completed and still assigned to this person; a reopened task counts for nothing. The line
+         * never says a task moved a level: whether it can is the organisation's own rule (`task_moves_level`, off unless somebody turned it on).
+         */
+        $strength = $competencies->isEmpty() ? [] : app(TaskEvidenceRecorder::class)->strengthFor($tenant, $subject, $competencies->pluck('competency_id')->all());
+        $competencies = $competencies->map(fn ($row) => $row + ['task_evidence' => $strength[$row['competency_id']] ?? null])->values();
+
         return response()->json([
             'status' => 1,
             'data' => [
@@ -246,7 +257,8 @@ class CapabilityProgressController extends Controller
          * per person. A tenant with no history yet returns everybody with zero
          * movements, which is the honest answer - not an empty screen.
          */
-        $movement = DB::table('competency_rating_history')
+        // a rating marked as test data leaves no movement either (TF, 7 Dec 2026): UsableRatings::scopeHistory hides its history line
+        $movement = UsableRatings::scopeHistory(DB::table('competency_rating_history'))
             ->where('sub_institute_id', $tenant)
             ->groupBy('user_id')
             ->get([

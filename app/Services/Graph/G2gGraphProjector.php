@@ -4,6 +4,7 @@ namespace App\Services\Graph;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Applies one outbox row (or, for the backfill command, one SQL row read
@@ -323,12 +324,50 @@ class G2gGraphProjector
         $this->writeEdgeInstance($table, $id, 'HAS_KASBA_ITEM', $fromUid, 'Competency', $toUid, 'KasbaItem', $this->buildProperties(['weight' => ['column' => 'weight', 'type' => 'float']], $row));
     }
 
-    /** s_user_skill_jobrole: target is always a KasbaItem typed 'skill'. */
+    /**
+     * s_user_skill_jobrole: target is always a KasbaItem typed 'skill'.
+     *
+     * L1-C (7 Dec 2026): the edge is built from the MIGRATED role-skill reference (`role_skill_reference`, reached through `legacy_skill_map`), by key. The old row's own `skill_id` is NULL on
+     * every row, so it never produced an edge. The old row is still what the outbox and the backfill name (its triggers are live), so the edge stays stamped with the old row and a delete of
+     * that row still removes it. When the migration tables do not exist (an older database), or a row has no reference, the old `skill_id` path below is the fallback, exactly as before.
+     */
     private function skillJobroleMap(string $table, int $id, object $row, ?int $outboxTenantId): void
     {
         $tenantId = $this->resolveEdgeTenant($row, $outboxTenantId);
 
-        if ($row->jobrole_id === null || $row->skill_id === null || $tenantId === null) {
+        if ($tenantId === null) {
+            $this->cypher->run('MATCH ()-[r {source_table: $table, source_pk: $pk}]->() DELETE r', ['table' => $table, 'pk' => $id]);
+
+            return;
+        }
+
+        $reference = $this->roleSkillReferenceFor($tenantId, $id);
+
+        if ($reference !== null) {
+            // one edge per reference: a held row, or a duplicate collapsed into another old row, writes none
+            $winner = $reference !== false && ($reference->legacy_row_id === null || (int) $reference->legacy_row_id === $id);
+
+            if (! $winner) {
+                $this->cypher->run('MATCH ()-[r {source_table: $table, source_pk: $pk}]->() DELETE r', ['table' => $table, 'pk' => $id]);
+
+                return;
+            }
+
+            $this->writeEdgeInstance(
+                $table,
+                $id,
+                'REQUIRES_SKILL',
+                $this->nodeUid('JobRole', $tenantId, (int) $reference->jobrole_id),
+                'JobRole',
+                $this->kasbaUid($tenantId, 'skill', (int) $reference->skill_item_id),
+                'KasbaItem',
+                ['requiredProficiency' => (string) (int) $reference->required_level]
+            );
+
+            return;
+        }
+
+        if ($row->jobrole_id === null || $row->skill_id === null) {
             $this->cypher->run('MATCH ()-[r {source_table: $table, source_pk: $pk}]->() DELETE r', ['table' => $table, 'pk' => $id]);
 
             return;
@@ -338,6 +377,74 @@ class G2gGraphProjector
         $toUid = $this->kasbaUid($tenantId, 'skill', (int) $row->skill_id);
 
         $this->writeEdgeInstance($table, $id, 'REQUIRES_SKILL', $fromUid, 'JobRole', $toUid, 'KasbaItem', $this->buildProperties(['requiredProficiency' => ['column' => 'proficiency_level', 'type' => 'string']], $row));
+    }
+
+    /** @var bool|null whether `legacy_skill_map` and `role_skill_reference` exist on this connection (asked once per projector) */
+    private ?bool $referenceTables = null;
+
+    /**
+     * The migrated reference of ONE old role-skill row, found by the map's unique key (organisation, entity role_skill, legacy table, legacy id) and joined on the SAME organisation.
+     *
+     * null  = no answer from the migration: the tables are missing, or the old row has no map row at all (use the old path);
+     * false = the map holds the row but the migration held it back, or its reference is not in this organisation (write no edge);
+     * object = the reference row (jobrole_id, skill_item_id, required_level, legacy_row_id).
+     */
+    private function roleSkillReferenceFor(int $tenantId, int $legacyId): object|false|null
+    {
+        if ($this->referenceTables === null) {
+            $this->referenceTables = $this->tablesExist(['legacy_skill_map', 'role_skill_reference']);
+        }
+
+        if (! $this->referenceTables) {
+            return null;
+        }
+
+        $map = DB::table('legacy_skill_map')
+            ->where('sub_institute_id', $tenantId)
+            ->where('entity', 'role_skill')
+            ->where('legacy_table', 's_user_skill_jobrole')
+            ->where('legacy_id', $legacyId)
+            ->first(['new_table', 'new_id']);
+
+        if ($map === null) {
+            return null;
+        }
+
+        if ($map->new_table !== 'role_skill_reference' || $map->new_id === null) {
+            return false;
+        }
+
+        $reference = DB::table('role_skill_reference')
+            ->where('id', (int) $map->new_id)
+            ->where('sub_institute_id', $tenantId)
+            ->first(['jobrole_id', 'skill_item_id', 'required_level', 'legacy_row_id']);
+
+        return $reference ?? false;
+    }
+
+    /** @param list<string> $tables */
+    private function tablesExist(array $tables): bool
+    {
+        try {
+            $connection = DB::connection();
+
+            if (in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
+                $marks = implode(', ', array_fill(0, count($tables), '?'));
+                $found = $connection->selectOne("SELECT COUNT(*) AS c FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ({$marks})", $tables);
+
+                return (int) ($found->c ?? 0) === count($tables);
+            }
+
+            foreach ($tables as $table) {
+                if (! Schema::hasTable($table)) {
+                    return false;
+                }
+            }
+
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     /**

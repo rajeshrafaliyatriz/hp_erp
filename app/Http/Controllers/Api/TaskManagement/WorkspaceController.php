@@ -618,11 +618,12 @@ class WorkspaceController extends Controller
          */
         $newApproveStatus = $approving ? 'approved' : 'rejected';
         $newStatus = $approving ? $task->status : 'ON HOLD';
+        $approvedAt = now();
 
         DB::table('task')->where('id', $id)->update([
             'approve_status' => $newApproveStatus,
             'approved_by' => $context['user_id'],
-            'approved_on' => now(),
+            'approved_on' => $approvedAt,
             'approve_remarks' => $request->input('remarks'),
             // A rejected task goes back into the working pile: ON HOLD is how
             // the board and the old screens represent "rework required".
@@ -650,8 +651,27 @@ class WorkspaceController extends Controller
                 'approve_status'  => $newApproveStatus,
                 'task_title'      => $task->task_title ?? null,
                 'approve_remarks' => $request->input('remarks'),
+                'approved_on'     => $approvedAt->toDateTimeString(),
             ],
         );
+
+        /*
+         * THIS IS THE VERIFICATION OF A TASK AS COMPETENCY EVIDENCE (Track EV-C, 7 Dec 2026).
+         *
+         * Only this route verifies: the `approved_by` stamp the old Blade screen leaves with no event is not a verification. The approver is the caller from the token, never a request
+         * field; an approver who is also the assignee verifies nothing (the recorder keeps the row `recorded` and says so). A task sent back withdraws its evidence. The recorder runs
+         * after commit, catches everything and logs it - and this guard is the second lock: a failure in the evidence path never turns an approval into an error.
+         */
+        try {
+            $evidence = app(\App\Services\Competency\TaskEvidenceRecorder::class);
+            if ($approving) {
+                $evidence->afterApproved((int) $context['sub_institute_id'], $id, (int) $context['user_id'], $approvedAt->toDateTimeString());
+            } else {
+                $evidence->afterWithdrawn((int) $context['sub_institute_id'], $id, 'The task was sent back for rework.');
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('task evidence hook failed', ['task_id' => $id, 'error' => $e->getMessage()]);
+        }
 
         return response()->json([
             'status' => 1,

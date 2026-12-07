@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesLmsIdentity;
+use App\Services\Lms\CourseAssessmentGate;
+use App\Services\Lms\CourseOutcomeService;
 use App\Services\Lms\QuizScoringService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,8 +35,11 @@ class LmsQuizController extends Controller
 {
     use ResolvesLmsIdentity;
 
-    public function __construct(private readonly QuizScoringService $quiz)
-    {
+    public function __construct(
+        private readonly QuizScoringService $quiz,
+        private readonly CourseAssessmentGate $assessments,
+        private readonly CourseOutcomeService $outcomes,
+    ) {
     }
 
     private function guardApiToken(Request $request)
@@ -81,26 +86,37 @@ class LmsQuizController extends Controller
         $paper = $this->quiz->paperForCourse($courseId, $subInstituteId);
 
         if (!$paper) {
-            // Not an error: most courses have no quiz, and the player needs to
-            // know that so it can offer the certificate directly.
+            // Not an error: most courses have no quiz. It used to mean "offer the certificate directly"; since Track EV-A a course with no valid assessment certifies nobody, so
+            // the answer also says why (no_paper, or other_organisation when only another organisation's paper points at this course) and the player shows "awaiting assessment".
             return response()->json([
                 'status' => true,
-                'data' => ['has_quiz' => false, 'course_id' => (int) $courseId],
+                'data' => [
+                    'has_quiz' => false,
+                    'course_id' => (int) $courseId,
+                    'assessment_valid' => false,
+                    'assessment_reason' => $this->assessments->assess((int) $subInstituteId, (int) $courseId)['reason'],
+                ],
             ]);
         }
 
         $settings = DB::table('lms_course_settings')->where('course_id', $courseId)->first();
         $gate = $this->lessonGate($userId, $courseId);
         $attempts = $this->attemptsFor($userId, $paper->id, $subInstituteId);
+        $assessment = $this->assessments->assess((int) $subInstituteId, (int) $courseId);
 
-        $maxAttempts = $settings->max_attempts ? (int) $settings->max_attempts : null;
+        // `?->`: a course with no settings row is the usual case (83 of 90 live courses), and reading a property of null is an error in Laravel.
+        $maxAttempts = $settings?->max_attempts ? (int) $settings->max_attempts : null;
         $used = $attempts->where('status', QuizScoringService::STATUS_SUBMITTED)->count();
         $best = $attempts->max('percent');
         $passed = $attempts->contains(fn ($a) => (bool) $a->passed);
 
         $reason = null;
 
-        if (!$gate['open']) {
+        if (!$assessment['valid']) {
+            // Track EV-A: a paper with no pass mark, no question, that is hidden or another organisation's is not an assessment. Sitting it could never certify anything,
+            // and a pass "by completing" would lock the learner out of a real attempt once it is fixed ("You have already passed this quiz").
+            $reason = CourseAssessmentGate::AWAITING;
+        } elseif (!$gate['open']) {
             $reason = "Finish all {$gate['total']} lessons first - you have completed {$gate['done']}.";
         } elseif ($maxAttempts !== null && $used >= $maxAttempts && !$passed) {
             $reason = "You have used all {$maxAttempts} attempts.";
@@ -117,7 +133,7 @@ class LmsQuizController extends Controller
                 'paper_desc' => $paper->paper_desc,
                 'time_allowed' => $paper->timelimit_enable ? (int) $paper->time_allowed : null,
                 'total_questions' => count($this->quiz->questionIds($paper)),
-                'passing_score' => $settings->passing_score !== null ? (int) $settings->passing_score : null,
+                'passing_score' => $settings?->passing_score !== null ? (int) $settings->passing_score : null,
                 'max_attempts' => $maxAttempts,
                 'attempts_used' => $used,
                 'attempts_left' => $maxAttempts === null ? null : max(0, $maxAttempts - $used),
@@ -168,6 +184,23 @@ class LmsQuizController extends Controller
                 'status' => false,
                 'message' => 'You are not enrolled in this course.',
             ], 403);
+        }
+
+        $assessment = $this->assessments->assess((int) $subInstituteId, (int) $courseId);
+
+        if (!$assessment['valid']) {
+            // Track EV-A: not ready yet. Say so, keep the learner's progress, and mark them awaiting if they have finished.
+            try {
+                $this->assessments->syncLearner((int) $subInstituteId, (int) $userId, (int) $courseId);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+
+            return response()->json([
+                'status' => false,
+                'message' => CourseAssessmentGate::AWAITING,
+                'data' => ['awaiting_assessment' => true, 'reason' => $assessment['reason']],
+            ], 422);
         }
 
         $gate = $this->lessonGate($userId, $courseId);
@@ -350,9 +383,11 @@ class LmsQuizController extends Controller
 
         $saved = DB::table('lms_quiz_attempt')->where('id', $attempt->id)->first();
 
-        // The competency rating and the course's effectiveness both follow from
-        // the saved attempt, never from the in-flight figures.
-        $ratings = $this->quiz->proposeRatings($saved, $subInstituteId, $userId);
+        // What the result DOES - the competency evidence and level, the certificate, the
+        // completed enrolment - follows from the saved attempt, never from the in-flight
+        // figures, and is decided by CourseOutcomeService (Track EV-A). It never throws:
+        // the saved attempt is the fact, and the Claim button re-runs the rest.
+        $outcome = $this->outcomes->onAttemptSubmitted($saved, (int) $subInstituteId, $userId);
         $this->quiz->recordEffectiveness($saved, $subInstituteId);
 
         return response()->json([
@@ -371,11 +406,16 @@ class LmsQuizController extends Controller
                 // Non-zero means a model could not mark some written answers.
                 // They are unscored, NOT zero, and a human can still mark them.
                 'awaiting_review' => $result['awaiting_review'],
-                'ratings_proposed' => $ratings['proposed'],
-                'ratings_applied' => $ratings['applied'],
+                'ratings_proposed' => $outcome['proposed'],
+                'ratings_applied' => $outcome['applied'],
                 // So the learner is told their record changed, rather than
-                // discovering it later on a competency screen.
-                'certificate_available' => $passed,
+                // discovering it later on a competency screen. True only when a
+                // certificate really exists: a pass with a session still outstanding
+                // has to wait for it, and the sentence says so.
+                'certificate_available' => $outcome['certificate_available'],
+                'course_completed' => $outcome['completed'],
+                'awaiting_assessment' => $outcome['awaiting_assessment'],
+                'certificate_pending_reason' => $passed ? $outcome['reason'] : null,
             ],
         ]);
     }

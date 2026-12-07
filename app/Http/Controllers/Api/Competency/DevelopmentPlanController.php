@@ -43,6 +43,9 @@ class DevelopmentPlanController extends Controller
 
     private const TABLE = 's_competency_development_plans';
 
+    /** The most people one page of the employee picker holds (it was also the whole list's limit before P1). */
+    private const PICKER_MAX = 500;
+
     /** Raw DB status -> the label the workspace renders. */
     private const STATUS_LABELS = [
         'active'    => 'In Progress',
@@ -312,12 +315,21 @@ class DevelopmentPlanController extends Controller
     }
 
     /**
-     * GET /competency/employee-options
+     * GET /competency/employee-options[?search=&page=&per_page=]
      *
-     * Employee picker for "Create Development Plan" and "Assign Learning".
+     * Employee picker for "Create Development Plan", "Assign Learning", the certification register and Recruitment.
      * Their current job role is resolved the same way the rest of the module
      * does it - jobtitle_id first, then allocated_standards, which is what this
      * tenant actually populates.
+     *
+     * P1 (GAP27, owner decision 3 of 7 Dec 2026): EVERYBODY in the caller's authorised organisation, and nobody outside it. There is deliberately no role tier (a recruiter is not a
+     * record reader and still needs the list). The organisation is the TOKEN's: a group administrator who entered a branch holds the branch's delegate token and so sees the branch; a
+     * user of the parent organisation sees the parent. A person who is switched off (`status` 0 - which is also what a group delegate is) or deleted never appears, and a job role is
+     * named only if it belongs to the same organisation.
+     *
+     * It used to stop silently at 500 people. Now it is paged: `page` (1-based) and `per_page` (1-500, default 500, so an older client that sends neither still gets what it always got)
+     * and the answer says how many people there are (`pagination.total`, `has_more`), so a picker can say "500 of 620" and a search - by first name, last name, both together, or
+     * employee number - reaches anybody. Order is stable (first name, last name, id), so the pages together are everybody exactly once.
      */
     public function employees(Request $request)
     {
@@ -329,17 +341,30 @@ class DevelopmentPlanController extends Controller
 
         $query = DB::table('tbluser')
             ->where('sub_institute_id', $sid)
+            ->where('status', 1)
             ->whereNull('deleted_at');
 
         if ($search = $this->activeFilter($request->input('search'))) {
-            $query->where(function ($q) use ($search) {
-                $q->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('employee_no', 'like', "%{$search}%");
-            });
+            // every word must match the first name, the last name or the employee number, so "Asha Rao" finds Asha Rao
+            foreach (preg_split('/\s+/', trim($search)) ?: [] as $word) {
+                if ($word === '') {
+                    continue;
+                }
+                $query->where(function ($q) use ($word) {
+                    $q->where('first_name', 'like', "%{$word}%")
+                        ->orWhere('last_name', 'like', "%{$word}%")
+                        ->orWhere('employee_no', 'like', "%{$word}%");
+                });
+            }
         }
 
-        $users = $query->orderBy('first_name')->limit(500)
+        $total = (clone $query)->count();
+        $perPage = (int) $request->input('per_page', self::PICKER_MAX);
+        $perPage = $perPage < 1 ? self::PICKER_MAX : min($perPage, self::PICKER_MAX);
+        $page = max((int) $request->input('page', 1), 1);
+
+        $users = $query->orderBy('first_name')->orderBy('last_name')->orderBy('id')
+            ->offset(($page - 1) * $perPage)->limit($perPage)
             ->get(['id', 'first_name', 'last_name', 'employee_no', 'jobtitle_id', 'department_id', 'allocated_standards']);
 
         $roleIds = [];
@@ -350,8 +375,9 @@ class DevelopmentPlanController extends Controller
             }
         }
 
+        // only this organisation's own roles are named: a person whose title points at another organisation's role shows no role
         $roles = $roleIds
-            ? DB::table('s_user_jobrole')->whereIn('id', array_values($roleIds))->whereNull('deleted_at')
+            ? DB::table('s_user_jobrole')->where('sub_institute_id', $sid)->whereIn('id', array_values($roleIds))->whereNull('deleted_at')
                 ->pluck('jobrole', 'id')->all()
             : [];
 
@@ -367,15 +393,22 @@ class DevelopmentPlanController extends Controller
                 'initials'      => strtoupper(substr($first ?: $name, 0, 1) . substr($last, 0, 1)) ?: strtoupper(substr($name, 0, 2)),
                 'employee_no'   => $u->employee_no,
                 'jobrole'       => $roleId ? ($roles[$roleId] ?? null) : null,
-                'jobrole_id'    => $roleId ? (int) $roleId : null,
+                'jobrole_id'    => $roleId && isset($roles[$roleId]) ? (int) $roleId : null,
                 'department_id' => $u->department_id ? (int) $u->department_id : null,
             ];
         })->all();
 
         return response()->json([
-            'status'  => 1,
-            'message' => 'Employees fetched successfully',
-            'data'    => $data,
+            'status'     => 1,
+            'message'    => 'Employees fetched successfully',
+            'data'       => $data,
+            'pagination' => [
+                'page'      => $page,
+                'per_page'  => $perPage,
+                'total'     => $total,
+                'last_page' => (int) max(ceil($total / $perPage), 1),
+                'has_more'  => ($page * $perPage) < $total,
+            ],
         ]);
     }
 

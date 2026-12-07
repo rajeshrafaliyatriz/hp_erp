@@ -54,7 +54,21 @@ final class CompetencyTaxonomySeed
         'technical skills'               => 'Technical',
         'digital & data skills'          => 'Technical',
         'leadership & management skills' => 'Leadership',
+        // 7 Dec 2026, owner decision 3 of the legacy skill migration (L1): "Critical Core Skills" is the competency framework's OWN name for the Core group (40 catalogue skills, 24 of them O*NET). A REVIEWED rule: see REVIEWED_RULES.
+        'critical core skills'           => 'Core',
     ];
+
+    /**
+     * The entries of SKILL_CATEGORY_GROUPS that are REVIEWED rules (folded category => its name as people read it). They are printed as their own block in the dry run, with the number of competencies they place, and
+     * they are NEVER applied to the organisations in REAL_LIBRARY_TENANTS.
+     */
+    public const REVIEWED_RULES = ['critical core skills' => 'Critical Core Skills'];
+
+    /**
+     * Organisations whose imported competencies are REAL (DEC25: organisation 1's 199 `SKILL-n` competencies). A reviewed rule is withheld there: re-filing one of them needs a before-image and the owner's word, and the
+     * dry run says how many would have matched. This is the one place to change if the owner ever says yes.
+     */
+    public const REAL_LIBRARY_TENANTS = [1];
 
     // ------------------------------------------------------------------ the merge rule (pure)
 
@@ -185,7 +199,8 @@ final class CompetencyTaxonomySeed
         $rows = DB::table('competency')->where('sub_institute_id', $sid)->whereNull('deleted_at')->orderBy('id')->get(['id', 'competency_type']);
 
         // 7 Dec 2026: a competency imported FROM A SKILL (the marker "migrated") is placed by the skill's own category, where that category names a standard group directly.
-        $fromSkills = self::legacySkillGroups($rows);
+        $placement = self::legacySkillPlacement($rows, $sid);
+        $fromSkills = $placement['groups'];
         if ($fromSkills !== []) {
             $rows = $rows->map(function ($row) use ($fromSkills) {
                 if (isset($fromSkills[(int) $row->id])) {
@@ -256,6 +271,30 @@ final class CompetencyTaxonomySeed
             'groups'         => $groups,
             'queue'          => $proposal['queue'],
             'totals'         => $totals,
+            'reviewed_rule'  => self::reviewedRuleBlock($placement, $sid),
+        ];
+    }
+
+    /**
+     * The reviewed rule's own block of the dry run (null when it places nothing and withholds nothing here).
+     *
+     * @param  array{groups: array<int, string>, reviewed: list<int>, withheld: list<int>}  $placement
+     * @return array{category: string, group: string, competencies: int, competency_ids: list<int>, withheld: int, protected: bool}|null
+     */
+    private static function reviewedRuleBlock(array $placement, int $sid): ?array
+    {
+        if ($placement['reviewed'] === [] && $placement['withheld'] === []) {
+            return null;
+        }
+        $key = array_key_first(self::REVIEWED_RULES);
+
+        return [
+            'category'       => self::REVIEWED_RULES[$key],
+            'group'          => self::SKILL_CATEGORY_GROUPS[$key],
+            'competencies'   => count($placement['reviewed']),
+            'competency_ids' => $placement['reviewed'],
+            'withheld'       => count($placement['withheld']),
+            'protected'      => in_array($sid, self::REAL_LIBRARY_TENANTS, true),
         ];
     }
 
@@ -263,12 +302,24 @@ final class CompetencyTaxonomySeed
      * For the competencies that were IMPORTED FROM SKILLS (type marker "migrated"): the standard group the imported skill's own category names directly, competency id => group name.
      * A competency is placed ONLY when it has at least one skill item, every skill item has a category listed in SKILL_CATEGORY_GROUPS, and they all point at the SAME group; anything
      * else (no skill item, an unlisted category such as "Compliance & Regulatory Skills", two different groups) is left out and stays in the queue. Sends SELECT statements only, and
-     * answers [] while the skill tables are not there.
+     * answers [] while the skill tables are not there. The reviewed rules (REVIEWED_RULES) apply here too, except to $sid in REAL_LIBRARY_TENANTS.
      *
      * @param  iterable<object|array>  $rows  `id` and `competency_type` of each competency that is not deleted
      * @return array<int, string>
      */
-    public static function legacySkillGroups(iterable $rows): array
+    public static function legacySkillGroups(iterable $rows, ?int $sid = null): array
+    {
+        return self::legacySkillPlacement($rows, $sid)['groups'];
+    }
+
+    /**
+     * legacySkillGroups() and what the REVIEWED rules did: the competencies they placed ("reviewed") and the ones they would have placed in an organisation of REAL_LIBRARY_TENANTS, where they are
+     * withheld ("withheld": those stay in the queue exactly as they did before the rule existed).
+     *
+     * @param  iterable<object|array>  $rows  `id` and `competency_type` of each competency that is not deleted
+     * @return array{groups: array<int, string>, reviewed: list<int>, withheld: list<int>}
+     */
+    public static function legacySkillPlacement(iterable $rows, ?int $sid = null): array
     {
         $ids = [];
         foreach ($rows as $row) {
@@ -280,31 +331,60 @@ final class CompetencyTaxonomySeed
         if ($ids === []
             || ! CompetencyTaxonomy::hasColumns('competency_kasba_item', ['competency_id', 'kasba_type', 'item_id'])
             || ! CompetencyTaxonomy::hasColumns('s_users_skills', ['id', 'category'])) {
-            return [];
+            return ['groups' => [], 'reviewed' => [], 'withheld' => []];
         }
 
-        $groupOf = [];
+        $protected = $sid !== null && in_array($sid, self::REAL_LIBRARY_TENANTS, true);
+        $items = [];
         foreach (array_chunk($ids, 500) as $chunk) {
-            $found = DB::table('competency_kasba_item as i')
+            foreach (DB::table('competency_kasba_item as i')
                 ->leftJoin('s_users_skills as s', 's.id', '=', 'i.item_id')
                 ->whereIn('i.competency_id', $chunk)
                 ->whereRaw('LOWER(i.kasba_type) = ?', ['skill'])
-                ->get(['i.competency_id', 's.category']);
-
-            foreach ($found as $item) {
-                $group = self::SKILL_CATEGORY_GROUPS[CompetencyTaxonomy::foldName($item->category)] ?? null;
-                $id = (int) $item->competency_id;
-                if ($group === null) {
-                    $groupOf[$id] = false; // one skill with no direct match keeps the whole competency in the queue
-                } elseif (! array_key_exists($id, $groupOf)) {
-                    $groupOf[$id] = $group;
-                } elseif ($groupOf[$id] !== false && $groupOf[$id] !== $group) {
-                    $groupOf[$id] = false; // two different groups: not obvious, queue
-                }
+                ->get(['i.competency_id', 's.category']) as $item) {
+                $items[] = [(int) $item->competency_id, CompetencyTaxonomy::foldName($item->category)];
             }
         }
 
-        return array_filter($groupOf, fn ($g) => $g !== false);
+        $placed = self::placeBySkillCategory($items, false);
+        $now = $protected ? self::placeBySkillCategory($items, true) : $placed;
+
+        return [
+            'groups'   => $now['groups'],
+            'reviewed' => array_values(array_filter(array_keys($now['groups']), fn ($id) => isset($now['reviewed'][$id]))),
+            // placed when the reviewed rules apply, not placed when they are withheld: exactly what the withholding kept back
+            'withheld' => array_values(array_filter(array_keys($placed['groups']), fn ($id) => ! isset($now['groups'][$id]))),
+        ];
+    }
+
+    /**
+     * The placement itself, from each skill item's folded category.
+     *
+     * @param  list<array{0: int, 1: string}>  $items  competency id and folded skill category
+     * @return array{groups: array<int, string>, reviewed: array<int, true>}
+     */
+    private static function placeBySkillCategory(array $items, bool $withholdReviewed): array
+    {
+        $groupOf = [];
+        $reviewed = [];
+        foreach ($items as [$id, $category]) {
+            $group = self::SKILL_CATEGORY_GROUPS[$category] ?? null;
+            if ($group !== null && $withholdReviewed && isset(self::REVIEWED_RULES[$category])) {
+                $group = null; // a reviewed rule is withheld here
+            }
+            if ($group !== null && isset(self::REVIEWED_RULES[$category])) {
+                $reviewed[$id] = true;
+            }
+            if ($group === null) {
+                $groupOf[$id] = false; // one skill with no direct match keeps the whole competency in the queue
+            } elseif (! array_key_exists($id, $groupOf)) {
+                $groupOf[$id] = $group;
+            } elseif ($groupOf[$id] !== false && $groupOf[$id] !== $group) {
+                $groupOf[$id] = false; // two different groups: not obvious, queue
+            }
+        }
+
+        return ['groups' => array_filter($groupOf, fn ($g) => $g !== false), 'reviewed' => $reviewed];
     }
 
     // ------------------------------------------------------------------ apply (writes; the caller has the before-image and names the connection)

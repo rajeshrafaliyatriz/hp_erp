@@ -3,7 +3,9 @@
 namespace App\Services\TaskManagement;
 
 use App\Services\Events\EventRecorder;
+use App\Services\Competency\TaskEvidenceRecorder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * T-01 — THE ONE WRITE PATH AND THE ONE OWNER FOR `task.status`.
@@ -198,8 +200,31 @@ class TaskStatusWriter
                     ->where('status', 'DONE')
                     ->update(['status' => 'ASSIGNED', 'updated_by' => $actorId, 'updated_at' => now()]);
             }
+
+            $this->recordEvidence((string) $before->status, $resolved['status'], $taskId, $tenantId, $actorId);
         }
 
         return ['ok' => true, 'reason' => null, 'from' => $before->status, 'to' => $resolved['status']];
+    }
+
+    /**
+     * A task finishing is competency evidence (recorded, waiting for somebody to check it); a task leaving COMPLETED withdraws that evidence. Track EV-C, 7 Dec 2026.
+     *
+     * The recorder runs AFTER the surrounding transaction commits, catches everything and logs it; this guard is the second lock. A failure in the evidence path must never block a person
+     * from completing, parking or reopening a task, so nothing here can change the answer moveTo() returns.
+     */
+    private function recordEvidence(string $from, string $to, int $taskId, int $tenantId, int $actorId): void
+    {
+        try {
+            $recorder = app(TaskEvidenceRecorder::class);
+
+            if ($to === 'COMPLETED') {
+                $recorder->afterCompleted($tenantId, $taskId, $actorId);
+            } elseif (strtoupper(trim($from)) === 'COMPLETED') {
+                $recorder->afterWithdrawn($tenantId, $taskId, 'The task was reopened.');
+            }
+        } catch (\Throwable $e) {
+            Log::warning('task evidence hook failed', ['task_id' => $taskId, 'error' => $e->getMessage()]);
+        }
     }
 }

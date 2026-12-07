@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Services\Competency\RatingWriter;
 use App\Support\Competency\UsableCompetencies;
 use App\Support\Competency\RatingSubjectRule;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -146,6 +147,8 @@ class KasbaRatingController extends Controller
             ->leftJoin('competency as c', 'c.id', '=', 'm.competency_id')
             ->leftJoin('competency_kasba_rating as r', function ($j) use ($subject) {
                 $j->on('r.kasba_item_id', '=', 'k.id')->where('r.user_id', '=', $subject);
+                // X1: a rating marked as test data is offered as "not rated yet" (it stays on file; see UsableRatings)
+                UsableRatings::scope($j, 'r');
             })
             // WHO made this assessment, not only when.
             //

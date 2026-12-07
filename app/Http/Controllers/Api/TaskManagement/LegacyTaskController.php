@@ -73,6 +73,13 @@ class LegacyTaskController extends Controller
         $this->notifyAssignee($request, $context, $id);
         $this->fireWebhook($request, $context, $id);
 
+        // EV-C (7 Dec 2026): the duty's competencies become the task's evidence links (origin 'duty', idempotent). Nothing here may ever stop a task from being created.
+        try {
+            app(\App\Services\Competency\TaskCompetencyLinks::class)->copyFromDuty((int) $context['sub_institute_id'], (int) $id, (int) $context['user_id']);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return $this->ok('Task created successfully.', ['id' => (string) $id], 201);
     }
 

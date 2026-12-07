@@ -3,6 +3,8 @@
 namespace App\Services\Notifications;
 
 use App\Services\Leave\LeaveApprovalWorkflow;
+use App\Services\Lms\CourseAlerts;
+use App\Services\Lms\CourseAssessmentGate;
 use App\Support\Competency\CredentialExpired;
 use App\Support\Competency\PlanOverdue;
 use App\Support\Competency\RatingRequested;
@@ -105,6 +107,10 @@ class RecipientResolver
             'certification.expired'         => $this->expiredCredentialHolder($event, $payload, $tenant),
             'development_plan.overdue'      => $this->overduePlanPeople($event, $payload, $tenant),
             'assessment.requested'          => $this->requestedAssessor($event, $payload, $tenant),
+
+            // EV-B (Scenario B). Both are read again at delivery: an alert that was resolved, or a learner who already passed, is told nothing.
+            'lms.assessment_missing'        => $this->missingAssessmentAdmins($event, $payload, $tenant),
+            'lms.assessment_ready'          => $this->assessmentReadyLearner($event, $payload, $tenant),
 
             default                     => [],
         };
@@ -475,6 +481,61 @@ class RecipientResolver
         }
 
         return [['user_id' => (int) $row->assessor_id, 'reason' => RatingRequested::REASON_ASSESSOR]];
+    }
+
+    // ── EV-B: a course with no valid assessment, and the assessment becoming ready ──────────────────────
+
+    /**
+     * The organisation's administrators and HR (capabilityAdmins, at most 5) - while the alert this event announced is still open and still the same raise. A digest stands for many alerts
+     * raised together on a first sweep and is addressed to the same people. An alert resolved, dismissed or reopened since the event was recorded is no longer the news.
+     */
+    private function missingAssessmentAdmins(object $event, array $payload, int $tenant): array
+    {
+        if (! empty($payload['digest'])) {
+            return $this->capabilityAdmins($tenant);
+        }
+
+        $id = (int) ($event->entity_id ?? $payload['alert_id'] ?? 0);
+        if ($id <= 0) {
+            return [];
+        }
+
+        $alert = DB::table(CourseAlerts::TABLE)->where('id', $id)->where('sub_institute_id', $tenant)->where('status', 'open')->whereNull('deleted_at')->first(['raise_count']);
+        if (! $alert || (int) $alert->raise_count !== (int) ($payload['raise_count'] ?? $alert->raise_count)) {
+            return [];
+        }
+
+        return $this->capabilityAdmins($tenant);
+    }
+
+    /**
+     * The learner whose enrolment carries the "waiting" marker - while it still does, the course's assessment is still valid and they hold no certificate for it. A learner who passed
+     * before the clock ran is not told to take an assessment they have already passed.
+     */
+    private function assessmentReadyLearner(object $event, array $payload, int $tenant): array
+    {
+        $enrolmentId = (int) ($event->entity_id ?? $payload['enrolment_id'] ?? 0);
+        if ($enrolmentId <= 0) {
+            return [];
+        }
+
+        $row = DB::table('lms_course_enroll')
+            ->where('id', $enrolmentId)
+            ->where(fn ($q) => $q->where('sub_institute_id', $tenant)->orWhereNull('sub_institute_id'))
+            ->whereNull('deleted_at')
+            ->whereNotNull('awaiting_assessment_since')
+            ->first(['user_id', 'course_id']);
+
+        if (! $row || (int) $row->user_id <= 0 || (int) $row->user_id !== (int) ($payload['user_id'] ?? 0)) {
+            return [];
+        }
+
+        $gate = new CourseAssessmentGate();
+        if (! $gate->assess($tenant, (int) $row->course_id)['valid'] || $gate->holdsCertificate($tenant, (int) $row->user_id, (int) $row->course_id)) {
+            return [];
+        }
+
+        return [['user_id' => (int) $row->user_id, 'reason' => CourseAlerts::REASON_LEARNER]];
     }
 
     // ── plumbing ────────────────────────────────────────────────────────────

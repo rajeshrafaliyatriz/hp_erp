@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Services\Competency\CompetencyTaxonomy;
 use App\Support\Competency\LibraryUsage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * L-06 — WHAT DEPENDS ON THIS LIBRARY ROW.
@@ -50,19 +50,25 @@ class LibraryDependantsController extends Controller
      *
      * `key` is the FK column; `text` is the legacy name column that still exists
      * beside it (L-11's twelve sites). `text` is used ONLY to compute the
-     * divergence, never to produce the headline number.
+     * divergence, never to produce the headline number. `text_table` (optional) names
+     * the table that holds `text` when it is not the dependant table itself.
+     *
+     * THE ROLE LINKS OF A SKILL are counted through `role_skill_reference` (L1, 7 Dec 2026): the old
+     * `s_user_skill_jobrole.skill_id` is NULL on all 87,804 rows, so counting it said "unused" for a skill
+     * with a hundred role links. The old table stays as the by-name side of the divergence note, so a row
+     * the migration held back (a retired role, a skill not in the library) still shows as a difference.
      *
      * `where` (optional) narrows the dependant rows by column = value. `competency_kasba_item.item_id` is only meaningful together with its `kasba_type`: item 5 under
      * 'skill' and item 5 under 'knowledge' are different library rows (QF27 - the skill entry counted by id alone, mixing the five kinds).
      *
-     * @var array<string, array{table:string, title:string, rows:array<int,array{table:string,key:string,text:?string,label:string,where?:array<string,string>}>}>
+     * @var array<string, array{table:string, title:string, rows:array<int,array{table:string,key:string,text:?string,text_table?:string,label:string,where?:array<string,string>}>}>
      */
     private const DEPENDANTS = [
         'skill' => [
             'table' => 's_users_skills',
             'title' => 'title',
             'rows'  => [
-                ['table' => 's_user_skill_jobrole', 'key' => 'skill_id', 'text' => 'skill', 'label' => 'job role mappings'],
+                ['table' => 'role_skill_reference', 'key' => 'skill_item_id', 'text' => 'skill', 'text_table' => 's_user_skill_jobrole', 'label' => 'job role mappings'],
                 ['table' => 'competency_kasba_item', 'key' => 'item_id', 'text' => null, 'label' => 'competency items', 'where' => ['kasba_type' => 'skill']],
             ],
         ],
@@ -142,7 +148,8 @@ class LibraryDependantsController extends Controller
         $anyTextComparable = false;
 
         foreach ($spec['rows'] as $dep) {
-            if (!Schema::hasTable($dep['table']) || !Schema::hasColumn($dep['table'], $dep['key'])) {
+            // information_schema, not Schema::hasTable: that call throws on the live MariaDB 10.1
+            if (!CompetencyTaxonomy::hasColumns($dep['table'], [$dep['key'], 'sub_institute_id'])) {
                 continue;   // the mapping table is not in this install
             }
 
@@ -156,9 +163,10 @@ class LibraryDependantsController extends Controller
             $breakdown[] = ['label' => $dep['label'], 'count' => $byKey];
 
             // The divergence, computed only where a legacy text column survives.
-            if ($dep['text'] !== null && $titleValue !== null && Schema::hasColumn($dep['table'], $dep['text'])) {
+            $textTable = $dep['text_table'] ?? $dep['table'];
+            if ($dep['text'] !== null && $titleValue !== null && CompetencyTaxonomy::hasColumns($textTable, [$dep['text'], 'sub_institute_id'])) {
                 $anyTextComparable = true;
-                $textTotal += DB::table($dep['table'])
+                $textTotal += DB::table($textTable)
                     ->where($dep['text'], $titleValue)
                     ->where('sub_institute_id', $tenant)
                     ->when(isset($dep['where']), fn ($q) => $q->where($dep['where']))

@@ -144,6 +144,7 @@ use App\Http\Controllers\Api\TaskManagement\BacklogController;
 use App\Http\Controllers\Api\TaskManagement\WorkstreamController;
 use App\Http\Controllers\Api\TaskManagement\WorkstreamRecordController;
 use App\Http\Controllers\Api\TaskManagement\WorkspaceController;
+use App\Http\Controllers\Api\TaskManagement\TaskCompetencyLinkController;
 use App\Http\Controllers\Api\TaskManagement\TaskBulkActionController;
 use App\Http\Controllers\Api\TaskManagement\DependencyController;
 use App\Http\Controllers\Api\TaskManagement\DeadlineExtensionController;
@@ -724,6 +725,8 @@ Route::get('/competency/profile/{id}', [\App\Http\Controllers\Api\Competency\Com
  * text key, which is what makes the rename proof possible. Writes are HR/Admin. */
 Route::get('/competency/role-map', [\App\Http\Controllers\Api\Competency\RoleCompetencyMapController::class, 'index']);
 Route::post('/competency/role-map', [\App\Http\Controllers\Api\Competency\RoleCompetencyMapController::class, 'store'])->middleware('profile:admin,hr');
+// L1-B (7 Dec 2026): HR promotes an old role-skill reference into a real requirement (a wrapper competency + a role requirement); all-or-nothing, tenant-scoped, audited, idempotent
+Route::post('/competency/role-skill-references/promote', [\App\Http\Controllers\Api\Competency\RoleSkillReferenceController::class, 'promote'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
 Route::delete('/competency/role-map/{id}', [\App\Http\Controllers\Api\Competency\RoleCompetencyMapController::class, 'destroy'])->whereNumber('id')->middleware('profile:admin,hr');
 
 // FO6 (5 Dec 2026): "what this role / task needs" by Knowledge, Ability, Skill, Behaviour, Attitude - derived, read only. Gated like the two reads it sits beside (role-map above, task-map below):
@@ -754,6 +757,11 @@ Route::get('/competency/course-requests', [\App\Http\Controllers\Api\Competency\
 Route::get('/competency/course-requests/{id}', [\App\Http\Controllers\Api\Competency\CapabilityCourseRequestController::class, 'show'])->whereNumber('id')->middleware('profile:admin,hr');
 Route::post('/competency/course-requests/{id}/dismiss', [\App\Http\Controllers\Api\Competency\CapabilityCourseRequestController::class, 'dismiss'])->whereNumber('id')->middleware('profile:admin,hr');
 Route::post('/competency/course-requests/{id}/reopen', [\App\Http\Controllers\Api\Competency\CapabilityCourseRequestController::class, 'reopen'])->whereNumber('id')->middleware('profile:admin,hr');
+// EV-B (7 Dec 2026): the "Needs an assessment" tab of the Capability Gap Inbox. The list is the existing GET /competency/course-requests?kind=assessment; these four act on ONE alert of a course with no valid assessment.
+Route::get('/competency/course-requests/assessment-alerts/{id}/papers', [\App\Http\Controllers\Api\Competency\CourseAssessmentAlertController::class, 'papers'])->whereNumber('id')->middleware('profile:admin,hr');
+Route::post('/competency/course-requests/assessment-alerts/{id}/link', [\App\Http\Controllers\Api\Competency\CourseAssessmentAlertController::class, 'link'])->whereNumber('id')->middleware('profile:admin,hr');
+Route::post('/competency/course-requests/assessment-alerts/{id}/dismiss', [\App\Http\Controllers\Api\Competency\CourseAssessmentAlertController::class, 'dismiss'])->whereNumber('id')->middleware('profile:admin,hr');
+Route::post('/competency/course-requests/assessment-alerts/{id}/reopen', [\App\Http\Controllers\Api\Competency\CourseAssessmentAlertController::class, 'reopen'])->whereNumber('id')->middleware('profile:admin,hr');
 
 // KASBA RATINGS - the write half of the last link before the gap.
 // competency_kasba_rating had 160 seeded rows and NO writer anywhere: both
@@ -2176,7 +2184,7 @@ Route::group(['prefix' => 'reports', 'middleware' => 'api.token'], function () {
 });
 
 Route::post('/gemini/analyze-jd', [AnalyzeJDController::class, 'analyze'])->middleware('api.token');
-Route::post('/gemini/save-jd', [SaveJDController::class, 'save'])->middleware('api.token');
+Route::post('/gemini/save-jd', [SaveJDController::class, 'save'])->middleware([\App\Http\Middleware\LegacyRouteHitCounter::class . ':save-jd', 'api.token']);
 Route::post('/gemini/generate-questions', [GenerateQuestionsController::class, 'generate'])->middleware('api.token');
 
 Route::get('/user-rejected-tasks', [SkillMatchingController::class, 'getUserRejectedTasks'])->middleware('api.token');
@@ -2257,6 +2265,10 @@ Route::prefix('task-management')->middleware('task.sanitize')->group(function ()
     Route::get('/workspace/{id}/time-entries', [TaskTimeTrackingController::class, 'index'])->whereNumber('id');
     Route::post('/workspace/{id}/time-entries/start', [TaskTimeTrackingController::class, 'start'])->middleware('task.permission:task.status')->whereNumber('id');
     Route::post('/workspace/{id}/time-entries/stop', [TaskTimeTrackingController::class, 'stop'])->middleware('task.permission:task.status')->whereNumber('id');
+    // EV-C (7 Dec 2026): which competencies a task is evidence of (the link decides what counts); the role rule is inside the controller
+    Route::get('/workspace/{id}/competencies', [TaskCompetencyLinkController::class, 'index'])->whereNumber('id');
+    Route::put('/workspace/{id}/competencies', [TaskCompetencyLinkController::class, 'save'])->middleware('task.permission:task.update')->whereNumber('id');
+    Route::post('/workspace/{id}/competencies/from-duty', [TaskCompetencyLinkController::class, 'fromDuty'])->middleware('task.permission:task.update')->whereNumber('id');
     Route::get('/workspace/{id}/subtasks', [TaskSubtaskController::class, 'index'])->whereNumber('id');
     Route::post('/workspace/{id}/subtasks', [TaskSubtaskController::class, 'store'])->middleware('task.permission:task.update')->whereNumber('id');
     Route::patch('/workspace/{id}/subtasks/{subtask}', [TaskSubtaskController::class, 'toggle'])->middleware('task.permission:task.status')->whereNumber(['id','subtask']);

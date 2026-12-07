@@ -264,6 +264,16 @@ class CapabilityTaxonomySeedCommand extends Command
             $this->line('      no category recorded: ' . $queue['blank']);
         }
 
+        // 7 Dec 2026: the reviewed rule(s) of the legacy skill migration, as their own block (owner decision 3)
+        $rule = $plan['reviewed_rule'] ?? null;
+        if (is_array($rule)) {
+            $this->line($rule['protected']
+                ? '  Reviewed rule "' . $rule['category'] . '" -> "' . $rule['group'] . '" is NOT applied here: this organisation\'s competencies are real and are never re-filed without a before-image and the owner\'s word. '
+                    . $this->plural($rule['withheld'], 'competency', 'competencies') . ' would match; they stay in the queue.'
+                : '  Reviewed rule (owner decision 3 of the legacy skill migration, 7 Dec 2026): a skill in the category "' . $rule['category'] . '" is filed under the group "' . $rule['group'] . '": '
+                    . $this->plural($rule['competencies'], 'competency', 'competencies') . '.');
+        }
+
         $t = $plan['totals'];
         $this->line(sprintf(
             '  Result: a run would create %s and %s and file %s; %d already filed.',

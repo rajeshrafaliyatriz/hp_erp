@@ -124,6 +124,22 @@ class FrameworkController extends Controller
     }
 
     /**
+     * A level EXACTLY as written: 1-5 as a number or as text ('3', ' 3 ', 'Level 3'), nothing else. Unlike normaliseProficiency (which keeps only the digits, so '-1' reads as 1 and
+     * '2.5' as 25), this refuses anything it cannot read as itself - used where a level is SAVED and a wrong one must be an error, not a different number.
+     */
+    private function exactLevel($value): ?int
+    {
+        if (is_int($value)) {
+            return ($value >= 1 && $value <= 5) ? $value : null;
+        }
+        if (is_string($value) && preg_match('/^\s*(?:level\s*)?([1-5])\s*$/i', $value, $m)) {
+            return (int) $m[1];
+        }
+
+        return null;
+    }
+
+    /**
      * A PROFICIENCY TARGET, AS A NUMBER ON THE 1-5 SCALE.
      *
      * Accepts 3, '3' or 'Level 3' and returns 3. The string forms are tolerated
@@ -526,7 +542,7 @@ class FrameworkController extends Controller
          * deploy, but it is NORMALISED below rather than stored as written.
          */
         $validator = Validator::make($request->all(), [
-            'competency_id'        => 'required|integer',
+            'competency_id'        => 'required|integer|min:1',
             'required_proficiency' => 'nullable',
         ]);
         if ($validator->fails()) {
@@ -544,7 +560,38 @@ class FrameworkController extends Controller
         }
 
         $competencyId = (int) $request->input('competency_id');
-        $required     = $this->normaliseProficiency($request->input('required_proficiency'));
+
+        /*
+         * P1 (owner decision 4, 7 Dec 2026): THIS ROW IS A MEMBER'S DEFAULT LEVEL, so it is written only for a MEMBER - a live competency of THIS organisation that is filed under THIS
+         * framework (`competency.framework_id`, the one membership source: FrameworkAdoption). A row for anything else is an orphan that no screen reads, and it used to be accepted for any
+         * integer, including another organisation's competency.
+         */
+        $isMember = DB::table('competency')
+            ->where('id', $competencyId)
+            ->where('sub_institute_id', $sid)
+            ->where('framework_id', (int) $id)
+            ->whereNull('deleted_at')
+            ->exists();
+        if (!$isMember) {
+            return response()->json([
+                'status'  => 0,
+                'message' => 'That competency is not filed under this framework, so it cannot have a default level here. File it under the framework in the Competency Library first.',
+            ], 422);
+        }
+
+        /*
+         * THE LEVEL: sent (a number 1-5, 'Level 3' from an older client, or null / '' for "no default") or LEFT OUT. A level that is sent and is not on the 1-5 scale is REFUSED: it used to be
+         * stored as "no default" and answered "saved", which is silent data loss. A request that leaves the key out keeps the level the row already holds.
+         */
+        $levelSent = array_key_exists('required_proficiency', $request->all());
+        $rawLevel  = $request->input('required_proficiency');
+        $required  = $this->exactLevel($rawLevel);
+        if ($levelSent && $required === null && $rawLevel !== null && $rawLevel !== '' && $rawLevel !== []) {
+            return response()->json([
+                'status'  => 0,
+                'message' => 'Choose a level from 1 to 5, or leave it empty for no default level.',
+            ], 422);
+        }
 
         $existing = DB::table('s_competency_framework_items')
             ->where('framework_id', $id)
@@ -552,6 +599,10 @@ class FrameworkController extends Controller
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
             ->first();
+
+        if ($existing && !$levelSent) {
+            $required = $existing->required_proficiency !== null ? (int) $existing->required_proficiency : null;
+        }
 
         if ($existing) {
             DB::table('s_competency_framework_items')->where('id', $existing->id)->update([
@@ -608,7 +659,7 @@ class FrameworkController extends Controller
         return response()->json([
             'status'  => 1,
             'message' => 'Framework item saved successfully',
-            'data'    => ['id' => $itemId],
+            'data'    => ['id' => $itemId, 'competency_id' => $competencyId, 'required_proficiency' => $required],
         ], 201);
     }
 
@@ -898,6 +949,20 @@ class FrameworkController extends Controller
         return [$preview, count($preview['proposals']) + count($preview['already_required'])];
     }
 
+    /**
+     * Why this framework cannot be adopted, or null when it is ACTIVE (P1, 7 Dec 2026). `status` is draft | active | archived; anything else, including nothing, is not active.
+     * Said in the words of the state, with what to do about it.
+     */
+    private function notActiveSentence($status): ?string
+    {
+        return match (strtolower(trim((string) $status))) {
+            'active'   => null,
+            'draft'    => 'This framework is still a draft, so no role can adopt it yet. Set its status to active first.',
+            'archived' => 'This framework is archived, so no role can adopt it. Set its status to active first.',
+            default    => 'This framework has no status set, so no role can adopt it. Set its status to active first.',
+        };
+    }
+
     /** How many active people hold the role (deleted and inactive people are not counted). */
     private function peopleInRole(int $sid, int $roleId): int
     {
@@ -920,6 +985,13 @@ class FrameworkController extends Controller
 
         [$preview, $active] = $this->adoptionPreview($sid, $framework, (int) $role->id);
         $message = FrameworkAdoption::nothingToAdd((string) $framework->status, $active, $preview);
+
+        // P1 (owner decision 4, 7 Dec 2026): only an ACTIVE framework can be adopted. Anything else is a sentence, never a table somebody could tick.
+        $notActive = $this->notActiveSentence($framework->status);
+        if ($notActive !== null) {
+            $preview = FrameworkAdoption::preview([], [], [], []);
+            $message = $notActive;
+        }
 
         return response()->json([
             'status'  => 1,
@@ -960,8 +1032,10 @@ class FrameworkController extends Controller
             return response()->json(['status' => 0, 'message' => 'Choose at least one competency to add.', 'errors' => $validator->errors()], 422);
         }
 
-        if (!FrameworkAdoption::isOpen((string) $framework->status)) {
-            return response()->json(['status' => 0, 'message' => 'This framework is archived, so no role can adopt it. Set it back to draft or active first.'], 422);
+        // P1 (owner decision 4, 7 Dec 2026): only an ACTIVE framework can be adopted (it used to be "anything but archived").
+        $notActive = $this->notActiveSentence($framework->status);
+        if ($notActive !== null) {
+            return response()->json(['status' => 0, 'message' => $notActive], 422);
         }
 
         [$preview, $active] = $this->adoptionPreview($sid, $framework, (int) $role->id);

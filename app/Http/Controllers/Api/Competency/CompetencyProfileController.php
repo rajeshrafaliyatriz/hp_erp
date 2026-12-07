@@ -9,6 +9,7 @@ use App\Services\Competency\EngineStates;
 use App\Services\Competency\ProficiencyService;
 use App\Services\DeepSeekService;
 use App\Support\Competency\UsableCompetencies;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -55,7 +56,8 @@ class CompetencyProfileController extends Controller
         $employee = DB::table('tbluser')->where('id', $subject)->where('sub_institute_id', $sid)
             ->first(['first_name', 'last_name', 'employee_no']);
 
-        $competencyIds = DB::table('competency_kasba_rating as r')
+        // X1: a competency whose only ratings are marked as test data is not "rated" (the ratings stay on file; see UsableRatings).
+        $competencyIds = UsableRatings::scope(DB::table('competency_kasba_rating as r'), 'r')
             ->join('competency_kasba_item as i', 'i.id', '=', 'r.kasba_item_id')
             ->where('r.sub_institute_id', $sid)
             ->where('r.user_id', $subject)

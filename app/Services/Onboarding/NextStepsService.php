@@ -2,6 +2,7 @@
 
 namespace App\Services\Onboarding;
 
+use App\Support\Competency\UsableRatings;
 use App\Support\OrgLocations;
 use App\Support\RoleKey;
 use Illuminate\Support\Facades\DB;
@@ -302,7 +303,7 @@ class NextStepsService
                         return [false, 'Add people first.'];
                     }
 
-                    $measured = DB::table('competency_kasba_rating')->where('sub_institute_id', $tenant)
+                    $measured = UsableRatings::scope(DB::table('competency_kasba_rating'))->where('sub_institute_id', $tenant)
                         ->distinct()->count('user_id');
 
                     return $measured > 0
@@ -351,7 +352,7 @@ class NextStepsService
                 'title' => 'Rate your own capabilities',
                 'action' => 'Open capability progress',
                 'measure' => function (int $tenant, int $userId) {
-                    $mine = DB::table('competency_kasba_rating')
+                    $mine = UsableRatings::scope(DB::table('competency_kasba_rating'))
                         ->where('sub_institute_id', $tenant)->where('user_id', $userId)->count();
 
                     return $mine > 0

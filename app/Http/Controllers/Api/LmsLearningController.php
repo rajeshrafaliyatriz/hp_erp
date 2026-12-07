@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesLmsIdentity;
 use App\Services\Documents\Federation\LmsCertificateIndexer;
+use App\Services\Lms\CourseAssessmentGate;
+use App\Services\Lms\CourseCompletion;
+use App\Services\Lms\CourseOutcomeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -98,95 +101,62 @@ class LmsLearningController extends Controller
      */
     private function sessionCounts($userId, array $courseIds, $subInstituteId): array
     {
-        if (empty($courseIds)) {
-            return [collect(), collect()];
-        }
-
-        $base = fn () => DB::table('lms_session_registrations as r')
-            ->join('lms_virtual_classroom as v', 'v.id', '=', 'r.session_id')
-            ->where('r.user_id', $userId)
-            ->whereIn('v.course_id', $courseIds)
-            ->whereNull('r.deleted_at')
-            ->whereNull('v.deleted_at')
-            // The session's own tenant, not the registration's: the session is
-            // what owns the course link.
-            ->when($subInstituteId, fn ($q) => $q->where('v.sub_institute_id', $subInstituteId));
-
-        $required = $base()
-            ->whereIn('r.status', self::SESSION_ENGAGED)
-            ->select('v.course_id', DB::raw('COUNT(*) as total'))
-            ->groupBy('v.course_id')
-            ->pluck('total', 'course_id');
-
-        $attended = $base()
-            ->where('r.status', 'attended')
-            ->select('v.course_id', DB::raw('COUNT(*) as done'))
-            ->groupBy('v.course_id')
-            ->pluck('done', 'course_id');
-
-        return [$required, $attended];
+        // The arithmetic lives in CourseCompletion (Track EV-A, 7 Dec 2026), so the course player, the certificate gate and the quiz result cannot drift apart.
+        return app(CourseCompletion::class)->sessionCounts($userId, $courseIds, $subInstituteId);
     }
 
     /**
-     * Has this learner passed the course's quiz, if it has one?
+     * May this learner's assessment open the certificate? (Track EV-A, 7 Dec 2026.)
      *
-     * A course with no quiz is open — adding a quiz is how an author asks for
-     * the stricter rule, and imposing it on courses that never had one would
-     * lock every existing learner out of a certificate they had earned under
-     * the old rule.
+     * This used to answer "passed" for a course with NO quiz - adding a quiz was how an
+     * author asked for the stricter rule, and imposing it on courses that never had one
+     * would have locked every existing learner out of a certificate they had earned under
+     * the old rule. That left a course with lessons and no assessment certifying on opened
+     * files alone, which certifies attendance, not learning. It now answers:
      *
-     * An attempt still `awaiting_review` does not pass: some of its answers are
-     * unmarked because a model could not reach a verdict, and issuing a
-     * certificate on a score that is not final would be certifying a guess.
+     *   - the learner already holds a certificate for the course (issued under the old
+     *     rule, courses 89 and 207 on live): passed, untouched;
+     *   - the course has no VALID assessment (CourseAssessmentGate: no paper, no question,
+     *     hidden, no pass mark, or another organisation's paper): NOT passed, and the
+     *     reason is the "not ready yet, your progress is saved" sentence;
+     *   - otherwise the learner's own attempts decide.
      *
-     * @return array{passed:bool, has_quiz:bool, reason:?string, best_percent:?float}
+     * An attempt still `awaiting_review` does not pass: some of its answers are unmarked
+     * because a model could not reach a verdict, and issuing a certificate on a score that
+     * is not final would be certifying a guess.
+     *
+     * @return array{passed:bool, has_quiz:bool, reason:?string, best_percent:?float, awaiting_assessment:bool, assessment_reason:?string}
      */
     private function quizGate($userId, $courseId, $subInstituteId): array
     {
-        $paper = DB::table('question_paper')
-            ->where('subject_id', $courseId)
-            ->where('sub_institute_id', $subInstituteId)
-            ->whereNull('deleted_at')
-            ->orderByDesc('id')
-            ->first(['id']);
+        $gate = app(CourseAssessmentGate::class);
+        $tenant = (int) $subInstituteId;
+        $assessment = $gate->assess($tenant, (int) $courseId);
 
-        if (!$paper) {
-            return ['passed' => true, 'has_quiz' => false, 'reason' => null, 'best_percent' => null];
+        if ($gate->holdsCertificate($tenant, (int) $userId, (int) $courseId)) {
+            return ['passed' => true, 'has_quiz' => $assessment['valid'], 'reason' => null, 'best_percent' => null, 'awaiting_assessment' => false, 'assessment_reason' => null];
         }
 
-        $attempts = DB::table('lms_quiz_attempt')
-            ->where('user_id', $userId)
-            ->where('paper_id', $paper->id)
-            ->where('sub_institute_id', $subInstituteId)
-            ->where('status', 'submitted')
-            ->whereNull('deleted_at')
-            ->get(['percent', 'passed', 'awaiting_review']);
-
-        $best = $attempts->max('percent');
-
-        if ($attempts->contains(fn ($a) => (bool) $a->passed && (int) $a->awaiting_review === 0)) {
+        if (!$assessment['valid']) {
             return [
-                'passed' => true,
-                'has_quiz' => true,
-                'reason' => null,
-                'best_percent' => $best !== null ? (float) $best : null,
+                'passed' => false,
+                'has_quiz' => false,
+                'reason' => $gate->awaitingSentence($gate->awaitingSince($tenant, (int) $userId, (int) $courseId)),
+                'best_percent' => null,
+                'awaiting_assessment' => true,
+                'assessment_reason' => $assessment['reason'],
             ];
         }
 
-        if ($attempts->isEmpty()) {
-            $reason = 'Take the course quiz before claiming the certificate.';
-        } elseif ($attempts->contains(fn ($a) => (bool) $a->passed)) {
-            $reason = 'Some of your answers are still awaiting marking. '
-                . 'The certificate will be available once they are marked.';
-        } else {
-            $reason = 'You have not passed the course quiz yet.';
-        }
+        $state = $gate->attemptState($tenant, (int) $userId, (int) $assessment['paper_id']);
 
         return [
-            'passed' => false,
+            'passed' => $state['passed'],
             'has_quiz' => true,
-            'reason' => $reason,
-            'best_percent' => $best !== null ? (float) $best : null,
+            'reason' => $state['reason'],
+            'best_percent' => $state['best_percent'],
+            'awaiting_assessment' => false,
+            'assessment_reason' => null,
         ];
     }
 
@@ -202,31 +172,7 @@ class LmsLearningController extends Controller
      */
     private function courseCompletion($userId, $courseId, $subInstituteId): array
     {
-        $contentTotal = DB::table('content_master')
-            ->where('subject_id', $courseId)
-            ->whereNull('deleted_at')
-            ->count();
-
-        $contentDone = DB::table('lms_content_progress')
-            ->where('user_id', $userId)
-            ->where('course_id', $courseId)
-            ->where('status', 'completed')
-            ->whereNull('deleted_at')
-            ->count();
-
-        [$required, $attended] = $this->sessionCounts($userId, [(int) $courseId], $subInstituteId);
-
-        $sessionTotal = (int) ($required[$courseId] ?? 0);
-        $sessionDone = (int) ($attended[$courseId] ?? 0);
-
-        return [
-            'total' => $contentTotal + $sessionTotal,
-            'done' => $contentDone + $sessionDone,
-            'content_total' => $contentTotal,
-            'content_done' => $contentDone,
-            'session_total' => $sessionTotal,
-            'session_done' => $sessionDone,
-        ];
+        return app(CourseCompletion::class)->figures($userId, $courseId, $subInstituteId);
     }
 
     /**
@@ -546,6 +492,14 @@ class LmsLearningController extends Controller
             $overallTotal = $totalContent + $sessionTotal;
             $overallDone = $completedContent + $sessionDone;
 
+            // Track EV-A: a learner who finished a course that has no valid assessment is "awaiting". Computed here, never written on a read.
+            $gate = app(CourseAssessmentGate::class);
+            $awaitingAssessment = $overallTotal > 0
+                && $overallDone >= $overallTotal
+                && !$gate->holdsCertificate((int) $subInstituteId, (int) $userId, (int) $courseId)
+                && !$gate->assess((int) $subInstituteId, (int) $courseId)['valid'];
+            $awaitingSince = $awaitingAssessment ? $gate->awaitingSince((int) $subInstituteId, (int) $userId, (int) $courseId) : null;
+
             return response()->json([
                 'status' => true,
                 'data' => [
@@ -559,6 +513,9 @@ class LmsLearningController extends Controller
                     'progress_percent' => $overallTotal > 0
                         ? (int) round($overallDone / $overallTotal * 100)
                         : 0,
+                    'awaiting_assessment' => $awaitingAssessment,
+                    'awaiting_since' => $awaitingSince,
+                    'certificate_blocked_reason' => $awaitingAssessment ? $gate->awaitingSentence($awaitingSince) : null,
                     'time_spent_seconds' => (int) $progress->sum('time_spent_seconds'),
                     /*
                      * THE MANAGED CATALOGUE, PLUS WHATEVER IS ALREADY IN USE.
@@ -738,6 +695,25 @@ class LmsLearningController extends Controller
                     'updated_at' => now(),
                 ]);
 
+            /*
+             * ── THE LAST LESSON OF A COURSE THAT CANNOT YET CERTIFY (Track EV-A) ──
+             *
+             * Finishing every lesson of a course with no valid assessment used to end in a
+             * certificate on the next click. It now records the learner as AWAITING an
+             * assessment (the day they finished), keeps their progress, and says so. Only
+             * the marker is written; a failure here never costs the learner their progress.
+             */
+            $awaiting = false;
+
+            if ($total > 0 && $done >= $total) {
+                try {
+                    $state = app(CourseAssessmentGate::class)->syncLearner((int) $subInstituteId, (int) $userId, (int) $request->course_id, $completion);
+                    $awaiting = $state['state'] === 'awaiting';
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+
             return response()->json([
                 'status' => true,
                 'message' => 'Progress saved',
@@ -749,6 +725,7 @@ class LmsLearningController extends Controller
                     'total_sessions' => $completion['session_total'],
                     'attended_sessions' => $completion['session_done'],
                     'progress_percent' => $percent,
+                    'awaiting_assessment' => $awaiting,
                 ],
             ]);
 
@@ -1529,34 +1506,11 @@ class LmsLearningController extends Controller
      * Certificates.
      * ------------------------------------------------------------------ */
 
-    /**
-     * The skill a course teaches, or null.
-     *
-     * sub_std_map.subject_id is polymorphic - it points at a task, jobrole or
-     * skill row depending on subject_category. Only the skill-flavoured
-     * categories resolve against s_users_skills; 'Task', 'jobrole', 'course'
-     * and 'sub' address entirely different tables and must not be followed here.
+    /*
+     * The skill a certificate records (`resolveCourseSkillId`) moved with the issue itself to
+     * CourseCertificateIssuer::skillOf (Track EV-A, 7 Dec 2026): there is one place that writes a
+     * first certificate, so there is one place that knows which skill it names.
      */
-    private function resolveCourseSkillId($course): ?int
-    {
-        $entityCategories = ['task', 'jobrole', 'course', 'sub'];
-        $category = strtolower(trim((string) ($course->subject_category ?? '')));
-
-        if ($category === '' || in_array($category, $entityCategories, true)) {
-            return null;
-        }
-
-        if (!$course->subject_id) {
-            return null;
-        }
-
-        $exists = DB::table('s_users_skills')
-            ->where('id', $course->subject_id)
-            ->whereNull('deleted_at')
-            ->exists();
-
-        return $exists ? (int) $course->subject_id : null;
-    }
 
     /**
      * GET /api/lms/learning/certificates
@@ -1827,7 +1781,19 @@ class LmsLearningController extends Controller
          * should mean what its name says.
          */
         $quizGate = $this->quizGate($userId, $courseId, $subInstituteId);
-        $genuinelyComplete = $total > 0 && $done >= $total && $quizGate['passed'];
+        $contentComplete = $total > 0 && $done >= $total;
+        $genuinelyComplete = $contentComplete && $quizGate['passed'];
+
+        // Track EV-A: finished, but the course has no valid assessment yet -> awaiting (progress kept, nothing issued, nothing announced).
+        $awaitingAssessment = $contentComplete && !empty($quizGate['awaiting_assessment']);
+        $awaitingSince = null;
+        if ($awaitingAssessment) {
+            try {
+                $awaitingSince = app(CourseAssessmentGate::class)->syncLearner((int) $subInstituteId, (int) $userId, (int) $courseId, $completion)['since'] ?? null;
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         /*
          * OUTSIDE the transaction, deliberately: the completion is the fact,
@@ -1891,8 +1857,15 @@ class LmsLearningController extends Controller
                 'certificate_available' => $genuinelyComplete,
                 'quiz_required' => $quizGate['has_quiz'],
                 'quiz_passed' => $quizGate['passed'],
-                'certificate_blocked_reason' => $genuinelyComplete ? null : ($quizGate['reason']
-                    ?: 'Finish every lesson and attend the sessions you are registered for.'),
+                'awaiting_assessment' => $awaitingAssessment,
+                'awaiting_since' => $awaitingSince,
+                'certificate_blocked_reason' => $genuinelyComplete ? null : (
+                    $awaitingAssessment
+                        ? app(CourseAssessmentGate::class)->awaitingSentence($awaitingSince)
+                        : (!$contentComplete && !empty($quizGate['awaiting_assessment'])
+                            ? 'Finish every lesson and attend the sessions you are registered for.'
+                            : ($quizGate['reason'] ?: 'Finish every lesson and attend the sessions you are registered for.'))
+                ),
             ],
         ]);
     }
@@ -2377,153 +2350,17 @@ class LmsLearningController extends Controller
             ], 422);
         }
 
-        $existing = DB::table('lms_certificates')
-            ->where('user_id', $userId)
-            ->where('course_id', $request->course_id)
-            ->whereNull('deleted_at')
-            ->first();
-
-        if ($existing) {
-            return response()->json([
-                'status' => true,
-                'message' => 'Certificate already issued',
-                'data' => $existing,
-            ]);
-        }
-
-        $course = DB::table('sub_std_map')
-            ->where('id', $request->course_id)
-            ->whereNull('deleted_at')
-            ->first();
-
-        if (!$course) {
-            return response()->json(['status' => false, 'message' => 'Course not found'], 404);
-        }
-
-        // A certificate is only earned once every lesson is complete, and every
-        // session the learner signed up for has been attended. Courses with no
-        // content cannot be certified - there is nothing to finish.
-        $completion = $this->courseCompletion($userId, $request->course_id, $subInstituteId);
-        $total = $completion['total'];
-        $done = $completion['done'];
-
-        if ($total === 0 || $done < $total) {
-            // Name the actual obstacle. "Finish every lesson" sent a learner
-            // who had finished every lesson back to look for one that was not
-            // there, when what they were missing was a session.
-            $outstandingSessions = $completion['session_total'] - $completion['session_done'];
-            $outstandingLessons = $completion['content_total'] - $completion['content_done'];
-
-            if ($total === 0) {
-                $message = 'This course has nothing to complete yet, so it cannot be certified.';
-            } elseif ($outstandingLessons > 0 && $outstandingSessions > 0) {
-                $message = "You still have {$outstandingLessons} lesson(s) and {$outstandingSessions} session(s) outstanding.";
-            } elseif ($outstandingSessions > 0) {
-                $message = "You are registered for {$outstandingSessions} session(s) on this course that have not been marked attended.";
-            } else {
-                $message = 'Finish every lesson in this course before claiming the certificate.';
-            }
-
-            return response()->json([
-                'status' => false,
-                'message' => $message,
-                'data' => [
-                    'total_content' => $completion['content_total'],
-                    'completed_content' => $completion['content_done'],
-                    'total_sessions' => $completion['session_total'],
-                    'attended_sessions' => $completion['session_done'],
-                ],
-            ], 422);
-        }
-
         /*
-         * ── AND THE QUIZ, WHERE THE COURSE HAS ONE ──────────────────────────
+         * ── ONE DOOR (Track EV-A, 7 Dec 2026) ───────────────────────────────
          *
-         * Before this, a certificate said only that somebody had opened every
-         * file in the course. That certifies attendance, not learning, and it
-         * is the difference between a credential and a receipt.
-         *
-         * Only courses that actually have a quiz are gated: adding one is how a
-         * course author asks for the stricter rule, and a course without one
-         * behaves exactly as it did.
+         * Every check - the certificate already issued, the course, the lessons and sessions,
+         * the course's VALID assessment and the learner's pass - and the issue itself live in
+         * CourseOutcomeService::certify(), the same call the event door (CertificateIssuer)
+         * makes, so there is one certificate per enrolment and it is announced once. This
+         * method only turns the answer into the responses the player has always read.
          */
-        $quizGate = $this->quizGate($userId, $request->course_id, $subInstituteId);
-
-        if (!$quizGate['passed']) {
-            return response()->json([
-                'status' => false,
-                'message' => $quizGate['reason'],
-                'data' => $quizGate,
-            ], 422);
-        }
-
-        $enrollment = DB::table('lms_course_enroll')
-            ->where('user_id', $userId)
-            ->where('course_id', $request->course_id)
-            ->whereNull('deleted_at')
-            ->orderByDesc('created_at')
-            ->first();
-
         try {
-            $now = now();
-            $certificateId = DB::table('lms_certificates')->insertGetId([
-                'user_id' => $userId,
-                'course_id' => $request->course_id,
-                'enrollment_id' => $enrollment->id ?? null,
-                'skill_id' => $this->resolveCourseSkillId($course),
-                'certificate_number' => 'CERT-' . $now->format('Y') . '-'
-                    . str_pad((string) $request->course_id, 5, '0', STR_PAD_LEFT) . '-'
-                    . str_pad((string) $userId, 5, '0', STR_PAD_LEFT),
-                // Random and non-guessable, so the public verify page cannot be
-                // enumerated from the sequential certificate_number.
-                'verification_code' => $this->makeVerificationCode(),
-                'course_title' => $course->display_name,
-                // Presentation fields default to the course, and can be edited
-                // per certificate afterwards.
-                'name' => $course->display_name,
-                'description' => "Awarded on successful completion of {$course->display_name}.",
-                'tags' => json_encode(array_values(array_filter([
-                    $course->subject_category,
-                    $course->subject_type,
-                ]))),
-                'issued_at' => $now,
-                // Validity is a property of the course. Null means the
-                // certificate never expires, which is the default.
-                'expires_at' => $course->certificate_validity_months
-                    ? $now->copy()->addMonths((int) $course->certificate_validity_months)
-                    : null,
-                'status' => 'active',
-                'sub_institute_id' => $subInstituteId,
-                'created_by' => $userId,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-
-            // Finishing every lesson also completes the enrolment, so the
-            // dashboard and catalog agree with the player.
-            //
-            // Only status/updated_at are written: lms_course_enroll has no
-            // updated_by column. The Eloquent path elsewhere appears to set one
-            // but $fillable silently drops it, which is why that never surfaced.
-            if ($enrollment && $enrollment->status !== 'completed') {
-                DB::table('lms_course_enroll')->where('id', $enrollment->id)->update([
-                    'status' => 'completed',
-                    'updated_at' => $now,
-                ]);
-            }
-
-            try {
-                app(LmsCertificateIndexer::class)->indexById((int) $certificateId);
-            } catch (\Throwable $e) {
-                report($e);
-            }
-
-            return response()->json([
-                'status' => true,
-                'message' => 'Certificate issued',
-                'data' => DB::table('lms_certificates')->find($certificateId),
-            ], 201);
-
+            $outcome = app(CourseOutcomeService::class)->certify((int) $subInstituteId, (int) $userId, (int) $request->course_id, (int) $userId, 'claim');
         } catch (\Exception $e) {
             return response()->json([
                 'status' => false,
@@ -2531,6 +2368,50 @@ class LmsLearningController extends Controller
                 'error' => $e->getMessage(),
             ], 500);
         }
+
+        if ($outcome['status'] === 'existing') {
+            return response()->json([
+                'status' => true,
+                'message' => 'Certificate already issued',
+                'data' => $outcome['certificate'],
+            ]);
+        }
+
+        if ($outcome['status'] === 'issued') {
+            return response()->json([
+                'status' => true,
+                'message' => 'Certificate issued',
+                'data' => DB::table('lms_certificates')->find($outcome['certificate']->id),
+            ], 201);
+        }
+
+        // blocked
+        if ($outcome['code'] === 'course_not_found') {
+            return response()->json(['status' => false, 'message' => 'Course not found'], 404);
+        }
+
+        $data = $outcome['data'];
+
+        if (in_array($outcome['code'], ['nothing_to_complete', 'content_outstanding'], true)) {
+            $data = [
+                'total_content' => $data['content_total'],
+                'completed_content' => $data['content_done'],
+                'total_sessions' => $data['session_total'],
+                'attended_sessions' => $data['session_done'],
+            ];
+        } elseif ($outcome['code'] === 'assessment_missing') {
+            $data = ['awaiting_assessment' => true, 'reason' => $outcome['assessment_reason'] ?? null];
+        } elseif ($outcome['code'] === 'quiz_not_passed') {
+            $data = ['passed' => false, 'has_quiz' => true, 'reason' => $outcome['reason'], 'best_percent' => $data['best_percent'] ?? null];
+        } else {
+            $data = null;
+        }
+
+        return response()->json([
+            'status' => false,
+            'message' => $outcome['reason'],
+            'data' => $data,
+        ], 422);
     }
 
     /* ------------------------------------------------------------------ *

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Support\Competency\CompetencyNames;
 use App\Support\Competency\EmployeeCardFacts;
 use App\Support\OrgLocations;
+use App\Support\SubjectAuthority;
 use App\Services\Competency\GraphRagRetriever;
 use App\Services\DeepSeekService;
 use Illuminate\Http\Request;
@@ -906,6 +907,18 @@ class EmployeeCompetencyProfileController extends Controller
         if (!is_int($id)) {
             return $id;
         }
+
+        // P1 (GAP25, owner decision 2 of 7 Dec 2026): HR's private note about a person is not readable by that person. competencySubject lets anybody read their OWN record, so the
+        // subject is refused here unless they are in the writer tier (administrator, HR Manager, HR Executive: the people who may file a note about anybody). Everybody who passed the
+        // check above for SOMEBODY ELSE's record (the HR-elevated tier) reads as before.
+        if ($id === (int) ($context['user_id'] ?? 0)
+            && !SubjectAuthority::userSatisfies($id, SubjectAuthority::RECORD_OWNERS)) {
+            return response()->json([
+                'status'  => 0,
+                'message' => 'Private notes about a person are for HR and administrators only. You cannot read the note on your own profile.',
+            ], 403);
+        }
+
         $row = DB::table('s_competency_employee_notes')
             ->where('sub_institute_id', $context['sub_institute_id'])
             ->where('user_id', $id)
@@ -934,6 +947,16 @@ class EmployeeCompetencyProfileController extends Controller
         $id = $this->competencySubject($context, $id);
         if (!is_int($id)) {
             return $id;
+        }
+
+        // P1 (lead's follow-up to the read rule of notes()): the subject is not in the writer tier unless administrator / HR Manager / HR Executive, so a note ABOUT THEMSELVES is refused
+        // too. Without this a reporting manager (the route admits the manager profile for their reports) could replace the note HR filed about them, which they may not even read.
+        if ($id === (int) ($context['user_id'] ?? 0)
+            && !SubjectAuthority::userSatisfies($id, SubjectAuthority::RECORD_OWNERS)) {
+            return response()->json([
+                'status'  => 0,
+                'message' => 'Private notes about a person are for HR and administrators only. You cannot change the note on your own profile.',
+            ], 403);
         }
         $sid = $context['sub_institute_id'];
 

@@ -66,7 +66,7 @@
         text-transform: uppercase;
         letter-spacing: 0.8px;
         font-size: 6.5pt;
-        color: #94a3b8;
+        color: #64748b;
         font-weight: bold;
     }
     .meta-value {
@@ -196,7 +196,7 @@
     .sig-org {
         font-family: 'DejaVu Sans', sans-serif;
         font-size: 6.5pt;
-        color: #94a3b8;
+        color: #64748b;
     }
     .seal-badge {
         width: 62px;

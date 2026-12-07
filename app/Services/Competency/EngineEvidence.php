@@ -2,6 +2,7 @@
 
 namespace App\Services\Competency;
 
+use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -37,7 +38,8 @@ final class EngineEvidence
 
         foreach (array_chunk($userIds, self::CHUNK) as $users) {
             foreach (array_chunk($competencyIds, self::CHUNK) as $competencies) {
-                $rows = DB::table('competency_kasba_rating as r')
+                // X1: a rating marked as test data is not evidence of anything (it stays on file; see UsableRatings).
+                $rows = UsableRatings::scope(DB::table('competency_kasba_rating as r'), 'r')
                     ->join('competency_kasba_item as i', 'i.id', '=', 'r.kasba_item_id')
                     ->where('r.sub_institute_id', $tenant)
                     ->where('i.sub_institute_id', $tenant)

@@ -2,6 +2,7 @@
 
 namespace App\Support\Competency;
 
+use App\Services\Competency\CompetencyTaxonomy;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,6 +26,11 @@ use Illuminate\Support\Facades\DB;
  *      or the time is unknown) it holds a competency id - the new writers all save competency ids
  *   4. neither exists -> "Unknown competency (id n)" - never another organisation's word, never a blank
  *
+ * THE THIRD LOOKUP (L1 step M8, 7 Dec 2026): when the number resolves to a SKILL, `wrapper_competency_id` also says which one-item competency the legacy skill migration made (or reused) for that
+ * skill - read from the migration's map, inside this organisation, and only when that competency is alive and this organisation's. NOTHING ELSE CHANGES: the name, the source ('skill') and the
+ * category columns are what they were, because the plan engines read `source` to decide that a plan holding a skill-era id has no engine verdict, and a wrapper must not turn it into one by a
+ * side door. No saved number is rewritten. Without the map tables the answer is null and the lookup is exactly the one it always was.
+ *
  * Soft-deleted rows are deliberately NOT excluded: the saved number still points at them, and a historical row should keep its name.
  * Raw SQL is limited to whereIn / where (valid on the live MariaDB 10.1).
  */
@@ -36,7 +42,7 @@ final class CompetencyNames
 
     /**
      * @param  array<int|string, array{id: mixed, saved_at?: mixed}>  $refs  what each saved row holds: its `competency_id` and when the ROW was saved (`created_at`)
-     * @return array<int|string, array{name: string|null, source: string|null, category: string|null, sub_category: string|null, competency_type: string|null}>
+     * @return array<int|string, array{name: string|null, source: string|null, category: string|null, sub_category: string|null, competency_type: string|null, wrapper_competency_id: int|null}>
      *         same keys as $refs; name null only for a null id; source null when nothing matched.
      *         category / sub_category / competency_type come from the SAME row the name came from: a skill's own three columns, or - for a competency, which has no
      *         category tree - its competency_type as the category (the Competency Library calls competency_type "Category") and no sub-category.
@@ -62,14 +68,16 @@ final class CompetencyNames
             }
         }
 
-        $none = ['name' => null, 'source' => null, 'category' => null, 'sub_category' => null, 'competency_type' => null];
+        $wrappers = self::wrappersOf($tenant, array_keys($skills));
+
+        $none = ['name' => null, 'source' => null, 'category' => null, 'sub_category' => null, 'competency_type' => null, 'wrapper_competency_id' => null];
         $fromCompetency = fn ($c) => [
             'name' => (string) $c->name, 'source' => self::FROM_COMPETENCY,
-            'category' => $c->competency_type, 'sub_category' => null, 'competency_type' => $c->competency_type,
+            'category' => $c->competency_type, 'sub_category' => null, 'competency_type' => $c->competency_type, 'wrapper_competency_id' => null,
         ];
         $fromSkill = fn ($s) => [
             'name' => (string) $s->title, 'source' => self::FROM_SKILL,
-            'category' => $s->category, 'sub_category' => $s->sub_category, 'competency_type' => $s->competency_type,
+            'category' => $s->category, 'sub_category' => $s->sub_category, 'competency_type' => $s->competency_type, 'wrapper_competency_id' => $wrappers[(int) $s->id] ?? null,
         ];
 
         $out = [];
@@ -97,6 +105,40 @@ final class CompetencyNames
         }
 
         return $out;
+    }
+
+    /**
+     * The one-item competency the legacy skill migration made for each of these skills of ONE organisation: skill id => competency id. Only a live competency of this organisation counts; a held
+     * map row (no new id), another organisation's map row and a missing or deleted competency answer nothing. Empty when the map tables are not installed.
+     *
+     * @param  list<int>  $skillIds
+     * @return array<int, int>
+     */
+    private static function wrappersOf(int $tenant, array $skillIds): array
+    {
+        if ($skillIds === [] || ! CompetencyTaxonomy::hasColumns('legacy_skill_map', ['sub_institute_id', 'entity', 'legacy_table', 'legacy_id', 'new_table', 'new_id'])) {
+            return [];
+        }
+
+        $mapped = [];
+        foreach (array_chunk($skillIds, 500) as $chunk) {
+            foreach (DB::table('legacy_skill_map')->where('sub_institute_id', $tenant)->where('entity', 'skill_competency')->where('legacy_table', 's_users_skills')
+                ->where('new_table', 'competency')->whereNotNull('new_id')->whereIn('legacy_id', $chunk)->get(['legacy_id', 'new_id']) as $row) {
+                $mapped[(int) $row->legacy_id] = (int) $row->new_id;
+            }
+        }
+        if ($mapped === []) {
+            return [];
+        }
+
+        $alive = [];
+        foreach (array_chunk(array_values($mapped), 500) as $chunk) {
+            foreach (DB::table('competency')->where('sub_institute_id', $tenant)->whereNull('deleted_at')->whereIn('id', $chunk)->pluck('id') as $id) {
+                $alive[(int) $id] = true;
+            }
+        }
+
+        return array_filter($mapped, fn (int $competencyId) => isset($alive[$competencyId]));
     }
 
     /**

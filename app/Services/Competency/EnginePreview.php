@@ -5,6 +5,7 @@ namespace App\Services\Competency;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Services\Dashboard\WorkforceMetricsService;
 use App\Support\Competency\UsableCompetencies;
+use App\Support\Competency\UsableRatings;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -224,13 +225,14 @@ final class EnginePreview
             ->selectRaw('COUNT(*) as n, SUM(CASE WHEN required_proficiency IS NULL OR required_proficiency = 0 THEN 1 ELSE 0 END) as no_target')
             ->first();
 
-        $ratings = DB::table('competency_kasba_rating')
+        // X1: the preview counts what the engine counts, so a rating marked as test data is not counted here either.
+        $ratings = UsableRatings::scope(DB::table('competency_kasba_rating'))
             ->where('sub_institute_id', $tenant)
             ->selectRaw('COUNT(*) as n, MIN(rated_at) as oldest, MAX(rated_at) as newest')
             ->first();
 
         $cutoff = (new DateTimeImmutable($today))->modify("-{$staleDays} days")->format('Y-m-d');
-        $older = DB::table('competency_kasba_rating')->where('sub_institute_id', $tenant)->where('rated_at', '<', $cutoff . ' 00:00:00')->count();
+        $older = UsableRatings::scope(DB::table('competency_kasba_rating'))->where('sub_institute_id', $tenant)->where('rated_at', '<', $cutoff . ' 00:00:00')->count();
 
         $measured = array_filter($rows, fn ($r) => $r['level'] !== null);
 

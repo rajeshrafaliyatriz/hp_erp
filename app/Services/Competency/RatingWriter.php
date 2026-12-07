@@ -3,6 +3,7 @@
 namespace App\Services\Competency;
 
 use App\Services\Events\EventRecorder;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -116,6 +117,12 @@ class RatingWriter
     public const SKIPPED_ASSESSOR = 'skipped_assessor_set';
     public const SKIPPED_LOWER = 'skipped_would_lower';
     public const CLEARED = 'cleared';
+
+    /**
+     * A caller may hand a rating's OWN time in `rated_at` (the legacy skill migration does: an old rating keeps the date it was made). Absent = now, exactly as before. Its presence is also how a
+     * caller asks whether this writer can take it: defined(RatingWriter::class . '::ACCEPTS_RATED_AT').
+     */
+    public const ACCEPTS_RATED_AT = true;
 
     /**
      * Sources that represent a person's explicit judgement about someone else.
@@ -433,6 +440,80 @@ class RatingWriter
         });
     }
 
+    /**
+     * X1: mark ratings as TEST DATA. They stop counting (UsableRatings is the one rule every reader asks) and they stay on file.
+     *
+     * Only the four marker columns are written: the rating, its source, assessor, dates and note are never touched, and `updated_at` is left alone (this is not a change of the rating).
+     * Nothing is recorded in the rating history and no event is emitted: no value changed, so no course is assigned and nobody is told; every reader simply reads the table again.
+     * Scoped to the organisation, so an id from another organisation that is named by mistake is not touched. A row that is already marked is not touched again (idempotent). Where the
+     * flag column does not exist yet (the migration has not run) nothing is written and 0 is returned.
+     *
+     * @param  list<int>  $ratingIds  ids of `competency_kasba_rating` rows
+     * @return int the number of rows newly marked
+     */
+    public function markAsTestData(int $tenant, array $ratingIds, ?int $actorId, string $reason): int
+    {
+        $present = UsableRatings::columns();
+        $ratingIds = array_values(array_unique(array_map('intval', $ratingIds)));
+
+        if (!in_array(UsableRatings::FLAG, $present, true) || $ratingIds === []) {
+            return 0;
+        }
+
+        $values = [UsableRatings::FLAG => 1];
+        if (in_array('test_marked_at', $present, true)) {
+            $values['test_marked_at'] = now();
+        }
+        if (in_array('test_marked_by', $present, true)) {
+            $values['test_marked_by'] = $actorId;
+        }
+        if (in_array('test_reason', $present, true)) {
+            $values['test_reason'] = mb_substr($reason, 0, 191);
+        }
+
+        return DB::transaction(function () use ($tenant, $ratingIds, $values) {
+            $marked = 0;
+            foreach (array_chunk($ratingIds, 500) as $chunk) {
+                $marked += DB::table('competency_kasba_rating')
+                    ->where('sub_institute_id', $tenant)
+                    ->whereIn('id', $chunk)
+                    ->whereRaw('COALESCE(' . UsableRatings::FLAG . ', 0) = 0')
+                    ->update($values);
+            }
+
+            return $marked;
+        });
+    }
+
+    /**
+     * X1: take the mark off (the rollback of markAsTestData): the flag back to 0 and the three marker columns to NULL, for these rows of this organisation that are marked now. The rating
+     * itself is never touched. Returns the number of rows that were marked and are not any more.
+     *
+     * @param  list<int>  $ratingIds
+     */
+    public function unmarkTestData(int $tenant, array $ratingIds): int
+    {
+        $values = UsableRatings::clearValues();
+        $ratingIds = array_values(array_unique(array_map('intval', $ratingIds)));
+
+        if ($values === [] || $ratingIds === []) {
+            return 0;
+        }
+
+        return DB::transaction(function () use ($tenant, $ratingIds, $values) {
+            $cleared = 0;
+            foreach (array_chunk($ratingIds, 500) as $chunk) {
+                $cleared += DB::table('competency_kasba_rating')
+                    ->where('sub_institute_id', $tenant)
+                    ->whereIn('id', $chunk)
+                    ->where(UsableRatings::FLAG, '!=', 0)
+                    ->update($values);
+            }
+
+            return $cleared;
+        });
+    }
+
     /** The whole policy, in one place, so it reads as a policy. */
     private function decide(?object $current, int $rating, bool $allowLower, bool $force): string
     {
@@ -465,10 +546,17 @@ class RatingWriter
      */
     private function writeRow(array $keys, array $c): string
     {
-        $current = DB::table('competency_kasba_rating')->where($keys)->first(['rating', 'source']);
+        $current = DB::table('competency_kasba_rating')->where($keys)->first(
+            UsableRatings::present() ? ['rating', 'source', UsableRatings::FLAG] : ['rating', 'source']
+        );
+
+        // X1: a row marked as TEST DATA is not a rating (UsableRatings), so a real person's rating on the same item is decided exactly as a FIRST rating is: it is never judged
+        // "unchanged", "a lowering" or "an assessor's verdict" against a row that does not count. The row is updated in place (one row per person and item) and the mark comes off in the
+        // same UPDATE, so the new rating counts.
+        $wasTest = UsableRatings::isMarked($current);
 
         $decision = $this->decide(
-            $current,
+            $wasTest ? null : $current,
             (int) $c['rating'],
             (bool) ($c['allow_lower'] ?? false),
             (bool) ($c['force'] ?? false)
@@ -479,6 +567,7 @@ class RatingWriter
         }
 
         $now = now();
+        $ratedAt = !empty($c['rated_at']) ? \Illuminate\Support\Carbon::parse($c['rated_at']) : $now;
 
         $values = [
             'rating' => (int) $c['rating'],
@@ -486,11 +575,15 @@ class RatingWriter
             'source' => $c['source'],
             'source_ref_id' => $c['source_ref_id'] ?? null,
             'note' => $c['note'] ?? null,
-            'rated_at' => $now,
+            'rated_at' => $ratedAt,
             'updated_at' => $now,
         ];
 
-        DB::transaction(function () use ($keys, $values, $current, $c, $now) {
+        if ($wasTest) {
+            $values += UsableRatings::clearValues();
+        }
+
+        DB::transaction(function () use ($keys, $values, $current, $wasTest, $c, $now) {
             if ($current) {
                 DB::table('competency_kasba_rating')->where($keys)->update($values);
             } else {
@@ -508,7 +601,9 @@ class RatingWriter
                 'course_id' => $c['course_id'] ?? null,
                 // NULL means first measurement, which is not the same as a rise
                 // from zero - zero is deliberately not a rating on this scale.
-                'old_rating' => $current->rating ?? null,
+                // (X1: a marked test rating was never a measurement, so replacing
+                // one is a first measurement too; its own history line stays.)
+                'old_rating' => $wasTest ? null : ($current->rating ?? null),
                 'new_rating' => (int) $c['rating'],
                 'source' => $c['source'],
                 'source_ref_id' => $c['source_ref_id'] ?? null,
@@ -535,7 +630,7 @@ class RatingWriter
                 'item_id' => $c['item_id'] ?? null,
                 'rating' => (int) $c['rating'],
                 'source' => $c['source'],
-                'rated_at' => $now->toDateTimeString(),
+                'rated_at' => $ratedAt->toDateTimeString(),
             ]
         );
 
@@ -588,13 +683,16 @@ class RatingWriter
      */
     public function historyFor(int $tenant, int $userId, ?int $competencyId = null, int $limit = 200)
     {
-        return DB::table('competency_rating_history as h')
+        $history = DB::table('competency_rating_history as h')
             ->leftJoin('competency as c', 'c.id', '=', 'h.competency_id')
             ->leftJoin('sub_std_map as s', 's.id', '=', 'h.course_id')
             ->leftJoin('tbluser as a', 'a.id', '=', 'h.assessor_id')
             ->where('h.sub_institute_id', $tenant)
             ->where('h.user_id', $userId)
-            ->when($competencyId, fn ($q) => $q->where('h.competency_id', $competencyId))
+            ->when($competencyId, fn ($q) => $q->where('h.competency_id', $competencyId));
+
+        // X1: the history line of a rating marked as test data is part of that test data (RESTORED by L1-B after it reverted this one edit by mistake; see its HANDOFF)
+        return UsableRatings::scopeHistory($history, 'h')
             ->orderByDesc('h.changed_at')
             ->orderByDesc('h.id')
             ->limit($limit)

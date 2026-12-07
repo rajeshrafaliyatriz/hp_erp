@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Services\Readiness\ReadinessGateEnforcer;
 use App\Support\Competency\UsableCompetencies;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -114,6 +115,8 @@ class MyCapabilityController extends Controller
             // token - not by anything the request could name.
             ->leftJoin('competency_kasba_rating as r', function ($j) use ($me) {
                 $j->on('r.kasba_item_id', '=', 'k.id')->where('r.user_id', '=', $me);
+                // X1: a rating marked as test data is shown as "not rated yet" (it stays on file; see UsableRatings)
+                UsableRatings::scope($j, 'r');
             })
             ->where('m.sub_institute_id', $sid)
             ->where('k.sub_institute_id', $sid)

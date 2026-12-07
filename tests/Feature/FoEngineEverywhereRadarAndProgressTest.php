@@ -163,11 +163,14 @@ class FoEngineEverywhereRadarAndProgressTest extends TestCase
 
         $rows = $this->progress()['competencies'];
 
-        // the OLD row, key for key
-        $this->assertSame(
-            ['competency_id', 'competency_name', 'competency_code', 'required_proficiency', 'is_mandatory', 'measured_level', 'coverage', 'state', 'changes', 'last_changed_at', 'started_from'],
-            array_keys($rows[0])
-        );
+        // the OLD row, key for key and in the same order ...
+        $old = ['competency_id', 'competency_name', 'competency_code', 'required_proficiency', 'is_mandatory', 'measured_level', 'coverage', 'state', 'changes', 'last_changed_at', 'started_from'];
+        $this->assertSame($old, array_slice(array_keys($rows[0]), 0, count($old)));
+
+        // ... plus the ONE new key Track EV-C added (7 Dec 2026): the task evidence strength line. It is a new key only; nothing above it moved, and it is empty for everybody here (this
+        // world has no task evidence), so with every switch off the answers are otherwise exactly what they were.
+        $this->assertSame([...$old, 'task_evidence'], array_keys($rows[0]));
+        $this->assertSame(array_fill(0, count($rows), null), array_column($rows, 'task_evidence'));
 
         // This screen's own rule, pinned as it is: a measured row with NO level reads `gap` (C1), a level of 0 reads met (C2), self and old readings read met / gap in full.
         $this->assertSame(

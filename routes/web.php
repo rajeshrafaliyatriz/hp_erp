@@ -214,7 +214,7 @@ Route::group(['prefix' => 'school_setup', 'middleware' => ['auth','session','men
 });
 Route::post('collectsct', [AJAXController::class, 'collectsct'])->name('collectsct');
 
-Route::get('table_data',[AJAXController::class, 'GetTableData'])->name('table_data');
+Route::get('table_data',[AJAXController::class, 'GetTableData'])->middleware(\App\Http\Middleware\LegacyRouteHitCounter::class . ':table_data')->name('table_data');
 
 // Was missing the login check every sibling group here has (see school_setup
 // above) — every endpoint in this group read the tenant straight from the
@@ -267,8 +267,8 @@ Route::group(['prefix' => 'custom-module', 'middleware' => ['auth','session','me
  * `api.token` requires a valid Sanctum token; the controllers now take the
  * tenant from that token and ignore any sub_institute_id in the request.
  */
-Route::post('/skill-matrix/store-bulk', [SkillMatrixController::class, 'storeBulk'])->middleware('api.token')->name('skill-matrix.store-bulk');
-Route::get('/get-kaba', [SkillMatrixController::class, 'getKaba'])->middleware('api.token');
+Route::post('/skill-matrix/store-bulk', [SkillMatrixController::class, 'storeBulk'])->middleware([\App\Http\Middleware\LegacyRouteHitCounter::class . ':store-bulk', 'api.token'])->name('skill-matrix.store-bulk');
+Route::get('/get-kaba', [SkillMatrixController::class, 'getKaba'])->middleware([\App\Http\Middleware\LegacyRouteHitCounter::class . ':get-kaba', 'api.token']);
 Route::get('studentLists', [AJAXController::class, 'studentLists'])->name('studentLists');
 
 Route::get('menuLevel2', [CustomModuleController::class, 'menuLevel2'])->name('menuLevel2.index');

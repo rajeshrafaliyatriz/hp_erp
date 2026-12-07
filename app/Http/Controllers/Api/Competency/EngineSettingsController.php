@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
 use App\Services\Competency\EnginePreview;
 use App\Services\Competency\EngineSwitches;
+use App\Support\Competency\SwitchOwnership;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -88,6 +89,11 @@ class EngineSettingsController extends Controller
             return $context;
         }
         $sid = $context['sub_institute_id'];
+
+        // P1: the matrix lock on the route lets in anybody holding the edit right, and an HR Executive can hold it. Changing the switches is for HR Managers and administrators.
+        if (SwitchOwnership::refuses($context['user_id'])) {
+            return SwitchOwnership::refusal();
+        }
 
         $validator = Validator::make($request->all(), [
             EngineSwitches::NO_TARGET    => 'sometimes|required|boolean',

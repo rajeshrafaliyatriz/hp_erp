@@ -4,6 +4,7 @@ namespace App\Services\Competency;
 
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Services\Dashboard\WorkforceMetricsService;
+use App\Support\Competency\UsableRatings;
 use App\Support\OrgLocations;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
@@ -390,7 +391,8 @@ class CommandCenterService
             $selfBindings = [...EngineRules::SELF_SOURCES, ...EngineRules::TEST_SOURCES];
         }
 
-        $row = DB::table('competency_kasba_rating')
+        // X1: a rating marked as test data is not counted as evidence of any kind (it stays on file; see UsableRatings).
+        $row = UsableRatings::scope(DB::table('competency_kasba_rating'))
             ->where('sub_institute_id', $sid)
             ->whereIn('user_id', $userIds)
             ->selectRaw("COUNT(*) as total, SUM(CASE WHEN {$selfSql} THEN 1 ELSE 0 END) as self_n, MAX(rated_at) as last_at", $selfBindings)

@@ -6,7 +6,7 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
 use App\Support\Competency\PlanClosingEngine;
 use App\Support\Competency\PlanClosingSettings;
-use App\Support\SubjectAuthority;
+use App\Support\Competency\SwitchOwnership;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -87,6 +87,11 @@ class PlanSettingsController extends Controller
         }
         $sid = (int) $context['sub_institute_id'];
 
+        // P1: an HR Executive can hold the matrix right the route lock checks, but changing this switch is for HR Managers and administrators.
+        if (SwitchOwnership::refuses($context['user_id'])) {
+            return SwitchOwnership::refusal();
+        }
+
         $validator = Validator::make($request->all(), [
             PlanClosingSettings::CLOSE_NEEDS_GAP_MET => 'sometimes|required|boolean',
         ], [], [PlanClosingSettings::CLOSE_NEEDS_GAP_MET => 'plan closing switch']);
@@ -141,8 +146,8 @@ class PlanSettingsController extends Controller
             'defaults' => PlanClosingSettings::DEFAULTS,
             'labels'   => PlanClosingSettings::LABELS,
             'help'     => PlanClosingSettings::HELP,
-            // the tier that approves a competency and turns the engine switches on: administrator, HR manager, HR executive (the route's own gate is the lead's)
-            'can_edit' => SubjectAuthority::userSatisfies((int) ($context['user_id'] ?? 0), SubjectAuthority::RECORD_OWNERS),
+            // P1 (7 Dec 2026): administrator and HR manager only. An HR executive reads the switch and may not change it (SwitchOwnership; the route's own gate is the lead's).
+            'can_edit' => SwitchOwnership::mayChange((int) ($context['user_id'] ?? 0)),
         ];
     }
 

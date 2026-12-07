@@ -8,6 +8,7 @@ use App\Services\Competency\CompetencyTaxonomy;
 use App\Support\Competency\GroupWeightPreview;
 use App\Support\Competency\GroupWeights;
 use App\Support\Competency\GroupWeightStore;
+use App\Support\Competency\SwitchOwnership;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -88,6 +89,11 @@ class GroupWeightsController extends Controller
         }
         $sid = (int) $context['sub_institute_id'];
         $userId = $context['user_id'] !== null ? (int) $context['user_id'] : null;
+
+        // P1: the group weights and the role-fit switch are changed by HR Managers and administrators. An HR Executive can hold the matrix right the route lock checks, so refuse the role by name.
+        if (SwitchOwnership::refuses($userId)) {
+            return SwitchOwnership::refusal();
+        }
 
         // a box left empty arrives as '' or null: both mean "no number"
         $body = $request->all();
