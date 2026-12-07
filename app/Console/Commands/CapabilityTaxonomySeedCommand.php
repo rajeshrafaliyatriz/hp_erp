@@ -242,6 +242,9 @@ class CapabilityTaxonomySeedCommand extends Command
                 if ($group['merge'] !== null) {
                     $notes[] = implode(' + ', array_map(fn ($s) => '"' . $s['text'] . '" x' . $s['count'], $group['spellings']));
                 }
+                if (! empty($group['standard']) && $group['competencies'] === 0) {
+                    $notes[] = '[standard group, offered empty so a person can file the queue into it]';
+                }
                 if ($group['group_exists']) {
                     $notes[] = '[group exists' . ($group['category_exists'] ? ', so does "' . CompetencyTaxonomySeed::DEFAULT_CATEGORY . '"' : '') . ']';
                 }

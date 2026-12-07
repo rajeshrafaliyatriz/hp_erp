@@ -59,6 +59,22 @@ class CompetencyTaxonomySeedTest extends TestCase
             $t->timestamp('updated_at')->nullable();
             $t->timestamp('deleted_at')->nullable();
         });
+        // 7 Dec 2026: competencies imported from skills are placed by the skill's own category
+        Schema::create('competency_kasba_item', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->unsignedBigInteger('competency_id');
+            $t->string('kasba_type');
+            $t->unsignedBigInteger('item_id');
+            $t->string('item_label')->nullable();
+            $t->integer('weight')->default(1);
+            $t->timestamp('created_at')->nullable();
+            $t->timestamp('updated_at')->nullable();
+        });
+        Schema::create('s_users_skills', function ($t) {
+            $t->bigIncrements('id');
+            $t->string('category')->nullable();
+        });
         Schema::create('s_competency_frameworks', function ($t) {
             $t->bigIncrements('id');
             $t->unsignedBigInteger('sub_institute_id');
@@ -470,5 +486,97 @@ class CompetencyTaxonomySeedTest extends TestCase
 
         $this->seedCommand(['--rollback' => $stranger, '--apply' => true])->expectsOutputToContain('is not a summary written by this command')->assertExitCode(2);
         $this->seedCommand(['--rollback' => $this->imageDir . '/missing.json', '--apply' => true])->expectsOutputToContain('is not a summary written by this command')->assertExitCode(2);
+    }
+
+    // ---------------------------------------------------------------- 7 Dec 2026: competencies imported from skills are placed by the skill's own category
+
+    /** @return array<string,int> competency ids by label */
+    private function importedFromSkills(): array
+    {
+        $skill = fn (string $category) => (int) DB::table('s_users_skills')->insertGetId(['category' => $category]);
+        $make = function (string $label, ?string $type, array $categories, int $tenant = self::T) use ($skill) {
+            $id = (int) DB::table('competency')->insertGetId([
+                'sub_institute_id' => $tenant, 'code' => 'S-' . $label, 'name' => 'Skill ' . $label, 'competency_type' => $type, 'approve_status' => null,
+                'version' => 1, 'created_at' => '2026-01-01 00:00:00', 'updated_at' => '2026-01-01 00:00:00',
+            ]);
+            foreach ($categories as $category) {
+                DB::table('competency_kasba_item')->insert([
+                    'sub_institute_id' => $tenant, 'competency_id' => $id, 'kasba_type' => 'skill', 'item_id' => $skill($category), 'item_label' => 'x', 'weight' => 1,
+                ]);
+            }
+
+            return $id;
+        };
+
+        return [
+            'functional' => $make('functional', 'migrated', ['Functional Skills']),
+            'technical'  => $make('technical', 'migrated', ['Technical Skills']),
+            'digital'    => $make('digital', 'migrated', ['Digital & Data Skills']),
+            'leadership' => $make('leadership', 'migrated', ['Leadership & Management Skills']),
+            'compliance' => $make('compliance', 'migrated', ['Compliance & Regulatory Skills']),   // no standard group is an obvious match: stays in the queue
+            'noitem'     => $make('noitem', 'migrated', []),                                          // nothing says what it is: stays in the queue
+            'mixed'      => $make('mixed', 'migrated', ['Functional Skills', 'Technical Skills']),     // two different groups: not obvious: stays in the queue
+            'typed'      => $make('typed', 'Clinical', ['Functional Skills']),                         // it HAS a type: the type wins, the skill category is not consulted
+            'theirs'     => $make('theirs', 'migrated', ['Technical Skills'], self::OTHER),
+        ];
+    }
+
+    public function test_an_imported_competency_is_placed_by_its_skills_category_only_where_the_match_is_direct_and_the_five_standard_groups_are_offered(): void
+    {
+        $this->withTaxonomyTables();
+        $ids = $this->importedFromSkills();
+
+        $plan = CompetencyTaxonomySeed::plan(self::T);
+
+        $this->assertSame(['Behavioural', 'Clinical', 'Core', 'Functional', 'Leadership', 'Technical'], array_column($plan['groups'], 'name'), 'the five standard groups, all offered, plus the typed one');
+        $this->assertSame([$ids['functional']], $this->groupOf($plan, 'Functional')['competency_ids']);
+        $this->assertEqualsCanonicalizing([$ids['technical'], $ids['digital']], $this->groupOf($plan, 'Technical')['competency_ids'], 'Digital & Data Skills are technical skills');
+        $this->assertSame([$ids['leadership']], $this->groupOf($plan, 'Leadership')['competency_ids']);
+        $this->assertSame([$ids['typed']], $this->groupOf($plan, 'Clinical')['competency_ids'], 'a competency that has a type keeps it');
+        $this->assertSame([], $this->groupOf($plan, 'Core')['competency_ids']);
+        $this->assertSame([], $this->groupOf($plan, 'Behavioural')['competency_ids']);
+        $this->assertSame(3, $plan['queue']['total'], 'compliance, the one with no skill item and the mixed one are not guessed');
+        $this->assertSame(['migrated' => 3], $plan['queue']['markers']);
+    }
+
+    public function test_the_standard_groups_are_not_offered_to_an_organisation_with_no_imported_competencies(): void
+    {
+        $this->withTaxonomyTables();
+        $this->fixture();
+
+        $names = array_column(CompetencyTaxonomySeed::plan(self::OTHER)['groups'], 'name');
+
+        $this->assertSame(['Clinical', 'Technical'], $names, 'only its own types: the five standard groups appear only where competencies were imported from skills');
+    }
+
+    public function test_apply_creates_the_five_groups_files_only_the_direct_matches_and_a_second_run_and_a_rollback_behave(): void
+    {
+        $this->withTaxonomyTables();
+        $ids = $this->importedFromSkills();
+        $before = DB::table('competency')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
+
+        $this->seedCommand(['--tenant' => '7201', '--apply' => true])->expectsOutputToContain('DONE')->assertExitCode(0);
+
+        $tree = CompetencyTaxonomy::tree(self::T);
+        $this->assertSame(['Behavioural', 'Clinical', 'Core', 'Functional', 'Leadership', 'Technical'], array_column($tree, 'name'));
+        $this->assertSame(['Behavioural' => 0, 'Clinical' => 1, 'Core' => 0, 'Functional' => 1, 'Leadership' => 1, 'Technical' => 2], array_column($tree, 'competencies', 'name'));
+        foreach ($tree as $group) {
+            $this->assertSame(['General'], array_column($group['categories'], 'name'));
+        }
+        $this->assertSame(3, CompetencyTaxonomy::needsCategoryCount(self::T));
+        $this->assertSame([], CompetencyTaxonomy::assignmentsFor(self::T, [$ids['compliance'], $ids['noitem'], $ids['mixed']]), 'nothing was guessed for the three');
+        $this->assertSame(0, DB::table('competency_taxonomy')->where('sub_institute_id', self::OTHER)->count(), 'the other organisation was not named');
+        $this->assertSame($before, DB::table('competency')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all(), 'not one competency row changed');
+
+        $nodes = DB::table('competency_taxonomy')->where('sub_institute_id', self::T)->count();
+        $links = DB::table('competency_taxonomy_link')->where('sub_institute_id', self::T)->count();
+        $this->seedCommand(['--tenant' => '7201', '--apply' => true])->assertExitCode(0);
+        $this->assertSame($nodes, DB::table('competency_taxonomy')->where('sub_institute_id', self::T)->count(), 'a second run creates nothing');
+        $this->assertSame($links, DB::table('competency_taxonomy_link')->where('sub_institute_id', self::T)->count());
+
+        $summary = $this->imageFiles('summary')[0];
+        $this->seedCommand(['--rollback' => $summary, '--apply' => true])->assertExitCode(0);
+        $this->assertSame(0, DB::table('competency_taxonomy')->where('sub_institute_id', self::T)->count(), 'the rollback takes back exactly what the seed created, empty standard groups included');
+        $this->assertSame(0, DB::table('competency_taxonomy_link')->where('sub_institute_id', self::T)->count());
     }
 }

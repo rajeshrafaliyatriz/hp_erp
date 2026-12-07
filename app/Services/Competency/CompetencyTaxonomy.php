@@ -59,7 +59,7 @@ final class CompetencyTaxonomy
     }
 
     /** @param list<string> $columns */
-    private static function hasColumns(string $table, array $columns): bool
+    public static function hasColumns(string $table, array $columns): bool
     {
         try {
             if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {

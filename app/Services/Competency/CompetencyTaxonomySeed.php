@@ -38,6 +38,24 @@ final class CompetencyTaxonomySeed
     /** Folded spelling variant => the folded word it is merged into (skipped by --case-only). */
     public const SPELLINGS = ['behavior' => 'behavioural', 'behaviour' => 'behavioural', 'behavioral' => 'behavioural'];
 
+    /**
+     * The five standard groups an organisation whose competencies were IMPORTED FROM SKILLS (type marker "migrated") is offered (owner decision of 7 Dec 2026: "organise organisation 1's 199
+     * real competencies into the five standard groups, reviewing the classification properly and avoiding incorrect automatic categorisation").
+     */
+    public const STANDARD_GROUPS = ['Core', 'Functional', 'Technical', 'Leadership', 'Behavioural'];
+
+    /**
+     * The imported skill's OWN category (folded) => the standard group. ONLY the direct matches are listed: a category that names a standard group, plus "Digital & Data Skills" (programming,
+     * cyber security, data analytics are technical skills). "Compliance & Regulatory Skills" and "Cognitive & Thinking Skills" are deliberately NOT here: no standard group is an obvious
+     * match, so those competencies stay in the "needs a category" queue for a person to place (nothing is guessed).
+     */
+    public const SKILL_CATEGORY_GROUPS = [
+        'functional skills'              => 'Functional',
+        'technical skills'               => 'Technical',
+        'digital & data skills'          => 'Technical',
+        'leadership & management skills' => 'Leadership',
+    ];
+
     // ------------------------------------------------------------------ the merge rule (pure)
 
     /** The comparison form of a type: spaces collapsed, outer spaces off, lower case. */
@@ -165,7 +183,35 @@ final class CompetencyTaxonomySeed
     public static function plan(int $sid, bool $caseOnly = false): array
     {
         $rows = DB::table('competency')->where('sub_institute_id', $sid)->whereNull('deleted_at')->orderBy('id')->get(['id', 'competency_type']);
+
+        // 7 Dec 2026: a competency imported FROM A SKILL (the marker "migrated") is placed by the skill's own category, where that category names a standard group directly.
+        $fromSkills = self::legacySkillGroups($rows);
+        if ($fromSkills !== []) {
+            $rows = $rows->map(function ($row) use ($fromSkills) {
+                if (isset($fromSkills[(int) $row->id])) {
+                    $row->competency_type = $fromSkills[(int) $row->id];
+                }
+
+                return $row;
+            });
+        }
+
         $proposal = self::propose($rows, $caseOnly);
+
+        // An organisation placed this way is offered ALL FIVE standard groups, so a person can file the few that were left in the queue.
+        if ($fromSkills !== []) {
+            $have = [];
+            foreach ($proposal['groups'] as $group) {
+                $have[CompetencyTaxonomy::foldName($group['name'])] = true;
+            }
+            foreach (self::STANDARD_GROUPS as $name) {
+                if (! isset($have[CompetencyTaxonomy::foldName($name)])) {
+                    $proposal['groups'][] = ['name' => $name, 'competencies' => 0, 'merge' => null, 'spellings' => [], 'competency_ids' => [], 'standard' => true];
+                }
+            }
+            usort($proposal['groups'], fn ($a, $b) => strcmp(mb_strtolower($a['name']), mb_strtolower($b['name'])));
+        }
+
         $present = CompetencyTaxonomy::available();
 
         $groupsByFold = [];
@@ -191,7 +237,8 @@ final class CompetencyTaxonomySeed
             $toFile = count($group['competency_ids']) - $already;
 
             // A group is only started when there is something to put in it: a type whose competencies are all filed already (by hand, or by an earlier run) needs nothing.
-            if ($toFile > 0) {
+            // The five STANDARD groups of an organisation placed from its skills are the exception: they are offered even while empty.
+            if ($toFile > 0 || ! empty($group['standard'])) {
                 $totals['groups_to_create'] += $groupId === null ? 1 : 0;
                 $totals['categories_to_create'] += $categoryId === null ? 1 : 0;
             }
@@ -210,6 +257,54 @@ final class CompetencyTaxonomySeed
             'queue'          => $proposal['queue'],
             'totals'         => $totals,
         ];
+    }
+
+    /**
+     * For the competencies that were IMPORTED FROM SKILLS (type marker "migrated"): the standard group the imported skill's own category names directly, competency id => group name.
+     * A competency is placed ONLY when it has at least one skill item, every skill item has a category listed in SKILL_CATEGORY_GROUPS, and they all point at the SAME group; anything
+     * else (no skill item, an unlisted category such as "Compliance & Regulatory Skills", two different groups) is left out and stays in the queue. Sends SELECT statements only, and
+     * answers [] while the skill tables are not there.
+     *
+     * @param  iterable<object|array>  $rows  `id` and `competency_type` of each competency that is not deleted
+     * @return array<int, string>
+     */
+    public static function legacySkillGroups(iterable $rows): array
+    {
+        $ids = [];
+        foreach ($rows as $row) {
+            $row = (array) $row;
+            if (self::classify($row['competency_type'] ?? null)['kind'] === 'marker') {
+                $ids[] = (int) $row['id'];
+            }
+        }
+        if ($ids === []
+            || ! CompetencyTaxonomy::hasColumns('competency_kasba_item', ['competency_id', 'kasba_type', 'item_id'])
+            || ! CompetencyTaxonomy::hasColumns('s_users_skills', ['id', 'category'])) {
+            return [];
+        }
+
+        $groupOf = [];
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $found = DB::table('competency_kasba_item as i')
+                ->leftJoin('s_users_skills as s', 's.id', '=', 'i.item_id')
+                ->whereIn('i.competency_id', $chunk)
+                ->whereRaw('LOWER(i.kasba_type) = ?', ['skill'])
+                ->get(['i.competency_id', 's.category']);
+
+            foreach ($found as $item) {
+                $group = self::SKILL_CATEGORY_GROUPS[CompetencyTaxonomy::foldName($item->category)] ?? null;
+                $id = (int) $item->competency_id;
+                if ($group === null) {
+                    $groupOf[$id] = false; // one skill with no direct match keeps the whole competency in the queue
+                } elseif (! array_key_exists($id, $groupOf)) {
+                    $groupOf[$id] = $group;
+                } elseif ($groupOf[$id] !== false && $groupOf[$id] !== $group) {
+                    $groupOf[$id] = false; // two different groups: not obvious, queue
+                }
+            }
+        }
+
+        return array_filter($groupOf, fn ($g) => $g !== false);
     }
 
     // ------------------------------------------------------------------ apply (writes; the caller has the before-image and names the connection)
@@ -234,7 +329,7 @@ final class CompetencyTaxonomySeed
 
             foreach ($plan['groups'] as $group) {
                 $todo = array_values(array_filter($group['competency_ids'], fn ($id) => ! isset($existing[$id])));
-                if ($todo === []) {
+                if ($todo === [] && empty($group['standard'])) {
                     continue;
                 }
 

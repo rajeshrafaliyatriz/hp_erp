@@ -34,24 +34,28 @@ class GroupWeightsArithmeticTest extends TestCase
         $this->assertSame([], GroupWeights::shares([], [10 => 40]), 'no buckets, no shares - and no division by zero');
     }
 
-    public function test_a_bucket_with_no_number_shares_what_is_left_equally(): void
+    public function test_a_bucket_with_no_number_shares_what_is_left_equally_and_never_gets_less_than_an_equal_share(): void
     {
-        // typed 40 for one of three: the other two split the 60 that is left
-        $this->assertShares([10 => 40.0, 20 => 30.0, 30 => 30.0], GroupWeights::shares([10, 20, 30], [10 => 40]));
+        // typed 40 for one of three: what is left (30 each) is below an equal share (33.3), so the equal share wins and the typed number is scaled into the rest: all three count the same
+        $this->assertShares([10 => 100 / 3, 20 => 100 / 3, 30 => 100 / 3], GroupWeights::shares([10, 20, 30], [10 => 40]));
+        // typed 20 for one of FOUR: what is left (80 / 3 = 26.7 each) is above an equal share (25), so it stays as it always was
+        $this->assertShares([10 => 20.0, 20 => 80 / 3, 30 => 80 / 3, 40 => 80 / 3], GroupWeights::shares([10, 20, 30, 40], [10 => 20]));
         // typed 20 and 30 (total 50) with Not filed in play: Not filed takes the 50 that is left, and a number can never be typed for it
         $this->assertShares([10 => 20.0, 20 => 30.0, 0 => 50.0], GroupWeights::shares([10, 20, self::NF], [10 => 20, 20 => 30, self::NF => 80]), 'a number for Not filed is ignored');
         // a typed zero is a real number: that group counts for nothing and the rest share the 100
         $this->assertShares([10 => 0.0, 20 => 50.0, 30 => 50.0], GroupWeights::shares([10, 20, 30], [10 => 0]));
     }
 
-    public function test_numbers_that_fill_the_total_are_scaled_to_100_and_leave_nothing_for_the_rest(): void
+    public function test_numbers_that_fill_the_total_are_scaled_and_the_rest_keeps_an_equal_share_never_zero(): void
     {
         // every group typed: 20 and 30 count as 40 and 60
         $this->assertShares([10 => 40.0, 20 => 60.0], GroupWeights::shares([10, 20], [10 => 20, 20 => 30]));
         // typed 60 and 60 with a third group left blank: 120 is over the total, so the two are scaled to 50 / 50 and the blank one counts for 0 (the answer says so; nothing is taken from a typed number)
-        $this->assertShares([10 => 50.0, 20 => 50.0, 30 => 0.0], GroupWeights::shares([10, 20, 30], [10 => 60, 20 => 60]));
-        // exactly 100 typed: nothing is left for the blank bucket
-        $this->assertShares([10 => 70.0, 20 => 30.0, self::NF => 0.0], GroupWeights::shares([10, 20, self::NF], [10 => 70, 20 => 30]));
+        $this->assertShares([10 => 100 / 3, 20 => 100 / 3, 30 => 100 / 3], GroupWeights::shares([10, 20, 30], [10 => 60, 20 => 60]));
+        // exactly 100 typed: the blank bucket (here Not filed) keeps an equal share, 33.3, and 70 / 30 are scaled into the other 66.7
+        $this->assertShares([10 => 70 * 2 / 3, 20 => 30 * 2 / 3, self::NF => 100 / 3], GroupWeights::shares([10, 20, self::NF], [10 => 70, 20 => 30]));
+        // 99 typed: what is left (1) would make Not filed vanish; it keeps an equal share instead
+        $this->assertShares([10 => 100 / 3, 20 => 100 / 3, self::NF => 100 / 3], GroupWeights::shares([10, 20, self::NF], [10 => 99, 20 => 99]));
     }
 
     public function test_all_zero_numbers_never_divide_by_zero_and_read_as_no_weights(): void

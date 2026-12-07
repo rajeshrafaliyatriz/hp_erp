@@ -81,31 +81,31 @@ class GroupWeightsRoleFitTest extends TestCase
     public function test_with_the_switch_on_the_overall_fit_is_the_weighted_mean_of_the_groups(): void
     {
         $this->typeWeight('Technical', 50);
-        $this->typeWeight('Behavioural', 30);   // Not filed has no number, so it takes what is left: 20
+        $this->typeWeight('Behavioural', 30);   // Not filed has no number: what is left (20) is below an equal share (33.3), so it keeps 33.3 and 50 / 30 are scaled into the other 66.7
         $this->switchOn();
 
         $answer = $this->rankRole();
         $people = $this->byPerson($answer);
 
-        // A: Technical 0.8333 x 50, Behavioural 1.0 x 30, Not filed 0.5 x 20 -> (41.667 + 30 + 10) / 100 = 0.8167
+        // shares: Technical 41.667, Behavioural 25, Not filed 33.333. A: Technical 0.8333 x 41.667, Behavioural 1.0 x 25, Not filed 0.5 x 33.333 -> (34.722 + 25 + 16.667) / 100 = 0.7639
         $a = $people[101];
-        $this->assertEqualsWithDelta(0.8167, $a['fit_score'], 0.00006);
+        $this->assertEqualsWithDelta(0.7639, $a['fit_score'], 0.00006);
         $this->assertSame(0.8, $a['fit_score_unweighted'], 'what the plain mean says, so the change can be seen');
         $this->assertSame(5, $a['measured_count']);
         $this->assertSame(6, $a['required_count']);
         $this->assertSame([], $a['groups_left_out']);
         $this->assertSame(['Behavioural', 'Technical', 'Not filed'], array_column($a['weights_used'], 'group'));
-        $this->assertEquals([30.0, 50.0, 20.0], array_column($a['weights_used'], 'weight'), 'a whole number round-trips through JSON as an integer, so compare by value');
+        $this->assertEquals([25.0, 41.67, 33.33], array_column($a['weights_used'], 'weight'), 'a whole number round-trips through JSON as an integer, so compare by value');
         $this->assertSame([1, 3, 1], array_column($a['weights_used'], 'measured'));
         $this->assertSame([$this->groupIds['Behavioural'], $this->groupIds['Technical'], null], array_column($a['weights_used'], 'group_id'));
 
-        // B has nothing measured in Behavioural: it is LEFT OUT and the rest scaled to 100 -> (50 x 1.0 + 20 x 0.5) / 70 = 0.8571; weights 71.43 / 28.57
+        // B has nothing measured in Behavioural: it is LEFT OUT and the rest scaled to 100 -> (41.667 x 1.0 + 33.333 x 0.5) / 75 = 0.7778; weights 55.56 / 44.44
         $b = $people[102];
-        $this->assertEqualsWithDelta(0.8571, $b['fit_score'], 0.00006);
+        $this->assertEqualsWithDelta(0.7778, $b['fit_score'], 0.00006);
         $this->assertSame(0.75, $b['fit_score_unweighted']);
         $this->assertSame([['group_id' => $this->groupIds['Behavioural'], 'group' => 'Behavioural']], $b['groups_left_out']);
         $this->assertSame(['Technical', 'Not filed'], array_column($b['weights_used'], 'group'));
-        $this->assertSame([71.43, 28.57], array_column($b['weights_used'], 'weight'));
+        $this->assertSame([55.56, 44.44], array_column($b['weights_used'], 'weight'));
 
         // C has nothing rated: no fit (not a zero), and every group the role uses is left out
         $c = $people[103];
@@ -114,7 +114,7 @@ class GroupWeightsRoleFitTest extends TestCase
         $this->assertSame([], $c['weights_used']);
         $this->assertSame(['Behavioural', 'Technical', 'Not filed'], array_column($c['groups_left_out'], 'group'));
 
-        // the ranking follows the weighted number: B (0.8571) now ranks above A (0.8167), where the plain mean had A first
+        // the ranking follows the weighted number: B (0.7778) now ranks above A (0.7639), where the plain mean had A first
         $this->assertSame([102, 101, 103], array_column($answer['ranked'], 'user_id'));
 
         // every old key is still there, and the answer says what it did
@@ -126,9 +126,9 @@ class GroupWeightsRoleFitTest extends TestCase
         $this->assertSame(['jobrole_id', 'required', 'ranked', 'role_fit_weights'], array_keys($answer));
         $this->assertEquals(
             ['on' => true, 'applied' => true, 'groups' => [
-                ['group_id' => $this->groupIds['Behavioural'], 'group' => 'Behavioural', 'weight' => 30.0],
-                ['group_id' => $this->groupIds['Technical'], 'group' => 'Technical', 'weight' => 50.0],
-                ['group_id' => null, 'group' => 'Not filed', 'weight' => 20.0],
+                ['group_id' => $this->groupIds['Behavioural'], 'group' => 'Behavioural', 'weight' => 25.0],
+                ['group_id' => $this->groupIds['Technical'], 'group' => 'Technical', 'weight' => 41.67],
+                ['group_id' => null, 'group' => 'Not filed', 'weight' => 33.33],
             ]],
             $answer['role_fit_weights']
         );
@@ -146,9 +146,10 @@ class GroupWeightsRoleFitTest extends TestCase
         $this->assertSame([33.33, 33.33, 33.33], array_column($a['weights_used'], 'weight'));
     }
 
-    public function test_a_group_that_counts_for_nothing_and_is_all_a_person_has_gives_no_fit_and_no_error(): void
+    public function test_a_group_that_counts_for_nothing_does_not_count_and_not_filed_never_vanishes_and_nothing_divides_by_zero(): void
     {
-        // Technical 0 and Behavioural 100: typed numbers fill the total, so Not filed counts for 0 as well. B is measured only in Technical and Not filed -> nothing counts
+        // Technical 0 and Behavioural 100: the typed numbers fill the total, but Not filed (no number) KEEPS AN EQUAL SHARE: 33.3, so Technical 0, Behavioural 66.7, Not filed 33.3.
+        // 7 Dec 2026: it used to count for 0, which left B (measured only in Technical and Not filed) with no fit at all.
         $this->typeWeight('Technical', 0);
         $this->typeWeight('Behavioural', 100);
         $this->switchOn();
@@ -156,10 +157,11 @@ class GroupWeightsRoleFitTest extends TestCase
         $answer = $this->rankRole();
         $b = $this->byPerson($answer)[102];
 
-        $this->assertNull($b['fit_score'], 'no fit - and no division by zero');
+        $this->assertEqualsWithDelta(0.5, $b['fit_score'], 0.00006, 'B: Technical counts for nothing, so only Not filed (0.5) counts: its share scaled to 100');
         $this->assertSame(0.75, $b['fit_score_unweighted']);
-        $this->assertEquals([0.0, 0.0], array_column($b['weights_used'], 'weight'));
-        $this->assertEqualsWithDelta(1.0, $this->byPerson($answer)[101]['fit_score'] ?? 0.0, 0.00006, 'A: only Behavioural counts and it is 1.0');
+        $this->assertEquals([0.0, 100.0], array_column($b['weights_used'], 'weight'));
+        // A: Technical 0.8333 x 0, Behavioural 1.0 x 66.667, Not filed 0.5 x 33.333 -> (66.667 + 16.667) / 100 = 0.8333
+        $this->assertEqualsWithDelta(0.8333, $this->byPerson($answer)[101]['fit_score'] ?? 0.0, 0.00006);
     }
 
     // ------------------------------------------------------------------ ON but the groups cannot be read
@@ -230,7 +232,8 @@ class GroupWeightsRoleFitTest extends TestCase
         $reply = $this->groupWeightsController()->preview(\Illuminate\Http\Request::create('/x', 'GET'))->getData(true);
         $numbers = $reply['data'];
 
-        // A moves 0.8 -> 0.8167 (1.67 points), B moves 0.75 -> 0.8571 (10.71 points), C has no fit: 2 of 2 people with a fit change, by 6.19 points on average, at most 10.71
+        // shares Technical 41.667, Behavioural 25, Not filed 33.333: A moves 0.8 -> 0.7639 (3.61 points), B (Technical 1.0, Not filed 0.5) moves 0.75 -> 0.7778 (2.78 points), C has no fit:
+        // 2 of 2 people with a fit change, by 3.19 points on average, at most 3.61
         $this->assertTrue($numbers['available']);
         $this->assertFalse($numbers['switch_on']);
         $this->assertSame(3, $numbers['people_in_scope']);
@@ -238,8 +241,8 @@ class GroupWeightsRoleFitTest extends TestCase
         $this->assertSame(1, $numbers['roles_checked']);
         $this->assertSame(2, $numbers['people_with_fit']);
         $this->assertSame(2, $numbers['people_changed']);
-        $this->assertEqualsWithDelta(6.2, $numbers['average_points'], 0.051);
-        $this->assertEqualsWithDelta(10.7, $numbers['largest_points'], 0.051);
+        $this->assertEqualsWithDelta(3.2, $numbers['average_points'], 0.051);
+        $this->assertEqualsWithDelta(3.6, $numbers['largest_points'], 0.051);
         $this->assertFalse($numbers['limited']);
         $this->assertSame(2, $numbers['groups']);
 

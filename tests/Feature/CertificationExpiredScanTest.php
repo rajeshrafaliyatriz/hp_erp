@@ -169,6 +169,35 @@ class CertificationExpiredScanTest extends TestCase
         $this->assertNotContains($this->key($old, 300), $keys, 'the default window is 30 days: the first scheduled run must not announce a months-old backlog');
     }
 
+    public function test_status_only_corrects_the_stale_status_records_no_event_and_saves_a_before_image_of_exactly_the_rows_it_changes(): void
+    {
+        $a = $this->cert('Learn to weld', 20);
+        $old = $this->cert('Old', 300);
+        $revoked = $this->cert('Withdrawn', 40, ['status' => 'revoked']);   // a decision somebody made outranks the calendar
+        $dir = sys_get_temp_dir() . '/credential-status-test-' . bin2hex(random_bytes(4));
+
+        Artisan::call('certifications:scan-expiry', ['--status-only' => true, '--dry-run' => true, '--image-dir' => $dir]);
+        $this->assertSame(['valid', 'valid', 'revoked'], DB::table('s_competency_certifications')->orderBy('id')->pluck('status')->all(), 'a dry run changes nothing');
+        $this->assertSame([], glob($dir . '/*') ?: [], 'and saves no before-image');
+
+        Artisan::call('certifications:scan-expiry', ['--status-only' => true, '--image-dir' => $dir]);
+
+        $this->assertSame(['expired', 'expired', 'revoked'], DB::table('s_competency_certifications')->orderBy('id')->pluck('status')->all());
+        $this->assertSame(0, DB::table('g2g_event')->count(), 'status only records no event: nothing is announced to anybody');
+        $this->assertStringContainsString('status only: no event was recorded and nothing was sent.', Artisan::output());
+
+        $files = glob($dir . '/credential-status-*-before.json') ?: [];
+        $this->assertCount(1, $files);
+        $image = json_decode((string) file_get_contents($files[0]), true);
+        $this->assertSame([$a, $old], array_column($image['rows'], 'id'), 'exactly the two rows it changed, not the withdrawn one');
+        $this->assertSame(['valid', 'valid'], array_column($image['rows'], 'status'), 'as they were');
+
+        foreach ($files as $file) {
+            @unlink($file);
+        }
+        @rmdir($dir);
+    }
+
     public function test_a_dry_run_writes_nothing_and_does_not_correct_the_stale_status_and_the_options_limit_a_run(): void
     {
         $a = $this->cert('Learn to weld', 20);

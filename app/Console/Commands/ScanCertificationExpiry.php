@@ -93,6 +93,8 @@ class ScanCertificationExpiry extends Command
                             {--expired-within=30 : Announce credentials that lapsed in the last N days only (default 30, so a first real run is not a backlog); 0 means every lapsed credential}
                             {--no-expired : Skip the certification.expired sweep for this run}
                             {--database= : Connection to sweep; omit for the default}
+                            {--status-only : ONLY correct the stored status of lapsed credentials (valid -> expired): records no event, sends nothing; saves a before-image of the rows it changes}
+                            {--image-dir= : Where --status-only saves its before-image (default Docs/capability-intelligence/_evidence/credential-status)}
                             {--dry-run : Report what would be emitted and changed, write nothing}';
 
     protected $description = 'Emit certification.expiring for certifications crossing a renewal window, certification.expired once a valid-until date has passed, and correct stale expiry status.';
@@ -136,8 +138,19 @@ class ScanCertificationExpiry extends Command
             return self::FAILURE;
         }
 
+        $statusOnly = (bool) $this->option('status-only');
+        if ($statusOnly && ! $dry && ! $this->saveStatusBeforeImage($today, $onlyTenant)) {
+            return self::FAILURE;
+        }
+
         $stale = $this->correctStatus($today, $dry, $onlyTenant);
         $this->line(sprintf('  %-28s %d row(s)%s', 'status corrected', $stale, $dry ? ' (dry run)' : ''));
+
+        if ($statusOnly) {
+            $this->line('  status only: no event was recorded and nothing was sent.');
+
+            return self::SUCCESS;
+        }
 
         /*
          * `renewal_reminder_days` on the requirement is the customer's own policy
@@ -415,6 +428,41 @@ class ScanCertificationExpiry extends Command
         }
 
         return $count;
+    }
+
+    /**
+     * The rows --status-only is about to change, as they are NOW, saved before anything is written (7 Dec 2026: the 104 credentials past their date that were still marked valid). Undo = write
+     * each `status` and `updated_at` back by id.
+     */
+    private function saveStatusBeforeImage(string $today, int $onlyTenant): bool
+    {
+        $rows = DB::table('s_competency_certifications')
+            ->whereNull('deleted_at')
+            ->whereNotNull('expiry_date')
+            ->whereDate('expiry_date', '<', $today)
+            ->whereRaw("LOWER(COALESCE(status, '')) NOT IN (?, ?)", ['revoked', 'expired'])
+            ->when($onlyTenant > 0, fn ($q) => $q->where('sub_institute_id', $onlyTenant))
+            ->orderBy('id')
+            ->get(['id', 'sub_institute_id', 'user_id', 'name', 'status', 'expiry_date', 'verification_status', 'updated_at']);
+
+        $given = $this->option('image-dir');
+        $dir = is_string($given) && $given !== '' ? $given : base_path('Docs/capability-intelligence/_evidence/credential-status');
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0777, true);
+        }
+        $path = rtrim(str_replace('\\', '/', $dir), '/') . '/credential-status-' . now()->format('Ymd-His') . '-before.json';
+        $ok = file_put_contents($path, json_encode([
+            'kind' => 'before-image', 'taken_at' => now()->toIso8601String(), 'connection' => DB::getDefaultConnection(), 'tenant' => $onlyTenant ?: 'all', 'rows' => $rows->map(fn ($r) => (array) $r)->all(),
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) !== false;
+
+        if (! $ok) {
+            $this->error("The before-image could not be saved to {$path}, so nothing was written.");
+
+            return false;
+        }
+        $this->line('  before-image of ' . $rows->count() . " row(s) saved to {$path}");
+
+        return true;
     }
 
     /** @return int[] */

@@ -14,9 +14,11 @@ namespace App\Support\Competency;
  * THE RULES (every one of them has a test; DEC5: "with no weights saved every group counts equally"):
  *  1. Nothing typed for any bucket: every bucket counts equally (100 / n).
  *  2. A number typed for a group is a RELATIVE weight, never a block: the screen does not insist on a total. A bucket with no number (and NOT_FILED, which cannot be typed) shares equally
- *     what is left of 100 after the typed numbers: typed 40 for one of three buckets, the other two get 30 each.
- *  3. When the typed numbers already add up to 100 or more, nothing is left: they are scaled down to a total of 100 and the buckets with no number count for 0. They are never given
- *     a share by taking it from a number somebody typed, and they are never given one silently - the answer says what each bucket got, so the screen can say it too.
+ *     what is left of 100 after the typed numbers - BUT NEVER LESS THAN AN EQUAL SHARE (100 / n). 7 Dec 2026, owner: "unfiled competencies cannot disappear from scoring". Typed 20 and 30 for
+ *     two of three buckets: the third gets the 50 that is left. Typed 40 for one of three: what is left (30 each) is below an equal share, so the other two get 33.3 and the typed one 33.3.
+ *  3. When the typed numbers already add up to 100 or more nothing is left, so the buckets with no number keep an EQUAL SHARE (100 / n) and the typed numbers are scaled into the rest in
+ *     proportion (typed 60 and 40 with Not filed in play: Not filed 33.3, the two groups 40 and 26.7). A bucket with no number is never at 0: it is never given a share silently either - the
+ *     answer says what each bucket got, so the screen can say it too.
  *  4. When every bucket has a number, they are scaled to a total of exactly 100 (typed 20 and 30 count as 40 and 60). When every bucket has a number and all of them are 0, that is read as
  *     "no weights": equal. (A bucket with no number - Not filed always is one - takes what is left, so zeros beside it leave it everything.)
  *  5. A negative, empty or non-numeric entry is "nothing typed". Nothing here ever divides by zero.
@@ -78,14 +80,11 @@ final class GroupWeights
             return $out;
         }
 
-        // rules 2 and 3: some have no number
-        $left = max(0.0, 100.0 - $sum);
+        // rules 2 and 3: some have no number. Each of them counts for what is left of 100 - never for less than an equal share - and the typed numbers are scaled into whatever that leaves.
+        $each = max(max(0.0, 100.0 - $sum) / count($unset), 100.0 / $n);
+        $room = 100.0 - count($unset) * $each;
         foreach ($buckets as $bucket) {
-            if (isset($set[$bucket])) {
-                $out[$bucket] = $sum > 100.0 ? $set[$bucket] / $sum * 100.0 : $set[$bucket];
-            } else {
-                $out[$bucket] = $left / count($unset);
-            }
+            $out[$bucket] = isset($set[$bucket]) ? ($sum > 0.0 ? $set[$bucket] / $sum * $room : 0.0) : $each;
         }
 
         return $out;

@@ -277,13 +277,13 @@ class GroupWeightsControllerTest extends TestCase
         $this->assertSame('40', $rows[0]['value']);
         $this->assertSame(1, (int) $rows[0]['created_by'], 'the actor comes from the token');
 
-        // read back: 40 typed; Behavioural and Not filed share the 60 that is left, 30 each
+        // read back: 40 typed; what is left (60 for two buckets = 30 each) is below an equal share (33.33), so Behavioural and Not filed keep 33.33 and the typed 40 is scaled into the other 33.33
         $by = $this->groupsByName($this->read('hr_view'));
         $this->assertEquals(40, $by['Technical']['weight']);
-        $this->assertEquals(40, $by['Technical']['share']);
+        $this->assertEquals(33.33, $by['Technical']['share']);
         $this->assertNull($by['Behavioural']['weight']);
-        $this->assertEquals(30, $by['Behavioural']['share']);
-        $this->assertEquals(30, $this->read()['body']['data']['not_filed']['share']);
+        $this->assertEquals(33.33, $by['Behavioural']['share']);
+        $this->assertEquals(33.33, $this->read()['body']['data']['not_filed']['share']);
         $this->assertEquals(40, $this->read()['body']['data']['typed_total']);
 
         // one audit row, by the actor, in words
@@ -308,12 +308,12 @@ class GroupWeightsControllerTest extends TestCase
         $this->assertEquals(30, $this->groupsByName($this->read())['Behavioural']['share']);
         $this->assertEquals(50, $first['not_filed']['share'], 'Not filed takes the 50 that is left');
 
-        // typed 60 and 60: over the total - scaled to 50 / 50, and Not filed counts for nothing; the screen is told exactly that
+        // typed 60 and 60: over the total - Not filed (no number) keeps an EQUAL share, 33.33, and the two typed numbers are scaled into the other 66.67: 33.33 each (7 Dec 2026: it used to count for 0)
         $this->save('admin', ['weights' => [['group_id' => $this->g['Technical'], 'weight' => 60], ['group_id' => $this->g['Behavioural'], 'weight' => 60]]]);
         $second = $this->read();
-        $this->assertEquals(50, $this->groupsByName($second)['Technical']['share']);
-        $this->assertEquals(50, $this->groupsByName($second)['Behavioural']['share']);
-        $this->assertEquals(0, $second['body']['data']['not_filed']['share']);
+        $this->assertEquals(33.33, $this->groupsByName($second)['Technical']['share']);
+        $this->assertEquals(33.33, $this->groupsByName($second)['Behavioural']['share']);
+        $this->assertEquals(33.33, $second['body']['data']['not_filed']['share'], 'Not filed never vanishes from the scoring');
         $this->assertEquals(120, $second['body']['data']['typed_total'], 'what was typed is kept as typed; only the shares are scaled');
 
         // a typed zero is a real number: with both groups at 0, only Not filed (which can never be typed) is left to count - and the screen is told so, never a division by zero
