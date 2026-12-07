@@ -132,12 +132,14 @@ class RecordReadersTierTest extends TestCase
     public function test_every_certification_register_read_carries_the_tier(): void
     {
         $doc = json_decode((string) file_get_contents(base_path('tests/Fixtures/competency-route-gates.json')), true);
-        $reads = array_filter($doc['routes'], fn ($gate, $route) => str_starts_with($route, 'GET api/competency/certifications') && !str_contains($route, 'my-'), ARRAY_FILTER_USE_BOTH);
+        // The PDF certificate of one credential (PL4c, 7 Dec) is an ACT of issuing a document, not a read: its own tier, asserted on its own below.
+        $reads = array_filter($doc['routes'], fn ($gate, $route) => str_starts_with($route, 'GET api/competency/certifications') && !str_contains($route, 'my-') && !str_ends_with($route, '/certificate'), ARRAY_FILTER_USE_BOTH);
 
-        $this->assertCount(9, $reads, 'list, export, metrics, filters, one certification and its compliance / requirements / history / documents');
+        $this->assertCount(10, $reads, 'list, export, metrics, filters, the course certificates (PL4d), one certification and its compliance / requirements / history / documents');
         foreach ($reads as $route => $gate) {
             $this->assertSame('subject:record_readers', $gate, $route);
         }
+        $this->assertSame('subject:record_owners', $doc['routes']['GET api/competency/certifications/{id}/certificate'] ?? null, 'issuing a credential certificate is for the people who own the register');
     }
 
     public function test_the_dashboard_the_approvals_queue_and_the_assessment_campaign_reads_carry_the_tier(): void

@@ -780,6 +780,14 @@ Route::get('/competency/capability-progress', [\App\Http\Controllers\Api\Compete
 // /certifications/{id}/documents, which is tenant-scoped only and would hand
 // every employee a read of any colleague's evidence one id at a time.
 Route::get('/competency/my-certifications', [\App\Http\Controllers\Api\Competency\MyCertificationsController::class, 'index'])->middleware('api.token');
+// PL4a (7 Dec): the person adds, edits, withdraws and attaches a file to THEIR OWN waiting credential. The holder is always the caller (never read from the body) and the
+// controller refuses a credential HR recorded, or one HR has already verified or rejected, so api.token is the whole route gate (the same shape as my-rating above).
+Route::post('/competency/my-certifications', [\App\Http\Controllers\Api\Competency\MyCertificationsController::class, 'store'])->middleware('api.token');
+Route::put('/competency/my-certifications/{id}', [\App\Http\Controllers\Api\Competency\MyCertificationsController::class, 'update'])->whereNumber('id')->middleware('api.token');
+Route::delete('/competency/my-certifications/{id}', [\App\Http\Controllers\Api\Competency\MyCertificationsController::class, 'destroy'])->whereNumber('id')->middleware('api.token');
+// PL4c: the person's OWN certificate. No subject; the controller answers 404 / 403 / 409 itself, so api.token is the whole route gate.
+Route::get('/competency/my-certifications/{id}/certificate', [\App\Http\Controllers\Api\Competency\MyCertificationsController::class, 'certificate'])->whereNumber('id')->middleware('api.token');
+Route::post('/competency/my-certifications/{id}/documents', [\App\Http\Controllers\Api\Competency\MyCertificationsController::class, 'storeDocument'])->whereNumber('id')->middleware('api.token');
 
 Route::post('/competency/my-rating', [\App\Http\Controllers\Api\Competency\MyRatingController::class, 'store'])->middleware('api.token');
 Route::delete('/competency/my-rating', [\App\Http\Controllers\Api\Competency\MyRatingController::class, 'destroy'])->middleware('api.token');
@@ -860,12 +868,20 @@ Route::get('/competency/employee-options', [CompetencyDevelopmentPlanController:
 
 Route::get('/competency/development-plans/{id}', [CompetencyDevelopmentPlanController::class, 'show'])->whereNumber('id');
 Route::put('/competency/development-plans/{id}', [CompetencyDevelopmentPlanController::class, 'update'])->whereNumber('id')->middleware('subject:people_managers');
+// PL2a: the approver's yes / no. `api.token` only on purpose: the approver named on a plan may be a plain employee, so a people-manager gate would lock them out. The controller refuses everybody except
+// the named approver and the administrator / HR tier, and the plan's own person.
+Route::post('/competency/development-plans/{id}/decision', [CompetencyDevelopmentPlanController::class, 'decide'])->whereNumber('id');
+// PL2b (7 Dec): close a plan - only when the ONE engine says the gap is met, or a manager / HR gives a reason. api.token only: the named approver may be a plain employee, so no role tier fits; the
+// controller refuses everybody except the manager tier and the named approver, and the plan's own person never closes their own plan. With the organisation's `plans` switch OFF (the default) it answers 409.
+Route::post('/competency/development-plans/{id}/close', [CompetencyDevelopmentPlanController::class, 'close'])->whereNumber('id');
 Route::get('/competency/development-plans/{id}/gaps', [CompetencyDevelopmentPlanController::class, 'gaps'])->whereNumber('id');
 Route::get('/competency/development-plans/{id}/history', [CompetencyDevelopmentPlanController::class, 'history'])->whereNumber('id');
 Route::get('/competency/development-plans/{id}/actions', [CompetencyDevelopmentPlanController::class, 'actions'])->whereNumber('id');
 Route::get('/competency/development-plans/{id}/narrative', [CompetencyDevelopmentPlanController::class, 'narrative'])->whereNumber('id');
 Route::post('/competency/development-plans/{id}/actions', [CompetencyDevelopmentPlanController::class, 'storeAction'])->whereNumber('id')->middleware('subject:people_managers');
-Route::put('/competency/development-plans/{id}/actions/{actionId}', [CompetencyDevelopmentPlanController::class, 'updateAction'])->whereNumber('id')->whereNumber('actionId')->middleware('subject:people_managers');
+// PL2a (DEC20, 7 Dec 2026): the plan's own person may tick off their own actions, so this route has no role gate; the controller enforces who may do what (a people manager as before; the plan's person: `status` only,
+// only while approval is not waiting or refused; everybody else is refused). POST / DELETE of actions and PUT / POST of the plan keep their gate.
+Route::put('/competency/development-plans/{id}/actions/{actionId}', [CompetencyDevelopmentPlanController::class, 'updateAction'])->whereNumber('id')->whereNumber('actionId');
 Route::delete('/competency/development-plans/{id}/actions/{actionId}', [CompetencyDevelopmentPlanController::class, 'destroyAction'])->whereNumber('id')->whereNumber('actionId')->middleware('subject:people_managers');
 
 // Named career paths + the Career Path Explorer.
@@ -913,6 +929,16 @@ Route::put('/competency/studio/weighting-config', [CompetencyStudioController::c
 // read people records; changing one is the lock the weighting configuration above already uses (the matrix decides, an administrator is always in). The controller has no role check of its own: this gate is the only lock.
 Route::get('/competency/engine-settings', [\App\Http\Controllers\Api\Competency\EngineSettingsController::class, 'show'])->middleware('subject:record_readers');
 Route::put('/competency/engine-settings', [\App\Http\Controllers\Api\Competency\EngineSettingsController::class, 'update'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
+// FO1d (7 Dec): what turning each switch on WOULD change for the caller's organisation (SELECT only, nothing is stored); the panel on Competency Framework shows these numbers.
+Route::get('/competency/engine-settings/preview', [\App\Http\Controllers\Api\Competency\EngineSettingsController::class, 'preview'])->middleware('subject:record_readers');
+// PL2b (7 Dec): the organisation's "a plan closes only when the gap is met" switch (scope `plans`, OFF everywhere) and what turning it on would change. Same locks as the engine switches above.
+// FO8 (7 Dec): the weight of each Competency Taxonomy group and the organisation's `role_fit_uses_weights` switch (scope `group_weights`, OFF everywhere). Reads like the switches beside it; the write is on the same matrix lock.
+Route::get('/competency/group-weights', [\App\Http\Controllers\Api\Competency\GroupWeightsController::class, 'show'])->middleware('subject:record_readers');
+Route::get('/competency/group-weights/preview', [\App\Http\Controllers\Api\Competency\GroupWeightsController::class, 'preview'])->middleware('subject:record_readers');
+Route::put('/competency/group-weights', [\App\Http\Controllers\Api\Competency\GroupWeightsController::class, 'update'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
+Route::get('/competency/plan-settings', [\App\Http\Controllers\Api\Competency\PlanSettingsController::class, 'show'])->middleware('subject:record_readers');
+Route::get('/competency/plan-settings/preview', [\App\Http\Controllers\Api\Competency\PlanSettingsController::class, 'preview'])->middleware('subject:record_readers');
+Route::put('/competency/plan-settings', [\App\Http\Controllers\Api\Competency\PlanSettingsController::class, 'update'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
 // Capability-gap due-date governance (s_competency_settings, scope='remediation').
 Route::get('/competency/studio/remediation-config', [CompetencyStudioController::class, 'remediationConfig']);
 Route::put('/competency/studio/remediation-config', [CompetencyStudioController::class, 'saveRemediationConfig'])->middleware('profile:admin,hr');
@@ -926,6 +952,10 @@ Route::post('/competency/frameworks/{id}/items', [CompetencyFrameworkController:
 Route::delete('/competency/frameworks/{id}/items/{itemId}', [CompetencyFrameworkController::class, 'destroyItem'])->whereNumber('id')->whereNumber('itemId')->middleware('capgate:/module/capability-intelligence/competency-framework@delete');
 Route::get('/competency/frameworks/{id}/weights', [CompetencyFrameworkController::class, 'weights'])->whereNumber('id');
 Route::put('/competency/frameworks/{id}/weights', [CompetencyFrameworkController::class, 'saveWeights'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
+// FO9 (7 Dec): a role ADOPTS a framework. The preview is a GET and the route-sanity test cannot lock a GET, so the controller asks the same `competency-framework@add` lock itself (it answers 403 before it reads
+// anything); the apply carries the lock here. Apply only ever ADDS requirement rows the person ticked, through the requirements writer's own code path, and never changes one that exists.
+Route::get('/competency/frameworks/{id}/adopt-preview', [CompetencyFrameworkController::class, 'adoptPreview'])->whereNumber('id');
+Route::post('/competency/frameworks/{id}/adopt', [CompetencyFrameworkController::class, 'adopt'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-framework@add');
 
 // Role mapping matrix (cells live on s_user_skill_jobrole).
 Route::get('/competency/role-mapping/roles', [CompetencyRoleMappingController::class, 'roles']);
@@ -951,6 +981,8 @@ Route::post('/competency/mapping-reviews/bulk-approve', [CompetencyMappingReview
 Route::get('/competency/certifications/metrics', [CompetencyCertificationController::class, 'metrics'])->middleware('subject:record_readers');
 Route::get('/competency/certifications/filters', [CompetencyCertificationController::class, 'filters'])->middleware('subject:record_readers');
 Route::get('/competency/certifications/export', [CompetencyCertificationController::class, 'export'])->middleware('subject:record_readers');
+// PL4d (7 Dec): what the Learning module issued when people finished a course, read-only (no download: the Learning download answers only admin and HR).
+Route::get('/competency/certifications/course-certificates', [CompetencyCertificationController::class, 'courseCertificates'])->middleware('subject:record_readers');
 Route::post('/competency/certifications/bulk', [CompetencyCertificationController::class, 'bulk'])->middleware('subject:record_owners');
 
 Route::get('/competency/certifications/{id}', [CompetencyCertificationController::class, 'show'])->whereNumber('id')->middleware('subject:record_readers');
@@ -959,6 +991,8 @@ Route::post('/competency/certifications/{id}/notes', [CompetencyCertificationCon
 Route::get('/competency/certifications/{id}/compliance', [CompetencyCertificationController::class, 'compliance'])->whereNumber('id')->middleware('subject:record_readers');
 Route::get('/competency/certifications/{id}/requirements', [CompetencyCertificationController::class, 'requirements'])->whereNumber('id')->middleware('subject:record_readers');
 Route::get('/competency/certifications/{id}/history', [CompetencyCertificationController::class, 'history'])->whereNumber('id')->middleware('subject:record_readers');
+// PL4c (7 Dec): the PDF certificate of a VERIFIED credential. HR's register: the people who own it (issuing a document is an act, not a read: record_owners, not record_readers).
+Route::get('/competency/certifications/{id}/certificate', [CompetencyCertificationController::class, 'certificate'])->whereNumber('id')->middleware('subject:record_owners');
 Route::get('/competency/certifications/{id}/documents', [CompetencyCertificationController::class, 'documents'])->whereNumber('id')->middleware('subject:record_readers');
 Route::post('/competency/certifications/{id}/documents', [CompetencyCertificationController::class, 'storeDocument'])->whereNumber('id')->middleware('subject:record_owners');
 Route::delete('/competency/certifications/{id}/documents/{documentId}', [CompetencyCertificationController::class, 'destroyDocument'])->whereNumber('id')->whereNumber('documentId')->middleware('subject:record_owners');
@@ -3618,7 +3652,10 @@ Route::prefix('competency-library')->group(function () {
     // inherits the organisation's generic descriptor, which the read returns
     // alongside so an editor can show what it would be overriding.
     Route::get('/competency/{id}/levels', [\App\Http\Controllers\Api\Competency\CompetencyLibraryCrudController::class, 'levels'])->whereNumber('id')->middleware('api.token');
-    Route::put('/competency/{id}/levels', [\App\Http\Controllers\Api\Competency\CompetencyLibraryCrudController::class, 'saveLevels'])->whereNumber('id')->middleware('profile:admin,hr');
+    // FO7 (7 Dec): writing the descriptions is the library's own edit right in Role & Permissions (constraint C1, like the skill-taxonomy writes beside it), not a fixed profile list.
+    Route::put('/competency/{id}/levels', [\App\Http\Controllers\Api\Competency\CompetencyLibraryCrudController::class, 'saveLevels'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-library@edit');
+    // FO7: the batched read the rating screens use ("what level N looks like" for the competencies on screen, in one call; the controller scopes it to the caller's organisation and caps the ids).
+    Route::get('/level-descriptions', [\App\Http\Controllers\Api\Competency\CompetencyLibraryCrudController::class, 'levelDescriptions'])->middleware('api.token');
 });
 
 /*

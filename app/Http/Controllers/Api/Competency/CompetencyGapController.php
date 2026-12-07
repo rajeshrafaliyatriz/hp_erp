@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
+use App\Services\Competency\EngineStates;
 use App\Services\Competency\ProficiencyService;
 use App\Services\DeepSeekService;
 use Illuminate\Http\Request;
@@ -296,7 +297,7 @@ class CompetencyGapController extends Controller
 
         try {
             $narrative = $this->ai->chat([
-                ['role' => 'system', 'content' => $this->narrativeSystemPrompt()],
+                ['role' => 'system', 'content' => $this->narrativeSystemPrompt() . $this->engineStatesNote($data)],
                 ['role' => 'user', 'content' => $this->narrativeUserPrompt($data)],
             ]);
         } catch (Throwable $e) {
@@ -317,6 +318,33 @@ class CompetencyGapController extends Controller
             . 'those are the most consequential finding; only mention a non-mandatory gap if nothing mandatory '
             . 'is short. If every competency is met or unmeasured, say so plainly rather than inventing a '
             . 'problem. Keep the answer to 3-5 sentences of plain language, addressed to the manager.';
+    }
+
+    /**
+     * FO1d. The prompt above knows three states (met, gap, unmeasured). When an organisation has turned an engine switch on, a row can also be `no_target`, `unverified` or
+     * `stale`, and a model that is only told "met or unmeasured" would call them a pass or invent a reason. This returns the extra instruction - and ONLY when such a row
+     * is in the data, so with every switch off the prompt is the same string it always was.
+     *
+     * @param array{competencies:array} $data
+     */
+    private function engineStatesNote(array $data): string
+    {
+        $present = array_values(array_unique(array_filter(
+            array_map(fn ($c) => $c['state'] ?? null, $data['competencies'] ?? []),
+            fn ($s) => EngineStates::isUnreliable($s)
+        )));
+
+        if ($present === []) {
+            return '';
+        }
+
+        $lines = [];
+        foreach ($present as $state) {
+            $lines[] = '"' . $state . '" means: ' . EngineStates::SENTENCES[$state];
+        }
+
+        return ' Some competencies carry a state that is NOT met and NOT a gap: ' . implode(' ', $lines)
+            . ' Never describe such a competency as met, as a gap, or as unmeasured; say in one plain sentence that it cannot be confirmed yet and what would confirm it.';
     }
 
     /** @param array{competencies:array,mandatory_below_required:array,coverage:array} $data */

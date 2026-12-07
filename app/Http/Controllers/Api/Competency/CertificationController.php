@@ -7,6 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Support\Competency\CompetencyNames;
 use App\Services\Documents\Federation\CompetencyEvidenceIndexer;
 use App\Support\Competency\CertificationCompliance;
+use App\Support\Competency\CredentialCertificate;
+use App\Support\Competency\CredentialDocuments;
+use App\Support\Competency\CredentialPlacement;
+use App\Support\Competency\MyCredential;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -291,11 +296,133 @@ class CertificationController extends Controller
                     ['value' => 'expired', 'label' => 'Already expired'],
                 ],
                 'verification'        => [
-                    ['value' => 'pending', 'label' => 'Pending Verification'],
+                    // PL4a: one name for this state on every screen (the person's page says "Waiting for HR to verify").
+                    ['value' => 'pending', 'label' => 'Waiting for verification'],
                     ['value' => 'verified', 'label' => 'Verified'],
                     ['value' => 'rejected', 'label' => 'Rejected'],
                 ],
             ],
+        ]);
+    }
+
+    /* ================================================================== *
+     * Course certificates - the other kind (PL4d, DEC7 = A)
+     * ================================================================== */
+
+    /**
+     * GET /competency/certifications/course-certificates
+     *
+     * The certificates the LEARNING area issued when people completed a course, for the organisation's people, read-only - the register's second tab. Two kinds of certificate
+     * exist and this is the one that comes from the LMS (`lms_certificates`, a number, a public verification code and a PDF): it never expires unless the course was set up to,
+     * and it is not a credential HR verifies, so it is not in the credential list and the credential figures do not count it.
+     *
+     * SAME SOURCE AND SAME RULES AS THE LMS'S OWN LIST (`LmsLearningController::certificates`, scope all): the organisation's rows by `lms_certificates.sub_institute_id`, not
+     * deleted, newest first, `expiry_state` / `days_to_expiry` worked out the same way, a replaced certificate kept and marked. The keys are the LMS list's own (plus `title`),
+     * so the screen words a row with the one function QF15 already uses.
+     *
+     * The route is `subject:record_readers` (the register's tier): the people who read other people's records. NO DOWNLOAD IS OFFERED HERE: the LMS download endpoint answers only an
+     * administrator or HR for another person's certificate, which is narrower than that tier, so a button would be a 403 for the rest. The verification code is shown instead.
+     *
+     * Competencies are NOT raised by a certificate. Whether a course certificate should count as evidence of a competency changes ratings and is the owner's decision.
+     *
+     * Params: search (course, certificate number, verification code, person name or employee number), page, per_page (1..200, default 15).
+     */
+    public function courseCertificates(Request $request)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+        $sid = (int) $context['sub_institute_id'];
+
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 200);
+        $page = max((int) $request->input('page', 1), 1);
+        $warningDays = (int) config('lms.certificate_warning_days', env('LMS_CERT_EXPIRY_WARNING_DAYS', CertificationCompliance::EXPIRING_WINDOW_DAYS));
+
+        // An installation without the Learning tables is not an error: the register just has no second kind to show.
+        if (!$this->tableExists('lms_certificates')) {
+            return response()->json([
+                'status'     => 1,
+                'message'    => 'Course certificates fetched successfully',
+                'data'       => [],
+                'pagination' => ['page' => 1, 'per_page' => $perPage, 'total' => 0, 'last_page' => 1],
+                'meta'       => ['available' => false, 'warning_days' => $warningDays],
+            ]);
+        }
+
+        $search = $this->activeFilter($request->input('search'));
+
+        $query = DB::table('lms_certificates as c')
+            ->leftJoin('tbluser as u', 'u.id', '=', 'c.user_id')
+            ->where('c.sub_institute_id', $sid)
+            ->whereNull('c.deleted_at')
+            ->when($search, function ($q, $search) {
+                $q->where(function ($inner) use ($search) {
+                    $inner->where('c.course_title', 'like', "%{$search}%")
+                        ->orWhere('c.name', 'like', "%{$search}%")
+                        ->orWhere('c.certificate_number', 'like', "%{$search}%")
+                        ->orWhere('c.verification_code', 'like', "%{$search}%")
+                        ->orWhere('u.first_name', 'like', "%{$search}%")
+                        ->orWhere('u.last_name', 'like', "%{$search}%")
+                        ->orWhere('u.employee_no', 'like', "%{$search}%");
+                });
+            });
+
+        $total = (clone $query)->count();
+
+        $rows = $query
+            ->orderByDesc('c.issued_at')->orderByDesc('c.id')
+            ->forPage($page, $perPage)
+            ->get([
+                'c.id', 'c.user_id', 'c.course_id', 'c.certificate_number', 'c.course_title', 'c.name',
+                'c.issued_at', 'c.expires_at', 'c.status', 'c.superseded_by', 'c.verification_code',
+                'u.employee_no', 'u.first_name', 'u.last_name',
+            ]);
+
+        $now = now();
+        $soon = $now->copy()->addDays($warningDays);
+
+        $data = $rows->map(function ($c) use ($now, $soon) {
+            $expiresAt = $c->expires_at ? \Carbon\Carbon::parse($c->expires_at) : null;
+            $daysToExpiry = null;
+            $state = 'active';
+            if ($expiresAt) {
+                $daysToExpiry = (int) $now->diffInDays($expiresAt, false);
+                $state = $expiresAt < $now ? 'expired' : ($expiresAt <= $soon ? 'expiring' : 'active');
+            }
+            $learner = trim(trim((string) $c->first_name) . ' ' . trim((string) $c->last_name));
+
+            return [
+                'id'                 => (int) $c->id,
+                'user_id'            => (int) $c->user_id,
+                'learner_name'       => $learner !== '' ? $learner : null,
+                'employee_no'        => $c->employee_no,
+                'course_id'          => $c->course_id ? (int) $c->course_id : null,
+                'certificate_number' => $c->certificate_number,
+                'course_title'       => $c->course_title,
+                'name'               => $c->name,
+                'title'              => trim((string) ($c->name ?: $c->course_title)) ?: 'Course certificate',
+                'issued_at'          => $c->issued_at,
+                'expires_at'         => $c->expires_at,
+                'days_to_expiry'     => $daysToExpiry,
+                'expiry_state'       => $state,
+                'status'             => $c->status,
+                'superseded_by'      => $c->superseded_by ? (int) $c->superseded_by : null,
+                'verification_code'  => $c->verification_code,
+            ];
+        })->values()->all();
+
+        return response()->json([
+            'status'     => 1,
+            'message'    => 'Course certificates fetched successfully',
+            'data'       => $data,
+            'pagination' => [
+                'page'      => $page,
+                'per_page'  => $perPage,
+                'total'     => $total,
+                'last_page' => (int) max(ceil($total / $perPage), 1),
+            ],
+            'meta'       => ['available' => true, 'warning_days' => $warningDays],
         ]);
     }
 
@@ -505,6 +632,8 @@ class CertificationController extends Controller
             'issued_date'         => 'sometimes|nullable|date',
             'expiry_date'         => 'sometimes|nullable|date',
             'notes'               => 'sometimes|nullable|string',
+            // PL4a: why a credential was rejected. Not a column: it is kept as a dated line in `notes` (see below), the module's existing mechanism.
+            'rejection_reason'    => 'sometimes|nullable|string|max:500',
         ]);
 
         if ($validator->fails()) {
@@ -598,6 +727,19 @@ class CertificationController extends Controller
 
             $update['verified_by'] = $newState === 'pending' ? null : $context['user_id'];
             $update['verified_at'] = $newState === 'pending' ? null : now();
+
+            /*
+             * A REJECTION KEEPS ITS REASON (PL4a). The person who submitted the credential sees it on their own page, so a rejection with no word is a dead end for them. It is
+             * appended to the notes as a dated line - the format the notes panel's "+" already writes - and no column was added. Optional on the server so an older screen that
+             * does not send one still works; the screen asks for it.
+             */
+            $reason = $newState === 'rejected' ? trim((string) $request->input('rejection_reason')) : '';
+            if ($reason !== '') {
+                $update['notes'] = MyCredential::appendNote(
+                    array_key_exists('notes', $update) ? $update['notes'] : $existing->notes,
+                    MyCredential::noteLine($this->actorName((int) $context['user_id']), 'Rejected: ' . $reason)
+                );
+            }
         }
 
         DB::table(self::TABLE)->where('id', $id)->update($update);
@@ -670,6 +812,8 @@ class CertificationController extends Controller
             'ids'    => 'required|array|min:1',
             'ids.*'  => 'integer',
             'status' => 'required_if:action,update_status|nullable|in:valid,expiring,expired,revoked',
+            // PL4a: the reason for a bulk rejection, kept on each rejected credential (see update()).
+            'reason' => 'sometimes|nullable|string|max:500',
         ]);
 
         if ($validator->fails()) {
@@ -749,6 +893,15 @@ class CertificationController extends Controller
 
         DB::table(self::TABLE)->whereIn('id', $ownedIds)->update($update);
 
+        // A rejection keeps its reason on every credential it rejected (PL4a): one dated line each, like update().
+        $reason = $action === 'reject' ? trim((string) $request->input('reason')) : '';
+        if ($reason !== '') {
+            $line = MyCredential::noteLine($this->actorName((int) $context['user_id']), 'Rejected: ' . $reason);
+            foreach (DB::table(self::TABLE)->whereIn('id', $ownedIds)->get(['id', 'notes']) as $rejected) {
+                DB::table(self::TABLE)->where('id', $rejected->id)->update(['notes' => MyCredential::appendNote($rejected->notes, $line)]);
+            }
+        }
+
         $count = count($ownedIds);
         $this->logCompetencyActivity(
             $sid,
@@ -798,16 +951,10 @@ class CertificationController extends Controller
             ], 422);
         }
 
-        $author = $context['user_id']
-            ? DB::table('tbluser')->where('id', $context['user_id'])->first()
-            : null;
-        $authorName = $author
-            ? (trim(($author->first_name ?? '') . ' ' . ($author->last_name ?? '')) ?: ($author->user_name ?? 'User'))
-            : 'System';
-
-        $line = '[' . now()->format('d M Y') . ' - ' . $authorName . '] ' . trim($request->input('note'));
-        $notes = trim((string) $existing->notes);
-        $notes = $notes === '' ? $line : $notes . "\n" . $line;
+        $notes = MyCredential::appendNote(
+            $existing->notes,
+            MyCredential::noteLine($this->actorName((int) $context['user_id']), $request->input('note'))
+        );
 
         DB::table(self::TABLE)->where('id', $id)->update([
             'notes'      => $notes,
@@ -947,6 +1094,9 @@ class CertificationController extends Controller
                 ->where('sub_institute_id', $sid)->where('user_id', $row->user_id)
                 ->whereNull('deleted_at')->get()
             : collect();
+        // PL4a: a credential the person put in themselves does not satisfy a requirement until HR has verified it.
+        $unproven = $this->unverifiedSelfSubmissions($sid, $held);
+        $held = $held->reject(fn ($cert) => isset($unproven[(int) $cert->id]))->values();
 
         $data = [];
         foreach ($requirements as $requirement) {
@@ -1053,6 +1203,56 @@ class CertificationController extends Controller
     }
 
     /* ================================================================== *
+     * PL4c - the certificate PDF of a verified credential
+     * ================================================================== */
+
+    /**
+     * GET /competency/certifications/{id}/certificate
+     *
+     * HR (the people who own the register) issues the PDF of a VERIFIED credential from the Learning certificate's look. Order of refusals: another organisation's or a missing row 404
+     * (decided by the tenant-scoped query, so an id cannot be probed across organisations), then 409 with a sentence when the credential is not verified (or is revoked). One audit row
+     * with the actor. NO verification code and no public page: the page says the credential was verified, nothing more (see App\Support\Competency\CredentialCertificate).
+     */
+    public function certificate(Request $request, $id)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+        $sid = (int) $context['sub_institute_id'];
+
+        $row = $this->findCertification($id, $sid);
+        if (!$row) {
+            return response()->json(['status' => 0, 'message' => 'Certification not found'], 404);
+        }
+
+        $refusal = CredentialCertificate::refusal($row, $sid);
+        if ($refusal !== null) {
+            return response()->json(['status' => 0, 'message' => $refusal[1]], $refusal[0]);
+        }
+
+        try {
+            $pdf = CredentialCertificate::pdf($row, $sid);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Credential certificate not produced', ['certification' => (int) $row->id, 'error' => $e->getMessage()]);
+
+            return response()->json(['status' => 0, 'message' => 'The certificate could not be produced. Try again, or ask for help if it keeps failing.'], 500);
+        }
+
+        $this->logCompetencyActivity(
+            $sid,
+            $context['user_id'] ? (int) $context['user_id'] : null,
+            CredentialCertificate::ACTION,
+            CredentialCertificate::auditDescription($row, CredentialCertificate::holderName($row, $sid), false),
+            'certification',
+            (int) $row->id,
+            $row->name
+        );
+
+        return response($pdf, 200, CredentialCertificate::headers($pdf, CredentialCertificate::filename($row)));
+    }
+
+    /* ================================================================== *
      * Documents (stored on the shared s_competency_evidence table)
      * ================================================================== */
 
@@ -1119,65 +1319,12 @@ class CertificationController extends Controller
             return response()->json(['status' => 0, 'message' => 'Certification not found'], 404);
         }
 
-        $validator = Validator::make($request->all(), [
-            'title'         => 'required|string|max:191',
-            'evidence_type' => 'nullable|in:certification,project,document,endorsement,training',
-            'description'   => 'nullable|string',
-            'link'          => 'nullable|string|max:500',
-            'file'          => 'nullable|file|max:10240|mimes:pdf,jpg,jpeg,png,doc,docx',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'status'  => 0,
-                'message' => $validator->errors()->first(),
-                'errors'  => $validator->errors(),
-            ], 422);
+        // The validation, the storage and the insert live in CredentialDocuments: a person attaching to their own credential (PL4a) runs exactly the same code, so the two paths can never accept different files.
+        $stored = CredentialDocuments::store($request, (int) $sid, $row, $context['user_id'] ? (int) $context['user_id'] : null);
+        if ($stored instanceof JsonResponse) {
+            return $stored;
         }
-
-        if (!$request->hasFile('file') && !$this->activeFilter($request->input('link'))) {
-            return response()->json([
-                'status'  => 0,
-                'message' => 'Attach a file or provide a link',
-            ], 422);
-        }
-
-        $fileName = null;
-        $filePath = null;
-
-        if ($request->hasFile('file')) {
-            $file = $request->file('file');
-            $fileName = $file->getClientOriginalName();
-            $stored = time() . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $fileName);
-            $filePath = 'public/competency_certifications/' . $stored;
-
-            try {
-                Storage::disk('digitalocean')->putFileAs('public/competency_certifications/', $file, $stored, 'public');
-            } catch (\Throwable $e) {
-                return response()->json([
-                    'status'  => 0,
-                    'message' => 'File upload failed: ' . $e->getMessage(),
-                ], 500);
-            }
-        }
-
-        $evidenceId = DB::table(self::EVIDENCE)->insertGetId([
-            'sub_institute_id' => $sid,
-            'user_id'          => $row->user_id ?: ($context['user_id'] ?? 0),
-            'competency_id'    => $row->competency_id,
-            'certification_id' => (int) $id,
-            'title'            => $request->input('title'),
-            'evidence_type'    => $request->input('evidence_type', 'certification'),
-            'description'      => $request->input('description'),
-            'link'             => $this->activeFilter($request->input('link')),
-            'file_name'        => $fileName,
-            'file_path'        => $filePath,
-            'status'           => 'pending',
-            'created_by'       => $context['user_id'],
-            'updated_by'       => $context['user_id'],
-            'created_at'       => now(),
-            'updated_at'       => now(),
-        ]);
+        $evidenceId = $stored;
 
         $this->logCompetencyActivity(
             $sid,
@@ -1188,12 +1335,6 @@ class CertificationController extends Controller
             (int) $id,
             $request->input('title')
         );
-
-        try {
-            app(CompetencyEvidenceIndexer::class)->indexById((int) $evidenceId);
-        } catch (\Throwable $e) {
-            report($e);
-        }
 
         return response()->json([
             'status'  => 1,
@@ -1441,6 +1582,8 @@ class CertificationController extends Controller
                 'compliance_key'      => $state['key'],
                 'compliance_reason'   => $state['reason'],
                 'verification_status' => $r->verification_status,
+                // PL4a, additive: true when the holder put this credential in themselves (as opposed to HR recording it), so HR can tell a submission from its own entry.
+                'submitted_by_holder' => MyCredential::submittedByHolder($r),
                 'issued_date'         => $r->issued_date,
                 'expiry_date'         => $r->expiry_date,
                 'issued_date_label'   => $this->humanDate($r->issued_date),
@@ -1519,39 +1662,8 @@ class CertificationController extends Controller
      */
     private function employeePlacement(int $userId, int $sid): array
     {
-        $blank = ['department_id' => null, 'jobrole' => null, 'jobrole_id' => null];
-
-        if ($userId <= 0) {
-            return $blank;
-        }
-
-        $user = DB::table('tbluser')
-            ->where('id', $userId)
-            ->where('sub_institute_id', $sid)
-            ->first(['id', 'jobtitle_id', 'allocated_standards', 'department_id']);
-
-        if (!$user) {
-            return $blank;
-        }
-
-        $roleId = ($user->jobtitle_id ?? 0) ?: $this->firstNumeric($user->allocated_standards ?? null);
-
-        $role = $roleId
-            ? DB::table('s_user_jobrole')
-                ->where('id', $roleId)
-                ->where('sub_institute_id', $sid)
-                ->whereNull('deleted_at')
-                ->first(['id', 'jobrole', 'department_id'])
-            : null;
-
-        return [
-            // The role's department is preferred over the user's own column:
-            // s_user_jobrole is where the department a role belongs to is
-            // actually maintained.
-            'department_id' => (int) ($role->department_id ?? $user->department_id ?? 0) ?: null,
-            'jobrole'       => $role->jobrole ?? null,
-            'jobrole_id'    => $role ? (int) $role->id : null,
-        ];
+        // One copy for HR's form and for a person's own submission (PL4a): see CredentialPlacement.
+        return CredentialPlacement::for($userId, $sid);
     }
 
     /** Requirements that apply to a given role / department (or org-wide). */
@@ -1659,7 +1771,10 @@ class CertificationController extends Controller
         if ($onlyUserId) {
             $certQuery->where('user_id', $onlyUserId);
         }
-        $certs = $certQuery->get()->groupBy('user_id');
+        $allCerts = $certQuery->get();
+        // PL4a: a credential the person put in themselves does not satisfy a requirement until HR has verified it (HR's own entries and every older row count exactly as before).
+        $unproven = $this->unverifiedSelfSubmissions($sid, $allCerts);
+        $certs = $allCerts->groupBy('user_id');
 
         $employeeQuery = DB::table('tbluser')
             ->where('sub_institute_id', $sid)
@@ -1729,6 +1844,9 @@ class CertificationController extends Controller
                 }
                 $met = false;
                 foreach ($held as $cert) {
+                    if (isset($unproven[(int) $cert->id])) {
+                        continue;
+                    }
                     $sameRequirement = $cert->requirement_id && (int) $cert->requirement_id === (int) $requirement->id;
                     if (($sameRequirement || $this->sameName($cert->name, $requirement->name))
                         && $this->complianceState($cert)['key'] !== 'non_compliant') {
@@ -1757,6 +1875,42 @@ class CertificationController extends Controller
         ];
     }
 
+    /**
+     * THE CREDENTIALS A PERSON SUBMITTED THEMSELVES AND HR HAS NOT VERIFIED (PL4a) - ids, as a set.
+     *
+     * Until a person could add a row to the register, every row was HR's own entry, and "holds a credential with the right name" was a fair way to say a requirement is met. Now a
+     * person can type any name, and without this a mandatory requirement would be satisfied by a credential nobody has checked - self-certification, the shape this module already
+     * refuses for ratings. So a credential submitted through My Certifications counts toward a requirement only once HR has verified it.
+     *
+     * "Submitted through My Certifications" is read from the audit row that path writes (`submitted_certification`) - so HR's own entries, and every row that existed before this step
+     * (60 on dev tenant 1 were created by their holder's own account), are untouched and count exactly as before. The audit table is asked only about the candidates
+     * (held by the person who created them, not verified), not about the whole register.
+     *
+     * @param  \Illuminate\Support\Collection<int, object>  $certs
+     * @return array<int, true>
+     */
+    private function unverifiedSelfSubmissions(int $sid, $certs): array
+    {
+        $candidates = $certs
+            ->filter(fn ($cert) => ($cert->verification_status ?? null) !== 'verified' && MyCredential::submittedByHolder($cert))
+            ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+        $set = [];
+        foreach (array_chunk($candidates, 500) as $chunk) {
+            $ids = DB::table('s_competency_activity_log')
+                ->where('sub_institute_id', $sid)
+                ->where('subject_type', 'certification')
+                ->where('action', MyCredential::SUBMITTED_ACTION)
+                ->whereIn('subject_id', $chunk)
+                ->pluck('subject_id');
+            foreach ($ids as $id) {
+                $set[(int) $id] = true;
+            }
+        }
+
+        return $set;
+    }
+
     /** @return array<int, array{name:string, initials:string, employee_no:?string}> */
     private function userMap(array $ids): array
     {
@@ -1783,10 +1937,38 @@ class CertificationController extends Controller
             ->all();
     }
 
+    /** The name a dated note line is signed with: the person's name, else their login name, 'System' when there is no such user. */
+    private function actorName(int $userId): string
+    {
+        $author = $userId > 0 ? DB::table('tbluser')->where('id', $userId)->first() : null;
+
+        return $author
+            ? (trim(($author->first_name ?? '') . ' ' . ($author->last_name ?? '')) ?: ($author->user_name ?? 'User'))
+            : 'System';
+    }
+
+    /** information_schema directly on MySQL / MariaDB - some connections run MariaDB 10.1, where Schema::hasTable() throws; the schema builder everywhere else (the tests' in-memory database). */
+    private function tableExists(string $table): bool
+    {
+        try {
+            if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+                return DB::select(
+                    'SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1',
+                    [$table]
+                ) !== [];
+            }
+
+            return \Illuminate\Support\Facades\Schema::hasTable($table);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     private function updateAction(Request $request): string
     {
         if ($request->has('verification_status')) {
-            return 'verified_certification';
+            // A rejection used to be logged as "verified_certification" (the Audit Center read it as "Verified"); it is now what it says.
+            return $request->input('verification_status') === 'rejected' ? 'rejected_certification' : 'verified_certification';
         }
         if ($request->input('status') === 'revoked') {
             return 'revoked_certification';
@@ -1803,7 +1985,9 @@ class CertificationController extends Controller
         $name = $name ?: 'certification';
 
         if ($request->has('verification_status')) {
-            return ucfirst((string) $request->input('verification_status')) . ' certification "' . $name . '"';
+            $reason = $request->input('verification_status') === 'rejected' ? trim((string) $request->input('rejection_reason')) : '';
+
+            return ucfirst((string) $request->input('verification_status')) . ' certification "' . $name . '"' . ($reason !== '' ? ': ' . $reason : '');
         }
         if ($request->input('status') === 'revoked') {
             return 'Revoked certification "' . $name . '"';

@@ -10,6 +10,8 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Support\Competency\CertificationCompliance;
+use App\Support\Competency\TeamScope;
+use App\Support\Competency\UsableCompetencies;
 
 /**
  * Aggregates every metric the Competency Command Center dashboard renders:
@@ -54,7 +56,15 @@ class CommandCenterService
     ) {
     }
 
-    /** Build the full dashboard payload. */
+    /**
+     * Build the full dashboard payload.
+     *
+     * DA4 (7 Dec 2026): `$filters['scope'] = 'my_reports'` narrows every PEOPLE figure to the caller's direct reports (TeamScope), through the same two places the Center filter and the role filters
+     * already narrow - the set of people the capability engine is handed, and the person sub-select the people-owned tiles use - so a team's number is the organisation's calculation over fewer
+     * people, never a second calculation. It is a VIEW: it grants nothing (the route gate decides who may read this at all). The two figures that are not about people (the definitions tiles and
+     * the course-request queue) and the personal queue ("pending my approvals") do not move, and say so through their `scope` word. Without the key everything is exactly as before; the payload's
+     * `scope` object only gains `view` and `my_reports_count`.
+     */
     public function dashboard(int $subInstituteId, ?int $userId, array $filters): array
     {
         [$scopeRoles, $scopeRoleIds] = $this->resolveRoleScope($subInstituteId, $filters);
@@ -63,16 +73,25 @@ class CommandCenterService
             ? (int) $filters['location_id']
             : null;
 
-        // People-owned records are narrowed to the Center through a sub-select, not a list of ids that could be thousands long.
-        $userScope = $locationId !== null
-            ? $this->workforce->activeEmployeeQuery($subInstituteId, null, null, $locationId)->select('tbluser.id')
-            : null;
+        // DA4: a caller who asked for their team but cannot be identified (no user id) has no reports: TeamScope::narrow answers "nobody" for an id that is not positive.
+        $teamManagerId = TeamScope::requested($filters['scope'] ?? null) !== null ? max(0, (int) $userId) : null;
 
-        $capability = $this->capabilityHealth($subInstituteId, $scopeRoleIds, $locationId);
+        // People-owned records are narrowed to the Center (and, for "my direct reports", to the team) through a sub-select, not a list of ids that could be thousands long.
+        // The two compose: a Center chosen while viewing the team means "my reports who work in that Center".
+        $userScope = null;
+        if ($locationId !== null || $teamManagerId !== null) {
+            $scoped = $this->workforce->activeEmployeeQuery($subInstituteId, null, null, $locationId);
+            if ($teamManagerId !== null) {
+                TeamScope::narrow($scoped, $teamManagerId);
+            }
+            $userScope = $scoped->select('tbluser.id');
+        }
+
+        $capability = $this->capabilityHealth($subInstituteId, $scopeRoleIds, $locationId, $teamManagerId);
         $roles = $capability['roles'] ?? ['in_use' => 0, 'with_requirements' => 0];
 
         return [
-            'scope'               => $this->scopeMeta($locationId, $capability),
+            'scope'               => $this->scopeMeta($locationId, $capability, $teamManagerId !== null, $this->myReportsCount($subInstituteId, $userId)),
             'summary'             => $this->summary($subInstituteId, $filters, $scopeRoles, $roles, $userScope),
             'progress'            => $this->progress($subInstituteId, $scopeRoles, $roles, $userScope),
             'capability'          => $capability === null ? null : $capability['block'],
@@ -182,9 +201,10 @@ class CommandCenterService
      * and `stale`; `people`, `top_gaps` and the `evidence` split then follow CapabilityCoverage / EngineRules (an unverified or stale reading is neither met nor a gap).
      *
      * @param  ?array<int,int>  $scopeRoleIds  role filter result (null = no role filter)
+     * @param  ?int  $teamManagerId  DA4: when set, the people are the direct reports of this manager (TeamScope) and nobody else; null = the whole organisation, exactly as before
      * @return ?array{block: array<string,mixed>, roles: array{in_use:int, with_requirements:int}, people: int, location: ?array{id:int,name:string}}
      */
-    private function capabilityHealth(int $sid, ?array $scopeRoleIds, ?int $locationId): ?array
+    private function capabilityHealth(int $sid, ?array $scopeRoleIds, ?int $locationId, ?int $teamManagerId = null): ?array
     {
         try {
             $centersOn = OrgLocations::ready();
@@ -197,7 +217,13 @@ class CommandCenterService
                 : [];
 
             // ALL active people, whatever their Center: the by-Center table compares centers, so it must not shrink when one is chosen.
-            $rows = $this->workforce->activeEmployeeQuery($sid)
+            // DA4: "my direct reports" narrows this set - the same place the role filters narrow it a few lines below - so the by-Center table then compares the TEAM's centers, and everything
+            // computed from $people (the headline counts, the top gaps, the by-Center table, the evidence split) is the organisation's calculation over the team.
+            $everyoneQuery = $this->workforce->activeEmployeeQuery($sid);
+            if ($teamManagerId !== null) {
+                TeamScope::narrow($everyoneQuery, $teamManagerId);
+            }
+            $rows = $everyoneQuery
                 ->get(array_merge(['tbluser.id', 'tbluser.jobtitle_id', 'tbluser.allocated_standards'], $centersOn ? ['tbluser.location_id'] : []));
 
             $candidates = [];
@@ -233,11 +259,16 @@ class CommandCenterService
             $competencyIds = [];
             if ($roleIds !== []) {
                 // Same join as ResolvesCompetencyGap::competencyGapFor, so a requirement is the same requirement on every screen.
-                $reqs = DB::table('jobrole_competency_map as m')
-                    ->join('competency as c', 'c.id', '=', 'm.competency_id')
-                    ->where('m.sub_institute_id', $sid)
-                    ->whereIn('m.jobrole_id', $roleIds)
-                    ->get(['m.jobrole_id', 'm.competency_id', 'm.required_proficiency', 'm.is_mandatory', 'c.name']);
+                // FO11: an archived competency (or, with the approval gate ON, one that is not approved) is not a requirement the Dashboard counts: not in "N requirements", not in the
+                // roles that "say what the job needs", not in the top gaps. Nothing hidden = the query exactly as it was.
+                $reqs = UsableCompetencies::scope(
+                    DB::table('jobrole_competency_map as m')
+                        ->join('competency as c', 'c.id', '=', 'm.competency_id')
+                        ->where('m.sub_institute_id', $sid)
+                        ->whereIn('m.jobrole_id', $roleIds),
+                    $sid,
+                    'm.competency_id'
+                )->get(['m.jobrole_id', 'm.competency_id', 'm.required_proficiency', 'm.is_mandatory', 'c.name']);
                 foreach ($reqs as $r) {
                     $requirementsByRole[(int) $r->jobrole_id][] = [
                         'competency_id' => (int) $r->competency_id,
@@ -376,8 +407,13 @@ class CommandCenterService
         ];
     }
 
-    /** What the filters actually did, so the screen never has to guess. */
-    private function scopeMeta(?int $locationId, ?array $capability): array
+    /**
+     * What the filters actually did, so the screen never has to guess.
+     *
+     * DA4 appends two keys, after the old ones: `view` ('organisation' | 'my_reports' - which people the figures are about) and `my_reports_count` (how many active direct reports the CALLER has,
+     * whatever view is on and whatever filters are chosen - it is what decides whether the screen offers the toggle). `names` of the reports are never sent.
+     */
+    private function scopeMeta(?int $locationId, ?array $capability, bool $teamView = false, int $myReportsCount = 0): array
     {
         $ready = OrgLocations::ready();
 
@@ -387,7 +423,28 @@ class CommandCenterService
             'center'            => $capability['location']['name'] ?? null,
             'people_in_scope'   => $capability['people'] ?? null,
             'filter_applied'    => $locationId !== null,
+            'view'              => $teamView ? TeamScope::MY_REPORTS : 'organisation',
+            'my_reports_count'  => $myReportsCount,
         ];
+    }
+
+    /**
+     * How many active people report directly to the caller (DA4). Never throws and never blocks the Dashboard: a caller we cannot identify, or a database whose `tbluser` has no
+     * `reporting_manager_id`, has no reports. One COUNT over the same "active person" query every other headcount here is built from.
+     */
+    private function myReportsCount(int $sid, ?int $userId): int
+    {
+        if ($userId === null || $userId <= 0) {
+            return 0;
+        }
+
+        try {
+            return TeamScope::count($this->workforce->activeEmployeeQuery($sid), $userId);
+        } catch (\Throwable $e) {
+            Log::warning('My direct reports count failed: ' . $e->getMessage(), ['sub_institute_id' => $sid]);
+
+            return 0;
+        }
     }
 
     /**

@@ -7,6 +7,11 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Http\Controllers\Controller;
 use App\Services\DeepSeekService;
 use App\Support\Competency\CompetencyNames;
+use App\Services\Competency\EngineSwitches;
+use App\Support\Competency\PlanApproval;
+use App\Support\Competency\PlanClosing;
+use App\Support\Competency\PlanClosingEngine;
+use App\Support\Competency\PlanClosingSettings;
 use App\Support\Competency\PlanOrigin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -74,6 +79,10 @@ class DevelopmentPlanController extends Controller
         'due_date'        => 'Due Date',
         'approver_id'     => 'Approver',
         'approval_status' => 'Approval Status',
+        // PL2a: who decided, when and why (only ever present in an update while the three decision columns exist)
+        'decided_by'      => 'Decided By',
+        'decided_at'      => 'Decided At',
+        'decision_reason' => 'Decision Reason',
         // PL1: where the plan started, where it must get to, where it came from (only ever present in an update while the columns exist)
         'starting_level'  => 'Starting Level',
         'target_level'    => 'Target Level',
@@ -134,9 +143,12 @@ class DevelopmentPlanController extends Controller
         if ($competencyId = $this->activeFilter($request->input('competency_id'))) {
             $query->where('competency_id', $competencyId);
         }
-        // Command Center drilldown: "Pending My Approvals".
+        // "Pending my approval" (the workspace checkbox, the Command Center drilldown): the plans the CALLER approves that are still waiting - not every waiting plan (PL2a; it was
+        // not filtered by the approver at all). An unidentified caller approves nothing.
         if ($this->activeFilter($request->input('pending_approval'))) {
-            $query->where('approval_status', 'pending_approval');
+            $me = (int) ($context['user_id'] ?? 0);
+            $query->where('approval_status', PlanApproval::WAITING);
+            $me > 0 ? $query->where('approver_id', $me) : $query->whereRaw('1 = 0');
         }
 
         $total = (clone $query)->count();
@@ -258,7 +270,7 @@ class DevelopmentPlanController extends Controller
     /**
      * GET /competency/development-plans/owners
      *
-     * The "Plan Owner: All" dropdown - only users who actually own a plan in
+     * The "Approver: All" dropdown (called "Plan Owner" before PL2a) - only users who actually approve a plan in
      * this tenant, so the filter can never produce an empty result set.
      */
     public function owners(Request $request)
@@ -269,7 +281,7 @@ class DevelopmentPlanController extends Controller
         }
         $sid = $context['sub_institute_id'];
 
-        // QF22: the "Plan Owner" filter is for the readers; for everybody else it is empty (an empty list, not an error, so their screen does not break).
+        // QF22: the "Approver" filter is for the readers; for everybody else it is empty (an empty list, not an error, so their screen does not break).
         if (!$this->competencyReadsEveryone($context)) {
             return response()->json(['status' => 1, 'message' => 'Plan owners fetched successfully', 'data' => []]);
         }
@@ -410,6 +422,16 @@ class DevelopmentPlanController extends Controller
             'total'     => DB::table('s_competency_plan_actions')->where('plan_id', $plan->id)->whereNull('deleted_at')->count(),
             'completed' => DB::table('s_competency_plan_actions')->where('plan_id', $plan->id)->whereNull('deleted_at')->where('status', 'completed')->count(),
         ];
+        // PL2a: who decided the plan, when and why. The key exists only for an approved or rejected plan whose decision is known: a plan that is waiting, or has no approver, answers
+        // exactly as it did before this step (older readers see no new key).
+        if (($decision = $this->decisionOf($plan, (int) $sid)) !== null) {
+            $data['decision'] = $decision;
+        }
+        // PL2b: what closing this plan means for THIS caller - only while the organisation has switched on "a plan closes only when the gap is met". The key is absent otherwise, so every
+        // organisation that has not chosen it (all of them today) and every older reader sees exactly the answer they always did.
+        if (PlanClosingSettings::isOn((int) $sid)) {
+            $data['closing'] = $this->closingView($context, $plan, $data['action_counts']['total']);
+        }
 
         return response()->json([
             'status'  => 1,
@@ -442,6 +464,12 @@ class DevelopmentPlanController extends Controller
         $competencyId = (int) $request->input('competency_id');
         if ($competencyId > 0 && !PlanOrigin::competencyIsThisOrganisations((int) $context['sub_institute_id'], $competencyId)) {
             return $this->competencyRefusal();
+        }
+
+        // PL2a: the approver must be a person of THIS organisation (a plan waiting for somebody who cannot open it would wait for ever).
+        $approverId = PlanApproval::approverId($request->input('approver_id'));
+        if ($approverId !== null && !PlanApproval::approverIsThisOrganisations((int) $context['sub_institute_id'], $approverId)) {
+            return $this->approverRefusal();
         }
 
         /*
@@ -489,7 +517,8 @@ class DevelopmentPlanController extends Controller
             'start_date'       => $request->input('start_date'),
             'due_date'         => $request->input('due_date'),
             'approver_id'      => $request->input('approver_id'),
-            'approval_status'  => $request->input('approver_id') ? 'pending_approval' : null,
+            // PL2a: naming an approver puts the plan in their queue; nobody decides it until they do (the word is only ever changed by the decision step)
+            'approval_status'  => $request->input('approver_id') ? PlanApproval::WAITING : null,
             'created_by'       => $context['user_id'],
             'updated_by'       => $context['user_id'],
             'created_at'       => now(),
@@ -539,12 +568,36 @@ class DevelopmentPlanController extends Controller
             ], 422);
         }
 
+        // PL2a: the approval word is decided by the approval step and never typed into a form. The word the plan already holds is accepted (an older client may re-send it); any other is
+        // refused, and nothing - not even the title in the same request - is written.
+        if ($request->has('approval_status') && PlanApproval::state($request->input('approval_status')) !== PlanApproval::state($plan->approval_status)) {
+            $message = 'Use the approval step to approve or reject a plan.';
+
+            return response()->json(['status' => 0, 'message' => $message, 'errors' => ['approval_status' => [$message]]], 422);
+        }
+
+        // PL2b: while the organisation closes plans only when the gap is met, a form cannot set a plan that has a competency to Completed - that is the close step's job (the status a
+        // plan already holds, re-sent on every save, is not a change). A plan with no competency is edited as always. Checked last-to-first so a switch that is off costs nothing.
+        if ($request->input('status') === PlanClosing::STATUS_CLOSED && $plan->status !== PlanClosing::STATUS_CLOSED && PlanClosingSettings::isOn((int) $sid)
+            && ($request->has('competency_id') ? (int) $request->input('competency_id') : (int) $plan->competency_id) > 0) {
+            $message = PlanClosing::refusalToCompleteByEdit();
+
+            return response()->json(['status' => 0, 'message' => $message, 'errors' => ['status' => [$message]]], 422);
+        }
+
         // PL1: a competency the plan is MOVED to must be one of this organisation. The id the plan already holds is not checked: older plans hold skill-era ids that a client may re-send.
         if ($request->has('competency_id')) {
             $movedTo = (int) $request->input('competency_id');
             if ($movedTo > 0 && $movedTo !== (int) $plan->competency_id && !PlanOrigin::competencyIsThisOrganisations((int) $sid, $movedTo)) {
                 return $this->competencyRefusal();
             }
+        }
+
+        // PL2a: a NEW approver must be a person of this organisation. Re-sending the one the plan already has (the form does on every save) is not a change and is not checked.
+        $newApprover = $request->has('approver_id') ? PlanApproval::approverId($request->input('approver_id')) : null;
+        $oldApprover = PlanApproval::approverId($plan->approver_id);
+        if ($newApprover !== null && $newApprover !== $oldApprover && !PlanApproval::approverIsThisOrganisations((int) $sid, $newApprover)) {
+            return $this->approverRefusal();
         }
 
         $update = ['updated_by' => $context['user_id'], 'updated_at' => now()];
@@ -590,11 +643,30 @@ class DevelopmentPlanController extends Controller
                 $update['completed_at'] = null;
             }
         }
+        // PL2a: who the plan waits for. No approver = no approval word (as before). A DIFFERENT approver = the plan waits for them, whatever it was (a different person must decide;
+        // an old decision never stands for a new approver). The SAME approver re-sent = nothing changes (the form sends it on every save).
+        $backToWaiting = false;
         if ($request->has('approver_id')) {
-            $update['approval_status'] = $request->input('approver_id') ? ($plan->approval_status ?: 'pending_approval') : null;
+            if ($newApprover === null) {
+                // cleared: no approver, no approval word. (Nothing to clear when there was none: a plan approved without an approver keeps its word.)
+                if ($oldApprover !== null) {
+                    $update['approval_status'] = null;
+                }
+            } elseif ($newApprover !== $oldApprover) {
+                $update['approval_status'] = PlanApproval::WAITING;
+                $backToWaiting = in_array(PlanApproval::state($plan->approval_status), [PlanApproval::APPROVED, PlanApproval::REJECTED], true);
+            } else {
+                $update['approval_status'] = $plan->approval_status ?: PlanApproval::WAITING;
+            }
         }
-        if ($request->has('approval_status')) {
-            $update['approval_status'] = $this->activeFilter($request->input('approval_status'));
+        // the old decision's who / when / why go with the decision (the audit row keeps them)
+        if (PlanApproval::available()
+            && in_array(PlanApproval::state($plan->approval_status), [PlanApproval::APPROVED, PlanApproval::REJECTED], true)
+            && array_key_exists('approval_status', $update)
+            && PlanApproval::state($update['approval_status']) !== PlanApproval::state($plan->approval_status)) {
+            $update['decided_by'] = null;
+            $update['decided_at'] = null;
+            $update['decision_reason'] = null;
         }
         if ($origin) {
             $update += $this->editedPlanOrigin($request, $plan, $update, (int) $sid);
@@ -606,7 +678,7 @@ class DevelopmentPlanController extends Controller
             $sid,
             $context['user_id'],
             'updated_development_plan',
-            'Updated development plan "' . ($update['title'] ?? $plan->title) . '"',
+            'Updated development plan "' . ($update['title'] ?? $plan->title) . '"' . ($backToWaiting ? ' - approver changed, waiting for a new decision' : ''),
             'development_plan',
             (int) $plan->id,
             $update['title'] ?? $plan->title,
@@ -618,6 +690,265 @@ class DevelopmentPlanController extends Controller
             'message' => 'Development plan updated successfully',
             'data'    => ['id' => (int) $plan->id],
         ]);
+    }
+
+    /**
+     * POST /competency/development-plans/{id}/decision   body: decision = approve | reject, reason (required to reject, at most 500 characters)
+     *
+     * THE ONE WAY A PLAN IS APPROVED OR REJECTED (PL2a). `update` no longer writes the approval word. Who may decide is PlanApproval's rule: the plan's NAMED approver (a plain employee
+     * qualifies - so the route is open to any signed-in person and THIS method decides), or administrator / HR; never the plan's own person unless administrator / HR, and never a
+     * manager who is merely a manager. Order of the refusals: another organisation's plan is 404 FIRST (a 403 never confirms it exists), then 403 who, then 422 the words, then 409 the state.
+     * The decision stamps who / when / why when the three draft-migration columns exist, and ALWAYS leaves one audit row with the decider as actor and the reason in its description
+     * (which is where `show` reads the decision back from while the columns are absent).
+     */
+    public function decide(Request $request, $id)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+        $sid = (int) $context['sub_institute_id'];
+        $me = (int) ($context['user_id'] ?? 0);
+
+        $plan = $this->findPlan($id, $sid);
+        if (!$plan) {
+            return response()->json(['status' => 0, 'message' => 'Development plan not found'], 404);
+        }
+
+        $refusal = PlanApproval::refusalToDecide(PlanApproval::approverId($plan->approver_id), (int) $plan->user_id, $me, PlanApproval::callerIsHr($me));
+        if ($refusal !== null) {
+            return response()->json(['status' => 0, 'message' => $refusal], 403);
+        }
+
+        $problem = PlanApproval::problemWithDecision($request->input('decision'), $request->input('reason'));
+        if ($problem !== null) {
+            return response()->json(['status' => 0, 'message' => $problem, 'errors' => ['decision' => [$problem]]], 422);
+        }
+        $decision = (string) $request->input('decision');
+        $reason = PlanApproval::cleanReason($request->input('reason'));
+
+        $conflict = PlanApproval::conflict(PlanApproval::state($plan->approval_status), $decision);
+        if ($conflict !== null) {
+            return response()->json(['status' => 0, 'message' => $conflict], 409);
+        }
+
+        $update = ['approval_status' => PlanApproval::stateAfter($decision), 'updated_by' => $me, 'updated_at' => now()];
+        if (PlanApproval::available()) {
+            $update += ['decided_by' => $me, 'decided_at' => now(), 'decision_reason' => $reason];
+        }
+
+        // only if the plan is still in the state this decision was made against: two deciders at once cannot both win
+        $written = DB::table(self::TABLE)
+            ->where('id', $plan->id)
+            ->where('sub_institute_id', $sid)
+            ->where('approval_status', $plan->approval_status)
+            ->update($update);
+        if ($written === 0) {
+            return response()->json(['status' => 0, 'message' => 'This plan was just decided by somebody else. Reload it to see the decision.'], 409);
+        }
+
+        $this->logCompetencyActivity(
+            $sid,
+            $me,
+            $decision === 'approve' ? PlanApproval::VERB_APPROVED : PlanApproval::VERB_REJECTED,
+            PlanApproval::describe($decision, (string) $plan->title, $reason),
+            'development_plan',
+            (int) $plan->id,
+            $plan->title,
+            $this->diffChanges($plan, $update, self::CHANGE_LABELS)
+        );
+
+        $fresh = $this->findPlan($plan->id, $sid);
+
+        return response()->json([
+            'status'  => 1,
+            'message' => $decision === 'approve' ? 'Plan approved' : 'Plan rejected',
+            'data'    => [
+                'id'              => (int) $plan->id,
+                'approval_status' => $fresh->approval_status,
+                'decision'        => $this->decisionOf($fresh, $sid),
+            ],
+        ]);
+    }
+
+    /**
+     * PL2a: who decided a plan, when and why, as the detail panel shows it: NULL unless the plan is approved or rejected. From the three columns when they hold it, otherwise from the
+     * audit row the decision wrote (a plan decided before the migration, or on a host that has not run it). A logged decision only counts if it is the one the plan is in now.
+     *
+     * @return array{by_id: int|null, by_name: string|null, at: string|null, at_label: string|null, reason: string|null}|null
+     */
+    private function decisionOf(object $plan, int $sid): ?array
+    {
+        $state = PlanApproval::state($plan->approval_status);
+        if (!in_array($state, [PlanApproval::APPROVED, PlanApproval::REJECTED], true)) {
+            return null;
+        }
+
+        if (isset($plan->decided_by) && (int) $plan->decided_by > 0) {
+            $by = (int) $plan->decided_by;
+            $name = $this->userMap([$by])[$by]['name'] ?? null;
+            $at = $plan->decided_at ? (string) $plan->decided_at : null;
+
+            return ['by_id' => $by, 'by_name' => $name, 'at' => $at, 'at_label' => $this->humanDate($at), 'reason' => $plan->decision_reason ?: null];
+        }
+
+        $logged = PlanApproval::decisionFromLog($sid, (int) $plan->id);
+        if ($logged === null || $logged['decision'] !== $state) {
+            return null;
+        }
+
+        return [
+            'by_id'    => $logged['by_id'],
+            'by_name'  => $logged['by_name'],
+            'at'       => $logged['at'],
+            'at_label' => $this->humanDate($logged['at']),
+            'reason'   => $logged['reason'],
+        ];
+    }
+
+    /** PL2a: the refusal for an approver who is not a person of this organisation. 422, like every other bad value on this form. */
+    private function approverRefusal(): JsonResponse
+    {
+        $message = 'That approver is not in this organisation.';
+
+        return response()->json(['status' => 0, 'message' => $message, 'errors' => ['approver_id' => [$message]]], 422);
+    }
+
+    /**
+     * POST /competency/development-plans/{id}/close   body: reason (optional; at most 500 characters)
+     *
+     * THE WAY A PLAN IS CLOSED WHEN THE ORGANISATION HAS SWITCHED ON "A PLAN CLOSES ONLY WHEN THE GAP IS MET" (PL2b; PlanClosing explains the whole rule). With the switch off the endpoint
+     * refuses (409): plans complete by themselves, as they always have, and nothing here is reachable.
+     *
+     *   - The ONE engine (PlanClosingEngine) is asked about the plan's competency for the plan's person. `met` closes the plan. Any other word is a 409 that says the engine's word
+     *     ("Still a gap: ...", "Unverified: ...", "Stale: re-check first. ...") and carries it in `errors.capability`, so the screen can offer "Close with a reason".
+     *   - A people manager or HR who sends a `reason` closes it anyway: the reason and the engine's word go into the audit row's description (verb completed_development_plan_with_reason).
+     *     The named approver may close a plan the engine shows as met, but may not override it. A plan with no competency closes without being measured (nothing to re-measure).
+     *   - The plan's own person never closes their own plan. Another organisation's plan is 404 FIRST (a 403 never confirms it exists), then 403 who, then 422 the words, then 409 the state.
+     *   - Progress is left as it is: a plan closed early says so honestly (2 of 3 actions) rather than being painted 100 percent.
+     *
+     * The route is open to any signed-in person (the named approver may be a plain employee, like the decision step); THIS method is the gate. The route line is the lead's.
+     */
+    public function close(Request $request, $id)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+        $sid = (int) $context['sub_institute_id'];
+        $me = (int) ($context['user_id'] ?? 0);
+
+        $plan = $this->findPlan($id, $sid);
+        if (!$plan) {
+            return response()->json(['status' => 0, 'message' => 'Development plan not found'], 404);
+        }
+
+        $isManager = PlanApproval::callerIsPeopleManager($me);
+        $refusal = PlanClosing::refusalToClose((int) $plan->user_id, $me, PlanApproval::approverId($plan->approver_id), $isManager);
+        if ($refusal !== null) {
+            return response()->json(['status' => 0, 'message' => $refusal], 403);
+        }
+
+        $problem = PlanClosing::problemWithReason($request->input('reason'));
+        if ($problem !== null) {
+            return response()->json(['status' => 0, 'message' => $problem, 'errors' => ['reason' => [$problem]]], 422);
+        }
+        $reason = PlanApproval::cleanReason($request->input('reason'));
+
+        if (!PlanClosingSettings::isOn($sid)) {
+            return response()->json(['status' => 0, 'message' => PlanClosing::switchedOff()], 409);
+        }
+
+        $block = PlanClosing::stateBlock($plan->status, PlanApproval::state($plan->approval_status));
+        if ($block !== null) {
+            return response()->json(['status' => 0, 'message' => $block], 409);
+        }
+
+        // a plan with no competency has nothing to re-measure: it closes, as it always did
+        $verdict = null;
+        $overridden = false;
+        if ((int) $plan->competency_id > 0) {
+            $verdict = (new PlanClosingEngine())->verdict($plan, $sid);
+
+            if (!PlanClosing::isMet($verdict['state'])) {
+                if ($reason === null) {
+                    $message = PlanClosing::sentence($verdict, app(EngineSwitches::class)->for($sid));
+
+                    return response()->json([
+                        'status'  => 0,
+                        'message' => $message,
+                        'errors'  => ['capability' => [$verdict['state']]],
+                        'data'    => ['state' => $verdict['state'], 'word' => PlanClosing::word($verdict['state']), 'level' => $verdict['level'], 'required' => $verdict['required'], 'can_override' => $isManager],
+                    ], 409);
+                }
+                if (!$isManager) {
+                    return response()->json(['status' => 0, 'message' => PlanClosing::refusalToOverride()], 403);
+                }
+                $overridden = true;
+            }
+        }
+
+        $update = ['status' => PlanClosing::STATUS_CLOSED, 'completed_at' => now(), 'updated_by' => $me, 'updated_at' => now()];
+
+        // only if the plan is still in the state this close was judged against: two closers at once cannot both win
+        $written = DB::table(self::TABLE)
+            ->where('id', $plan->id)
+            ->where('sub_institute_id', $sid)
+            ->where('status', $plan->status)
+            ->update($update);
+        if ($written === 0) {
+            return response()->json(['status' => 0, 'message' => 'This plan was just changed by somebody else. Reload it to see where it stands.'], 409);
+        }
+
+        $this->logCompetencyActivity(
+            $sid,
+            $me,
+            $overridden ? PlanClosing::VERB_CLOSED_WITH_REASON : PlanClosing::VERB_CLOSED,
+            PlanClosing::describe((string) $plan->title, $verdict, $reason),
+            'development_plan',
+            (int) $plan->id,
+            $plan->title,
+            $this->diffChanges($plan, $update, self::CHANGE_LABELS)
+        );
+
+        return response()->json([
+            'status'  => 1,
+            'message' => 'Plan closed',
+            'data'    => [
+                'id'                 => (int) $plan->id,
+                'status'             => PlanClosing::STATUS_CLOSED,
+                'status_label'       => self::STATUS_LABELS[PlanClosing::STATUS_CLOSED],
+                'progress'           => (int) $plan->progress,
+                'closed_with_reason' => $overridden,
+                'capability'         => $verdict === null ? null : ['state' => $verdict['state'], 'word' => PlanClosing::word($verdict['state'])],
+            ],
+        ]);
+    }
+
+    /**
+     * PL2b: what closing this plan means for the caller - the `closing` object of `show`, drawn only while the organisation has switched the rule on. The booleans are the server's own
+     * answer for THIS caller (the same rules `close` enforces), so the screen mirrors nothing.
+     *
+     * @return array{on: bool, applies: bool, awaiting: bool, may_close: bool, may_override: bool}
+     */
+    private function closingView(array $context, object $plan, int $actionCount): array
+    {
+        $me = (int) ($context['user_id'] ?? 0);
+        $competency = $plan->competency_id ? (int) $plan->competency_id : null;
+        $isManager = PlanApproval::callerIsPeopleManager($me);
+
+        $mayClose = $competency !== null
+            && PlanClosing::refusalToClose((int) $plan->user_id, $me, PlanApproval::approverId($plan->approver_id), $isManager) === null
+            && PlanClosing::stateBlock($plan->status, PlanApproval::state($plan->approval_status)) === null;
+
+        return [
+            'on'           => true,
+            // a plan with no competency completes by itself, as before: nothing to re-measure and no Close action
+            'applies'      => $competency !== null,
+            'awaiting'     => PlanClosing::awaitingClose(true, $plan->status, (int) $plan->progress, $competency, $actionCount),
+            'may_close'    => $mayClose,
+            'may_override' => $mayClose && $isManager,
+        ];
     }
 
     public function destroy(Request $request, $id)
@@ -880,6 +1211,11 @@ class DevelopmentPlanController extends Controller
         $notAssessed = $count('not_assessed') + $count('unmeasured');
         $noTarget    = $count('no_target');
         $measured    = $met + $gaps;
+        // FO1d request (Track N): while an organisation has a capability-engine switch on, a row can also read `unverified` (only the person has rated it) or `stale` (the newest rating is
+        // old). They are in `total` and in neither `met` nor `gaps` nor `measured`, so they get their own numbers - but ONLY when there is one, so with every switch off the summary has
+        // exactly the keys it always had.
+        $unverified  = $count('unverified');
+        $stale       = $count('stale');
 
         return [
             'total'        => count($items),
@@ -896,7 +1232,7 @@ class DevelopmentPlanController extends Controller
             // assessed cannot report 93% met by counting the twenty-eight
             // nobody looked at.
             'met_percent'  => $measured > 0 ? (int) round($met / $measured * 100) : 0,
-        ];
+        ] + ($unverified > 0 ? ['unverified' => $unverified] : []) + ($stale > 0 ? ['stale' => $stale] : []);
     }
 
     /** GET /competency/development-plans/{id}/actions */
@@ -1142,12 +1478,49 @@ class DevelopmentPlanController extends Controller
             return response()->json(['status' => 0, 'message' => 'Development plan not found'], 404);
         }
 
+        /*
+         * PL2a (DEC20): THE PERSON A PLAN IS FOR TICKS THEIR OWN ACTIONS.
+         *
+         * The route used to be gated to managers, so an employee could not tick their own action. The route is now open to any signed-in person, which makes THIS the gate:
+         *   - a people-manager keeps every field exactly as before, in every state of the plan;
+         *   - the plan's own person may change ONLY `status`, and only while the plan is not waiting for approval and was not rejected; any other key is a named 403, a waiting or
+         *     rejected plan is a 409 - and a refused request writes nothing;
+         *   - anybody else (a colleague, even the named approver when they are a plain employee) is refused.
+         * "Own" is the plan's person, never the action's `owner_id` (NULL on all 377 organisation-1 actions). Another organisation's plan was 404 above, before any of this.
+         */
+        $me = (int) ($context['user_id'] ?? 0);
+        $ownTick = false;
+        if (!PlanApproval::callerIsPeopleManager($me)) {
+            if ($me <= 0 || (int) $plan->user_id !== $me) {
+                return response()->json(['status' => 0, 'message' => 'You can only update the actions of your own development plan.'], 403);
+            }
+
+            $offending = PlanApproval::keysThePersonMayNotSend(array_keys($request->all()));
+            if ($offending !== []) {
+                return response()->json(['status' => 0, 'message' => PlanApproval::refusalToChange($offending)], 403);
+            }
+
+            $block = PlanApproval::actionStatusBlock(PlanApproval::state($plan->approval_status));
+            if ($block !== null) {
+                return response()->json(['status' => 0, 'message' => $block], 409);
+            }
+
+            $ownTick = true;
+        }
+
         $action = DB::table('s_competency_plan_actions')
             ->where('id', $actionId)->where('plan_id', $plan->id)
             ->where('sub_institute_id', $sid)->whereNull('deleted_at')->first();
 
         if (!$action) {
             return response()->json(['status' => 0, 'message' => 'Plan action not found'], 404);
+        }
+
+        // a tick says which status; a request that says nothing to change is not a tick
+        if ($ownTick && !in_array($request->input('status'), ['pending', 'in_progress', 'completed', 'blocked'], true)) {
+            $message = 'Choose a status for the action: pending, in progress, completed or blocked.';
+
+            return response()->json(['status' => 0, 'message' => $message, 'errors' => ['status' => [$message]]], 422);
         }
 
         $validator = Validator::make($request->all(), [
@@ -1562,7 +1935,7 @@ class DevelopmentPlanController extends Controller
         $progress = (int) round($done / $total * 100);
 
         $update = ['progress' => $progress, 'updated_by' => $actorId, 'updated_at' => now()];
-        if ($progress === 100) {
+        if ($progress === 100 && $this->lastTickCompletesThePlan($planId, $sid)) {
             $update['status'] = 'completed';
             $update['completed_at'] = now();
         }
@@ -1570,6 +1943,22 @@ class DevelopmentPlanController extends Controller
         DB::table(self::TABLE)->where('id', $planId)->update($update);
 
         return $progress;
+    }
+
+    /**
+     * PL2b: does the last tick complete this plan on its own? Yes - exactly as before - unless the organisation has switched on "a plan closes only when the gap is met" AND the plan names a
+     * competency to re-measure: then the plan stays as it is at 100 percent and waits for the close step. Only asked at 100 percent, and with the switch off it costs one read of the
+     * settings store (which cannot throw: a switch that cannot be read is off).
+     */
+    private function lastTickCompletesThePlan(int $planId, int $sid): bool
+    {
+        if (!PlanClosingSettings::isOn($sid)) {
+            return true;
+        }
+
+        $competency = DB::table(self::TABLE)->where('id', $planId)->value('competency_id');
+
+        return PlanClosing::completesByItself(true, $competency ? (int) $competency : null);
     }
 
     /** Comma-separated storage <-> array, mirroring s_user_jobrole.related_jobrole. */

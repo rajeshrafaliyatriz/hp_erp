@@ -106,9 +106,13 @@ class CapgateRoutesSanityTest extends TestCase
             }
         }
 
-        // 17 from QF20 + the engine-switches write (FO1, 5 Dec): PUT /competency/engine-settings is gated on this screen, like the weighting configuration beside it.
-        $this->assertSame(18, $framework, 'the 17 Competency Framework writes (QF20) + the engine-settings write (FO1)');
+        // 17 from QF20 + the engine-switches write (FO1, 5 Dec): PUT /competency/engine-settings is gated on this screen, like the weighting configuration beside it,
+        // + the plan-closing switch write (PL2b, 7 Dec): PUT /competency/plan-settings, the same lock,
+        // + the group-weights write (FO8, 7 Dec): PUT /competency/group-weights, the same lock.
+        // + the framework adoption apply (FO9, 7 Dec): POST /competency/frameworks/{id}/adopt (its preview is a GET and asks the same lock inside the controller).
+        $this->assertSame(21, $framework, 'the 17 Competency Framework writes (QF20) + the engine-settings write (FO1) + the plan-settings write (PL2b) + the group-weights write (FO8) + the framework adoption write (FO9)');
         // 11 from QF25 + the four Competency Taxonomy writes (FO2, 7 Dec): create / rename-move / delete a group or category, and filing a competency under a category.
-        $this->assertSame(15, $competencyLibrary, '8 competency writes + the 3 skill-taxonomy writes the Competency Library also performs (QF25) + the 4 Competency Taxonomy writes (FO2)');
+        // + the competency level descriptions write (FO7, 7 Dec): PUT /competency-library/competency/{id}/levels moved from `profile:admin,hr` to this screen's edit lock.
+        $this->assertSame(16, $competencyLibrary, '8 competency writes + the 3 skill-taxonomy writes the Competency Library also performs (QF25) + the 4 Competency Taxonomy writes (FO2) + the level descriptions write (FO7)');
     }
 }

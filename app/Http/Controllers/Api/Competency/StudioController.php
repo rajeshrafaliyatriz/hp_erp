@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Competency\Concerns\ManagesCompetencySettings;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesKasbaTitles;
 use App\Http\Controllers\Controller;
+use App\Support\Competency\FrameworkAdoption;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -760,32 +761,20 @@ class StudioController extends Controller
     /**
      * RECONCILIATION — the broken links between frameworks and roles, named.
      *
-     * You asked for the gap between the two mapping tables to be VISIBLE rather
-     * than something that quietly drifts. Every list here returns ROWS, not a
-     * count: a number tells you something is wrong, a list tells you what to fix.
+     * Every list here returns ROWS, not a count: a number tells you something is wrong, a list tells you what to fix.
      *
-     * The four problems, and why each is a problem:
+     * FO9 (DEC3 = A, 7 Dec 2026): THE LISTS NOW READ ONE MEMBERSHIP SOURCE. `competency.framework_id` (the filing the Competency Library writes) IS membership;
+     * `s_competency_framework_items` only carries the optional DEFAULT LEVEL of a member. Before this step the first three lists read the target rows as if they were
+     * membership, and no screen could create a target row, so "no framework" could never be cleared (17 rows on tenant 6). The rules live in
+     * App\Support\Competency\FrameworkAdoption (pure, tested); this method only loads one organisation's rows and hands them over.
      *
-     *   1. NOT_APPLIED     the framework says this role needs the competency,
-     *                      but no requirement row exists - so gap analysis will
-     *                      never test for it and the role looks compliant
-     *   2. NO_FRAMEWORK    a role requires a competency that no framework backs
-     *                      - a target nobody can trace to a standard
-     *   3. CONTRADICTS     the role's target differs from its framework default
-     *                      - legitimate as an override, but it must be a choice
-     *                      somebody made, not a divergence nobody noticed
-     *   4. ORPHAN_TARGET   a framework_items row for a (framework, competency)
-     *                      pairing the competency itself does not claim
+     *   1. NOT_APPLIED     a member of the framework tied to a role that the role does not require - adopt the framework for that role (it adds the ones with a default level)
+     *   2. NO_FRAMEWORK    a requirement whose competency is filed under no framework (`reason`: not_filed / framework_missing / competency_missing)
+     *   3. CONTRADICTS     the role's level differs from the member's DEFAULT level - legitimate as an override, but it should be a choice somebody made
+     *   4. ORPHAN_TARGET   a target row for a (framework, competency) pairing the competency itself does not claim (unchanged)
      *
-     * ⚠ NUMBER 3 WAS IMPOSSIBLE TO DETECT UNTIL 2026_08_24_100000. The framework
-     * target was `varchar('Level 3')` and the role target `tinyint(3)`, so the
-     * comparison was between a sentence and a number and every row differed.
-     *
-     * ⚠ NUMBER 4 IS CURRENTLY EVERY ROW. `competency.framework_id` and
-     * `s_competency_framework_items` have never once agreed - 0 overlap on both
-     * databases - so this list is the whole 155 until the two are reconciled.
-     * That is reported, not silently repaired: deciding which of two
-     * disagreeing records is right is the customer's call, not a migration's.
+     * A framework that is archived expects nothing, and an archived or deleted competency is never expected: they are left out of 1 and 3.
+     * The lists are never cut here; the screen pages them ("Showing 50 of 2,251") and `meta` carries the whole counts.
      */
     public function reconciliation(Request $request)
     {
@@ -795,12 +784,10 @@ class StudioController extends Controller
         }
         $sid = (int) $context['sub_institute_id'];
 
-        // Frameworks that name a role, so "the framework applies to this role"
-        // is a fact rather than an inference.
         $frameworks = DB::table('s_competency_frameworks')
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
-            ->get(['id', 'name', 'jobrole_id']);
+            ->get(['id', 'name', 'status', 'jobrole_id']);
 
         $roleNames = DB::table('s_user_jobrole')
             ->where('sub_institute_id', $sid)
@@ -808,11 +795,11 @@ class StudioController extends Controller
             ->pluck('jobrole', 'id')
             ->all();
 
+        // this organisation's own competencies only: a competency of another organisation that was filed under one of these frameworks by mistake is not a member
         $competencies = DB::table('competency')
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
-            ->get(['id', 'name', 'framework_id'])
-            ->keyBy('id');
+            ->get(['id', 'name', 'framework_id', 'approve_status']);
 
         $items = DB::table('s_competency_framework_items')
             ->where('sub_institute_id', $sid)
@@ -823,116 +810,21 @@ class StudioController extends Controller
             ->where('sub_institute_id', $sid)
             ->get(['id', 'jobrole_id', 'competency_id', 'required_proficiency']);
 
-        $haveRequirement = [];
-        foreach ($requirements as $r) {
-            $haveRequirement[(int) $r->jobrole_id . ':' . (int) $r->competency_id] = $r;
-        }
-
-        $frameworkById = $frameworks->keyBy('id');
-
-        $notApplied = [];
-        $contradicts = [];
-        $orphanTargets = [];
-
-        foreach ($items as $it) {
-            $fw = $frameworkById->get($it->framework_id);
-            $comp = $competencies->get($it->competency_id);
-
-            // 4. the competency does not claim this framework
-            if (!$comp || (int) ($comp->framework_id ?? 0) !== (int) $it->framework_id) {
-                $orphanTargets[] = [
-                    'framework_id'      => (int) $it->framework_id,
-                    'framework_name'    => $fw->name ?? null,
-                    'competency_id'     => (int) $it->competency_id,
-                    'competency_name'   => $comp->name ?? null,
-                    // `$comp` is null when the target row points at a competency
-                    // that no longer exists - a deleted competency leaving its
-                    // framework target behind. That is itself an orphan worth
-                    // reporting, so it must not throw on the way to saying so.
-                    'competency_filed_under' => ($comp && $comp->framework_id !== null)
-                        ? (int) $comp->framework_id
-                        : null,
-                    'competency_missing' => !$comp,
-                ];
-                continue;
-            }
-
-            if (!$fw || $fw->jobrole_id === null) {
-                continue;               // framework names no role - nothing to apply to
-            }
-
-            $key = (int) $fw->jobrole_id . ':' . (int) $it->competency_id;
-            $existing = $haveRequirement[$key] ?? null;
-
-            if (!$existing) {
-                // 1. the framework expects it; the role does not require it
-                $notApplied[] = [
-                    'framework_id'    => (int) $fw->id,
-                    'framework_name'  => $fw->name,
-                    'jobrole_id'      => (int) $fw->jobrole_id,
-                    'jobrole'         => $roleNames[$fw->jobrole_id] ?? null,
-                    'competency_id'   => (int) $it->competency_id,
-                    'competency_name' => $comp->name,
-                    'framework_target' => $it->required_proficiency !== null ? (int) $it->required_proficiency : null,
-                ];
-                continue;
-            }
-
-            // 3. both exist but disagree
-            if (
-                $it->required_proficiency !== null
-                && $existing->required_proficiency !== null
-                && (int) $it->required_proficiency !== (int) $existing->required_proficiency
-            ) {
-                $contradicts[] = [
-                    'framework_id'     => (int) $fw->id,
-                    'framework_name'   => $fw->name,
-                    'jobrole_id'       => (int) $fw->jobrole_id,
-                    'jobrole'          => $roleNames[$fw->jobrole_id] ?? null,
-                    'competency_id'    => (int) $it->competency_id,
-                    'competency_name'  => $comp->name,
-                    'framework_target' => (int) $it->required_proficiency,
-                    'role_target'      => (int) $existing->required_proficiency,
-                ];
-            }
-        }
-
-        // 2. a role requires something no framework backs
-        $backed = [];
-        foreach ($items as $it) {
-            $backed[(int) $it->competency_id] = true;
-        }
-
-        $noFramework = [];
-        foreach ($requirements as $r) {
-            if (isset($backed[(int) $r->competency_id])) {
-                continue;
-            }
-            $comp = $competencies->get($r->competency_id);
-            $noFramework[] = [
-                'jobrole_id'      => (int) $r->jobrole_id,
-                'jobrole'         => $roleNames[$r->jobrole_id] ?? null,
-                'competency_id'   => (int) $r->competency_id,
-                'competency_name' => $comp->name ?? null,
-                'role_target'     => $r->required_proficiency !== null ? (int) $r->required_proficiency : null,
-            ];
-        }
+        $lists = FrameworkAdoption::reconcile($frameworks, $competencies, $items, $requirements, $roleNames);
 
         return response()->json([
             'status'  => 1,
             'message' => 'Reconciliation fetched successfully',
-            'data'    => [
-                'not_applied'    => $notApplied,
-                'no_framework'   => $noFramework,
-                'contradicts'    => $contradicts,
-                'orphan_targets' => $orphanTargets,
-            ],
+            'data'    => $lists,
             'meta'    => [
-                'not_applied'    => count($notApplied),
-                'no_framework'   => count($noFramework),
-                'contradicts'    => count($contradicts),
-                'orphan_targets' => count($orphanTargets),
-                'clean'          => $notApplied === [] && $noFramework === [] && $contradicts === [] && $orphanTargets === [],
+                'not_applied'    => count($lists['not_applied']),
+                'no_framework'   => count($lists['no_framework']),
+                'contradicts'    => count($lists['contradicts']),
+                'orphan_targets' => count($lists['orphan_targets']),
+                // how many of the "not applied" rows a framework gave a default level for: those are the ones adopting the framework can add
+                'not_applied_with_default' => count(array_filter($lists['not_applied'], fn ($r) => $r['framework_target'] !== null)),
+                'source'         => 'competency.framework_id',
+                'clean'          => $lists['not_applied'] === [] && $lists['no_framework'] === [] && $lists['contradicts'] === [] && $lists['orphan_targets'] === [],
             ],
         ]);
     }

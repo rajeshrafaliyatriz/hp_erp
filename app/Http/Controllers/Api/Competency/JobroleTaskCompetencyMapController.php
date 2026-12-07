@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Support\Competency\TaskRoleList;
+use App\Support\Competency\UsableCompetencies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -204,10 +205,34 @@ class JobroleTaskCompetencyMapController extends Controller
      *   not_assessed - nobody has rated this person on this competency
      *   no_target    - their role does not say what level this competency needs
      *
+     * FO1d: `$engine` is null (the code below, exactly as it has always run) unless an organisation has turned an engine switch on. Then EngineRules decides, and the
+     * answer is spoken in this method's own words - `unknown` carries the reason: a level the engine will not call met or short is `unknown` with `no_target` (a requirement
+     * with a level of 0 is no bar either), `unverified` (a self-rated reading that would pass) or `stale` (an old reading, pass or shortfall: re-check first). A self-rated
+     * shortfall stays `below` (DEC23). Nothing but `met` clears a task.
+     *
+     * @param  array{switches: array, self_only: bool, newest: ?string, today: string}|null  $engine
      * @return array{state:string,reason:?string}
      */
-    private static function competencyVerdict(?float $level, ?float $required): array
+    private static function competencyVerdict(?float $level, ?float $required, ?array $engine = null): array
     {
+        if ($engine !== null && $required !== null) {
+            $state = \App\Services\Competency\EngineRules::classify(
+                (int) $required,
+                $level,
+                $engine['self_only'],
+                $engine['newest'],
+                $engine['switches'],
+                $engine['today']
+            );
+
+            return match ($state) {
+                'met'   => ['state' => 'met',   'reason' => null],
+                'gap'   => ['state' => 'below', 'reason' => null],
+                'unmeasured' => ['state' => 'unknown', 'reason' => 'not_assessed'],
+                default => ['state' => 'unknown', 'reason' => $state],   // no_target, unverified, stale
+            };
+        }
+
         /*
          * NO TARGET IS CHECKED FIRST, and the order matters for the words the
          * screen shows.
@@ -564,7 +589,19 @@ class JobroleTaskCompetencyMapController extends Controller
          */
         $targets = $subject ? $this->roleTargets($sid, $this->jobroleOf($sid, $subject)) : collect();
 
-        $competencies = $mapped->map(function ($c) use ($rollUp, $targets, $subject) {
+        // FO1d: null (every switch off) = the comparison below exactly as it has always run; otherwise who rated and when, so EngineRules can decide.
+        $engineStates = app(\App\Services\Competency\EngineStates::class);
+        $switches     = $subject && $mapped->isNotEmpty() ? $engineStates->switchesIfOn($sid) : null;
+        $facts        = $switches !== null
+            ? ($engineStates->factsFor($sid, [$subject], $mapped->pluck('id')->map(fn ($i) => (int) $i)->all())[$subject] ?? [])
+            : [];
+        $today        = \App\Services\Competency\EngineRules::today();
+
+        // FO11: which of the mapped competencies do not count (archived, or - with the approval gate ON - not approved). They are KEPT in the list: this list is also what the panel sends
+        // back whole when somebody adds or removes one (the save is a sync), so hiding a row here would delete its mapping on the next save. They are marked and left out of the verdict.
+        $notCounted = UsableCompetencies::hiddenReasons($sid, $mapped->pluck('id')->map(fn ($i) => (int) $i)->all());
+
+        $competencies = $mapped->map(function ($c) use ($rollUp, $targets, $subject, $switches, $facts, $today, $notCounted) {
             $r      = $rollUp[(int) $c->id] ?? null;
             $target = $targets[(int) $c->id] ?? null;
 
@@ -573,12 +610,20 @@ class JobroleTaskCompetencyMapController extends Controller
                 : null;
             $level = $r['level'] ?? null;
 
+            $fact   = $facts[(int) $c->id] ?? null;
+            $engine = $switches === null ? null : [
+                'switches'  => $switches,
+                'self_only' => $level !== null && (bool) ($fact['self_only'] ?? false),
+                'newest'    => $fact['newest'] ?? null,
+                'today'     => $today,
+            ];
+
             // The ONE comparison, shared with readiness(). No arithmetic here.
             $verdict = $subject
-                ? self::competencyVerdict($level === null ? null : (float) $level, $required)
+                ? self::competencyVerdict($level === null ? null : (float) $level, $required, $engine)
                 : ['state' => 'unknown', 'reason' => 'no_subject'];
 
-            return [
+            $row = [
                 'id'          => (int) $c->id,
                 'name'        => $c->name,
                 'code'        => $c->code,
@@ -599,8 +644,26 @@ class JobroleTaskCompetencyMapController extends Controller
                 'shortfall'    => $verdict['state'] === 'below'
                     ? round($required - (float) $level, 2)
                     : null,
-            ];
+            ] + ($engine === null ? [] : [
+                // FO1d, only while a switch is on: the facts behind a reason of `unverified` or `stale`.
+                'self_rated_only' => $engine['self_only'],
+                'newest_rated_at' => $engine['newest'],
+            ]);
+
+            // FO11: a mapped competency that does not count is still listed (see above) but is neither met nor below, adds no shortfall and is left out of the task's verdict. The two
+            // keys appear ONLY on such a row, so with nothing archived (and the gate off) the row is exactly what it was. `reason` says which: 'archived' or 'not_approved'.
+            if (isset($notCounted[(int) $c->id])) {
+                $row['state'] = 'unknown';
+                $row['reason'] = $notCounted[(int) $c->id];
+                $row['shortfall'] = null;
+                $row['counted'] = false;
+            }
+
+            return $row;
         })->values();
+
+        // the competencies the verdict and the summary are made from (every mapped one unless it does not count)
+        $counted = $competencies->reject(fn ($row) => ($row['counted'] ?? true) === false)->values();
 
         /*
          * THE TASK'S OWN VERDICT, for the banner the assigner reads first.
@@ -608,7 +671,7 @@ class JobroleTaskCompetencyMapController extends Controller
          * showing the mapping, and "unknown" would imply a judgement was
          * attempted.
          */
-        $readiness = $subject ? self::taskVerdict($competencies->all()) : null;
+        $readiness = $subject ? self::taskVerdict($counted->all()) : null;
 
         // Everything this tenant could map, so the picker has options without a
         // second request.
@@ -640,14 +703,21 @@ class JobroleTaskCompetencyMapController extends Controller
                  */
                 'readiness'            => $readiness,
                 'readiness_summary'    => $subject ? [
-                    'met'          => $competencies->where('state', 'met')->count(),
-                    'below'        => $competencies->where('state', 'below')->count(),
-                    'unknown'      => $competencies->where('state', 'unknown')->count(),
-                    'total'        => $competencies->count(),
+                    'met'          => $counted->where('state', 'met')->count(),
+                    'below'        => $counted->where('state', 'below')->count(),
+                    'unknown'      => $counted->where('state', 'unknown')->count(),
+                    'total'        => $counted->count(),
                     // Called out separately: an average can clear the bar while
                     // a MANDATORY competency inside the task does not.
                     'mandatory_below' => $competencies->where('state', 'below')->where('is_mandatory', true)->count(),
-                ] : null,
+                ] + ($switches === null ? [] : [
+                    // FO1d, only while a switch is on: how many of the `unknown` are the new reasons (they are never met and never below).
+                    'no_target'  => $competencies->where('state', 'unknown')->where('reason', 'no_target')->count(),
+                    'unverified' => $competencies->where('state', 'unknown')->where('reason', 'unverified')->count(),
+                    'stale'      => $competencies->where('state', 'unknown')->where('reason', 'stale')->count(),
+                ]) : null,
+                // FO1d: the switches in force, ONLY while one is on (with every switch off the payload has no `engine` key).
+                ...($switches === null ? [] : ['engine' => $switches]),
 
                 'competencies'         => $competencies,
                 'available'            => $available,
@@ -783,20 +853,25 @@ class JobroleTaskCompetencyMapController extends Controller
             ? $tasks->pluck('catalogue_task_id')->filter()->map(fn ($i) => (int) $i)->unique()->values()->all()
             : [];
 
-        $mapRows = DB::table('jobrole_task_competency_map as m')
-            ->join('competency as c', 'c.id', '=', 'm.competency_id')
-            ->where('m.sub_institute_id', $sid)
-            ->whereNull('c.deleted_at')
-            ->where(function ($w) use ($catIds, $ownIds) {
-                // Opens on a false so both lists are optional and the clause
-                // stays an OR-chain. Without it, an empty $catIds would leave
-                // the first condition as a bare whereIn and change the meaning
-                // of everything after it.
-                $w->whereRaw('1 = 0');
-                if ($catIds !== []) $w->orWhereIn('m.jobrole_task_id', $catIds);
-                if ($ownIds !== []) $w->orWhereIn('m.user_jobrole_task_id', $ownIds);
-            })
-            ->get(['m.jobrole_task_id', 'm.user_jobrole_task_id', 'c.id as competency_id', 'c.name', 'c.code']);
+        // FO11: this is a read-only list of readiness (nothing here is sent back), so a competency that does not count - archived, or with the approval gate ON not approved - is simply not
+        // one of the task's competencies. A task whose only competencies are such reads `unmapped`. Nothing hidden = the query exactly as it was.
+        $mapRows = UsableCompetencies::scope(
+            DB::table('jobrole_task_competency_map as m')
+                ->join('competency as c', 'c.id', '=', 'm.competency_id')
+                ->where('m.sub_institute_id', $sid)
+                ->whereNull('c.deleted_at')
+                ->where(function ($w) use ($catIds, $ownIds) {
+                    // Opens on a false so both lists are optional and the clause
+                    // stays an OR-chain. Without it, an empty $catIds would leave
+                    // the first condition as a bare whereIn and change the meaning
+                    // of everything after it.
+                    $w->whereRaw('1 = 0');
+                    if ($catIds !== []) $w->orWhereIn('m.jobrole_task_id', $catIds);
+                    if ($ownIds !== []) $w->orWhereIn('m.user_jobrole_task_id', $ownIds);
+                }),
+            (int) $sid,
+            'm.competency_id'
+        )->get(['m.jobrole_task_id', 'm.user_jobrole_task_id', 'c.id as competency_id', 'c.name', 'c.code']);
 
         $byCat = []; $byOwn = []; $competencyMeta = [];
         foreach ($mapRows as $r) {
@@ -817,10 +892,16 @@ class JobroleTaskCompetencyMapController extends Controller
             : app(\App\Services\Competency\ProficiencyService::class)
                 ->rollUp($sid, $subject, array_keys($competencyMeta));
 
+        // FO1d: null (every switch off) = the comparison below exactly as it has always run; otherwise who rated and when, so EngineRules can decide.
+        $engineStates = app(\App\Services\Competency\EngineStates::class);
+        $switches     = $competencyMeta === [] ? null : $engineStates->switchesIfOn($sid);
+        $facts        = $switches !== null ? ($engineStates->factsFor($sid, [$subject], array_keys($competencyMeta))[$subject] ?? []) : [];
+        $today        = \App\Services\Competency\EngineRules::today();
+
         // ── per task ────────────────────────────────────────────────────────
         $counts = ['total' => 0, 'cleared' => 0, 'not_cleared' => 0, 'unknown' => 0, 'unmapped' => 0];
 
-        $out = $tasks->map(function ($t) use ($byCat, $byOwn, $competencyMeta, $targets, $levels, &$counts) {
+        $out = $tasks->map(function ($t) use ($byCat, $byOwn, $competencyMeta, $targets, $levels, &$counts, $switches, $facts, $today) {
             $ids = array_values(array_unique(array_merge(
                 $byCat[(int) ($t->catalogue_task_id ?? 0)] ?? [],
                 $byOwn[(int) $t->id] ?? []
@@ -833,9 +914,17 @@ class JobroleTaskCompetencyMapController extends Controller
                 $req    = $target && $target->required_proficiency !== null ? (float) $target->required_proficiency : null;
                 $level  = $levels[$cid]['level'] ?? null;
 
+                $fact   = $facts[$cid] ?? null;
+                $engine = $switches === null ? null : [
+                    'switches'  => $switches,
+                    'self_only' => $level !== null && (bool) ($fact['self_only'] ?? false),
+                    'newest'    => $fact['newest'] ?? null,
+                    'today'     => $today,
+                ];
+
                 // THE ONE COMPARISON, shared with forTask().
                 ['state' => $state, 'reason' => $reason] =
-                    self::competencyVerdict($level === null ? null : (float) $level, $req);
+                    self::competencyVerdict($level === null ? null : (float) $level, $req, $engine);
 
                 $comps[] = [
                     'id'           => $cid,
@@ -878,6 +967,8 @@ class JobroleTaskCompetencyMapController extends Controller
                 'tasks'      => $out,
             ],
             'counts' => $counts,
+            // FO1d: the switches in force, ONLY while one is on (with every switch off the payload has no `engine` key).
+            ...($switches === null ? [] : ['engine' => $switches]),
             // Stated in the payload rather than left for a screen to infer from
             // zeroes: "no tasks mapped yet" and "cleared for nothing" look
             // identical in a count and mean opposite things.

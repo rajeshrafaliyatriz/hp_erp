@@ -173,6 +173,10 @@ class AssessmentController extends Controller
             $request->input('title')
         );
 
+        // PL5 (7 Dec): tell the assessor, in the app, that a rating was requested. Never throws; records nothing without an assessor, twice for the same assessor, or before the
+        // notification template exists (the PL5 migration), so it is inert until the template is seeded.
+        \App\Support\Competency\RatingRequested::announce((int) $id, (int) $context['user_id']);
+
         return response()->json([
             'status'  => 1,
             'message' => 'Assessment created successfully',

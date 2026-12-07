@@ -161,6 +161,19 @@ class CapabilityGapResponder
             return;
         }
 
+        /*
+         * FO1d. An organisation that has turned an engine switch on can get three more states from the gap report: `no_target`, `unverified` and `stale`. NONE of them is
+         * "no longer a gap" - the person has not been shown to meet the level, only shown not to be provably short (a self-rated pass, an old reading, a requirement with no
+         * level) - so none may close the open course request or take the person off the waiting list: that is exactly "re-check instead of a course", and closing it would
+         * hide a real shortfall behind a reading nobody has verified. They leave the request as it is, and the ledger says why. (With every switch off these states do not occur,
+         * so the branch below this one runs exactly as it always has.)
+         */
+        if (in_array($row['state'], ['no_target', 'unverified', 'stale'], true)) {
+            $this->ledger($event, 'skipped', 'state is ' . $row['state'] . ': not met, so any open request stays open');
+
+            return;
+        }
+
         if ($row['state'] !== 'gap') {
             // 'met' (the rise closed it) or 'unmeasured' (a clearing) - either
             // way, this person no longer belongs on an open request.

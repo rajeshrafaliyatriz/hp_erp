@@ -43,6 +43,13 @@ class CompetencyRouteGateInventoryTest extends TestCase
         'POST api/competency/ai-assessment/submit' => 'self-service: the caller submits their own attempt (confirm at QF22)',
         'POST api/competency/approvals' => 'anyone may submit something for approval; approve/reject are gated',
         'POST api/competency/ai-assessment/attempts/{id}/mark' => 'self-service: the controller refuses unless the attempt belongs to the caller (AiAssessmentController::markMine, checked 5 Dec)',
+        'POST api/competency/development-plans/{id}/decision' => 'the NAMED approver of one plan may be a plain employee, so no role tier fits; PlanApproval::refusalToDecide refuses everyone else (PL2a, 7 Dec)',
+        'POST api/competency/my-certifications' => 'self-service: the person submits a credential for HR to verify; the holder is always the caller, never read from the body (MyCertificationsController::store, PL4a 7 Dec)',
+        'PUT api/competency/my-certifications/{id}' => 'self-service: the person edits their OWN waiting credential; the controller refuses a colleague\'s, an HR-recorded one and a verified or rejected one (PL4a)',
+        'DELETE api/competency/my-certifications/{id}' => 'self-service: the person withdraws their OWN waiting credential; same refusals as the edit (PL4a)',
+        'POST api/competency/my-certifications/{id}/documents' => 'self-service: the person attaches a file or link to their OWN waiting credential; same refusals as the edit (PL4a)',
+        'POST api/competency/development-plans/{id}/close' => 'the NAMED approver of one plan may be a plain employee, so no role tier fits; the controller refuses everyone except the manager tier and the named approver, and never the plan\'s own person (PL2b, 7 Dec)',
+        'PUT api/competency/development-plans/{id}/actions/{actionId}' => 'the plan\'s own person ticks their own actions (DEC20); the controller lets a person change status only on their own plan and everything else only for people managers (PL2a, 7 Dec)',
     ];
 
     private function fixturePath(): string

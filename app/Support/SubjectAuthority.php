@@ -110,11 +110,16 @@ final class SubjectAuthority
      *
      * A reporting manager rates their reports and a department head owns their
      * department's reviews, and neither "my team" nor "my department" can be
-     * enforced today: tbluser.reporting_manager_id is populated on 8 of 2345
-     * rows on the application database and 0 of 299 on live. So this grants
-     * more than "my team" means, and far less than the nothing-at-all that was
-     * enforced before. It narrows to real team scope the day reporting lines
-     * exist, with no call-site changes.
+     * enforced today: when this was written tbluser.reporting_manager_id was
+     * populated on 8 of 2345 rows on the application database and 0 of 299 on
+     * live (7 Dec 2026: 9 of 11 and 93 of 94 people name a manager in
+     * organisations 6 and 7, but the other organisations are still sparse, and
+     * the owner decided DEC9 = "look only": the Dashboard's "My direct reports"
+     * is a VIEW filter, App\Support\Competency\TeamScope, not a security
+     * limit). So this grants more than "my team" means, and far less than the
+     * nothing-at-all that was enforced before. It narrows to real team scope the
+     * day the owner decides reporting lines are reliable enough to enforce, with
+     * no call-site changes.
      */
     public const PEOPLE_MANAGERS = [
         // SPREAD, not restated: the tier cannot fall out of step with the one

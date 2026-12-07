@@ -241,6 +241,90 @@ class RoleCompetencyMapController extends Controller
         ], 201);
     }
 
+    /**
+     * ADD requirements to ONE job role WITHOUT touching anything it already has (FO9: a role adopts a framework).
+     *
+     * `store()` above is a SYNC - rows absent from its payload are removed - so it cannot be asked to "add these two". This is the append twin, kept beside it so there is still ONE writer
+     * of `jobrole_competency_map`, with the same checks: the role must be the caller's own, every competency must exist in the caller's organisation, a level is 1-5, and with the
+     * approval gate ON a competency that is not approved cannot be added (the same ApprovalGate refusal). A (role, competency) pair that already exists is SKIPPED, not rewritten: its
+     * level, mandatory flag, creator and timestamps are exactly what they were. New rows are not mandatory (like a row added in Role Requirements). All or nothing: a refusal writes
+     * nothing, and the graph hears about the change inside the same transaction, with the COMPLETE list the role now has (its projection removes any edge that is not in the list).
+     *
+     * @param  list<array{competency_id:int, required_proficiency:int}>  $items
+     * @return array{refusal: ?array{status:int, body:array<string,mixed>}, added: list<array{id:int, competency_id:int, required_proficiency:int}>, skipped: list<int>}
+     */
+    public function appendMissing(int $sid, int $jobroleId, ?int $actor, array $items): array
+    {
+        $none = ['refusal' => null, 'added' => [], 'skipped' => []];
+        $refuse = fn (int $status, string $message, array $extra = []) => ['refusal' => ['status' => $status, 'body' => ['status' => 0, 'message' => $message] + $extra], 'added' => [], 'skipped' => []];
+
+        $roleOk = DB::table('s_user_jobrole')->where('id', $jobroleId)->where('sub_institute_id', $sid)->whereNull('deleted_at')->exists();
+        if (!$roleOk) {
+            return $refuse(404, 'Job role not found.');
+        }
+
+        $wanted = [];
+        foreach ($items as $item) {
+            $cid = (int) $item['competency_id'];
+            $level = (int) $item['required_proficiency'];
+            if ($cid <= 0 || $level < 1 || $level > 5) {
+                return $refuse(422, 'A requirement needs a competency and a level from 1 to 5.');
+            }
+            $wanted[$cid] = $level;
+        }
+        if ($wanted === []) {
+            return $none;
+        }
+
+        $valid = DB::table('competency')->where('sub_institute_id', $sid)->whereNull('deleted_at')->whereIn('id', array_keys($wanted))->pluck('id')->map(fn ($c) => (int) $c)->all();
+        $unknown = array_diff(array_keys($wanted), $valid);
+        if ($unknown) {
+            return $refuse(422, 'These competencies do not exist in this organisation: ' . implode(', ', $unknown));
+        }
+
+        $already = DB::table('jobrole_competency_map')->where('sub_institute_id', $sid)->where('jobrole_id', $jobroleId)->pluck('competency_id')->map(fn ($c) => (int) $c)->all();
+        $gate = ApprovalGate::refusalFor($sid, array_keys($wanted), $already, 'a role requirement');
+        if ($gate !== null) {
+            return ['refusal' => ['status' => 422, 'body' => $gate], 'added' => [], 'skipped' => []];
+        }
+
+        return DB::transaction(function () use ($sid, $jobroleId, $actor, $wanted) {
+            // read again INSIDE the transaction: a row somebody added a moment ago is skipped, never rewritten (and uq_jcm would refuse a duplicate anyway)
+            $held = DB::table('jobrole_competency_map')->where('sub_institute_id', $sid)->where('jobrole_id', $jobroleId)->pluck('competency_id')->map(fn ($c) => (int) $c)->all();
+            $added = [];
+            $skipped = [];
+
+            foreach ($wanted as $cid => $level) {
+                if (in_array($cid, $held, true)) {
+                    $skipped[] = $cid;
+                    continue;
+                }
+                $rowId = DB::table('jobrole_competency_map')->insertGetId([
+                    'sub_institute_id'     => $sid,
+                    'jobrole_id'           => $jobroleId,
+                    'competency_id'        => $cid,
+                    'required_proficiency' => $level,
+                    'is_mandatory'         => 0,
+                    'created_by'           => $actor,
+                    'created_at'           => now(),
+                    'updated_at'           => now(),
+                ]);
+                $added[] = ['id' => (int) $rowId, 'competency_id' => $cid, 'required_proficiency' => $level];
+            }
+
+            if ($added !== []) {
+                $complete = DB::table('jobrole_competency_map')->where('sub_institute_id', $sid)->where('jobrole_id', $jobroleId)->orderBy('id')
+                    ->get(['competency_id', 'required_proficiency', 'is_mandatory'])
+                    ->map(fn ($r) => ['competency_id' => (int) $r->competency_id, 'required_proficiency' => (int) $r->required_proficiency, 'is_mandatory' => (bool) $r->is_mandatory])
+                    ->all();
+
+                app(\App\Services\Events\EventRecorder::class)->record('jobrole_competency_map.changed', $sid, 'jobrole', $jobroleId, $actor, ['items' => $complete]);
+            }
+
+            return ['refusal' => null, 'added' => $added, 'skipped' => $skipped];
+        });
+    }
+
     /** Remove one requirement. Scoped to the caller's tenant. */
     public function destroy(Request $request, $id)
     {

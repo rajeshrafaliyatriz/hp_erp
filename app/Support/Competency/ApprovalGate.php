@@ -48,7 +48,7 @@ final class ApprovalGate
 
     /** What each switch does, in one sentence a non-technical reader can act on. */
     public const HELP = [
-        self::GATE_ON => 'When on, a competency that is not approved is not offered when someone picks one, cannot be added to a role requirement, and goes back to approval when it is edited. Requirements already saved stay as they are.',
+        self::GATE_ON => 'When on, a competency that is not approved is not offered when someone picks one, cannot be added to a role requirement, and goes back to approval when it is edited, and does not count in anyone\'s gap, radar or role fit while it is not approved. Requirements already saved are kept and count again once it is approved.',
         self::SELF_APPROVAL => 'When off, the person who submitted a competency cannot approve it themselves: somebody else has to.',
     ];
 

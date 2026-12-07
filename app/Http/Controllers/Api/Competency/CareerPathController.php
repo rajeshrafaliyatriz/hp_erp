@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Http\Controllers\Controller;
+use App\Support\Competency\CareerReadiness;
+use App\Support\Competency\UsableCompetencies;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -98,6 +100,21 @@ class CareerPathController extends Controller
                 ->groupBy('career_path_id')->pluck('c', 'career_path_id')->all();
         }
 
+        // PL3: which steps of each path have requirements (one query for the page, not one per path)
+        $summaries = [];
+        if ($pathIds) {
+            $stepRoles = DB::table(self::STEPS)
+                ->whereIn('career_path_id', $pathIds)->whereNull('deleted_at')
+                ->orderBy('step_order')->get(['career_path_id', 'jobrole_id'])
+                ->groupBy('career_path_id');
+            $requirementCounts = $this->requirementCountsFor($sid, $stepRoles->flatten()->pluck('jobrole_id')->all());
+            foreach ($stepRoles as $pathId => $group) {
+                $summaries[$pathId] = CareerReadiness::summary(
+                    $group->map(fn ($s) => $s->jobrole_id ? ($requirementCounts[(int) $s->jobrole_id] ?? 0) : 0)->all()
+                );
+            }
+        }
+
         $data = $rows->map(fn ($r) => [
             'id'           => (int) $r->id,
             'name'         => $r->name,
@@ -110,6 +127,8 @@ class CareerPathController extends Controller
             'roles'        => $firstSteps[$r->id] ?? [],
             'linked_plans' => (int) ($planCounts[$r->id] ?? 0),
             'created_at'   => $r->created_at ? date('d M Y', strtotime($r->created_at)) : null,
+            // PL3 (additive): how many of this path's steps have requirements, and the sentence that says it
+            'requirements_summary' => $summaries[$r->id] ?? CareerReadiness::summary([]),
         ])->all();
 
         return response()->json([
@@ -139,6 +158,9 @@ class CareerPathController extends Controller
             return response()->json(['status' => 0, 'message' => 'Career path not found'], 404);
         }
 
+        // PL3 (additive): each step says how many requirements its role has, and the path says in one sentence how many steps have none
+        $steps = $this->withRequirementCounts($sid, $this->stepsFor((int) $path->id));
+
         return response()->json([
             'status'  => 1,
             'message' => 'Career path fetched successfully',
@@ -150,7 +172,8 @@ class CareerPathController extends Controller
                 'department'    => $path->department,
                 'job_family'    => $path->job_family,
                 'status'        => $path->status,
-                'steps'         => $this->stepsFor((int) $path->id),
+                'steps'         => $steps,
+                'requirements_summary' => CareerReadiness::summary(array_column($steps, 'requirement_count')),
             ],
         ]);
     }
@@ -361,9 +384,17 @@ class CareerPathController extends Controller
             }
         }
 
+        $askedFor = null;
         if ($userId = $this->activeFilter($request->input('employee_id'))) {
             $employeeId = (int) $userId;
+            $askedFor = (int) $userId;
             $currentRole = null; // re-resolve below for the employee actually asked for
+        }
+
+        // PL3: a person who is not in the caller's organisation is not found - before any refusal and before anything about them is read (an HR reader of one organisation used to get
+        // the readiness of any user id of another one; a 403 would also confirm that the id exists, so it is 404, as SubjectAuthority::verdict does everywhere else).
+        if ($askedFor !== null && !DB::table('tbluser')->where('id', $askedFor)->where('sub_institute_id', $sid)->exists()) {
+            return response()->json(['status' => 0, 'message' => 'Employee not found.'], 404);
         }
 
         // QF22 (gap GAP9): the explorer of ANOTHER person - asked for by employee_id, or through their plan - is for that person, the plan's approver and the readers. Before this an
@@ -421,6 +452,9 @@ class CareerPathController extends Controller
         // key rather than by comparing two strings that a rename can separate.
         $currentRoleId = $employeeId ? ($this->roleForUser($sid, (int) $employeeId)->id ?? null) : null;
 
+        // PL3: how many requirement rows each step's role has (the rows the one engine reads), in one query
+        $requirementCounts = $this->requirementCountsFor($sid, array_column($nodes, 'jobrole_id'));
+
         foreach ($nodes as $index => $node) {
             // Prefer the id. `s_competency_career_path_steps.jobrole_id` is
             // populated on all 72 live rows, every one valid, and 0 of them
@@ -453,6 +487,9 @@ class CareerPathController extends Controller
                 : ($nodes[$index]['skill_match']['percent'] ?? null);
 
             $nodes[$index]['required_skills'] = $this->requiredCount($sid, (string) $node['jobrole']);
+
+            // PL3 (additive): 0 for a step whose role is unknown as well as for a role with no requirements - either way nothing can be measured
+            $nodes[$index]['requirement_count'] = ($node['jobrole_id'] ?? null) ? ($requirementCounts[(int) $node['jobrole_id']] ?? 0) : 0;
         }
 
         // The immediate next role is the first node AFTER the current one -
@@ -477,6 +514,30 @@ class CareerPathController extends Controller
             $nodes[$index]['step_type'] = 'past';
         }
 
+        /*
+         * PL3 - THE NEXT STEP, READ FOR THE PERSON ASKED FOR (`$employeeId`: the plan's person, or the employee_id the caller was allowed to open - never the caller by default).
+         *
+         * Only for somebody who really IS on this path: the person's own role is known and one step is it. A person with no job role would otherwise inherit the step the author
+         * marked "current" (that marking is honoured only when nobody is in scope), and a person whose role is not a step of the path has no "next" on it - the explorer's own
+         * `step_type: next` for them is only "the first step", which is not a step they are on.
+         * The reading is the ONE engine's (competencyGapFor); CareerReadiness turns it into a label and sentences and never adds a time or a decision.
+         */
+        $onPath = null;
+        $nextRole = null;
+        if ($employeeId) {
+            $onPath = ($currentRoleId !== null || $matchedCurrent) && $currentIndex !== null;
+            if ($onPath) {
+                foreach ($nodes as $node) {
+                    if (($node['step_type'] ?? '') === 'next') {
+                        $roleId = ($node['jobrole_id'] ?? null) ? (int) $node['jobrole_id'] : null;
+                        $rows = $roleId ? $this->competencyGapFor($sid, (int) $employeeId, $roleId)['competencies'] : [];
+                        $nextRole = CareerReadiness::nextRole($node, $rows, $source, $path ? (int) $path->id : null);
+                        break;
+                    }
+                }
+            }
+        }
+
         return response()->json([
             'status'  => 1,
             'message' => 'Career path explorer fetched successfully',
@@ -488,6 +549,11 @@ class CareerPathController extends Controller
                 'source'         => $source,
                 'nodes'          => array_values($nodes),
                 'lateral_roles'  => $this->lateralRoles($sid, $currentRole, $held),
+                // PL3 (additive): null when nobody is in scope; true / false once somebody is
+                'on_path'        => $onPath,
+                'next_role'      => $nextRole,
+                // an authored path's steps against their requirements; a chain derived from role progression has no author to tell
+                'requirements_summary' => ($source === 'career_path' && $path) ? CareerReadiness::summary(array_column($nodes, 'requirement_count')) : null,
             ],
         ]);
     }
@@ -516,15 +582,21 @@ class CareerPathController extends Controller
             $query->where('department_id', $departmentId);
         }
 
-        $roles = $query->orderBy('jobrole')->limit(500)
+        $found = $query->orderBy('jobrole')->limit(500)
             ->get(['id', 'jobrole', 'job_level', 'department', 'department_id'])
-            ->unique('jobrole')->values()
+            ->unique('jobrole')->values();
+
+        // PL3 (additive): the editor shows what each role needs while the admin picks the steps
+        $requirementCounts = $this->requirementCountsFor($sid, $found->pluck('id')->all());
+
+        $roles = $found
             ->map(fn ($r) => [
                 'id'            => (int) $r->id,
                 'jobrole'       => $r->jobrole,
                 'job_level'     => $r->job_level,
                 'department'    => $r->department,
                 'department_id' => $r->department_id ? (int) $r->department_id : null,
+                'requirement_count' => $requirementCounts[(int) $r->id] ?? 0,
             ])->all();
 
         return response()->json([
@@ -600,6 +672,58 @@ class CareerPathController extends Controller
         if ($rows) {
             DB::table(self::STEPS)->insert($rows);
         }
+    }
+
+    /**
+     * How many requirement rows each of these job roles has: job role id => count, a role with none is absent.
+     *
+     * THE SAME ROWS THE ONE ENGINE READS: `jobrole_competency_map` of this organisation joined to `competency` (ResolvesCompetencyGap::competencyGapAsMeasured does exactly this
+     * join and filters nothing else), so a requirement whose competency no longer exists is not counted here either - the explorer could not measure it. Dev tenant 6's Full Stack
+     * Developer holds five rows of which two point at competencies that do not exist on dev: three count. The engine now skips archived competencies (FO11, UsableCompetencies), and so
+     * does this join.
+     *
+     * @param  array<int, int|string|null>  $roleIds
+     * @return array<int, int>
+     */
+    private function requirementCountsFor(int $sid, array $roleIds): array
+    {
+        $roleIds = array_values(array_unique(array_filter(array_map('intval', $roleIds))));
+        if ($roleIds === []) {
+            return [];
+        }
+
+        // FO11: this is the explorer's "N requirements" and the engine now skips an archived competency (and, with the approval gate ON, one that is not approved), so it must too.
+        // Nothing hidden = the query exactly as it was.
+        return UsableCompetencies::scope(
+            DB::table('jobrole_competency_map as m')
+                ->join('competency as c', 'c.id', '=', 'm.competency_id')
+                ->where('m.sub_institute_id', $sid)
+                ->whereIn('m.jobrole_id', $roleIds),
+            $sid,
+            'm.competency_id'
+        )
+            ->selectRaw('m.jobrole_id as role_id, COUNT(*) as n')
+            ->groupBy('m.jobrole_id')
+            ->pluck('n', 'role_id')
+            ->map(fn ($n) => (int) $n)
+            ->all();
+    }
+
+    /**
+     * The steps of a path, each with `requirement_count` (0 for a step with no role id: it cannot have requirements).
+     *
+     * @param  list<array<string, mixed>>  $steps
+     * @return list<array<string, mixed>>
+     */
+    private function withRequirementCounts(int $sid, array $steps): array
+    {
+        $counts = $this->requirementCountsFor($sid, array_column($steps, 'jobrole_id'));
+
+        return array_map(function (array $step) use ($counts) {
+            $step['requirement_count'] = ($step['jobrole_id'] ?? null) ? ($counts[(int) $step['jobrole_id']] ?? 0) : 0;
+
+            return $step;
+        }, $steps);
     }
 
     private function stepsFor(int $pathId): array
@@ -935,8 +1059,14 @@ class CareerPathController extends Controller
             return null;              // no requirements: nothing to be ready for
         }
 
-        $measured = array_values(array_filter($items, fn ($c) => $c['state'] !== 'unmeasured'));
+        /*
+         * FO1d. Today a row is `met`, `gap` or `unmeasured`, and "measured" meant "not unmeasured". Once an organisation turns an engine switch on a row can also be
+         * `no_target`, `unverified` or `stale`: the engine will not call those met or short, so they are not measured evidence of readiness and must not be counted as
+         * measured (which made the percent fall, as if they were gaps). With every switch off no row has those states, so both lists below are what they always were.
+         */
+        $measured = array_values(array_filter($items, fn ($c) => in_array($c['state'], ['met', 'gap'], true)));
         $met      = count(array_filter($measured, fn ($c) => $c['state'] === 'met'));
+        $notProof = array_values(array_filter($items, fn ($c) => in_array($c['state'], ['no_target', 'unverified', 'stale'], true)));
 
         return [
             // The share of what was MEASURED, so a role with one competency
@@ -945,7 +1075,14 @@ class CareerPathController extends Controller
             'coverage' => round(count($measured) / count($items), 2),
             'measured' => count($measured),
             'required' => count($items),
-        ];
+        ] + ($notProof === [] ? [] : [
+            // only while a switch is on and a row is in one of the new states: how many rows are left out of `measured`, and why
+            'not_counted' => [
+                'no_target'  => count(array_filter($notProof, fn ($c) => $c['state'] === 'no_target')),
+                'unverified' => count(array_filter($notProof, fn ($c) => $c['state'] === 'unverified')),
+                'stale'      => count(array_filter($notProof, fn ($c) => $c['state'] === 'stale')),
+            ],
+        ]);
     }
 
     private function requiredCount(int $sid, string $jobrole): int

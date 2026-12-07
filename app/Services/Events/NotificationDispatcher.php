@@ -108,6 +108,16 @@ class NotificationDispatcher
         'crm.opportunity.overdue',
         'crm.invoice.overdue',
         'crm.ticket.created',
+
+        /*
+         * PL5 (7 Dec 2026): a credential's valid-until date has passed (to the holder), and a development plan is past its due date (to its person, and
+         * to the named approver while the plan still waits for approval). Both are emitted by a sweep command that nothing schedules yet, both are
+         * in-app only (no e-mail template is seeded, so the e-mail channel has nothing to send even when it is enabled).
+         * `assessment.requested` tells the assessor named on a newly launched assessment (RatingRequested::announce, called from the launch).
+         */
+        'certification.expired',
+        'development_plan.overdue',
+        'assessment.requested',
     ];
 
     public function __construct(

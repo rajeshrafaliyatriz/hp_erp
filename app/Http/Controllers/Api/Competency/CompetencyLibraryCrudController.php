@@ -8,6 +8,7 @@ use App\Support\ColumnExists;
 use App\Support\Competency\ApprovalGate;
 use App\Support\Competency\CompetencyArchive;
 use App\Support\Competency\CompetencyDetails;
+use App\Support\Competency\ProficiencyDescriptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -366,6 +367,10 @@ class CompetencyLibraryCrudController extends Controller
         if ($validator->fails()) {
             return response()->json(['status' => false, 'message' => $validator->errors()->first()], 422);
         }
+        // FO7: a level description over the limit is refused with a sentence, never cut (the competency form saves its levels here).
+        if (($tooLong = ProficiencyDescriptions::tooLong($request->input('levels'))) !== null) {
+            return response()->json(['status' => false, 'message' => $tooLong], 422);
+        }
 
         $sid   = (int) $context['sub_institute_id'];
         $actor = (int) $context['user_id'];
@@ -553,6 +558,10 @@ class CompetencyLibraryCrudController extends Controller
         ] + CompetencyDetails::rules(), [], CompetencyDetails::attributes());
         if ($validator->fails()) {
             return response()->json(['status' => false, 'message' => $validator->errors()->first()], 422);
+        }
+        // FO7: a level description over the limit is refused with a sentence, never cut; the whole edit is refused with it.
+        if (($tooLong = ProficiencyDescriptions::tooLong($request->input('levels'))) !== null) {
+            return response()->json(['status' => false, 'message' => $tooLong], 422);
         }
 
         $update = array_filter([
@@ -831,41 +840,39 @@ class CompetencyLibraryCrudController extends Controller
      */
     private function readLevels(int $competencyId, int $subInstituteId): array
     {
-        // keyBy, not pluck: the whole row is wanted, keyed by level.
-        $authored = DB::table('competency_proficiency_levels')
-            ->where('competency_id', $competencyId)
-            ->get(['level', 'descriptor', 'indicators'])
-            ->keyBy(fn ($r) => (int) $r->level);
+        // FO7: the reader moved to ProficiencyDescriptions::scale() unchanged, so the drawer's read (`detail()`) and this one are the same code.
+        return ProficiencyDescriptions::scale($competencyId, $subInstituteId);
+    }
 
-        /*
-         * The organisation's generic scale. `skill_id IS NULL` marks the
-         * generic rows; `proficiency_type` holds the level number.
-         *
-         * NULL sub_institute_id is accepted alongside the tenant's own, because
-         * the platform ships a default scale that predates per-tenant ones.
-         */
-        $defaults = DB::table('s_proficiency_levels')
-            ->whereNull('skill_id')
-            ->where(function ($q) use ($subInstituteId) {
-                $q->where('sub_institute_id', $subInstituteId)->orWhereNull('sub_institute_id');
-            })
-            ->orderBy('id')
-            ->get(['proficiency_type', 'description'])
-            ->keyBy(fn ($r) => (int) $r->proficiency_type);
-
-        $levels = [];
-        foreach (range(1, 5) as $level) {
-            $own = $authored->get($level);
-            $levels[] = [
-                'level'              => $level,
-                'descriptor'         => $own->descriptor ?? null,
-                'indicators'         => $own->indicators ?? null,
-                'default_descriptor' => $defaults[$level]->description ?? null,
-                'is_authored'        => $own !== null,
-            ];
+    /**
+     * GET /competency-library/level-descriptions?ids=4,5,6 — what each level looks like, for MANY competencies in ONE call (FO7).
+     *
+     * The rating screens (the employee's self-rating, Role Requirements) show a quiet line under the control: "Level 3 - Applied Expertise: ...". One request per visible competency
+     * would be a request per row, so they ask once. The answer is authored text ONLY - [competency id => [level => text]] - never the organisation's generic wording (a competency
+     * nobody described adds nothing to the screen), and only for the caller's own organisation: another organisation's id, a retired competency and an unknown id are simply absent
+     * (the organisation comes from the token, never from the ids). Read-only, token-gated like `levels()`: these are the definitions every rater is meant to see.
+     */
+    public function levelDescriptions(Request $request)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
         }
 
-        return $levels;
+        $ids = ProficiencyDescriptions::parseIds($request->input('ids'));
+        if (count($ids) > ProficiencyDescriptions::BATCH_MAX) {
+            return response()->json([
+                'status'  => 0,
+                'message' => 'Ask for at most ' . ProficiencyDescriptions::BATCH_MAX . ' competencies at a time; ' . count($ids) . ' were asked for.',
+            ], 422);
+        }
+
+        return response()->json([
+            'status'  => 1,
+            'message' => 'Level descriptions fetched successfully',
+            // an object even when empty, so a client can always index it by competency id
+            'data'    => ['descriptions' => (object) ProficiencyDescriptions::forCompetencies($ids, (int) $context['sub_institute_id'])],
+        ]);
     }
 
     /** PUT — replace this competency's authored levels. */
@@ -899,9 +906,38 @@ class CompetencyLibraryCrudController extends Controller
             ], 422);
         }
 
+        // FO7: over the limit is refused with a sentence that names the level, BEFORE anything is written (the competency was found first, so a stranger learns nothing from it).
+        if (($tooLong = ProficiencyDescriptions::tooLong($request->input('levels'))) !== null) {
+            return response()->json(['status' => 0, 'message' => $tooLong, 'errors' => ['levels' => [$tooLong]]], 422);
+        }
+
+        $before = ProficiencyDescriptions::scale((int) $id, $sid);
+
         $result = DB::transaction(
             fn () => $this->writeLevels((int) $id, $sid, $request->input('levels', []), $context['user_id'])
         );
+
+        // FO7: ONE audit row when a description actually changed (a re-send of the same text is not a change), because this is what every rater reads a level as. AFTER the
+        // transaction and never allowed to fail the save: the competency's levels are already stored. The readable diff goes in `description` (the log's `changes` column is
+        // too short for prose on live).
+        try {
+            $sent    = array_values(array_unique(array_map(fn ($r) => (int) ($r['level'] ?? 0), array_filter((array) $request->input('levels', []), 'is_array'))));
+            $changes = ProficiencyDescriptions::changes($before, ProficiencyDescriptions::scale((int) $id, $sid), array_filter($sent, fn ($l) => $l >= 1 && $l <= 5));
+            if ($changes !== []) {
+                $this->logCompetencyActivity(
+                    $sid,
+                    (int) $context['user_id'],
+                    'updated_competency_levels',
+                    'Updated what the levels look like for competency "' . $competency->name . '": ' . implode('; ', $changes),
+                    'competency',
+                    (int) $id,
+                    (string) $competency->name,
+                    null
+                );
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return response()->json([
             'status'  => 1,
@@ -1097,43 +1133,9 @@ class CompetencyLibraryCrudController extends Controller
             'evidence_count'     => $this->countIfTable('competency_evidence', 'competency_id', $cid, $sid),
         ];
 
-        // ── the proficiency scale, reusing the one levels() already builds ──
-        // `competency_proficiency_levels`, plural — the same table levels() reads.
-        $levels = DB::table('competency_proficiency_levels')
-            ->where('competency_id', $cid)
-            ->orderBy('level')
-            ->get(['level', 'descriptor', 'indicators']);
-
-        $scale = $levels->isNotEmpty()
-            ? $levels->map(fn ($l) => [
-                'level'       => (int) $l->level,
-                'label'       => 'Level ' . $l->level,
-                'name'        => $l->descriptor,
-                'description' => $l->indicators,
-            ])->values()
-            /*
-             * The organisation's generic scale, read exactly as levels() reads it
-             * — `skill_id IS NULL` marks the generic rows and `proficiency_type`
-             * holds the level number. This table has no `level` or `name` column;
-             * assuming it did is what made the detail drawer's first call throw.
-             *
-             * A NULL sub_institute_id is accepted alongside the tenant's own,
-             * because the platform ships a default scale predating per-tenant ones.
-             */
-            : DB::table('s_proficiency_levels')
-                ->whereNull('skill_id')
-                ->where(function ($q) use ($sid) {
-                    $q->where('sub_institute_id', $sid)->orWhereNull('sub_institute_id');
-                })
-                ->orderBy('id')
-                ->limit(10)
-                ->get(['proficiency_type', 'description'])
-                ->map(fn ($l) => [
-                    'level'       => (int) $l->proficiency_type,
-                    'label'       => 'Level ' . (int) $l->proficiency_type,
-                    'name'        => null,
-                    'description' => $l->description,
-                ])->values();
+        // ── the proficiency scale: the same reader as levels() (FO7) ──
+        // Five levels, an authored text as the DESCRIPTION (it used to be shown as the name), the organisation's wording for a level nobody described.
+        $proficiency = ProficiencyDescriptions::drawer($cid, $sid);
 
         // FO3: the stored details and what the Attachments tab is built from. `details` is left out entirely while the side table does not exist.
         $drawer = CompetencyDetails::forDrawer($cid, $sid);
@@ -1148,14 +1150,8 @@ class CompetencyLibraryCrudController extends Controller
                     'proficiency_level' => $r->required_proficiency,
                     'department'        => $r->department ?? null,
                 ])->values(),
-                'proficiency' => [
-                    // Named honestly: a competency with no levels of its own is
-                    // shown the tenant's default scale, and the scope says which
-                    // of the two the reader is looking at.
-                    'scale_label' => $levels->isNotEmpty() ? 'Competency scale' : 'Organisation default scale',
-                    'scope'       => $levels->isNotEmpty() ? 'competency' : 'organisation',
-                    'levels'      => $scale,
-                ],
+                // Named honestly: a competency with no levels of its own is shown the organisation's default scale, and the scope says which of the two the reader is looking at.
+                'proficiency' => $proficiency,
                 'associations' => [
                     'roles' => $roles->map(fn ($r) => [
                         'jobrole'           => $r->jobrole,

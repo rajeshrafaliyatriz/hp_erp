@@ -190,6 +190,35 @@ class EventCatalogue
             'NotificationDispatcher'      => self::REACTOR,
             'RemediationRecommender'      => self::REACTOR,
         ],
+
+        /*
+         * PL5 (7 Dec 2026). Emitted by the second sweep of `certifications:scan-expiry` once a credential's valid-until date has passed, one event per
+         * credential per date (App\Support\Competency\CredentialExpired). The recipient is the holder, a stored fact on the row; in-app only (no e-mail
+         * template is seeded). No RemediationRecommender: assigning a renewal course to a credential that has already lapsed is a separate decision.
+         */
+        'certification.expired' => [
+            'NotificationDispatcher'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+
+        /*
+         * PL5. Emitted by `competency:scan-overdue-plans`, one event per plan per due date (App\Support\Competency\PlanOverdue). The recipient is the
+         * plan's own person, and the named approver only while the plan still waits for approval - both stored facts on the plan row. In-app only.
+         */
+        'development_plan.overdue' => [
+            'NotificationDispatcher'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+
+        /*
+         * PL5. Recorded by App\Support\Competency\RatingRequested::announce() when an assessment is launched with an assessor named (the call is one line in
+         * AssessmentController::store, added by the lead; until then nothing emits it). The recipient is the assessor, a stored fact on the assessment row.
+         * In-app only.
+         */
+        'assessment.requested' => [
+            'NotificationDispatcher'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
         'employee.role_assigned' => [
             // X-12: MandatoryLearningAssigner ABSORBED into LearningAssigner.
             // They differed only in where the course list came from, and two

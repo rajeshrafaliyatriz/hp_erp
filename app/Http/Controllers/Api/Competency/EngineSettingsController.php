@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
+use App\Services\Competency\EnginePreview;
 use App\Services\Competency\EngineSwitches;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -41,6 +42,41 @@ class EngineSettingsController extends Controller
             'status'  => 1,
             'message' => 'Engine settings fetched successfully',
             'data'    => $this->payload(app(EngineSwitches::class)->for($context['sub_institute_id'])),
+        ]);
+    }
+
+    /**
+     * GET /competency/engine-settings/preview[?stale_days=N] (FO1d, 7 Dec 2026) - what each switch WOULD change for the caller's organisation, before anyone turns it on.
+     *
+     * Read only: EnginePreview::forTenant sends SELECT statements and nothing else, and this method never touches the store of switches. The organisation is the caller's own
+     * (from the token); there is no tenant parameter, so one organisation can never preview another. `stale_days` is the window the "stale" scenarios use (1 - 3650, default 180,
+     * the owner's number), so the panel can show the numbers for the number of days typed in the box before it is saved. Answers exactly what the command
+     * `capability:engine-preview` prints: per scenario (today, each switch alone, all three) the six state counts and how many rows / people / competencies would differ from today.
+     *
+     * The route gate (`subject:record_readers`, like the settings read) is the lead's to add - see the track's HANDOFF, REQUESTS.
+     */
+    public function preview(Request $request)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+
+        $validator = Validator::make($request->query(), [
+            'stale_days' => 'sometimes|nullable|integer|min:1|max:' . EngineSwitches::MAX_STALE_DAYS,
+        ], [], ['stale_days' => 'number of days']);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first(), 'errors' => $validator->errors()], 422);
+        }
+
+        $days = $request->query('stale_days');
+        $days = ($days === null || $days === '') ? 180 : (int) $days;
+
+        return response()->json([
+            'status'  => 1,
+            'message' => 'Engine preview fetched successfully',
+            'data'    => app(EnginePreview::class)->forTenant((int) $context['sub_institute_id'], $days),
         ]);
     }
 

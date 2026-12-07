@@ -2,9 +2,12 @@
 
 namespace App\Services\Dashboard;
 
+use App\Services\Competency\EngineRules;
+use App\Services\Competency\EngineStates;
 use App\Services\Competency\ProficiencyService;
 use Illuminate\Support\Facades\DB;
 use App\Support\Competency\CertificationCompliance;
+use App\Support\Competency\UsableCompetencies;
 
 /**
  * EVERY NUMBER ON THE EMPLOYEE'S OWN DASHBOARD.
@@ -248,7 +251,8 @@ class MeDashboardService
             ];
         }
 
-        $rows = DB::table('jobrole_competency_map as m')
+        // FO11: an archived competency (or, with the approval gate ON, one that is not approved) is not an axis of the radar; nothing hidden = the query exactly as it was.
+        $rows = UsableCompetencies::scope(DB::table('jobrole_competency_map as m')
             ->leftJoin('competency as c', 'c.id', '=', 'm.competency_id')
             ->leftJoin('competency_kasba_item as k', function ($j) use ($sid) {
                 $j->on('k.competency_id', '=', 'm.competency_id')
@@ -266,7 +270,7 @@ class MeDashboardService
             ->where('m.sub_institute_id', $sid)
             ->where('m.jobrole_id', $jobroleId)
             ->groupBy('m.competency_id', 'c.name', 'm.required_proficiency', 'm.is_mandatory')
-            ->orderBy('c.name')
+            ->orderBy('c.name'), $sid, 'm.competency_id')
             ->selectRaw('m.competency_id, c.name as competency_name, m.required_proficiency, m.is_mandatory,
                          COUNT(DISTINCT k.id) as items_total,
                          COUNT(DISTINCT r.id) as items_rated')
@@ -322,7 +326,7 @@ class MeDashboardService
         $measured = array_values(array_filter($axes, fn ($a) => $a['current'] !== null && $a['required'] !== null));
         $below    = array_values(array_filter($measured, fn ($a) => $a['current'] < $a['required']));
 
-        return [
+        $payload = [
             'axes'              => $axes,
             'axes_total'        => count($axes),
             'axes_measured'     => count($measured),
@@ -335,6 +339,58 @@ class MeDashboardService
                 : null,
             'action_key'        => 'my_capability',
         ];
+
+        // FO1d: with every switch off the answer above is returned as it came. With one on, the radar says what every other screen says (EngineRules, through EngineStates).
+        $engine = app(EngineStates::class);
+        $switches = $engine->switchesIfOn($sid);
+
+        return $switches === null ? $payload : $this->withEngineStates($payload, $rows, $rollUp, $sid, $me, $switches, $engine);
+    }
+
+    /**
+     * The radar's axes in the engine's words, for an organisation that has turned a switch on (FO1a-c; EngineRules decides, nothing is decided here).
+     *
+     * Added: per axis `state` (met, gap, unmeasured, no_target, unverified, stale), `self_rated_only`, `newest_rated_at`; on the block `axes_unverified`, `axes_stale`,
+     * `axes_no_target` and `engine`. Changed: `axes_measured` is the number of axes with a verified, recent reading against a real target (state met or gap) and
+     * `axes_below_target` the number whose state is `gap` - so an axis the engine will not call met or short (a self-rated pass, an old reading, a requirement with no level) no
+     * longer reads as "on target" or "below target" here while the Dashboard says otherwise. NOT changed: `current` and `required` (the radar still draws what was rated), `chart`
+     * and `empty_reason` (they describe what can be DRAWN, which is unchanged).
+     *
+     * @param  array<string, mixed>  $payload  the answer as it has always been
+     * @param  \Illuminate\Support\Collection  $rows  the requirement rows (competency_id, required_proficiency, ...)
+     * @param  array<int, array<string, mixed>>  $rollUp  ProficiencyService::rollUp's answer, so the unrounded level is what is compared
+     * @param  array<string, bool|int>  $switches
+     */
+    private function withEngineStates(array $payload, $rows, array $rollUp, int $sid, int $me, array $switches, EngineStates $engine): array
+    {
+        $facts = $engine->factsFor($sid, [$me], $rows->pluck('competency_id')->map(fn ($v) => (int) $v)->all())[$me] ?? [];
+        $counts = [EngineRules::MET => 0, EngineRules::GAP => 0, EngineRules::UNMEASURED => 0, EngineRules::NO_TARGET => 0, EngineRules::UNVERIFIED => 0, EngineRules::STALE => 0];
+
+        foreach ($rows as $i => $r) {
+            $cid = (int) $r->competency_id;
+            $level = $rollUp[$cid]['level'] ?? null;
+            $fact = $facts[$cid] ?? null;
+            $state = $engine->state(
+                $r->required_proficiency === null ? null : (int) $r->required_proficiency,
+                $level === null ? null : (float) $level,
+                $fact,
+                $switches
+            );
+
+            $payload['axes'][$i]['state'] = $state;
+            $payload['axes'][$i]['self_rated_only'] = $level !== null && (bool) ($fact['self_only'] ?? false);
+            $payload['axes'][$i]['newest_rated_at'] = $fact['newest'] ?? null;
+            $counts[$state]++;
+        }
+
+        $payload['axes_measured'] = $counts[EngineRules::MET] + $counts[EngineRules::GAP];
+        $payload['axes_below_target'] = $counts[EngineRules::GAP];
+        $payload['axes_unverified'] = $counts[EngineRules::UNVERIFIED];
+        $payload['axes_stale'] = $counts[EngineRules::STALE];
+        $payload['axes_no_target'] = $counts[EngineRules::NO_TARGET];
+        $payload['engine'] = $switches;
+
+        return $payload;
     }
 
     /* ══════════════════════════════════════════════════════════════════

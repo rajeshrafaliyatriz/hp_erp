@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Services\Competency\RatingWriter;
+use App\Support\Competency\UsableCompetencies;
 use App\Support\Competency\RatingSubjectRule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -138,7 +139,9 @@ class KasbaRatingController extends Controller
             ]);
         }
 
-        $items = DB::table('jobrole_competency_map as m')
+        // FO11: an archived competency (or, with the approval gate ON, one that is not approved) is not offered for rating and not counted; the ratings already given are kept and
+        // reappear when it is restored. Nothing hidden = the query exactly as it was.
+        $items = UsableCompetencies::scope(DB::table('jobrole_competency_map as m')
             ->join('competency_kasba_item as k', 'k.competency_id', '=', 'm.competency_id')
             ->leftJoin('competency as c', 'c.id', '=', 'm.competency_id')
             ->leftJoin('competency_kasba_rating as r', function ($j) use ($subject) {
@@ -156,7 +159,7 @@ class KasbaRatingController extends Controller
             ->where('m.sub_institute_id', $sid)
             ->where('k.sub_institute_id', $sid)
             ->where('m.jobrole_id', $jobroleId)
-            ->orderBy('c.name')->orderBy('k.kasba_type')->orderBy('k.item_label')
+            ->orderBy('c.name')->orderBy('k.kasba_type')->orderBy('k.item_label'), (int) $sid, 'm.competency_id')
             ->get([
                 'k.id as kasba_item_id',
                 'k.kasba_type',

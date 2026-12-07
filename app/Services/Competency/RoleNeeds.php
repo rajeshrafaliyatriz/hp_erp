@@ -3,6 +3,7 @@
 namespace App\Services\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesKasbaTitles;
+use App\Support\Competency\UsableCompetencies;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -61,19 +62,31 @@ class RoleNeeds
             return null;
         }
 
-        $requirements = DB::table('jobrole_competency_map as m')
-            ->join('competency as c', 'c.id', '=', 'm.competency_id')
-            ->where('m.sub_institute_id', $subInstituteId)
-            ->where('m.jobrole_id', $jobroleId)
-            ->where('c.sub_institute_id', $subInstituteId)
-            ->orderBy('c.name')
-            ->orderBy('m.competency_id')
-            ->get(['m.competency_id', 'm.required_proficiency', 'm.is_mandatory', 'c.name', 'c.code']);
+        // FO11: an archived competency (or, with the approval gate ON, one that is not approved) is not something this role needs, and it is not a row "not counted" either: both reads
+        // leave it out, so the sentence about rows whose competency is missing stays true. Nothing hidden = the queries exactly as they were.
+        $hidden = UsableCompetencies::hiddenIds($subInstituteId);
 
-        $rowsOnTheRole = DB::table('jobrole_competency_map')
-            ->where('sub_institute_id', $subInstituteId)
-            ->where('jobrole_id', $jobroleId)
-            ->count();
+        $requirements = UsableCompetencies::scope(
+            DB::table('jobrole_competency_map as m')
+                ->join('competency as c', 'c.id', '=', 'm.competency_id')
+                ->where('m.sub_institute_id', $subInstituteId)
+                ->where('m.jobrole_id', $jobroleId)
+                ->where('c.sub_institute_id', $subInstituteId)
+                ->orderBy('c.name')
+                ->orderBy('m.competency_id'),
+            $subInstituteId,
+            'm.competency_id',
+            $hidden
+        )->get(['m.competency_id', 'm.required_proficiency', 'm.is_mandatory', 'c.name', 'c.code']);
+
+        $rowsOnTheRole = UsableCompetencies::scope(
+            DB::table('jobrole_competency_map')
+                ->where('sub_institute_id', $subInstituteId)
+                ->where('jobrole_id', $jobroleId),
+            $subInstituteId,
+            'competency_id',
+            $hidden
+        )->count();
 
         return $this->build(
             'role',
@@ -98,20 +111,31 @@ class RoleNeeds
             return null;
         }
 
-        $requirements = DB::table('jobrole_task_competency_map as m')
-            ->join('competency as c', 'c.id', '=', 'm.competency_id')
-            ->where('m.sub_institute_id', $subInstituteId)
-            ->where('m.jobrole_task_id', $jobroleTaskId)
-            ->where('c.sub_institute_id', $subInstituteId)
-            ->whereNull('c.deleted_at')
-            ->orderBy('c.name')
-            ->orderBy('m.competency_id')
-            ->get(['m.competency_id', 'c.name', 'c.code']);
+        // FO11: as forRole(): what a task needs leaves out an archived competency (or, with the gate ON, an unapproved one), and does not report it as "not counted"
+        $hidden = UsableCompetencies::hiddenIds($subInstituteId);
 
-        $rowsOnTheTask = DB::table('jobrole_task_competency_map')
-            ->where('sub_institute_id', $subInstituteId)
-            ->where('jobrole_task_id', $jobroleTaskId)
-            ->count();
+        $requirements = UsableCompetencies::scope(
+            DB::table('jobrole_task_competency_map as m')
+                ->join('competency as c', 'c.id', '=', 'm.competency_id')
+                ->where('m.sub_institute_id', $subInstituteId)
+                ->where('m.jobrole_task_id', $jobroleTaskId)
+                ->where('c.sub_institute_id', $subInstituteId)
+                ->whereNull('c.deleted_at')
+                ->orderBy('c.name')
+                ->orderBy('m.competency_id'),
+            $subInstituteId,
+            'm.competency_id',
+            $hidden
+        )->get(['m.competency_id', 'c.name', 'c.code']);
+
+        $rowsOnTheTask = UsableCompetencies::scope(
+            DB::table('jobrole_task_competency_map')
+                ->where('sub_institute_id', $subInstituteId)
+                ->where('jobrole_task_id', $jobroleTaskId),
+            $subInstituteId,
+            'competency_id',
+            $hidden
+        )->count();
 
         return $this->build(
             'task',

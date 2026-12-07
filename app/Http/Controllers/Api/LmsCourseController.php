@@ -1311,6 +1311,8 @@ class LmsCourseController extends Controller
                 // Not a gap and not a pass. Offered separately so an admin can
                 // include people nobody has assessed as a deliberate act.
                 'unmeasured' => $result['unmeasured'],
+                // FO1d: while an engine switch is on, people whose reading is self-only or old are listed here instead of being dropped. The key is absent otherwise.
+                ...(isset($result['unreliable']) ? ['unreliable' => $result['unreliable']] : []),
                 'reason' => null,
             ],
         ]);

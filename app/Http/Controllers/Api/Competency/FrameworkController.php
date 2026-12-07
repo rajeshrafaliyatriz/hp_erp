@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\RequireMatrixGate;
+use App\Support\Competency\ApprovalGate;
 use App\Support\Competency\CompetencyNames;
+use App\Support\Competency\FrameworkAdoption;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -711,6 +714,243 @@ class FrameworkController extends Controller
         );
 
         return response()->json(['status' => 1, 'message' => 'Weighting saved successfully']);
+    }
+
+    /* ----------------------------------------------------------------- *
+     * FO9 (DEC3 = A, 7 Dec 2026): a role ADOPTS a framework. Two steps: a preview that writes nothing, then an apply that adds only what the person confirmed.
+     *
+     * Membership is `competency.framework_id`; a target row only carries a member's optional default level (see App\Support\Competency\FrameworkAdoption).
+     * The preview is a GET, which the frozen-route sanity test cannot lock by route, so BOTH calls ask the matrix lock themselves (the add right on Competency Framework,
+     * an administrator always passing); the apply route carries the same `capgate` as well, as every other framework write does.
+     * Requirements are written ONLY through RoleCompetencyMapController::appendMissing - the one writer of `jobrole_competency_map` - which never changes a row that exists.
+     * ----------------------------------------------------------------- */
+
+    /**
+     * The lock, the framework and the role, in the order that leaks nothing: lock (403) -> framework of THIS organisation (404) -> the role id is given (422) -> role of THIS organisation (404).
+     *
+     * @return array{0: array{sub_institute_id:int, user_id:int|null}, 1: int, 2: object, 3: object}|\Symfony\Component\HttpFoundation\Response
+     */
+    private function adoptionTarget(Request $request, $id)
+    {
+        // `handle` wants a Response back from "the rest of the request": a 204 means the lock let the call through (a refusal is 401 / 403 / 500, never 204)
+        $lock = (new RequireMatrixGate())->handle($request, fn () => response()->noContent(), FrameworkAdoption::LOCK);
+        if ($lock->getStatusCode() !== 204) {
+            return $lock;
+        }
+
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+        $sid = (int) $context['sub_institute_id'];
+
+        $framework = DB::table('s_competency_frameworks')
+            ->where('id', (int) $id)
+            ->where('sub_institute_id', $sid)
+            ->whereNull('deleted_at')
+            ->first();
+        if (!$framework) {
+            return response()->json(['status' => 0, 'message' => 'Framework not found'], 404);
+        }
+
+        $validator = Validator::make($request->all(), ['jobrole_id' => 'required|integer|min:1']);
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => 'Choose the job role that should adopt this framework.', 'errors' => $validator->errors()], 422);
+        }
+
+        $role = DB::table('s_user_jobrole')
+            ->where('id', (int) $request->input('jobrole_id'))
+            ->where('sub_institute_id', $sid)
+            ->whereNull('deleted_at')
+            ->first(['id', 'jobrole']);
+        if (!$role) {
+            return response()->json(['status' => 0, 'message' => 'Job role not found.'], 404);
+        }
+
+        return [$context, $sid, $framework, $role];
+    }
+
+    /**
+     * What adopting would do: the framework's members of THIS organisation, their default levels, what the role already requires, and what the approval gate would refuse.
+     *
+     * @return array{0: array<string,mixed>, 1: int}  the FrameworkAdoption::preview() answer and the number of members that can be offered (archived ones are not)
+     */
+    private function adoptionPreview(int $sid, object $framework, int $roleId): array
+    {
+        $members = DB::table('competency')
+            ->where('sub_institute_id', $sid)
+            ->where('framework_id', (int) $framework->id)
+            ->whereNull('deleted_at')
+            ->orderBy('name')
+            ->get(['id', 'name', 'code', 'approve_status', 'framework_id'])
+            ->map(fn ($c) => (array) $c)
+            ->all();
+
+        $keyed = [];
+        foreach ($members as $m) {
+            $keyed[(int) $m['id']] = $m;
+        }
+        $items = DB::table('s_competency_framework_items')
+            ->where('sub_institute_id', $sid)
+            ->where('framework_id', (int) $framework->id)
+            ->whereNull('deleted_at')
+            ->get(['framework_id', 'competency_id', 'required_proficiency']);
+
+        $defaults = [];
+        foreach (FrameworkAdoption::defaults($keyed, $items) as $key => $level) {
+            $defaults[(int) substr($key, strpos($key, ':') + 1)] = $level;
+        }
+
+        $held = DB::table('jobrole_competency_map')
+            ->where('sub_institute_id', $sid)
+            ->where('jobrole_id', $roleId)
+            ->pluck('required_proficiency', 'competency_id')
+            ->all();
+
+        $unusable = [];
+        foreach (ApprovalGate::unusable($sid, array_values(array_diff(array_keys($keyed), array_keys($held)))) as $blocked) {
+            $unusable[(int) $blocked['id']] = $blocked['reason'];
+        }
+
+        $preview = FrameworkAdoption::preview($members, $defaults, $held, $unusable);
+
+        return [$preview, count($preview['proposals']) + count($preview['already_required'])];
+    }
+
+    /** How many active people hold the role (deleted and inactive people are not counted). */
+    private function peopleInRole(int $sid, int $roleId): int
+    {
+        return (int) DB::table('tbluser')
+            ->where('sub_institute_id', $sid)
+            ->where('jobtitle_id', $roleId)
+            ->whereNull('deleted_at')
+            ->where('status', 1)
+            ->count();
+    }
+
+    /** GET /competency/frameworks/{id}/adopt-preview?jobrole_id= - writes nothing. */
+    public function adoptPreview(Request $request, $id)
+    {
+        $target = $this->adoptionTarget($request, $id);
+        if (!is_array($target)) {
+            return $target;
+        }
+        [, $sid, $framework, $role] = $target;
+
+        [$preview, $active] = $this->adoptionPreview($sid, $framework, (int) $role->id);
+        $message = FrameworkAdoption::nothingToAdd((string) $framework->status, $active, $preview);
+
+        return response()->json([
+            'status'  => 1,
+            'message' => 'Adoption preview fetched successfully',
+            'data'    => [
+                'framework'      => [
+                    'id'         => (int) $framework->id,
+                    'name'       => $framework->name,
+                    'status'     => $framework->status,
+                    'jobrole_id' => $framework->jobrole_id !== null ? (int) $framework->jobrole_id : null,
+                ],
+                'role'           => ['id' => (int) $role->id, 'name' => $role->jobrole],
+                'people_in_role' => $this->peopleInRole($sid, (int) $role->id),
+                'adoptable'      => $message === null,
+                'message'        => $message,
+                'members'        => $active,
+            ] + $preview,
+        ]);
+    }
+
+    /**
+     * POST /competency/frameworks/{id}/adopt   { jobrole_id, competency_ids: [...] }
+     *
+     * Adds the confirmed members as requirements at the framework's own default level and nothing else: it never changes or removes a requirement the role has, never writes a level the
+     * framework did not give, and refuses the WHOLE call (nothing written) when one id is outside the framework, archived, or has no default level. A second call with the same ids adds
+     * nothing and records nothing. One audit row per call that added something.
+     */
+    public function adopt(Request $request, $id)
+    {
+        $target = $this->adoptionTarget($request, $id);
+        if (!is_array($target)) {
+            return $target;
+        }
+        [$context, $sid, $framework, $role] = $target;
+
+        $validator = Validator::make($request->all(), ['competency_ids' => 'required|array|min:1', 'competency_ids.*' => 'integer|min:1']);
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => 'Choose at least one competency to add.', 'errors' => $validator->errors()], 422);
+        }
+
+        if (!FrameworkAdoption::isOpen((string) $framework->status)) {
+            return response()->json(['status' => 0, 'message' => 'This framework is archived, so no role can adopt it. Set it back to draft or active first.'], 422);
+        }
+
+        [$preview, $active] = $this->adoptionPreview($sid, $framework, (int) $role->id);
+        if ($active === 0) {
+            return response()->json(['status' => 0, 'message' => FrameworkAdoption::nothingToAdd((string) $framework->status, 0, $preview)], 422);
+        }
+
+        $asked = array_values(array_unique(array_map('intval', (array) $request->input('competency_ids'))));
+        $names = DB::table('competency')->where('sub_institute_id', $sid)->whereIn('id', $asked)->pluck('name', 'id')->all();
+        $chosen = FrameworkAdoption::select($asked, $preview, $names);
+        if ($chosen['refusal'] !== null) {
+            return response()->json(['status' => 0, 'message' => $chosen['refusal']], 422);
+        }
+
+        $actor = $context['user_id'] !== null ? (int) $context['user_id'] : null;
+        $written = ['refusal' => null, 'added' => [], 'skipped' => []];
+        if ($chosen['add'] !== []) {
+            $written = app(RoleCompetencyMapController::class)->appendMissing(
+                $sid,
+                (int) $role->id,
+                $actor,
+                array_map(fn ($a) => ['competency_id' => $a['competency_id'], 'required_proficiency' => $a['level']], $chosen['add'])
+            );
+            if ($written['refusal'] !== null) {
+                return response()->json($written['refusal']['body'], $written['refusal']['status']);
+            }
+        }
+
+        $levelOf = [];
+        foreach ($chosen['add'] as $a) {
+            $levelOf[$a['competency_id']] = $a;
+        }
+        $added = array_map(fn ($w) => [
+            'id'            => $w['id'],
+            'competency_id' => $w['competency_id'],
+            'name'          => $levelOf[$w['competency_id']]['name'] ?? ($names[$w['competency_id']] ?? null),
+            'level'         => $w['required_proficiency'],
+        ], $written['added']);
+
+        // already there: the ones the preview saw held, plus any that appeared between the preview and this write
+        $there = array_values(array_unique(array_merge($chosen['already'], $written['skipped'])));
+        $alreadyThere = array_map(fn ($c) => ['competency_id' => $c, 'name' => $names[$c] ?? null], $there);
+
+        if ($added !== []) {
+            $list = implode(', ', array_map(fn ($a) => $a['name'] . ' at level ' . $a['level'], $added));
+            $this->logCompetencyActivity(
+                $sid,
+                $context['user_id'],
+                'adopted_framework',
+                'Adopted framework "' . $framework->name . '" for role "' . $role->jobrole . '": added ' . count($added) . ' requirement' . (count($added) === 1 ? '' : 's') . ' (' . $list . ').',
+                'framework',
+                (int) $framework->id,
+                $framework->name,
+                array_map(fn ($a) => ['field' => 'requirement', 'label' => (string) $a['name'], 'old' => null, 'new' => 'Level ' . $a['level']], $added)
+            );
+        }
+
+        return response()->json([
+            'status'  => 1,
+            'message' => $added === []
+                ? 'Nothing to add: ' . $role->jobrole . ' already requires these competencies.'
+                : 'Added ' . count($added) . ' requirement' . (count($added) === 1 ? '' : 's') . ' to ' . $role->jobrole . ' from the framework "' . $framework->name . '".',
+            'data'    => [
+                'framework'      => ['id' => (int) $framework->id, 'name' => $framework->name],
+                'role'           => ['id' => (int) $role->id, 'name' => $role->jobrole],
+                'added'          => $added,
+                'already_there'  => $alreadyThere,
+                'people_in_role' => $this->peopleInRole($sid, (int) $role->id),
+            ],
+        ], $added === [] ? 200 : 201);
     }
 
     /* ----------------------------------------------------------------- *

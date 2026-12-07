@@ -6,6 +6,7 @@ use App\Services\Competency\EngineEvidence;
 use App\Services\Competency\EngineRules;
 use App\Services\Competency\EngineSwitches;
 use App\Services\Competency\ProficiencyService;
+use App\Support\Competency\UsableCompetencies;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -162,12 +163,17 @@ trait ResolvesCompetencyGap
     {
         // Resolved BY KEY. The job role's name is read for display and never
         // used to match - that is the defect this whole chain removed.
-        $required = DB::table('jobrole_competency_map as m')
-            ->join('competency as c', 'c.id', '=', 'm.competency_id')
-            ->where('m.sub_institute_id', $subInstituteId)
-            ->where('m.jobrole_id', $jobroleId)
-            ->orderBy('c.name')
-            ->get(['m.competency_id', 'm.required_proficiency', 'm.is_mandatory', 'c.name', 'c.code']);
+        // FO11: a competency that is archived (and, while the organisation's approval gate is ON, one that is not approved) is not a requirement anyone is measured against. The rows
+        // stay in `jobrole_competency_map` and the person's ratings stay where they are; they count again on restore. Nothing hidden = the query below exactly as it always was.
+        $required = UsableCompetencies::scope(
+            DB::table('jobrole_competency_map as m')
+                ->join('competency as c', 'c.id', '=', 'm.competency_id')
+                ->where('m.sub_institute_id', $subInstituteId)
+                ->where('m.jobrole_id', $jobroleId)
+                ->orderBy('c.name'),
+            $subInstituteId,
+            'm.competency_id'
+        )->get(['m.competency_id', 'm.required_proficiency', 'm.is_mandatory', 'c.name', 'c.code']);
 
         if ($required->isEmpty()) {
             return [
@@ -329,6 +335,13 @@ trait ResolvesCompetencyGap
     protected function employeesBelowRequired(int $subInstituteId, array $competencyIds): array
     {
         $competencyIds = array_values(array_filter(array_map('intval', $competencyIds)));
+
+        if ($competencyIds === []) {
+            return ['below' => [], 'unmeasured' => []];
+        }
+
+        // FO11: nobody is "below" a competency that is archived (or, with the approval gate ON, not approved): it is no longer a bar. Nothing hidden = the list as it came.
+        $competencyIds = array_values(array_diff($competencyIds, UsableCompetencies::hiddenIds($subInstituteId, $competencyIds)));
 
         if ($competencyIds === []) {
             return ['below' => [], 'unmeasured' => []];

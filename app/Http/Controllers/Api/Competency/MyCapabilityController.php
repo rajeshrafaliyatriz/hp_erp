@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Services\Readiness\ReadinessGateEnforcer;
+use App\Support\Competency\UsableCompetencies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -104,7 +105,9 @@ class MyCapabilityController extends Controller
             ->where('id', $jobroleId)->where('sub_institute_id', $sid)
             ->first(['id', 'jobrole', 'department']);
 
-        $items = DB::table('jobrole_competency_map as m')
+        // FO11: an archived competency (or, with the approval gate ON, one that is not approved) is not listed or counted here; the person's ratings on it are kept and
+        // reappear when it is restored. Nothing hidden = the query exactly as it was.
+        $items = UsableCompetencies::scope(DB::table('jobrole_competency_map as m')
             ->join('competency_kasba_item as k', 'k.competency_id', '=', 'm.competency_id')
             ->leftJoin('competency as c', 'c.id', '=', 'm.competency_id')
             // The caller's OWN ratings only. Bound by $me, which came from the
@@ -115,7 +118,7 @@ class MyCapabilityController extends Controller
             ->where('m.sub_institute_id', $sid)
             ->where('k.sub_institute_id', $sid)
             ->where('m.jobrole_id', $jobroleId)
-            ->orderBy('c.name')->orderBy('k.kasba_type')->orderBy('k.item_label')
+            ->orderBy('c.name')->orderBy('k.kasba_type')->orderBy('k.item_label'), $sid, 'm.competency_id')
             ->get([
                 'k.id as kasba_item_id',
                 'k.kasba_type',

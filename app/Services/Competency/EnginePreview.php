@@ -4,6 +4,7 @@ namespace App\Services\Competency;
 
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Services\Dashboard\WorkforceMetricsService;
+use App\Support\Competency\UsableCompetencies;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -169,11 +170,16 @@ final class EnginePreview
         $competencyIds = [];
         if ($roleIds !== []) {
             // The same join as ResolvesCompetencyGap::competencyGapFor, so a requirement is the same requirement here and on every screen.
-            $reqs = DB::table('jobrole_competency_map as m')
-                ->join('competency as c', 'c.id', '=', 'm.competency_id')
-                ->where('m.sub_institute_id', $tenant)
-                ->whereIn('m.jobrole_id', $roleIds)
-                ->get(['m.jobrole_id', 'm.competency_id', 'm.required_proficiency', 'm.is_mandatory', 'c.name']);
+            // FO11: the same requirements the engine counts, so the numbers beside the switches are the numbers the switches would change (an archived competency, or an unapproved one with
+            // the gate ON, is not in them). Nothing hidden = the query exactly as it was.
+            $reqs = UsableCompetencies::scope(
+                DB::table('jobrole_competency_map as m')
+                    ->join('competency as c', 'c.id', '=', 'm.competency_id')
+                    ->where('m.sub_institute_id', $tenant)
+                    ->whereIn('m.jobrole_id', $roleIds),
+                $tenant,
+                'm.competency_id'
+            )->get(['m.jobrole_id', 'm.competency_id', 'm.required_proficiency', 'm.is_mandatory', 'c.name']);
             foreach ($reqs as $r) {
                 $requirementsByRole[(int) $r->jobrole_id][] = [
                     'competency_id' => (int) $r->competency_id,
@@ -214,8 +220,7 @@ final class EnginePreview
      */
     private function facts(int $tenant, int $staleDays, string $today, int $activePeople, array $people, array $rows): array
     {
-        $definitions = DB::table('jobrole_competency_map')
-            ->where('sub_institute_id', $tenant)
+        $definitions = UsableCompetencies::scope(DB::table('jobrole_competency_map')->where('sub_institute_id', $tenant), $tenant, 'competency_id')
             ->selectRaw('COUNT(*) as n, SUM(CASE WHEN required_proficiency IS NULL OR required_proficiency = 0 THEN 1 ELSE 0 END) as no_target')
             ->first();
 
