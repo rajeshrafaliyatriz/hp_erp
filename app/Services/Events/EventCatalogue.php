@@ -195,6 +195,11 @@ class EventCatalogue
             // They differed only in where the course list came from, and two
             // classes meant two places to get idempotency wrong.
             'LearningAssigner'            => self::REACTOR,
+            // Phase 8, item 4 - Hierarchy extended to the Person level.
+            // jobrole_id already rides this event from all four emitters (hire,
+            // directory edit, promotion, transfer); this adds the graph as a
+            // second, independent consumer rather than opening a new write path.
+            'Neo4jProjector'              => self::PROJECTOR,
         ],
         'employee.offboarded' => [
             'NotificationDispatcher'      => self::REACTOR,

@@ -519,6 +519,26 @@ class RatingWriter
             ]);
         });
 
+        // Graph projection needs to hear about this - after the transaction
+        // commits, not inside it, same convention as every other EventRecorder
+        // call site. Only reached on WRITTEN (line above already returned
+        // early for every other outcome), so no extra guard is needed here.
+        $this->events->record(
+            'competency_kasba_rating.changed',
+            (int) $c['tenant'],
+            'competency_kasba_rating',
+            (int) $c['user_id'],
+            $c['assessor_id'] ?? null,
+            [
+                'kasba_item_id' => (int) $c['kasba_item_id'],
+                'kasba_type' => $c['kasba_type'] ?? null,
+                'item_id' => $c['item_id'] ?? null,
+                'rating' => (int) $c['rating'],
+                'source' => $c['source'],
+                'rated_at' => $now->toDateTimeString(),
+            ]
+        );
+
         return self::WRITTEN;
     }
 

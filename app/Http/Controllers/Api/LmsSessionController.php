@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesLmsIdentity;
+use App\Services\Events\EventRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -761,6 +762,30 @@ class LmsSessionController extends Controller
             ]);
 
         $skipped = count($request->user_ids) - count($eligible);
+
+        /*
+         * Training-[:DEVELOPED]->Competency and Person-[:ATTENDED]->Training
+         * (Phase 9, item 7) - closing the loop with Development Plan's
+         * ASSIGNED_LEARNING (Phase 8, item 3). One event per learner actually
+         * updated, so a learner `$skipped` (never registered) never gets a
+         * graph fact asserting they attended something.
+         */
+        $markedBy = $this->contextUserId($request);
+        foreach ($eligible as $learnerId) {
+            app(EventRecorder::class)->record(
+                'training_attendance.changed',
+                $subInstituteId,
+                'employee',
+                (int) $learnerId,
+                $markedBy !== null ? (int) $markedBy : null,
+                [
+                    'session_id'       => (int) $id,
+                    'course_id'        => $session->course_id ? (int) $session->course_id : null,
+                    'status'           => $request->status,
+                    'sub_institute_id' => $subInstituteId,
+                ]
+            );
+        }
 
         return response()->json([
             'status' => true,

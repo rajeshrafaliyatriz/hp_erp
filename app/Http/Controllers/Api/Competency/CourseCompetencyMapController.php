@@ -264,6 +264,18 @@ class CourseCompetencyMapController extends Controller
             return ['written' => $n, 'removed' => $removed];
         });
 
+        // Graph projection (Phase 9, item 1). Full-replace: the payload carries
+        // the COMPLETE current list, same as projectJobroleCompetencyMap() -
+        // Neo4jProjector removes any DEVELOPS edge not in it.
+        app(EventRecorder::class)->record(
+            'course_competency_map.changed',
+            $sid,
+            'course',
+            $courseId,
+            $actor,
+            ['items' => $request->input('items')]
+        );
+
         return response()->json([
             'status'  => 1,
             'message' => 'Course competencies saved.',
@@ -280,10 +292,44 @@ class CourseCompetencyMapController extends Controller
             return $context;
         }
 
+        $sid = (int) $context['sub_institute_id'];
+
+        // Captured BEFORE the delete, so the graph event can still be built
+        // from THIS course's id even though the row naming it is about to go.
+        $courseId = DB::table('course_competency_map')
+            ->where('sub_institute_id', $sid)
+            ->where('id', (int) $id)
+            ->value('course_id');
+
         $deleted = DB::table('course_competency_map')
-            ->where('sub_institute_id', (int) $context['sub_institute_id'])
+            ->where('sub_institute_id', $sid)
             ->where('id', (int) $id)
             ->delete();
+
+        // Graph projection: re-emit this course's complete REMAINING list
+        // rather than a one-edge "remove" shape - one event shape only,
+        // matching store()'s own full-replace semantics exactly (an empty
+        // list correctly clears every DEVELOPS edge on this course).
+        if ($deleted && $courseId) {
+            $remaining = DB::table('course_competency_map')
+                ->where('sub_institute_id', $sid)
+                ->where('course_id', $courseId)
+                ->get(['competency_id', 'proficiency_level', 'is_primary'])
+                ->map(fn ($r) => [
+                    'competency_id'     => (int) $r->competency_id,
+                    'proficiency_level' => $r->proficiency_level,
+                    'is_primary'        => (bool) $r->is_primary,
+                ])->all();
+
+            app(EventRecorder::class)->record(
+                'course_competency_map.changed',
+                $sid,
+                'course',
+                (int) $courseId,
+                $context['user_id'] !== null ? (int) $context['user_id'] : null,
+                ['items' => $remaining]
+            );
+        }
 
         return response()->json([
             'status'  => 1,

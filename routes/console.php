@@ -115,6 +115,38 @@ TaskRunLedger::track(
 );
 
 /*
+ * DRAIN THE G2G KNOWLEDGE GRAPH OUTBOX INTO NEO4J.
+ *
+ * `g2g_graph_outbox` is fed by 144 live MySQL triggers (g2g_kg_<table>_ai/au/ad)
+ * on 48 source tables — that capture side has been working since it was created.
+ * Nothing drained it into Neo4j until g2g:graph-drain existed; before that, every
+ * real INSERT/UPDATE/DELETE on those 48 tables queued correctly and then sat
+ * unread, identical in shape to the events:project gap documented above.
+ *
+ * EVERY MINUTE, not every five: this is a transactional outbox specifically so
+ * sync latency can be tight without risking a lost write (unlike polling the
+ * source tables directly). withoutOverlapping()/onOneServer() is the primary
+ * concurrency guard — GraphDrainCommand's own claim step additionally uses
+ * `SELECT ... FOR UPDATE` (not SKIP LOCKED: this app explicitly supports older
+ * MariaDB, see MariaDb101SafetyTest) as defence in depth for a manual run
+ * overlapping the scheduled one, not as the sole safety net.
+ *
+ * NOTE: as of this writing there is no confirmed OS-level `schedule:run` cron /
+ * Windows Task Scheduler entry invoking Laravel's scheduler for this
+ * application at all (the sibling LMS project's equivalent task exists but is
+ * Disabled) — this entry is inert, exactly like events:project was, until that
+ * infrastructure is confirmed or created.
+ */
+TaskRunLedger::track(
+    Schedule::command('g2g:graph-drain')
+        ->everyMinute()
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground(),
+    'g2g.graph-drain'
+);
+
+/*
  * REACTORS, ON THEIR OWN SCHEDULE AND THEIR OWN COMMAND.
  *
  * Deliberately NOT folded into events:project. A projector is pure and a rebuild

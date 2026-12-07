@@ -202,6 +202,21 @@ class FrameworkController extends Controller
             $request->input('name')
         );
 
+        // Graph projection needs to hear about this - after the write commits,
+        // not inside it, same convention as every other EventRecorder call site.
+        app(\App\Services\Events\EventRecorder::class)->record(
+            'framework.changed',
+            (int) $context['sub_institute_id'],
+            'framework',
+            (int) $id,
+            $context['user_id'] !== null ? (int) $context['user_id'] : null,
+            [
+                'name' => $request->input('name'),
+                'version' => $request->input('version', 'v1.0'),
+                'status' => $request->input('status', 'draft'),
+            ]
+        );
+
         return response()->json([
             'status'  => 1,
             'message' => 'Framework created successfully',
@@ -347,6 +362,19 @@ class FrameworkController extends Controller
             ])
         );
 
+        app(\App\Services\Events\EventRecorder::class)->record(
+            'framework.changed',
+            (int) $context['sub_institute_id'],
+            'framework',
+            (int) $id,
+            $context['user_id'] !== null ? (int) $context['user_id'] : null,
+            [
+                'name' => $request->input('name'),
+                'version' => $update['version'],
+                'status' => $update['status'],
+            ]
+        );
+
         return response()->json(['status' => 1, 'message' => 'Framework updated successfully', 'data' => ['id' => (int) $id]]);
     }
 
@@ -418,6 +446,34 @@ class FrameworkController extends Controller
             (int) $newId,
             $name
         );
+
+        $actor = $context['user_id'] !== null ? (int) $context['user_id'] : null;
+
+        app(\App\Services\Events\EventRecorder::class)->record(
+            'framework.changed',
+            $sid,
+            'framework',
+            (int) $newId,
+            $actor,
+            ['name' => $name, 'version' => 'v1.0', 'status' => 'draft']
+        );
+
+        // Each copied item is a genuinely new edge on the NEW framework node,
+        // not a resync of the source's - so each gets its own add event.
+        foreach ($items as $item) {
+            app(\App\Services\Events\EventRecorder::class)->record(
+                'framework_item.changed',
+                $sid,
+                'framework',
+                (int) $newId,
+                $actor,
+                [
+                    'action' => 'add',
+                    'competency_id' => (int) $item->competency_id,
+                    'required_proficiency' => $item->required_proficiency,
+                ]
+            );
+        }
 
         return response()->json([
             'status'  => 1,
@@ -531,6 +587,19 @@ class FrameworkController extends Controller
                 : null
         );
 
+        app(\App\Services\Events\EventRecorder::class)->record(
+            'framework_item.changed',
+            $sid,
+            'framework',
+            (int) $id,
+            $context['user_id'] !== null ? (int) $context['user_id'] : null,
+            [
+                'action' => 'add',
+                'competency_id' => $competencyId,
+                'required_proficiency' => $required,
+            ]
+        );
+
         return response()->json([
             'status'  => 1,
             'message' => 'Framework item saved successfully',
@@ -572,6 +641,18 @@ class FrameworkController extends Controller
             'framework_item',
             (int) $itemId,
             $competencyName ?: ('Competency #' . $item->competency_id)
+        );
+
+        app(\App\Services\Events\EventRecorder::class)->record(
+            'framework_item.changed',
+            (int) $context['sub_institute_id'],
+            'framework',
+            (int) $id,
+            $context['user_id'] !== null ? (int) $context['user_id'] : null,
+            [
+                'action' => 'remove',
+                'competency_id' => (int) $item->competency_id,
+            ]
         );
 
         return response()->json(['status' => 1, 'message' => 'Framework item removed successfully']);

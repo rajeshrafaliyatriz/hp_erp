@@ -4,12 +4,24 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
+use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
+use App\Services\Competency\GraphRagRetriever;
+use App\Services\DeepSeekService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class SkillDevelopmentController extends Controller
 {
     use ResolvesApiIdentity;
+    // Phase 7.4 - the SAME required-vs-measured comparison
+    // CompetencyGapController/SkillMatchingController/DevelopmentPlanController
+    // already use (via this trait), reused here rather than reimplemented, and
+    // the SAME job-role resolver (jobtitle_id, then allocated_standards) they
+    // all read through rather than a private copy of either.
+    use ResolvesCompetencyGap;
+    use ResolvesEmployeeJobRole;
 
     /** Resolved once per request; every endpoint here needs the same identity. */
     private ?array $identityCache = null;
@@ -228,6 +240,214 @@ class SkillDevelopmentController extends Controller
         }
     }
 
+    /**
+     * GET /skill-development/explain
+     *
+     * "What development path is recommended?" - Phase 7.4. Grounded in TWO
+     * things this controller/module already computes, never a new number:
+     *
+     *   1. getSkillProgress()'s OWN per-category snapshot (progress percent,
+     *      proficiency level, courses completed) - called internally, exactly
+     *      as CompetencyGapController::narrative() calls show() for its own
+     *      figures, so this endpoint can never disagree with /progress about
+     *      what the learner's skill categories look like.
+     *   2. competencyGapFor() - the ONE shared required-vs-measured comparison
+     *      (ResolvesCompetencyGap), run against the employee's resolved job
+     *      role, so "what's recommended" can point at specific mandatory
+     *      shortfalls rather than a bare percentage.
+     *
+     * GraphRagRetriever (Phase 7.4) adds the KASBA-item/rated-item context
+     * behind those same requirements - exactly how CompetencyGapController and
+     * SkillMatchingController use it. A graph outage degrades to SQL-only
+     * grounding; it never fails the endpoint.
+     *
+     * No job role resolved -> 200 with explanation null (there is nothing to
+     * compare against, not an error, same discipline as every sibling
+     * explain()/narrative()). No AI configured -> 503. The AI call itself
+     * failing -> 502. Never a fabricated path.
+     */
+    public function explainDevelopmentPath(Request $request, DeepSeekService $ai, GraphRagRetriever $graph)
+    {
+        if ($tokenError = $this->guardApiToken($request)) {
+            return $tokenError;
+        }
+
+        $userId = $this->contextUserId($request);
+        $subInstituteId = $this->contextTenantId($request);
+
+        if (!$userId || !$subInstituteId) {
+            return response()->json([
+                'status' => false,
+                'message' => 'user_id is required'
+            ], 422);
+        }
+
+        // The employee's job role, through the ONE shared resolver - see
+        // CompetencyGapController::show()'s own docblock on why jobtitle_id
+        // alone resolves only a minority of employees.
+        $user = DB::table('tbluser')->where('id', $userId)
+            ->where('sub_institute_id', $subInstituteId)
+            ->first(['id', 'jobtitle_id', 'allocated_standards']);
+
+        $jobroleId = $request->filled('jobrole_id')
+            ? $request->integer('jobrole_id')
+            : (int) ($user ? ($this->resolveJobRoleId($user) ?? 0) : 0);
+
+        if (!$jobroleId) {
+            return response()->json([
+                'status' => true,
+                'data' => ['user_id' => $userId, 'jobrole_id' => null, 'gap_summary' => null, 'explanation' => null],
+                'message' => 'No job role found for this employee, so there is no development path to compare against.',
+            ], 200);
+        }
+
+        // THE DETERMINISTIC NUMBER - unchanged, reused from the one place this
+        // comparison lives.
+        $gap = $this->competencyGapFor($subInstituteId, $userId, $jobroleId);
+
+        if ($gap['competencies'] === []) {
+            return response()->json([
+                'status' => true,
+                'data' => ['user_id' => $userId, 'jobrole_id' => $jobroleId, 'gap_summary' => $gap, 'explanation' => null],
+                'message' => 'This job role has no competency requirements defined yet.',
+            ], 200);
+        }
+
+        if (!$ai->isConfigured()) {
+            return response()->json(['status' => false, 'message' => 'No AI model is configured.'], 503);
+        }
+
+        // This controller's OWN existing deterministic computation, called
+        // internally rather than re-derived, same as narrative() methods on
+        // the sibling controllers calling their own show()/index().
+        $progressResponse = $this->getSkillProgress($request);
+        $progressPayload = json_decode((string) $progressResponse->getContent(), true) ?: [];
+        $skillProgress = ($progressPayload['data']['skill_progress'] ?? []);
+
+        // Tenant ownership, re-checked in SQL before any Cypher runs - the
+        // graph has no sub_institute_id property to filter on (see
+        // GraphRagRetriever's own docblock).
+        $userOwned = DB::table('tbluser')->where('id', $userId)->where('sub_institute_id', $subInstituteId)->exists();
+        $jobroleOwned = DB::table('s_user_jobrole')->where('id', $jobroleId)->where('sub_institute_id', $subInstituteId)->whereNull('deleted_at')->exists();
+
+        $graphContext = null;
+        if ($userOwned && $jobroleOwned) {
+            try {
+                $graphContext = $graph->contextFor($subInstituteId, $userId, $jobroleId);
+            } catch (Throwable $e) {
+                // A graph outage degrades to SQL-only grounding, same as
+                // GraphRagRetriever's own "never fabricate" rule - it does not
+                // fail the whole endpoint.
+                $graphContext = null;
+            }
+        }
+
+        try {
+            $explanation = $ai->chat([
+                ['role' => 'system', 'content' => $this->developmentPathSystemPrompt()],
+                ['role' => 'user', 'content' => $this->developmentPathUserPrompt($skillProgress, $gap, $graphContext)],
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['status' => false, 'message' => 'The explanation could not be generated.'], 502);
+        }
+
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'user_id' => $userId,
+                'jobrole_id' => $jobroleId,
+                'skill_progress' => $skillProgress,
+                'gap_summary' => $gap,
+                'explanation' => trim($explanation),
+            ],
+        ], 200);
+    }
+
+    private function developmentPathSystemPrompt(): string
+    {
+        return 'You are recommending, to this employee, what development path to take next. Use only the '
+            . 'facts given in the message - never invent a skill category, competency name, rating or course '
+            . 'count that is not present in the input. Lead with mandatory competency requirements that are not '
+            . 'met, since those are the most consequential finding; use the per-category skill progress to say '
+            . 'where they already have momentum. A "Graph context" section, if present, is for explaining WHY - '
+            . 'e.g. which KASBA items sit under a short competency - never for a new number. If every '
+            . 'requirement is met or unmeasured, say so plainly rather than inventing a shortfall. Keep the '
+            . 'answer to 3-5 sentences of plain language, addressed to the employee.';
+    }
+
+    /**
+     * @param array<int,array<string,mixed>> $skillProgress
+     * @param array{competencies:array,mandatory_below_required:array,coverage:array} $gap
+     * @param array{required_competencies:array,person_ratings:array}|null $graphContext
+     */
+    private function developmentPathUserPrompt(array $skillProgress, array $gap, ?array $graphContext): string
+    {
+        $lines = [];
+
+        if ($skillProgress !== []) {
+            $lines[] = 'Current skill-category progress:';
+            foreach ($skillProgress as $s) {
+                $lines[] = sprintf(
+                    '- %s%s: %d%% progress, %s level, %d of %d courses completed',
+                    $s['skill_name'],
+                    $s['sub_category'] ? ' (' . $s['sub_category'] . ')' : '',
+                    $s['progress_percentage'],
+                    $s['proficiency_level'],
+                    $s['courses_completed'],
+                    $s['total_courses']
+                );
+            }
+            $lines[] = '';
+        }
+
+        $lines[] = 'Job-role competency requirements:';
+        foreach ($gap['competencies'] as $c) {
+            $lines[] = sprintf(
+                '- %s (%s): required %d, %s%s',
+                $c['competency_name'],
+                $c['competency_code'] ?: 'no code',
+                $c['required_proficiency'],
+                $c['state'],
+                $c['measured_level'] !== null ? sprintf(', measured %.1f', $c['measured_level']) : ''
+            );
+        }
+
+        if ($gap['mandatory_below_required'] !== []) {
+            $lines[] = '';
+            $lines[] = 'Mandatory requirements not met:';
+            foreach ($gap['mandatory_below_required'] as $m) {
+                $lines[] = sprintf(
+                    '- %s / %s: rated %d, required %d',
+                    $m['competency_name'],
+                    $m['kasba_type'],
+                    $m['rating'],
+                    $m['required']
+                );
+            }
+        }
+
+        if ($graphContext !== null && $graphContext['required_competencies'] !== []) {
+            $lines[] = '';
+            $lines[] = 'Graph context (for grounding and explanation only, not for new numbers):';
+            foreach ($graphContext['required_competencies'] as $rc) {
+                $itemNames = array_map(
+                    fn ($item) => sprintf('%s #%d', $item['kasba_type'], $item['item_id']),
+                    $rc['kasba_items']
+                );
+                $lines[] = sprintf(
+                    '- %s has %d KASBA item(s)%s',
+                    $rc['name'] ?: ('competency #' . $rc['competency_id']),
+                    count($rc['kasba_items']),
+                    $itemNames !== [] ? ': ' . implode(', ', $itemNames) : ''
+                );
+            }
+            if ($graphContext['person_ratings'] !== []) {
+                $lines[] = sprintf('This person has %d rated KASBA item(s) on record in the graph.', count($graphContext['person_ratings']));
+            }
+        }
+
+        return implode("\n", $lines);
+    }
 
     /**
      * Helper method to determine proficiency level based on skill level
