@@ -17,22 +17,23 @@ use Illuminate\Support\Facades\DB;
  * generation succeeds, and a graph outage surfaces as a normal result here
  * (an empty list), never a fabricated answer upstream.
  *
- * ── TENANT SCOPING: THE REAL BOUNDARY IS BY THE CALLER, NOT BY THIS CLASS ──
+ * ── TENANT SCOPING ──────────────────────────────────────────────────────────
  *
- * Unlike the SQL tables, no node this method reads carries a
- * `sub_institute_id` property — confirmed against every MERGE in
- * `Neo4jProjector`: `JobRole`, `Competency` and `KasbaItem` nodes carry none.
- * So `contextFor()` CANNOT itself refuse a cross-tenant id; it trusts that
- * `$userId`/`$jobroleId` were ALREADY validated against `$subInstituteId` by
- * the caller before this method is invoked (exactly how
- * `CompetencyGapController::show()` already resolves and checks both before
- * calling `competencyGapFor()`). `$subInstituteId` is accepted and used only
- * to re-verify that ownership in SQL before any Cypher runs — never to filter
- * the graph query itself, which has no such property to filter on. A caller
- * that skips the SQL ownership check and calls this directly could read
- * another organisation's role graph; don't do that (see
- * `ToolController::invoke()`'s `graph_context` branch for how a second,
- * untrusted caller is expected to re-check ownership itself).
+ * Fixed (2026-12-05): this class used to read the legacy, untagged
+ * `Neo4jProjector` pipeline (bare `(:JobRole {jobRoleId})`, no `sub_institute_id`
+ * property on any node). That pipeline still exists and still has no tenant
+ * property, but it is no longer what this class reads. It now reads the
+ * canonical `:G2gNode`-tagged pipeline (`G2gGraphProjector`/`GraphSchema`),
+ * where every node DOES carry `sub_institute_id` and a deterministic `uid`
+ * (`g2g:<Label>:<sub_institute_id>:<pk>`). This is also what makes the
+ * Knowledge Graph screen and this retriever agree on the same data instead of
+ * silently reading two different graphs that happen to share label names.
+ *
+ * The SQL ownership re-check below is kept regardless — defense in depth, not
+ * the only boundary anymore — and every Cypher query here now also filters by
+ * `sub_institute_id` directly, matched by the uid built from the
+ * already-validated `$subInstituteId` (exactly how `CompetencyGapController::
+ * show()` resolves and checks both before calling `competencyGapFor()`).
  *
  * ── WHAT THIS DOES NOT TOUCH ────────────────────────────────────────────────
  *
@@ -100,17 +101,20 @@ class GraphRagRetriever
         }
 
         $client = $this->neo4j->getClient();
+        $jobRoleUid = "g2g:JobRole:{$subInstituteId}:{$jobroleId}";
+        $personUid = "g2g:Person:{$subInstituteId}:{$userId}";
 
         // One decorrelated query per family, same discipline
         // JobRoleGraphController::show() already uses — not a single
         // multi-OPTIONAL-MATCH, which is the cartesian-product shape that
         // broke that endpoint originally.
         $required = $client->run(
-            'MATCH (jr:JobRole {jobRoleId: $jobRoleId})-[r:REQUIRES_COMPETENCY]->(c:Competency)
+            'MATCH (jr:G2gNode:JobRole {uid: $jobRoleUid})-[r:REQUIRES_COMPETENCY]->(c:G2gNode:Competency)
+             WHERE c.sub_institute_id = $subInstituteId
              RETURN c.competencyId AS competencyId, c.name AS name,
                     r.requiredProficiency AS requiredProficiency, r.isMandatory AS isMandatory
              LIMIT 100',
-            ['jobRoleId' => $jobroleId]
+            ['jobRoleUid' => $jobRoleUid, 'subInstituteId' => $subInstituteId]
         );
 
         $competencies = [];
@@ -129,13 +133,18 @@ class GraphRagRetriever
         }
 
         if ($competencyIds !== []) {
+            // `weight` is read off the relationship (`r`), not the node — per
+            // GraphSchema's `edges()['competency_kasba_item']`, weight is an
+            // edge property. The pre-fix query read `k.weight` (a KasbaItem
+            // node property that was never populated under the canonical
+            // schema), which would have silently returned null for every row.
             $items = $client->run(
-                'MATCH (c:Competency)-[:HAS_KASBA_ITEM]->(k:KasbaItem)
-                 WHERE c.competencyId IN $ids
+                'MATCH (c:G2gNode:Competency)-[r:HAS_KASBA_ITEM]->(k:G2gNode:KasbaItem)
+                 WHERE c.competencyId IN $ids AND c.sub_institute_id = $subInstituteId
                  RETURN c.competencyId AS competencyId, k.kasbaType AS kasbaType,
-                        k.itemId AS itemId, k.weight AS weight
+                        k.itemId AS itemId, r.weight AS weight
                  LIMIT 300',
-                ['ids' => $competencyIds]
+                ['ids' => $competencyIds, 'subInstituteId' => $subInstituteId]
             );
 
             foreach ($items as $row) {
@@ -155,11 +164,12 @@ class GraphRagRetriever
         // until that event has fired (or been backfilled) for this person;
         // an empty list here is a normal, reportable state, not an error.
         $ratings = $client->run(
-            'MATCH (p:Person {personId: $userId})-[r:RATED]->(k:KasbaItem)
+            'MATCH (p:G2gNode:Person {uid: $personUid})-[r:RATED]->(k:G2gNode:KasbaItem)
+             WHERE k.sub_institute_id = $subInstituteId
              RETURN k.kasbaType AS kasbaType, k.itemId AS itemId,
                     r.rating AS rating, r.source AS source, r.ratedAt AS ratedAt
              LIMIT 200',
-            ['userId' => $userId]
+            ['personUid' => $personUid, 'subInstituteId' => $subInstituteId]
         );
 
         $personRatings = [];

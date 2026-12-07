@@ -33,6 +33,14 @@ class AppServiceProvider extends ServiceProvider
         // Discovered data sources are worked out once per request: the module list, prefixes and
         // table specs are cached underneath, but the catalogue asks for its definitions many times.
         $this->app->scoped(\App\Domain\AI\Discovery\DiscoveredSources::class);
+
+        // G2gGraphProjector depends on the CypherRunner interface (not
+        // Neo4jService directly) so its tests can bind a fake that records
+        // calls instead of opening a real Bolt connection — see
+        // GraphControllerTenantIsolationTest for why Neo4jService itself
+        // can't be faked this cleanly (its constructor always builds a real
+        // client, with no seam to inject one).
+        $this->app->bind(\App\Services\Graph\CypherRunner::class, \App\Services\Graph\Neo4jCypherRunner::class);
     }
 
     /**
