@@ -553,6 +553,15 @@ Route::get('/competency/approvals/settings', [\App\Http\Controllers\Api\Competen
 Route::put('/competency/approvals/settings', [\App\Http\Controllers\Api\Competency\ApprovalSettingsController::class, 'update'])->middleware('subject:record_owners');
 Route::get('/competency/approvals/approve-existing', [CompetencyApprovalController::class, 'approveExistingPreview'])->middleware('subject:record_owners');
 Route::post('/competency/approvals/approve-existing', [CompetencyApprovalController::class, 'approveExisting'])->middleware('subject:record_owners');
+// FO2 (DEC5 = A, DEC16 = A): the Competency Taxonomy, a two-level tree (group, then category) and the filing of a competency under a category. Reads carry no role check, like the library list they
+// sit beside (reference data plus the organisation's own rows; the organisation comes from the token). Writes carry the matrix lock on the Competency Library screen: nothing here is `competency-library/...`, so no `{id}` route can clash.
+Route::get('/competency/competency-taxonomy', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'index']);
+Route::get('/competency/competency-taxonomy/assignments', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'assignments']);
+Route::get('/competency/competency-taxonomy/competencies', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'competencies']);
+Route::post('/competency/competency-taxonomy/nodes', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'storeNode'])->middleware('capgate:/module/capability-intelligence/competency-library@add');
+Route::put('/competency/competency-taxonomy/nodes/{id}', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'updateNode'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-library@edit');
+Route::delete('/competency/competency-taxonomy/nodes/{id}', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'destroyNode'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-library@delete');
+Route::post('/competency/competency-taxonomy/assign', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'assign'])->middleware('capgate:/module/capability-intelligence/competency-library@edit');
 
 Route::get('/competency/library/meta', [CompetencyLibraryController::class, 'meta']);
 Route::get('/competency/library/skill-taxonomy-tree', [CompetencyLibraryController::class, 'skillTaxonomyTree']);

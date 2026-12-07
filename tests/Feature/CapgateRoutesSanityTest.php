@@ -108,6 +108,7 @@ class CapgateRoutesSanityTest extends TestCase
 
         // 17 from QF20 + the engine-switches write (FO1, 5 Dec): PUT /competency/engine-settings is gated on this screen, like the weighting configuration beside it.
         $this->assertSame(18, $framework, 'the 17 Competency Framework writes (QF20) + the engine-settings write (FO1)');
-        $this->assertSame(11, $competencyLibrary, '8 competency writes + the 3 taxonomy writes the Competency Library also performs (QF25)');
+        // 11 from QF25 + the four Competency Taxonomy writes (FO2, 7 Dec): create / rename-move / delete a group or category, and filing a competency under a category.
+        $this->assertSame(15, $competencyLibrary, '8 competency writes + the 3 skill-taxonomy writes the Competency Library also performs (QF25) + the 4 Competency Taxonomy writes (FO2)');
     }
 }

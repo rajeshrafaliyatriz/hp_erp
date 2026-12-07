@@ -53,6 +53,7 @@ class AuditController extends Controller
      */
     private const SUBJECTS = [
         'competency'                => ['Competency',               'library',       'Competency Library',        'cm-competency-library'],
+        'competency_taxonomy'       => ['Competency Taxonomy',      'library',       'Competency Library',        'cm-competency-library'],   // FO2: a group or category, and filing a competency under one
         'framework'                 => ['Framework',                'framework',     'Framework & Role Mapping',  'cm-framework-mapping'],
         'framework_item'            => ['Framework Item',           'framework',     'Framework & Role Mapping',  'cm-framework-mapping'],
         'framework_weight'          => ['Framework Weighting',      'framework',     'Framework & Role Mapping',  'cm-framework-mapping'],
