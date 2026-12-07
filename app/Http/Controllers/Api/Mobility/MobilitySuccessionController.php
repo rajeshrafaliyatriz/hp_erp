@@ -8,10 +8,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use App\Models\Mobility\MobilitySuccessionPlan;
 use App\Http\Controllers\Api\Mobility\Concerns\ResolvesMobilityContext;
+use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
+use App\Services\Competency\GraphRagRetriever;
+use App\Services\DeepSeekService;
+use Throwable;
 
 class MobilitySuccessionController extends Controller
 {
     use ResolvesMobilityContext;
+    // Phase 7.4 - the SAME required-vs-measured comparison
+    // CompetencyGapController/SkillMatchingController already use, reused
+    // here for explain() rather than reimplemented.
+    use ResolvesCompetencyGap;
 
     public function index(Request $request)
     {
@@ -152,5 +160,192 @@ class MobilitySuccessionController extends Controller
         $plan->delete();
 
         return $this->mobilityResponse(null, 'Succession plan deleted successfully');
+    }
+
+    /**
+     * GET /mobility/successions/{criticalJobroleId}/explain
+     *
+     * "Who is the best successor for this role?" - Phase 7.4, narrated only.
+     *
+     * ─── THE RANKING IS NOT COMPUTED HERE, OR ANYWHERE NEW ──────────────────
+     *
+     * `readiness` (Ready Now / Ready in 1-2 Years / Ready in 2+ Years) and
+     * `emergency_successor` are HUMAN JUDGEMENTS HR entered when they created
+     * the nomination (store()). This endpoint reads that existing ladder to
+     * order the slate - it does not invent a score, and the AI call below is
+     * never asked to produce a different order or name a different "best"
+     * successor. For promotion/succession decisions the auditable basis has
+     * to stay in deterministic code the rest of this module already trusts;
+     * the graph/LLM layer here only explains WHY the existing order holds.
+     *
+     * Per successor, the SAME required-vs-measured comparison
+     * (competencyGapFor - ResolvesCompetencyGap) and GraphRagRetriever (Phase
+     * 7.4) ground the explanation, exactly as CompetencyGapController and
+     * SkillMatchingController use them. Bounded to the top 5 of the slate (by
+     * the existing readiness ladder) so the graph/AI cost stays proportional
+     * to one role, not the whole succession table.
+     *
+     * No active nominations for this role -> 200 with explanation null
+     * (nothing to explain, not an error). No AI configured -> 503. A graph
+     * outage degrades to gap-only grounding per successor. The AI call itself
+     * failing -> 502. Never a fabricated ranking.
+     */
+    public function explain(Request $request, $criticalJobroleId, DeepSeekService $ai, GraphRagRetriever $graph)
+    {
+        $context = $this->mobilityContext($request);
+        if ($context instanceof \Illuminate\Http\JsonResponse) {
+            return $context;
+        }
+
+        $sid = $context['sub_institute_id'];
+        $criticalJobroleId = (int) $criticalJobroleId;
+
+        // Tenant ownership re-check in SQL before any Cypher runs - the graph
+        // has no sub_institute_id property to filter on (see
+        // GraphRagRetriever's own docblock).
+        $jobroleOwned = DB::table('s_user_jobrole')->where('id', $criticalJobroleId)
+            ->where('sub_institute_id', $sid)->whereNull('deleted_at')->exists();
+
+        if (!$jobroleOwned) {
+            return $this->mobilityError('Critical job role not found', 404);
+        }
+
+        $plans = MobilitySuccessionPlan::where('sub_institute_id', $sid)
+            ->where('critical_jobrole_id', $criticalJobroleId)
+            ->where('status', 'Active')
+            ->get();
+
+        if ($plans->isEmpty()) {
+            return $this->mobilityResponse([
+                'critical_jobrole_id' => $criticalJobroleId,
+                'successors' => [],
+                'explanation' => null,
+            ], 'No active successors nominated for this role yet.');
+        }
+
+        // THE DECIDED ORDER, READ - NOT RECOMPUTED. See this method's own
+        // docblock.
+        $readinessRank = ['Ready Now' => 0, 'Ready in 1-2 Years' => 1, 'Ready in 2+ Years' => 2];
+        $ordered = $plans
+            ->sortBy(fn ($p) => [$readinessRank[$p->readiness] ?? 99, $p->emergency_successor ? 0 : 1])
+            ->values()
+            ->take(5);
+
+        if (!$ai->isConfigured()) {
+            return $this->mobilityError('No AI model is configured.', 503);
+        }
+
+        $directory = $this->mobilityDirectory($sid, $ordered->pluck('successor_user_id')->all());
+
+        $successors = [];
+        $graphFacts = [];
+
+        foreach ($ordered as $rank => $plan) {
+            $successorId = (int) $plan->successor_user_id;
+
+            // Re-checked in SQL before any Cypher runs - same discipline
+            // every sibling explain()/narrative() applies.
+            $userOwned = DB::table('tbluser')->where('id', $successorId)->where('sub_institute_id', $sid)->exists();
+
+            $gap = $userOwned
+                ? $this->competencyGapFor($sid, $successorId, $criticalJobroleId)
+                : ['competencies' => [], 'mandatory_below_required' => [], 'coverage' => []];
+
+            $graphContext = null;
+            if ($userOwned) {
+                try {
+                    $graphContext = $graph->contextFor($sid, $successorId, $criticalJobroleId);
+                } catch (Throwable $e) {
+                    $graphContext = null;
+                }
+            }
+
+            $successors[] = [
+                'rank' => $rank + 1,
+                'successor_user_id' => $successorId,
+                'name' => $directory[$successorId]['name'] ?? ('User ' . $successorId),
+                'readiness' => $plan->readiness,
+                'emergency_successor' => (bool) $plan->emergency_successor,
+                'gap_summary' => $gap,
+            ];
+
+            $graphFacts[$successorId] = $graphContext;
+        }
+
+        try {
+            $explanation = trim($ai->chat([
+                ['role' => 'system', 'content' => $this->successionExplanationSystemPrompt()],
+                ['role' => 'user', 'content' => $this->successionExplanationUserPrompt($successors, $graphFacts)],
+            ]));
+        } catch (Throwable $e) {
+            return $this->mobilityError('The explanation could not be generated.', 502);
+        }
+
+        return $this->mobilityResponse([
+            'critical_jobrole_id' => $criticalJobroleId,
+            'successors' => $successors,
+            'explanation' => $explanation,
+        ]);
+    }
+
+    private function successionExplanationSystemPrompt(): string
+    {
+        return 'You are explaining, to HR, why the successors below are ranked as they are for one critical '
+            . 'job role. The order and readiness tier given to you are ALREADY DECIDED - do not propose a '
+            . 'different order, do not promote a lower-ranked name above a higher-ranked one, and do not name '
+            . 'a "best" successor other than the one ranked first. Your job is only to explain, using each '
+            . 'successor\'s competency-gap facts and any graph context given, why the existing order makes '
+            . 'sense - and to note plainly if the top-ranked successor still has a mandatory competency gap, '
+            . 'since that is the most consequential caveat a reader needs. Use only the facts given - never '
+            . 'invent a competency name, rating, or requirement not present in the input. Keep the answer to '
+            . '3-5 sentences of plain language.';
+    }
+
+    /**
+     * @param array<int,array<string,mixed>> $successors
+     * @param array<int,array{required_competencies:array,person_ratings:array}|null> $graphFacts
+     */
+    private function successionExplanationUserPrompt(array $successors, array $graphFacts): string
+    {
+        $lines = ['Succession slate, in the already-decided order:'];
+
+        foreach ($successors as $s) {
+            $gap = $s['gap_summary'];
+            $lines[] = sprintf(
+                '%d. %s - readiness: %s%s',
+                $s['rank'],
+                $s['name'],
+                $s['readiness'],
+                $s['emergency_successor'] ? ' (emergency successor)' : ''
+            );
+
+            foreach ($gap['competencies'] ?? [] as $c) {
+                $lines[] = sprintf(
+                    '   - %s: required %d, %s%s',
+                    $c['competency_name'],
+                    $c['required_proficiency'],
+                    $c['state'],
+                    $c['measured_level'] !== null ? sprintf(', measured %.1f', $c['measured_level']) : ''
+                );
+            }
+
+            if (($gap['mandatory_below_required'] ?? []) !== []) {
+                $lines[] = '   Mandatory requirements not met:';
+                foreach ($gap['mandatory_below_required'] as $m) {
+                    $lines[] = sprintf('   - %s / %s: rated %d, required %d', $m['competency_name'], $m['kasba_type'], $m['rating'], $m['required']);
+                }
+            }
+
+            $graphContext = $graphFacts[$s['successor_user_id']] ?? null;
+            if ($graphContext !== null && $graphContext['required_competencies'] !== []) {
+                $itemTotal = array_sum(array_map(fn ($rc) => count($rc['kasba_items']), $graphContext['required_competencies']));
+                $lines[] = sprintf('   Graph context: %d KASBA item(s) behind this role\'s requirements.', $itemTotal);
+                if ($graphContext['person_ratings'] !== []) {
+                    $lines[] = sprintf('   This person has %d rated KASBA item(s) on record in the graph.', count($graphContext['person_ratings']));
+                }
+            }
+        }
+
+        return implode("\n", $lines);
     }
 }

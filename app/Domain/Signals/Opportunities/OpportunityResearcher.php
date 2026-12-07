@@ -149,6 +149,10 @@ class OpportunityResearcher
     /** @var array<string, mixed> the candidate being judged (for the rejection record) */
     private array $current = [];
 
+    /** Bump on any edit to the extraction prompts / the card-rewrite prompt: they are part of the LLM cache key. */
+    public const PROMPT_VERSION_EXTRACT = 'opp-extract-v1';
+    public const PROMPT_VERSION_TIGHTEN = 'opp-tighten-v1';
+
     private const REJECTION_REASONS = [
         'incomplete_candidate' => 'The model returned no school name, no account of what happened, or a quote under 20 characters.',
         'no_cited_source' => 'The candidate cites no source that was actually retrieved.',
@@ -518,7 +522,7 @@ class OpportunityResearcher
                 return $this->finish($run, $started, 'success', ['stage' => 'completed', 'stage_message' => 'Search finished: every page found was unusable.', 'stage_stats' => $this->stageStats(0, 0)]);
             }
             try {
-                $result = $this->ai->json($tenantId, $this->messages($profile, $sources, $planPack), (int) config('signals.max_output_tokens'));
+                $result = StructuredAi::scoped(StructuredAi::TASK_EXTRACT, self::PROMPT_VERSION_EXTRACT, fn () => $this->ai->json($tenantId, $this->messages($profile, $sources, $planPack), (int) config('signals.max_output_tokens')));
             } catch (\Throwable $e) {
                 $this->diag['ai']['main_failed'] = 1;   // counted, then handled exactly as before by the catches below
                 throw $e;
@@ -828,7 +832,7 @@ NOTE: the SOURCES here are sections of documents, pages or social posts supplied
             try {
                 $messages = $this->messages($profile, $part, $pack);
                 $messages[0]['content'] .= $note;
-                $result = $this->ai->json($tenantId, $messages, (int) config('signals.max_output_tokens'), $beat);
+                $result = StructuredAi::scoped(StructuredAi::TASK_EXTRACT, self::PROMPT_VERSION_EXTRACT, fn () => $this->ai->json($tenantId, $messages, (int) config('signals.max_output_tokens'), $beat));
                 // An answer with no `opportunities` list at all is not "no signals": it is an unusable answer. Fail the batch so its posts stay
                 // pending and are retried, instead of recording them as analysed with a made-up reason.
                 if (! array_key_exists('opportunities', (array) ($result['data'] ?? [])) || ! is_array($result['data']['opportunities'])) {
@@ -1951,7 +1955,7 @@ TXT;
             'sources' => array_map(fn ($s) => [
                 'id' => $s['id'], 'url' => $s['url'], 'title' => $s['title'], 'published_at' => $s['published_at'],
                 'text' => mb_substr($s['text'], 0, (int) ($s['prompt_chars'] ?? 2500)),
-            ], $sources),
+            ], StructuredAi::dedupeSources($sources)),
         ];
 
         return [
@@ -2083,7 +2087,7 @@ TXT;
             'sources' => array_map(fn ($s) => [
                 'id' => $s['id'], 'url' => $s['url'], 'title' => $s['title'], 'published_at' => $s['published_at'],
                 'text' => mb_substr($s['text'], 0, (int) ($s['prompt_chars'] ?? 2500)),
-            ], $sources),
+            ], StructuredAi::dedupeSources($sources)),
         ];
 
         return [
@@ -2140,10 +2144,10 @@ TXT;
 
         try {
             $system = $this->productWords('You fix lead cards that broke the writing rules. Rewrite ONLY the fields named in each item\'s problems, using only the facts already given (the source_quote is the evidence); invent nothing. Rules: short sentences under 20 words, one idea each; a headline is ONE sentence of at most 16 words: the school, what it needs, why now; plain words a colleague would say; never the words entry point, inference, hypothesis, qualification, signal, evidence level, pipeline, scoring, buying trigger; name product parts in words, never as codes; numbers written the way people say them, e.g. ₹170 crore; likely_problem is exactly two sentences (why they are a buyer, then which part of ScholarClone fits); what_we_could_sell is a concrete part of ScholarClone with scope and school unit. Reply with one JSON object only: {"fixes":[{"index":0,"headline":"","what_happened":"","likely_problem":"","soft_marketing_angle":"","what_we_could_sell":""}]} and include only the fields you changed.');
-            $result = $this->ai->json($tenantId, [
+            $result = StructuredAi::scoped(StructuredAi::TASK_LIGHT, self::PROMPT_VERSION_TIGHTEN, fn () => $this->ai->json($tenantId, [
                 ['role' => 'system', 'content' => $system],
                 ['role' => 'user', 'content' => json_encode(['product_parts' => array_values($parts), 'items' => array_values($broken)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)],
-            ], 2048, $this->beat);
+            ], 2048, $this->beat));
             foreach ((array) ($result['data']['fixes'] ?? []) as $fix) {
                 $i = $fix['index'] ?? null;
                 if (! is_int($i) || ! isset($broken[$i])) {

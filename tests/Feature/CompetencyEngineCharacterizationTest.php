@@ -477,11 +477,14 @@ class CompetencyEngineCharacterizationTest extends TestCase
         $this->assertSame(RatingWriter::WRITTEN, $w->writeItemAndEmit([
             'tenant' => self::TENANT, 'user_id' => self::PERSON_A, 'kasba_item_id' => $item, 'rating' => 3, 'source' => 'self', 'competency_id' => 1,
         ]));
-        $this->assertCount(1, $events->recorded);
+        // 7 Dec 2026 (merge with main): a real change now announces TWO things - the gap-response chain's `competency.rating_changed` and, since main's knowledge-graph sync, the graph's
+        // `competency_kasba_rating.changed`. An UNCHANGED write must still announce neither (asserted below).
+        $this->assertCount(2, $events->recorded);
+        $this->assertSame(['competency_kasba_rating.changed', 'competency.rating_changed'], array_column($events->recorded, 'type'));
 
         $this->assertSame(RatingWriter::UNCHANGED, $w->writeItemAndEmit([
             'tenant' => self::TENANT, 'user_id' => self::PERSON_A, 'kasba_item_id' => $item, 'rating' => 3, 'source' => 'self', 'competency_id' => 1,
         ]));
-        $this->assertCount(1, $events->recorded, 'an unchanged write must not wake the gap-response chain');
+        $this->assertCount(2, $events->recorded, 'an unchanged write must not wake the gap-response chain (nor the graph sync): still the two events of the first, real change');
     }
 }

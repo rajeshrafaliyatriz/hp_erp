@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Connector Settings: an administrator enters the provider application credentials (YouTube, LinkedIn, Meta) in the app instead of editing the
+ * Connector Settings: an administrator enters the provider application credentials (YouTube, LinkedIn, Meta, X, Reddit, Pinterest) in the app instead of editing the
  * server environment. Routes are admin-only (profile:admin) and scoped to the caller's own organisation.
  *
  * What a response may contain: whether a provider is configured and valid, where its credentials come from, the (non-secret) client id of a credential
@@ -37,6 +37,9 @@ class ConnectorSettingsController extends Controller
         'youtube' => ['label' => 'YouTube', 'types' => ['youtube'], 'readiness' => 'youtube'],
         'linkedin' => ['label' => 'LinkedIn', 'types' => ['linkedin'], 'readiness' => 'linkedin'],
         'meta' => ['label' => 'Facebook and Instagram', 'types' => ['facebook_page', 'instagram_business'], 'readiness' => 'facebook_page'],
+        'x' => ['label' => 'X (Twitter)', 'types' => ['x_account'], 'readiness' => 'x_account'],
+        'reddit' => ['label' => 'Reddit', 'types' => ['reddit'], 'readiness' => 'reddit'],
+        'pinterest' => ['label' => 'Pinterest', 'types' => ['pinterest'], 'readiness' => 'pinterest'],
     ];
 
     /** Structural shape of each credential: only a malformed value can be rejected here, a wrong one only the provider can tell. */
@@ -44,6 +47,9 @@ class ConnectorSettingsController extends Controller
         'youtube' => ['id' => '/^\d+-[A-Za-z0-9_]+\.apps\.googleusercontent\.com$/', 'secret' => '/^\S{20,}$/', 'idHint' => 'It ends with .apps.googleusercontent.com.', 'secretHint' => 'It is at least 20 characters with no spaces.'],
         'linkedin' => ['id' => '/^[A-Za-z0-9]{8,32}$/', 'secret' => '/^\S{8,}$/', 'idHint' => 'It is letters and digits only.', 'secretHint' => 'It is at least 8 characters with no spaces.'],
         'meta' => ['id' => '/^\d{8,20}$/', 'secret' => '/^[A-Fa-f0-9]{32}$/', 'idHint' => 'The App ID is digits only.', 'secretHint' => 'The App Secret is 32 letters and digits (0-9, a-f).'],
+        'x' => ['id' => '/^[A-Za-z0-9_-]{8,}$/', 'secret' => '/^\S{16,}$/', 'idHint' => 'It is the OAuth 2.0 Client ID (letters, digits, - and _).', 'secretHint' => 'It is the OAuth 2.0 Client Secret: at least 16 characters with no spaces.'],
+        'reddit' => ['id' => '/^[A-Za-z0-9_-]{8,}$/', 'secret' => '/^\S{8,}$/', 'idHint' => 'It is the short id shown under the app name at reddit.com/prefs/apps.', 'secretHint' => 'It is the app secret: at least 8 characters with no spaces.'],
+        'pinterest' => ['id' => '/^\S{4,}$/', 'secret' => '/^\S{8,}$/', 'idHint' => 'It is the App ID of the Pinterest app.', 'secretHint' => 'It is the App secret: at least 8 characters with no spaces.'],
     ];
 
     public function __construct(
@@ -327,6 +333,24 @@ class ConnectorSettingsController extends Controller
                     default => ['result' => 'unverified', 'message' => 'LinkedIn cannot confirm the credentials without a real sign-in. Connect an account to confirm. Community Management API access still needs LinkedIn approval.'],
                 };
             }
+            if (in_array($provider, ['x', 'reddit', 'pinterest'], true)) {
+                // Basic-auth token endpoints. A deliberately invalid code: an unknown application is refused as such, a known one only rejects the code.
+                $url = ['x' => 'https://api.x.com/2/oauth2/token', 'reddit' => 'https://www.reddit.com/api/v1/access_token', 'pinterest' => 'https://api.pinterest.com/v5/oauth/token'][$provider];
+                $request = Http::asForm()->timeout(8)->withBasicAuth($id, $secret);
+                if ($provider === 'reddit') {
+                    $request = $request->withUserAgent((string) config('signals_connectors.reddit.user_agent'));
+                }
+                $r = $request->post($url, ['grant_type' => 'authorization_code', 'code' => 'g2g-configuration-test', 'redirect_uri' => $redirectUri]);
+                $error = (string) (is_array($r->json('error')) ? '' : $r->json('error'));
+                $name = self::PROVIDERS[$provider]['label'];
+
+                return match (true) {
+                    $r->serverError() => $unreachable,
+                    $r->status() === 401 || in_array($error, ['invalid_client', 'unauthorized_client', 'unauthorized'], true) => ['result' => 'rejected', 'message' => "{$name} did not recognise this client ID and secret. Check them in the {$name} developer console."],
+                    $error === 'invalid_grant' => ['result' => 'accepted', 'message' => "{$name} recognised this application. This does not prove API access has been approved or that any account can authorise."],
+                    default => ['result' => 'unverified', 'message' => "{$name} cannot confirm the credentials without a real sign-in. Connect an account to confirm."],
+                };
+            }
             // Meta: an app access token request needs only the app id and secret and creates nothing. The token is discarded unread.
             $r = Http::asForm()->timeout(8)->post('https://graph.facebook.com/' . config('signals_connectors.meta.graph_version') . '/oauth/access_token', [
                 'client_id' => $id, 'client_secret' => $secret, 'grant_type' => 'client_credentials',
@@ -348,6 +372,9 @@ class ConnectorSettingsController extends Controller
         return match ($provider) {
             'youtube' => 'Google OAuth Client ID',
             'linkedin' => 'LinkedIn Client ID',
+            'x' => 'X OAuth 2.0 Client ID',
+            'reddit' => 'Reddit app ID',
+            'pinterest' => 'Pinterest App ID',
             default => 'Meta App ID',
         };
     }

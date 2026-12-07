@@ -221,16 +221,70 @@ final class SignalContactStore
         return (int) $best['id'];
     }
 
+    // ---------------------------------------------------------------------------------------------------------------------------------
+    // Durable state (g2g_contact_research_state): the recheck marker, the last attempt, the daily search budgets and the in-flight claim live in the DATABASE
+    // so a cache flush, an array/file cache store or a restart cannot cause a repeat paid search. The cache stays a fast path / the fallback when the table
+    // does not exist yet (the migration not run): everything then behaves exactly as it did when it was cache-only.
+    // ---------------------------------------------------------------------------------------------------------------------------------
+    private const STATE = 'g2g_contact_research_state';
+
+    public static function stateReady(): bool
+    {
+        try {
+            return Schema::hasTable(self::STATE);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /** Today's date in the configured signals timezone: the day a daily budget belongs to rolls over at that zone's midnight. */
+    private static function today(): string
+    {
+        try {
+            return now()->setTimezone((string) config('signals.timezone', 'Asia/Kolkata'))->format('Y-m-d');
+        } catch (\Throwable) {
+            return now()->format('Y-m-d');
+        }
+    }
+
+    private static function stateWrite(string $kind, int $tenantId, string $scope, array $values): void
+    {
+        $now = now();
+        $q = fn () => DB::table(self::STATE)->where('kind', $kind)->where('sub_institute_id', $tenantId)->where('scope_key', $scope);
+        if ($q()->update($values + ['updated_at' => $now]) === 0) {
+            DB::table(self::STATE)->insertOrIgnore(['kind' => $kind, 'sub_institute_id' => $tenantId, 'scope_key' => $scope, 'used' => 0, 'payload' => null,
+                'marked_at' => null, 'created_at' => $now, 'updated_at' => $now]);
+            $q()->update($values + ['updated_at' => $now]);
+        }
+    }
+
+    private static function stateRead(string $kind, int $tenantId, string $scope): ?object
+    {
+        return DB::table(self::STATE)->where('kind', $kind)->where('sub_institute_id', $tenantId)->where('scope_key', $scope)->first();
+    }
+
     // The "already searched" marker keeps one signal's refresh from spending search credits again for a company searched recently.
     private static function key(int $tenantId, int $companyId): string
     {
         return "signals:contact-research:{$tenantId}:{$companyId}";
     }
 
+    private static function recheckDays(): int
+    {
+        return max(1, (int) config('signals_connectors.contact_research.recheck_days', 7));
+    }
+
     public static function markSearched(int $tenantId, int $companyId, string $outcome): void
     {
+        $payload = ['at' => now()->toIso8601String(), 'outcome' => $outcome];
         try {
-            Cache::put(self::key($tenantId, $companyId), ['at' => now()->toIso8601String(), 'outcome' => $outcome], now()->addDays(max(1, (int) config('signals_connectors.contact_research.recheck_days', 7))));
+            if (self::stateReady()) {
+                self::stateWrite('recheck', $tenantId, (string) $companyId, ['payload' => json_encode($payload), 'marked_at' => now()]);
+            }
+        } catch (\Throwable) {
+        }
+        try {
+            Cache::put(self::key($tenantId, $companyId), $payload, now()->addDays(self::recheckDays()));
         } catch (\Throwable) {
         }
     }
@@ -238,6 +292,18 @@ final class SignalContactStore
     /** @return ?array{at: string, outcome: string} */
     public static function lastSearch(int $tenantId, int $companyId): ?array
     {
+        try {
+            if (self::stateReady() && ($row = self::stateRead('recheck', $tenantId, (string) $companyId)) !== null && $row->marked_at !== null) {
+                if (\Illuminate\Support\Carbon::parse($row->marked_at)->addDays(self::recheckDays())->isFuture()) {
+                    $p = json_decode((string) $row->payload, true);
+
+                    return is_array($p) ? $p : ['at' => \Illuminate\Support\Carbon::parse($row->marked_at)->toIso8601String(), 'outcome' => 'none'];
+                }
+
+                return null;   // the stored marker has expired: the organisation may be searched again
+            }
+        } catch (\Throwable) {
+        }
         try {
             $v = Cache::get(self::key($tenantId, $companyId));
 
@@ -250,8 +316,15 @@ final class SignalContactStore
     /** What the last lookup did, even when it found nothing or could not search, so the screen can say why instead of staying blank. */
     public static function recordAttempt(int $tenantId, int $companyId, array $summary): void
     {
+        $summary = $summary + ['at' => now()->toIso8601String()];
         try {
-            Cache::put("signals:contact-attempt:{$tenantId}:{$companyId}", $summary + ['at' => now()->toIso8601String()], now()->addDays(30));
+            if (self::stateReady()) {
+                self::stateWrite('attempt', $tenantId, (string) $companyId, ['payload' => json_encode($summary), 'marked_at' => now()]);
+            }
+        } catch (\Throwable) {
+        }
+        try {
+            Cache::put("signals:contact-attempt:{$tenantId}:{$companyId}", $summary, now()->addDays(30));
         } catch (\Throwable) {
         }
     }
@@ -259,6 +332,15 @@ final class SignalContactStore
     /** @return ?array{at: string, outcome: string, searches: int, failed: int, found: int} */
     public static function lastAttempt(int $tenantId, int $companyId): ?array
     {
+        try {
+            if (self::stateReady() && ($row = self::stateRead('attempt', $tenantId, (string) $companyId)) !== null) {
+                $p = json_decode((string) $row->payload, true);
+                if (is_array($p)) {
+                    return $p;
+                }
+            }
+        } catch (\Throwable) {
+        }
         try {
             $v = Cache::get("signals:contact-attempt:{$tenantId}:{$companyId}");
 
@@ -268,14 +350,20 @@ final class SignalContactStore
         }
     }
 
-    private static function dayKey(?int $tenantId = null): string
+    private static function dayKey(?int $tenantId = null, ?string $date = null): string
     {
-        return 'signals:contact-searches:' . ($tenantId === null ? '' : "t{$tenantId}:") . now()->format('Y-m-d');
+        return 'signals:contact-searches:' . ($tenantId === null ? '' : "t{$tenantId}:") . ($date ?? self::today());
     }
 
-    /** Searches the contact lookups have spent today: for one organisation when $tenantId is given, otherwise all organisations together (the provider's credits are shared). */
+    /** Searches the contact lookups have spent (or hold reserved) today: for one organisation when $tenantId is given, otherwise all organisations together (the provider's credits are shared). */
     public static function searchesToday(?int $tenantId = null): int
     {
+        try {
+            if (self::stateReady()) {
+                return (int) (self::stateRead('budget', $tenantId ?? 0, self::today())->used ?? 0);
+            }
+        } catch (\Throwable) {
+        }
         try {
             return (int) Cache::get(self::dayKey($tenantId), 0);
         } catch (\Throwable) {
@@ -283,19 +371,37 @@ final class SignalContactStore
         }
     }
 
-    /** Counts searches against the global day counter and, when a tenant is given, that tenant's own counter. */
+    /** Counts searches against the global day counter and, when a tenant is given, that tenant's own counter (unconditionally: use reserveSearches() to spend within the limits). */
     public static function countSearches(int $n, ?int $tenantId = null): void
     {
         if ($n <= 0) {
             return;
         }
+        $date = self::today();
         foreach ($tenantId === null ? [null] : [null, $tenantId] as $t) {
             try {
-                Cache::add(self::dayKey($t), 0, now()->addDays(2));
-                Cache::increment(self::dayKey($t), $n);
+                if (self::stateReady()) {
+                    self::stateWrite('budget', $t ?? 0, $date, []);
+                    DB::table(self::STATE)->where('kind', 'budget')->where('sub_institute_id', $t ?? 0)->where('scope_key', $date)->increment('used', $n);
+
+                    continue;
+                }
+            } catch (\Throwable) {
+            }
+            try {
+                Cache::add(self::dayKey($t, $date), 0, now()->addDays(2));
+                Cache::increment(self::dayKey($t, $date), $n);
             } catch (\Throwable) {
             }
         }
+    }
+
+    /** @return array{0: int, 1: int} the global and per-organisation daily limits (0 = no limit) */
+    private static function limits(): array
+    {
+        $global = (int) config('signals_connectors.contact_research.daily_search_budget', 40);
+
+        return [$global, (int) config('signals_connectors.contact_research.tenant_daily_search_budget', $global)];
     }
 
     /**
@@ -304,8 +410,7 @@ final class SignalContactStore
      */
     public static function searchesRemaining(int $tenantId): ?int
     {
-        $global = (int) config('signals_connectors.contact_research.daily_search_budget', 40);
-        $perTenant = (int) config('signals_connectors.contact_research.tenant_daily_search_budget', $global);
+        [$global, $perTenant] = self::limits();
         $left = [];
         if ($global > 0) {
             $left[] = max(0, $global - self::searchesToday());
@@ -315,5 +420,158 @@ final class SignalContactStore
         }
 
         return $left === [] ? null : min($left);
+    }
+
+    /**
+     * Atomically reserves up to $wanted searches for this organisation BEFORE they are made, against today's organisation and global budgets. With the
+     * table, the reservation is a compare-and-swap on the counters inside a transaction, so concurrent lookups can never reserve more than the limit.
+     * Settle it with settleSearches() once the real number is known.
+     *
+     * @return array{granted: int, date: string, persisted: bool}
+     */
+    public static function reserveSearches(int $tenantId, int $wanted): array
+    {
+        $date = self::today();
+        $wanted = max(0, $wanted);
+        [$global, $perTenant] = self::limits();
+        if ($wanted === 0) {
+            return ['granted' => 0, 'date' => $date, 'persisted' => false];
+        }
+        if (self::stateReady()) {
+            try {
+                for ($i = 0; $i < 8; $i++) {
+                    try {
+                    $granted = DB::transaction(function () use ($tenantId, $wanted, $date, $global, $perTenant) {
+                        foreach ([0, $tenantId] as $t) {
+                            self::stateWrite('budget', $t, $date, []);
+                        }
+                        $g = (int) self::stateRead('budget', 0, $date)->used;
+                        $o = (int) self::stateRead('budget', $tenantId, $date)->used;
+                        $room = $wanted;
+                        if ($global > 0) {
+                            $room = min($room, max(0, $global - $g));
+                        }
+                        if ($perTenant > 0) {
+                            $room = min($room, max(0, $perTenant - $o));
+                        }
+                        if ($room <= 0) {
+                            return 0;
+                        }
+                        foreach ([[$tenantId, $o], [0, $g]] as [$t, $seen]) {
+                            $ok = DB::table(self::STATE)->where('kind', 'budget')->where('sub_institute_id', $t)->where('scope_key', $date)->where('used', $seen)
+                                ->update(['used' => $seen + $room, 'updated_at' => now()]);
+                            if ($ok !== 1) {
+                                throw new \RuntimeException('contention');   // another job moved the counter: roll back and read again
+                            }
+                        }
+
+                        return $room;
+                    });
+                    } catch (\RuntimeException) {
+                        continue;   // another job moved the counter between read and write: read again
+                    }
+
+                    return ['granted' => (int) $granted, 'date' => $date, 'persisted' => true];
+                }
+
+                // contention that did not settle after several tries: grant nothing rather than risk overshooting
+                return ['granted' => 0, 'date' => $date, 'persisted' => true];
+            } catch (\Throwable) {
+                // the table became unusable: fall back to the cache counters below
+            }
+        }
+        $room = $wanted;
+        if ($global > 0) {
+            $room = min($room, max(0, $global - (int) self::cacheGet(self::dayKey(null, $date))));
+        }
+        if ($perTenant > 0) {
+            $room = min($room, max(0, $perTenant - (int) self::cacheGet(self::dayKey($tenantId, $date))));
+        }
+        if ($room > 0) {
+            foreach ([null, $tenantId] as $t) {
+                try {
+                    Cache::add(self::dayKey($t, $date), 0, now()->addDays(2));
+                    Cache::increment(self::dayKey($t, $date), $room);
+                } catch (\Throwable) {
+                }
+            }
+        }
+
+        return ['granted' => max(0, $room), 'date' => $date, 'persisted' => false];
+    }
+
+    private static function cacheGet(string $key): int
+    {
+        try {
+            return (int) Cache::get($key, 0);
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * Reconciles a reservation with what was really spent: the unused part is given back (a search that could not run, or was never needed, costs nothing).
+     *
+     * @param  array{granted: int, date: string, persisted: bool}  $reservation
+     */
+    public static function settleSearches(int $tenantId, array $reservation, int $used): void
+    {
+        $release = (int) $reservation['granted'] - max(0, $used);
+        if ($release <= 0) {
+            return;
+        }
+        foreach ([0, $tenantId] as $t) {
+            try {
+                if ($reservation['persisted']) {
+                    DB::table(self::STATE)->where('kind', 'budget')->where('sub_institute_id', $t)->where('scope_key', $reservation['date'])->where('used', '>=', $release)
+                        ->update(['used' => DB::raw('used - ' . (int) $release), 'updated_at' => now()]);
+
+                    continue;
+                }
+            } catch (\Throwable) {
+            }
+            try {
+                $k = self::dayKey($t === 0 ? null : $t, $reservation['date']);
+                if ((int) Cache::get($k, 0) >= $release) {
+                    Cache::decrement($k, $release);
+                }
+            } catch (\Throwable) {
+            }
+        }
+    }
+
+    /**
+     * Claims the lookup of one organisation for $seconds, on any cache store (a database row). true = claimed, false = another lookup holds it, null = no table
+     * (the caller relies on its cache lock). An expired claim (a worker that died) is taken over atomically.
+     */
+    public static function claimLookup(int $tenantId, int $companyId, int $seconds = 300): ?bool
+    {
+        if (! self::stateReady()) {
+            return null;
+        }
+        try {
+            $now = now();
+            $until = $now->copy()->addSeconds($seconds);
+            $created = DB::table(self::STATE)->insertOrIgnore(['kind' => 'claim', 'sub_institute_id' => $tenantId, 'scope_key' => (string) $companyId, 'used' => 0,
+                'payload' => null, 'marked_at' => $until, 'created_at' => $now, 'updated_at' => $now]);
+            if ($created > 0) {
+                return true;
+            }
+
+            return DB::table(self::STATE)->where('kind', 'claim')->where('sub_institute_id', $tenantId)->where('scope_key', (string) $companyId)
+                ->where(fn ($q) => $q->whereNull('marked_at')->orWhere('marked_at', '<', $now))->update(['marked_at' => $until, 'updated_at' => $now]) === 1;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    public static function releaseLookup(int $tenantId, int $companyId): void
+    {
+        try {
+            if (self::stateReady()) {
+                DB::table(self::STATE)->where('kind', 'claim')->where('sub_institute_id', $tenantId)->where('scope_key', (string) $companyId)->delete();
+            }
+        } catch (\Throwable) {
+        }
     }
 }

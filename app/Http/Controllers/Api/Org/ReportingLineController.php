@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Org;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Services\Neo4jService;
 use App\Services\Org\ReportingLineValidator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ class ReportingLineController extends Controller
 {
     use ResolvesApiIdentity;
 
-    public function __construct(private ReportingLineValidator $validator)
+    public function __construct(private ReportingLineValidator $validator, private Neo4jService $neo4j)
     {
     }
 
@@ -74,6 +75,104 @@ class ReportingLineController extends Controller
                 'departments'            => $depts,
                 'with_head'              => $withHead,
             ],
+        ]);
+    }
+
+    /**
+     * One person's REPORTS_TO neighbourhood (their manager and their direct
+     * reports), read from the graph this column now projects into -
+     * Neo4jProjector::projectReportingLine() on employee_reporting_line.changed.
+     *
+     * THIS IS THE FIRST READ OF THAT PROJECTION. Writing the edge
+     * (projectReportingLine) and asserting the SQL coverage number
+     * (coverage(), above) both existed; nothing let a caller actually see the
+     * graph it produces. Added here rather than on JobRoleGraphController,
+     * whose own docblock already explains why it does not belong there:
+     * REPORTS_TO is a Person<->Person edge with no path from a :JobRole node,
+     * so bolting it onto a JobRole-rooted endpoint would mean inventing a
+     * parameter that endpoint's contract does not have. This mirrors that
+     * reasoning the other way - a Person-rooted read belongs on the
+     * controller that already owns the Person-rooted write (same file,
+     * additive method, no new controller for an 8-of-2,490-row feature).
+     *
+     * TENANT ISOLATION: :Person nodes carry no sub_institute_id property
+     * (projectReportingLine() only ever sets personId - see its own
+     * docblock), so the boundary is enforced in SQL first, exactly like
+     * JobRoleGraphController::show() enforces it against `s_user_jobrole`
+     * before touching Cypher. The requested user must resolve to a real
+     * tbluser row in the caller's own tenant, or the response is the same
+     * empty shape used for an unknown id - never a tenant-probe signal.
+     * Everything the two Cypher queries below return is then safe by
+     * construction, not merely by convention: ReportingLineController's own
+     * write path (userInTenant() in applyOne(), above) already refuses to
+     * create a manager or direct-report edge that crosses a tenant, so no
+     * :Person connected to a same-tenant root can belong to another tenant.
+     *
+     * Decorrelated into two queries (manager up, direct reports down) rather
+     * than one query with two independent OPTIONAL MATCHes off the same
+     * node - the exact shape JobRoleGraphController::show()'s own docblock
+     * documents blowing PHP's memory limit on a high-fan-out role. This
+     * graph is sparse today, but the shape should not invite the same bug
+     * once it is not.
+     */
+    public function graph(Request $request, $userId)
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
+        }
+
+        $tenant = $identity['sub_institute_id'];
+        $userId = (int) $userId;
+
+        if ($userId <= 0 || !$this->userInTenant($userId, $tenant)) {
+            return response()->json(['rootNode' => null, 'nodes' => [], 'relationships' => []]);
+        }
+
+        $client = $this->neo4j->getClient();
+
+        $root = $client->run(
+            'MATCH (p:Person {personId: $id}) RETURN p',
+            ['id' => $userId]
+        )->first();
+
+        if (!$root || !$root->get('p')) {
+            // A real tenant member with no Person node yet - e.g. nobody has
+            // ever assigned them or anyone a manager, so projectReportingLine()
+            // has never run for this id. Same empty shape, not an error.
+            return response()->json(['rootNode' => null, 'nodes' => [], 'relationships' => []]);
+        }
+
+        $rootNode = $this->formatNode($root->get('p'));
+        $nodes = [$rootNode['id'] => $rootNode];
+        $relationships = [];
+
+        $up = $client->run(
+            'MATCH (p:Person {personId: $id})-[r:REPORTS_TO]->(m:Person) RETURN m, r',
+            ['id' => $userId]
+        );
+        foreach ($up as $record) {
+            $node = $this->formatNode($record->get('m'));
+            $nodes[$node['id']] = $node;
+            $rel = $record->get('r');
+            $relationships[$rel->getId()] = $this->formatRelationship($rel);
+        }
+
+        $down = $client->run(
+            'MATCH (report:Person)-[r:REPORTS_TO]->(p:Person {personId: $id}) RETURN report, r',
+            ['id' => $userId]
+        );
+        foreach ($down as $record) {
+            $node = $this->formatNode($record->get('report'));
+            $nodes[$node['id']] = $node;
+            $rel = $record->get('r');
+            $relationships[$rel->getId()] = $this->formatRelationship($rel);
+        }
+
+        return response()->json([
+            'rootNode' => $rootNode,
+            'nodes' => array_values($nodes),
+            'relationships' => array_values($relationships),
         ]);
     }
 
@@ -230,5 +329,29 @@ class ReportingLineController extends Controller
     private function userInTenant(int $userId, int $tenant): bool
     {
         return DB::table('tbluser')->where('id', $userId)->where('sub_institute_id', $tenant)->exists();
+    }
+
+    // ── graph() formatting - same shape as JobRoleGraphController's private
+    // helpers of the same name, kept consistent so a frontend graph viewer
+    // built against one works against the other. ───────────────────────────
+
+    private function formatNode($node)
+    {
+        return [
+            'id' => $node->getId(),
+            'labels' => $node->getLabels(),
+            'properties' => $node->getProperties(),
+        ];
+    }
+
+    private function formatRelationship($rel)
+    {
+        return [
+            'id' => $rel->getId(),
+            'type' => $rel->getType(),
+            'startNode' => $rel->getStartNodeId(),
+            'endNode' => $rel->getEndNodeId(),
+            'properties' => $rel->getProperties(),
+        ];
     }
 }

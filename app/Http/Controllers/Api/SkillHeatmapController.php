@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Services\Neo4jService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -380,6 +381,154 @@ class SkillHeatmapController extends Controller
             'level'       => $targetLevel,
             'total_count' => $totalCount,
             'jobroles'    => $jobrolesOut,
+        ]);
+    }
+
+    /**
+     * GET /api/heatmap/drill-graph?sub_institute_id=1&department_id=5&level=2
+     *
+     * Phase 9, item 4 - the ONE part of the Heatmap feature the governing
+     * doc flags as graph-worthy: drill() above stays exactly as it is
+     * (aggregation stays in SQL, untouched). This is a SEPARATE, ADDITIVE
+     * endpoint grounding the same cell in the projected role-competency
+     * graph instead of the legacy `user_rating_details.skill_ids` JSON blob -
+     * JobRole-[:REQUIRES_SKILL]->KasbaItem for what the role expects, and
+     * Person-[:RATED]->KasbaItem for what was actually measured.
+     *
+     * DEPENDS ON Person-[:WORKS_IN]->Department (Phase 9, item 6), which is
+     * ONLY wired from `MobilityTransferController::completeTransferInProfile()`
+     * today - an employee who has never been moved through Mobility &
+     * Succession carries no WORKS_IN edge yet, so this will legitimately
+     * return few or no rows on most tenants right now. That is reported as
+     * `empty_is_expected`, never as an error - same discipline the SQL
+     * drill() above already applies to an unmapped jobrole.
+     *
+     * Every person/jobrole the graph returns is RE-VERIFIED against the
+     * caller's tenant in SQL before use (`GraphRagRetriever`'s own
+     * discipline): no node here carries a sub_institute_id property, so the
+     * graph itself cannot be asked to filter by tenant.
+     */
+    public function drillGraph(Request $request, Neo4jService $neo4j)
+    {
+        $request->validate([
+            'sub_institute_id' => 'required|integer',
+            'department_id'    => 'required|integer',
+            'level'            => 'required|integer|min:1|max:5',
+        ]);
+
+        $subInstituteId = $this->apiTenantId($request);
+        $departmentId   = $request->integer('department_id');
+        $targetLevel    = $request->integer('level');
+
+        $dept = DB::table('hrms_departments')
+            ->where('id', $departmentId)
+            ->where('sub_institute_id', $subInstituteId)
+            ->first(['id', 'department']);
+
+        if (!$dept) {
+            return response()->json(['status' => 0, 'message' => 'Department not found'], 404);
+        }
+
+        $rows = $neo4j->getClient()->run(
+            'MATCH (d:Department {deptId: $deptId})<-[:WORKS_IN]-(p:Person)-[:HOLDS_JOBROLE]->(jr:JobRole)-[:REQUIRES_SKILL]->(k:KasbaItem {kasbaType: "skill"})
+             OPTIONAL MATCH (p)-[r:RATED]->(k)
+             RETURN p.personId AS personId, jr.jobRoleId AS jobroleId, k.itemId AS skillId,
+                    r.rating AS rating
+             LIMIT 2000',
+            ['deptId' => $departmentId]
+        );
+
+        // Re-verify every id against THIS tenant before it is used for
+        // anything - the graph has no sub_institute_id to filter on.
+        $personIds = [];
+        $jobroleIds = [];
+        $skillIds = [];
+        foreach ($rows as $row) {
+            $personIds[] = (int) $row->get('personId');
+            $jobroleIds[] = (int) $row->get('jobroleId');
+            $skillIds[] = (int) $row->get('skillId');
+        }
+
+        $ownedPeople = $personIds === [] ? [] : DB::table('tbluser')
+            ->where('sub_institute_id', $subInstituteId)
+            ->whereIn('id', array_unique($personIds))
+            ->pluck('id')->map(fn ($v) => (int) $v)->all();
+
+        $jobroleNames = $jobroleIds === [] ? [] : DB::table('s_user_jobrole')
+            ->where('sub_institute_id', $subInstituteId)
+            ->whereIn('id', array_unique($jobroleIds))
+            ->pluck('jobrole', 'id')->all();
+
+        $skillTitles = $skillIds === [] ? [] : DB::table('s_users_skills')
+            ->where('sub_institute_id', $subInstituteId)
+            ->whereIn('id', array_unique($skillIds))
+            ->pluck('title', 'id')->all();
+
+        $userNames = $ownedPeople === [] ? [] : DB::table('tbluser')
+            ->whereIn('id', $ownedPeople)
+            ->get(['id', 'first_name', 'last_name'])
+            ->mapWithKeys(fn ($u) => [(int) $u->id => trim(($u->first_name ?? '') . ' ' . ($u->last_name ?? ''))])
+            ->all();
+
+        $byJobrole = [];
+        $totalCount = 0;
+
+        foreach ($rows as $row) {
+            $personId = (int) $row->get('personId');
+            $jobroleId = (int) $row->get('jobroleId');
+            $skillId = (int) $row->get('skillId');
+            $rating = $row->get('rating');
+
+            // Tenant ownership is the gate: a person or role the graph
+            // returned that does not resolve inside THIS tenant is dropped,
+            // not trusted.
+            if (!in_array($personId, $ownedPeople, true) || !isset($jobroleNames[$jobroleId])) {
+                continue;
+            }
+
+            if ($rating === null || (int) $rating !== $targetLevel) {
+                continue;
+            }
+
+            if (!isset($byJobrole[$jobroleId])) {
+                $byJobrole[$jobroleId] = [
+                    'jobrole_id' => $jobroleId,
+                    'jobrole'    => $jobroleNames[$jobroleId],
+                    'skills'     => [],
+                ];
+            }
+            if (!isset($byJobrole[$jobroleId]['skills'][$skillId])) {
+                $byJobrole[$jobroleId]['skills'][$skillId] = [
+                    'skill_id'            => $skillId,
+                    'skill_title'         => $skillTitles[$skillId] ?? ("Skill #{$skillId}"),
+                    'users_at_this_level' => [],
+                ];
+            }
+
+            $byJobrole[$jobroleId]['skills'][$skillId]['users_at_this_level'][] = [
+                'user_id'     => $personId,
+                'name'        => $userNames[$personId] ?? "User #{$personId}",
+                'rated_level' => (int) $rating,
+            ];
+            $totalCount++;
+        }
+
+        $jobrolesOut = array_values(array_map(function ($jr) {
+            $jr['skills'] = array_values($jr['skills']);
+            return $jr;
+        }, $byJobrole));
+
+        return response()->json([
+            'status'      => 1,
+            'department'  => $dept->department,
+            'level'       => $targetLevel,
+            'total_count' => $totalCount,
+            'jobroles'    => $jobrolesOut,
+            'source'      => 'graph',
+            'empty_is_expected' => $totalCount === 0,
+            'empty_reason' => $totalCount === 0
+                ? 'No graph-projected WORKS_IN/RATED data for this department and level yet - WORKS_IN is currently only written when an employee is moved through Mobility & Succession.'
+                : null,
         ]);
     }
 

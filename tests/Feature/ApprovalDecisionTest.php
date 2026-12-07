@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
+use Tests\Support\CreatesEventStore;
 
 /**
  * TWO RULES ON A DECISION (FO10, DEC6 = A): a rejection needs a reason, and an organisation may switch self-approval off.
@@ -27,6 +28,8 @@ use Tests\TestCase;
  */
 class ApprovalDecisionTest extends TestCase
 {
+    use CreatesEventStore;
+
     private const T = 6431;
 
     private const OTHER = 6432;
@@ -34,6 +37,7 @@ class ApprovalDecisionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->createEventStoreTable();
         Schema::create('competency', function ($t) {
             $t->bigIncrements('id');
             $t->unsignedBigInteger('sub_institute_id');

@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Support\Competency\TaskRoleList;
 use App\Support\Competency\UsableCompetencies;
+use App\Services\Events\EventRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -1134,6 +1135,23 @@ class JobroleTaskCompetencyMapController extends Controller
             ->where(self::scopeToTask($key))
             ->count();
 
+        // Graph projection (Phase 9, item 2) - the one map the Phase 7/8
+        // REQUIRES_COMPETENCY/REQUIRES_SKILL work did not cover. Full-replace,
+        // matching this method's own "delete every row naming this task on
+        // either column, then insert the kept ones" semantics.
+        app(EventRecorder::class)->record(
+            'jobrole_task_competency_map.changed',
+            $sid,
+            'jobrole_task',
+            $key['jobrole_task_id'] ?? $key['user_jobrole_task_id'],
+            (int) $context['user_id'],
+            [
+                'jobrole_task_id'      => $key['jobrole_task_id'],
+                'user_jobrole_task_id' => $key['user_jobrole_task_id'],
+                'items'                => array_map(fn ($cid) => ['competency_id' => $cid], array_keys($seen)),
+            ]
+        );
+
         return response()->json([
             'status'  => 1,
             'message' => 'Saved.',
@@ -1155,15 +1173,57 @@ class JobroleTaskCompetencyMapController extends Controller
             return $context;
         }
 
+        $sid = (int) $context['sub_institute_id'];
+
+        // Captured BEFORE the delete: the graph event needs to know WHICH
+        // task this row named, and the row is gone by the time anything
+        // downstream could ask.
+        $doomed = DB::table('jobrole_task_competency_map')
+            ->where('id', (int) $id)
+            ->where('sub_institute_id', $sid)
+            ->first(['jobrole_task_id', 'user_jobrole_task_id']);
+
         // Scoped by tenant on the DELETE itself, not checked and then deleted -
         // one statement cannot race with another tenant's row.
         $deleted = DB::table('jobrole_task_competency_map')
             ->where('id', (int) $id)
-            ->where('sub_institute_id', $context['sub_institute_id'])
+            ->where('sub_institute_id', $sid)
             ->delete();
 
         if (!$deleted) {
             return response()->json(['status' => 0, 'message' => 'Mapping not found.'], 404);
+        }
+
+        // Graph projection: re-emit this task's complete REMAINING list
+        // (matching either key column, same union store() reads) rather than
+        // a one-edge "remove" shape - the same full-replace discipline as
+        // CourseCompetencyMapController::destroy().
+        if ($doomed && ($doomed->jobrole_task_id || $doomed->user_jobrole_task_id)) {
+            $remaining = DB::table('jobrole_task_competency_map')
+                ->where('sub_institute_id', $sid)
+                ->where(function ($w) use ($doomed) {
+                    if ($doomed->jobrole_task_id) {
+                        $w->where('jobrole_task_id', $doomed->jobrole_task_id);
+                    } else {
+                        $w->where('user_jobrole_task_id', $doomed->user_jobrole_task_id);
+                    }
+                })
+                ->pluck('competency_id')
+                ->map(fn ($cid) => ['competency_id' => (int) $cid])
+                ->all();
+
+            app(EventRecorder::class)->record(
+                'jobrole_task_competency_map.changed',
+                $sid,
+                'jobrole_task',
+                $doomed->jobrole_task_id ? (int) $doomed->jobrole_task_id : (int) $doomed->user_jobrole_task_id,
+                (int) $context['user_id'],
+                [
+                    'jobrole_task_id'      => $doomed->jobrole_task_id ? (int) $doomed->jobrole_task_id : null,
+                    'user_jobrole_task_id' => $doomed->user_jobrole_task_id ? (int) $doomed->user_jobrole_task_id : null,
+                    'items'                => $remaining,
+                ]
+            );
         }
 
         return response()->json(['status' => 1, 'message' => 'Removed.']);

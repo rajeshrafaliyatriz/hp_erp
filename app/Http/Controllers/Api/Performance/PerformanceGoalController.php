@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Performance;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Models\Performance\PerformanceGoal;
+use App\Services\Events\EventRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -168,6 +169,8 @@ class PerformanceGoalController extends Controller
             $goal->cycle_id ? (int) $goal->cycle_id : null
         );
 
+        $this->recordGoalFact($tenant, $goal);
+
         return $this->performanceResponse($this->presentModel($tenant, $goal), 'Goal created', 201);
     }
 
@@ -227,6 +230,8 @@ class PerformanceGoalController extends Controller
             );
         }
 
+        $this->recordGoalFact($tenant, $goal);
+
         return $this->performanceResponse($this->presentModel($tenant, $goal), 'Goal updated');
     }
 
@@ -253,6 +258,15 @@ class PerformanceGoalController extends Controller
         $goal->save();
         $goal->delete();
 
+        app(EventRecorder::class)->record(
+            'performance_goal.changed',
+            $tenant,
+            'goal',
+            (int) $id,
+            $context['user_id'] !== null ? (int) $context['user_id'] : null,
+            ['action' => 'remove']
+        );
+
         $this->logPerformanceActivity(
             $tenant,
             $context['user_id'],
@@ -270,6 +284,31 @@ class PerformanceGoalController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
+
+    /**
+     * Goal-[:TARGETS]->Competency and Person-[:HAS_GOAL]->Goal (Phase 9,
+     * item 5), from store()/update(). `competency_id` travels unconditionally -
+     * Neo4jProjector re-verifies it against the tenant before writing the
+     * TARGETS edge, same discipline as this controller's own store() check.
+     */
+    private function recordGoalFact(int $tenant, PerformanceGoal $goal): void
+    {
+        app(EventRecorder::class)->record(
+            'performance_goal.changed',
+            $tenant,
+            'goal',
+            (int) $goal->id,
+            $goal->updated_by ? (int) $goal->updated_by : null,
+            [
+                'action'           => 'upsert',
+                'user_id'          => (int) $goal->user_id,
+                'competency_id'    => $goal->competency_id ? (int) $goal->competency_id : null,
+                'title'            => (string) $goal->title,
+                'status'           => (string) $goal->status,
+                'sub_institute_id' => $tenant,
+            ]
+        );
+    }
 
     private function baseQuery(int $tenant, array $filters, Request $request)
     {

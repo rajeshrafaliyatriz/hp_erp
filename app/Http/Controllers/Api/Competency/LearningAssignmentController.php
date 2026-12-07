@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
 use App\Support\Competency\CompetencyNames;
+use App\Services\Events\EventRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -233,8 +234,9 @@ class LearningAssignmentController extends Controller
         $courseName = DB::table('sub_std_map')->where('id', $request->input('course_id'))->value('display_name');
 
         $rows = [];
+        $createdIds = [];
         foreach ($targets as $userId) {
-            $rows[] = [
+            $row = [
                 'sub_institute_id'    => $sid,
                 'user_id'             => $userId,
                 'course_id'           => (int) $request->input('course_id'),
@@ -252,9 +254,37 @@ class LearningAssignmentController extends Controller
                 'created_at'          => now(),
                 'updated_at'          => now(),
             ];
+            $rows[] = $row;
+
+            // insertGetId per row, not a bulk insert() - the graph projection
+            // below needs each row's own id to key its edge on (see
+            // Neo4jProjector::projectLearningAssignment()'s own reasoning for
+            // why that id cannot be substituted with a (user, course) lookup).
+            $createdIds[$userId] = DB::table(self::TABLE)->insertGetId($row);
         }
 
-        DB::table(self::TABLE)->insert($rows);
+        if ($request->input('competency_id')) {
+            foreach ($createdIds as $userId => $assignmentId) {
+                app(EventRecorder::class)->record(
+                    'learning_assignment.changed',
+                    (int) $sid,
+                    'lms_assignment',
+                    (int) $userId,
+                    $context['user_id'] !== null ? (int) $context['user_id'] : null,
+                    [
+                        'action'              => 'upsert',
+                        'assignment_id'        => (int) $assignmentId,
+                        'sub_institute_id'     => $sid,
+                        'competency_id'        => (int) $request->input('competency_id'),
+                        'course_id'            => (int) $request->input('course_id'),
+                        'status'               => $request->input('status', 'Not Started'),
+                        'assignment_type'      => $request->input('assignment_type', 'Mandatory'),
+                        'development_plan_id'  => $request->input('development_plan_id'),
+                        'source'               => self::SOURCE,
+                    ]
+                );
+            }
+        }
 
         $this->logCompetencyActivity(
             $sid,
@@ -328,6 +358,40 @@ class LearningAssignmentController extends Controller
 
         DB::table(self::TABLE)->where('id', $row->id)->update($update);
 
+        // Graph projection. `competency_id` may be untouched by this call
+        // (array_key_exists, not isset/empty - $update only carries it when the
+        // request sent the field at all) or explicitly cleared.
+        $finalCompetencyId = array_key_exists('competency_id', $update) ? $update['competency_id'] : $row->competency_id;
+        if (empty($finalCompetencyId) && !empty($row->competency_id)) {
+            app(EventRecorder::class)->record(
+                'learning_assignment.changed',
+                (int) $sid,
+                'lms_assignment',
+                (int) $row->user_id,
+                $context['user_id'] !== null ? (int) $context['user_id'] : null,
+                ['action' => 'remove', 'assignment_id' => (int) $row->id]
+            );
+        } elseif (!empty($finalCompetencyId)) {
+            app(EventRecorder::class)->record(
+                'learning_assignment.changed',
+                (int) $sid,
+                'lms_assignment',
+                (int) $row->user_id,
+                $context['user_id'] !== null ? (int) $context['user_id'] : null,
+                [
+                    'action'              => 'upsert',
+                    'assignment_id'        => (int) $row->id,
+                    'sub_institute_id'     => $sid,
+                    'competency_id'        => (int) $finalCompetencyId,
+                    'course_id'            => (int) $row->course_id,
+                    'status'               => $update['status'] ?? $row->status,
+                    'assignment_type'      => $update['assignment_type'] ?? $row->assignment_type,
+                    'development_plan_id'  => $update['development_plan_id'] ?? $row->development_plan_id,
+                    'source'               => $row->source,
+                ]
+            );
+        }
+
         $courseName = DB::table('sub_std_map')->where('id', $row->course_id)->value('display_name');
 
         $this->logCompetencyActivity(
@@ -373,6 +437,17 @@ class LearningAssignmentController extends Controller
         }
 
         DB::table(self::TABLE)->where('id', $row->id)->update(['deleted_at' => now(), 'updated_at' => now()]);
+
+        if (!empty($row->competency_id)) {
+            app(EventRecorder::class)->record(
+                'learning_assignment.changed',
+                (int) $sid,
+                'lms_assignment',
+                (int) $row->user_id,
+                $context['user_id'] !== null ? (int) $context['user_id'] : null,
+                ['action' => 'remove', 'assignment_id' => (int) $row->id]
+            );
+        }
 
         $courseName = DB::table('sub_std_map')->where('id', $row->course_id)->value('display_name');
 

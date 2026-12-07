@@ -85,6 +85,12 @@ final class ReplyBounceProcessor
             });
             DB::table('gtm_inbound_events')->where('id', $id)->update(['sub_institute_id' => $tenant, 'message_id' => $message?->id, 'contact_id' => $contact->id, 'status' => 'processed', 'detail' => mb_substr($detail, 0, 500), 'processed_at' => now()]);
             GtmAudit::record('gtm.inbound.received', $tenant, 'gtm_inbound_events', $id, $actorId, ['type' => $n['type'], 'provider' => $n['provider'], 'contact_id' => $contact->id]);
+            // Feed the outcome back to the signal contact / company / signal it was written for. Best effort: it never fails or undoes the event above, and sends nothing.
+            try {
+                app(\App\Domain\Signals\Outreach\OutcomeFeedback::class)->record($tenant, $message, $n, $id);
+            } catch (\Throwable $fe) {
+                report($fe);
+            }
 
             return ['status' => 'processed', 'inbound_id' => $id, 'detail' => $detail, 'tenant' => $tenant, 'contact_id' => (int) $contact->id, 'message_id' => $message?->id ? (int) $message->id : null];
         } catch (\Throwable $e) {

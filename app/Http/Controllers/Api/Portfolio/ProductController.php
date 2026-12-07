@@ -58,18 +58,39 @@ class ProductController extends Controller
         }
 
         return response()->json(['status' => 1, 'data' => [
-            'product' => $this->withCounts($tenantId, (new ProductCatalog())->describe($tenantId, $product)),
+            'product' => $this->withCounts($tenantId, (new ProductCatalog())->describe($tenantId, $product), trim((string) $request->query('offer_id', '')) ?: null),
             'research_context' => (new ProductCatalog())->researchContext($tenantId, $product, $scope, trim((string) $request->query('offer_id', '')) ?: null),
             'company_profile' => $this->companyProfile($tenantId),
         ]]);
     }
 
-    /** What has been found for the product so far, from the records themselves (never a hard-coded number). @param array<string, mixed> $p @return array<string, mixed> */
-    private function withCounts(int $tenantId, array $p): array
+    /**
+     * What has been found for the product so far, from the records themselves (never a hard-coded number).
+     *
+     * A signal belongs to a product by its own `product_key`. A signal saved before product keys existed (no `product_key`) still counts through the
+     * `business_fit` it was filed under, so older records keep their count; a signal that carries another product's key never counts here, even when
+     * its business_fit matches. An offer (sub-product) narrows the count to that offer's signals. Everything is scoped to the organisation.
+     *
+     * @param array<string, mixed> $p @return array<string, mixed>
+     */
+    private function withCounts(int $tenantId, array $p, ?string $offerId = null): array
     {
-        $opps = Schema::hasTable('g2g_company_opportunities')
-            ? DB::table('g2g_company_opportunities')->where('sub_institute_id', $tenantId)->where('business_fit', $p['business_fit'])->count()
-            : 0;
+        $opps = 0;
+        if (Schema::hasTable('g2g_company_opportunities')) {
+            $q = DB::table('g2g_company_opportunities')->where('sub_institute_id', $tenantId);
+            if (ColumnExists::has('g2g_company_opportunities', 'product_key')) {
+                $q->where(function ($w) use ($p) {
+                    $w->where('product_key', $p['key'])
+                        ->orWhere(fn ($legacy) => $legacy->where(fn ($n) => $n->whereNull('product_key')->orWhere('product_key', ''))->where('business_fit', $p['business_fit']));
+                });
+            } else {
+                $q->where('business_fit', $p['business_fit']);
+            }
+            if ($offerId !== null && ColumnExists::has('g2g_company_opportunities', 'offer_id')) {
+                $q->where('offer_id', $offerId);
+            }
+            $opps = $q->count();
+        }
         $runs = Schema::hasTable('g2g_research_runs') && ColumnExists::has('g2g_research_runs', 'product_key')
             ? DB::table('g2g_research_runs')->where('sub_institute_id', $tenantId)->where('product_key', $p['key'])->count()
             : 0;

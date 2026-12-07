@@ -508,6 +508,10 @@ Route::get('/skill-development/achievements', [SkillDevelopmentController::class
 Route::get('/skill-development/peer-comparison', [SkillDevelopmentController::class, 'getPeerComparison']);
 Route::get('/skill-development/calendar', [SkillDevelopmentController::class, 'getLearningCalendar']);
 Route::get('/skill-development/recent-activity', [SkillDevelopmentController::class, 'getRecentActivity']);
+// Phase 7.4 - graph-grounded explanation of the recommended development path,
+// grounded in this controller's own skill-progress snapshot plus the shared
+// competency-gap comparison. GET, read-only, no write.
+Route::get('/skill-development/explain', [SkillDevelopmentController::class, 'explainDevelopmentPath']);
 
 Route::get('/competency/workload-heatmap', [SubCompetencyDashboardController::class, 'getWorkloadHeatmap'])->middleware('api.token');
 Route::get('/competency/kpi', [SubCompetencyDashboardController::class, 'getKPI'])->middleware('api.token');
@@ -528,6 +532,11 @@ Route::get('/competency/command-center', [CompetencyCommandCenterController::cla
 // OPEN ON PURPOSE (QF24): this is the list of department, job-role, location, business-unit, job-family and Center NAMES - reference data, no people and no counts. The Development & Career Paths screen
 // (which an employee may open) loads it for its department filter, so locking it made every employee's visit fire a 403. Same reasoning as the library lists below: reference data stays readable.
 Route::get('/competency/command-center/filters', [CompetencyCommandCenterController::class, 'filters']);
+// Phase 7.4 - organisation-wide executive narrative, grounded in index()'s own
+// dashboard payload plus aggregate (role-level, never per-person) graph facts.
+// Merge note (7 Dec): this route came from main with NO role gate, which would hand the Dashboard's institute-wide figures (through an AI summary) to any signed-in employee; it carries the same
+// tier as the Dashboard read above.
+Route::get('/competency/command-center/narrative', [CompetencyCommandCenterController::class, 'narrative'])->middleware('subject:record_readers');
 
 /*
 | Libraries & Taxonomy - the eight library tabs (Skill, Jobrole, Jobrole Task,
@@ -687,6 +696,10 @@ Route::get('/competency/employee-profiles/{id}/evidence', [EmployeeCompetencyPro
 Route::post('/competency/employee-profiles/{id}/evidence', [EmployeeCompetencyProfileController::class, 'storeEvidence'])->whereNumber('id')->middleware('profile:admin,hr,manager');
 Route::delete('/competency/employee-profiles/{id}/evidence/{evidenceId}', [EmployeeCompetencyProfileController::class, 'deleteEvidence'])->whereNumber('id')->whereNumber('evidenceId')->middleware('profile:admin,hr,manager');
 Route::get('/competency/employee-profiles/{id}/career-path', [EmployeeCompetencyProfileController::class, 'careerPath'])->whereNumber('id');
+// Phase 9, item 8 - "Summarize this employee's capability profile."
+// Graph-grounded via GraphRagRetriever, same explain()/narrative() pattern
+// as the other nine controllers. GET, read-only, no write.
+Route::get('/competency/employee-profiles/{id}/explain', [EmployeeCompetencyProfileController::class, 'explain'])->whereNumber('id');
 
 /* SLICE 1 item 1 - competency DEFINITIONS (competency + competency_kasba_item).
  * Distinct from /competency/competencies above, which serves the SKILL library
@@ -878,6 +891,10 @@ Route::get('/competency/development-plans/{id}/gaps', [CompetencyDevelopmentPlan
 Route::get('/competency/development-plans/{id}/history', [CompetencyDevelopmentPlanController::class, 'history'])->whereNumber('id');
 Route::get('/competency/development-plans/{id}/actions', [CompetencyDevelopmentPlanController::class, 'actions'])->whereNumber('id');
 Route::get('/competency/development-plans/{id}/narrative', [CompetencyDevelopmentPlanController::class, 'narrative'])->whereNumber('id');
+// Phase 7.4 - graph-grounded explanation of WHY this plan was recommended
+// (the competency-gap arm, via GraphRagRetriever), separate from the
+// progress-only narrative above. See DevelopmentPlanController::explain().
+Route::get('/competency/development-plans/{id}/explain', [CompetencyDevelopmentPlanController::class, 'explain'])->whereNumber('id');
 Route::post('/competency/development-plans/{id}/actions', [CompetencyDevelopmentPlanController::class, 'storeAction'])->whereNumber('id')->middleware('subject:people_managers');
 // PL2a (DEC20, 7 Dec 2026): the plan's own person may tick off their own actions, so this route has no role gate; the controller enforces who may do what (a people manager as before; the plan's person: `status` only,
 // only while approval is not waiting or refused; everybody else is refused). POST / DELETE of actions and PUT / POST of the plan keep their gate.
@@ -2164,8 +2181,14 @@ Route::post('/gemini/generate-questions', [GenerateQuestionsController::class, '
 
 Route::get('/user-rejected-tasks', [SkillMatchingController::class, 'getUserRejectedTasks'])->middleware('api.token');
 Route::get('/user-rejected-tasks-courses', [SkillMatchingController::class, 'getCoursesForUserRejectedTasksSkills'])->middleware('api.token');
+// Phase 7.4 - graph-grounded explanation of why a person matches (or does
+// not match) a job role's competency requirements. GET, read-only, no write.
+Route::get('/skill-matching/explain', [SkillMatchingController::class, 'explainMatch'])->middleware('api.token');
 
 Route::post('/employee/course-suggestions', [SuggestedCourseController::class, 'store'])->middleware('api.token');
+// Phase 7.4 - graph-grounded "skill gap -> course -> competency" explanation
+// of an existing suggestion. GET, read-only, no write.
+Route::get('/employee/course-suggestions/{id}/explain', [SuggestedCourseController::class, 'explain'])->whereNumber('id')->middleware('api.token');
 
 // Task API Routes
 Route::get('/tasks/counts', [TaskController::class, 'getTaskCounts']);
@@ -2746,6 +2769,12 @@ Route::prefix('skill-heatmap')->middleware('api.token')->group(function () {
     // Drill-down detail for a heatmap cell
     Route::get('/drill', [SkillHeatmapController::class, 'drill']);
 
+    // Phase 9, item 4 - the SAME cell, grounded in the projected
+    // role-competency graph instead of the legacy skill_ids JSON blob.
+    // Additive: the aggregate heatmap() above and the SQL drill() above are
+    // both untouched.
+    Route::get('/drill-graph', [SkillHeatmapController::class, 'drillGraph']);
+
 });
 
 Route::post('/import-users', [UserImportController::class, 'importUsers']);
@@ -2831,6 +2860,9 @@ Route::post('/performance/reviews/bulk', [PerformanceReviewController::class, 'b
 Route::get('/performance/reviews', [PerformanceReviewController::class, 'index']);
 Route::get('/performance/reviews/{id}', [PerformanceReviewController::class, 'show'])->whereNumber('id');
 Route::get('/performance/reviews/{id}/narrative', [PerformanceReviewController::class, 'narrative'])->whereNumber('id');
+// Phase 7.4 - graph-grounded competency evidence behind the review (separate
+// from narrative() above, which is ratings/goals only). GET, read-only.
+Route::get('/performance/reviews/{id}/explain', [PerformanceReviewController::class, 'explain'])->whereNumber('id');
 Route::put('/performance/reviews/{id}', [PerformanceReviewController::class, 'update'])->whereNumber('id');
 Route::post('/performance/reviews/{id}/advance', [PerformanceReviewController::class, 'advance'])->whereNumber('id')->middleware('profile:admin,hr,manager');
 // Nudging somebody is a manager act - nobody reminds themselves. Matches the
@@ -3149,6 +3181,18 @@ Route::prefix('mobility')->group(function () {
     Route::get('/jobs', [App\Http\Controllers\Api\Mobility\MobilityJobController::class, 'index']);
     Route::get('/jobs/{id}', [App\Http\Controllers\Api\Mobility\MobilityJobController::class, 'show'])->whereNumber('id');
     /*
+     * Phase 7.4 - graph-grounded "job -> required skills -> matching
+     * candidates" explanation. NOT in the open-read tier above: unlike
+     * browsing the job board itself, this reveals named candidates' own
+     * competency gaps against the role, which is the same class of
+     * per-person sensitivity /successions and /pools are gated for (S9) -
+     * gated here at the SAME tier /applications POST already uses for acting
+     * on a specific person's application.
+     */
+    Route::middleware('profile:admin,hr')->group(function () {
+        Route::get('/jobs/{id}/explain', [App\Http\Controllers\Api\Mobility\MobilityJobController::class, 'explain'])->whereNumber('id');
+    });
+    /*
      * S10 - these three DO have a "mine" view, so they are scoped in their
      * controllers rather than gated here: an employee has a real interest in
      * their own internal application, transfer and promotion history, and
@@ -3157,7 +3201,16 @@ Route::prefix('mobility')->group(function () {
      */
     Route::get('/applications', [App\Http\Controllers\Api\Mobility\MobilityApplicationController::class, 'index']);
     Route::get('/transfers', [App\Http\Controllers\Api\Mobility\MobilityTransferController::class, 'index']);
+    // Phase 9, item 6 - "transfer impact on department skill coverage".
+    // Doc-flagged: deterministic graph traversal only, no LLM layer. Same
+    // tier as /transfers above - this reads one completed transfer's own
+    // department move, not a cross-employee slate.
+    Route::get('/transfers/{id}/department-skill-impact', [App\Http\Controllers\Api\Mobility\MobilityTransferController::class, 'departmentSkillImpact'])->whereNumber('id');
     Route::get('/promotions', [App\Http\Controllers\Api\Mobility\MobilityPromotionController::class, 'index']);
+    // Phase 9, item 6 - "promotion readiness". Doc-flagged: deterministic
+    // traversal only (the same SQL gap comparison every other readiness
+    // endpoint uses), no LLM layer.
+    Route::get('/promotions/{id}/readiness', [App\Http\Controllers\Api\Mobility\MobilityPromotionController::class, 'readiness'])->whereNumber('id');
     /*
      * S9 - SUCCESSION AND TALENT POOLS ARE NOT THE JOB BOARD.
      *
@@ -3174,6 +3227,11 @@ Route::prefix('mobility')->group(function () {
      */
     Route::middleware('subject:hr_elevated')->group(function () {
         Route::get('/successions', [App\Http\Controllers\Api\Mobility\MobilitySuccessionController::class, 'index']);
+        // Phase 7.4 - graph-grounded "who is the best successor" explanation
+        // of the EXISTING nomination slate (narrated only, never re-ranked).
+        // Same gate as /successions above: a succession slate is information
+        // about named people that they are not meant to have (S9).
+        Route::get('/successions/{criticalJobroleId}/explain', [App\Http\Controllers\Api\Mobility\MobilitySuccessionController::class, 'explain'])->whereNumber('criticalJobroleId');
         Route::get('/pools', [App\Http\Controllers\Api\Mobility\MobilityTalentPoolController::class, 'index']);
         Route::get('/pools/{id}/members', [App\Http\Controllers\Api\Mobility\MobilityTalentPoolController::class, 'members'])->whereNumber('id');
     });
@@ -3395,6 +3453,9 @@ Route::put('/terminology', [App\Http\Controllers\Api\Notifications\TerminologyCo
 | can see, so assigning one is a permission change in effect.
 */
 Route::get('/reporting-line/coverage', [App\Http\Controllers\Api\Org\ReportingLineController::class, 'coverage']);
+// Read-only, same reasoning as coverage above - no profile restriction, the
+// resolved caller's own tenant bounds what graph() can return regardless.
+Route::get('/reporting-line/graph/{userId}', [App\Http\Controllers\Api\Org\ReportingLineController::class, 'graph']);
 Route::post('/reporting-line/assign', [App\Http\Controllers\Api\Org\ReportingLineController::class, 'assign'])->middleware('profile:admin,hr');
 Route::post('/reporting-line/bulk', [App\Http\Controllers\Api\Org\ReportingLineController::class, 'bulkAssign'])->middleware('profile:admin,hr');
 Route::post('/reporting-line/department-head', [App\Http\Controllers\Api\Org\ReportingLineController::class, 'setDepartmentHead'])->middleware('profile:admin,hr');
@@ -3767,8 +3828,17 @@ Route::middleware('auth:sanctum')->prefix('my-hr')->group(function () {
  * All literal paths; none can collide with `/signals/opportunities/{id}` (whereNumber).
  */
 Route::get('/signals/ingestion/connectors/oauth/{provider}/callback', [\App\Http\Controllers\Api\Signals\DataConnectorOAuthController::class, 'callback'])
-    ->whereIn('provider', ['youtube', 'linkedin', 'meta'])
+    ->whereIn('provider', ['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'])
     ->middleware('throttle:20,1');
+// WhatsApp Business (Meta Cloud API) webhook, one address per connector. PUBLIC: no session or token; authenticated inside the controller only by the
+// connector's verify token (GET) and the HMAC signature of the body made with its Meta app secret (POST). Throttled.
+Route::get('/signals/webhooks/whatsapp/{id}', [\App\Http\Controllers\Api\Signals\WhatsAppWebhookController::class, 'verify'])
+    ->whereNumber('id')->middleware('throttle:60,1')->name('signals.whatsapp-webhook.verify');
+Route::post('/signals/webhooks/whatsapp/{id}', [\App\Http\Controllers\Api\Signals\WhatsAppWebhookController::class, 'receive'])
+    ->whereNumber('id')->middleware('throttle:600,1')->name('signals.whatsapp-webhook.receive');
+// Newsletter inbound (signed forwarded email), one address per connector. PUBLIC: authenticated inside the controller by the connector's token and HMAC signature.
+Route::post('/signals/webhooks/newsletter/{id}/{token}', [\App\Http\Controllers\Api\Signals\NewsletterWebhookController::class, 'receive'])
+    ->whereNumber('id')->where('token', '[A-Za-z0-9]{20,100}')->middleware('throttle:120,1')->name('signals.newsletter-webhook.receive');
 // A scheduled AI task (Claude, GPT, DeepSeek, Gemini) delivers its finished signals here. PUBLIC: authenticated only by the connector's secret token, inside the
 // controller (an unknown connector and a wrong token answer the same 401). It stores the delivery and queues the import; it never runs a model.
 Route::post('/signals/ai-delivery', [\App\Http\Controllers\Api\Signals\AiDeliveryController::class, 'receive'])
@@ -3891,6 +3961,9 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::get('/ingestion/ai-signals', [$aiSignals, 'index']);
         Route::get('/ingestion/ai-signals/{provider}/deliveries', [$aiSignals, 'deliveries'])->whereIn('provider', \App\Domain\Signals\AiSignals\AiSignalProviders::keys());
         Route::get('/ingestion/ai-signals/{provider}/deliveries/{deliveryId}', [$aiSignals, 'delivery'])->whereIn('provider', \App\Domain\Signals\AiSignals\AiSignalProviders::keys())->whereNumber('deliveryId');
+        Route::get('/ingestion/ai-signals/{provider}/files/{deliveryId}/preview', [$aiSignals, 'showPreview'])->whereIn('provider', \App\Domain\Signals\AiSignals\AiSignalProviders::keys())->whereNumber('deliveryId');
+        // Signals Received: the common list for the LLM sources and for the social / web connectors (filters and pages on the server).
+        Route::get('/ingestion/received/{workspace}', [\App\Http\Controllers\Api\Signals\SignalsReceivedController::class, 'index'])->whereIn('workspace', ['llm', 'social']);
     });
     Route::middleware(ModuleGate::signals('/ingestion', 'add', 'write'))->group(function () use ($ing) {
         Route::post('/ingestion/upload', [$ing, 'upload'])->middleware('throttle:20,1');
@@ -3898,7 +3971,7 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::post('/ingestion/sources/{id}/analyze', [$ing, 'analyze'])->whereNumber('id')->middleware('throttle:10,1');
         $connectors = \App\Http\Controllers\Api\Signals\DataConnectorController::class;
         Route::post('/ingestion/connectors', [$connectors, 'store'])->middleware('throttle:20,1');
-        Route::post('/ingestion/connectors/{id}/connect', [$connectors, 'connect'])->whereNumber('id');
+        Route::post('/ingestion/connectors/{id}/connect', [$connectors, 'connect'])->whereNumber('id')->middleware('throttle:20,1');
         Route::post('/ingestion/connectors/{id}/oauth', [\App\Http\Controllers\Api\Signals\DataConnectorOAuthController::class, 'start'])->whereNumber('id')->middleware('throttle:10,1');
         Route::post('/ingestion/connectors/{id}/accounts', [\App\Http\Controllers\Api\Signals\DataConnectorOAuthController::class, 'selectAccount'])->whereNumber('id');
         Route::post('/ingestion/connectors/{id}/sync', [$connectors, 'sync'])->whereNumber('id')->middleware('throttle:10,1');
@@ -3908,9 +3981,9 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
     Route::middleware('profile:admin')->group(function () {
         $settings = \App\Http\Controllers\Api\Signals\ConnectorSettingsController::class;
         Route::get('/ingestion/connector-settings', [$settings, 'index']);
-        Route::put('/ingestion/connector-settings/{provider}', [$settings, 'update'])->whereIn('provider', ['youtube', 'linkedin', 'meta'])->middleware('throttle:20,1');
-        Route::delete('/ingestion/connector-settings/{provider}', [$settings, 'destroy'])->whereIn('provider', ['youtube', 'linkedin', 'meta'])->middleware('throttle:20,1');
-        Route::post('/ingestion/connector-settings/{provider}/test', [$settings, 'test'])->whereIn('provider', ['youtube', 'linkedin', 'meta'])->middleware('throttle:10,1');
+        Route::put('/ingestion/connector-settings/{provider}', [$settings, 'update'])->whereIn('provider', ['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'])->middleware('throttle:20,1');
+        Route::delete('/ingestion/connector-settings/{provider}', [$settings, 'destroy'])->whereIn('provider', ['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'])->middleware('throttle:20,1');
+        Route::post('/ingestion/connector-settings/{provider}/test', [$settings, 'test'])->whereIn('provider', ['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'])->middleware('throttle:10,1');
     });
     Route::put('/ingestion/connectors/{id}', [\App\Http\Controllers\Api\Signals\DataConnectorController::class, 'update'])
         ->whereNumber('id')->middleware(ModuleGate::signals('/ingestion', 'edit', 'write'));
@@ -3928,12 +4001,16 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
     $aiSignalsEdit = \App\Http\Controllers\Api\Signals\AiSignalConnectorController::class;
     $aiKeys = \App\Domain\Signals\AiSignals\AiSignalProviders::keys();
     Route::middleware(ModuleGate::signals('/ingestion', 'edit', 'write'))->group(function () use ($aiSignalsEdit, $aiKeys) {
+        Route::post('/ingestion/ai-signals/{provider}/files/preview', [$aiSignalsEdit, 'previewFile'])->whereIn('provider', $aiKeys)->middleware('throttle:20,1');
+        Route::post('/ingestion/ai-signals/{provider}/files/{deliveryId}/import', [$aiSignalsEdit, 'confirmPreview'])->whereIn('provider', $aiKeys)->whereNumber('deliveryId')->middleware('throttle:10,1');
+        Route::post('/ingestion/ai-signals/{provider}/files/{deliveryId}/cancel', [$aiSignalsEdit, 'cancelPreview'])->whereIn('provider', $aiKeys)->whereNumber('deliveryId')->middleware('throttle:20,1');
         Route::post('/ingestion/ai-signals/sync-all', [$aiSignalsEdit, 'syncAll'])->middleware('throttle:10,1');
         Route::post('/ingestion/ai-signals/{provider}/enable', [$aiSignalsEdit, 'enable'])->whereIn('provider', $aiKeys)->middleware('throttle:20,1');
         Route::post('/ingestion/ai-signals/{provider}/token', [$aiSignalsEdit, 'rotate'])->whereIn('provider', $aiKeys)->middleware('throttle:10,1');
         Route::put('/ingestion/ai-signals/{provider}', [$aiSignalsEdit, 'toggle'])->whereIn('provider', $aiKeys)->middleware('throttle:20,1');
         Route::post('/ingestion/ai-signals/{provider}/sync', [$aiSignalsEdit, 'sync'])->whereIn('provider', $aiKeys)->middleware('throttle:10,1');
         Route::post('/ingestion/ai-signals/{provider}/deliveries', [$aiSignalsEdit, 'submit'])->whereIn('provider', $aiKeys)->middleware('throttle:10,1');
+        Route::post('/ingestion/ai-signals/{provider}/deliveries/{deliveryId}/retry', [$aiSignalsEdit, 'retryDelivery'])->whereIn('provider', $aiKeys)->whereNumber('deliveryId')->middleware('throttle:10,1');
     });
     Route::delete('/ingestion/sources/{id}', [$ing, 'destroy'])->whereNumber('id')->middleware(ModuleGate::signals('/ingestion', 'delete', 'write'));
     Route::patch('/ingestion/findings/{id}/{action}', [$ing, 'actOnFinding'])->whereNumber('id')->whereIn('action', ['review', 'dismiss'])
@@ -3975,6 +4052,11 @@ Route::prefix('signals/icp')->middleware(['api.token', 'profile:admin'])->group(
  */
 Route::prefix('portfolio')->middleware('api.token')->group(function () {
     $port = \App\Http\Controllers\Api\Portfolio\PortfolioController::class;
+
+    // The products (ScholarClone, Enterprise Brain, G2G) with what is stored for each and what is missing. Read-only.
+    Route::get('/products', [\App\Http\Controllers\Api\Portfolio\ProductController::class, 'index']);
+    Route::get('/products/{key}', [\App\Http\Controllers\Api\Portfolio\ProductController::class, 'show']);
+    Route::get('/products/{key}/dependencies', [\App\Http\Controllers\Api\Signals\ProductIcpController::class, 'dependencies']);
 
     // The products (ScholarClone, Enterprise Brain, G2G) with what is stored for each and what is missing. Read-only.
     Route::get('/products', [\App\Http\Controllers\Api\Portfolio\ProductController::class, 'index']);
@@ -4126,6 +4208,8 @@ Route::prefix('gtm')->middleware('api.token')->group(function () {
     Route::middleware(ModuleGate::gtm('/gtm/deals|/gtm/outreach|/gtm/campaigns|/gtm/customers|/gtm/agents', 'view'))->group(function () use ($acc) {
         Route::get('/accounts', [$acc, 'index']);
         Route::get('/accounts/{id}', [$acc, 'show'])->whereNumber('id');
+        // Sales & Marketing unification, Phase 7.
+        Route::get('/accounts/{id}/cross-module-links', [$acc, 'crossModuleLinks'])->whereNumber('id');
     });
 
     // Phase 5+ GTM routes (segments, campaigns, customers, workflows, reports, monitoring, inbound ...).

@@ -50,6 +50,16 @@ return [
     'thinking_budget' => env('SIGNALS_THINKING_BUDGET', 0),
     'ai_attempts' => (int) env('SIGNALS_AI_ATTEMPTS', 2),
 
+    // LLM response cache (StructuredAi). Reused only when tenant, prompt version, provider+model, options and the exact input are all identical.
+    // 0 disables. Only call sites that pass a PROMPT_VERSION are cached. Stored in the default Laravel cache; no schema.
+    'ai_cache' => [
+        'ttl_minutes' => (int) env('SIGNALS_AI_CACHE_TTL_MINUTES', 60),
+    ],
+
+    // Optional cheaper model (same provider and credential as the tenant's configuration) for cosmetic / low-stakes calls only: the card
+    // rewrite and search-query expansion. Empty (default) = every call uses the tenant's configured model, exactly as before.
+    'ai_light_model' => env('SIGNALS_AI_LIGHT_MODEL', ''),
+
     // Caps that bound cost and prompt size.
     'max_signals_per_run' => (int) env('SIGNALS_MAX_PER_RUN', 8),
     'max_departments_in_prompt' => (int) env('SIGNALS_MAX_DEPARTMENTS', 40),
@@ -251,7 +261,7 @@ return [
     */
     'ingestion' => [
         'disk' => env('SIGNALS_INGESTION_DISK', 'local'),   // must be a PRIVATE disk
-        'max_upload_kb' => (int) env('SIGNALS_INGESTION_MAX_KB', 15360),
+        'max_upload_kb' => (int) env('SIGNALS_INGESTION_MAX_KB', 20480),
         'max_chars' => (int) env('SIGNALS_INGESTION_MAX_CHARS', 300000),
         'chunk_chars' => (int) env('SIGNALS_INGESTION_CHUNK_CHARS', 30000),
         'max_chunks' => (int) env('SIGNALS_INGESTION_MAX_CHUNKS', 4),

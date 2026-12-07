@@ -465,6 +465,21 @@ class CompetencyLibraryCrudController extends Controller
             }
         }
 
+        // Graph projection - after the transaction commits, not inside it, same
+        // as every other EventRecorder call site: the event is a claim about
+        // what the rows now look like. Only raised when levels were actually
+        // sent, so creating a competency with no scale does not emit a no-op.
+        if (!empty($request->input('levels'))) {
+            app(\App\Services\Events\EventRecorder::class)->record(
+                'competency_proficiency_level.changed',
+                (int) $sid,
+                'competency',
+                (int) $id,
+                (int) $actor,
+                ['levels' => $request->input('levels', [])]
+            );
+        }
+
         return response()->json([
             'status'  => true,
             'message' => $message,
@@ -767,6 +782,22 @@ class CompetencyLibraryCrudController extends Controller
             }
         }
 
+        // Graph projection, after commit. Same guard as the SQL write above
+        // (`$request->has('levels')`), not `filled`: an explicit empty array is
+        // a legitimate "clear everything sent", and withholding the key entirely
+        // is a legitimate "do not touch the scale" - writeLevels() already draws
+        // that line and this mirrors it rather than re-deciding it.
+        if ($request->has('levels')) {
+            app(\App\Services\Events\EventRecorder::class)->record(
+                'competency_proficiency_level.changed',
+                (int) $sid,
+                'competency',
+                (int) $id,
+                (int) $context['user_id'],
+                ['levels' => $request->input('levels', [])]
+            );
+        }
+
         return response()->json([
             'status'  => true,
             'message' => $message,
@@ -938,6 +969,15 @@ class CompetencyLibraryCrudController extends Controller
         } catch (\Throwable $e) {
             report($e);
         }
+
+        app(\App\Services\Events\EventRecorder::class)->record(
+            'competency_proficiency_level.changed',
+            (int) $sid,
+            'competency',
+            (int) $id,
+            (int) $context['user_id'],
+            ['levels' => $request->input('levels', [])]
+        );
 
         return response()->json([
             'status'  => 1,

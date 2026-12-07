@@ -179,6 +179,8 @@ final class ContactReferences
             'gtm_outreach_messages.contact_id' => $gtmContact,
             'gtm_campaign_members.contact_id' => $gtmContact . ' (0 = the account as a whole)',
             'gtm_inbound_events.contact_id' => $gtmContact,
+            'g2g_signal_outreach_outcomes.gtm_contact_id' => $gtmContact . '; the row is an append-only record of an outreach outcome, which a merge does not rewrite',
+            'g2g_signal_outreach_outcomes.signal_contact_id' => 'points at g2g_signal_contacts, the contact found for a signal, not a CRM contact; the row is an append-only record of an outreach outcome, which a merge does not rewrite',
             'g2g_audit_log.entity_type' => 'append-only audit trail of what happened to the removed record; rewriting it would falsify the history',
             'g2g_event.entity_type' => 'append-only event store (replayed by id); the removed contact\'s events stay with it',
             'gtm_workflow_runs.entity_type' => 'copy of the triggering event\'s entity type on a finished workflow run: history of the run, not a live link',

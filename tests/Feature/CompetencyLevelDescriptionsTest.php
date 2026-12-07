@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
+use Tests\Support\CreatesEventStore;
 
 /**
  * "What level 3 looks like", per competency: type it, save it, read it back (FO7, 7 Dec 2026; owner points 6 and 19; gap GAP4).
@@ -33,6 +34,8 @@ use Tests\TestCase;
  */
 class CompetencyLevelDescriptionsTest extends TestCase
 {
+    use CreatesEventStore;
+
     private const T = 7101;
 
     private const OTHER = 7102;
@@ -47,6 +50,7 @@ class CompetencyLevelDescriptionsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->createEventStoreTable();
         RoleKey::flushCache();
         Cache::flush();
         config(['competency.matrix_gates_off' => false, 'competency.matrix_gates_exempt_tenants' => []]);
