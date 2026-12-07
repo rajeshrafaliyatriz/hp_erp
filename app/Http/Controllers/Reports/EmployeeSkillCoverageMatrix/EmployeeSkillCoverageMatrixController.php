@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Reports\EmployeeSkillCoverageMatrix;
 
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
+use App\Services\Competency\SkillLevelSource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -35,7 +36,8 @@ class EmployeeSkillCoverageMatrixController extends Controller
             $role           = $request->query('role', 'all');
             $skillCategory  = $request->query('skillCategory', 'all');
 
-            $results = DB::table('s_skill_matrix as sm')
+            // L1-C: the engine's skill ratings; the old matrix only where a person has none for that skill
+            $results = SkillLevelSource::table('sm', $subInstituteId)
                 ->join('tbluser as e', 'sm.user_id', '=', 'e.id')
                 ->join('s_users_skills as s', 'sm.skill_id', '=', 's.id')
                 ->leftJoin('s_user_jobrole as jt', 'e.allocated_standards', '=', 'jt.id')
@@ -110,6 +112,8 @@ class EmployeeSkillCoverageMatrixController extends Controller
             $sort = $request->query('sort', 'gap');
             $order = $request->query('order', 'desc');
 
+            [$levelSql, $levelBindings] = SkillLevelSource::sql($subInstituteId);
+
             $results = DB::select("
                 SELECT department, skill, category, expectedScore, actualScore, gap
                 FROM (
@@ -120,7 +124,7 @@ class EmployeeSkillCoverageMatrixController extends Controller
                            AVG(sm.skill_level) as actualScore,
                            (AVG(3) - AVG(sm.skill_level)) as gap,
                            ROW_NUMBER() OVER (PARTITION BY d.department ORDER BY (AVG(3) - AVG(sm.skill_level)) DESC) as rn
-                    FROM s_skill_matrix sm
+                    FROM ({$levelSql}) sm
                     JOIN tbluser e ON sm.user_id = e.id
                     JOIN s_users_skills s ON sm.skill_id = s.id
                     LEFT JOIN s_user_jobrole jt ON e.allocated_standards = jt.id
@@ -135,7 +139,7 @@ class EmployeeSkillCoverageMatrixController extends Controller
                 WHERE rn = 1
                 ORDER BY gap DESC
                 LIMIT 5
-            ", array_filter([$subInstituteId, $department !== 'all' ? $department : null, $role !== 'all' ? $role : null, $skillCategory !== 'all' ? $skillCategory : null]));
+            ", array_merge($levelBindings, array_filter([$subInstituteId, $department !== 'all' ? $department : null, $role !== 'all' ? $role : null, $skillCategory !== 'all' ? $skillCategory : null])));
 
             return response()->json([
                 'success' => true,
@@ -238,7 +242,7 @@ class EmployeeSkillCoverageMatrixController extends Controller
             $department = $request->query('department', 'all');
 
             // Overall Skill Coverage
-            $coverage = DB::table('s_skill_matrix as es')
+            $coverage = SkillLevelSource::table('es', $subInstituteId)
                 ->join('tbluser as e', 'e.id', '=', 'es.user_id')
                 ->join('s_users_skills as s', 's.id', '=', 'es.skill_id')
                 ->where('e.terminated_date', null)
@@ -248,7 +252,7 @@ class EmployeeSkillCoverageMatrixController extends Controller
                 ->first()->coverage ?? 0;
 
             // Avg Skill Gap
-            $avgGap = DB::table('s_skill_matrix as es')
+            $avgGap = SkillLevelSource::table('es', $subInstituteId)
                 ->join('tbluser as e', 'e.id', '=', 'es.user_id')
                 ->join('s_users_skills as s', 's.id', '=', 'es.skill_id')
                 ->where('e.terminated_date', null)
@@ -258,7 +262,7 @@ class EmployeeSkillCoverageMatrixController extends Controller
                 ->first()->avg_gap ?? 0;
 
             // Critical Deficiencies
-            $criticalDeficiencies = DB::table('s_skill_matrix as es')
+            $criticalDeficiencies = SkillLevelSource::table('es', $subInstituteId)
                 ->join('tbluser as e', 'e.id', '=', 'es.user_id')
                 ->join('s_users_skills as s', 's.id', '=', 'es.skill_id')
                 ->where('e.terminated_date', null)

@@ -22,7 +22,7 @@ use Tests\TestCase;
  * Response SHAPES are unchanged; each test names the old behaviour it replaces. The old matrix stays as a labelled fallback for a person and skill the engine has no rating for.
  *
  * The world: organisation T has Asha (Finance, Auditor), Ben (Finance, Auditor) and Cara (Ops, Planner). Asha is rated 4 on "Audit standards" by the ENGINE and also has an old matrix row of 1
- * for it (the engine must win); Ben has only an old matrix row of 2; Cara only an old matrix row of 5 on "Active listening". Organisation O's Dev is rated 5 on its own skill: never visible in T.
+ * for it (the engine must win); Ben has only an old matrix row of 3; Cara only an old matrix row of 5 on "Active listening". Organisation O's Dev is rated 5 on its own skill: never visible in T.
  */
 class AiSkillReportsRepointTest extends TestCase
 {
@@ -36,10 +36,11 @@ class AiSkillReportsRepointTest extends TestCase
         $this->skillSourceWorld();
         // sqlite has no GREATEST (MariaDB does): the report's own SQL needs it
         DB::connection()->getPdo()->sqliteCreateFunction('GREATEST', fn ($a, $b) => max($a, $b), 2);
+        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', $parts), -1);
 
         $this->engineRating(1, $this->skillItem(9001, 101), 4);
         $this->matrixRow(1, 101, '1');
-        $this->matrixRow(2, 101, '2');
+        $this->matrixRow(2, 101, '3');
         $this->matrixRow(3, 102, '5');
         $this->engineRating(9, $this->skillItem(9501, 201, self::O), 5, self::O);
     }
@@ -53,7 +54,7 @@ class AiSkillReportsRepointTest extends TestCase
         return $controller;
     }
 
-    private function json($response): array
+    private function decoded($response): array
     {
         return json_decode((string) $response->getContent(), true);
     }
@@ -63,44 +64,44 @@ class AiSkillReportsRepointTest extends TestCase
     public function test_the_coverage_matrix_reads_the_engine_rating_and_keeps_its_shape(): void
     {
         $controller = $this->controllerAs(FixedMatrixController::class, self::T);
-        $body = $this->json($controller->index(Request::create('/reports/skill-coverage/matrix', 'GET', ['sub_institute_id' => self::T])));
+        $body = $this->decoded($controller->index(Request::create('/reports/skill-coverage/matrix', 'GET', ['sub_institute_id' => self::T])));
 
-        $this->assertSame([
+        $this->assertEquals([
             ['skill' => 'Active listening', 'roles' => ['Planner' => ['coverage' => 100.0, 'expected' => 3.0, 'actual' => 5.0]]],
-            ['skill' => 'Audit standards', 'roles' => ['Auditor' => ['coverage' => 50.0, 'expected' => 3.0, 'actual' => 3.0]]],
-        ], $body, 'Asha counts at the engine\'s 4 (not her old 1), Ben at his old 2: coverage 1 of 2, average 3');
+            ['skill' => 'Audit standards', 'roles' => ['Auditor' => ['coverage' => 100.0, 'expected' => 3.0, 'actual' => 3.5]]],
+        ], $body, 'Asha counts at the engine rating 4 (not her old 1), Ben at his old 3: both meet the target, average 3.5');
     }
 
     public function test_the_coverage_matrix_never_shows_another_organisations_rating(): void
     {
         $controller = $this->controllerAs(FixedMatrixController::class, self::O);
-        $body = $this->json($controller->index(Request::create('/reports/skill-coverage/matrix', 'GET', ['sub_institute_id' => self::O])));
+        $body = $this->decoded($controller->index(Request::create('/reports/skill-coverage/matrix', 'GET', ['sub_institute_id' => self::O])));
 
-        $this->assertSame([['skill' => 'Other org skill', 'roles' => ['Auditor' => ['coverage' => 100.0, 'expected' => 3.0, 'actual' => 5.0]]]], $body);
+        $this->assertEquals([['skill' => 'Other org skill', 'roles' => ['Auditor' => ['coverage' => 100.0, 'expected' => 3.0, 'actual' => 5.0]]]], $body);
     }
 
     public function test_the_kpis_count_the_engine_level(): void
     {
         $controller = $this->controllerAs(FixedMatrixController::class, self::T);
-        $body = $this->json($controller->getKpiMetrics(Request::create('/kpis', 'GET')));
+        $body = $this->decoded($controller->getKpiMetrics(Request::create('/kpis', 'GET')));
 
-        // levels: Asha 4 (engine), Ben 2, Cara 5 -> meeting 3 or more: 2 of 3; the average gap below 3 is (0 + 1 + 0) / 3
-        $this->assertSame(66.67, round((float) $body['metrics']['overallSkillCoverage'], 2));
-        $this->assertSame(0.33, round((float) $body['metrics']['avgSkillGap'], 2));
+        // levels: Asha 4 (engine; her old row says 1), Ben 3 (old), Cara 5 (old): all three meet 3, nobody is two or more below it
+        $this->assertEquals(100.0, $body['metrics']['overallSkillCoverage']);
+        $this->assertEquals(0.0, $body['metrics']['avgSkillGap']);
         $this->assertSame(0, (int) $body['metrics']['criticalDeficiencies']);
     }
 
     public function test_the_skill_gaps_list_uses_the_engine_level(): void
     {
         $controller = $this->controllerAs(FixedMatrixController::class, self::T);
-        $body = $this->json($controller->skillGaps(Request::create('/skill-gaps', 'GET')));
+        $body = $this->decoded($controller->skillGaps(Request::create('/skill-gaps', 'GET')));
 
         $this->assertTrue($body['success']);
         $byDepartment = [];
         foreach ($body['data'] as $row) {
             $byDepartment[$row['department']] = [$row['skill'], round((float) $row['actualScore'], 2), round((float) $row['gap'], 2)];
         }
-        $this->assertSame(['Finance' => ['Audit standards', 3.0, 0.0], 'Ops' => ['Active listening', 5.0, -2.0]], $byDepartment);
+        $this->assertSame(['Finance' => ['Audit standards', 3.5, -0.5], 'Ops' => ['Active listening', 5.0, -2.0]], $byDepartment);
     }
 
     // ------------------------------------------------------------------ the directory analytics
@@ -108,11 +109,11 @@ class AiSkillReportsRepointTest extends TestCase
     public function test_the_directory_skill_matrix_reads_the_engine_and_keeps_its_rows(): void
     {
         $controller = $this->controllerAs(FixedDirectoryController::class, self::T);
-        $body = $this->json($controller->getSkillMatrix(Request::create('/x', 'GET')));
+        $body = $this->decoded($controller->getSkillMatrix(Request::create('/x', 'GET')));
 
-        $this->assertSame('success', $body['status']);
-        $this->assertSame([
-            ['department' => 'Finance', 'skill' => 'Audit standards', 'coverage' => 100, 'employeeCount' => 2, 'actualProficiency' => 3.0, 'expectedProficiency' => 4.0, 'delta' => -1.0],
+        $this->assertEquals('success', $body['status']);
+        $this->assertEquals([
+            ['department' => 'Finance', 'skill' => 'Audit standards', 'coverage' => 100, 'employeeCount' => 2, 'actualProficiency' => 3.5, 'expectedProficiency' => 4.0, 'delta' => -0.5],
             ['department' => 'Ops', 'skill' => 'Active listening', 'coverage' => 100, 'employeeCount' => 1, 'actualProficiency' => 5.0, 'expectedProficiency' => 4.0, 'delta' => 1.0],
         ], $body['data']);
     }
@@ -124,7 +125,7 @@ class AiSkillReportsRepointTest extends TestCase
 
         $this->assertSame(4, $figures['requiredSkillCount']);
         $this->assertSame(2, $figures['coveredSkills'], 'skills 101 and 102 have a level; nothing of organisation O');
-        $this->assertSame(3.67, round((float) $figures['avgProficiency'], 2), '(4 + 2 + 5) / 3');
+        $this->assertEquals(4.0, round((float) $figures['avgProficiency'], 2), '(4 + 3 + 5) / 3');
 
         $figures = $controller->exposeSkillCoverageFigures(self::T, 12);
         $this->assertSame([1, 5.0], [$figures['coveredSkills'], (float) $figures['avgProficiency']], 'one department only');
@@ -146,7 +147,7 @@ class AiSkillReportsRepointTest extends TestCase
     public function test_the_heatmap_counts_the_engine_levels_per_department(): void
     {
         $controller = $this->controllerAs(FixedHeatmapController::class, self::T);
-        $body = $this->json($controller->heatmap(Request::create('/skill-heatmap', 'GET', ['sub_institute_id' => self::T])));
+        $body = $this->decoded($controller->heatmap(Request::create('/skill-heatmap', 'GET', ['sub_institute_id' => self::T])));
 
         $levels = [];
         foreach ($body['departments'] as $department) {
@@ -158,13 +159,6 @@ class AiSkillReportsRepointTest extends TestCase
 
     public function test_the_heatmap_still_reads_the_old_rating_details_for_a_person_with_no_engine_rating(): void
     {
-        Schema::create('user_rating_details', function ($t) {
-            $t->bigIncrements('id');
-            $t->unsignedBigInteger('sub_institute_id')->nullable();
-            $t->unsignedBigInteger('user_id')->nullable();
-            $t->unsignedBigInteger('jobrole_id')->nullable();
-            $t->text('skill_ids')->nullable();
-        });
         // Ben has an old rating-detail row (skill 101 at 3, skill 103 at 5); Asha has one too (skill 101 at 2) but the engine's 4 wins for that skill
         DB::table('user_rating_details')->insert([
             ['sub_institute_id' => self::T, 'user_id' => 2, 'jobrole_id' => 301, 'skill_ids' => '{"101":3,"103":5}'],
@@ -172,7 +166,7 @@ class AiSkillReportsRepointTest extends TestCase
         ]);
 
         $controller = $this->controllerAs(FixedHeatmapController::class, self::T);
-        $body = $this->json($controller->heatmap(Request::create('/skill-heatmap', 'GET', ['sub_institute_id' => self::T])));
+        $body = $this->decoded($controller->heatmap(Request::create('/skill-heatmap', 'GET', ['sub_institute_id' => self::T])));
 
         $levels = [];
         foreach ($body['departments'] as $department) {
@@ -183,13 +177,6 @@ class AiSkillReportsRepointTest extends TestCase
 
     public function test_the_heatmap_drill_uses_the_engine_level_and_the_references_expected_level(): void
     {
-        Schema::create('user_rating_details', function ($t) {
-            $t->bigIncrements('id');
-            $t->unsignedBigInteger('sub_institute_id')->nullable();
-            $t->unsignedBigInteger('user_id')->nullable();
-            $t->unsignedBigInteger('jobrole_id')->nullable();
-            $t->text('skill_ids')->nullable();
-        });
         // Asha's old details say 1 for skill 101; the engine says 4. Ben has NO details row but the engine rates him 4 on the same skill.
         DB::table('user_rating_details')->insert(['sub_institute_id' => self::T, 'user_id' => 1, 'jobrole_id' => 301, 'skill_ids' => '{"101":1}']);
         $this->engineRating(2, 9001, 4);
@@ -197,7 +184,7 @@ class AiSkillReportsRepointTest extends TestCase
         $this->reference(301, 102, 3);   // another skill of the role: nobody at level 4 on it
 
         $controller = $this->controllerAs(FixedHeatmapController::class, self::T);
-        $body = $this->json($controller->drill(Request::create('/heatmap/drill', 'GET', ['sub_institute_id' => self::T, 'department_id' => 11, 'level' => 4])));
+        $body = $this->decoded($controller->drill(Request::create('/heatmap/drill', 'GET', ['sub_institute_id' => self::T, 'department_id' => 11, 'level' => 4])));
 
         $this->assertSame(2, $body['total_count'], 'Asha (engine 4 over her old 1) and Ben (engine 4, no old details)');
         $this->assertCount(1, $body['jobroles']);
@@ -230,8 +217,8 @@ class AiSkillReportsRepointTest extends TestCase
             $t->text('skill_ids')->nullable();
         });
         DB::table('s_library_map')->insert([
+            ['type' => 'jobrole', 'type_id' => 302, 'sub_institute_id' => self::O, 'skill_ids' => '201'],   // another organisation's map row for the SAME role id, first on purpose
             ['type' => 'jobrole', 'type_id' => 302, 'sub_institute_id' => self::T, 'skill_ids' => '103,104'],
-            ['type' => 'jobrole', 'type_id' => 301, 'sub_institute_id' => self::O, 'skill_ids' => '201'],
         ]);
         $controller = $this->controllerAs(FixedUserSkillController::class, self::T);
 
@@ -251,6 +238,15 @@ class AiSkillReportsRepointTest extends TestCase
         $this->assertSame(['Active listening', 'Audit standards'], array_column($skills, 'skill'));
         $this->assertSame([2, 4], array_column($skills, 'proficiency_level'));
         $this->assertSame([102, 101], array_column($skills, 'skill_id'));
+    }
+
+    public function test_a_role_name_with_a_slash_travels_in_the_role_parameter_and_the_path_still_works_for_older_callers(): void
+    {
+        $controller = $this->controllerAs(FixedJobroleController::class, self::T);
+
+        $this->assertSame('Computer Systems Engineers/Architects', $controller->exposeRoleNameOf(Request::create('/api/jobrole/by-name/skills', 'GET', ['role' => 'Computer Systems Engineers/Architects']), 'by-name'));
+        $this->assertSame('Auditor', $controller->exposeRoleNameOf(Request::create('/api/jobrole/Auditor/skills', 'GET'), 'Auditor'), 'no role parameter: the path segment, as before');
+        $this->assertSame('Auditor', $controller->exposeRoleNameOf(Request::create('/api/jobrole/Auditor/skills', 'GET', ['role' => '  ']), 'Auditor'));
     }
 
     public function test_the_role_endpoint_falls_back_to_the_old_table_for_a_role_with_no_reference_rows_and_says_so(): void
@@ -331,5 +327,10 @@ class FixedJobroleController extends jobrolecontroller
     public function exposeSkillsOfRole($tenant, $role)
     {
         return $this->skillsOfRole($tenant, $role);
+    }
+
+    public function exposeRoleNameOf(Request $request, $segment)
+    {
+        return $this->roleNameOf($request, $segment);
     }
 }

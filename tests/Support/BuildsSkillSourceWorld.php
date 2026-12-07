@@ -26,6 +26,7 @@ trait BuildsSkillSourceWorld
             $t->string('mobile')->nullable();
             $t->unsignedBigInteger('department_id')->nullable();
             $t->unsignedBigInteger('allocated_standards')->nullable();
+            $t->unsignedBigInteger('jobtitle_id')->nullable();
             $t->date('terminated_date')->nullable();
         });
         Schema::create('hrms_departments', function ($t) {
@@ -90,9 +91,28 @@ trait BuildsSkillSourceWorld
                 $t->unsignedBigInteger('skill_item_id');
                 $t->unsignedTinyInteger('required_level');
                 $t->unsignedBigInteger('competency_id')->nullable();
+                $t->string('source_framework', 1)->nullable();
+                $t->string('source_code', 64)->nullable();
                 $t->unsignedBigInteger('legacy_row_id')->nullable();
             });
+            Schema::create('legacy_skill_map', function ($t) {
+                $t->bigIncrements('id');
+                $t->unsignedBigInteger('sub_institute_id');
+                $t->string('entity', 24);
+                $t->string('legacy_table', 48);
+                $t->unsignedBigInteger('legacy_id');
+                $t->string('new_table', 48)->nullable();
+                $t->unsignedBigInteger('new_id')->nullable();
+                $t->string('skip_reason', 40)->nullable();
+            });
         }
+        Schema::create('user_rating_details', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->unsignedBigInteger('user_id')->nullable();
+            $t->unsignedBigInteger('jobrole_id')->nullable();
+            $t->text('skill_ids')->nullable();
+        });
         Schema::create('jobrole_competency_map', function ($t) {
             $t->bigIncrements('id');
             $t->unsignedBigInteger('sub_institute_id');
@@ -106,9 +126,21 @@ trait BuildsSkillSourceWorld
             $t->string('jobrole')->nullable();
             $t->string('skill')->nullable();
             $t->string('proficiency_level', 20)->nullable();
+            $t->text('proficiency_description')->nullable();
+            $t->string('type')->nullable();
+            $t->string('skill_code', 50)->nullable();
             $t->unsignedBigInteger('sub_institute_id')->nullable();
             $t->unsignedBigInteger('jobrole_id')->nullable();
             $t->unsignedBigInteger('skill_id')->nullable();
+            $t->timestamp('deleted_at')->nullable();
+        });
+        Schema::create('s_skill_knowledge_ability', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('skill_id')->nullable();
+            $t->string('proficiency_level', 20)->nullable();
+            $t->string('classification')->nullable();
+            $t->text('classification_item')->nullable();
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
             $t->timestamp('deleted_at')->nullable();
         });
     }
@@ -163,10 +195,25 @@ trait BuildsSkillSourceWorld
         DB::table('s_skill_matrix')->insert(['user_id' => $user, 'sub_institute_id' => $tenant, 'type' => $type, 'skill_id' => $skill, 'skill_level' => $level, 'deleted_at' => $deleted]);
     }
 
-    private function reference(int $role, int $skillItem, int $level, int $tenant = self::T, ?int $competency = null, ?int $legacyRow = null): int
+    private function reference(int $role, int $skillItem, int $level, int $tenant = self::T, ?int $competency = null, ?int $legacyRow = null, ?string $framework = null, ?string $code = null): int
     {
-        return (int) DB::table('role_skill_reference')->insertGetId([
+        $id = (int) DB::table('role_skill_reference')->insertGetId([
             'sub_institute_id' => $tenant, 'jobrole_id' => $role, 'skill_item_id' => $skillItem, 'required_level' => $level, 'competency_id' => $competency, 'legacy_row_id' => $legacyRow,
+            'source_framework' => $framework, 'source_code' => $code,
+        ]);
+        if ($legacyRow !== null && DB::getSchemaBuilder()->hasTable('legacy_skill_map')) {
+            $this->mapRow($legacyRow, $id, $tenant);
+        }
+
+        return $id;
+    }
+
+    /** The map row of one old role-skill row: migrated into a reference row, or (null) held back. */
+    private function mapRow(int $legacyId, ?int $referenceId, int $tenant = self::T, ?string $held = null): void
+    {
+        DB::table('legacy_skill_map')->insert([
+            'sub_institute_id' => $tenant, 'entity' => 'role_skill', 'legacy_table' => 's_user_skill_jobrole', 'legacy_id' => $legacyId,
+            'new_table' => $referenceId === null ? null : 'role_skill_reference', 'new_id' => $referenceId, 'skip_reason' => $held,
         ]);
     }
 }

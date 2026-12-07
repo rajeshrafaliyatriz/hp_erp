@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Services\Competency\RoleSkillRequirementSource;
+use App\Services\Competency\SkillLevelSource;
 use App\Services\Neo4jService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -81,10 +83,18 @@ class SkillHeatmapController extends Controller
             ->whereIn('user_id', $userIds)
             ->get(['user_id', 'skill_ids']);
 
-        // Step 4: Parse skill_ids JSON and count per department per level
+        // Step 4: count per department per level. L1-C: the engine's skill ratings win for a skill; the old rating details
+        // (skill_ids JSON, one row per person) fill the skills the engine has no rating for.
+        $levelsOf = [];
         foreach ($ratings as $rating) {
-            $skillMap = $this->parseSkillIds($rating->skill_ids);
-            $deptId   = $userDeptMap[$rating->user_id] ?? null;
+            $levelsOf[$rating->user_id] = array_replace($levelsOf[$rating->user_id] ?? [], $this->parseSkillIds($rating->skill_ids));
+        }
+        foreach (SkillLevelSource::levelsByUser($subInstituteId, $userIds, false) as $personId => $engineLevels) {
+            $levelsOf[$personId] = array_replace($levelsOf[$personId] ?? [], $engineLevels);
+        }
+
+        foreach ($levelsOf as $personId => $skillMap) {
+            $deptId   = $userDeptMap[$personId] ?? null;
 
             if (!$deptId || !isset($deptLevelCounts[$deptId])) {
                 continue;
@@ -159,6 +169,7 @@ class SkillHeatmapController extends Controller
             ->where('department_id', $departmentId)
             ->get([
                 'id as user_id',
+                'allocated_standards as jobrole_id',
                 DB::raw("CONCAT(first_name, ' ', last_name) as name"),
                 'email',
                 'mobile',
@@ -188,6 +199,10 @@ class SkillHeatmapController extends Controller
             ->where('sub_institute_id', $subInstituteId)
             ->whereIn('user_id', $userIds)
             ->get(['user_id', 'jobrole_id', 'skill_ids']);
+
+        // L1-C: the engine's skill ratings win for a skill; the old rating details fill the rest. A person the engine rates but who has no
+        // rating-details row is listed under the role on their record.
+        $ratings = $this->ratingsWithEngineLevels($ratings, $users, $subInstituteId);
 
         $debugInfo['ratings_count'] = $ratings->count();
         $debugInfo['rating_jobrole_ids'] = $ratings->pluck('jobrole_id')->filter()->unique()->toArray();
@@ -221,10 +236,16 @@ class SkillHeatmapController extends Controller
         $jobroleSkillMap = []; // jobrole_id → [ skill_id → proficiency_level from s_user_skill_jobrole ]
         $debugInfo['jobrole_ids_to_query'] = $ratingJobroleIds;
         
-        if (!empty($ratingJobroleIds)) {
+        // L1-C: what a role expects comes from the migrated reference (role id -> skill id -> level), by key. It only supplies the
+        // EXPECTED level shown beside a skill; which skills are listed stays "every skill the person was rated on".
+        $expectedLevels = RoleSkillRequirementSource::byRoleIds($subInstituteId, $ratingJobroleIds);
+        $debugInfo['expected_skills_count'] = array_sum(array_map('count', $expectedLevels));
+
+        if (!empty($ratingJobroleIds) && !RoleSkillRequirementSource::available()) {
+            // an older database without the reference table: the old text table, as before
             // Convert to strings for query since jobrole might be stored as string
             $ratingJobroleIdsStr = array_map('strval', $ratingJobroleIds);
-            
+
             $jSkills = DB::table('s_user_skill_jobrole')
                 ->whereIn('jobrole', $ratingJobroleIdsStr)
                 ->get(['jobrole', 'skill', 'proficiency_level']);
@@ -347,6 +368,8 @@ class SkillHeatmapController extends Controller
                     $proficiencyLevel = $skillProficiencyMap[$skillKey];
                 } elseif ($hasExpectedSkills) {
                     $proficiencyLevel = (int) $expectedLevel;
+                } elseif (isset($expectedLevels[(int) $jobroleId][(int) $skillKey])) {
+                    $proficiencyLevel = (int) $expectedLevels[(int) $jobroleId][(int) $skillKey];
                 }
                 
                 if (!isset($result[$jobroleId]['skills'][$skillKey])) {
@@ -541,6 +564,36 @@ class SkillHeatmapController extends Controller
      *
      * Returns associative array: [ skill_id => level ]
      */
+    /**
+     * The rating rows of the drill-down with the engine's skill levels laid over each person's old levels (the engine wins per skill), and a row added for a person the engine rates
+     * but who has no rating-details row, under the role on that person's record. A row's `skill_ids` is then an array (parseSkillIds returns it as it is).
+     */
+    private function ratingsWithEngineLevels($ratings, $users, $subInstituteId)
+    {
+        $engine = SkillLevelSource::levelsByUser($subInstituteId, $users->pluck('user_id')->all(), false);
+        $rows = [];
+        $seen = [];
+
+        foreach ($ratings as $rating) {
+            $levels = $this->parseSkillIds($rating->skill_ids);
+            if (isset($engine[$rating->user_id])) {
+                $levels = array_replace($levels, $engine[$rating->user_id]);
+            }
+            $seen[$rating->user_id] = true;
+            $rows[] = (object) ['user_id' => $rating->user_id, 'jobrole_id' => $rating->jobrole_id, 'skill_ids' => $levels];
+        }
+
+        foreach ($engine as $personId => $levels) {
+            if (isset($seen[$personId])) {
+                continue;
+            }
+            $person = $users->firstWhere('user_id', $personId);
+            $rows[] = (object) ['user_id' => $personId, 'jobrole_id' => $person->jobrole_id ?? null, 'skill_ids' => $levels];
+        }
+
+        return collect($rows);
+    }
+
     private function parseSkillIds($raw): array
     {
         if (empty($raw)) return [];

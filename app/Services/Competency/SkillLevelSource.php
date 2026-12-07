@@ -57,7 +57,7 @@ final class SkillLevelSource
         if ($withMatrix) {
             $sql .= "
             UNION ALL
-            SELECT m.sub_institute_id AS sub_institute_id, m.user_id AS user_id, m.skill_id AS skill_id, m.skill_level AS skill_level, '" . self::LEGACY . "' AS level_source
+            SELECT m.sub_institute_id AS sub_institute_id, m.user_id AS user_id, m.skill_id AS skill_id, CAST(m.skill_level AS SIGNED) AS skill_level, '" . self::LEGACY . "' AS level_source
             FROM s_skill_matrix m
             JOIN s_users_skills sk2 ON sk2.id = m.skill_id AND sk2.sub_institute_id = m.sub_institute_id
             WHERE m.sub_institute_id = ?

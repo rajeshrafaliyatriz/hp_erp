@@ -117,6 +117,174 @@ final class RoleSkillRequirementSource
         return $rows->map(fn ($row) => ['id' => (int) $row->id, 'skill_name' => (string) $row->title])->all();
     }
 
+    /**
+     * The rows of the Directory "Jobrole Skill" tab for ONE role: the reference rows with the skill's library words, the role's own descriptor (kept on the old row) and the framework
+     * letter and code. `jobrole_skill_id` is the key of the OLD row when there is one (a tick the tab saved against it still lines up), else the reference's own id.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function tabRows(int|string|null $tenant, int $roleId): array
+    {
+        if ($tenant === null || $roleId <= 0 || !self::available()) {
+            return [];
+        }
+
+        $rows = self::base($tenant)
+            ->join('s_users_skills as s', function ($join) {
+                $join->on('s.id', '=', 'r.skill_item_id')->on('s.sub_institute_id', '=', 'r.sub_institute_id');
+            })
+            ->leftJoin('s_user_jobrole as j', function ($join) {
+                $join->on('j.id', '=', 'r.jobrole_id')->on('j.sub_institute_id', '=', 'r.sub_institute_id');
+            })
+            ->leftJoin('s_user_skill_jobrole as l', function ($join) {
+                $join->on('l.id', '=', 'r.legacy_row_id')->on('l.sub_institute_id', '=', 'r.sub_institute_id');
+            })
+            ->where('r.jobrole_id', $roleId)
+            ->whereNull('s.deleted_at')
+            ->orderBy('s.title')->orderBy('r.id')
+            ->get([
+                'r.id as reference_id', 'r.legacy_row_id', 'r.required_level', 'r.competency_id', 'm.required_proficiency', 'r.source_framework', 'r.source_code',
+                's.id as skill_id', 's.title', 's.category', 's.sub_category', 's.description',
+                'j.jobrole as jobrole', 'l.proficiency_description as role_description', 'l.type as legacy_type', 'l.skill_code as legacy_code',
+            ]);
+
+        return $rows->map(fn ($row) => [
+            'reference_id' => (int) $row->reference_id,
+            'jobrole_skill_id' => (int) ($row->legacy_row_id ?: $row->reference_id),
+            'jobrole' => $row->jobrole,
+            'skill' => (string) $row->title,
+            'skill_id' => (int) $row->skill_id,
+            'title' => (string) $row->title,
+            'category' => $row->category,
+            'sub_category' => $row->sub_category,
+            'description' => $row->description,
+            'role_description' => $row->role_description,
+            'proficiency_level' => (string) self::levelOf($row),
+            'skill_type' => $row->source_framework ?: $row->legacy_type,
+            'skill_code' => $row->source_code ?: $row->legacy_code,
+            'source' => 'reference',
+        ])->all();
+    }
+
+    /**
+     * The roles that need ONE skill, for the skill drawer's "mapped roles": every reference row of the skill with the role's own words, and the old row's sector, track and level text
+     * (kept on the old row). `id` is the key of the OLD row when there is one, else the reference's own id. Sorted by role name.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function rolesOfSkill(int|string|null $tenant, int $skillId): array
+    {
+        if ($tenant === null || $skillId <= 0 || !self::available()) {
+            return [];
+        }
+
+        return self::base($tenant)
+            ->join('s_user_jobrole as j', function ($join) {
+                $join->on('j.id', '=', 'r.jobrole_id')->on('j.sub_institute_id', '=', 'r.sub_institute_id');
+            })
+            ->join('s_users_skills as s', function ($join) {
+                $join->on('s.id', '=', 'r.skill_item_id')->on('s.sub_institute_id', '=', 'r.sub_institute_id');
+            })
+            ->leftJoin('s_user_skill_jobrole as l', function ($join) {
+                $join->on('l.id', '=', 'r.legacy_row_id')->on('l.sub_institute_id', '=', 'r.sub_institute_id');
+            })
+            ->where('r.skill_item_id', $skillId)
+            ->whereNull('j.deleted_at')
+            ->orderBy('j.jobrole')->orderBy('r.id')
+            ->get([
+                'r.id as reference_id', 'r.legacy_row_id', 'r.jobrole_id', 'r.required_level', 'r.competency_id', 'm.required_proficiency', 'r.source_framework', 'r.source_code',
+                'j.jobrole', 'j.description as role_description', 'j.jobrole_category',
+                's.id as skill_id', 's.title', 's.category', 's.sub_category',
+                'l.sector', 'l.track', 'l.proficiency_description',
+            ])
+            ->map(fn ($row) => [
+                'reference_id' => (int) $row->reference_id,
+                'id' => (int) ($row->legacy_row_id ?: $row->reference_id),
+                'sector' => $row->sector,
+                'track' => $row->track,
+                'jobrole' => (string) $row->jobrole,
+                'jobrole_id' => (int) $row->jobrole_id,
+                'skill' => (string) $row->title,
+                'skill_id' => (int) $row->skill_id,
+                'skillTitle' => (string) $row->title,
+                'category' => $row->category,
+                'sub_category' => $row->sub_category,
+                'jobrole_category' => $row->jobrole_category,
+                'description' => $row->role_description,
+                'type' => $row->source_framework,
+                'skill_code' => $row->source_code,
+                'proficiency_level' => (string) self::levelOf($row),
+                'proficiency_description' => $row->proficiency_description,
+                'source' => 'reference',
+            ])->all();
+    }
+
+    /**
+     * The OLD role-skill rows that the given reference rows stand for (the row each was made from and the duplicates collapsed into it), whatever role they name, so the drawer's old-table
+     * answer can leave them out. Same idea as migratedLegacyRowIds(), but for one skill.
+     *
+     * @param  list<int>  $referenceIds
+     * @return list<int>
+     */
+    public static function legacyRowIdsOfReferences(int|string|null $tenant, array $referenceIds): array
+    {
+        if ($tenant === null || $referenceIds === [] || !self::available()) {
+            return [];
+        }
+
+        $ids = DB::table(self::TABLE)->where('sub_institute_id', $tenant)->whereIn('id', $referenceIds)->whereNotNull('legacy_row_id')->pluck('legacy_row_id')->all();
+
+        if (CompetencyTaxonomy::hasColumns('legacy_skill_map', ['sub_institute_id', 'entity', 'legacy_table', 'legacy_id', 'new_table', 'new_id'])) {
+            $ids = array_merge($ids, DB::table('legacy_skill_map')
+                ->where('sub_institute_id', $tenant)
+                ->where('entity', 'role_skill')
+                ->where('legacy_table', 's_user_skill_jobrole')
+                ->where('new_table', self::TABLE)
+                ->whereIn('new_id', $referenceIds)
+                ->pluck('legacy_id')->all());
+        }
+
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        sort($ids);
+
+        return $ids;
+    }
+
+    /**
+     * The OLD role-skill rows of a role that the migration has turned into the given reference rows, collapsed duplicates included (they share one reference row). The old-table readers leave
+     * these out so nothing shows twice; what is NOT in this list (held back, or not migrated yet) is still read from the old table, labelled 'legacy'.
+     *
+     * @param  list<int>  $referenceIds
+     * @return list<int>
+     */
+    public static function migratedLegacyRowIds(int|string|null $tenant, int $roleId, array $referenceIds): array
+    {
+        if ($tenant === null || $referenceIds === [] || !self::available()) {
+            return [];
+        }
+
+        $ids = DB::table(self::TABLE)->where('sub_institute_id', $tenant)->where('jobrole_id', $roleId)->whereIn('id', $referenceIds)->whereNotNull('legacy_row_id')->pluck('legacy_row_id')->all();
+
+        if (CompetencyTaxonomy::hasColumns('legacy_skill_map', ['sub_institute_id', 'entity', 'legacy_table', 'legacy_id', 'new_table', 'new_id'])) {
+            $ids = array_merge($ids, DB::table('legacy_skill_map as m')
+                ->join('s_user_skill_jobrole as l', function ($join) {
+                    $join->on('l.id', '=', 'm.legacy_id')->on('l.sub_institute_id', '=', 'm.sub_institute_id');
+                })
+                ->where('m.sub_institute_id', $tenant)
+                ->where('m.entity', 'role_skill')
+                ->where('m.legacy_table', 's_user_skill_jobrole')
+                ->where('m.new_table', self::TABLE)
+                ->whereIn('m.new_id', $referenceIds)
+                ->where('l.jobrole_id', $roleId)
+                ->pluck('m.legacy_id')->all());
+        }
+
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        sort($ids);
+
+        return $ids;
+    }
+
     /** The reference rows of ONE organisation, each with the level HR set when the row was promoted (the same role and competency in the requirement map). */
     private static function base(int|string $tenant)
     {
