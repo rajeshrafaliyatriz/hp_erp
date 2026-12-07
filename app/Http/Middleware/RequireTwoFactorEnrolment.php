@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\Account\TwoFactor;
 use App\Services\Organization\TenantSettings;
+use App\Support\PersonalAccessTokenResolver;
 use App\Support\RoleKey;
 use Closure;
 use Illuminate\Http\Request;
@@ -163,7 +164,16 @@ class RequireTwoFactorEnrolment
             return null;
         }
 
-        $enrolled = app(TwoFactor::class)->isEnabled($userId);
+        // A group delegate has no second factor of its own: the PERSON behind it is the group admin, who signed in (and passed this gate) as themselves. The
+        // branch's policy still applies - to that person. Only looked up where the marker column exists (a missing column would throw and, in this middleware,
+        // fail open).
+        $enrolmentUserId = $userId;
+        if (\App\Services\Group\GroupDelegates::markerColumnExists()) {
+            $home = (int) \Illuminate\Support\Facades\DB::table('tbluser')->where('id', $userId)->value('group_home_user_id');
+            $enrolmentUserId = $home > 0 ? $home : $userId;
+        }
+
+        $enrolled = app(TwoFactor::class)->isEnabled($enrolmentUserId);
         self::$decided[$key] = $enrolled;
 
         return $enrolled ? null : $this->setupRequired();
@@ -178,7 +188,7 @@ class RequireTwoFactorEnrolment
         $token = trim((string) ($request->bearerToken() ?: $request->input('token')));
 
         if ($token !== '') {
-            $accessToken = PersonalAccessToken::findToken($token);
+            $accessToken = PersonalAccessTokenResolver::findToken($token);
 
             if (!$accessToken) {
                 return null;

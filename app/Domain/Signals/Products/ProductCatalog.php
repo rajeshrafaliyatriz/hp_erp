@@ -3,6 +3,7 @@
 namespace App\Domain\Signals\Products;
 
 use App\Domain\Portfolio\ProductOffer;
+use App\Domain\ProductMaster\ProductIsolation;
 use App\Domain\Signals\Icp\IcpPack;
 use App\Domain\Signals\Icp\IcpProfile;
 use App\Domain\Signals\Icp\IcpProfileValidator;
@@ -28,6 +29,21 @@ final class ProductCatalog
     public static function isBuiltIn(string $key): bool
     {
         return array_key_exists($key, self::definitions());
+    }
+
+    /**
+     * The built-in definitions one organisation owns (S15 follow-up, D-2): all of them for an organisation named in config product_isolation.builtin_owner_tenants
+     * (ProductIsolation), none for any other. A tenant of 0 or null is no organisation: it reads the definitions of the code, as it always did.
+     *
+     * @return array<string, array{label: string, business_fit: string, portfolio_names: list<string>, icp_product_line: string, icp_template: ?string}>
+     */
+    public static function builtInsFor(?int $tenantId): array
+    {
+        if ($tenantId === null || $tenantId <= 0) {
+            return self::definitions();
+        }
+
+        return ProductIsolation::isBuiltinOwner($tenantId) ? self::definitions() : [];
     }
 
     /** @var array<int, array<string, array<string, mixed>>> an organisation's custom products, read once per request */
@@ -82,14 +98,16 @@ final class ProductCatalog
     }
 
     /**
-     * The products one organisation can use: the built-in ones, then its own. A tenant can customize or delete
-     * any product (including built-ins). Deleted products are excluded; overrides take precedence.
+     * The products one organisation can use: the built-in ones when it OWNS them (builtInsFor: since the isolation an organisation that is not in
+     * config product_isolation.builtin_owner_tenants has none), then its own. A tenant can customize or delete any product it has (including built-ins it owns). Deleted
+     * products are excluded; overrides take precedence. An override row that an organisation without the built-ins holds (a key of the code, saved by it earlier) stays in
+     * its list as its own product, complete as it was saved.
      *
      * @return array<string, array<string, mixed>>
      */
     public static function definitionsFor(?int $tenantId): array
     {
-        $builtIn = self::definitions();
+        $builtIn = self::builtInsFor($tenantId);
         if ($tenantId === null || $tenantId <= 0) {
             return $builtIn;
         }
@@ -118,6 +136,47 @@ final class ProductCatalog
         }
 
         return $merged;
+    }
+
+    /**
+     * The product a document with NO recorded product belongs to, for this organisation only. A document stored before products were recorded is
+     * ScholarClone's, but only where the organisation really has ScholarClone configured; for any other organisation that is never assumed.
+     */
+    public static function legacyProductFor(int $tenantId): ?string
+    {
+        return isset(self::definitionsFor($tenantId)['scholarclone']) ? 'scholarclone' : null;
+    }
+
+    /**
+     * The one product that can be used without being told: the organisation has EXACTLY ONE product and it is ready for discovery. With several
+     * products (or none, or one that is not ready) nothing is chosen for the user.
+     */
+    public function soleReadyProductFor(int $tenantId): ?string
+    {
+        $defs = self::definitionsFor($tenantId);
+        if (count($defs) !== 1) {
+            return null;
+        }
+        $key = (string) array_key_first($defs);
+        try {
+            return $this->describe($tenantId, $key)['ready'] ? $key : null;
+        } catch (ProductNotConfigured) {
+            return null;
+        }
+    }
+
+    /**
+     * The product key to work with for a stored document: its own when recorded; otherwise the organisation's legacy ScholarClone (only if it has
+     * it), otherwise its single ready product. Null when it cannot be told: the caller must ask for a product, never guess one.
+     */
+    public function effectiveKeyFor(int $tenantId, ?string $recorded): ?string
+    {
+        $recorded = is_string($recorded) ? trim($recorded) : '';
+        if ($recorded !== '') {
+            return $recorded;
+        }
+
+        return self::legacyProductFor($tenantId) ?? $this->soleReadyProductFor($tenantId);
     }
 
     /**
@@ -185,6 +244,7 @@ final class ProductCatalog
         }
 
         $existing = CustomProduct::where('sub_institute_id', $tenantId)->where('key', $canonicalKey)->first();
+        $wasActive = ($existing?->status ?? $def['status'] ?? 'active') === 'active';
         $status = in_array($data['status'] ?? ($existing?->status ?? $def['status'] ?? 'active'), ['active', 'inactive'], true)
             ? ($data['status'] ?? ($existing?->status ?? $def['status'] ?? 'active'))
             : 'active';
@@ -225,9 +285,12 @@ final class ProductCatalog
         }
 
         self::forgetCustom();
-        if (class_exists('App\Domain\Signals\Products\ProductMasterSync')) {
-            \App\Domain\Signals\Products\ProductMasterSync::throughCustomProduct($tenantId, $canonicalKey, 'saved', $userId);
-        }
+        // The Product Master follows the change (guarded: a failure is logged and never changes the answer). origin/main's commit named this class in the wrong namespace
+        // (App\Domain\Signals\Products\ProductMasterSync does not exist), so the class_exists guard made the call a silent no-op and the master row of an updated or deleted Product
+        // was never mirrored; the real class is App\Domain\ProductMaster\ProductMasterSync.
+        // A Product made inactive has an ARCHIVED master row (ProductLines::create, ProductMasterSync::customProduct), and a SAVED event never revives an archived row (a person may
+        // have archived it on purpose), so activating it is told to the master as a RESTORE (slice 15, WPA1).
+        \App\Domain\ProductMaster\ProductMasterSync::throughCustomProduct($tenantId, $canonicalKey, ! $wasActive && $status === 'active' ? \App\Domain\ProductMaster\ProductMasterSync::RESTORED : \App\Domain\ProductMaster\ProductMasterSync::SAVED, $userId);
 
         return $this->describe($tenantId, $canonicalKey);
     }
@@ -359,9 +422,10 @@ final class ProductCatalog
         });
 
         self::forgetCustom();
-        if (class_exists('App\Domain\Signals\Products\ProductMasterSync')) {
-            \App\Domain\Signals\Products\ProductMasterSync::throughCustomProduct($tenantId, $canonicalKey, 'saved', $userId);
-        }
+        // The Product Master follows the change (guarded: a failure is logged and never changes the answer). origin/main's commit named this class in the wrong namespace
+        // (App\Domain\Signals\Products\ProductMasterSync does not exist), so the class_exists guard made the call a silent no-op and the master row of an updated or deleted Product
+        // was never mirrored; the real class is App\Domain\ProductMaster\ProductMasterSync.
+        \App\Domain\ProductMaster\ProductMasterSync::throughCustomProduct($tenantId, $canonicalKey, \App\Domain\ProductMaster\ProductMasterSync::SAVED, $userId);
 
         return ['removed' => $canonicalKey, 'icp_deleted' => $icpDeleted];
     }

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Signals\Market;
 
+use App\Domain\Signals\Support\PlacePlaceholders;
 use Illuminate\Support\Carbon;
 
 /**
@@ -56,10 +57,41 @@ final class QualificationGate
     private const GOV_TRACK = '/\b(?i:mission\s+karmayogi|karmayogi|capacity\s+building\s+commission|igot)\b|\b(?:CBP|CBC)\b/u';
 
     /**
+     * The first date field that is not an ISO calendar date, as a sentence a person can act on; null when every date given is acceptable.
+     * event_date, expires_at, closing_date and deadline are YYYY-MM-DD; observed_at may also carry a time (ISO 8601). Blank fields are not checked here:
+     * a missing date is its own rejection.
+     *
+     * @param  array<string, mixed>  $r
+     */
+    private function strictDateProblem(array $r): ?string
+    {
+        $isoDate = fn (string $v): bool => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+        $isoDateTime = fn (string $v): bool => preg_match('/^(\d{4})-(\d{2})-(\d{2})[T ]([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]([01]\d|2[0-3]):?[0-5]\d)?$/', $v, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+
+        foreach (['event_date' => false, 'observed_at' => true, 'expires_at' => false, 'closing_date' => false, 'deadline' => false] as $field => $allowsTime) {
+            if (! array_key_exists($field, $r) || $r[$field] === null || (is_string($r[$field]) && trim($r[$field]) === '')) {
+                continue;
+            }
+            $value = $r[$field];
+            $text = is_scalar($value) ? trim((string) $value) : null;
+            if ($text !== null && ($isoDate($text) || ($allowsTime && $isoDateTime($text)))) {
+                continue;
+            }
+            $shown = $text !== null ? '"' . mb_substr($text, 0, 60) . '"' : 'that value';
+
+            return "{$field} {$shown} is not a date G2G can accept. Write it as " . ($allowsTime ? 'YYYY-MM-DD, or YYYY-MM-DDTHH:MM:SS+05:30 with a time' : 'YYYY-MM-DD')
+                . ', for example 2026-11-24. Relative or ambiguous dates such as "last Tuesday", "yesterday", "24/11/2026" or "Nov 24" are refused: G2G would otherwise work them out '
+                . 'from the day it imports the signal, not the day the event happened.';
+        }
+
+        return null;
+    }
+
+    /**
      * @param  array<string, mixed>  $r  one raw record, in the documented import schema
      * @return array{ok: false, code: string, reason: string}|array{ok: true, record: array<string, mixed>, notes: list<string>}
      */
-    public function evaluate(array $r): array
+    public function evaluate(array $r, bool $strictDates = false): array
     {
         $buyer = is_array($r['buyer'] ?? null) ? $r['buyer'] : [];
         $name = $this->str($buyer['name'] ?? null);
@@ -77,6 +109,12 @@ final class QualificationGate
         $outside = $this->str($r['icp_disqualifier'] ?? null);
         if ($outside !== null) {
             return $this->reject('outside_icp', "Outside the ideal customer profile: {$outside}.");
+        }
+
+        // Opt-in (the AI signal sources use it): a date must be written as an ISO calendar date. A phrase such as "last Tuesday" is otherwise worked out
+        // from the day the signal is IMPORTED, which silently gives the wrong event date. Every other import path keeps its existing, more lenient reading.
+        if ($strictDates && ($problem = $this->strictDateProblem($r)) !== null) {
+            return $this->reject('invalid_date', $problem);
         }
 
         $eventDate = $this->date($r['event_date'] ?? null);
@@ -247,18 +285,27 @@ final class QualificationGate
         }
 
         // Government track: central capacity-building bodies are reached through an SI partner.
-        $state = $this->str($buyer['state'] ?? null);
+        // The place the record names (GEO-CONTRACT part 3). A placeholder ("Identified from Source", "N/A") is no place: it is dropped here, so nothing after the gate stores it as
+        // words or reads it as a place. Each part is kept as the producer wrote it (cut to what the columns hold); the importer resolves it into ids.
+        $place = fn (string $key, int $max): ?string => ($t = PlacePlaceholders::clean($buyer[$key] ?? null)) === null ? null : mb_substr($t, 0, $max);
+        $state = $place('state', 100);
+        $placeSource = ($buyer['place_source'] ?? null) === 'evidence' ? 'evidence' : null;
         $haystack = implode(' ', array_filter([$name, $summary, $this->str($r['what_happened'] ?? null), $this->str($r['source_title'] ?? null)]));
+        // "A government buyer with no state": a state the buyer DECLARED (a producer's `state`) says it is a state body. A state the extraction only READ out of a source text
+        // (place_source 'evidence') says where the page puts it, not that it is a state body, so it never cancels the flag (a central body "in New Delhi" stays flagged).
         $govTrack = filter_var($r['is_government_track'] ?? false, FILTER_VALIDATE_BOOLEAN)
-            || ($buyerType === 'government' && $state === null && preg_match(self::GOV_TRACK, $haystack) === 1);
+            || ($buyerType === 'government' && ($state === null || $placeSource === 'evidence') && preg_match(self::GOV_TRACK, $haystack) === 1);
 
         $entry = $this->enum($r['entry_point'] ?? null, self::ENTRY_POINTS) ?? ($govTrack ? 'si_partnership' : null);
 
         $record = [
             'buyer' => [
                 'name' => $name, 'type' => $buyerType, 'state' => $state, 'website' => $this->url($buyer['website'] ?? null),
-                'industry' => $this->str($buyer['industry'] ?? null), 'location' => $this->str($buyer['location'] ?? null),
+                'industry' => $this->str($buyer['industry'] ?? null), 'location' => $place('location', 191),
                 'aliases' => $this->aliases($buyer['aliases'] ?? []),
+                // The rest of the place (null where the record states none): the importer turns it into the company's and the signal's state and city ids.
+                'city' => $place('city', 100), 'pincode' => $place('pincode', 20) ?? $place('postal_code', 20), 'address' => $place('address', 255), 'country' => $place('country', 80),
+                'state_id' => $this->wholeId($buyer['state_id'] ?? null), 'city_id' => $this->wholeId($buyer['city_id'] ?? null), 'place_source' => $placeSource,
             ],
             'trigger_type' => $trigger,
             'trigger_summary' => $summary,
@@ -387,6 +434,12 @@ final class QualificationGate
         $v = trim((string) $v);
 
         return $v === '' ? null : $v;
+    }
+
+    /** A positive whole number (one of OUR place ids a producer sent), else null. */
+    private function wholeId(mixed $v): ?int
+    {
+        return (is_int($v) && $v > 0) || (is_string($v) && ctype_digit($v) && (int) $v > 0) ? (int) $v : null;
     }
 
     private function url(mixed $v): ?string

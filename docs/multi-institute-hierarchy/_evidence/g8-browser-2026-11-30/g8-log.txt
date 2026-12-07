@@ -1,0 +1,36 @@
+   0.4s  A. opening the login page (first compile can take a minute)
+   2.4s  PASS  A0 the real login form holds the typed credentials (no "email required" error showing)
+   2.5s  screenshot 01-login-filled.png
+   4.2s  signed in, landed on /dashboard
+   4.3s  PASS  A1 signed in through the real form as the group admin (parent tenant 18)  — sub_institute_id=18 role=administrator org=G2G Demo Institute (Group)
+   9.7s  PASS  B1 the institute switcher is in the header for the group admin
+   9.7s  PASS  B2 the banner is NOT shown at the parent
+  24.0s  PASS  B3 the dropdown lists the parent and exactly the 3 branches, no outsider  — Switch institute Group overview G2G Demo Institute (Group) Group HQ G2G Demo Branch 1 (Main) DEMOB1 G2G Demo Branch 2 (Mumbai) DEMOB2 G2G Demo Branch 3 (Pune) DEMOB3
+  24.0s  PASS  B4 the dropdown has the "Group overview" link
+  24.1s  screenshot 02-switcher-open-at-parent.png
+  27.6s  PASS  C1 /group shows the group totals and every institute
+  27.6s  PASS  C2 a missing measurement is an em dash, not 0 (compliance total)
+  27.7s  screenshot 03-group-overview-desktop.png
+  28.5s  PASS  C3 at phone width the PAGE does not scroll sideways (tables scroll inside their own box)  — scrollWidth=390 innerWidth=390
+  28.6s  screenshot 04-group-overview-phone.png
+  37.5s  PASS  D1 entered Branch 1: stored session is the branch (19), administrator, new token  — sub_institute_id=19 org=G2G Demo Branch 1 (Main) token ...03d7a0 -> ...4fa820
+  37.5s  PASS  D2 the banner names the branch  — Viewing G2G Demo Branch 1 (Main) as group admin Return to group
+  45.6s  PASS  D3 no sibling branch name anywhere in the visible page
+  45.6s  screenshot 05-inside-branch-1.png
+  56.5s  PASS  E1 hopped straight to Branch 2: session is tenant 20 with a third token  — sub_institute_id=20 org=G2G Demo Branch 2 (Mumbai) token ...7efe53
+  64.6s  PASS  E2 no Branch 1 or Branch 3 anywhere in the visible page
+  64.6s  screenshot 06-inside-branch-2.png
+  74.1s  PASS  F1 back at the parent: tenant 18, a fresh token, banner gone  — sub_institute_id=18 org=G2G Demo Institute (Group) token ...da619f
+  74.2s  screenshot 07-back-at-parent.png
+  74.2s  PASS  G in-branch-1: 24 backend requests, 12 name a tenant — all name 19
+  74.2s  PASS  G in-branch-1: not one request carried a previous institute's token
+  74.2s  PASS  G in-branch-2: 17 backend requests, 10 name a tenant — all name 20
+  74.2s  PASS  G in-branch-2: not one request carried a previous institute's token
+  74.2s  PASS  G after each of the 3 switch/return POSTs, no later request carries a token used before it  — 94 requests ordered and checked
+  78.0s  PASS  H the parent token before entering (...03d7a0) is dead (HTTP 401)  — HTTP 401
+  80.7s  PASS  H the Branch 1 token (...4fa820) is dead (HTTP 401)  — HTTP 401
+  81.7s  PASS  H the Branch 2 token (...7efe53) is dead (HTTP 401)  — HTTP 401
+  82.0s  PASS  H the current token is live and says: group admin, not inside a branch  — {"is_group_admin":true,"is_inside_branch":false,"parent_sub_institute_id":18,"acting_sub_institute_id":null,"home_user_id":583}
+  82.0s  browser console/page errors (excluding expected 401/404): 0
+  82.0s  
+RESULT: 24/24 checks passed

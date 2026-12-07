@@ -224,6 +224,15 @@ Route::middleware('throttle:30,1')->group(function () {
 });
 
 /*
+| Pictures of the G2G sales presentation, stored in the sales_training_images table.
+| Public and read-only (illustrations and diagrams only), throttled like the careers reads.
+*/
+Route::middleware('throttle:120,1')->group(function () {
+    Route::get('/sales-training/images/{slug}', [\App\Http\Controllers\Api\SalesTrainingImageController::class, 'show'])
+        ->where('slug', '[a-z0-9-]{1,80}');
+});
+
+/*
 | The poster PDF, throttled harder than the reads above: dompdf renders
 | synchronously and a poster is downloaded once, never polled.
 */
@@ -1469,6 +1478,20 @@ Route::middleware(['api.token', 'profile:admin,hr'])->group(function () {
     Route::post('/organization/delivery/profiles/{id}/test', [$delivery, 'test'])
         ->whereNumber('id')
         ->middleware('throttle:4,1');
+
+    // SMS Gateway routes
+    Route::post('/organization/delivery/sms', [$delivery, 'storeSms']);
+    Route::put('/organization/delivery/sms/status', [$delivery, 'toggleSmsStatus']);
+    Route::delete('/organization/delivery/sms', [$delivery, 'destroySms']);
+    Route::post('/organization/delivery/sms/test', [$delivery, 'testSms'])
+        ->middleware('throttle:4,1');
+
+    // WhatsApp Business API routes
+    Route::post('/organization/delivery/whatsapp', [$delivery, 'storeWhatsapp']);
+    Route::put('/organization/delivery/whatsapp/status', [$delivery, 'toggleWhatsappStatus']);
+    Route::delete('/organization/delivery/whatsapp', [$delivery, 'destroyWhatsapp']);
+    Route::post('/organization/delivery/whatsapp/test', [$delivery, 'testWhatsapp'])
+        ->middleware('throttle:4,1');
 });
 
 Route::get('/organization/modules', [\App\Http\Controllers\Api\Organization\ModuleEnablementController::class, 'index'])->middleware('profile:admin');
@@ -1488,14 +1511,11 @@ Route::post('/organization/modules', [\App\Http\Controllers\Api\Organization\Mod
  * work for); writing is admin and HR, matching the rights the menu grants.
  */
 Route::get('/organization/profile', [\App\Http\Controllers\Api\Organization\OrganizationProfileController::class, 'show'])->middleware('api.token');
-<<<<<<< HEAD
-=======
 // Organization -> institutes -> centers -> departments with head counts. A group admin sees every branch of the group; anybody else sees their own institute.
 Route::get('/organization/structure', [\App\Http\Controllers\Api\Organization\OrgStructureController::class, 'index'])->middleware('profile:admin,hr');
 Route::get('/organization/structure/departments/{department}/employees', [\App\Http\Controllers\Api\Organization\OrgStructureController::class, 'employees'])
     ->whereNumber('department')
     ->middleware('profile:admin,hr');
->>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
 Route::post('/organization/profile', [\App\Http\Controllers\Api\Organization\OrganizationProfileController::class, 'save'])->middleware('profile:admin,hr');
 
 /*
@@ -1655,6 +1675,10 @@ Route::prefix('departments-management')->group(function () use ($departmentPage,
     // The alternative to deleting: everything becomes the target's.
     Route::post('/{id}/merge', [DepartmentManagementController::class, 'merge'])
         ->middleware('anyaccess:admin+hr,' . $departmentPage . '@view');
+    // Copy a department (and, on request, its job roles, SOPs, policies and rules) into other centers. One department ROW per center.
+    Route::post('/{id}/duplicate', [DepartmentManagementController::class, 'duplicate'])
+        ->middleware('anyaccess:admin+hr,' . $departmentPage . '@view')
+        ->whereNumber('id');
     Route::post('/{id}/merge', [DepartmentManagementController::class, 'merge']);
 
     /*
@@ -1705,6 +1729,117 @@ Route::delete('departments-management/{departments_management}', [DepartmentMana
  * neither is something an ordinary employee should be able to do by calling
  * the endpoint directly. Hiding the button is not a control.
  */
+/*
+ * Shift Master. Anyone with a token may read (the employee profile and the
+ * directory show the shift); creating, editing and deleting are HR/admin only,
+ * the same gate as employee writes just below.
+ */
+Route::prefix('shifts')->middleware('api.token')->group(function () {
+    Route::get('/', [\App\Http\Controllers\HRMS\ShiftController::class, 'index']);
+
+    Route::middleware('profile:admin,hr')->group(function () {
+        Route::post('/', [\App\Http\Controllers\HRMS\ShiftController::class, 'store']);
+        Route::post('/assign', [\App\Http\Controllers\HRMS\ShiftController::class, 'assign']);
+        Route::put('/{id}', [\App\Http\Controllers\HRMS\ShiftController::class, 'update'])->whereNumber('id');
+        Route::delete('/{id}', [\App\Http\Controllers\HRMS\ShiftController::class, 'destroy'])->whereNumber('id');
+    });
+});
+
+/*
+ * Centers (org_locations): a place inside ONE institute. Anyone with a token may read (the employee and department forms list them); creating, editing and
+ * deleting are HR/admin only, the same gate as Shift Master. See docs/organization-structure/PLAN.md.
+ */
+Route::prefix('org-locations')->middleware('api.token')->group(function () {
+    Route::get('/', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'index']);
+    Route::get('/{id}', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'show'])->whereNumber('id');
+
+    Route::middleware('profile:admin,hr')->group(function () {
+        Route::post('/', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'store']);
+        Route::put('/{id}', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'update'])->whereNumber('id');
+        Route::delete('/{id}', [\App\Http\Controllers\HRMS\OrgLocationController::class, 'destroy'])->whereNumber('id');
+    });
+});
+
+/*
+ * Expense Management (HRIT).
+ *
+ * Categories: anyone with a token reads (the claim form lists them); HR/admin
+ * write. Claims: the controller decides who may read or change which claim
+ * (owner / routed manager / HR) and returns `can` flags with every claim, so
+ * the only route-level gate needed is marking a claim paid, which is HR/admin.
+ */
+Route::prefix('expenses')->middleware('api.token')->group(function () {
+    Route::get('/categories', [\App\Http\Controllers\HRMS\ExpenseCategoryController::class, 'index']);
+
+    Route::middleware('profile:admin,hr')->group(function () {
+        Route::post('/categories', [\App\Http\Controllers\HRMS\ExpenseCategoryController::class, 'store']);
+        Route::put('/categories/{id}', [\App\Http\Controllers\HRMS\ExpenseCategoryController::class, 'update'])->whereNumber('id');
+        Route::delete('/categories/{id}', [\App\Http\Controllers\HRMS\ExpenseCategoryController::class, 'destroy'])->whereNumber('id');
+        Route::post('/claims/{id}/pay', [\App\Http\Controllers\HRMS\ExpenseClaimController::class, 'pay'])->whereNumber('id');
+        Route::post('/advances/{id}/pay', [\App\Http\Controllers\HRMS\ExpenseAdvanceController::class, 'pay'])->whereNumber('id');
+    });
+
+    Route::get('/dashboard', [\App\Http\Controllers\HRMS\ExpenseDashboardController::class, 'dashboard']);
+    Route::get('/reports/unpaid-claims', [\App\Http\Controllers\HRMS\ExpenseDashboardController::class, 'unpaidClaims']);
+    Route::get('/reports/advance-summary', [\App\Http\Controllers\HRMS\ExpenseDashboardController::class, 'advanceSummary']);
+
+    // Advances. `open` is declared before `{id}` so it is never read as an id
+    // (whereNumber already stops that; relying on order alone is how it comes back).
+    Route::get('/advances', [\App\Http\Controllers\HRMS\ExpenseAdvanceController::class, 'index']);
+    Route::get('/advances/open', [\App\Http\Controllers\HRMS\ExpenseAdvanceController::class, 'open']);
+    Route::post('/advances', [\App\Http\Controllers\HRMS\ExpenseAdvanceController::class, 'store']);
+    Route::get('/advances/{id}', [\App\Http\Controllers\HRMS\ExpenseAdvanceController::class, 'show'])->whereNumber('id');
+    Route::post('/advances/{id}/cancel', [\App\Http\Controllers\HRMS\ExpenseAdvanceController::class, 'cancel'])->whereNumber('id');
+    Route::post('/advances/{id}/approve', [\App\Http\Controllers\HRMS\ExpenseAdvanceController::class, 'approve'])->whereNumber('id');
+    Route::post('/advances/{id}/reject', [\App\Http\Controllers\HRMS\ExpenseAdvanceController::class, 'reject'])->whereNumber('id');
+
+    Route::get('/claims', [\App\Http\Controllers\HRMS\ExpenseClaimController::class, 'index']);
+    Route::post('/claims', [\App\Http\Controllers\HRMS\ExpenseClaimController::class, 'store']);
+    Route::get('/claims/{id}', [\App\Http\Controllers\HRMS\ExpenseClaimController::class, 'show'])->whereNumber('id');
+    Route::put('/claims/{id}', [\App\Http\Controllers\HRMS\ExpenseClaimController::class, 'update'])->whereNumber('id');
+    Route::delete('/claims/{id}', [\App\Http\Controllers\HRMS\ExpenseClaimController::class, 'destroy'])->whereNumber('id');
+    Route::post('/claims/{id}/submit', [\App\Http\Controllers\HRMS\ExpenseClaimController::class, 'submit'])->whereNumber('id');
+    Route::post('/claims/{id}/cancel', [\App\Http\Controllers\HRMS\ExpenseClaimController::class, 'cancel'])->whereNumber('id');
+    Route::post('/claims/{id}/approve', [\App\Http\Controllers\HRMS\ExpenseClaimController::class, 'approve'])->whereNumber('id');
+    Route::post('/claims/{id}/reject', [\App\Http\Controllers\HRMS\ExpenseClaimController::class, 'reject'])->whereNumber('id');
+});
+
+/*
+ * Employee Ledger: one account per employee (salary, advances, expenses).
+ *
+ * Reads are for anyone with a token, but the controller shows an employee ONLY
+ * their own row and statement - salary is not browsable by anyone below
+ * HR/admin. Recording or reversing a salary payment is HR/admin here and checked
+ * again in the controller, and is refused on one's own salary.
+ */
+Route::prefix('ledger')->middleware('api.token')->group(function () {
+    Route::get('/', [\App\Http\Controllers\HRMS\EmployeeLedgerController::class, 'summary']);
+
+    Route::middleware('profile:admin,hr')->group(function () {
+        Route::post('/salary-payments', [\App\Http\Controllers\HRMS\EmployeeLedgerController::class, 'recordSalaryPayment']);
+        Route::delete('/salary-payments/{id}', [\App\Http\Controllers\HRMS\EmployeeLedgerController::class, 'reverseSalaryPayment'])->whereNumber('id');
+    });
+
+    Route::get('/{employeeId}', [\App\Http\Controllers\HRMS\EmployeeLedgerController::class, 'statement'])->whereNumber('employeeId');
+});
+
+/*
+ * Travel Visit. The mobile app starts a trip, streams position fixes and ends
+ * it; the web lists trips and draws the route. The controller scopes everything:
+ * start/points/end are the caller's OWN trip only, reads are own / team / all by
+ * role, so a token is the only route-level gate needed.
+ */
+Route::prefix('travel-visits')->middleware('api.token')->group(function () {
+    Route::get('/reference-data', [\App\Http\Controllers\HRMS\TravelVisitController::class, 'referenceData']);
+    Route::get('/active', [\App\Http\Controllers\HRMS\TravelVisitController::class, 'active']);
+    Route::post('/start', [\App\Http\Controllers\HRMS\TravelVisitController::class, 'start']);
+    Route::get('/', [\App\Http\Controllers\HRMS\TravelVisitController::class, 'index']);
+    Route::get('/{id}', [\App\Http\Controllers\HRMS\TravelVisitController::class, 'show'])->whereNumber('id');
+    Route::get('/{id}/selfie', [\App\Http\Controllers\HRMS\TravelVisitController::class, 'selfie'])->whereNumber('id');
+    Route::post('/{id}/points', [\App\Http\Controllers\HRMS\TravelVisitController::class, 'addPoints'])->whereNumber('id');
+    Route::post('/{id}/end', [\App\Http\Controllers\HRMS\TravelVisitController::class, 'end'])->whereNumber('id');
+});
+
 Route::prefix('employees-management')->middleware('api.token')->group(function () {
     Route::get('/reference-data', [EmployeeDirectoryController::class, 'referenceData']);
 
@@ -1746,6 +1881,11 @@ Route::prefix('employees-management')->middleware('api.token')->group(function (
             ->whereNumber('employee')->whereNumber('document');
         Route::post('/', [EmployeeDirectoryController::class, 'store']);
         Route::put('/{id}', [EmployeeDirectoryController::class, 'update'])->whereNumber('id');
+        // Centers (docs/organization-structure/PLAN.md R10): move one person between centers/departments of THIS institute, read their movement history,
+        // and give many people a center at once.
+        Route::post('/{id}/transfer', [EmployeeDirectoryController::class, 'transfer'])->whereNumber('id');
+        Route::get('/{id}/transfers', [EmployeeDirectoryController::class, 'transfers'])->whereNumber('id');
+        Route::post('/bulk-center', [EmployeeDirectoryController::class, 'bulkCenter']);
         Route::patch('/{id}/status', [EmployeeDirectoryController::class, 'setStatus'])->whereNumber('id');
         Route::post('/{id}/invite', [EmployeeDirectoryController::class, 'invite'])->whereNumber('id');
 
@@ -2064,9 +2204,19 @@ Route::prefix('task-management')->middleware('task.sanitize')->group(function ()
     // Deadline extensions: the executor requests more time, the observer
     // decides. The old frontend had this whole flow pointed at an endpoint
     // that never existed; these are its backend.
+    //
+    // WHO MAY DECIDE is checked in DeadlineExtensionService (an administrator or
+    // the task's own owner), not by `task.permission:task.approve`: that
+    // middleware is administrator-only, so an owner on the Employee profile was
+    // shown Approve and Reject and answered 403. Each handler resolves the
+    // caller from the token and checks its own rule.
     Route::get('/deadline-extensions', [DeadlineExtensionController::class, 'index']);
+    Route::get('/deadline-extensions/queue', [DeadlineExtensionController::class, 'queue']);
+    Route::get('/deadline-extensions/queue/export', [DeadlineExtensionController::class, 'export']);
     Route::post('/deadline-extensions', [DeadlineExtensionController::class, 'store']);
-    Route::patch('/deadline-extensions/{id}/decision', [DeadlineExtensionController::class, 'decide'])->middleware('task.permission:task.approve')->whereNumber('id');
+    Route::post('/deadline-extensions/bulk-decision', [DeadlineExtensionController::class, 'bulkDecide']);
+    Route::patch('/deadline-extensions/{id}/decision', [DeadlineExtensionController::class, 'decide'])->whereNumber('id');
+    Route::patch('/deadline-extensions/{id}/withdraw', [DeadlineExtensionController::class, 'withdraw'])->whereNumber('id');
 
     Route::get('/dependencies', [DependencyController::class, 'index']);
     Route::post('/dependencies', [DependencyController::class, 'store'])->middleware('task.permission:dependency.manage');
@@ -3602,8 +3752,6 @@ Route::middleware('auth:sanctum')->prefix('my-hr')->group(function () {
 Route::get('/signals/ingestion/connectors/oauth/{provider}/callback', [\App\Http\Controllers\Api\Signals\DataConnectorOAuthController::class, 'callback'])
     ->whereIn('provider', ['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'])
     ->middleware('throttle:20,1');
-<<<<<<< HEAD
-=======
 // WhatsApp Business (Meta Cloud API) webhook, one address per connector. PUBLIC: no session or token; authenticated inside the controller only by the
 // connector's verify token (GET) and the HMAC signature of the body made with its Meta app secret (POST). Throttled.
 Route::get('/signals/webhooks/whatsapp/{id}', [\App\Http\Controllers\Api\Signals\WhatsAppWebhookController::class, 'verify'])
@@ -3617,7 +3765,6 @@ Route::post('/signals/webhooks/newsletter/{id}/{token}', [\App\Http\Controllers\
 // controller (an unknown connector and a wrong token answer the same 401). It stores the delivery and queues the import; it never runs a model.
 Route::post('/signals/ai-delivery', [\App\Http\Controllers\Api\Signals\AiDeliveryController::class, 'receive'])
     ->middleware('throttle:60,1')->name('signals.ai-delivery');
->>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
 Route::prefix('signals')->middleware('api.token')->group(function () {
     $opp = \App\Http\Controllers\Api\Signals\OpportunityController::class;
     $ing = \App\Http\Controllers\Api\Signals\IngestionController::class;
@@ -3637,6 +3784,10 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::get('/opportunities/{id}', [$opp, 'show'])->whereNumber('id');
         Route::get('/opportunities/{id}/icp-comparison', [\App\Http\Controllers\Api\Signals\OpportunityIcpComparisonController::class, 'show'])->whereNumber('id');
         Route::get('/locations', [\App\Http\Controllers\Api\Signals\LocationController::class, 'index']);
+        // The searchable Country > State / Province > City lists (full location data; cities are searched on the server). Literal paths: no clash with /locations.
+        Route::get('/locations/countries', [\App\Http\Controllers\Api\Signals\LocationController::class, 'countries']);
+        Route::get('/locations/states', [\App\Http\Controllers\Api\Signals\LocationController::class, 'states']);
+        Route::get('/locations/cities', [\App\Http\Controllers\Api\Signals\LocationController::class, 'cities']);
         // The decisions made on a signal, newest first (the Signal Review screen's History).
         Route::get('/opportunities/{id}/reviews', [$opp, 'reviews'])->whereNumber('id');
     });
@@ -3645,9 +3796,50 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
     // The Signal Review screen's strict decision (a dismissal needs a reason). Same tier as the original buttons above: nobody gains the power to decide.
     Route::post('/opportunities/{id}/decisions', [$opp, 'decide'])->whereNumber('id')
         ->middleware(ModuleGate::signals('/signals', 'edit', 'read'));
-    // Sales & Marketing unification, Phase 4: same tier as review/dismiss/follow-up above.
+    // Assign a Market Context to a signal that has none (Unassigned / Needs Classification). Same tier as the decisions: nobody gains a new power.
+    Route::post('/opportunities/{id}/context', [$opp, 'classifyContext'])->whereNumber('id')
+        ->middleware(ModuleGate::signals('/signals', 'edit', 'read'));
+    // Look for public contacts for a signal's organisation now (queued). Information only; same tier as the decisions above.
+    Route::post('/opportunities/{id}/contacts/research', [$opp, 'researchContacts'])->whereNumber('id')->middleware('throttle:20,1')
+        ->middleware(ModuleGate::signals('/signals', 'edit', 'read'));
+    // A signal has two ways onward. promote-to-crm is "Convert to lead" (the Signals tier); convert-to-opportunity (S20) writes CRM records, so it needs the Signals tier AND
+    // CRM Opportunities add (a NEW organization also needs Organizations add: checked in the controller).
     Route::post('/opportunities/{id}/promote-to-crm', [$opp, 'promoteToCrm'])->whereNumber('id')
         ->middleware(ModuleGate::signals('/signals', 'edit', 'read'));
+    Route::post('/opportunities/{id}/convert-to-opportunity', [$opp, 'convertToOpportunity'])->whereNumber('id')
+        ->middleware([ModuleGate::signals('/signals', 'edit', 'read'), 'platformright:/module/crm/sales/opportunities,add']);
+
+    // The Outreach tab (27 Nov 2026): the companies signals found, the people found (or added by hand) at them, and DRAFTS written to them. The tab's rights row is the existing
+    // `/gtm/outreach` menu row, so everyone who had Outreach keeps it; the tier is the Signals one (admin, hr, manager) unless menu rights are switched on. Nothing here sends: drafts
+    // go on to the GTM Outreach endpoints, which keep their own gates (submit, approve, send). Literal paths; none can clash with /opportunities/{id}.
+    Route::prefix('outreach')->group(function () {
+        $out = \App\Http\Controllers\Api\Signals\SignalOutreachController::class;
+        Route::middleware(ModuleGate::signals('/gtm/outreach', 'view', 'read'))->group(function () use ($out) {
+            Route::get('/companies', [$out, 'companies']);
+            Route::get('/companies/{id}', [$out, 'company'])->whereNumber('id');
+            Route::get('/people', [$out, 'people']);
+            Route::get('/people/{id}', [$out, 'person'])->whereNumber('id');
+            Route::get('/people/{id}/messages', [$out, 'personMessages'])->whereNumber('id');
+        });
+        Route::middleware(ModuleGate::signals('/gtm/outreach', 'add', 'read'))->group(function () use ($out) {
+            Route::post('/companies', [$out, 'storeCompany'])->middleware('throttle:30,1');
+            Route::post('/people', [$out, 'storePerson'])->middleware('throttle:60,1');
+        });
+        Route::middleware(ModuleGate::signals('/gtm/outreach', 'edit', 'read'))->group(function () use ($out) {
+            Route::patch('/companies/{id}', [$out, 'updateCompany'])->whereNumber('id');
+            Route::patch('/people/{id}', [$out, 'updatePerson'])->whereNumber('id');
+            Route::post('/people/{id}/consent', [$out, 'consent'])->whereNumber('id');
+            Route::post('/assign', [$out, 'assign']);
+            Route::post('/companies/{id}/find-contacts', [$out, 'findContacts'])->whereNumber('id')->middleware('throttle:20,1');
+            Route::post('/companies/{id}/convert-to-lead', [$out, 'convertToLead'])->whereNumber('id')->middleware('throttle:30,1');
+        });
+        Route::middleware(ModuleGate::signals('/gtm/outreach', 'delete', 'read'))->group(function () use ($out) {
+            Route::delete('/companies/{id}', [$out, 'destroyCompany'])->whereNumber('id');
+            Route::delete('/people/{id}', [$out, 'destroyPerson'])->whereNumber('id');
+        });
+        // Writing a message saves a draft in the send engine, so it needs the signals tier AND the GTM Outreach add right (the same one the Outreach screen asks for).
+        Route::post('/message-drafts', [$out, 'messageDrafts'])->middleware(['throttle:30,1', ModuleGate::signals('/gtm/outreach', 'add', 'read'), ModuleGate::gtm('/gtm/outreach', 'add')]);
+    });
 
     Route::middleware(ModuleGate::signals('/signals', 'add', 'write'))->group(function () use ($opp) {
         Route::put('/product-profile', [$opp, 'saveProfile']);
@@ -3657,6 +3849,8 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::post('/providers/ai/test', [\App\Http\Controllers\Api\Signals\ProviderController::class, 'testAi'])->middleware('throttle:6,1');
         Route::post('/providers/search/test', [\App\Http\Controllers\Api\Signals\ProviderController::class, 'testSearch'])->middleware('throttle:6,1');
         Route::post('/locations', [\App\Http\Controllers\Api\Signals\LocationController::class, 'store']);
+        // Checks one place (state belongs to country, city to state) and returns it with the catalogue's codes. Saves nothing.
+        Route::post('/locations/validate', [\App\Http\Controllers\Api\Signals\LocationController::class, 'validatePlace'])->middleware('throttle:60,1');
 
         // Structured demand-side import (daily scan). Literal paths: no clash with /signals/{id}.
         $market = \App\Http\Controllers\Api\Signals\MarketImportController::class;
@@ -3683,8 +3877,6 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::get('/ingestion/sources/{id}', [$ing, 'show'])->whereNumber('id');
         $connectors = \App\Http\Controllers\Api\Signals\DataConnectorController::class;
         Route::get('/ingestion/connectors', [$connectors, 'index']);
-<<<<<<< HEAD
-=======
         Route::get('/ingestion/connectors/{id}/syncs/{syncId}/report', [$connectors, 'report'])->whereNumber('id')->whereNumber('syncId');
         // AI signal sources (Claude, GPT, DeepSeek, Gemini) in the same Connectors tab.
         $aiSignals = \App\Http\Controllers\Api\Signals\AiSignalConnectorController::class;
@@ -3694,7 +3886,6 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::get('/ingestion/ai-signals/{provider}/files/{deliveryId}/preview', [$aiSignals, 'showPreview'])->whereIn('provider', \App\Domain\Signals\AiSignals\AiSignalProviders::keys())->whereNumber('deliveryId');
         // Signals Received: the common list for the LLM sources and for the social / web connectors (filters and pages on the server).
         Route::get('/ingestion/received/{workspace}', [\App\Http\Controllers\Api\Signals\SignalsReceivedController::class, 'index'])->whereIn('workspace', ['llm', 'social']);
->>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
     });
     Route::middleware(ModuleGate::signals('/ingestion', 'add', 'write'))->group(function () use ($ing) {
         Route::post('/ingestion/upload', [$ing, 'upload'])->middleware('throttle:20,1');
@@ -3707,8 +3898,6 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::post('/ingestion/connectors/{id}/accounts', [\App\Http\Controllers\Api\Signals\DataConnectorOAuthController::class, 'selectAccount'])->whereNumber('id');
         Route::post('/ingestion/connectors/{id}/sync', [$connectors, 'sync'])->whereNumber('id')->middleware('throttle:10,1');
     });
-<<<<<<< HEAD
-=======
     // Connector Settings: the provider application credentials, entered in the app by an administrator (encrypted per organisation; the server
     // environment keeps working as the fallback). Admin only. No response ever carries a secret.
     Route::middleware('profile:admin')->group(function () {
@@ -3718,10 +3907,11 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::delete('/ingestion/connector-settings/{provider}', [$settings, 'destroy'])->whereIn('provider', ['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'])->middleware('throttle:20,1');
         Route::post('/ingestion/connector-settings/{provider}/test', [$settings, 'test'])->whereIn('provider', ['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'])->middleware('throttle:10,1');
     });
->>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
     Route::put('/ingestion/connectors/{id}', [\App\Http\Controllers\Api\Signals\DataConnectorController::class, 'update'])
         ->whereNumber('id')->middleware(ModuleGate::signals('/ingestion', 'edit', 'write'));
     Route::post('/ingestion/connectors/{id}/disconnect', [\App\Http\Controllers\Api\Signals\DataConnectorController::class, 'disconnect'])
+        ->whereNumber('id')->middleware(ModuleGate::signals('/ingestion', 'edit', 'write'));
+    Route::put('/ingestion/connectors/{id}/monitoring', [\App\Http\Controllers\Api\Signals\DataConnectorController::class, 'monitoring'])
         ->whereNumber('id')->middleware(ModuleGate::signals('/ingestion', 'edit', 'write'));
     Route::post('/ingestion/connectors/{id}/schedule', [\App\Http\Controllers\Api\Signals\DataConnectorController::class, 'schedule'])
         ->whereNumber('id')->middleware(ModuleGate::signals('/ingestion', 'edit', 'write'));
@@ -3729,8 +3919,6 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         ->whereNumber('id')->middleware(ModuleGate::signals('/ingestion', 'edit', 'write'));
     Route::delete('/ingestion/connectors/{id}', [\App\Http\Controllers\Api\Signals\DataConnectorController::class, 'destroy'])
         ->whereNumber('id')->middleware(ModuleGate::signals('/ingestion', 'delete', 'write'));
-<<<<<<< HEAD
-=======
     // AI signal sources: set up, rotate the secret, switch on/off, Sync, Sync All, and paste an output. Same edit gate as the other connectors.
     $aiSignalsEdit = \App\Http\Controllers\Api\Signals\AiSignalConnectorController::class;
     $aiKeys = \App\Domain\Signals\AiSignals\AiSignalProviders::keys();
@@ -3746,7 +3934,6 @@ Route::prefix('signals')->middleware('api.token')->group(function () {
         Route::post('/ingestion/ai-signals/{provider}/deliveries', [$aiSignalsEdit, 'submit'])->whereIn('provider', $aiKeys)->middleware('throttle:10,1');
         Route::post('/ingestion/ai-signals/{provider}/deliveries/{deliveryId}/retry', [$aiSignalsEdit, 'retryDelivery'])->whereIn('provider', $aiKeys)->whereNumber('deliveryId')->middleware('throttle:10,1');
     });
->>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
     Route::delete('/ingestion/sources/{id}', [$ing, 'destroy'])->whereNumber('id')->middleware(ModuleGate::signals('/ingestion', 'delete', 'write'));
     Route::patch('/ingestion/findings/{id}/{action}', [$ing, 'actOnFinding'])->whereNumber('id')->whereIn('action', ['review', 'dismiss'])
         ->middleware(ModuleGate::signals('/ingestion', 'edit', 'write'));
@@ -3782,12 +3969,16 @@ Route::prefix('signals/icp')->middleware(['api.token', 'profile:admin'])->group(
 });
 
 /*
- * Product Portfolio & Partner Network API.
+ * Product Portfolio API.
  * Foundation data for Phase 1: Business Opportunity Intelligence.
  */
 Route::prefix('portfolio')->middleware('api.token')->group(function () {
     $port = \App\Http\Controllers\Api\Portfolio\PortfolioController::class;
-    $part = \App\Http\Controllers\Api\Portfolio\PartnerController::class;
+
+    // The products (ScholarClone, Enterprise Brain, G2G) with what is stored for each and what is missing. Read-only.
+    Route::get('/products', [\App\Http\Controllers\Api\Portfolio\ProductController::class, 'index']);
+    Route::get('/products/{key}', [\App\Http\Controllers\Api\Portfolio\ProductController::class, 'show']);
+    Route::get('/products/{key}/dependencies', [\App\Http\Controllers\Api\Signals\ProductIcpController::class, 'dependencies']);
 
     // The products (ScholarClone, Enterprise Brain, G2G) with what is stored for each and what is missing. Read-only.
     Route::get('/products', [\App\Http\Controllers\Api\Portfolio\ProductController::class, 'index']);
@@ -3798,10 +3989,6 @@ Route::prefix('portfolio')->middleware('api.token')->group(function () {
     Route::get('/stats', [$port, 'stats']);
     Route::get('/offers', [$port, 'index']);
     Route::get('/offers/{id}', [$port, 'show']);
-
-    Route::get('/partners/stats', [$part, 'stats']);
-    Route::get('/partners', [$part, 'index']);
-    Route::get('/partners/{id}', [$part, 'show']);
 
     // Readiness confirmation: administrators only (not HR), audited, never automatic. Sales &
     // Marketing unification, Phase 2's ONE deliberate PERMANENT exception (see
@@ -3818,10 +4005,6 @@ Route::prefix('portfolio')->middleware('api.token')->group(function () {
     });
     Route::put('/offers/{id}', [$port, 'update'])->middleware(ModuleGate::signals('/portfolio', 'edit', 'write'));
     Route::delete('/offers/{id}', [$port, 'destroy'])->middleware(ModuleGate::signals('/portfolio', 'delete', 'write'));
-
-    Route::post('/partners', [$part, 'store'])->middleware(ModuleGate::signals('/partners', 'add', 'write'));
-    Route::put('/partners/{id}', [$part, 'update'])->middleware(ModuleGate::signals('/partners', 'edit', 'write'));
-    Route::delete('/partners/{id}', [$part, 'destroy'])->middleware(ModuleGate::signals('/partners', 'delete', 'write'));
 });
 
 /*
@@ -3862,14 +4045,11 @@ Route::post('public/lead-capture/{publicKey}', [\App\Http\Controllers\Api\Crm\Pu
 
 Route::prefix('gtm')->middleware('api.token')->group(function () {
     $acc = \App\Http\Controllers\Api\Gtm\AccountController::class;
-    $con = \App\Http\Controllers\Api\Gtm\ContactController::class;
     $ovr = \App\Http\Controllers\Api\Gtm\OverviewController::class;
     $pb = \App\Http\Controllers\Api\Gtm\PlaybookController::class;
     $ag = \App\Http\Controllers\Api\Gtm\AgentController::class;
     $dl = \App\Http\Controllers\Api\Gtm\DealController::class;
     $ou = \App\Http\Controllers\Api\Gtm\OutreachController::class;
-    $ci = \App\Http\Controllers\Api\Gtm\ContactImportController::class;
-    $fc = \App\Http\Controllers\Api\Gtm\ForecastController::class;
     $dr = \App\Http\Controllers\Api\Gtm\DirectoryController::class;
 
     // Sales & Marketing unification, Phase 2: grouped by the Phase 1 menu row each route
@@ -3879,12 +4059,6 @@ Route::prefix('gtm')->middleware('api.token')->group(function () {
     Route::middleware(ModuleGate::gtm('/gtm/campaigns', 'view'))->group(function () use ($dr) {
         Route::get('/directory', [$dr, 'show']);
     });
-
-    Route::middleware(ModuleGate::gtm('/gtm/forecast', 'view'))->group(function () use ($fc) {
-        Route::get('/forecast', [$fc, 'show']);
-        Route::get('/forecast/settings', [$fc, 'settings']);
-    });
-    Route::put('/forecast/settings', [$fc, 'update'])->middleware(ModuleGate::gtm('/gtm/forecast', 'edit'));
 
     Route::middleware(ModuleGate::gtm('/gtm/outreach', 'view'))->group(function () use ($ou) {
         Route::get('/outreach', [$ou, 'index']);
@@ -3901,6 +4075,9 @@ Route::prefix('gtm')->middleware('api.token')->group(function () {
         Route::post('/outreach/{id}/reject', [$ou, 'reject'])->whereNumber('id');
         Route::post('/outreach/{id}/cancel', [$ou, 'cancel'])->whereNumber('id');
         Route::post('/outreach/{id}/send', [$ou, 'send'])->whereNumber('id')->middleware('throttle:30,1');
+        // Direct send from the Outreach send box (Email, SMS or WhatsApp): claim the message and save its text, then record how the channel answered. Sends nothing itself.
+        Route::post('/outreach/{id}/direct-start', [$ou, 'directStart'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('/outreach/{id}/direct-finish', [$ou, 'directFinish'])->whereNumber('id')->middleware('throttle:60,1');
     });
 
     Route::middleware(ModuleGate::gtm('/gtm/deals', 'view'))->group(function () use ($dl) {
@@ -3947,29 +4124,14 @@ Route::prefix('gtm')->middleware('api.token')->group(function () {
         Route::get('/overview', [$ovr, 'show']);
     });
 
-    Route::middleware(ModuleGate::gtm('/gtm/prospecting', 'view'))->group(function () use ($acc) {
+    // Accounts are read-only over the API: the GTM screens that need one (Deals, Outreach, Campaigns, Customers, Agents) pick it from this list. Accounts and contacts are
+    // made from CRM opportunities (OpportunityGtmSyncBridge), never from a GTM screen. The middleware ORs the `|`-separated links, so a person who holds view on any one of
+    // the screens that picks from the list may read it.
+    Route::middleware(ModuleGate::gtm('/gtm/deals|/gtm/outreach|/gtm/campaigns|/gtm/customers|/gtm/agents', 'view'))->group(function () use ($acc) {
         Route::get('/accounts', [$acc, 'index']);
-        Route::get('/accounts/candidates', [$acc, 'candidates']);
         Route::get('/accounts/{id}', [$acc, 'show'])->whereNumber('id');
         // Sales & Marketing unification, Phase 7.
         Route::get('/accounts/{id}/cross-module-links', [$acc, 'crossModuleLinks'])->whereNumber('id');
-    });
-    Route::middleware(ModuleGate::gtm('/gtm/prospecting', 'add'))->group(function () use ($acc, $con, $ci) {
-        Route::post('/accounts', [$acc, 'store']);
-        Route::post('/accounts/from-company/{companyId}', [$acc, 'fromCompany'])->whereNumber('companyId');
-        Route::post('/accounts/{accountId}/contacts', [$con, 'store'])->whereNumber('accountId');
-        Route::post('/contacts/import/preview', [$ci, 'preview'])->middleware('throttle:30,1');
-        Route::post('/contacts/import', [$ci, 'import'])->middleware('throttle:20,1');
-    });
-    Route::middleware(ModuleGate::gtm('/gtm/prospecting', 'edit'))->group(function () use ($acc, $con) {
-        Route::patch('/accounts/{id}', [$acc, 'update'])->whereNumber('id');
-        Route::post('/accounts/{id}/score-icp', [$acc, 'scoreIcp'])->whereNumber('id')->middleware('throttle:20,1');
-        Route::post('/accounts/{accountId}/activities', [$con, 'logActivity'])->whereNumber('accountId');
-        Route::patch('/contacts/{id}', [$con, 'update'])->whereNumber('id');
-    });
-    Route::middleware(ModuleGate::gtm('/gtm/prospecting', 'delete'))->group(function () use ($acc, $con) {
-        Route::delete('/accounts/{id}', [$acc, 'destroy'])->whereNumber('id');
-        Route::delete('/contacts/{id}', [$con, 'destroy'])->whereNumber('id');
     });
 
     // Phase 5+ GTM routes (segments, campaigns, customers, workflows, reports, monitoring, inbound ...).
@@ -4125,6 +4287,10 @@ Route::prefix('crm')->group(function () {
     Route::post('contacts/{id}/documents', [$crmContact, 'attachDocument'])->whereNumber('id')->middleware("platformright:{$contactLink}|{$contactLinkSupport},edit");
     Route::get('contacts/{id}/emails', [$crmContact, 'getEmails'])->whereNumber('id')->middleware("platformright:{$contactLink}|{$contactLinkSupport},view");
     Route::get('contacts/{id}/history', [$crmContact, 'history'])->whereNumber('id')->middleware("platformright:{$contactLink}|{$contactLinkSupport},view");
+    // S18: a company's primary contact (the star), and everything a person is on.
+    Route::post('contacts/{id}/primary', [$crmContact, 'setPrimary'])->whereNumber('id')->middleware("platformright:{$contactLink}|{$contactLinkSupport},edit");
+    Route::delete('contacts/{id}/primary', [$crmContact, 'clearPrimary'])->whereNumber('id')->middleware("platformright:{$contactLink}|{$contactLinkSupport},edit");
+    Route::get('contacts/{id}/deals', [$crmContact, 'deals'])->whereNumber('id')->middleware("platformright:{$contactLink}|{$contactLinkSupport},view");
 
     $crmCampaign = \App\Http\Controllers\Api\Crm\CrmCampaignController::class;
     $campaignLink = '/module/crm/marketing/campaigns';
@@ -4149,14 +4315,8 @@ Route::prefix('crm')->group(function () {
     // Phase 1 CRM Automation: per-target touchpoint event recording.
     Route::post('campaigns/{id}/targets/{targetRowId}/events', [$crmCampaign, 'recordTargetEvent'])->whereNumber(['id', 'targetRowId'])->middleware("platformright:{$campaignLink},edit");
 
-    // Phase 1 CRM Automation: outreach approval queue.
-    $crmApproval = \App\Http\Controllers\Api\Crm\CrmOutreachApprovalController::class;
-    $approvalLink = '/module/crm/marketing/campaigns';
-    Route::get('outreach-approvals', [$crmApproval, 'index'])->middleware("platformright:{$approvalLink},view");
-    Route::post('outreach-approvals', [$crmApproval, 'store'])->middleware("platformright:{$approvalLink},edit");
-    Route::post('outreach-approvals/{id}/approve', [$crmApproval, 'approve'])->whereNumber('id')->middleware("platformright:{$approvalLink},edit");
-    Route::post('outreach-approvals/{id}/reject', [$crmApproval, 'reject'])->whereNumber('id')->middleware("platformright:{$approvalLink},edit");
-    Route::post('outreach-approvals/{id}/mark-sent', [$crmApproval, 'markSent'])->whereNumber('id')->middleware("platformright:{$approvalLink},edit");
+    // The outreach approval queue (a ledger nothing sent from, with no screen that created a row) was retired on 27 Nov 2026 with the Outreach merge into Market Signals:
+    // approving and sending live on the GTM Outreach endpoints (gtm/outreach/*), behind the gate. The table stays (the merge registries and the contact merge read it).
 
     // Phase 2 CRM Automation: signal inbox + topics.
     $crmSignal = \App\Http\Controllers\Api\Crm\CrmSignalInboxController::class;
@@ -4180,7 +4340,8 @@ Route::prefix('crm')->group(function () {
     Route::get('knowledge-sources', [$crmKg, 'knowledgeSources'])->middleware("platformright:{$kgLink},view");
     Route::post('knowledge-sources', [$crmKg, 'storeKnowledgeSource'])->middleware("platformright:{$kgLink},add");
 
-    // Phase 4 CRM Automation: AI agent runs + automation rules.
+    // Phase 4 CRM Automation: AI agent runs. (The "automation rules" screen that used to sit here saved rows nothing ever executed; it was
+    // merged into Platform Services -> Workflows, which runs on the GTM workflow engine: /api/gtm/workflows.)
     $crmAgent  = \App\Http\Controllers\Api\Crm\CrmAgentController::class;
     $agentLink = '/module/crm/marketing/campaigns';
     Route::post('crm-agents/prospecting', [$crmAgent, 'runProspecting'])->middleware("platformright:{$agentLink},edit");
@@ -4189,10 +4350,6 @@ Route::prefix('crm')->group(function () {
     Route::get('crm-agents/runs', [$crmAgent, 'getRuns'])->middleware("platformright:{$agentLink},view");
     Route::get('crm-agents/runs/{id}', [$crmAgent, 'getRun'])->whereNumber('id')->middleware("platformright:{$agentLink},view");
     Route::post('crm-agents/runs/{id}/cancel', [$crmAgent, 'cancelRun'])->whereNumber('id')->middleware("platformright:{$agentLink},edit");
-    Route::get('automation-rules', [$crmAgent, 'getAutomationRules'])->middleware("platformright:{$agentLink},view");
-    Route::post('automation-rules', [$crmAgent, 'storeAutomationRule'])->middleware("platformright:{$agentLink},add");
-    Route::put('automation-rules/{id}', [$crmAgent, 'updateAutomationRule'])->whereNumber('id')->middleware("platformright:{$agentLink},edit");
-    Route::post('automation-rules/{id}/toggle', [$crmAgent, 'toggleRule'])->whereNumber('id')->middleware("platformright:{$agentLink},edit");
         // CRM AI Chat
         Route::post('ai-chat', [$crmAgent, 'aiChat'])->middleware("platformright:{$agentLink},view");
 
@@ -4252,41 +4409,6 @@ Route::prefix('crm')->group(function () {
     Route::post('quotes/import', [$crmQuote, 'import'])->middleware("platformright:{$quoteLink},add");
     Route::get('quotes/{id}/history', [$crmQuote, 'history'])->whereNumber('id')->middleware("platformright:{$quoteLink},view");
 
-    $crmPriceBook = \App\Http\Controllers\Api\Crm\CrmPriceBookController::class;
-    $priceBookLink = '/module/crm/sales/price-books';
-    Route::get('price-books', [$crmPriceBook, 'index'])->middleware("platformright:{$priceBookLink},view");
-    Route::get('price-books/active', [$crmPriceBook, 'active'])->middleware("platformright:{$priceBookLink},view");
-    Route::get('price-books/export', [$crmPriceBook, 'export'])->middleware("platformright:{$priceBookLink},view");
-    Route::get('price-books/{id}', [$crmPriceBook, 'show'])->whereNumber('id')->middleware("platformright:{$priceBookLink},view");
-    Route::post('price-books', [$crmPriceBook, 'store'])->middleware("platformright:{$priceBookLink},add");
-    Route::put('price-books/{id}', [$crmPriceBook, 'update'])->whereNumber('id')->middleware("platformright:{$priceBookLink},edit");
-    Route::delete('price-books/{id}', [$crmPriceBook, 'destroy'])->whereNumber('id')->middleware("platformright:{$priceBookLink},delete");
-    Route::post('price-books/bulk/delete', [$crmPriceBook, 'bulkDelete'])->middleware("platformright:{$priceBookLink},delete");
-    Route::post('price-books/bulk/assign', [$crmPriceBook, 'bulkAssign'])->middleware("platformright:{$priceBookLink},edit");
-    Route::get('price-books/{id}/items', [$crmPriceBook, 'items'])->whereNumber('id')->middleware("platformright:{$priceBookLink},view");
-    Route::post('price-books/{id}/items', [$crmPriceBook, 'addItem'])->whereNumber('id')->middleware("platformright:{$priceBookLink},edit");
-    Route::put('price-books/{id}/items/{rowId}', [$crmPriceBook, 'updateItem'])->whereNumber(['id', 'rowId'])->middleware("platformright:{$priceBookLink},edit");
-    Route::delete('price-books/{id}/items/{rowId}', [$crmPriceBook, 'removeItem'])->whereNumber(['id', 'rowId'])->middleware("platformright:{$priceBookLink},edit");
-    Route::get('price-books/{id}/history', [$crmPriceBook, 'history'])->whereNumber('id')->middleware("platformright:{$priceBookLink},view");
-
-    $crmVendor = \App\Http\Controllers\Api\Crm\CrmVendorController::class;
-    $vendorLink = '/module/crm/sales/vendors';
-    Route::get('vendors', [$crmVendor, 'index'])->middleware("platformright:{$vendorLink},view");
-    Route::get('vendors/export', [$crmVendor, 'export'])->middleware("platformright:{$vendorLink},view");
-    Route::get('vendors/duplicates', [$crmVendor, 'duplicates'])->middleware("platformright:{$vendorLink},view");
-    Route::get('vendors/{id}', [$crmVendor, 'show'])->whereNumber('id')->middleware("platformright:{$vendorLink},view");
-    Route::post('vendors', [$crmVendor, 'store'])->middleware("platformright:{$vendorLink},add");
-    Route::put('vendors/{id}', [$crmVendor, 'update'])->whereNumber('id')->middleware("platformright:{$vendorLink},edit");
-    Route::delete('vendors/{id}', [$crmVendor, 'destroy'])->whereNumber('id')->middleware("platformright:{$vendorLink},delete");
-    Route::get('vendors/{id}/contacts', [$crmVendor, 'contacts'])->whereNumber('id')->middleware("platformright:{$vendorLink},view");
-    Route::post('vendors/{id}/contacts', [$crmVendor, 'addContact'])->whereNumber('id')->middleware("platformright:{$vendorLink},edit");
-    Route::delete('vendors/{id}/contacts/{rowId}', [$crmVendor, 'removeContact'])->whereNumber(['id', 'rowId'])->middleware("platformright:{$vendorLink},edit");
-    Route::post('vendors/merge', [$crmVendor, 'merge'])->middleware("platformright:{$vendorLink},delete");
-    Route::post('vendors/bulk/delete', [$crmVendor, 'bulkDelete'])->middleware("platformright:{$vendorLink},delete");
-    Route::post('vendors/bulk/assign', [$crmVendor, 'bulkAssign'])->middleware("platformright:{$vendorLink},edit");
-    Route::post('vendors/import', [$crmVendor, 'import'])->middleware("platformright:{$vendorLink},add");
-    Route::get('vendors/{id}/history', [$crmVendor, 'history'])->whereNumber('id')->middleware("platformright:{$vendorLink},view");
-
     $crmSalesOrder = \App\Http\Controllers\Api\Crm\CrmSalesOrderController::class;
     $soLink = '/module/crm/sales/sales-orders';
     Route::get('sales-orders', [$crmSalesOrder, 'index'])->middleware("platformright:{$soLink},view");
@@ -4304,24 +4426,6 @@ Route::prefix('crm')->group(function () {
     Route::post('sales-orders/bulk/assign', [$crmSalesOrder, 'bulkAssign'])->middleware("platformright:{$soLink},edit");
     Route::post('sales-orders/import', [$crmSalesOrder, 'import'])->middleware("platformright:{$soLink},add");
     Route::get('sales-orders/{id}/history', [$crmSalesOrder, 'history'])->whereNumber('id')->middleware("platformright:{$soLink},view");
-
-    $crmPurchaseOrder = \App\Http\Controllers\Api\Crm\CrmPurchaseOrderController::class;
-    $poLink = '/module/crm/sales/purchase-orders';
-    Route::get('purchase-orders', [$crmPurchaseOrder, 'index'])->middleware("platformright:{$poLink},view");
-    Route::get('purchase-orders/export', [$crmPurchaseOrder, 'export'])->middleware("platformright:{$poLink},view");
-    Route::get('purchase-orders/{id}', [$crmPurchaseOrder, 'show'])->whereNumber('id')->middleware("platformright:{$poLink},view");
-    Route::post('purchase-orders', [$crmPurchaseOrder, 'store'])->middleware("platformright:{$poLink},add");
-    Route::post('purchase-orders/from-quote/{quoteId}', [$crmPurchaseOrder, 'fromQuote'])->whereNumber('quoteId')->middleware("platformright:{$poLink},add");
-    Route::put('purchase-orders/{id}', [$crmPurchaseOrder, 'update'])->whereNumber('id')->middleware("platformright:{$poLink},edit");
-    Route::put('purchase-orders/{id}/stage', [$crmPurchaseOrder, 'changeStage'])->whereNumber('id')->middleware("platformright:{$poLink},edit");
-    Route::get('purchase-orders/{id}/stage-history', [$crmPurchaseOrder, 'stageHistory'])->whereNumber('id')->middleware("platformright:{$poLink},view");
-    Route::get('purchase-orders/{id}/line-items', [$crmPurchaseOrder, 'getLineItems'])->whereNumber('id')->middleware("platformright:{$poLink},view");
-    Route::put('purchase-orders/{id}/line-items', [$crmPurchaseOrder, 'saveLineItems'])->whereNumber('id')->middleware("platformright:{$poLink},edit");
-    Route::delete('purchase-orders/{id}', [$crmPurchaseOrder, 'destroy'])->whereNumber('id')->middleware("platformright:{$poLink},delete");
-    Route::post('purchase-orders/bulk/delete', [$crmPurchaseOrder, 'bulkDelete'])->middleware("platformright:{$poLink},delete");
-    Route::post('purchase-orders/bulk/assign', [$crmPurchaseOrder, 'bulkAssign'])->middleware("platformright:{$poLink},edit");
-    Route::post('purchase-orders/import', [$crmPurchaseOrder, 'import'])->middleware("platformright:{$poLink},add");
-    Route::get('purchase-orders/{id}/history', [$crmPurchaseOrder, 'history'])->whereNumber('id')->middleware("platformright:{$poLink},view");
 
     $crmInvoice = \App\Http\Controllers\Api\Crm\CrmInvoiceController::class;
     $invoiceLink = '/module/crm/sales/invoices';
@@ -4423,6 +4527,11 @@ Route::prefix('crm')->group(function () {
     Route::post('sms-log/send', [$crmSms, 'send'])->middleware("platformright:{$smsLink}|{$smsLinkSupport},edit");
     Route::post('sms-log/bulk-send', [$crmSms, 'bulkSend'])->middleware("platformright:{$smsLink}|{$smsLinkSupport},edit");
 
+    $crmWhatsapp = \App\Http\Controllers\Api\Crm\CrmWhatsappController::class;
+    // S18: WhatsApp sends carry the same right as the SMS ones just above (they share the SMS log and the phone sources): Edit on the SMS Notifier, under Sales or Support.
+    Route::post('whatsapp/send', [$crmWhatsapp, 'send'])->middleware("platformright:{$smsLink}|{$smsLinkSupport},edit");
+    Route::post('whatsapp/bulk-send', [$crmWhatsapp, 'bulkSend'])->middleware("platformright:{$smsLink}|{$smsLinkSupport},edit");
+
     // Products & Services: one controller, one table, two menu rights - no
     // static middleware here either, for the same reason as Recycle Bin/
     // Saved Views below, except the "which right" question here is answered
@@ -4461,6 +4570,7 @@ Route::prefix('crm')->group(function () {
     Route::get('emails', [$crmEmail, 'index'])->middleware("platformright:{$emailTemplateLink},view");
     Route::get('emails/{id}', [$crmEmail, 'show'])->whereNumber('id')->middleware("platformright:{$emailTemplateLink},view");
     Route::post('emails/compose', [$crmEmail, 'compose'])->middleware("platformright:{$emailTemplateLink},add");
+    Route::post('emails/bulk-send', [$crmEmail, 'bulkSend'])->middleware("platformright:{$emailTemplateLink},add");
 
     // Recycle Bin: one shared screen across all 4 modules. No single static
     // middleware here - CrmRecycleBinController checks each row's own type
@@ -4551,3 +4661,24 @@ Route::prefix('report-builder')->group(function () {
 */
 Route::get('/whatsapp/webhook', [\App\Http\Controllers\Api\WhatsappWebhookController::class, 'verify']);
 Route::post('/whatsapp/webhook', [\App\Http\Controllers\Api\WhatsappWebhookController::class, 'receive']);
+
+/*
+| GROUP OF INSTITUTES (a parent institute and its branches). See App\Services\Group\GroupAccess.
+|
+| `/group/me` answers "am I a group admin, and am I inside a branch?" for anybody signed in, so the navbar can decide whether to show the switcher (the
+| same shape as /platform/me: a hint, not a guard). The guard is `group.admin`, which answers 404 to everybody else. Entering and leaving a branch are WEB
+| routes (routes/web.php: POST /group/switch, POST /group/return) because they replace the server session as well as the token.
+*/
+Route::get('/group/me', [\App\Http\Controllers\Api\Group\GroupController::class, 'me'])
+    ->middleware('api.token');
+
+Route::get('/group/institutes', [\App\Http\Controllers\Api\Group\GroupController::class, 'institutes'])
+    ->middleware(['api.token', 'group.admin']);
+
+Route::get('/group/overview', [\App\Http\Controllers\Api\Group\GroupController::class, 'overview'])
+    ->middleware(['api.token', 'group.admin']);
+
+// The branch's own administrators see who from the group entered their institute (the transparency half of letting a group admin in). Scoped by the token
+// owner's own institute and gated to administrators inside the controller (RoleKey), so it carries no `group.admin`: the people it is FOR are not group admins.
+Route::get('/group/visits', [\App\Http\Controllers\Api\Group\GroupController::class, 'visits'])
+    ->middleware('api.token');

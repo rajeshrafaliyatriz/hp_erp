@@ -47,14 +47,13 @@ class CrmPicklistController extends Controller
      */
     private const FIELD_KEYS = [
         'leads' => ['lead_status', 'lead_source', 'rating', 'salutation', 'industry'],
-        'contacts' => ['salutation', 'lead_source'],
+        'contacts' => ['salutation', 'lead_source', 'contact_role'],
         'organizations' => ['account_type', 'industry', 'rating'],
         'campaigns' => ['campaign_type', 'campaign_status', 'expected_response'],
         'opportunities' => ['sales_stage', 'lead_source', 'potential_type', 'forecast_category'],
         'quotes' => ['quote_stage'],
         'products' => ['category'],
         'sales_orders' => ['so_stage'],
-        'purchase_orders' => ['po_stage'],
         'invoices' => ['invoice_stage'],
         'tickets' => ['status', 'priority', 'severity', 'category'],
         'faqs' => ['category', 'status'],
@@ -72,7 +71,6 @@ class CrmPicklistController extends Controller
         'quotes' => ['menuId' => null, 'link' => '/module/crm/sales/quotes'],
         'products' => ['menuId' => null, 'link' => '/module/crm/sales/products'],
         'sales_orders' => ['menuId' => null, 'link' => '/module/crm/sales/sales-orders'],
-        'purchase_orders' => ['menuId' => null, 'link' => '/module/crm/sales/purchase-orders'],
         'invoices' => ['menuId' => null, 'link' => '/module/crm/sales/invoices'],
         'tickets' => ['menuId' => null, 'link' => '/module/crm/support/tickets'],
         'faqs' => ['menuId' => null, 'link' => '/module/crm/support/faq'],

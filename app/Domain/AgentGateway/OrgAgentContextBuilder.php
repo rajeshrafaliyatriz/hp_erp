@@ -188,7 +188,8 @@ final class OrgAgentContextBuilder
             'latest_logged_entry_at' => $this->latestLoggedEntry((array) data_get($three, 'activity', [])) ?? 'nothing logged yet',
             'logged_entries_are' => 'notes, tasks (at their scheduled time), signal decisions and leads made from signals. A change to a deal or to the organisation record is not one of them, so this date is not the last time anything happened.',
             'crm_organisation_record' => $crmId !== null ? 'exists: notes and tasks can be added' : 'none: notes and tasks cannot be added to this organisation',
-            'signals_company' => data_get($three, 'company') ? ['name' => data_get($three, 'company.name'), 'industry' => data_get($three, 'company.industry'), 'location' => data_get($three, 'company.location')] : null,
+            // The company's place as words: what the signal's source said (`location`) and, where recorded, its state (Region > State > City).
+            'signals_company' => data_get($three, 'company') ? ['name' => data_get($three, 'company.name'), 'industry' => data_get($three, 'company.industry'), 'location' => data_get($three, 'company.location'), 'state' => data_get($three, 'company.state')] : null,
         ]);
 
         if (data_get($three, 'crm') !== null) {
@@ -325,7 +326,7 @@ final class OrgAgentContextBuilder
                 $quote = self::clip($sources[0]['excerpt'] ?? null, 400);
             }
             $title = (string) $row->title;
-            $facts[] = $this->fact('signal', $row->id, $title, '/module/crm/signal-review?status=all&q=' . rawurlencode(mb_substr($title, 0, 80)), [
+            $facts[] = $this->fact('signal', $row->id, $title, '/signals?status=all&q=' . rawurlencode(mb_substr($title, 0, 80)), [
                 'title' => self::clip($title, 200),
                 'review_status' => ($row->review_status ?? '') !== '' ? $row->review_status : 'New',
                 'event_date' => $row->event_date ?? null,

@@ -3,45 +3,30 @@
 namespace App\Domain\Signals\Connectors;
 
 use App\Domain\Signals\Ingestion\DataConnector;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 final class SocialConnectorTokenManager
 {
+    /** Refresh this many seconds before the recorded expiry so a sync never starts with a token about to die. */
+    private const REFRESH_MARGIN_SECONDS = 300;
+
     public function accessToken(DataConnector $connector): string
     {
         $credentials = (array) $connector->credentials;
         $token = trim((string) ($credentials['access_token'] ?? ''));
         if ($token === '') {
-            throw new SocialConnectorApiException(401, 'permission_required');
+            throw new SocialConnectorApiException(401, 'permission_required', null, 'No access token is stored for this connector. Connect the account again.');
         }
 
-        $expiresAt = isset($credentials['expires_at']) ? strtotime((string) $credentials['expires_at']) : null;
-        if ($expiresAt !== null && $expiresAt <= time() + 60) {
-            if ($connector->type !== 'youtube' || empty($credentials['refresh_token'])) {
-                throw new SocialConnectorApiException(401, 'token_expired');
-            }
-
-            $response = Http::asForm()->post('https://oauth2.googleapis.com/token', [
-                'client_id' => config('signals_connectors.google.client_id'),
-                'client_secret' => config('signals_connectors.google.client_secret'),
-                'refresh_token' => $credentials['refresh_token'],
-                'grant_type' => 'refresh_token',
-            ]);
-            if (! $response->successful() || ! is_string($response->json('access_token'))) {
-                throw new SocialConnectorApiException($response->status(), 'token_expired');
-            }
-
-            $token = $response->json('access_token');
-            $credentials['access_token'] = $token;
-            $credentials['expires_at'] = now()->addSeconds((int) $response->json('expires_in', 3600))->toIso8601String();
-            $connector->forceFill(['credentials' => $credentials])->save();
+        $expiresAt = isset($credentials['expires_at']) ? strtotime((string) $credentials['expires_at']) : false;
+        if ($expiresAt !== false && $expiresAt <= time() + self::REFRESH_MARGIN_SECONDS) {
+            return $this->refresh($connector);
         }
 
         return $token;
     }
 
-<<<<<<< HEAD
-=======
     /**
      * Asks the provider to revoke this connector's authorization. Best effort, and honest about the outcome:
      *  - `revoked`        the provider confirmed it;
@@ -177,7 +162,6 @@ final class SocialConnectorTokenManager
         return $provider === 'reddit' ? $request->withUserAgent((string) config('signals_connectors.reddit.user_agent')) : $request;
     }
 
->>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
     public function assertResponse(\Illuminate\Http\Client\Response $response): void
     {
         if ($response->successful()) {

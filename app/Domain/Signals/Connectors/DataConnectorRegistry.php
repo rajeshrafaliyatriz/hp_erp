@@ -12,8 +12,6 @@ final class DataConnectorRegistry
         private readonly LinkedInOfficialConnector $linkedin,
         private readonly FacebookPageConnector $facebook,
         private readonly InstagramOfficialConnector $instagram,
-<<<<<<< HEAD
-=======
         private readonly XAccountConnector $x,
         private readonly RedditConnector $reddit,
         private readonly PinterestConnector $pinterest,
@@ -22,29 +20,22 @@ final class DataConnectorRegistry
         private readonly BlogFeedConnector $blog,
         private readonly NewsletterInboundConnector $newsletter,
         private readonly ConnectorProviderReadiness $readiness,
->>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
     ) {
     }
 
-    /** @return list<array{key: string, label: string, auth: string, requirements: list<string>}> */
-    public function available(): array
+    /**
+     * Provider list for the UI. `key`, `label`, `auth` and `requirements` are the original fields;
+     * the rest comes from ConnectorProviderCatalog / ConnectorProviderReadiness (no secret values).
+     */
+    public function available(?int $tenantId = null): array
     {
         $connectors = [];
-        foreach ([$this->website, $this->youtube, $this->linkedin, $this->facebook, $this->instagram] as $adapter) {
-            $social = $adapter instanceof SocialDataConnectorAdapter;
+        foreach ($this->adapters() as $adapter) {
+            $definition = ConnectorProviderCatalog::find($adapter->key());
+            $readiness = $this->readiness->check($adapter->key(), $tenantId);
             $connectors[] = [
                 'key' => $adapter->key(),
                 'label' => $adapter->label(),
-<<<<<<< HEAD
-                'auth' => $social ? 'oauth' : 'public_url',
-                'requirements' => match ($adapter->key()) {
-                    'youtube' => ['YouTube Data API v3 enabled in a Google Cloud project', 'OAuth scope youtube.readonly'],
-                    'linkedin' => ['Approved LinkedIn Community Management API access', 'Organization-level r_organization_social permission', 'Organization numeric ID'],
-                    'facebook_page' => ['Meta app with pages_show_list and pages_read_engagement permissions', 'Admin/editor access to the Facebook Page'],
-                    'instagram_business' => ['Instagram professional account linked to an accessible Facebook Page', 'instagram_basic, pages_show_list and pages_read_engagement permissions'],
-                    default => [],
-                },
-=======
                 'auth' => $definition['auth'] ?? ($adapter instanceof SocialDataConnectorAdapter ? 'oauth' : 'public_url'),
                 'requirements' => $definition['requirements'] ?? [],
                 'oauth_provider' => $definition['oauth_provider'] ?? null,
@@ -60,7 +51,6 @@ final class DataConnectorRegistry
                 'approval' => $definition['approval'] ?? null,
                 'available' => ($definition['available'] ?? true) !== false,
                 'unavailable_reason' => $definition['unavailable_reason'] ?? null,
->>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
             ];
         }
 
@@ -83,7 +73,7 @@ final class DataConnectorRegistry
 
     public function get(string $key): DataConnectorAdapter|SocialDataConnectorAdapter
     {
-        foreach ([$this->website, $this->youtube, $this->linkedin, $this->facebook, $this->instagram] as $adapter) {
+        foreach ($this->adapters() as $adapter) {
             if ($adapter->key() === $key) {
                 return $adapter;
             }
@@ -91,13 +81,10 @@ final class DataConnectorRegistry
 
         throw new InvalidArgumentException("Unsupported data connector: {$key}");
     }
-<<<<<<< HEAD
-=======
 
     /** @return list<DataConnectorAdapter|SocialDataConnectorAdapter> */
     private function adapters(): array
     {
         return [$this->website, $this->youtube, $this->linkedin, $this->facebook, $this->instagram, $this->x, $this->reddit, $this->pinterest, $this->telegram, $this->whatsapp, $this->blog, $this->newsletter];
     }
->>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
 }

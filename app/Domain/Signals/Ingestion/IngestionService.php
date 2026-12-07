@@ -65,14 +65,19 @@ class IngestionService
     public function ingestUrl(int $tenantId, ?int $userId, string $url): IngestionSource
     {
         $url = trim($url);
-        // Validates scheme, credentials, port and resolves DNS before any request is made.
-        $this->fetcher->validate($url);
+        // One deadline for the whole website read: the DNS lookup, robots.txt (with its redirects) and the page (with its redirects)
+        // share it, so a slow site cannot take robots.txt's timeout PLUS the page's timeout PLUS every redirect hop's.
+        $operation = (int) config('signals.ingestion.url_operation_timeout', 30);
+        $fetcher = $this->fetcher->withinSeconds($operation >= 5 ? $operation : 30);
 
-        if (! (new RobotsPolicy($this->fetcher))->allows($url)) {
+        // Validates scheme, credentials, port and resolves DNS before any request is made (the lookup counts against the deadline).
+        $fetcher->validate($url);
+
+        if (! (new RobotsPolicy($fetcher))->allows($url)) {
             throw new UnsafeUrlException('This website asks automated tools not to read that page (robots.txt).');
         }
 
-        $page = $this->fetcher->fetch($url);
+        $page = $fetcher->fetch($url);
         $html = HtmlText::extract($page['body']);
 
         if (mb_strlen($html['text']) < 40) {
@@ -105,6 +110,8 @@ class IngestionService
         DataConnectorSync $sync,
         SocialConnectorContent $item,
         ?int $userId,
+        /** The scope of THIS sync (its own Market Context, or none); null = the connector's configured one. */
+        ?array $scope = null,
     ): ?IngestionSource {
         $maxChars = (int) config('signals.ingestion.max_chars', 300000);
         $truncated = mb_strlen($item->text) > $maxChars;
@@ -150,9 +157,10 @@ class IngestionService
             'external_content_id' => $externalId,
             'content_hash' => hash('sha256', $connector->type . ':' . $externalId),
             'product_key' => $connector->product_key,
-            'offer_id' => $connector->offer_id,
-            'customer_model' => $connector->customer_model ?: 'b2b',
-            'region_scope' => $connector->region_scope,
+            'offer_id' => $scope !== null ? $scope['offer_id'] : $connector->offer_id,
+            // The connector's stored context, or none: never a default (a source with no customer type is analysed, and its signals are Unassigned).
+            'customer_model' => $scope !== null ? $scope['customer_model'] : (in_array($connector->customer_model, ['b2b', 'b2c', 'b2g'], true) ? $connector->customer_model : null),
+            'region_scope' => $scope !== null ? $scope['region_scope'] : $connector->region_scope,
             'created_by' => $userId,
         ] + $this->segmentAttributes($segments, $truncated));
         $source->save();

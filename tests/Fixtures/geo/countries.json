@@ -1,0 +1,23 @@
+[
+ {
+  "code": "IN",
+  "iso3": "IND",
+  "name": "India",
+  "emoji": null,
+  "has_states": true
+ },
+ {
+  "code": "US",
+  "iso3": "USA",
+  "name": "United States",
+  "emoji": null,
+  "has_states": true
+ },
+ {
+  "code": "AE",
+  "iso3": "ARE",
+  "name": "United Arab Emirates",
+  "emoji": null,
+  "has_states": true
+ }
+]

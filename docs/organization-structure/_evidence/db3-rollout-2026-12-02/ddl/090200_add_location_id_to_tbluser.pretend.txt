@@ -1,0 +1,7 @@
+
+   INFO  Running migrations.  
+
+  2027_01_10_090200_add_location_id_to_tbluser .......................................................................  
+  ⇂ SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tbluser' AND COLUMN_NAME = 'location_id' LIMIT 1  
+  ⇂ ALTER TABLE `tbluser` ADD COLUMN `location_id` BIGINT UNSIGNED NULL, ADD KEY `tbluser_location_idx` (`sub_institute_id`, `location_id`)  
+

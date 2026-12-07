@@ -2,6 +2,8 @@
 
 namespace App\Domain\Crm\Sales;
 
+use App\Domain\Crm\Geo\CrmPlace;
+use App\Domain\Geo\GeoWriter;
 use App\Domain\Gtm\GtmAccount;
 use App\Domain\Gtm\GtmDeal;
 use Illuminate\Support\Facades\DB;
@@ -103,16 +105,26 @@ class OpportunityGtmSyncBridge
                         ->first();
                 }
 
+                // Region > State > City: the organisation's place ids go with the account that is made for it (gaps only; an account that already records a place keeps it).
+                $orgPlace = GeoWriter::placeOf('organization', $org);
+
                 if (! $account) {
-                    $account = GtmAccount::create([
+                    $new = [
                         'sub_institute_id' => $tenantId,
                         'name' => $org->name,
                         'crm_organization_id' => $org->id,
                         'stage' => $gtmStage === 'won' ? 'customer' : 'target',
                         'created_by' => $actorId ?: $opp->created_by,
-                    ]);
-                } elseif (! $account->crm_organization_id) {
-                    $account->forceFill(['crm_organization_id' => $org->id])->save();
+                    ];
+                    $account = GtmAccount::create($new + CrmPlace::copyPlace($orgPlace, 'gtm_account', $new));
+                } else {
+                    if (! $account->crm_organization_id) {
+                        $account->forceFill(['crm_organization_id' => $org->id])->save();
+                    }
+                    // Only an account that says nothing about where it is (no words in `location`, no ids): an account whose words name another place is left to the backfill.
+                    if (! $orgPlace->isEmpty() && GeoWriter::ready('gtm_account') && trim((string) ($account->location ?? '')) === '') {
+                        GeoWriter::fillRow('gtm_account', (int) $account->id, $orgPlace);
+                    }
                 }
 
                 $gtmAccountId = $account->id;
@@ -207,6 +219,8 @@ class OpportunityGtmSyncBridge
                 OpportunityStageHistory::recordIfChanged($existingOpp, $changes, $actorId ?: ($deal->owner_user_id ?: null));
                 DB::table('crm_opportunities')->where('id', $existingOpp->id)->update($changes);
             });
+            // A deal that was won in GTM makes the opportunity's company a customer here too (only on the move into Closed Won).
+            OpportunityWon::afterChange($tenantId, (int) $existingOpp->id, $existingOpp->sales_stage ?? null, $salesStage, $actorId);
 
             return $existingOpp->id;
         }
@@ -221,8 +235,12 @@ class OpportunityGtmSyncBridge
                 ->value('id');
         }
 
+        // Region > State > City: the ids of the GTM account (the row being synced) go to the organisation made from it; an organisation that already exists is only given the place it
+        // lacks (never overwritten), and the opportunity takes the place of the organisation it ends up under, else the account's.
+        $accountPlace = GeoWriter::placeOf('gtm_account', $account->getAttributes());
+
         if (! $orgId) {
-            $orgId = DB::table('crm_organizations')->insertGetId([
+            $new = [
                 'account_no' => 'ORG-' . Str::upper(Str::random(8)),
                 'name' => $account->name,
                 'industry' => $account->industry ?? null,
@@ -232,9 +250,20 @@ class OpportunityGtmSyncBridge
                 'created_by' => $actorId ?: ($deal->created_by ?: 1),
                 'created_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ];
+            $orgId = DB::table('crm_organizations')->insertGetId($new + CrmPlace::copyPlace($accountPlace, 'organization', $new));
 
             $account->forceFill(['crm_organization_id' => $orgId])->save();
+        } elseif (! $accountPlace->isEmpty()) {
+            $found = DB::table('crm_organizations')->where('sub_institute_id', $tenantId)->where('id', $orgId)->whereNull('deleted_at')->first();
+            if ($found) {
+                CrmPlace::fillOrganization($found, $accountPlace);
+            }
+        }
+        $orgRow = DB::table('crm_organizations')->where('sub_institute_id', $tenantId)->where('id', $orgId)->first();
+        $oppPlace = CrmPlace::firstOf([['organization', $orgRow]]);
+        if ($oppPlace->isEmpty() && ($orgRow === null || ! CrmPlace::organizationHasPlace($orgRow))) {
+            $oppPlace = $accountPlace;   // the account's ids only when the organisation names no place in words either (it could disagree)
         }
 
         $prob = match ($deal->stage) {
@@ -247,8 +276,8 @@ class OpportunityGtmSyncBridge
         };
 
         // The opportunity and its first history row (slice 11: this path wrote no row before) stand together.
-        return DB::transaction(function () use ($deal, $orgId, $closingDate, $salesStage, $prob, $actorId, $tenantId) {
-            $oppId = DB::table('crm_opportunities')->insertGetId([
+        return DB::transaction(function () use ($deal, $orgId, $closingDate, $salesStage, $prob, $actorId, $tenantId, $oppPlace) {
+            $oppId = DB::table('crm_opportunities')->insertGetId(CrmPlace::copyPlace($oppPlace, 'opportunity') + [
                 'opportunity_no' => 'OPP-' . Str::upper(Str::random(8)),
                 'name' => $deal->name,
                 'organization_id' => $orgId,

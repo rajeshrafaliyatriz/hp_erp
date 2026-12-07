@@ -1,0 +1,62 @@
+[
+ {
+  "code": "GJ",
+  "name": "Gujarat",
+  "type": "state"
+ },
+ {
+  "code": "MH",
+  "name": "Maharashtra",
+  "type": "state"
+ },
+ {
+  "code": "BR",
+  "name": "Bihar",
+  "type": "state"
+ },
+ {
+  "code": "DL",
+  "name": "Delhi",
+  "type": "union territory"
+ },
+ {
+  "code": "KA",
+  "name": "Karnataka",
+  "type": "state"
+ },
+ {
+  "code": "OR",
+  "name": "Odisha",
+  "type": "state"
+ },
+ {
+  "code": "JK",
+  "name": "Jammu and Kashmir",
+  "type": "union territory"
+ },
+ {
+  "code": "AN",
+  "name": "Andaman and Nicobar Islands",
+  "type": "union territory"
+ },
+ {
+  "code": "SK",
+  "name": "Sikkim",
+  "type": "state"
+ },
+ {
+  "code": "UP",
+  "name": "Uttar Pradesh",
+  "type": "state"
+ },
+ {
+  "code": "TN",
+  "name": "Tamil Nadu",
+  "type": "state"
+ },
+ {
+  "code": "WB",
+  "name": "West Bengal",
+  "type": "state"
+ }
+]

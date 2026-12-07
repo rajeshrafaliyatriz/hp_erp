@@ -1,0 +1,30 @@
+host=128.199.17.97 | version 10.1.48-MariaDB | sql_mode NO_ENGINE_SUBSTITUTION
+
+PASS group_admins: created on MariaDB 10.1
+PASS group_admins: utf8mb4_unicode_ci, InnoDB
+PASS group_admins: no timestamp silently gained ON UPDATE (live runs explicit_defaults_for_timestamp OFF)  -- []
+PASS group_admins: no JSON column, no foreign key
+PASS group_admins: row format  -- Compact
+PASS group_delegates: created on MariaDB 10.1
+PASS group_delegates: utf8mb4_unicode_ci, InnoDB
+PASS group_delegates: no timestamp silently gained ON UPDATE (live runs explicit_defaults_for_timestamp OFF)  -- []
+PASS group_delegates: no JSON column, no foreign key
+PASS group_delegates: row format  -- Compact
+PASS group_switch_audit: created on MariaDB 10.1
+PASS group_switch_audit: utf8mb4_unicode_ci, InnoDB
+PASS group_switch_audit: no timestamp silently gained ON UPDATE (live runs explicit_defaults_for_timestamp OFF)  -- []
+PASS group_switch_audit: no JSON column, no foreign key
+PASS group_switch_audit: row format  -- Compact
+PASS group_admins: the same user cannot hold the same parent twice, but can hold another
+PASS group_delegates: one delegate per (group admin, branch)
+PASS group_switch_audit: omitted timestamps stay NULL (not auto-filled)
+PASS school_setup copy: ALTER ran; column BIGINT UNSIGNED NULL, no default, no ON UPDATE  -- {"Field":"parent_sub_institute_id","Type":"bigint(20) unsigned","Null":"YES","Key":"MUL","Default":null,"Extra":""}
+PASS school_setup copy: all 14 rows kept, new column NULL on every one
+PASS school_setup copy: index present
+PASS school_setup copy: the column accepts a parent id
+PASS tbluser copy: ALTER ran; column BIGINT UNSIGNED NULL, no default, no ON UPDATE  -- {"Field":"group_home_user_id","Type":"bigint(20) unsigned","Null":"YES","Key":"MUL","Default":null,"Extra":""}
+PASS tbluser copy: index present
+PASS tbluser copy: no other column changed (still 101 columns = 100 + the new one)
+
+scratch tables dropped; zz_probe_* left on live: 0
+REHEARSAL PASSED

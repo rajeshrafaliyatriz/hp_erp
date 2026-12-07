@@ -338,22 +338,17 @@ class EventCatalogue
         'crm.lead.replied' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR, 'NotificationDispatcher' => self::REACTOR],
         'crm.opportunity.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'crm.opportunity.stage_changed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.opportunity.customer_converted' => ['AuditLogProjector' => self::PROJECTOR],
         'crm.opportunity.inactive' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR, 'NotificationDispatcher' => self::REACTOR],
         'crm.opportunity.overdue' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR, 'NotificationDispatcher' => self::REACTOR],
         'crm.lead.reply_classified' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'crm.lead.meeting_proposed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.lead.related_transferred' => ['AuditLogProjector' => self::PROJECTOR],
         'crm.lead.meeting_booked' => ['AuditLogProjector' => self::PROJECTOR],
-        'gtm.account.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.account.updated' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
-        'gtm.account.deleted' => ['AuditLogProjector' => self::PROJECTOR],
-        'gtm.account.icp_scored' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
-        'gtm.contact.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
-        'gtm.contact.updated' => ['AuditLogProjector' => self::PROJECTOR],
-        'gtm.contact.deleted' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.contact.unsubscribed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.contact.replied' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.contact.bounced' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
-        'gtm.contacts.imported' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.activity.logged' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.playbook.created' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.playbook.updated' => ['AuditLogProjector' => self::PROJECTOR],
@@ -394,7 +389,6 @@ class EventCatalogue
         'gtm.renewal.status_changed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.renewal.due_soon' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.customer.at_risk' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
-        'gtm.forecast.settings_updated' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.workflow.created' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.workflow.updated' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.workflow.status_changed' => ['AuditLogProjector' => self::PROJECTOR],
@@ -414,6 +408,7 @@ class EventCatalogue
         'signals.opportunity.contacted' => ['AuditLogProjector' => self::PROJECTOR],
         'signals.opportunity.reopened' => ['AuditLogProjector' => self::PROJECTOR],
         'signals.opportunity.promoted' => ['AuditLogProjector' => self::PROJECTOR],
+        'signals.opportunity.converted' => ['AuditLogProjector' => self::PROJECTOR],
 
         /*
          * Agent gateway (agentic CRM slice 7, thin: the Organisation agent), written by App\Domain\AgentGateway\AgentEvents. PROJECTOR only: nothing reacts
@@ -434,6 +429,15 @@ class EventCatalogue
          */
         'outreach.claim.proposed' => ['AuditLogProjector' => self::PROJECTOR],
         'outreach.claim.decided' => ['AuditLogProjector' => self::PROJECTOR],
+
+        /*
+         * The product pair review (slice 15, track P2-D), written by App\Domain\ProductMaster\ProductMerger and `product-master:unify`. PROJECTOR only: nothing reacts to a
+         * merge; the events are the audit trail of which two records a person said were the same product, whose name was kept, what moved, and who undid it. Every key
+         * carries a unique stamp, because a pair can be merged, undone and merged again, and a key naming only the pair would lose the second event.
+         */
+        'product.merged' => ['AuditLogProjector' => self::PROJECTOR],
+        'product.match_decided' => ['AuditLogProjector' => self::PROJECTOR],
+        'product.merge_undone' => ['AuditLogProjector' => self::PROJECTOR],
 
         /*
          * Contact facts ledger (agentic CRM slice 4), written by App\Domain\Facts\FactEvents. PROJECTOR only: nothing reacts to a proposed or decided fact yet;

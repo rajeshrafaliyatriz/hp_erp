@@ -62,9 +62,6 @@ class StructuredAi
      * @param  array<int, array{role: string, content: string}>  $messages
      * @return array{data: array<string, mixed>, completion: AiCompletion}
      */
-<<<<<<< HEAD
-    public function json(int $tenantId, array $messages, ?int $maxTokens = null): array
-=======
     /**
      * @param  (callable(): void)|null  $beforeAttempt  called before every provider attempt, so a caller that tracks liveness (a connector
      *                                                  sync) records progress between the up-to-90 s attempts. It runs outside the retry
@@ -75,7 +72,6 @@ class StructuredAi
      * signature stays the one every subclass and test double already has.
      */
     public function json(int $tenantId, array $messages, ?int $maxTokens = null, ?callable $beforeAttempt = null): array
->>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
     {
         $task = self::$scopeTask;
         $promptVersion = self::$scopeVersion;
@@ -97,6 +93,9 @@ class StructuredAi
         }
 
         for ($i = 1; $i <= $attempts; $i++) {
+            if ($beforeAttempt !== null) {
+                $beforeAttempt();
+            }
             try {
                 // A verification run has a hard ceiling on AI requests (retries included). Off otherwise.
                 if (! RunBudget::take(RunBudget::AI)) {

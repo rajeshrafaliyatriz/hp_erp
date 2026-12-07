@@ -1,0 +1,44 @@
+
+## 1. group admin signs in with email + password (the normal login)
+status=1 org=G2G Demo Institute (Group) (18) role=administrator syear=2026
+
+## 2. GET /api/group/me
+{'is_group_admin': True, 'is_inside_branch': False, 'parent_sub_institute_id': 18, 'acting_sub_institute_id': None, 'home_user_id': 583}
+
+## 3. GET /api/group/institutes
+parent=G2G Demo Institute (Group) | current=18 | branches=[(19, 'G2G Demo Branch 1 (Main)', True), (20, 'G2G Demo Branch 2 (Mumbai)', True), (21, 'G2G Demo Branch 3 (Pune)', True)]
+branch1=19 branch2=20
+
+## 4. enter Branch 1 (POST /group/switch, session cookie carried)
+status=1 msg=Entered G2G Demo Branch 1 (Main) | org=G2G Demo Branch 1 (Main) (19) role=administrator name=Group Admin (Demo) (Group)
+delegate user id = 605
+
+## 5. old (home) token is dead; delegate token knows where it is
+home token now: HTTP 401
+{'is_group_admin': True, 'is_inside_branch': True, 'parent_sub_institute_id': 18, 'acting_sub_institute_id': 19, 'home_user_id': 583}
+
+## 6. REAL directory as the delegate inside Branch 1: who is listed, and is the delegate hidden?
+status=1 | people listed=7 | delegate id 605 listed=False | emails sample=['demo.branch1.admin@g2g-demo.example', 'demo.branch1.employee01@g2g-demo.example', 'demo.branch1.employee02@g2g-demo.example']
+
+## 7. the delegate cannot be opened or restored through the directory (as the delegate itself, the branch admin's equivalent)
+GET  /api/employees-management/605  -> HTTP 404
+PATCH .../605/status {status:1} -> HTTP 404
+POST .../605/invite -> HTTP 404
+
+## 8. the branch's OWN administrator signs in and checks the same thing, and sees the audit of who entered
+branch admin signed in: org=G2G Demo Branch 1 (Main) (19) role=administrator
+branch admin directory: 7 people, delegate listed=False
+branch admin PATCH delegate status -> HTTP 404
+branch admin GET /api/group/institutes -> HTTP 404
+
+## 9. hop straight to Branch 2 from inside Branch 1
+status=1 org=G2G Demo Branch 2 (Mumbai) (20)
+Branch-1 delegate token now: HTTP 401
+
+## 10. return to the group
+status=1 msg=Returned to the group org=G2G Demo Institute (Group) (18) user=Group Admin (Demo)
+{'is_group_admin': True, 'is_inside_branch': False, 'parent_sub_institute_id': 18, 'acting_sub_institute_id': None, 'home_user_id': 583}
+Branch-2 delegate token now: HTTP 401
+
+## 11. the group admin signs out via the real endpoint; delegates have nothing left
+done

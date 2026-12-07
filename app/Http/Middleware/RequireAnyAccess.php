@@ -4,9 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Support\MenuRight;
 use App\Support\RoleKey;
+use App\Support\PersonalAccessTokenResolver;
 use Closure;
 use Illuminate\Http\Request;
-use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -80,7 +80,7 @@ class RequireAnyAccess
             return $this->deny('Token not provided', 401);
         }
 
-        $accessToken = PersonalAccessToken::findToken($bearer);
+        $accessToken = PersonalAccessTokenResolver::findToken($bearer);
         $user = $accessToken?->tokenable;
         if (!$user) {
             return $this->deny('Invalid token', 401);
@@ -88,6 +88,10 @@ class RequireAnyAccess
 
         if ($accessToken->expires_at !== null && $accessToken->expires_at->isPast()) {
             return $this->deny('Token expired', 401);
+        }
+
+        if (\App\Support\UserOrganization::idOf($user) === null) {
+            return \App\Support\UserOrganization::refusal();
         }
 
         if ($profiles !== [] && RoleKey::satisfies(RoleKey::forUser($user), $profiles)) {

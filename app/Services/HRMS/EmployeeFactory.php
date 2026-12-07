@@ -83,19 +83,29 @@ class EmployeeFactory
 
             // A new hire joining a department is an arrival like any other, and
             // department history is read from this table.
-            if (!empty($options['department_id'])) {
-                DB::table('s_mobility_transfers')->insert([
+            $locationId = !empty($options['location_id']) && \App\Support\OrgLocations::ready() ? (int) $options['location_id'] : null;
+
+            if (!empty($options['department_id']) || $locationId) {
+                DB::table('s_mobility_transfers')->insert(array_merge([
                     'sub_institute_id'   => $tenantId,
                     'user_id'            => $newId,
                     'from_department_id' => null,
-                    'to_department_id'   => (int) $options['department_id'],
+                    'to_department_id'   => !empty($options['department_id']) ? (int) $options['department_id'] : null,
+                    // The name is stored beside the id (as the other movement writers do) so the history still reads right after a rename.
+                    'to_department'      => !empty($options['department_id'])
+                        ? \App\Services\Org\EmployeeCenterRules::departmentName($tenantId, (int) $options['department_id'])
+                        : null,
                     'effective_date'     => $options['effective_date'] ?: now()->toDateString(),
                     'status'             => 'Completed',
                     'remarks'            => $options['remarks'] ?? 'Employee created',
                     'created_by'         => $actorId,
                     'created_at'         => now(),
                     'updated_at'         => now(),
-                ]);
+                ], $locationId ? [
+                    // Centers: where the new hire arrived. The name is stored beside the id so the history still reads right after a rename.
+                    'to_location_id' => $locationId,
+                    'to_location'    => \App\Services\Org\DepartmentCenterRules::centerName($tenantId, $locationId),
+                ] : []));
             }
 
             $this->events->record(

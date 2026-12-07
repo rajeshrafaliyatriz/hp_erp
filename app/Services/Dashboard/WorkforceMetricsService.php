@@ -52,7 +52,7 @@ class WorkforceMetricsService
     /**
      * THE canonical active-employee query. Do not inline this rule elsewhere.
      */
-    public function activeEmployeeQuery(int $sid, ?int $scopeUserId = null, ?int $departmentId = null): Builder
+    public function activeEmployeeQuery(int $sid, ?int $scopeUserId = null, ?int $departmentId = null, ?int $locationId = null): Builder
     {
         // EVERY COLUMN IS TABLE-QUALIFIED. departmentDistribution() joins
         // hrms_departments, which carries sub_institute_id and deleted_at of
@@ -75,14 +75,20 @@ class WorkforceMetricsService
             $q->where('tbluser.department_id', $departmentId);
         }
 
+        // The Center filter (docs/organization-structure/PLAN.md). Callers pass it only when OrgLocations::ready(): tbluser.location_id does not exist before the
+        // migration, and a filter that is silently ignored is worse than one that says it is unavailable (HrDashboardService::filters reports that).
+        if ($locationId !== null) {
+            $q->where('tbluser.location_id', $locationId);
+        }
+
         return $q;
     }
 
     /** Headcount, plus the diagnostic that explains any discrepancy. */
-    public function headcount(int $sid, ?int $scopeUserId = null, ?int $departmentId = null): array
+    public function headcount(int $sid, ?int $scopeUserId = null, ?int $departmentId = null, ?int $locationId = null): array
     {
         return [
-            'total'                    => (int) $this->activeEmployeeQuery($sid, $scopeUserId, $departmentId)->count(),
+            'total'                    => (int) $this->activeEmployeeQuery($sid, $scopeUserId, $departmentId, $locationId)->count(),
             'employees_without_tenant' => (int) DB::table('tbluser')
                 ->whereNull('sub_institute_id')
                 ->whereNull('deleted_at')
@@ -98,7 +104,7 @@ class WorkforceMetricsService
      * and "0% of staff attended" is a different, alarming claim from "no
      * attendance was recorded". The first is a bug report; the second is a fact.
      */
-    public function attendanceToday(int $sid, ?int $scopeUserId = null, ?int $departmentId = null): array
+    public function attendanceToday(int $sid, ?int $scopeUserId = null, ?int $departmentId = null, ?int $locationId = null): array
     {
         $today = date('Y-m-d');
 
@@ -114,12 +120,14 @@ class WorkforceMetricsService
 
         // Scoping attendance by department means joining the people table:
         // hrms_attendances carries no department of its own.
-        if ($departmentId !== null) {
-            $present->whereIn('user_id', $this->activeEmployeeQuery($sid, $scopeUserId, $departmentId)->select('tbluser.id'));
+        // The center filter needs the same join. Forget `|| $locationId !== null` and the attendance tile quietly ignores the filter while the headcount
+        // beside it obeys it - the two would disagree about who is in scope.
+        if ($departmentId !== null || $locationId !== null) {
+            $present->whereIn('user_id', $this->activeEmployeeQuery($sid, $scopeUserId, $departmentId, $locationId)->select('tbluser.id'));
         }
 
         $presentCount = (int) $present->distinct()->count('user_id');
-        $active       = (int) $this->activeEmployeeQuery($sid, $scopeUserId, $departmentId)->count();
+        $active       = (int) $this->activeEmployeeQuery($sid, $scopeUserId, $departmentId, $locationId)->count();
 
         // Any row at all for today means attendance IS being recorded; zero
         // rows means it is not, which is the case that must not read as 0%.
@@ -158,9 +166,9 @@ class WorkforceMetricsService
      * vanishing: a pie totalling 253 beside a tile reading 264 discredits both
      * numbers, and nobody can tell which one is wrong.
      */
-    public function departmentDistribution(int $sid, int $topN = 5, ?int $departmentId = null): array
+    public function departmentDistribution(int $sid, int $topN = 5, ?int $departmentId = null, ?int $locationId = null): array
     {
-        $rows = $this->activeEmployeeQuery($sid, null, $departmentId)
+        $rows = $this->activeEmployeeQuery($sid, null, $departmentId, $locationId)
             ->leftJoin('hrms_departments as d', function ($join) use ($sid) {
                 $join->on('d.id', '=', 'tbluser.department_id')
                      ->where('d.sub_institute_id', '=', $sid);
@@ -209,6 +217,18 @@ class WorkforceMetricsService
             // so a merged slice is explicable rather than mysterious.
             'merged_duplicate_names' => (int) $rows->filter(fn ($r) => (int) $r->source_rows > 1)->count(),
         ];
+    }
+
+    /**
+     * Active employees who have no center yet - the people a center filter hides. Null when centers are not installed on this database (nothing to report).
+     */
+    public function withoutCenter(int $sid): ?int
+    {
+        if (!\App\Support\OrgLocations::ready()) {
+            return null;
+        }
+
+        return (int) $this->activeEmployeeQuery($sid)->whereNull('tbluser.location_id')->count();
     }
 
     /**

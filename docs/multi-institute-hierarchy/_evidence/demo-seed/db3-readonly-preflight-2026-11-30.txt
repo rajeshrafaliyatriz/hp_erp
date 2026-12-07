@@ -1,0 +1,21 @@
+session READ ONLY
+host=128.199.17.97
+hrms_attendances        all columns present  (24 columns)
+task                    all columns present  (47 columns)
+lms_course_enroll       all columns present  (10 columns)
+sub_std_map             all columns present  (28 columns)
+org_details             all columns present  (21 columns)
+tbluser                 all columns present  (100 columns)
+tbluserprofilemaster    all columns present  (14 columns)
+
+lms_course_enroll FKs on live:
+  CONSTRAINT `FK_lms_course_enroll_hp_erp.sub_std_map` FOREIGN KEY (`course_id`) REFERENCES `sub_std_map` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `FK_lms_course_enroll_hp_erp.tbluser` FOREIGN KEY (`user_id`) REFERENCES `tbluser` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION
+
+unique-ness of what the seeder would create (must be 0 on live):
+  school_setup.ShortCode=DEMOHQ: 0
+  school_setup.ShortCode=DEMOB1: 0
+  school_setup.ShortCode=DEMOB2: 0
+  school_setup.ShortCode=DEMOB3: 0
+  tbluser emails like demo.%@g2g-demo.example: 0
+  school_setup max id: 16 | tblclient max id: 16

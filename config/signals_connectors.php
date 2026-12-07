@@ -1,9 +1,18 @@
 <?php
 
+// Where the browser lands after provider sign-in. SIGNALS_CONNECTORS_FRONTEND_URL wins and is used as-is.
+// FRONTEND_URL is the site ORIGIN shared with other features, so the Ingestion page path is appended to it
+// (unless it already carries a path). Plain statements, not a closure, so `config:cache` can serialise this.
+$connectorReturnUrl = trim((string) env('SIGNALS_CONNECTORS_FRONTEND_URL', ''));
+if ($connectorReturnUrl === '') {
+    $frontendOrigin = trim((string) env('FRONTEND_URL', ''));
+    $frontendPath = $frontendOrigin === '' ? '' : trim((string) parse_url($frontendOrigin, PHP_URL_PATH), '/');
+    $connectorReturnUrl = $frontendOrigin === ''
+        ? 'http://localhost:3000/ingestion'
+        : ($frontendPath === '' ? rtrim($frontendOrigin, '/') . '/ingestion' : $frontendOrigin);
+}
+
 return [
-<<<<<<< HEAD
-    'max_items' => (int) env('SIGNALS_CONNECTOR_MAX_ITEMS', 25),
-=======
     'max_items' => (int) env('SIGNALS_CONNECTOR_MAX_ITEMS', 60),
     // Posts analysed per AI call, and the seconds after which a sync stops starting new batches (the rest waits for the next sync).
     // AI signal sources: finished signals delivered by the organisation's own scheduled AI tasks (Claude, GPT, DeepSeek, Gemini). G2G imports them; it never runs the models.
@@ -53,7 +62,6 @@ return [
     // Upper bound on provider API pages one sync reads (each page is one request of up to 30 s). Stops a feed whose posts are
     // mostly filtered out (e.g. a Facebook Page feed full of other people's posts) from paging without limit.
     'max_fetch_pages' => (int) env('SIGNALS_CONNECTOR_MAX_FETCH_PAGES', 10),
->>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
     'schedule_enabled' => (bool) env('SIGNALS_CONNECTOR_SCHEDULE_ENABLED', true),
     'google' => [
         'client_id' => env('YOUTUBE_OAUTH_CLIENT_ID'),
@@ -70,11 +78,14 @@ return [
         'app_id' => env('META_APP_ID'),
         'app_secret' => env('META_APP_SECRET'),
         'graph_version' => env('META_GRAPH_API_VERSION', 'v26.0'),
+        // "Facebook Login for Business" apps: the id of the saved Configuration that lists the permissions (one for both, or one per type).
+        'login_config_id' => env('META_LOGIN_CONFIG_ID'),
+        'login_config_ids' => [
+            'facebook_page' => env('META_LOGIN_CONFIG_ID_FACEBOOK'),
+            'instagram_business' => env('META_LOGIN_CONFIG_ID_INSTAGRAM'),
+        ],
         'redirect_uri' => env('META_OAUTH_REDIRECT_URI', env('APP_URL') . '/api/signals/ingestion/connectors/oauth/meta/callback'),
     ],
-<<<<<<< HEAD
-    'frontend_return_url' => env('SIGNALS_CONNECTORS_FRONTEND_URL', env('FRONTEND_URL', 'http://localhost:3000/ingestion')),
-=======
     'x' => [
         'client_id' => env('X_CLIENT_ID'),
         'client_secret' => env('X_CLIENT_SECRET'),
@@ -95,5 +106,4 @@ return [
     'frontend_return_url' => $connectorReturnUrl,
     // True only when SIGNALS_CONNECTORS_FRONTEND_URL was set on purpose: then it is always used. Otherwise the site the person started from is.
     'frontend_return_is_explicit' => trim((string) env('SIGNALS_CONNECTORS_FRONTEND_URL', '')) !== '',
->>>>>>> f3f66af33c1bdccb1e787eeda19eaefac86bfc78
 ];

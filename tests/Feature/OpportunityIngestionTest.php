@@ -98,6 +98,7 @@ class OpportunityIngestionTest extends TestCase
         (require base_path('database/migrations/2026_12_01_090000_add_product_key_to_signals_runs_and_sources.php'))->up();
         (require base_path('database/migrations/2026_12_01_090000_add_product_key_to_signals_runs_and_sources.php'))->up();
         (require base_path('database/migrations/2026_12_07_090000_add_scope_to_g2g_company_opportunities.php'))->up();
+        (require base_path('database/migrations/2026_12_31_090000_add_source_identity_and_context_audit_to_company_opportunities.php'))->up();
         (require base_path('database/migrations/2026_11_04_120000_create_g2g_data_connector_tables.php'))->up();
         (require base_path('database/migrations/2026_11_04_140000_extend_g2g_data_connectors_for_social_sync.php'))->up();
 
@@ -539,6 +540,30 @@ class OpportunityIngestionTest extends TestCase
         ];
     }
 
+    /** Quota saving: the "related news" web search is OFF by default (signals.ingestion.related_news), so an analysis makes no Tavily call. */
+    public function test_analysis_makes_no_tavily_search_by_default(): void
+    {
+        $this->fakeAnalysis([$this->finding()]);
+        Http::fake(['api.tavily.com/*' => Http::response(['results' => [['url' => 'https://n.test/a', 'title' => 'News', 'content' => 'x']]])]);
+        $this->upload('req.txt', 'Acme needs a payroll system by March.', $this->h())->assertStatus(201);
+
+        $this->assertSame(1, IngestionAnalysis::count());
+        $this->assertCount(0, Http::recorded(fn ($r) => str_contains($r->url(), 'tavily')));
+        $this->assertEmpty(IngestionSource::sole()->discovered_news);
+    }
+
+    /** Switching it on (SIGNALS_INGESTION_RELATED_NEWS=true) restores the search and stores the results. */
+    public function test_analysis_searches_related_news_when_the_flag_is_on(): void
+    {
+        config(['signals.ingestion.related_news' => true]);   // the search is opt-in now, so a test that expects it must enable it
+        $this->fakeAnalysis([$this->finding()]);
+        Http::fake(['api.tavily.com/*' => Http::response(['results' => [['url' => 'https://n.test/a', 'title' => 'Acme news', 'content' => 'Acme expands']]])]);
+        $this->upload('req.txt', 'Acme needs a payroll system by March.', $this->h())->assertStatus(201);
+
+        $this->assertCount(1, Http::recorded(fn ($r) => str_contains($r->url(), 'tavily')));
+        $this->assertSame('Acme news', IngestionSource::sole()->discovered_news[0]['title']);
+    }
+
     public function test_invalid_ai_json_is_a_failed_analysis_with_retry(): void
     {
         $h = $this->h();
@@ -584,8 +609,9 @@ class OpportunityIngestionTest extends TestCase
 
         $listed = $this->getJson('/api/signals/ingestion/sources', $h)->assertOk();
         $listed->assertJsonPath('data.0.processing_status', 'failed')->assertJsonPath('data.0.can_retry', true);
-        $this->assertStringContainsString('queue worker', (string) $listed->json('data.0.processing_message'));
-        $this->assertSame('timed_out', IngestionAnalysis::sole()->error_code);
+        // No AI provider here, so the recovery cannot queue it again: it is closed with that reason (the bounded-retry path is covered in StuckManualAnalysisRecoveryTest).
+        $this->assertStringContainsString('could not be queued again', (string) $listed->json('data.0.processing_message'));
+        $this->assertSame('stuck_exhausted', IngestionAnalysis::sole()->error_code);
     }
 
     // ── providers: status + real connection tests ────────────────────────────
@@ -893,6 +919,60 @@ Beta Works,Surat
         $this->assertSame(1, CompanyOpportunity::count(), 'a rapid retry must not run the same source twice');
     }
 
+    public function test_scheduled_resync_of_an_unchanged_page_does_not_store_or_analyse_it_again(): void
+    {
+        $this->profile();
+        config(['queue.default' => 'sync']);
+        $this->freshHttp();
+        $page = self::SNIPPET;
+        $aiCalls = 0;
+        Http::fake(function ($request) use (&$page, &$aiCalls) {
+            if (str_ends_with($request->url(), '/robots.txt')) {
+                return Http::response('', 404);
+            }
+            if (str_contains($request->url(), 'generativelanguage.googleapis.com')) {
+                $aiCalls++;
+                $isFindings = str_contains((string) $request->body(), 'extract signals relevant to the business');
+                $text = json_encode($isFindings
+                    ? ['summary' => 'A company expansion and hiring announcement.', 'entities' => [], 'findings' => []]
+                    : ['opportunities' => [$this->opportunity()]]);
+
+                return Http::response([
+                    'candidates' => [['content' => ['parts' => [['text' => $text]]], 'finishReason' => 'STOP']],
+                    'usageMetadata' => ['promptTokenCount' => 1, 'candidatesTokenCount' => 1],
+                ], 200);
+            }
+
+            return Http::response('<html><head><title>Acme update</title></head><body><p>' . $page . '</p></body></html>', 200, ['Content-Type' => 'text/html']);
+        });
+
+        $headers = $this->h();
+        $connectorId = (int) $this->postJson('/api/signals/ingestion/connectors', [
+            'type' => 'public_web_page', 'name' => 'Acme News',
+            'url' => 'https://news.example.com/acme', 'product_key' => 'scholarclone',
+        ], $headers)->assertCreated()->json('data.id');
+
+        $this->postJson("/api/signals/ingestion/connectors/{$connectorId}/sync", [], $headers)->assertStatus(202);
+        $this->assertSame(1, IngestionSource::count());
+        $callsAfterFirstSync = $aiCalls;
+        $this->assertGreaterThan(0, $callsAfterFirstSync);
+
+        // A later sync (outside the 30-second burst guard) of the identical page: nothing new is stored or analysed.
+        Carbon::setTestNow(now()->addHours(2));
+        $this->postJson("/api/signals/ingestion/connectors/{$connectorId}/sync", [], $headers)
+            ->assertOk()->assertJsonPath('data.status', 'skipped')->assertJsonPath('data.records_duplicate', 1);
+        $this->assertSame(1, IngestionSource::count(), 'the re-fetched copy must be discarded');
+        $this->assertSame($callsAfterFirstSync, $aiCalls, 'an unchanged page must not be sent to the AI again');
+        $this->assertSame(1, CompanyOpportunity::count());
+
+        // When the page really changes it is analysed again.
+        $page = self::SNIPPET . ' The company also announced a second plant in Nashik and a new hiring drive for finance staff.';
+        Carbon::setTestNow(now()->addHours(2));
+        $this->postJson("/api/signals/ingestion/connectors/{$connectorId}/sync", [], $headers)->assertStatus(202);
+        $this->assertSame(2, IngestionSource::count());
+        $this->assertGreaterThan($callsAfterFirstSync, $aiCalls);
+    }
+
     public function test_connector_does_not_claim_a_public_page_is_connected_when_robots_disallows_it(): void
     {
         $this->profile();
@@ -923,8 +1003,8 @@ Beta Works,Surat
         $this->profile();
         config([
             'queue.default' => 'sync',
-            'signals_connectors.google.client_id' => 'youtube-client',
-            'signals_connectors.google.client_secret' => 'youtube-secret',
+            'signals_connectors.google.client_id' => '1234567890-abcdefgh.apps.googleusercontent.com',
+            'signals_connectors.google.client_secret' => 'GOCSPX-abcdefghijklmnopqrst',
             'signals_connectors.google.redirect_uri' => 'https://api.example.test/api/signals/ingestion/connectors/oauth/youtube/callback',
             'signals_connectors.frontend_return_url' => 'https://app.example.test/ingestion',
         ]);
@@ -967,7 +1047,7 @@ Beta Works,Surat
             ->json('data.authorization_url');
         parse_str((string) parse_url($authorization, PHP_URL_QUERY), $query);
         $this->assertSame('https://www.googleapis.com/auth/youtube.readonly', $query['scope']);
-        $this->assertStringNotContainsString('youtube-secret', $authorization);
+        $this->assertStringNotContainsString('GOCSPX-abcdefghijklmnopqrst', $authorization);
 
         $this->get('/api/signals/ingestion/connectors/oauth/youtube/callback?' . http_build_query([
             'state' => $query['state'], 'code' => 'oauth-code',
@@ -999,6 +1079,75 @@ Beta Works,Surat
         $this->assertSame(1, IngestionSource::count());
     }
 
+    /** A connected YouTube connector whose single post the faked AI answers with $aiJson. @return array{0: int, 1: array<string, string>} */
+    private function connectedYoutubeWithAi(string $aiJson): array
+    {
+        $this->profile();
+        config([
+            'queue.default' => 'sync',
+            'signals_connectors.google.client_id' => '1234567890-abcdefgh.apps.googleusercontent.com',
+            'signals_connectors.google.client_secret' => 'GOCSPX-abcdefghijklmnopqrst',
+            'signals_connectors.google.redirect_uri' => 'https://api.example.test/api/signals/ingestion/connectors/oauth/youtube/callback',
+            'signals_connectors.frontend_return_url' => 'https://app.example.test/ingestion',
+        ]);
+        Http::fake(function ($request) use ($aiJson) {
+            $url = $request->url();
+
+            return match (true) {
+                str_contains($url, 'oauth2.googleapis.com/token') => Http::response(['access_token' => 'tok', 'refresh_token' => 'rtok', 'expires_in' => 3600], 200),
+                str_contains($url, '/youtube/v3/channels') && str_contains($url, 'mine=true') => Http::response(['items' => [['id' => 'UC-authorized', 'snippet' => ['title' => 'Acme Channel']]]], 200),
+                str_contains($url, '/youtube/v3/channels') => Http::response(['items' => [['contentDetails' => ['relatedPlaylists' => ['uploads' => 'uploads-1']]]]], 200),
+                str_contains($url, '/youtube/v3/playlistItems') => Http::response(['items' => [[
+                    'snippet' => ['title' => 'Our product demo', 'description' => 'A walkthrough of our own product features for any school.'],
+                    'contentDetails' => ['videoId' => 'video-9', 'videoPublishedAt' => '2026-10-10T12:30:00Z'],
+                ]]], 200),
+                str_contains($url, 'generativelanguage.googleapis.com') => Http::response([
+                    'candidates' => [['content' => ['parts' => [['text' => $aiJson]]], 'finishReason' => 'STOP']],
+                    'usageMetadata' => ['promptTokenCount' => 1, 'candidatesTokenCount' => 1],
+                ], 200),
+                default => Http::response([], 200),
+            };
+        });
+        $headers = $this->h();
+        $id = (int) $this->postJson('/api/signals/ingestion/connectors', ['type' => 'youtube', 'name' => 'Acme YouTube', 'product_key' => 'scholarclone', 'customer_model' => 'b2b'], $headers)->assertCreated()->json('data.id');
+        $auth = $this->postJson("/api/signals/ingestion/connectors/{$id}/oauth", [], $headers)->assertOk()->json('data.authorization_url');
+        parse_str((string) parse_url($auth, PHP_URL_QUERY), $query);
+        $this->get('/api/signals/ingestion/connectors/oauth/youtube/callback?' . http_build_query(['state' => $query['state'], 'code' => 'oauth-code']))->assertRedirect();
+
+        return [$id, $headers];
+    }
+
+    public function test_a_sync_that_reads_posts_but_finds_no_signal_says_why_in_plain_numbers(): void
+    {
+        [$id, $headers] = $this->connectedYoutubeWithAi(json_encode(['opportunities' => []]));
+
+        $this->postJson("/api/signals/ingestion/connectors/{$id}/sync", [], $headers)->assertStatus(202);
+
+        $this->assertSame(0, CompanyOpportunity::count(), 'no evidence, no signal: nothing is invented');
+        $message = (string) DB::table('g2g_data_connector_syncs')->where('connector_id', $id)->orderByDesc('id')->value('error_message');
+        $this->assertStringContainsString('No new signal: 1 post(s) read', $message);
+        $this->assertStringContainsString('exact quote', $message);
+        $this->assertStringNotContainsString('product features', $message, 'counts only, never post text');
+    }
+
+    public function test_posts_are_not_marked_analysed_and_the_run_says_so_when_the_ai_is_not_set_up(): void
+    {
+        [$id, $headers] = $this->connectedYoutubeWithAi(json_encode(['opportunities' => []]));
+        // Sync Now itself refuses without an AI; this is the run that gets past that (a schedule, or the AI removed after queuing).
+        \Illuminate\Support\Facades\Queue::fake();
+        $this->postJson("/api/signals/ingestion/connectors/{$id}/sync", [], $headers)->assertStatus(202);
+        $job = \Illuminate\Support\Facades\Queue::pushed(SyncDataConnectorJob::class)->first();
+        $this->mock(\App\Domain\Signals\SignalRunner::class, fn ($mock) => $mock->shouldReceive('aiConfigured')->andReturn(false));
+
+        $job->handle(app(\App\Domain\Signals\Connectors\DataConnectorRegistry::class), app(\App\Domain\Signals\Ingestion\IngestionService::class), app(\App\Domain\Signals\Ingestion\IngestionAnalyzer::class));
+
+        $sync = DB::table('g2g_data_connector_syncs')->where('connector_id', $id)->orderByDesc('id')->first();
+        $this->assertSame('failed', $sync->status);
+        $this->assertStringContainsString('AI is not set up', (string) $sync->error_message);
+        $this->assertStringContainsString('Nothing was lost', (string) $sync->error_message);
+        $this->assertSame(0, DB::table('g2g_ingestion_analyses')->count(), 'the post stays unanalysed so the next sync reads it');
+    }
+
     public function test_linkedin_posts_use_the_existing_all_signals_pipeline_and_are_deduplicated(): void
     {
         $this->assertSocialConnectorReachesAllSignals('linkedin');
@@ -1020,12 +1169,12 @@ Beta Works,Surat
         $this->profile(self::T2);
         config([
             'queue.default' => 'sync',
-            'signals_connectors.linkedin.client_id' => 'linkedin-client',
-            'signals_connectors.linkedin.client_secret' => 'linkedin-secret',
+            'signals_connectors.linkedin.client_id' => 'liclient12345',
+            'signals_connectors.linkedin.client_secret' => 'WPL_AP1.0123456789',
             'signals_connectors.linkedin.redirect_uri' => 'https://api.example.test/api/signals/ingestion/connectors/oauth/linkedin/callback',
             'signals_connectors.linkedin.version' => '202610',
-            'signals_connectors.meta.app_id' => 'meta-app',
-            'signals_connectors.meta.app_secret' => 'meta-secret',
+            'signals_connectors.meta.app_id' => '1234567890123456',
+            'signals_connectors.meta.app_secret' => 'abcdef0123456789abcdef0123456789',
             'signals_connectors.meta.redirect_uri' => 'https://api.example.test/api/signals/ingestion/connectors/oauth/meta/callback',
             'signals_connectors.frontend_return_url' => 'https://app.example.test/ingestion',
         ]);
@@ -1171,8 +1320,8 @@ Beta Works,Surat
     {
         $this->profile();
         config([
-            'signals_connectors.linkedin.client_id' => 'linkedin-client',
-            'signals_connectors.linkedin.client_secret' => 'linkedin-secret',
+            'signals_connectors.linkedin.client_id' => 'liclient12345',
+            'signals_connectors.linkedin.client_secret' => 'WPL_AP1.0123456789',
             'signals_connectors.linkedin.redirect_uri' => 'https://api.example.test/api/signals/ingestion/connectors/oauth/linkedin/callback',
             'signals_connectors.linkedin.version' => '202610',
             'signals_connectors.frontend_return_url' => 'https://app.example.test/ingestion',
@@ -1212,8 +1361,8 @@ Beta Works,Surat
     {
         $this->profile();
         config([
-            'signals_connectors.meta.app_id' => 'meta-app',
-            'signals_connectors.meta.app_secret' => 'meta-secret',
+            'signals_connectors.meta.app_id' => '1234567890123456',
+            'signals_connectors.meta.app_secret' => 'abcdef0123456789abcdef0123456789',
             'signals_connectors.meta.redirect_uri' => 'https://api.example.test/api/signals/ingestion/connectors/oauth/meta/callback',
             'signals_connectors.frontend_return_url' => 'https://app.example.test/ingestion',
         ]);
@@ -1370,7 +1519,8 @@ Beta Works,Surat
         ], $headers)->assertCreated()->assertJsonPath('data.connection_status', 'not_configured')->json('data.id');
         $this->postJson("/api/signals/ingestion/connectors/{$youtubeId}/oauth", [], $headers)
             ->assertStatus(503)
-            ->assertJsonPath('connection_status', 'permission_required');
+            ->assertJsonPath('connection_status', 'not_configured')
+            ->assertJsonPath('code', 'provider_not_configured');
         $connectorId = $this->postJson('/api/signals/ingestion/connectors', [
             'type' => 'public_web_page', 'name' => 'Rate Limited Source',
             'url' => 'https://news.example.com/acme', 'product_key' => 'scholarclone',
@@ -1387,5 +1537,131 @@ Beta Works,Surat
             ->assertStatus(409);
         $this->postJson("/api/signals/ingestion/connectors/{$connectorId}/connect", [], $headers)
             ->assertOk()->assertJsonPath('data.connection_status', 'not_configured');
+    }
+
+    // ── Unified Market Signals: the Market Context of a submitted website / document and of a connector's page ──
+
+    /** A fetched page + the AI, both mocked, for the website / connector cases. */
+    private function fakePageAndAi(): void
+    {
+        $this->freshHttp();
+        Http::fake(function ($request) {
+            if (str_ends_with($request->url(), '/robots.txt')) {
+                return Http::response('', 404);
+            }
+            if (str_contains($request->url(), 'generativelanguage.googleapis.com')) {
+                $isFindings = str_contains((string) $request->body(), 'extract signals relevant to the business');
+                $text = json_encode($isFindings ? ['summary' => 'A note.', 'entities' => [], 'findings' => []] : ['opportunities' => [$this->opportunity()]]);
+
+                return Http::response([
+                    'candidates' => [['content' => ['parts' => [['text' => $text]]], 'finishReason' => 'STOP']],
+                    'usageMetadata' => ['promptTokenCount' => 1, 'candidatesTokenCount' => 1],
+                ], 200);
+            }
+
+            return Http::response('<html><head><title>Acme update</title></head><body><p>' . self::SNIPPET . '</p></body></html>', 200, ['Content-Type' => 'text/html']);
+        });
+    }
+
+    public function test_a_website_submitted_with_a_valid_context_gives_its_signals_that_context_and_a_website_source_identity(): void
+    {
+        config(['queue.default' => 'sync']);
+        $this->profile();
+        $this->fakePageAndAi();
+
+        $res = $this->postJson('/api/signals/ingestion/url', [
+            'url' => 'https://news.example.com/acme', 'product' => 'scholarclone', 'customer_model' => 'b2b',
+        ], $this->h())->assertStatus(201);
+        $res->assertJsonPath('context.status', 'assigned');
+
+        $source = IngestionSource::sole();
+        $this->assertSame('b2b', $source->customer_model);
+        $opp = CompanyOpportunity::sole();
+        $this->assertSame('b2b', $opp->customer_model);
+        $this->assertNull($opp->region_scope, 'no region was chosen: none is invented');
+        $this->assertSame(['ingestion', 'website', 'ingestion:' . $source->id], [$opp->source_type, $opp->source_provider, $opp->source_ref]);
+        $this->assertSame($source->id, (int) $opp->ingestion_source_id, 'the original page stays linked');
+
+        // A chosen region travels with the source as the list of places (the column is array-cast), ready for the analysis.
+        $this->postJson('/api/signals/ingestion/url', ['url' => 'https://news.example.com/acme-2', 'product' => 'scholarclone', 'customer_model' => 'b2b', 'regions' => [['country' => 'India', 'state' => 'Maharashtra']]], $this->h())->assertStatus(201);
+        $this->assertSame('Maharashtra', IngestionSource::orderByDesc('id')->first()->region_scope[0]['state']);
+    }
+
+    public function test_a_document_submitted_without_a_context_is_analysed_and_its_signals_are_unassigned_never_defaulted_to_b2b(): void
+    {
+        $this->profile();
+        $this->fakeDocumentAi([$this->opportunity()]);
+
+        $res = $this->upload('note.txt', self::SNIPPET, $this->h())->assertStatus(201);
+        $res->assertJsonPath('context.status', 'unassigned');
+
+        $opp = CompanyOpportunity::sole();
+        $this->assertNull($opp->customer_model, 'the b2b used to read the document is not stamped on its signals');
+        $this->assertNull($opp->region_scope);
+        $this->assertSame(['ingestion', 'document'], [$opp->source_type, $opp->source_provider]);
+        $this->assertSame(IngestionSource::sole()->id, (int) $opp->ingestion_source_id, 'the document and its evidence stay linked');
+    }
+
+    public function test_a_document_submitted_with_an_invalid_context_is_kept_reported_and_unassigned(): void
+    {
+        $this->profile();
+        $this->fakeDocumentAi([$this->opportunity()]);
+
+        $res = $this->post('/api/signals/ingestion/upload', ['file' => UploadedFile::fake()->createWithContent('note.txt', self::SNIPPET), 'customer_model' => 'zzz'], $this->h() + ['Accept' => 'application/json'])->assertStatus(201);
+        $res->assertJsonPath('context.status', 'unassigned')->assertJsonPath('context.validation', 'invalid');
+        $this->assertNotEmpty($res->json('context.problems'));
+        $this->assertNull(IngestionSource::sole()->customer_model, 'the invalid value is not stored or replaced by a default');
+        $this->assertNull(CompanyOpportunity::sole()->customer_model);
+    }
+
+    public function test_a_connector_sync_gives_its_signals_the_connectors_context_or_leaves_them_unassigned_when_it_has_none(): void
+    {
+        config(['queue.default' => 'sync']);
+        $this->profile();
+        $this->fakePageAndAi();
+        $headers = $this->h();
+
+        $with = (int) $this->postJson('/api/signals/ingestion/connectors', ['type' => 'public_web_page', 'name' => 'With context', 'url' => 'https://news.example.com/acme', 'product_key' => 'scholarclone'], $headers)->assertCreated()->json('data.id');
+        $this->postJson("/api/signals/ingestion/connectors/{$with}/sync", [], $headers)->assertStatus(202);
+        $opp = CompanyOpportunity::sole();
+        $this->assertSame('b2b', $opp->customer_model);
+        $this->assertSame(['connector', 'web_page'], [$opp->source_type, $opp->source_provider]);
+
+        // A second connector whose stored context is blank: its sync still analyses the page, but its signals are Unassigned.
+        CompanyOpportunity::query()->delete();
+        DB::table('g2g_ingestion_sources')->delete();
+        $without = (int) $this->postJson('/api/signals/ingestion/connectors', ['type' => 'public_web_page', 'name' => 'No context', 'url' => 'https://news.example.com/other', 'product_key' => 'scholarclone'], $headers)->assertCreated()->json('data.id');
+        DB::table('g2g_data_connectors')->where('id', $without)->update(['customer_model' => '']);
+        $this->postJson("/api/signals/ingestion/connectors/{$without}/sync", [], $headers)->assertStatus(202);
+        $opp = CompanyOpportunity::sole();
+        $this->assertNull($opp->customer_model);
+        $this->assertSame('connector', $opp->source_type);
+    }
+
+    public function test_a_sync_started_with_its_own_context_uses_it_and_an_invalid_one_leaves_the_signals_unassigned_without_changing_the_connector(): void
+    {
+        config(['queue.default' => 'sync']);
+        $this->profile();
+        $this->fakePageAndAi();
+        $headers = $this->h();
+
+        // The connector itself has no context. The sync that is started with a valid one gives its signals that context.
+        $a = (int) $this->postJson('/api/signals/ingestion/connectors', ['type' => 'public_web_page', 'name' => 'Multi-market A', 'url' => 'https://news.example.com/acme', 'product_key' => 'scholarclone'], $headers)->assertCreated()->json('data.id');
+        DB::table('g2g_data_connectors')->where('id', $a)->update(['customer_model' => '']);
+        $res = $this->postJson("/api/signals/ingestion/connectors/{$a}/sync", ['context' => ['customer_model' => 'b2b']], $headers)->assertStatus(202);
+        $res->assertJsonPath('context.status', 'assigned');
+        $this->assertSame('b2b', CompanyOpportunity::sole()->customer_model);
+        $this->assertSame('', DB::table('g2g_data_connectors')->where('id', $a)->value('customer_model'), 'the connector is not locked to the market of one sync');
+
+        // A sync started with a context that does not validate: it still runs, its signals are Unassigned, and the reason is reported; the connector's own
+        // configured context is NOT used instead of the invalid one.
+        CompanyOpportunity::query()->delete();
+        DB::table('g2g_ingestion_sources')->delete();
+        $b = (int) $this->postJson('/api/signals/ingestion/connectors', ['type' => 'public_web_page', 'name' => 'Multi-market B', 'url' => 'https://news.example.com/other', 'product_key' => 'scholarclone'], $headers)->assertCreated()->json('data.id');
+        $res = $this->postJson("/api/signals/ingestion/connectors/{$b}/sync", ['context' => ['customer_model' => 'zzz']], $headers)->assertStatus(202);
+        $res->assertJsonPath('context.status', 'unassigned')->assertJsonPath('context.validation', 'invalid');
+        $this->assertNotEmpty($res->json('context.problems'));
+        $this->assertNull(CompanyOpportunity::sole()->customer_model);
+        $this->assertSame('b2b', DB::table('g2g_data_connectors')->where('id', $b)->value('customer_model'), 'the connector row is untouched');
     }
 }

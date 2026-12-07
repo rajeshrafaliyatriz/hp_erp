@@ -31,10 +31,10 @@ class SignalFeedFiltersTest extends TestCase
         'days_left', 'is_expired', 'claim_level', 'fetch_level', 'evidence_note', 'business_fit', 'product', 'candidate_need_codes', 'buyer_segment',
         'buyer_type', 'buyer_state', 'likely_problem', 'likely_stakeholder', 'what_we_could_sell', 'entry_point', 'scale', 'estimated_value',
         'is_government_track', 'partner_route_note', 'soft_marketing_angle', 'scores', 'score_reasoning', 'is_sample', 'matched_offers', 'account',
-        'promoted_lead_id', 'promoted_lead_no', 'promoted_lead_status', 'crm_qualification',
+        'promoted_lead_id', 'promoted_lead_no', 'promoted_lead_status', 'crm_qualification', 'contact',
     ];
 
-    private const NEW_ITEM_KEYS = ['date_info', 'product_master_id', 'product_master_name'];
+    private const NEW_ITEM_KEYS = ['date_info', 'product_master_id', 'product_master_name', 'converted_opportunity', 'ai_source'];
 
     /**
      * Keys origin/main's feed added to every item after this branch forked (its presentOpportunity: the run's product, offer, customer model, region
@@ -327,7 +327,8 @@ class SignalFeedFiltersTest extends TestCase
 
     public function test_the_product_filter_and_names_are_tenant_scoped_and_looked_up_once_per_page(): void
     {
-        $shared = $this->product(0, 'shared_one', 'Shared Product');
+        $shared = $this->product(self::T1, 'shared_one', 'Shared Product');   // the organisation's own (a shared row of organisation 0 until the isolation of 24 Nov 2026; the name is the old one)
+        $leftover = $this->product(0, 'leftover_one', 'Leftover Product');   // a row of organisation 0: nobody's
         $own = $this->product(self::T1, 'own_one', 'Own Product');
         $foreign = $this->product(self::T2, 'secret_one', 'Secret Foreign Product');
 
@@ -335,11 +336,15 @@ class SignalFeedFiltersTest extends TestCase
         $this->sig('on_own', ['product_master_id' => $own]);
         $this->sig('on_own_too', ['product_master_id' => $own]);
         $this->sig('points_at_foreign', ['product_master_id' => $foreign]);   // must never gain the other organisation's product name
+        $this->sig('on_leftover', ['product_master_id' => $leftover]);       // must never gain the name of a row of organisation 0
         $this->sig('no_product');
         $this->sig('t2_on_foreign', ['sub_institute_id' => self::T2, 'product_master_id' => $foreign]);
 
         $h = $this->h();
-        $lookups = fn () => collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "g2g_product_master"'))->count();
+        // CHANGED ON PURPOSE (slice 15 WPB, D-E4): this counts the lookups of product NAMES. The product facet's own read of the Product's Sub-products (ProductFacet, it asks for
+        // `parent_id`) is not one of them; it is counted separately below.
+        $lookups = fn () => collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "g2g_product_master"') && ! str_contains($q['query'], '"parent_id"'))->count();
+        $facetReads = fn () => collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "g2g_product_master"') && str_contains($q['query'], '"parent_id"'))->count();
         DB::flushQueryLog();
         DB::enableQueryLog();
         $all = $this->getJson('/api/signals/opportunities?per_page=50', $h)->assertOk();
@@ -353,6 +358,7 @@ class SignalFeedFiltersTest extends TestCase
         $this->assertSame('Own Product', $byTitle['on_own']['product_master_name']);
         $this->assertSame($foreign, $byTitle['points_at_foreign']['product_master_id']);
         $this->assertNull($byTitle['points_at_foreign']['product_master_name']);
+        $this->assertNull($byTitle['on_leftover']['product_master_name'], 'a row of organisation 0 is nobody\'s: its name is not looked up');
         $this->assertNull($byTitle['no_product']['product_master_id']);
         $this->assertNull($byTitle['no_product']['product_master_name']);
         $this->assertStringNotContainsString('Secret Foreign Product', $all->getContent());
@@ -371,6 +377,7 @@ class SignalFeedFiltersTest extends TestCase
         DB::enableQueryLog();
         $this->getJson('/api/signals/opportunities?product_master_id=999999', $h)->assertOk()->assertJsonPath('meta.total', 0);
         $this->assertSame(0, $lookups());
+        $this->assertSame(1, $facetReads(), 'the facet reads the Product\'s Sub-products once, although the feed builds its query more than once per request');
         DB::disableQueryLog();
     }
 

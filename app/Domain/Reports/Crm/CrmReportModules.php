@@ -21,9 +21,9 @@ use App\Domain\Reports\ReportModuleDefinition;
  * a module without one must never be registered as independently selectable.
  *
  * DELIBERATELY NOT REGISTERED: line-item tables (crm_quote_line_items,
- * crm_sales_order_line_items, crm_purchase_order_line_items,
- * crm_invoice_line_items), crm_opportunity_products/contacts,
- * crm_campaign_targets, crm_vendor_contacts, crm_product_bundle_items, and
+ * crm_sales_order_line_items, crm_invoice_line_items),
+ * crm_opportunity_products/contacts, crm_campaign_targets,
+ * crm_product_bundle_items, and
  * every *_status_history/*_comments table. None of them carry their own
  * `sub_institute_id` — they are reachable only via a parent row that is
  * already tenant-scoped, which is fine for an app query but NOT fine for a
@@ -32,8 +32,8 @@ use App\Domain\Reports\ReportModuleDefinition;
  * tenant column that doesn't exist (a report on it silently errors the
  * moment anyone selects it as primary) or skipping the scope check entirely
  * (a real cross-tenant leak). Neither is acceptable, so "Quotes/SalesOrder/
- * PurchaseOrder/Invoice Detailed Report" are built as richer TABULAR reports
- * on the parent entity itself (more columns + a join to Organization/Vendor/
+ * Invoice Detailed Report" are built as richer TABULAR reports
+ * on the parent entity itself (more columns + a join to Organization/
  * Contact), not a line-item explosion — the same display-only compromise
  * already made for custom fields in Phase 0, for the same reason.
  */
@@ -49,12 +49,10 @@ final class CrmReportModules
             self::opportunities(),
             self::quotes(),
             self::salesOrders(),
-            self::purchaseOrders(),
             self::invoices(),
             self::campaigns(),
             self::tickets(),
             self::products(),
-            self::vendors(),
             self::serviceContracts(),
             self::assets(),
             self::emails(),
@@ -142,13 +140,17 @@ final class CrmReportModules
                 ReportFieldDefinition::picklist('lead_source', 'Lead Source', 'ct.lead_source', 'contacts', 'lead_source'),
                 // Raw FK, not a display join — lets "Contacts without Organizations" filter on is_null without needing the Organizations join at all.
                 ReportFieldDefinition::numeric('organization_id', 'Organization Id', 'ct.organization_id', aggregatable: false),
+                // S18: the people of a company. The company's name through a display join of its own (alias org_co, never the `org` of the Organizations module), the star as 0/1, the role from its picklist.
+                ReportFieldDefinition::varchar('organization_name', 'Company', 'org_co.name'),
+                ReportFieldDefinition::numeric('is_primary', 'Primary Contact', 'ct.is_primary', aggregatable: false),
+                ReportFieldDefinition::picklist('contact_role', 'Role', 'ct.contact_role', 'contacts', 'contact_role'),
                 self::assigneeField(),
             ],
             joins: [
                 'crm.organizations' => ReportJoinDefinition::direct('crm.organizations', 'organization_id', 'id'),
                 'crm.opportunities' => ReportJoinDefinition::pivot('crm.opportunities', 'crm_opportunity_contacts', 'contact_id', 'opportunity_id'),
             ],
-            alwaysJoins: [self::assigneeJoin()],
+            alwaysJoins: [self::assigneeJoin(), ['table' => 'crm_organizations', 'alias' => 'org_co', 'localColumn' => 'organization_id', 'foreignColumn' => 'id']],
         );
     }
 
@@ -196,6 +198,9 @@ final class CrmReportModules
                 ReportFieldDefinition::varchar('subject', 'Subject', 'qt.subject'),
                 ReportFieldDefinition::picklist('quote_stage', 'Quote Stage', 'qt.quote_stage', 'quotes', 'quote_stage'),
                 ReportFieldDefinition::date('valid_till', 'Valid Till', 'qt.valid_till'),
+                ReportFieldDefinition::varchar('currency', 'Currency', 'qt.currency'),
+                ReportFieldDefinition::numeric('subtotal', 'Subtotal', 'qt.subtotal'),
+                ReportFieldDefinition::numeric('tax_total', 'Tax', 'qt.tax_total'),
                 ReportFieldDefinition::numeric('total', 'Total', 'qt.total'),
                 self::assigneeField(),
             ],
@@ -223,6 +228,9 @@ final class CrmReportModules
                 ReportFieldDefinition::varchar('subject', 'Subject', 'so.subject'),
                 ReportFieldDefinition::picklist('so_stage', 'Stage', 'so.so_stage', 'sales_orders', 'so_stage'),
                 ReportFieldDefinition::date('due_date', 'Due Date', 'so.due_date'),
+                ReportFieldDefinition::varchar('currency', 'Currency', 'so.currency'),
+                ReportFieldDefinition::numeric('subtotal', 'Subtotal', 'so.subtotal'),
+                ReportFieldDefinition::numeric('tax_total', 'Tax', 'so.tax_total'),
                 ReportFieldDefinition::numeric('total', 'Total', 'so.total'),
                 ReportFieldDefinition::varchar('carrier', 'Carrier', 'so.carrier', groupable: false),
                 self::assigneeField(),
@@ -231,36 +239,6 @@ final class CrmReportModules
                 'crm.organizations' => ReportJoinDefinition::direct('crm.organizations', 'organization_id', 'id'),
                 'crm.contacts' => ReportJoinDefinition::direct('crm.contacts', 'contact_id', 'id'),
                 'crm.opportunities' => ReportJoinDefinition::direct('crm.opportunities', 'opportunity_id', 'id'),
-                'crm.quotes' => ReportJoinDefinition::direct('crm.quotes', 'quote_id', 'id'),
-            ],
-            alwaysJoins: [self::assigneeJoin()],
-        );
-    }
-
-    private static function purchaseOrders(): ReportModuleDefinition
-    {
-        return new ReportModuleDefinition(
-            key: 'crm.purchase_orders',
-            label: 'Purchase Orders',
-            table: 'crm_purchase_orders',
-            alias: 'po',
-            tenantColumn: 'sub_institute_id',
-            softDeleteColumn: 'deleted_at',
-            primaryKey: 'id',
-            fields: [
-                ReportFieldDefinition::varchar('po_no', 'Purchase Order No', 'po.po_no', groupable: false),
-                ReportFieldDefinition::varchar('subject', 'Subject', 'po.subject'),
-                ReportFieldDefinition::picklist('po_stage', 'Stage', 'po.po_stage', 'purchase_orders', 'po_stage'),
-                ReportFieldDefinition::varchar('requisition_no', 'Requisition No', 'po.requisition_no', groupable: false),
-                ReportFieldDefinition::varchar('tracking_no', 'Tracking No', 'po.tracking_no', groupable: false),
-                ReportFieldDefinition::date('due_date', 'Due Date', 'po.due_date'),
-                ReportFieldDefinition::numeric('total', 'Total', 'po.total'),
-                self::assigneeField(),
-            ],
-            joins: [
-                'crm.vendors' => ReportJoinDefinition::direct('crm.vendors', 'vendor_id', 'id'),
-                'crm.organizations' => ReportJoinDefinition::direct('crm.organizations', 'organization_id', 'id'),
-                'crm.contacts' => ReportJoinDefinition::direct('crm.contacts', 'contact_id', 'id'),
                 'crm.quotes' => ReportJoinDefinition::direct('crm.quotes', 'quote_id', 'id'),
             ],
             alwaysJoins: [self::assigneeJoin()],
@@ -283,6 +261,9 @@ final class CrmReportModules
                 ReportFieldDefinition::picklist('invoice_stage', 'Stage', 'inv.invoice_stage', 'invoices', 'invoice_stage'),
                 ReportFieldDefinition::date('invoice_date', 'Invoice Date', 'inv.invoice_date'),
                 ReportFieldDefinition::date('due_date', 'Due Date', 'inv.due_date'),
+                ReportFieldDefinition::varchar('currency', 'Currency', 'inv.currency'),
+                ReportFieldDefinition::numeric('subtotal', 'Subtotal', 'inv.subtotal'),
+                ReportFieldDefinition::numeric('tax_total', 'Tax', 'inv.tax_total'),
                 ReportFieldDefinition::numeric('total', 'Total', 'inv.total'),
                 self::assigneeField(),
             ],
@@ -370,33 +351,13 @@ final class CrmReportModules
                 ReportFieldDefinition::varchar('item_type', 'Item Type', 'pd.item_type'),
                 ReportFieldDefinition::varchar('vendor', 'Vendor', 'pd.vendor'),
                 ReportFieldDefinition::numeric('unit_price', 'Unit Price', 'pd.unit_price'),
+                ReportFieldDefinition::varchar('currency', 'Currency', 'pd.currency'),
+                // The rate's name by a sub-select on the product's own alias (S16): it needs no join, so it works when Products is the primary module and when a ticket or asset report joins it.
+                ReportFieldDefinition::varchar('tax_rate', 'Tax Rate', '(SELECT t_rate.name FROM crm_tax_rates t_rate WHERE t_rate.id = pd.tax_rate_id AND t_rate.sub_institute_id = pd.sub_institute_id)'),
                 ReportFieldDefinition::numeric('cost_price', 'Cost Price', 'pd.cost_price'),
                 ReportFieldDefinition::numeric('qty_in_stock', 'Qty In Stock', 'pd.qty_in_stock'),
                 ReportFieldDefinition::numeric('reorder_level', 'Reorder Level', 'pd.reorder_level'),
                 ReportFieldDefinition::varchar('is_active', 'Active', 'pd.is_active'),
-                self::assigneeField(),
-            ],
-            alwaysJoins: [self::assigneeJoin()],
-        );
-    }
-
-    private static function vendors(): ReportModuleDefinition
-    {
-        return new ReportModuleDefinition(
-            key: 'crm.vendors',
-            label: 'Vendors',
-            table: 'crm_vendors',
-            alias: 'vd',
-            tenantColumn: 'sub_institute_id',
-            softDeleteColumn: 'deleted_at',
-            primaryKey: 'id',
-            fields: [
-                ReportFieldDefinition::varchar('vendor_no', 'Vendor No', 'vd.vendor_no', groupable: false),
-                ReportFieldDefinition::varchar('name', 'Vendor', 'vd.name'),
-                ReportFieldDefinition::varchar('phone', 'Phone', 'vd.phone', groupable: false),
-                ReportFieldDefinition::email('email', 'Email', 'vd.email'),
-                ReportFieldDefinition::varchar('category', 'Category', 'vd.category'),
-                ReportFieldDefinition::varchar('is_active', 'Active', 'vd.is_active'),
                 self::assigneeField(),
             ],
             alwaysJoins: [self::assigneeJoin()],

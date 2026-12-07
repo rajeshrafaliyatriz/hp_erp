@@ -7,6 +7,8 @@ use App\Domain\Portfolio\OpportunityMatch;
 use App\Domain\Signals\Opportunities\CompanyOpportunity;
 use App\Domain\Signals\Opportunities\ResearchRun;
 use App\Domain\Signals\Opportunities\SignalStamps;
+use App\Domain\Geo\GeoWriter;
+use App\Domain\Signals\Support\SignalPlace;
 use App\Domain\Signals\Support\SourceUrl;
 use Illuminate\Support\Facades\DB;
 
@@ -48,7 +50,7 @@ class MarketImporter
 
     /**
      * @param  list<mixed>  $records
-     * @param  array{source_label?: ?string, origin?: string, user_id?: ?int, dry_run?: bool, ingestion_source_id?: ?int}  $meta
+     * @param  array{source_label?: ?string, origin?: string, user_id?: ?int, dry_run?: bool, ingestion_source_id?: ?int, strict_dates?: bool}  $meta
      * @return array{scan_log_id: ?int, received: int, accepted: int, updated: int, duplicate: int, rejected: int, results: list<array<string, mixed>>}
      */
     public function import(int $tenantId, array $records, array $meta = []): array
@@ -64,7 +66,7 @@ class MarketImporter
         $notes = ['evidence_downgrades' => 0, 'buyer_suggestions' => [], 'alias_conflicts' => []];
 
         foreach (array_values($records) as $i => $raw) {
-            $verdict = is_array($raw) ? $this->gate->evaluate($raw) : ['ok' => false, 'code' => 'invalid_record', 'reason' => 'The record is not an object.'];
+            $verdict = is_array($raw) ? $this->gate->evaluate($raw, (bool) ($meta['strict_dates'] ?? false)) : ['ok' => false, 'code' => 'invalid_record', 'reason' => 'The record is not an object.'];
 
             if (! $verdict['ok']) {
                 $out['rejected']++;
@@ -125,7 +127,14 @@ class MarketImporter
         // The scope the run was made for, kept on the opportunity itself. Identity uses THIS (product, offer, model, region), never the run's
         // configuration hash alone: editing an ICP or an offer must not turn a re-found event into a second opportunity.
         // A record a person adds by hand has no run: the scope it was entered for comes in with the request.
-        $scope = self::scopeOf($run) ?? (is_array($meta['scope'] ?? null) ? $meta['scope'] : null);
+        // `context_assigned` = false: the caller was given no valid Market Context (a search made without one, a document sent without one). Whatever
+        // a run row or a default would say, the signal is stored UNASSIGNED: no default is ever applied silently.
+        // What a caller explicitly CHOSE besides a customer type (an uploaded document's product) may still be kept on an unassigned signal (`unassigned_scope`):
+        // a choice a person made is information, not a default. A customer type and a region are never kept without a valid context.
+        $kept = is_array($meta['unassigned_scope'] ?? null) ? array_filter(['product_key' => $meta['unassigned_scope']['product_key'] ?? null, 'offer_id' => $meta['unassigned_scope']['offer_id'] ?? null], fn ($v) => $v !== null) : [];
+        $scope = ($meta['context_assigned'] ?? true) === false
+            ? ($kept === [] ? null : ['product_key' => $kept['product_key'] ?? null, 'offer_id' => $kept['offer_id'] ?? null, 'customer_model' => null, 'region_scope' => null])
+            : (self::scopeOf($run) ?? (is_array($meta['scope'] ?? null) ? $meta['scope'] : null));
         $meta['scope'] = $scope;
         $stable = $scope === null ? null : implode('~', [$scope['product_key'], $scope['offer_id'], $scope['customer_model'], $scope['region_scope']]);
         // A record a person added by hand identifies its source link by what it points at (SourceUrl::identityKey: tracking parameters and
@@ -152,7 +161,7 @@ class MarketImporter
 
         // Same fingerprint (for example a tender reference) but a source this opportunity does not have yet: corroboration.
         if ($existing !== null && ! $legacy && ! $this->hasSource($existing, $r['source_url'], $manual)) {
-            return $this->corroborate($tenantId, $existing, $company, $r, $scanLogId, $base, $manual);
+            return $this->corroborate($tenantId, $existing, $company, $r, $scanLogId, $base, $manual, $meta);
         }
 
         // One event reported on two sites is ONE opportunity. The fingerprint includes the source URL, so a second URL
@@ -161,13 +170,13 @@ class MarketImporter
         if ($existing === null) {
             $sameEvent = $this->sameEvent($tenantId, $company->id, $r, $scopeKey, $scope, $manual);
             if ($sameEvent !== null) {
-                return $this->corroborate($tenantId, $sameEvent, $company, $r, $scanLogId, $base, $manual);
+                return $this->corroborate($tenantId, $sameEvent, $company, $r, $scanLogId, $base, $manual, $meta);
             }
         }
 
         if ($existing === null) {
             try {
-                $opportunity = CompanyOpportunity::create($this->columns($tenantId, $company->id, $r, $fingerprint, $meta) + SignalStamps::forNew($tenantId, $r, $meta['scope']['offer_id'] ?? null));
+                $opportunity = CompanyOpportunity::create($this->columns($tenantId, $company->id, $r, $fingerprint, $meta) + SignalStamps::forNew($tenantId, $r, $meta['scope']['offer_id'] ?? null) + $this->placeColumns($company, $r));
             } catch (\Illuminate\Database\UniqueConstraintViolationException) {
                 // A second import saved the same event between the lookup above and this insert (the database refuses two of the same
                 // fingerprint): it is one opportunity, so this one is a duplicate of it, not an error.
@@ -181,10 +190,13 @@ class MarketImporter
                 $created['entry_point_reason'] = $r['entry_point_reason'];
             }
             $this->event($tenantId, $opportunity->id, 'created', $created, $scanLogId);
+            // Contact lookup runs later, on the queue, and never affects this signal: not its saving, qualification, score or visibility.
+            \App\Jobs\EnrichSignalContactsJob::dispatchFor($tenantId, (int) $opportunity->id);
             if ($r['evidence_note'] !== null) {
                 $this->event($tenantId, $opportunity->id, 'evidence_downgraded', ['claim_level' => ['confirmed', 'inference'], 'note' => $r['evidence_note']], $scanLogId);
             }
 
+            $this->flagPossibleDuplicate($tenantId, $company->id, $opportunity, $r, $scope, $scanLogId);
             $matches = $this->snapshotMatches($tenantId, $opportunity);
 
             return ['outcome' => 'accepted', 'public' => ['outcome' => 'accepted', 'id' => $opportunity->id, 'buyer_id' => $company->id, 'buyer_created' => $resolved['created'], 'matches' => $matches], ...$base];
@@ -196,10 +208,15 @@ class MarketImporter
         ];
 
         if (! QualificationGate::hasAdvanced($stored, $r)) {
+            // Seen again: only the "last seen" marker moves. Nothing that says when or in which run the signal was generated is touched.
+            CompanyOpportunity::where('sub_institute_id', $tenantId)->whereKey($existing->id)->update(['last_verified_at' => now()]);
+
             return ['outcome' => 'duplicate', 'public' => ['outcome' => 'duplicate', 'id' => $existing->id, 'reason' => 'Unchanged: nothing new since it was last imported.'], ...$base];
         }
 
         $new = $this->columns($tenantId, $company->id, $r, $fingerprint, $meta);
+        // The place: only the gaps of the row (a state or city already recorded on it is never replaced by a later record).
+        $new += $this->placeColumns($company, $r, $existing->getAttributes());
         $changes = [];
         foreach (['event_date', 'expires_at', 'claim_level', 'fetch_level', 'trigger_summary', 'score_total', 'entry_point', 'what_we_could_sell', 'feed_section'] as $field) {
             $old = $existing->{$field};
@@ -212,6 +229,16 @@ class MarketImporter
         // Re-imports refresh the evidence fields; they never touch review_status / pipeline_status
         // (what a person decided) or first_discovered_at.
         unset($new['review_status'], $new['pipeline_status'], $new['first_discovered_at']);
+        // GENERATION IDENTITY is fixed at creation: the run / ingestion link defines the day the signal was generated on (the day views and
+        // report dates follow it), so a re-found signal keeps its original link and never moves to the newest run. created_at is never in $new.
+        // The scope columns are only filled where the row has none (an older row saved before scope was stored), never replaced: the scope
+        // is part of the signal's identity. "Last seen" is last_verified_at (set by columns()) and observed_at.
+        unset($new['research_run_id'], $new['ingestion_source_id'], $new['source_type'], $new['source_provider'], $new['source_ref']);
+        foreach (['product_key', 'offer_id', 'customer_model', 'icp_profile_id', 'icp_version', 'region_scope'] as $scopeColumn) {
+            if (array_key_exists($scopeColumn, $new) && $existing->getAttribute($scopeColumn) !== null) {
+                unset($new[$scopeColumn]);
+            }
+        }
         if (! $legacy) {
             unset($new['fingerprint']);
         }
@@ -233,6 +260,26 @@ class MarketImporter
         $matches = $this->snapshotMatches($tenantId, $existing->refresh());
 
         return ['outcome' => 'updated', 'public' => ['outcome' => 'updated', 'id' => $existing->id, 'changes' => array_keys($changes), 'matches' => $matches], ...$base];
+    }
+
+    /**
+     * The signal's own place (state, city, country, how it was found): what the RECORD names, resolved to ids; when the record names no state or city, its company's (a signal never has
+     * less than the company it is about); when neither names one, India only (the signals flow's default: country_code IN, state and city left empty). NEVER the scope of the run that
+     * found it: a run aimed at Gujarat does not make an unplaced signal a Gujarat signal. Fills gaps only, only into columns this host has; nothing on a host that has not run the
+     * database step.
+     *
+     * @param  array<string, mixed>  $r  the record that passed the gate
+     * @param  array<string, mixed>|null  $current  the stored row (an update), null for a new signal
+     * @return array<string, mixed>
+     */
+    private function placeColumns(\App\Domain\Signals\Opportunities\Company $company, array $r, ?array $current = null): array
+    {
+        if (! GeoWriter::ready('signal')) {
+            return [];
+        }
+        $place = SignalPlace::forSignal(SignalPlace::ofBuyer(is_array($r['buyer'] ?? null) ? $r['buyer'] : []), $company->getAttributes());
+
+        return GeoWriter::attributes('signal', $place, $current);
     }
 
     /**
@@ -293,7 +340,7 @@ class MarketImporter
             // else (inference, hypothesis, a snippet or a blocked page) is Watchlist. Expired items are
             // hidden by the feed unless the "Expired" filter is on.
             'feed_section' => $section,
-            'qualification' => $this->qualificationFor($claim, $r['trigger_type']),
+            'qualification' => $this->qualificationFor($claim, $r['trigger_type'], is_array($r['assessment'] ?? null) ? $r['assessment'] : null),
             'confidence' => $this->confidenceFor($claim),
             'review_status' => 'New', 'pipeline_status' => 'NEW',
             'sources' => [['url' => $r['source_url'], 'title' => $r['source_title'], 'published_at' => $r['event_date'], 'excerpt' => $r['source_excerpt'] ?? null, 'retrieved_at' => now()->toDateTimeString(), 'content_hash' => $r['content_hash'] ?? null]],
@@ -317,6 +364,12 @@ class MarketImporter
 
         foreach (QualificationGate::SCORE_KEYS as $key) {
             $row['score_' . $key] = $scores[$key] ?? null;
+        }
+        // Where the signal came from, kept apart from the Market Context. Only set when the caller says (older callers leave it NULL = unknown).
+        foreach (['source_type' => 24, 'source_provider' => 40, 'source_ref' => 191] as $column => $max) {
+            if (isset($meta[$column]) && is_string($meta[$column]) && $meta[$column] !== '' && \App\Support\ColumnExists::has('g2g_company_opportunities', $column)) {
+                $row[$column] = mb_substr($meta[$column], 0, $max);
+            }
         }
         // The scope this was found for (absent for ingestion and imports, which have no run: those stay unassigned, never guessed).
         foreach ((array) ($meta['scope'] ?? []) as $column => $value) {
@@ -396,8 +449,14 @@ class MarketImporter
     private const TENDER_TYPES = ['tender', 'rfp', 'eoi', 'rfq'];
     private const SAME_EVENT_DAYS = 7;
 
-    private function qualificationFor(string $claim, string $triggerType): string
+    private function qualificationFor(string $claim, string $triggerType, ?array $assessment = null): string
     {
+        // OFF by default. With signals.qualification_rule.by_grade on, the label also needs a ready grade, corroborated or primary evidence (E2/E3) and an ICP
+        // fit above the minimum, so it is no longer the same lookup as confidence (see QualificationRule). Off: the claim_level lookup below, unchanged.
+        if ($assessment !== null && config('signals.qualification_rule.by_grade', false)) {
+            return QualificationRule::label($claim, $triggerType, $assessment, self::TENDER_TYPES, (int) config('signals.qualification_rule.min_fit', 45));
+        }
+
         return $claim === 'confirmed'
             ? (in_array($triggerType, self::TENDER_TYPES, true) ? 'Relevant Requirement Found' : 'New Opportunity')
             : ($claim === 'inference' ? 'Needs Verification' : 'Monitoring');
@@ -422,6 +481,54 @@ class MarketImporter
         }
 
         return null;
+    }
+
+    /**
+     * Same buyer, same trigger and scope, seen in the last 60 days and worded ALIKE BUT NOT ALIKE ENOUGH to be merged (word overlap from 0.4 up to the
+     * merge threshold): NOT merged, only pointed at, so a person can look. A merge needs sufficient evidence (see sameEvent); a hunch is never one.
+     * A failure here never affects the saved signal.
+     *
+     * @param  array<string, mixed>  $r
+     */
+    private function flagPossibleDuplicate(int $tenantId, int $companyId, CompanyOpportunity $opportunity, array $r, ?array $scope, int $scanLogId): void
+    {
+        if (! \App\Support\ColumnExists::has('g2g_company_opportunities', 'possible_duplicate_of')) {
+            return;
+        }
+        try {
+            $words = fn (?string $t) => array_values(array_unique(array_filter(preg_split('/[^a-z0-9]+/', mb_strtolower((string) $t)) ?: [], fn ($w) => strlen($w) > 3)));
+            $mine = $words($r['what_happened'] ?? $r['trigger_summary'] ?? '');
+            if (count($mine) < 4) {
+                return;
+            }
+            $floor = max(0.1, (float) config('signals.possible_duplicate_similarity', 0.4));
+            $ceiling = (float) config('signals.dedupe_similarity', 0.6);
+            $rows = CompanyOpportunity::where('sub_institute_id', $tenantId)->where('company_id', $companyId)->where('id', '<>', $opportunity->id)
+                ->where('trigger_type', $r['trigger_type'])->where('first_discovered_at', '>=', now()->subDays(60))
+                ->orderByDesc('id')->limit(40)->get();
+            $mineModel = $scope['customer_model'] ?? null;
+            foreach ($rows as $row) {
+                $theirModel = $row->customer_model === '' ? null : $row->customer_model;
+                // The same context, or one side is Unassigned (the same event may be waiting for a context). Two DIFFERENT contexts are different markets.
+                if ($mineModel !== null && $theirModel !== null && $mineModel !== $theirModel) {
+                    continue;
+                }
+                $theirs = $words($row->observed_event ?: $row->trigger_summary);
+                $union = count(array_unique(array_merge($mine, $theirs)));
+                $score = $union > 0 ? count(array_intersect($mine, $theirs)) / $union : 0;
+                // Same context: the band just under the merge threshold (above it, sameEvent has already merged it). Assigned vs Unassigned: the same
+                // event is kept as two signals (the context is part of a signal's identity), so any real overlap is pointed out instead.
+                $crossContext = ($mineModel === null) !== ($theirModel === null);
+                if ($score >= $floor && ($crossContext || $score < $ceiling)) {
+                    CompanyOpportunity::where('sub_institute_id', $tenantId)->whereKey($opportunity->id)->update(['possible_duplicate_of' => $row->id]);
+                    $this->event($tenantId, $opportunity->id, 'possible_duplicate', ['of' => $row->id, 'similarity' => round($score, 2)], $scanLogId);
+
+                    return;
+                }
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('signals.possible_duplicate_failed', ['tenant' => $tenantId, 'error' => class_basename($e)]);
+        }
     }
 
     /**
@@ -557,7 +664,7 @@ class MarketImporter
      * @param  array<string, mixed>  $base
      * @return array{outcome: string, public: array<string, mixed>, suggestion: ?array, alias_conflicts: list<string>}
      */
-    private function corroborate(int $tenantId, CompanyOpportunity $existing, \App\Domain\Signals\Opportunities\Company $company, array $r, int $scanLogId, array $base, bool $manual = false): array
+    private function corroborate(int $tenantId, CompanyOpportunity $existing, \App\Domain\Signals\Opportunities\Company $company, array $r, int $scanLogId, array $base, bool $manual = false, array $meta = []): array
     {
         $sources = array_values((array) $existing->sources);
         $pathKey = $manual
@@ -575,6 +682,8 @@ class MarketImporter
         $sources[] = [
             'url' => $r['source_url'], 'title' => $r['source_title'], 'published_at' => $r['source_published_at'] ?? $r['event_date'],
             'excerpt' => $r['source_excerpt'] ?? null, 'retrieved_at' => now()->toDateTimeString(), 'content_hash' => $r['content_hash'] ?? null,
+            // Who brought this source (the original source of the signal is never overwritten: it stays in source_type / source_provider).
+            'via' => array_filter(['type' => $meta['source_type'] ?? null, 'provider' => $meta['source_provider'] ?? null, 'ref' => $meta['source_ref'] ?? null], fn ($v) => $v !== null),
         ];
         $domains = count(array_unique(array_filter(array_map(fn ($s) => $hostOf((string) ($s['url'] ?? '')), $sources))));
 
@@ -600,7 +709,7 @@ class MarketImporter
         $update = ['sources' => $sources, 'fetch_level' => $fetch, 'last_verified_at' => now()];
         $changes = ['sources' => [count($sources) - 1, count($sources)], 'corroborating_domains' => [$domainsBefore, $domains], 'source_url' => $r['source_url']];
         if ($upgraded) {
-            $update += ['claim_level' => $claim, 'evidence_note' => $note, 'confidence' => $this->confidenceFor($claim), 'qualification' => $this->qualificationFor($claim, $existing->trigger_type ?? $r['trigger_type'])];
+            $update += ['claim_level' => $claim, 'evidence_note' => $note, 'confidence' => $this->confidenceFor($claim), 'qualification' => $this->qualificationFor($claim, $existing->trigger_type ?? $r['trigger_type'], is_array($r['assessment'] ?? null) ? $r['assessment'] : (is_array($existing->assessment ?? null) ? $existing->assessment : null))];
             // A context item (competitor / market) stays in its section; anything else is placed again on its stored score.
             if (! in_array($existing->feed_section, [SectionAssigner::MARKET, SectionAssigner::COMPETITOR], true)) {
                 $daysLeft = $existing->expires_at === null ? null : (int) now()->startOfDay()->diffInDays($existing->expires_at->copy()->startOfDay(), false);

@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
-use Laravel\Sanctum\PersonalAccessToken;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,6 +28,9 @@ class AppServiceProvider extends ServiceProvider
         // by every AI class that asks — see SchemaCache for why Schema::hasColumn() is
         // not used (it crashes on the live MariaDB 10.1).
         $this->app->scoped(\App\Domain\AI\Support\SchemaCache::class);
+
+        // One credential resolver per request: its memo is dropped whenever connector settings are saved, and no secret is ever cached across requests.
+        $this->app->scoped(\App\Domain\Signals\Connectors\ConnectorCredentialResolver::class);
 
         // Discovered data sources are worked out once per request: the module list, prefixes and
         // table specs are cached underneath, but the catalogue asks for its definitions many times.
@@ -52,6 +54,9 @@ class AppServiceProvider extends ServiceProvider
 
         $this->useLegacySafeSchemaGrammar();
 
+        // (A-1) Nothing here creates `personal_access_tokens` any more: schema changes do not belong in a request. The table comes from the migration
+        // 2025_04_30_053513_create_personal_access_tokens_table; if it is missing, token lookups fail closed (401).
+
         $this->recordScheduledTaskRuns();
 
         $this->limitSimulationUploads();
@@ -69,7 +74,7 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('simulation-assets', function (Request $request) {
             $bearer = trim((string) ($request->bearerToken() ?: $request->input('token')));
-            $token = $bearer === '' ? null : PersonalAccessToken::findToken($bearer);
+            $token = $bearer === '' ? null : \App\Support\PersonalAccessTokenResolver::findToken($bearer);
 
             return Limit::perMinute(30)
                 ->by($token ? 'user:' . $token->tokenable_type . ':' . $token->tokenable_id : 'ip:' . $request->ip())

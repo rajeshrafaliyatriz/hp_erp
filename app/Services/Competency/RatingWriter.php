@@ -129,16 +129,6 @@ class RatingWriter
     }
 
     /**
-     * Phase 7.3 — injected so the graph hears about every rating this class
-     * writes. Safe to add: this class has no existing constructor, so every
-     * current injection site (QuizScoringService, CapabilityProgressController)
-     * keeps working with Laravel autowiring this in automatically.
-     */
-    public function __construct(private readonly EventRecorder $events)
-    {
-    }
-
-    /**
      * Write one KASBA-item rating and record what it replaced.
      *
      * No emission here — see the class header. Called directly by

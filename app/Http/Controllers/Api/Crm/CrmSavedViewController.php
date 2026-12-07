@@ -30,8 +30,8 @@ class CrmSavedViewController extends Controller
 
     private const MODULES = [
         'leads', 'contacts', 'organizations', 'campaigns',
-        'opportunities', 'quotes', 'products', 'services', 'sms_log', 'price_books',
-        'vendors', 'sales_orders', 'purchase_orders', 'invoices',
+        'opportunities', 'quotes', 'products', 'services', 'sms_log',
+        'sales_orders', 'invoices',
         'tickets', 'faqs', 'service_contracts', 'assets',
     ];
 
@@ -46,14 +46,11 @@ class CrmSavedViewController extends Controller
         'products' => ['menuId' => null, 'link' => '/module/crm/sales/products'],
         'services' => ['menuId' => null, 'link' => '/module/crm/sales/services'],
         'sms_log' => ['menuId' => null, 'link' => '/module/crm/sales/sms-notifier'],
-        'price_books' => ['menuId' => null, 'link' => '/module/crm/sales/price-books'],
         'tickets' => ['menuId' => null, 'link' => '/module/crm/support/tickets'],
         'faqs' => ['menuId' => null, 'link' => '/module/crm/support/faq'],
         'service_contracts' => ['menuId' => null, 'link' => '/module/crm/support/service-contracts'],
         'assets' => ['menuId' => null, 'link' => '/module/crm/support/assets'],
-        'vendors' => ['menuId' => null, 'link' => '/module/crm/sales/vendors'],
         'sales_orders' => ['menuId' => null, 'link' => '/module/crm/sales/sales-orders'],
-        'purchase_orders' => ['menuId' => null, 'link' => '/module/crm/sales/purchase-orders'],
         'invoices' => ['menuId' => null, 'link' => '/module/crm/sales/invoices'],
     ];
 

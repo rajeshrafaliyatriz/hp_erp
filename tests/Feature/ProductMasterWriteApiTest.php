@@ -212,9 +212,22 @@ class ProductMasterWriteApiTest extends TestCase
         ];
     }
 
+    /** The organisation's own ScholarClone (it was a SHARED Product of organisation 0 until the isolation of 24 Nov 2026; the name of the helper is the old one). */
     private function scholarId(): int
     {
-        return (int) $this->row('scholarclone', 0)->id;
+        return (int) $this->row('scholarclone', self::T)->id;
+    }
+
+    /**
+     * A LEFTOVER of the old sharing: a Sub-product row of organisation 0 for the About that belongs to no organisation. Nobody may read or write it; it is "not found".
+     * The Backfill no longer makes such a row (it does not read an About with no organisation), so the test makes it by hand.
+     */
+    private function leftover(): int
+    {
+        return (int) ProductMaster::create([
+            'sub_institute_id' => 0, 'product_key' => 'g2g/shared-1', 'kind' => 'sub_product', 'name' => 'Shared offer', 'status' => 'active', 'origin' => 'portfolio',
+            'offer_row_id' => (int) DB::table('g2g_product_offers')->whereNull('sub_institute_id')->value('id'),
+        ])->id;
     }
 
     private function sub(array $over = []): array
@@ -312,7 +325,7 @@ class ProductMasterWriteApiTest extends TestCase
         $this->postJson('/api/product-master', $this->sub(['about' => ['needsSolved' => 'not a list']]), $h)->assertStatus(422);
         $this->postJson('/api/product-master', $this->sub(['name' => '']), $h)->assertStatus(422);
         $this->postJson('/api/product-master', $this->sub(['offerId' => 'P1']), $h)->assertStatus(409);          // this organisation's own offer id
-        $this->postJson('/api/product-master', $this->sub(['offerId' => 'SHARED-1']), $h)->assertStatus(409);    // a shared offer's id
+        // (the About with no organisation, SHARED-1, no longer holds an id: it belongs to nobody, so its id is free; see test_a_leftover_row_of_organisation_0_is_not_found_for_every_write)
         $this->assertSame($before, $this->counts());
     }
 
@@ -400,8 +413,10 @@ class ProductMasterWriteApiTest extends TestCase
         $this->assertEquals(250.0, $crm->unit_price);
     }
 
-    public function test_an_update_can_switch_on_crm_but_not_take_a_sub_product_out_of_the_catalogue(): void
+    public function test_an_update_can_switch_on_crm_and_switching_it_off_pauses_the_row_and_deletes_nothing(): void
     {
+        // CHANGED ON PURPOSE (slice 15, P2-C, rule 2): the old answer to "switch Sell off" was a 409 "not supported yet". Eleven tables point at a catalogue row, so it
+        // is never deleted: switching Sell off PAUSES it (is_active 0), and switching it on again resumes the same row (ProductWriterV2Test pins the four states).
         $h = $this->h();
         $id = $this->postJson('/api/product-master', $this->sub(), $h)->json('data.id');
         $this->assertNull(DB::table('crm_products')->first());
@@ -409,22 +424,27 @@ class ProductMasterWriteApiTest extends TestCase
         $this->putJson('/api/product-master/' . $id, ['sell' => ['enabled' => true, 'type' => 'product', 'sku' => 'P7']], $h)->assertOk()->assertJsonPath('data.crmProduct.sku', 'P7');
         $this->assertSame(1, DB::table('crm_products')->count());
 
-        $this->putJson('/api/product-master/' . $id, ['sell' => ['enabled' => false]], $h)->assertStatus(409);
+        $this->putJson('/api/product-master/' . $id, ['sell' => ['enabled' => false]], $h)->assertOk();
         $this->assertSame(1, DB::table('crm_products')->count(), 'nothing is deleted');
+        $this->assertSame([0, null], [(int) DB::table('crm_products')->value('is_active'), DB::table('crm_products')->value('deleted_at')], 'paused: switched off, and not in the Recycle Bin');
     }
 
     public function test_what_cannot_be_updated_is_refused_clearly(): void
     {
         $h = $this->h();
+        $shared = $this->leftover();
         $before = $this->counts();
 
-        $this->putJson('/api/product-master/' . $this->scholarId(), ['name' => 'Renamed'], $h)->assertStatus(403);                    // a built-in product is shared
-        $shared = (int) $this->row('g2g/shared-1', 0)->id;
-        $this->putJson('/api/product-master/' . $shared, ['name' => 'Renamed shared offer'], $h)->assertStatus(403);                // organisation 0's row
+        // CHANGED ON PURPOSE (S15 follow-up, 24 Nov 2026): the built-in Products are not shared any more (ScholarClone is this organisation's own Product, an administrator may rename it),
+        // and a leftover row of organisation 0 belongs to nobody: it is "not found", the same as another organisation's row (it used to be a 403 "shared").
+        $this->putJson('/api/product-master/' . $shared, ['name' => 'Renamed shared offer'], $h)->assertStatus(404);                // organisation 0's row
         $mine = (int) $this->row('scholarclone/p1')->id;
         $this->putJson('/api/product-master/' . $mine, ['readiness' => 'Not a real state'], $h)->assertStatus(422);
         $this->putJson('/api/product-master/' . $mine, ['offerId' => 'NEW-ID'], $h)->assertStatus(422);                              // the offer id never changes
-        $this->putJson('/api/product-master/' . $mine, ['productId' => $this->scholarId()], $h)->assertStatus(422);                  // nor does the product it belongs to
+        // CHANGED ON PURPOSE (slice 15, P2-C, rule 3): the product a sub-product belongs to is part of its one record and may be changed from the one form, mirrored to the
+        // offer and the catalogue row in one transaction. Sending the product it is already under is no change at all; ProductWriterV2Test pins the move itself.
+        $this->putJson('/api/product-master/' . $mine, ['productId' => $this->scholarId()], $h)->assertOk();
+        $this->putJson('/api/product-master/' . $mine, ['productId' => 999999], $h)->assertStatus(422)->assertJsonStructure(['errors' => ['productId']]);   // a product that is not there
         $this->putJson('/api/product-master/' . $mine, ['name' => 'Scholar One'], $this->h(2))->assertStatus(403);                   // an employee
         $this->putJson('/api/product-master/999999', ['name' => 'x'], $h)->assertStatus(404);
         $this->assertSame($before, $this->counts());
@@ -464,7 +484,8 @@ class ProductMasterWriteApiTest extends TestCase
         $this->postJson('/api/product-master/' . $pid . '/restore', [], $h)->assertOk()->assertJsonPath('data.status', 'active');
         $this->postJson('/api/product-master/' . $sid . '/restore', [], $h)->assertOk()->assertJsonPath('data.status', 'active');
 
-        $this->postJson('/api/product-master/' . $this->scholarId() . '/archive', [], $h)->assertStatus(403);         // a shared built-in product
+        $this->postJson('/api/product-master/' . $this->scholarId() . '/archive', [], $h)->assertStatus(409);         // its own ScholarClone still has active Sub-products
+        $this->postJson('/api/product-master/' . $this->leftover() . '/archive', [], $h)->assertStatus(404);          // a leftover row of organisation 0: nobody's, not found
         $this->postJson('/api/product-master/' . $pid . '/archive', [], $this->h(2))->assertStatus(403);              // an employee cannot archive a product
         $this->postJson('/api/product-master/999999/archive', [], $h)->assertStatus(404);
     }
@@ -551,7 +572,7 @@ class ProductMasterWriteApiTest extends TestCase
 
     public function test_an_offer_that_is_not_the_organisations_own_is_never_written_even_if_a_row_points_at_it(): void
     {
-        // Inconsistent data on purpose: this organisation's row points at the SHARED offer (no organisation, read by every organisation).
+        // Inconsistent data on purpose: this organisation's row points at an About with NO organisation (a leftover of the old sharing, read by nobody now).
         $mine = $this->row('scholarclone/p1');
         $mine->update(['offer_row_id' => (int) DB::table('g2g_product_offers')->whereNull('sub_institute_id')->value('id')]);
 
@@ -559,19 +580,35 @@ class ProductMasterWriteApiTest extends TestCase
         $this->assertSame('Shared offer', DB::table('g2g_product_offers')->whereNull('sub_institute_id')->value('name'));
     }
 
-    public function test_the_writer_itself_refuses_another_organisations_row_and_a_shared_row(): void
+    public function test_a_leftover_row_of_organisation_0_is_not_found_for_every_write(): void
+    {
+        $leftover = $this->leftover();
+        $before = $this->counts();
+
+        $this->getJson('/api/product-master/' . $leftover, $this->h())->assertStatus(404);
+        $this->putJson('/api/product-master/' . $leftover, ['name' => 'Taken'], $this->h())->assertStatus(404);
+        $this->postJson('/api/product-master/' . $leftover . '/archive', [], $this->h())->assertStatus(404);
+        $this->postJson('/api/product-master/' . $leftover . '/restore', [], $this->h())->assertStatus(404);
+        // and the id of the About that belongs to nobody is free: it holds nothing of anybody's
+        $this->postJson('/api/product-master', $this->sub(['offerId' => 'SHARED-1']), $this->h())->assertStatus(201);
+
+        $this->assertSame('Shared offer', ProductMaster::findOrFail($leftover)->name, 'the leftover was not written');
+        $this->assertSame($before['master'] + 1, $this->counts()['master']);
+    }
+
+    public function test_the_writer_itself_refuses_another_organisations_row_and_a_row_of_nobody(): void
     {
         // The controller's tenant-scoped lookup comes first; this is the second, independent line of defence inside the writer.
         $stranger = ['user' => (object) ['user_profile_id' => 3], 'user_id' => 99, 'sub_institute_id' => self::T2];
         $mine = $this->row('scholarclone/p1');
-        $shared = $this->row('g2g/shared-1', 0);
+        $shared = ProductMaster::findOrFail($this->leftover());
         $writer = new ProductWriter;
 
         foreach ([
             [fn () => $writer->update($stranger, $mine, ['name' => 'Hijacked']), 404],
             [fn () => $writer->setStatus($stranger, $mine, ProductMaster::STATUS_ARCHIVED), 404],
-            [fn () => $writer->update($stranger, $shared, ['name' => 'Hijacked']), 403],
-            [fn () => $writer->setStatus($stranger, $shared, ProductMaster::STATUS_ARCHIVED), 403],
+            [fn () => $writer->update($stranger, $shared, ['name' => 'Hijacked']), 404],
+            [fn () => $writer->setStatus($stranger, $shared, ProductMaster::STATUS_ARCHIVED), 404],
         ] as [$call, $status]) {
             try {
                 $call();
@@ -670,7 +707,10 @@ class ProductMasterWriteApiTest extends TestCase
         $res = $this->getJson('/api/product-master/meta', $h)->assertOk();
 
         $this->assertSame(['product', 'service'], $res->json('data.itemTypes'));
-        $this->assertEquals([['id' => 7, 'name' => 'GST 18', 'percentage' => 18.0]], $res->json('data.taxRates'), 'not the other organisation\'s rate, not the inactive one');
+        // S16: every rate also says its currency (null: fits any, and what a host that has not had the column answers; this world's tax table has none)
+        $this->assertEquals([['id' => 7, 'name' => 'GST 18', 'percentage' => 18.0, 'currency' => null]], $res->json('data.taxRates'), 'not the other organisation\'s rate, not the inactive one');
+        $this->assertSame(['INR', 'USD'], array_slice(array_column($res->json('data.currencies'), 'code'), 0, 2), 'S16: the currency catalogue');
+        $this->assertSame('INR', $res->json('data.defaultCurrency'));
         $statuses = $res->json('data.readinessStatuses');
         $this->assertContains('Prototype', $statuses);
         foreach ($statuses as $i => $status) {
@@ -689,6 +729,8 @@ class ProductMasterWriteApiTest extends TestCase
             'createProduct' => true, 'createSubProduct' => true, 'createItem' => ['product' => true, 'service' => true],
             'sellInCrm' => ['product' => true, 'service' => true], 'editSubProduct' => true, 'editItem' => ['product' => true, 'service' => false],
             'archive' => true, 'archiveProduct' => true, 'restore' => true, 'restoreProduct' => true,
+            // The Sales Kit tab (27 Nov 2026): this world has no kit table and no Sales Kit row, so no right. SalesKitApiTest holds the rights.
+            'kitView' => false, 'kitAdd' => false, 'kitEdit' => false, 'kitDelete' => false,
         ], $admin['can']);
         $this->assertCount(1, $admin['taxRates']);
 
@@ -697,20 +739,25 @@ class ProductMasterWriteApiTest extends TestCase
         $this->assertSame([
             'createProduct' => false, 'createSubProduct' => true, 'createItem' => ['product' => true, 'service' => false], 'sellInCrm' => ['product' => true, 'service' => false],
             'editSubProduct' => true, 'editItem' => ['product' => true, 'service' => false], 'archive' => true, 'archiveProduct' => false, 'restore' => true, 'restoreProduct' => false,
+            'kitView' => false, 'kitAdd' => false, 'kitEdit' => false, 'kitDelete' => false,
         ], $hr['can']);
         $this->assertCount(1, $hr['taxRates'], 'tax rates are shown to someone who can write the catalogue');
 
-        // An employee holds the Products row but nothing the screen writes through by role: no line, no offer.
+        // An employee holds the Products row but nothing the Portfolio writes through by role: no line, no offer, so no About.
+        // CHANGED ON PURPOSE (slice 15, P2-E1): createSubProduct and editSubProduct used to read "the screen's right AND the Portfolio's right", which is not the rule the writer
+        // applies (it judges by SECTION: a Sub-product may be made, or changed, by a person who may add or edit its About OR its Sell). This employee holds full rights on
+        // Products, so the writer lets them make and change a Sub-product's Sell section, and the flags now say so.
         $employee = $meta(2);
         $this->assertFalse($employee['can']['createProduct']);
-        $this->assertFalse($employee['can']['createSubProduct']);
-        $this->assertFalse($employee['can']['editSubProduct']);
+        $this->assertTrue($employee['can']['createSubProduct']);
+        $this->assertTrue($employee['can']['editSubProduct']);
 
         // A profile with the view right on Products only can read, and can write nothing: no tax rates either, they could never use them.
         $viewer = $meta(9);
         $this->assertSame([
             'createProduct' => false, 'createSubProduct' => false, 'createItem' => $none, 'sellInCrm' => $none,
             'editSubProduct' => false, 'editItem' => $none, 'archive' => false, 'archiveProduct' => false, 'restore' => false, 'restoreProduct' => false,
+            'kitView' => false, 'kitAdd' => false, 'kitEdit' => false, 'kitDelete' => false,
         ], $viewer['can']);
         $this->assertSame([], $viewer['taxRates'], 'tax rates are not shown to someone who can never use them');
 
@@ -724,43 +771,60 @@ class ProductMasterWriteApiTest extends TestCase
 
         $can = $this->getJson('/api/product-master/meta', $this->h())->assertOk()->json('data.can');
 
-        $this->assertFalse($can['createProduct']);
-        $this->assertFalse($can['createSubProduct']);
+        // CHANGED ON PURPOSE (slice 15, P2-E1): the three write flags follow the WRITER's rules, not the screen's rows. This profile is an administrator, so it may make a Product
+        // and write the Portfolio by role whatever its add and edit rights on the Products screen say (the create and update routes ask only for a token); the items, the
+        // Sell and the archive flags below still follow the Products and Services rows.
+        $this->assertTrue($can['createProduct']);
+        $this->assertTrue($can['createSubProduct']);
         $this->assertSame(['product' => false, 'service' => false], $can['createItem']);
-        $this->assertFalse($can['editSubProduct']);
+        $this->assertTrue($can['editSubProduct']);
         $this->assertSame(['product' => false, 'service' => false], $can['editItem']);
-        $this->assertFalse($can['archive']);
-        $this->assertFalse($can['archiveProduct']);
-        $this->assertFalse($can['restore']);
-        $this->assertFalse($can['restoreProduct']);
+        // CHANGED ON PURPOSE (slice 15, WPA1, D-E1): archive and restore are judged by SECTION too, no longer by the Products row, so an administrator (the Portfolio's right by role, a
+        // Product by role) holds all four flags whatever that row says. ProductArchiveBySectionTest holds the matrix for the other profiles.
+        $this->assertTrue($can['archive']);
+        $this->assertTrue($can['archiveProduct']);
+        $this->assertTrue($can['restore']);
+        $this->assertTrue($can['restoreProduct']);
         $this->assertSame(['product' => false, 'service' => true], $can['sellInCrm'], 'selling a product is the Products row\'s add right, which is also the screen\'s; selling a service follows the Services row alone');
     }
 
     public function test_archiving_follows_the_delete_right_and_restoring_follows_the_edit_right(): void
     {
+        // CHANGED ON PURPOSE (slice 15, WPA1, D-E1): archive and restore are judged by SECTION now (ProductWriter::setStatus), no longer by the Products row at the route. An
+        // administrator holds all four flags whatever that row says (test_meta_follows_the_screens_own_add_edit_and_delete_rights). This test now follows a person who is no
+        // administrator and holds no Portfolio right (profile 2, an employee): for an item (Sell only) archive takes the delete right and restore the edit right of the
+        // item's own type, and never a Product. ProductArchiveBySectionTest holds the full matrix.
         $setRights = function (int $edit, int $delete) {
-            DB::table('tblgroupwise_rights_g2g')->where('menu_id', 468)->where('profile_id', 1)->update(['can_edit' => $edit, 'can_delete' => $delete]);
+            DB::table('tblgroupwise_rights_g2g')->where('menu_id', 468)->where('profile_id', 2)->update(['can_edit' => $edit, 'can_delete' => $delete]);
             Cache::flush();
 
-            return $this->getJson('/api/product-master/meta', $this->h())->assertOk()->json('data.can');
+            return $this->getJson('/api/product-master/meta', $this->h(2))->assertOk()->json('data.can');
         };
+        $crm = (int) DB::table('crm_products')->insertGetId(['sub_institute_id' => self::T, 'product_no' => 'PRD-ARCH0001', 'item_type' => 'product', 'name' => 'Kit', 'is_active' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        $item = (int) DB::table('g2g_product_master')->insertGetId([
+            'sub_institute_id' => self::T, 'product_key' => 'crm/prd-arch0001', 'kind' => 'item', 'name' => 'Kit', 'status' => 'active', 'origin' => 'crm', 'crm_product_id' => $crm,
+        ]);
 
-        // The route for archive needs the delete right and the route for restore needs the edit right, so each flag follows its own.
         $deleteOnly = $setRights(0, 1);
         $this->assertTrue($deleteOnly['archive']);
-        $this->assertTrue($deleteOnly['archiveProduct']);
+        $this->assertFalse($deleteOnly['archiveProduct'], 'an employee is no administrator');
         $this->assertFalse($deleteOnly['restore']);
         $this->assertFalse($deleteOnly['restoreProduct']);
+        $this->postJson('/api/product-master/' . $item . '/archive', [], $this->h(2))->assertOk()->assertJsonPath('data.status', 'archived');
+        $this->postJson('/api/product-master/' . $item . '/restore', [], $this->h(2))->assertStatus(403);
 
         $editOnly = $setRights(1, 0);
         $this->assertFalse($editOnly['archive']);
-        $this->assertFalse($editOnly['archiveProduct']);
         $this->assertTrue($editOnly['restore']);
-        $this->assertTrue($editOnly['restoreProduct']);
+        $this->assertFalse($editOnly['restoreProduct']);
+        $this->postJson('/api/product-master/' . $item . '/restore', [], $this->h(2))->assertOk()->assertJsonPath('data.status', 'active');
+        $this->postJson('/api/product-master/' . $item . '/archive', [], $this->h(2))->assertStatus(403);
 
-        // And the flags say what the routes then do.
+        // An administrator needs no row at all: the flags and the routes agree for the record that has an About.
+        DB::table('tblgroupwise_rights_g2g')->where('menu_id', 468)->where('profile_id', 1)->update(['can_edit' => 0, 'can_delete' => 0]);
+        Cache::flush();
         $sub = (int) $this->row('scholarclone/p1')->id;
-        $this->postJson('/api/product-master/' . $sub . '/archive', [], $this->h())->assertStatus(403);
+        $this->postJson('/api/product-master/' . $sub . '/archive', [], $this->h())->assertOk();
         $this->postJson('/api/product-master/' . $sub . '/restore', [], $this->h())->assertOk();
     }
 
@@ -772,9 +836,12 @@ class ProductMasterWriteApiTest extends TestCase
             'sell' => ['enabled' => true, 'type' => 'product', 'sku' => 'P7', 'glAccount' => '4000'],
         ]), $h)->assertStatus(201);
 
+        // CHANGED ON PURPOSE (slice 15, P2-C): the About section has 13 fields now; the five this form never sends are in the record too (null and an empty list here,
+        // and this fixture's offers table has no column for four of them). The eight the drawer reads are unchanged.
         $expected = [
             'whatItDoes' => 'Runs the school office.', 'modulesComponents' => 'Fees, attendance', 'deploymentModel' => 'Cloud', 'proofPoints' => '40 schools', 'notes' => 'Internal',
             'needsSolved' => ['Fee collection', 'Attendance'], 'primarySegments' => ['k12'], 'triggerSignals' => ['new_campus'],
+            'pricingModel' => null, 'typicalDealBand' => null, 'implementationEffort' => null, 'deliveryOwner' => null, 'oftenSoldTogether' => [],
         ];
         $this->assertSame($expected, $res->json('data.offer.about'));
         $this->assertFalse($res->json('data.offer.readinessConfirmed'));
@@ -797,12 +864,15 @@ class ProductMasterWriteApiTest extends TestCase
         $this->assertNull($this->getJson('/api/product-master/' . $p1->id, $this->h())->assertOk()->json('data.offer'));
     }
 
-    public function test_meta_needs_the_screens_view_right(): void
+    public function test_meta_needs_a_token_but_not_the_screens_view_right(): void
     {
+        // CHANGED ON PURPOSE (slice 15, P2-E1): the reads of the Product Master ask only for a signed-in token, so HR, who has no row on the Products screen, can open the
+        // Portfolio. `meta` carries nothing priced (the tax rates it lists are shown only to a catalogue writer, pinned above).
         DB::table('tblgroupwise_rights_g2g')->where('menu_id', 468)->where('profile_id', 2)->update(['can_view' => 0]);
         Cache::flush();
 
-        $this->getJson('/api/product-master/meta', $this->h(2))->assertStatus(403);
+        $this->getJson('/api/product-master/meta')->assertStatus(401);
+        $this->getJson('/api/product-master/meta', $this->h(2))->assertOk();
         $this->getJson('/api/product-master/meta', $this->h(5))->assertOk();
     }
 
@@ -810,19 +880,31 @@ class ProductMasterWriteApiTest extends TestCase
 
     public function test_each_write_needs_its_own_right_on_the_screen(): void
     {
+        // CHANGED ON PURPOSE (slice 15, P2-C, rule 4: rights by SECTION, not by route). The Products row's add, edit and delete rights used to gate create, update, restore
+        // and archive at the route. Now only restore (edit) and archive (delete) still are: create and update ask for a signed-in token, and the writer asks for the right of each
+        // SECTION the request carries. The About is the Portfolio's right (this administrator has it by role, whatever the Products row says); the Sell section is the Products
+        // row's add right to make a catalogue row and its edit right to change one.
         DB::table('tblgroupwise_rights_g2g')->where('menu_id', 468)->where('profile_id', 1)->update(['can_add' => 0, 'can_edit' => 0, 'can_delete' => 0]);
         Cache::flush();
         $h = $this->h();
         $mine = (int) $this->row('scholarclone/p1')->id;
+        $withSell = ['sell' => ['enabled' => true, 'type' => 'product', 'sku' => 'P8']];
 
-        $this->postJson('/api/product-master', $this->sub(), $h)->assertStatus(403);
-        $this->putJson('/api/product-master/' . $mine, ['name' => 'x'], $h)->assertStatus(403);
-        $this->postJson('/api/product-master/' . $mine . '/restore', [], $h)->assertStatus(403);
-        $this->postJson('/api/product-master/' . $mine . '/archive', [], $h)->assertStatus(403);
+        $this->postJson('/api/product-master', $this->sub(), $h)->assertStatus(201);                                          // About only: no Products right needed
+        $before = $this->counts();
+        $this->postJson('/api/product-master', $this->sub($withSell + ['offerId' => 'P8']), $h)->assertStatus(403)->assertJsonStructure(['errors' => ['sell']]);   // Sell needs add
+        $this->putJson('/api/product-master/' . $mine, $withSell, $h)->assertStatus(403);
+        $this->assertSame($before, $this->counts(), 'a refused Sell writes nothing, not even the About that was allowed');
+        $this->putJson('/api/product-master/' . $mine, ['name' => 'Renamed one'], $h)->assertOk();                            // a rename of a sub-product with an offer is the Portfolio's right
+        // CHANGED ON PURPOSE (slice 15, WPA1, D-E1): restore and archive are judged by SECTION as well: $mine has an About, which this administrator owns by role, so the Products
+        // row's missing edit and delete rights no longer refuse them (they were a 403 here). The Sell side keeps them: ProductArchiveBySectionTest.
+        $this->postJson('/api/product-master/' . $mine . '/restore', [], $h)->assertOk();
+        $this->postJson('/api/product-master/' . $mine . '/archive', [], $h)->assertOk();
         $this->getJson('/api/product-master', $h)->assertOk();     // view is separate
 
         DB::table('tblgroupwise_rights_g2g')->where('menu_id', 468)->where('profile_id', 1)->update(['can_add' => 1]);
-        $this->postJson('/api/product-master', $this->sub(), $h)->assertStatus(201);
-        $this->putJson('/api/product-master/' . $mine, ['name' => 'x'], $h)->assertStatus(403);   // add does not give edit
+        $sold = (int) $this->postJson('/api/product-master', $this->sub($withSell + ['offerId' => 'P8']), $h)->assertStatus(201)->json('data.id');
+        $this->putJson('/api/product-master/' . $sold, ['sell' => ['sku' => 'P8-NEW']], $h)->assertStatus(403);   // add does not give edit
+        $this->assertSame('P8', DB::table('crm_products')->value('sku'));
     }
 }

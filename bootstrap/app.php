@@ -46,6 +46,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // Product Master (agentic CRM slice 1). Declares its own prefix and middleware, so it is registered bare like the two above.
             Route::group([], base_path('routes/product_master.php'));
 
+            // Region > State > City pickers (geography, 1 Dec 2026). Same reasoning: own prefix and middleware, registered bare.
+            Route::group([], base_path('routes/geo.php'));
+
             // Organisation 360 (agentic CRM slice 3). Same reasoning: own prefix and middleware, registered bare.
             Route::group([], base_path('routes/org_accounts.php'));
 
@@ -58,6 +61,10 @@ return Application::configure(basePath: dirname(__DIR__))
             // The outreach gate preview and the approved product claims (agentic CRM slice 10). Same reasoning: own prefix and middleware, registered bare.
             // It adds routes that READ and RECORD; nothing in it sends.
             Route::group([], base_path('routes/outreach_gate.php'));
+
+            // G2G Intelligence (read-only GET endpoints). Same reasoning: own prefix and middleware, registered bare. It deliberately does NOT use the `api`
+            // group (see routes/intelligence.php), because that group's token middlewares provision a token for an unrecognised token string.
+            Route::group([], base_path('routes/intelligence.php'));
         }
     )
     // ... rest of configuration
@@ -152,6 +159,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // can authorise this: every role the platform defines is scoped to
             // one organisation. Membership is a row in `platform_owners`.
             'platform.owner' => \App\Http\Middleware\RequirePlatformOwner::class,
+            // Entering the branches of a parent institute without a second login.
+            // Membership is a row in `group_admins` (App\Services\Group\GroupAccess).
+            'group.admin' => \App\Http\Middleware\RequireGroupAdmin::class,
         ]);
         // CSRF exemptions.
         //
