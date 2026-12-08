@@ -518,3 +518,20 @@ TaskRunLedger::track(
         ->onOneServer(),
     'group.reap'
 );
+
+/*
+ * EVERY CRM RECORD GIVEN TO A PERSON GIVES THAT PERSON A TASK (Docs/task-integration/CONTRACT.md C3): the safety net.
+ *
+ * The middleware App\Http\Middleware\MirrorCrmAssignments makes the task the moment a CRM write succeeds. This catches what is not an HTTP request (imports, round-robin, workflows,
+ * ICS import, recurrence) and anything the middleware missed. Every ten minutes, `--since="-1 day"`: records changed in the last day only. It is idempotent (a second run writes nothing)
+ * and it NEVER runs with --all (the full backfill of everything already assigned is a step the owner asks for). It sends nothing. Skipped while TASK_LINKS_ENABLED is off (the command
+ * exits quietly, which is also what it does on a host without the `task_links` table: LinkedTaskService::enabled() is false there).
+ */
+TaskRunLedger::track(
+    Schedule::command('tasks:sync-crm-assignments --apply --since="-1 day"')
+        ->everyTenMinutes()
+        ->withoutOverlapping(30)
+        ->onOneServer()
+        ->runInBackground(),
+    'tasks.sync_crm_assignments'
+);

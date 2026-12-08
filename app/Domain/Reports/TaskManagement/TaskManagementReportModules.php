@@ -5,6 +5,8 @@ namespace App\Domain\Reports\TaskManagement;
 use App\Domain\Reports\ReportFieldDefinition;
 use App\Domain\Reports\ReportJoinDefinition;
 use App\Domain\Reports\ReportModuleDefinition;
+use App\Services\TaskManagement\LinkedTaskService;
+use Illuminate\Database\Query\Builder;
 
 /**
  * Task Management's reportable modules — the proving ground for the
@@ -24,6 +26,50 @@ use App\Domain\Reports\ReportModuleDefinition;
  */
 final class TaskManagementReportModules
 {
+    /**
+     * 'ongoing' or 'action' for the task a task_links row (alias $linkAlias) belongs to. A task with no link row is an action (CONTRACT C9). Plain SQL for MariaDB 10.1 and SQLite.
+     * Used by the Tasks report's Kind field and by the AI "Tasks" source, so the two cannot disagree.
+     */
+    public static function kindSql(string $linkAlias): string
+    {
+        $types = LinkedTaskService::ongoingTypes();
+        if ($types === []) {
+            return "'action'";
+        }
+        $in = implode(', ', array_map(fn (string $t) => "'" . str_replace("'", '', $t) . "'", $types));
+
+        return "CASE WHEN {$linkAlias}.source_type IN ({$in}) THEN 'ongoing' ELSE 'action' END";
+    }
+
+    /** The label of the record a task stands for ("Lead", "Support ticket"), NULL for a task made by hand. Read from the registry, like LinkedTaskService::describeLink(). */
+    public static function sourceLabelSql(string $linkAlias): string
+    {
+        $labels = ['ticket' => 'Support ticket', 'calendar_event' => 'Calendar event'];
+        foreach ((array) config('task_link_sources', []) as $type => $entry) {
+            if (is_array($entry)) {
+                $labels[(string) $type] = (string) ($entry['label'] ?? ucfirst(str_replace('_', ' ', (string) $type)));
+            }
+        }
+        $when = '';
+        foreach ($labels as $type => $label) {
+            $when .= " WHEN '" . str_replace("'", '', $type) . "' THEN '" . str_replace("'", "''", $label) . "'";
+        }
+
+        return "CASE {$linkAlias}.source_type{$when} ELSE NULL END";
+    }
+
+    /**
+     * Who may see which row (CONTRACT C10.4): a task that stands for a CRM record or a ticket carries that record's text, so a tenant-wide report shows it only to the people who may see it.
+     * The engine (ReportQueryExecutionService) knows no viewer today and caches one result per organisation, so it must call this on the query of a viewer-specific run and put the
+     * viewer in its cache key; until it does, the report is as visible as it always was.
+     */
+    public static function scopeToViewer(Builder $query, string $moduleKey, int $viewerId, bool $privileged): void
+    {
+        if ($moduleKey === 'task_management.tasks') {
+            LinkedTaskService::whereVisibleTo($query, 't', $viewerId, $privileged);
+        }
+    }
+
     /** @return ReportModuleDefinition[] */
     public static function definitions(): array
     {
@@ -36,6 +82,8 @@ final class TaskManagementReportModules
 
     private static function tasks(): ReportModuleDefinition
     {
+        $linked = LinkedTaskService::enabled();
+
         return new ReportModuleDefinition(
             key: 'task_management.tasks',
             label: 'Tasks',
@@ -73,6 +121,12 @@ final class TaskManagementReportModules
                 ReportFieldDefinition::numeric('actual_hours', 'Actual Hours', 't.actual_hours'),
                 ReportFieldDefinition::numeric('remaining_hours', 'Remaining Hours', 't.remaining_hours'),
                 ReportFieldDefinition::varchar('delay_category', 'Delay Category', 't.delay_category'),
+                // Where the task came from and whether it is an ongoing responsibility (CONTRACT C10.1). Optional columns, read through a LEFT JOIN on task_links that exists only
+                // while linked tasks are on; off, there is no join, Source is empty and every task is an action.
+                ReportFieldDefinition::varchar('source_label', 'Source', $linked ? self::sourceLabelSql('tl_src') : "''"),
+                ReportFieldDefinition::varchar('source_kind', 'Kind', $linked ? self::kindSql('tl_src') : "'action'"),
+                // Sort only: the same due date with a task that has none LAST (an ascending sort puts NULL first, which would open "All Open Tasks" with every ongoing responsibility).
+                ReportFieldDefinition::varchar('task_date_undated_last', 'Due Date (no date last)', "COALESCE(t.task_date, '9999-12-31')", groupable: false),
             ],
             joins: [
                 'task_management.projects' => ReportJoinDefinition::pivot(
@@ -82,10 +136,13 @@ final class TaskManagementReportModules
                     'project_id',
                 ),
             ],
-            alwaysJoins: [
+            alwaysJoins: array_merge([
                 ['table' => 'tbluser', 'alias' => 'u_assignee', 'localColumn' => 'task_allocated_to', 'foreignColumn' => 'id'],
                 ['table' => 'tbluser', 'alias' => 'u_allocator', 'localColumn' => 'task_allocated', 'foreignColumn' => 'id'],
-            ],
+            ], $linked ? [
+                // One row at most: task_links is unique on (organisation, task) and a task id belongs to one organisation.
+                ['table' => 'task_links', 'alias' => 'tl_src', 'localColumn' => 'id', 'foreignColumn' => 'task_id'],
+            ] : []),
             colorByUserColumn: 't.task_allocated_to',
         );
     }

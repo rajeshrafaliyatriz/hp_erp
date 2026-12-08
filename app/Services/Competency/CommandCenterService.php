@@ -426,19 +426,8 @@ class CommandCenterService
             return ['ratings' => 0, 'self_reported' => 0, 'assessor_rated' => 0, 'last_rated_at' => null];
         }
 
-        // QF29 (gap GAP1): a rating is SELF-reported when its source says so OR when the person who gave it is the person it is about. The second half matters because a
-        // rating a person enters about themselves through the HR rating panel is stored with source 'manual' and assessor = that person, and used to be counted as
-        // assessor-rated (live tenant 6, 5 Dec 2026: 14 of 80 ratings, so the self-reported share read 11 instead of 25). A rating with no assessor (a quiz, the system)
-        // is not self-reported.
-        $selfSql = "source IN ('self', 'self_assessment') OR (assessor_id IS NOT NULL AND assessor_id = user_id)";
-        $selfBindings = [];
-
-        if ($switches !== null && EngineRules::anyOn($switches)) {
-            $source = "LOWER(TRIM(COALESCE(source, '')))";
-            $selfSql = $source . ' IN (' . implode(', ', array_fill(0, count(EngineRules::SELF_SOURCES), '?')) . ')'
-                . ' OR (' . $source . ' NOT IN (' . implode(', ', array_fill(0, count(EngineRules::TEST_SOURCES), '?')) . ') AND assessor_id IS NOT NULL AND assessor_id = user_id)';
-            $selfBindings = [...EngineRules::SELF_SOURCES, ...EngineRules::TEST_SOURCES];
-        }
+        // The one self-rating rule (QF29, and FO1d's engine variant): see selfRatingRule().
+        [$selfSql, $selfBindings] = $this->selfRatingRule($switches);
 
         // X1: a rating marked as test data is not counted as evidence of any kind (it stays on file; see UsableRatings).
         $row = UsableRatings::scope(DB::table('competency_kasba_rating'))
@@ -456,6 +445,98 @@ class CommandCenterService
             'assessor_rated' => $total - $self,
             'last_rated_at'  => $row->last_at ?? null,
         ];
+    }
+
+    /**
+     * THE ONE "is this rating the person's own opinion of themselves" RULE, as a SQL fragment (the dashboard's evidence split and the analytics' self-rated bars both ask THIS, never a copy).
+     *
+     * QF29 (gap GAP1): a rating is SELF-reported when its source says so OR when the person who gave it is the person it is about. The second half matters because a
+     * rating a person enters about themselves through the HR rating panel is stored with source 'manual' and assessor = that person, and used to be counted as
+     * assessor-rated (live tenant 6, 5 Dec 2026: 14 of 80 ratings, so the self-reported share read 11 instead of 25). A rating with no assessor (a quiz, the system)
+     * is not self-reported.
+     *
+     * FO1d: with an engine switch on ($switches handed in, at least one on) the test is EngineRules::isSelfRating written in SQL: the same source lists (EngineRules::SELF_SOURCES / TEST_SOURCES),
+     * spelled the way EngineRules reads them (trimmed, lower case, a missing source is ''), and one difference from QF29's SQL - a quiz result (lms_quiz) is a test and never "self". With every
+     * switch off - or no switches handed in - the SQL is QF29's, byte for byte, so nobody's number moves until an organisation opts in.
+     *
+     * The fragment names `source`, `assessor_id` and `user_id` unqualified: use it on a query over `competency_kasba_rating` alone.
+     *
+     * @param  ?array<string, bool|int>  $switches  EngineSwitches values; null = none (today's rule)
+     * @return array{0:string, 1:list<string>} [the SQL, its bindings in order]
+     */
+    public function selfRatingRule(?array $switches = null): array
+    {
+        $selfSql = "source IN ('self', 'self_assessment') OR (assessor_id IS NOT NULL AND assessor_id = user_id)";
+        $selfBindings = [];
+
+        if ($switches !== null && EngineRules::anyOn($switches)) {
+            $source = "LOWER(TRIM(COALESCE(source, '')))";
+            $selfSql = $source . ' IN (' . implode(', ', array_fill(0, count(EngineRules::SELF_SOURCES), '?')) . ')'
+                . ' OR (' . $source . ' NOT IN (' . implode(', ', array_fill(0, count(EngineRules::TEST_SOURCES), '?')) . ') AND assessor_id IS NOT NULL AND assessor_id = user_id)';
+            $selfBindings = [...EngineRules::SELF_SOURCES, ...EngineRules::TEST_SOURCES];
+        }
+
+        return [$selfSql, $selfBindings];
+    }
+
+    /**
+     * selfRatingRule() for one organisation: the engine switches are read exactly as capabilityHealth() reads them (EngineSwitches never throws: a missing table or an unreadable value is
+     * "all off") and handed on only when at least one is on, which is what evidenceQuality() is handed. For a reader that is not inside capabilityHealth (the analytics feed).
+     *
+     * @return array{0:string, 1:list<string>} [the SQL, its bindings in order]
+     */
+    public function selfRatingSql(int $sid): array
+    {
+        $switches = ($this->engineSwitches ?? app(EngineSwitches::class))->for($sid);
+
+        return $this->selfRatingRule(EngineRules::anyOn($switches) ? $switches : null);
+    }
+
+    /**
+     * The people a PEOPLE figure is about, as a `tbluser.id` sub-select: the ACTIVE employees (the one rule the dashboard's capability block starts from, so a leaver's old rows never count),
+     * narrowed by the Center and by the team view exactly as resolveScope() narrows `user_scope`, and by the role filter through the role the person holds (narrowToRoleHolders).
+     * Unlike `user_scope`, this is never null: with no filter it is simply every active employee.
+     *
+     * @param  array{role_ids?:?array<int,int>, location_id?:?int, team_manager_id?:?int}  $scope  what resolveScope() returned
+     */
+    public function scopedPeople(int $sid, array $scope): Builder
+    {
+        $people = $this->workforce->activeEmployeeQuery($sid, null, null, $scope['location_id'] ?? null);
+
+        if (($scope['team_manager_id'] ?? null) !== null) {
+            TeamScope::narrow($people, (int) $scope['team_manager_id']);
+        }
+        if (($scope['role_ids'] ?? null) !== null) {
+            $this->narrowToRoleHolders($people, 'tbluser.id', $sid, $scope['role_ids']);
+        }
+
+        return $people->select('tbluser.id');
+    }
+
+    /**
+     * Keep only the rows whose person holds one of these roles, for a table with no `jobrole` column (lms_assignments) or for the people query itself.
+     *
+     * The role a person holds is read in the order ResolvesEmployeeJobRole reads it: tbluser.jobtitle_id, else the first number in allocated_standards. An empty list matches nobody (a role
+     * filter that matched no role is "nothing", never "everything"). One place: the calendar's learning source and scopedPeople() both come here.
+     *
+     * @param  string  $userColumn  the column of $q that holds a tbluser id ('a.user_id', 'tbluser.id', ...)
+     * @param  array<int,int|string>  $roleIds
+     */
+    public function narrowToRoleHolders(Builder $q, string $userColumn, int $sid, array $roleIds): Builder
+    {
+        $ids = array_values(array_map('intval', $roleIds));
+
+        return $q->whereIn($userColumn, function ($sub) use ($sid, $ids) {
+            $sub->select('u.id')->from('tbluser as u')->where('u.sub_institute_id', $sid);
+            if ($ids === []) {
+                $sub->whereRaw('1 = 0');
+            } else {
+                $sub->whereRaw(
+                    'COALESCE(NULLIF(u.jobtitle_id, 0), CAST(u.allocated_standards AS UNSIGNED)) IN (' . implode(', ', array_fill(0, count($ids), '?')) . ')',
+                    $ids
+                );
+            }
+        });
     }
 
     /**

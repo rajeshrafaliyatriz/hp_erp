@@ -1,0 +1,16 @@
+# A2 workstream half. 09:28:35 UTC
+## workstreams of project 7 BEFORE
+7:Product & Requirements tasks="?"
+8:Engineering & AI Delivery tasks="?"
+9:Project Delivery & Governance tasks="?"
+10:Quality, Release & Adoption tasks="?"
+using workstream 7
+## Employee 35 links own task 4620 into workstream 7
+STATUS 200 (1007 ms) application/json
+{"status":1,"message":"Task added to the project.","data":{"task_id":"4620","project_id":"7","workstream_id":"7"}}
+## workstreams of project 7 AFTER
+7:Product & Requirements tasks="?"
+8:Engineering & AI Delivery tasks="?"
+9:Project Delivery & Governance tasks="?"
+10:Quality, Release & Adoption tasks="?"
+tasks in workstream 7: 1 | has 4620: true

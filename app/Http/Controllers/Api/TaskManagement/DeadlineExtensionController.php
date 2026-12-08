@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
 use App\Services\TaskManagement\DeadlineExtensionService;
+use App\Services\TaskManagement\LinkedTaskService;
 use App\Services\TaskManagement\TaskAuditService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -171,6 +172,14 @@ class DeadlineExtensionController extends Controller
 
         if (strtoupper((string) $task->status) === 'COMPLETED') {
             return $this->fail('This task is already finished, so there is nothing to extend.', 422);
+        }
+
+        // An ongoing responsibility has no due date to extend; a date the RECORD owns would be written back by the next sweep, so the person is told to move it there.
+        $linked = app(LinkedTaskService::class);
+        $refusal = $linked->ongoingRefusal((int) $context['sub_institute_id'], (int) $task->id, 'extension')
+            ?? $linked->sourceOwnedRefusal((int) $context['sub_institute_id'], (int) $task->id, ['task_date' => $request->input('requested_date')]);
+        if ($refusal !== null) {
+            return $this->fail($refusal, 422);
         }
 
         // An extension has to be later than the date it replaces, not only later than today.

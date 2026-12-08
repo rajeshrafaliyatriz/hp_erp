@@ -1,0 +1,5 @@
+{"sql":"SELECT t.id, t.task_title, t.task_allocated_to, t.task_allocated, t.created_by, t.status, t.SYEAR, pt.project_id, pt.workstream_id FROM task t LEFT JOIN task_management_project_tasks pt ON pt.task_id = t.id WHERE t.id = 4620","rows":[{"id":4620,"task_title":"ZZ-TI-A1-UI assign 65916","task_allocated_to":35,"task_allocated":42,"created_by":35,"status":"PENDING","SYEAR":"2025","project_id":7,"workstream_id":null}]}
+-- project 7 Tasks tab (as Employee 63) contains 4620?
+task 4620 in project 7 tasks: true
+-- My Tasks of 35 contains 4620?
+my-tasks: 4620 ZZ-TI-A1-UI assign 65916

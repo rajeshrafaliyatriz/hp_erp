@@ -408,7 +408,7 @@ class ReportController extends Controller
         }
 
         try {
-            $result = $this->executor->execute($report->report_type, $report->primary_module, json_decode($report->definition, true), $tenantId);
+            $result = $this->executor->execute($report->report_type, $report->primary_module, json_decode($report->definition, true), $tenantId, false, (int) $identity['user_id']);
         } catch (\Throwable $e) {
             return response()->json(['status' => false, 'message' => 'This report could not be run.'], 422);
         }
@@ -422,10 +422,18 @@ class ReportController extends Controller
         ]);
     }
 
+    /** The signed-in user the report runs for: the Tasks module shows a linked task only to people who may see it (CONTRACT C10.4). */
+    private function viewerId(): int
+    {
+        $identity = $this->resolveApiIdentity(request());
+
+        return is_array($identity) ? (int) $identity['user_id'] : 0;
+    }
+
     private function runAndRespond(string $reportType, string $primaryModule, array $definition, int $tenantId, array $extra = [], bool $forceFresh = false)
     {
         try {
-            $result = $this->executor->execute($reportType, $primaryModule, $definition, $tenantId, $forceFresh);
+            $result = $this->executor->execute($reportType, $primaryModule, $definition, $tenantId, $forceFresh, $this->viewerId());
 
             return response()->json(['status' => true, 'data' => array_merge($result, $extra)]);
         } catch (\InvalidArgumentException $e) {

@@ -139,6 +139,7 @@ use App\Http\Controllers\Api\TaskManagement\TaskTimeTrackingController;
 use App\Http\Controllers\Api\TaskManagement\NotificationController;
 use App\Http\Controllers\Api\TaskManagement\LegacyTaskController;
 use App\Http\Controllers\Api\TaskManagement\SessionController;
+use App\Http\Controllers\Api\TaskManagement\SupportQueueController;
 use App\Http\Controllers\Api\TaskManagement\ProjectController;
 use App\Http\Controllers\Api\TaskManagement\BacklogController;
 use App\Http\Controllers\Api\TaskManagement\WorkstreamController;
@@ -532,6 +533,7 @@ Route::get('/competency/alignment', [SubCompetencyDashboardController::class, 'g
 Route::get('/competency/command-center', [CompetencyCommandCenterController::class, 'index'])->middleware('subject:record_readers');
 // The Dashboard's calendar: counts of what falls due on which day (assessments, credentials, plans, learning, cycles), the same people and filters as the read above, so the same tier.
 Route::get('/competency/command-center/calendar', [CompetencyCommandCenterController::class, 'calendar'])->middleware('subject:record_readers');
+Route::get('/competency/command-center/analytics', [CompetencyCommandCenterController::class, 'analytics'])->middleware('subject:record_readers');
 // OPEN ON PURPOSE (QF24): this is the list of department, job-role, location, business-unit, job-family and Center NAMES - reference data, no people and no counts. The Development & Career Paths screen
 // (which an employee may open) loads it for its department filter, so locking it made every employee's visit fire a 403. Same reasoning as the library lists below: reference data stays readable.
 Route::get('/competency/command-center/filters', [CompetencyCommandCenterController::class, 'filters']);
@@ -2324,6 +2326,11 @@ Route::prefix('task-management')->middleware('task.sanitize')->group(function ()
     Route::post('/my-tasks/quick', [MyTasksController::class, 'quickAdd']);
     Route::get('/my-tasks/{id}', [MyTasksController::class, 'show'])->whereNumber('id');
     Route::patch('/my-tasks/{id}/status', [MyTasksController::class, 'updateStatus'])->middleware('task.permission:task.status')->whereNumber('id');
+    // Put the caller's OWN task in a project they take part in. (POST /projects/{id}/tasks stays for linking other people's tasks.)
+    Route::put('/my-tasks/{id}/project', [MyTasksController::class, 'linkProject'])->whereNumber('id');
+    // Pick up an unassigned support ticket as a task. Self-service: no person parameter, so it can only ever assign the caller.
+    Route::get('/support-queue', [SupportQueueController::class, 'index']);
+    Route::post('/support-queue/{id}/claim', [SupportQueueController::class, 'claim'])->whereNumber('id');
 
     /*
     |--------------------------------------------------------------------------

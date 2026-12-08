@@ -83,8 +83,8 @@ class TaskStatusProjector
                 'to_approve_status'   => $toApprove,
                 'from_terminal'       => $fromTerminal,
                 'to_active'           => $toActive,
-                // F2, DETECTABLE: into active, out of terminal.
-                'is_reopen'           => $fromTerminal && $toActive,
+                // F2, DETECTABLE: into active, out of terminal. NOT when the linked record (a ticket, a lead) was reopened: that is the record changing, not work sent back.
+                'is_reopen'           => $fromTerminal && $toActive && empty($payload['from_source']),
                 'actor_id'            => $event->actor_id,
                 'occurred_at'         => $event->occurred_at,
             ]

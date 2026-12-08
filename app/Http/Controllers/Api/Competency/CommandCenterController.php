@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
+use App\Services\Competency\CommandCenterAnalytics;
 use App\Services\Competency\CommandCenterCalendar;
 use App\Services\Competency\CommandCenterService;
 use App\Support\Competency\TeamScope;
@@ -21,6 +22,7 @@ use Throwable;
  * GET /api/competency/command-center          -> the full dashboard payload (optional `scope=my_reports`: the figures are about the caller's direct reports only; a view, not a right)
  * GET /api/competency/command-center/filters  -> options for the filters (the five role filters + Centers)
  * GET /api/competency/command-center/calendar -> what falls due on which day (`from` / `to`, at most 120 days; same filters and `scope` as the dashboard)
+ * GET /api/competency/command-center/analytics -> four series by month for the dashboard's charts (same filters and `scope` as the dashboard; no other parameter)
  *
  * Token authenticated + tenant scoped via ResolvesCompetencyContext. `location_id` is a CENTER (tbluser.location_id), not the free-text `location` role
  * filter; it must be a plain integer or it is ignored, and a center that belongs to another institute simply matches nobody here.
@@ -280,6 +282,31 @@ class CommandCenterController extends Controller
                 $this->dashboardFilters($request),
                 $from,
                 $to
+            ),
+        ]);
+    }
+
+    /**
+     * GET /api/competency/command-center/analytics
+     *
+     * Four small series for the dashboard's charts, as counts by month: ratings given (self vs checked), assessments completed, ratings per level and what falls due, over the last / next six
+     * calendar months. The same gate, tenant, role filters, Center and `scope=my_reports` as the dashboard (the filters are built by the one method both use); no other parameter. A section that
+     * cannot be read on this server is null and the others still answer (HTTP 200). See CommandCenterAnalytics for the sections and the privacy rule (months and counts only).
+     */
+    public function analytics(Request $request, CommandCenterAnalytics $analytics)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+
+        return response()->json([
+            'status'  => 1,
+            'message' => 'Competency command center analytics fetched successfully',
+            'data'    => $analytics->analytics(
+                (int) $context['sub_institute_id'],
+                $context['user_id'],
+                $this->dashboardFilters($request)
             ),
         ]);
     }

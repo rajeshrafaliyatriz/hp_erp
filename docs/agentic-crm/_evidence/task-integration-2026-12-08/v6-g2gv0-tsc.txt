@@ -1,0 +1,19 @@
+lib/intelligence-center/intelligence-components.test.tsx(4,31): error TS2307: Cannot find module '../signal-review/router-harness' or its corresponding type declarations.
+lib/intelligence-center/pages.test.tsx(4,31): error TS2307: Cannot find module '../signal-review/router-harness' or its corresponding type declarations.
+lib/signals/outreach-filters-companies.test.tsx(27,183): error TS7053: Element implicitly has an 'any' type because expression of type '"product" | "icp" | "sub_product" | "region_country" | "region_state" | "region_city"' can't be used to index type 'OutreachListQuery'.
+  Property 'region_country' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-filters-companies.test.tsx(27,228): error TS7053: Element implicitly has an 'any' type because expression of type '"product" | "icp" | "sub_product" | "region_country" | "region_state" | "region_city"' can't be used to index type 'OutreachListQuery'.
+  Property 'region_country' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-filters-model.test.ts(104,24): error TS2339: Property 'region_country' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-filters-model.test.ts(105,24): error TS2339: Property 'region_state' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-filters-model.test.ts(264,30): error TS2353: Object literal may only specify known properties, and 'region' does not exist in type 'OutreachFilters'.
+lib/signals/outreach-filters-people.test.tsx(23,183): error TS7053: Element implicitly has an 'any' type because expression of type '"product" | "icp" | "sub_product" | "region_country" | "region_state" | "region_city"' can't be used to index type 'OutreachListQuery'.
+  Property 'region_country' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-filters-people.test.tsx(23,228): error TS7053: Element implicitly has an 'any' type because expression of type '"product" | "icp" | "sub_product" | "region_country" | "region_state" | "region_city"' can't be used to index type 'OutreachListQuery'.
+  Property 'region_country' does not exist on type 'OutreachListQuery'.
+lib/signals/outreach-model.ts(119,151): error TS2322: Type '"region_country"' is not assignable to type '"product" | "region" | "sub_product" | "icp"'.
+lib/signals/outreach-model.ts(119,178): error TS2322: Type '"region_state"' is not assignable to type '"product" | "region" | "sub_product" | "icp"'.
+lib/signals/outreach-model.ts(119,201): error TS2322: Type '"region_city"' is not assignable to type '"product" | "region" | "sub_product" | "icp"'.
+lib/signals/signal-parts.test.tsx(203,53): error TS2352: Conversion of type '{ evidence_quote: null; source_url: null; date_info: null; id?: number | undefined; title?: string | undefined; company_name?: string | undefined; review_status?: ReviewStatus | undefined; ... 29 more ...; sources?: SignalSource[] | undefined; }' to type 'Partial<SignalRow>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'date_info' are incompatible.
+    Type 'null' is not comparable to type 'DateInfo | undefined'.

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Services\TaskManagement\LinkedTaskService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -51,6 +52,32 @@ class TaskController extends Controller
     }
 
     /**
+     * The tasks these counts read: not archived, not an ongoing responsibility (the organization owner's: it is not "work created today"), and in one of the statuses the counts
+     * name. The status is compared case-insensitively on the CANONICAL words (a task written as PENDING, IN-PROGRESS or ON HOLD used to be matched only by the database's
+     * collation, and "In Progress" with a hyphen not at all).
+     */
+    private function tasks()
+    {
+        $query = DB::table('task')
+            ->whereNull('deleted_at')
+            ->whereRaw("UPPER(TRIM(COALESCE(status, ''))) IN ('PENDING', 'IN-PROGRESS', 'IN PROGRESS', 'COMPLETED', 'ON HOLD')");
+        LinkedTaskService::whereNotOngoing($query, 'task');
+
+        return $query;
+    }
+
+    /** The bucket a stored status is counted under, whatever its spelling. */
+    private function bucket(?string $status): string
+    {
+        return match (strtoupper(trim((string) $status))) {
+            'COMPLETED' => 'Completed',
+            'IN-PROGRESS', 'IN PROGRESS' => 'In Progress',
+            'ON HOLD' => 'On Hold',
+            default => 'Pending',
+        };
+    }
+
+    /**
      * Get task counts and details for daily, weekly, and monthly periods
      * 
      * @param Request $request
@@ -76,21 +103,15 @@ class TaskController extends Controller
         $startOfMonth = now()->startOfMonth()->toDateString();
         $endOfMonth = now()->endOfMonth()->toDateString();
 
-        // Allowed statuses
-        $allowedStatuses = ['Completed', 'In Progress', 'Pending'];
-
         // Build base query with optional user filter
-        $dailyQuery = DB::table('task')
-            ->whereDate('created_at', $today)
-            ->whereIn('status', $allowedStatuses);
+        $dailyQuery = $this->tasks()
+            ->whereDate('created_at', $today);
         
-        $weeklyQuery = DB::table('task')
-            ->whereBetween('created_at', [$startOfWeek, $endOfWeek])
-            ->whereIn('status', $allowedStatuses);
+        $weeklyQuery = $this->tasks()
+            ->whereBetween('created_at', [$startOfWeek, $endOfWeek]);
         
-        $monthlyQuery = DB::table('task')
-            ->whereBetween('created_at', [$startOfMonth, $endOfMonth])
-            ->whereIn('status', $allowedStatuses);
+        $monthlyQuery = $this->tasks()
+            ->whereBetween('created_at', [$startOfMonth, $endOfMonth]);
 
         // Apply user_id filter if provided
         if ($userId) {
@@ -140,10 +161,11 @@ class TaskController extends Controller
                     'Completed' => 0,
                     'Pending' => 0,
                     'In Progress' => 0,
+                    'On Hold' => 0,
                     'total' => 0
                 ];
             }
-            $dailyDateWiseFormatted[$date][$item->status] = (int) $item->count;
+            $dailyDateWiseFormatted[$date][$this->bucket($item->status)] += (int) $item->count;
             $dailyDateWiseFormatted[$date]['total'] += (int) $item->count;
         }
         $dailyDateWiseCounts = array_values($dailyDateWiseFormatted);
@@ -166,18 +188,18 @@ class TaskController extends Controller
                     'Completed' => 0,
                     'Pending' => 0,
                     'In Progress' => 0,
+                    'On Hold' => 0,
                     'total' => 0
                 ];
             }
-            $weeklyDateWiseFormatted[$date][$item->status] = (int) $item->count;
+            $weeklyDateWiseFormatted[$date][$this->bucket($item->status)] += (int) $item->count;
             $weeklyDateWiseFormatted[$date]['total'] += (int) $item->count;
         }
         $weeklyDateWiseCounts = array_values($weeklyDateWiseFormatted);
 
         // Get monthly month-wise counts with status breakdown (yearly view)
-        $yearlyQuery = DB::table('task')
-            ->whereYear('created_at', now()->year)
-            ->whereIn('status', $allowedStatuses);
+        $yearlyQuery = $this->tasks()
+            ->whereYear('created_at', now()->year);
 
         // Apply user_id filter if provided
         if ($userId) {
@@ -211,10 +233,11 @@ class TaskController extends Controller
                     'Completed' => 0,
                     'Pending' => 0,
                     'In Progress' => 0,
+                    'On Hold' => 0,
                     'total' => 0
                 ];
             }
-            $monthlyDateWiseFormatted[$monthKey][$item->status] = (int) $item->count;
+            $monthlyDateWiseFormatted[$monthKey][$this->bucket($item->status)] += (int) $item->count;
             $monthlyDateWiseFormatted[$monthKey]['total'] += (int) $item->count;
         }
         $monthlyDateWiseCounts = array_values($monthlyDateWiseFormatted);
@@ -272,11 +295,9 @@ class TaskController extends Controller
         if (!is_int($subInstituteId)) {
             return $subInstituteId;
         }
-        $allowedStatuses = ['Completed', 'In Progress', 'Pending'];
 
-        $query = DB::table('task')
-            ->whereDate('created_at', $today)
-            ->whereIn('status', $allowedStatuses);
+        $query = $this->tasks()
+            ->whereDate('created_at', $today);
 
         if ($userId) {
             $query->where('task_allocated_to', $userId);
@@ -322,11 +343,9 @@ class TaskController extends Controller
         if (!is_int($subInstituteId)) {
             return $subInstituteId;
         }
-        $allowedStatuses = ['Completed', 'In Progress', 'Pending'];
 
-        $query = DB::table('task')
-            ->whereBetween('created_at', [$startOfWeek, $endOfWeek])
-            ->whereIn('status', $allowedStatuses);
+        $query = $this->tasks()
+            ->whereBetween('created_at', [$startOfWeek, $endOfWeek]);
 
         if ($userId) {
             $query->where('task_allocated_to', $userId);
@@ -375,11 +394,9 @@ class TaskController extends Controller
         if (!is_int($subInstituteId)) {
             return $subInstituteId;
         }
-        $allowedStatuses = ['Completed', 'In Progress', 'Pending'];
 
-        $query = DB::table('task')
-            ->whereBetween('created_at', [$startOfMonth, $endOfMonth])
-            ->whereIn('status', $allowedStatuses);
+        $query = $this->tasks()
+            ->whereBetween('created_at', [$startOfMonth, $endOfMonth]);
 
         if ($userId) {
             $query->where('task_allocated_to', $userId);

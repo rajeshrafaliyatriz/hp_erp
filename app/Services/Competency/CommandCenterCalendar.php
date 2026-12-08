@@ -168,18 +168,7 @@ final class CommandCenterCalendar
         // lms_assignments has no `jobrole` column, so a role filter reaches it through the person: the role they hold, in the order ResolvesEmployeeJobRole reads it (jobtitle_id, else the first
         // number in allocated_standards). A filter that matched no role matches nobody, exactly as it does for the other tables.
         if ($scope['role_ids'] !== null) {
-            $ids = array_values(array_map('intval', $scope['role_ids']));
-            $query->whereIn('a.user_id', function ($sub) use ($sid, $ids) {
-                $sub->select('u.id')->from('tbluser as u')->where('u.sub_institute_id', $sid);
-                if ($ids === []) {
-                    $sub->whereRaw('1 = 0');
-                } else {
-                    $sub->whereRaw(
-                        'COALESCE(NULLIF(u.jobtitle_id, 0), CAST(u.allocated_standards AS UNSIGNED)) IN (' . implode(', ', array_fill(0, count($ids), '?')) . ')',
-                        $ids
-                    );
-                }
-            });
+            $this->dashboard->narrowToRoleHolders($query, 'a.user_id', $sid, $scope['role_ids']);
         }
 
         // A self-request still waiting for approval, or a rejected one, is not an obligation (the same filter ScanLearningAssignmentsDue and LearningAssignmentsDetector apply).

@@ -1,0 +1,12 @@
+{"round":1,"ticket":32,"results":{"35":"409 616ms","63":"201 502ms"},"assigned_to":63,"links":1,"winners":1,"losers":1}
+{"round":2,"ticket":33,"results":{"35":"201 182ms","63":"409 187ms"},"assigned_to":35,"links":1,"winners":1,"losers":1}
+{"round":3,"ticket":34,"results":{"35":"409 709ms","63":"201 691ms"},"assigned_to":63,"links":1,"winners":1,"losers":1}
+{"round":4,"ticket":35,"results":{"35":"201 320ms","63":"409 610ms"},"assigned_to":35,"links":1,"winners":1,"losers":1}
+{"round":5,"ticket":36,"results":{"35":"201 322ms","63":"409 326ms"},"assigned_to":35,"links":1,"winners":1,"losers":1}
+{"round":6,"ticket":37,"results":{"35":"409 346ms","63":"201 331ms"},"assigned_to":63,"links":1,"winners":1,"losers":1}
+{"round":7,"ticket":38,"results":{"35":"201 256ms","63":"409 269ms"},"assigned_to":35,"links":1,"winners":1,"losers":1}
+{"round":8,"ticket":39,"results":{"35":"201 190ms","63":"409 197ms"},"assigned_to":35,"links":1,"winners":1,"losers":1}
+{"round":9,"ticket":40,"results":{"35":"409 215ms","63":"201 179ms"},"assigned_to":63,"links":1,"winners":1,"losers":1}
+{"round":10,"ticket":41,"results":{"35":"409 203ms","63":"201 172ms"},"assigned_to":63,"links":1,"winners":1,"losers":1}
+cleanup done: tickets 10, tasks 10
+SUMMARY rounds=10 exactly-one-winner-one-loser-one-link=10

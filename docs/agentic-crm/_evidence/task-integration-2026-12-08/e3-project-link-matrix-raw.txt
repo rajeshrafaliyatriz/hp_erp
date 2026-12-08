@@ -1,0 +1,18 @@
+# E3 raw: POST /api/task-management/projects/{id}/tasks  (the Calendar's second request). dev, tenant 6, syear 2025. 07:55:33 UTC
+# projects: 7 'G2G' created_by=28 manager=63 sponsor=49 | 6 'K-12' created_by=28 manager=29 sponsor=34 | task 4594 owned by user 35
+
+## Employee 35 (no part in any project) -> project 7
+STATUS 403 (859 ms) application/json
+{"status":0,"message":"You do not have permission to perform this action."}
+
+## Employee 63 (project 7 MANAGER) -> project 7, attaching 35's task 4594
+STATUS 403 (740 ms) application/json
+{"status":0,"message":"You do not have permission to perform this action."}
+
+## Admin 28 (creator) -> project 7 task 4594
+STATUS 201 (730 ms) application/json
+{"status":1,"message":"Task linked to the project.","data":{"project_id":"7","task_id":"4594","workstream_id":null}}
+
+## cleanup: Admin 28 detaches 4594 from project 7
+STATUS 200 (597 ms) application/json
+{"status":1,"message":"Task unlinked from the project.","data":{"project_id":"7","task_id":"4594","removed":1}}

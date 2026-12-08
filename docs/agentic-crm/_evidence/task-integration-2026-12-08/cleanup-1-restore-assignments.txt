@@ -1,0 +1,12 @@
+# restore assignments on dev through the product's own actions. 09:53:01 UTC
+contact 20 -> 28               STATUS 200 (5604 ms) application/json
+organization 135 -> 28         STATUS 200 (3671 ms) application/json
+opportunity 268 -> 28          STATUS 200 (3933 ms) application/json
+opportunity 256 -> 28          STATUS 200 (2899 ms) application/json
+quote 70 -> 28                 STATUS 200 (2986 ms) application/json
+sales order 40 -> 28           STATUS 200 (1851 ms) application/json
+invoice 90 -> 28               STATUS 200 (2319 ms) application/json
+campaign 12 -> 28              STATUS 200 (2648 ms) application/json
+outreach company 1/person 4 -> none STATUS 200 (1880 ms) application/json
+gtm deal 93 owner -> none      STATUS 200 (2745 ms) application/json
+now: contact20=28 org135=28 opp268=28 opp256=28 quote70=28 so40=28 inv90=28 camp12=28 outco1=null outper4=null gtmdeal93=null

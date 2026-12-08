@@ -59,7 +59,7 @@ final class ScheduledReportMailer
             // forceFresh: a scheduled send that handed out a stale cached
             // result (Phase 4's own 180s summary/pivot/chart cache) would
             // be a silent correctness bug nobody could see from the inbox.
-            $result = $executor->execute($report->report_type, $report->primary_module, $definition, $tenant, forceFresh: true);
+            $result = $executor->execute($report->report_type, $report->primary_module, $definition, $tenant, forceFresh: true, viewerId: 0);
             $csv = ReportCsvExporter::toCsvString($report->report_type, $result, $definition);
             $rowCount = match (true) {
                 isset($result['total']) => (int) $result['total'],

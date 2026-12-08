@@ -1,0 +1,18 @@
+# A5 scenario on dev (TASK_LINKS_ENABLED=true; mirror middleware live). 09:18:18 UTC
+
+## 1. Admin 28 creates a lead assigned to Employee 35 through the real CRM route
+STATUS 201 (5229 ms) application/json
+{"status":1,"message":"Lead created.","data":{"id":"727","leadNo":"LD-00107","salutation":null,"firstName":"ZZ-TI","lastName":"Lead Probe","company":"ZZ Test Co","designation":null,"email":"zz-ti-probe@example.invalid","secondaryEmail":null,"phone":null,"mobile":null,"fax":null,"website":null,"industry":null,"leadSource":null,"leadStatus":"New","rating":null,"leadScore":0,"leadScoreBasis":[],"annualRevenue":null,"numberOfEmp":null,"emailOptOut":false,"lifecycleStatus":"new","nextAction":null,"followUpDueDate":null,"consentStatus":"unknown","suppressedAt":null,"campaignText":null,"street":null,
+
+## 2. the task for lead 727 as stored (SELECT)
+{"sql":"SELECT l.id AS link_id, l.task_id, l.source_type, l.source_id, t.task_title, t.task_allocated_to, t.status, t.task_date, t.task_type, t.SYEAR, t.created_by FROM task_links l JOIN task t ON t.id = l.task_id WHERE l.source_type = 'lead' AND l.source_id = 727","rows":[{"link_id":17,"task_id":4619,"source_type":"lead","source_id":727,"task_title":"Follow up lead: ZZ-TI Lead Probe","task_allocated_to":35,"status":"PENDING","task_date":"2026-12-08","task_type":"Medium","SYEAR":"2025","created_by":28}]}
+
+## 3. Employee 35's My Tasks: the lead task with its source
+STATUS 200 (1494 ms) application/json
+{"id":"4619","title":"Follow up lead: ZZ-TI Lead Probe","assignee":"Sonika Ashvinbhai Pansuriya","priority":"Medium","status":"PENDING","due":"2026-12-08","source":{"type":"lead","id":727,"label":"Lead","url":"/module/crm/marketing/leads/727"}}
+
+## 4. Admin reassigns lead 727 to Employee 63
+STATUS 200 (2273 ms) application/json
+{"status":1,"message":"Lead updated.","data":{"id":"727","leadNo":"LD-00107","salutation":null,"firstName":"ZZ-TI","lastName":"Lead Probe","company":"ZZ Test Co","designation":null,"email":"zz-ti-prob
+## 4b. the same task now (SELECT): must be the SAME task id, now allocated to 63
+{"sql":"SELECT l.id AS link_id, l.task_id, l.source_type, l.source_id, t.task_title, t.task_allocated_to, t.status, t.task_date, t.task_type, t.SYEAR, t.created_by FROM task_links l JOIN task t ON t.id = l.task_id WHERE l.source_type = 'lead' AND l.source_id = 727","rows":[{"link_id":17,"task_id":4619,"source_type":"lead","source_id":727,"task_title":"Follow up lead: ZZ-TI Lead Probe","task_allocated_to":63,"status":"PENDING","task_date":"2026-12-08","task_type":"Medium","SYEAR":"2025","created_

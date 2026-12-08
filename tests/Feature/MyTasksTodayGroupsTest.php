@@ -101,7 +101,8 @@ class MyTasksTodayGroupsTest extends TestCase
 
     public function test_today_due_is_what_today_used_to_show(): void
     {
-        $this->assertSame([2, 3, 6], $this->idsIn('due_today'));
+        // 3 is due today but finished: the "Due Today" card never counted it, so the list it opens must not list it either (CONTRACT C10.2, the card and its list agree).
+        $this->assertSame([2, 6], $this->idsIn('due_today'));
     }
 
     public function test_upcoming_is_only_what_has_not_started(): void

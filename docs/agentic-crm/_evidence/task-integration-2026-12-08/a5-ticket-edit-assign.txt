@@ -1,0 +1,11 @@
+# ticket 48 created UNASSIGNED, then assigned to Employee 63 by editing it (not by pick-up). 09:43:56 UTC
+## before the edit: task?
+   rows: []
+## Admin edits the ticket: assignedTo 63
+STATUS 200 (2693 ms) application/json
+{"status":1,"message":"Ticket updated.","data":{"id":"48","legacyId":null,"ticketNo":"TT-6KRETVM1","title":"ZZ-TI-A5 ticket assigned by edit
+## after the edit: task
+   rows: [{"link":27,"task":4630,"task_title":"[TT-6KRETVM1] ZZ-TI-A5 ticket assigned by edit","to_user":63,"prio":"High","status":"PENDING"}]
+## Admin reassigns to Employee 35 -> the SAME task moves
+STATUS 200 (2431 ms) application/json
+   rows: [{"link":27,"task":4630,"task_title":"[TT-6KRETVM1] ZZ-TI-A5 ticket assigned by edit","to_user":35,"prio":"High","status":"PENDING"}]

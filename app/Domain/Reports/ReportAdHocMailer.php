@@ -39,7 +39,7 @@ final class ReportAdHocMailer
 
         try {
             $definition = json_decode($report->definition, true);
-            $result = $executor->execute($report->report_type, $report->primary_module, $definition, $tenant);
+            $result = $executor->execute($report->report_type, $report->primary_module, $definition, $tenant, viewerId: 0);
             $csv = ReportCsvExporter::toCsvString($report->report_type, $result, $definition);
             $rowCount = match (true) {
                 isset($result['total']) => (int) $result['total'],

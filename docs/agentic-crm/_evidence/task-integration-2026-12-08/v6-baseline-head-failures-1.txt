@@ -1,0 +1,360 @@
+PHP Warning:  Constant PHPUNIT_COMPOSER_INSTALL already defined in C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\phpunit on line 52
+
+Warning: Constant PHPUNIT_COMPOSER_INSTALL already defined in C:\Users\MILAN\Downloads\hp_erp\vendor\phpunit\phpunit\phpunit on line 52
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: D:\dev\baseline-task\baseline-failures-1.xml
+
+
+SCHOLAR_EVAL {"note":"Hand-written fixtures with mocked search and AI. This measures the guards, not live research quality.","cases":17,"positives":9,"improved":{"stored_leads":9,"true_positives":9,"false_positives":0,"precision":1,"recall":1,"duplicate_rate":0,"claims_checked":12,"unsupported_claim_rate":0,"evidence_completeness":1,"buying_intent_accuracy":1},"previous_guards_emulated":{"stored_leads":13,"true_positives":9,"false_positives":3,"precision":0.75,"recall":1,"duplicate_rate":0.08,"claims_checked":17,"unsupported_claim_rate":0.18},"rejected_false_positives":["N6-stale","N7-injection","N8-no-fit"],"api_calls_mocked":{"search":187,"ai":16,"per_case_search":11,"per_case_ai":0.9},"pipeline_overhead_ms_median":48}
+Time: 02:32.051, Memory: 276.00 MB
+
+There were 19 errors:
+
+1) Tests\Feature\JobRoleMergeLegacySkillTest::test_a_merge_moves_the_references_collapses_a_shared_skill_to_the_higher_level_and_never_touches_another_organisation
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Feature\JobRoleMergeLegacySkillTest.php:46
+D:\dev\baseline-task\tests\Feature\JobRoleMergeLegacySkillTest.php:46
+
+2) Tests\Feature\JobRoleMergeLegacySkillTest::test_the_survivor_is_raised_to_the_retired_roles_higher_level_and_takes_its_promotion_when_it_has_none
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Feature\JobRoleMergeLegacySkillTest.php:46
+D:\dev\baseline-task\tests\Feature\JobRoleMergeLegacySkillTest.php:46
+
+3) Tests\Feature\LegacySkillMigrateTest::test_a_dry_run_is_the_default_prints_the_audit_block_with_numbers_that_add_up_writes_nothing_and_sends_only_select_statements
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillMigrateTest.php:80
+
+4) Tests\Feature\LegacySkillMigrateTest::test_bad_arguments_are_refused
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillMigrateTest.php:132
+
+5) Tests\Feature\LegacySkillMigrateTest::test_m5_apply_writes_a_reference_per_role_and_skill_a_map_row_for_every_old_row_and_changes_no_legacy_row
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillMigrateTest.php:148
+
+6) Tests\Feature\LegacySkillMigrateTest::test_the_other_organisations_own_rows_use_only_its_own_roles_and_skills
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillMigrateTest.php:195
+
+7) Tests\Feature\LegacySkillMigrateTest::test_a_second_run_changes_nothing
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillMigrateTest.php:210
+
+8) Tests\Feature\LegacySkillMigrateTest::test_a_held_row_is_picked_up_when_its_cause_is_fixed_and_rolling_that_run_back_holds_it_again
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillMigrateTest.php:234
+
+9) Tests\Feature\LegacySkillMigrateTest::test_apply_saves_a_summary_and_the_held_ids_and_rollback_removes_exactly_the_run_but_keeps_what_a_person_built_on
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillMigrateTest.php:271
+
+10) Tests\Feature\LegacySkillMigrateTest::test_a_failure_inside_one_organisation_leaves_nothing_of_it_behind
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillMigrateTest.php:315
+
+11) Tests\Feature\LegacySkillMigrateTest::test_m3_stamps_every_alive_skill_with_its_catalogue_origin_and_m2_records_the_shared_catalogue_once
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillMigrateTest.php:332
+
+12) Tests\Feature\LegacySkillReconcileTest::test_after_a_full_run_every_check_passes_and_the_ones_with_nothing_to_look_at_say_so
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillReconcileTest.php:65
+D:\dev\baseline-task\tests\Feature\LegacySkillReconcileTest.php:86
+
+13) Tests\Feature\LegacySkillReconcileTest::test_loss_is_found_an_old_row_or_a_skill_without_a_map_row_and_a_total_that_no_longer_adds_up
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillReconcileTest.php:65
+D:\dev\baseline-task\tests\Feature\LegacySkillReconcileTest.php:104
+
+14) Tests\Feature\LegacySkillReconcileTest::test_a_leak_is_found_a_reference_or_a_map_row_that_points_across_organisations
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillReconcileTest.php:65
+D:\dev\baseline-task\tests\Feature\LegacySkillReconcileTest.php:125
+
+15) Tests\Feature\LegacySkillReconcileTest::test_a_changed_old_row_a_changed_engine_requirement_and_a_skill_competency_with_two_items_are_found
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillReconcileTest.php:65
+D:\dev\baseline-task\tests\Feature\LegacySkillReconcileTest.php:144
+
+16) Tests\Feature\LegacySkillReconcileTest::test_an_organisation_that_has_not_started_is_told_apart_from_a_half_done_one_and_missing_tables_do_not_pass_silently
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillReconcileTest.php:163
+
+17) Tests\Feature\LegacySkillReconcileTest::test_arguments_are_checked_and_the_sql_flag_prints_only_select_statements
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillReconcileTest.php:186
+
+18) Tests\Feature\LegacySkillReportTest::test_a_column_the_migration_reads_is_named_when_it_is_missing_and_one_organisation_can_be_asked_for
+ErrorException: require(D:\dev\baseline-task\Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Support\BuildsLegacySkillWorld.php:83
+D:\dev\baseline-task\tests\Feature\LegacySkillReportTest.php:83
+
+19) Tests\Feature\LmsProductLearningTest::test_the_pages_are_the_original_websites_with_no_lms_wrapper
+ErrorException: file_get_contents(D:\dev\baseline-task\../g2gf/public/learning/product-learning/g2g.html): Failed to open stream: No such file or directory
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:258
+D:\dev\baseline-task\tests\Feature\LmsProductLearningTest.php:159
+D:\dev\baseline-task\tests\Feature\LmsProductLearningTest.php:284
+
+--
+
+There were 18 failures:
+
+1) Tests\Feature\BuyerRuleTest::test_a_real_school_in_the_same_run_is_still_a_lead
+Failed asserting that 3 is identical to 4.
+
+D:\dev\baseline-task\tests\Feature\BuyerRuleTest.php:184
+
+2) Tests\Feature\ChildProductDiscoveryTest::test_a_sub_product_run_that_is_not_ready_stores_nothing_and_says_why
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'skipped'
++'success'
+
+D:\dev\baseline-task\tests\Feature\ChildProductDiscoveryTest.php:371
+
+3) Tests\Feature\CrmPricingLifecycleTest::test_the_price_book_routes_are_gone
+Failed asserting that file "D:\dev\baseline-task\app\Http/Controllers/Api/Crm/CrmPriceBookController.php" does not exist.
+
+D:\dev\baseline-task\tests\Feature\CrmPricingLifecycleTest.php:69
+
+4) Tests\Feature\CrmPurchaseOrdersVendorsRoutesGoneTest::test_no_route_points_at_a_controller_of_the_removed_modules
+Failed asserting that file "D:\dev\baseline-task\app\Http/Controllers/Api/Crm/CrmVendorController.php" does not exist.
+
+D:\dev\baseline-task\tests\Feature\CrmPurchaseOrdersVendorsRoutesGoneTest.php:38
+
+5) Tests\Feature\CustomProductApiTest::test_an_administrator_creates_a_product_with_its_own_icp_line_and_it_reloads_from_storage
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'needs_setup'
++'ready'
+
+D:\dev\baseline-task\tests\Feature\CustomProductApiTest.php:114
+
+6) Tests\Feature\CustomProductApiTest::test_custom_products_are_invisible_to_other_organisations_and_the_same_key_is_free_there
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+     0 => 'scholarclone',
+     1 => 'enterprise_brain',
+     2 => 'g2g',
++    3 => 'fiber_valley',
+ ]
+
+D:\dev\baseline-task\tests\Feature\CustomProductApiTest.php:208
+
+7) Tests\Feature\CustomProductApiTest::test_the_sub_product_categories_are_exactly_the_catalog_products_and_follow_new_ones
+the same three products as the portfolio cards, not the old five-entry list
+Failed asserting that two arrays are equal.
+--- Expected
++++ Actual
+@@ @@
+ Array (
+     0 => 'Enterprise Brain'
+-    1 => 'G2G'
+-    2 => 'ScholarClone'
++    1 => 'Fiber Valley'
++    2 => 'Fiber Valley'
++    3 => 'G2G'
++    4 => 'ScholarClone'
+ )
+
+D:\dev\baseline-task\tests\Feature\CustomProductApiTest.php:220
+
+8) Tests\Feature\GeoMigrationsTest::test_the_files_sort_after_every_other_migration_with_the_reference_tables_first
+after the newest existing migration, not by the calendar
+Failed asserting that '2027_01_01_090000_create_geo_reference_tables' is greater than '2027_01_10_093000_add_test_data_flag_to_competency_kasba_rating'.
+
+D:\dev\baseline-task\tests\Feature\GeoMigrationsTest.php:39
+
+9) Tests\Feature\GtmProspectingForecastRemovedRoutesTest::test_every_route_the_removal_took_away_is_gone
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+-Array &0 []
++Array &0 [
++    0 => 'GET api/gtm/accounts/{id}/cross-module-links',
++]
+
+D:\dev\baseline-task\tests\Feature\GtmProspectingForecastRemovedRoutesTest.php:143
+
+10) Tests\Feature\GtmProspectingForecastRemovedRoutesTest::test_what_stays_stays
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+ Array &0 [
+     0 => 'GET api/gtm/accounts',
+     1 => 'GET api/gtm/accounts/{id}',
++    2 => 'GET api/gtm/accounts/{id}/cross-module-links',
+ ]
+
+D:\dev\baseline-task\tests\Feature\GtmProspectingForecastRemovedRoutesTest.php:154
+
+11) Tests\Feature\IcpPackResearchTest::test_a_pack_run_searches_buyer_queries_with_their_own_topic_and_domains_and_one_search_per_named_school
+Failed asserting that 14 is equal to 8 or is less than 8.
+
+D:\dev\baseline-task\tests\Feature\IcpPackResearchTest.php:340
+
+12) Tests\Feature\IcpProfileApiTest::test_an_icp_is_created_from_a_template_as_a_draft_and_the_template_itself_stays_untouched
+Expected response status code [201] but received 422.
+Failed asserting that 422 is identical to 201.
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Testing\Concerns\AssertsStatusCodes.php:26
+D:\dev\baseline-task\tests\Feature\IcpProfileApiTest.php:184
+
+13) Tests\Feature\Intelligence\IntelligenceApiTest::test_overview_shape
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+     'hr' => 2,
+     'commercial' => 1,
+     'platform' => 0,
++    'cross' => 0,
+ ]
+
+D:\dev\baseline-task\tests\Feature\Intelligence\IntelligenceApiTest.php:186
+
+14) Tests\Feature\LeadCampaignAttributionTest::test_every_old_key_is_still_there_and_campaign_is_the_one_new_key_null_for_a_lead_with_none
+nothing that was there is gone, renamed or moved
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+     45 => 'hasRealName',
+     46 => 'enrichmentStatus',
+     47 => 'isQualifiedForOutreach',
+-    48 => 'product',
+-    49 => 'organisation_account',
+-    50 => 'source_signal_id',
++    48 => 'productMasterId',
++    49 => 'product',
++    50 => 'organisation_account',
+ ]
+
+D:\dev\baseline-task\tests\Feature\LeadCampaignAttributionTest.php:63
+
+15) Tests\Feature\LmsProductLearningTest::test_no_lesson_wrapper_files_are_left_behind
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+-Array &0 [
+-    0 => 'g2g.html',
+-    1 => 'scholarclone.html',
+-]
++Array &0 []
+
+D:\dev\baseline-task\tests\Feature\LmsProductLearningTest.php:305
+
+16) Tests\Feature\OrgAccountsApiTest::test_the_number_of_queries_does_not_grow_with_the_number_of_rows
+Failed asserting that 26 is equal to 25 or is less than 25.
+
+D:\dev\baseline-task\tests\Feature\OrgAccountsApiTest.php:930
+
+17) Tests\Feature\OutreachMailersBaselineTest::test_gtm_refusals_before_the_gate_are_unchanged_word_for_word
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+ Array &0 [
+-    0 => false,
+-    1 => 422,
+-    2 => 'unsubscribe_unreachable',
++    0 => true,
++    1 => 200,
++    2 => 'sent',
+ ]
+
+D:\dev\baseline-task\tests\Feature\OutreachMailersBaselineTest.php:67
+
+18) Tests\Feature\OutreachMailersGateTest::test_gtm_the_gate_comes_after_every_earlier_step_and_is_not_even_asked_when_one_of_them_refuses
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'unsubscribe_unreachable'
++'gate_blocked'
+
+D:\dev\baseline-task\tests\Feature\OutreachMailersGateTest.php:135
+
+ERRORS!
+Tests: 322, Assertions: 2844, Errors: 19, Failures: 18, PHPUnit Deprecations: 2.
