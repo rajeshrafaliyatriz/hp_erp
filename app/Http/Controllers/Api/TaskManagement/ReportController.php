@@ -29,7 +29,10 @@ class ReportController extends Controller
         $today = Carbon::today()->toDateString();
 
         $query = DB::table('task as t')
-            ->join('tbluser as u', 'u.id', '=', 't.task_allocated_to')
+            // The assignee is a person OF THIS organisation: another organisation's user with the same id must not appear in (or lend a name to) this report.
+            ->join('tbluser as u', function ($join) use ($context) {
+                $join->on('u.id', '=', 't.task_allocated_to')->where('u.sub_institute_id', '=', $context['sub_institute_id']);
+            })
             ->where('t.sub_institute_id', $context['sub_institute_id'])
             ->where('t.SYEAR', $context['syear'])
             ->whereNull('t.deleted_at');
@@ -87,7 +90,10 @@ class ReportController extends Controller
             ->map(fn ($row) => ['category' => (string) $row->category, 'total' => (int) $row->total]);
 
         $late = DB::table('task as t')
-            ->leftJoin('tbluser as assignee', 'assignee.id', '=', 't.task_allocated_to')
+            // Same rule as productivity: the assignee's name comes from this organisation's own user, never another one's with the same id.
+            ->leftJoin('tbluser as assignee', function ($join) {
+                $join->on('assignee.id', '=', 't.task_allocated_to')->on('assignee.sub_institute_id', '=', 't.sub_institute_id');
+            })
             ->where('t.sub_institute_id', $sid)
             ->where('t.SYEAR', $context['syear'])
             ->whereNull('t.deleted_at')

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesWorkstreamScope;
 use App\Http\Controllers\Controller;
+use App\Services\TaskManagement\LinkedTaskService;
 use App\Services\TaskManagement\WorkstreamHealth;
 use App\Services\TaskManagement\WorkstreamRollup;
 use Illuminate\Http\Request;
@@ -286,22 +287,35 @@ class WorkstreamController extends Controller
                 'kind' => $row->kind,
             ])->values()->all();
 
-        $detail['tasks'] = DB::table('task_management_project_tasks as pt')
+        // The same tasks the project card counts: this organisation, this school year, not archived, and no ongoing responsibility (it belongs to the customer, never to a workstream).
+        $taskRows = DB::table('task_management_project_tasks as pt')
             ->join('task as t', 't.id', '=', 'pt.task_id')
-            ->leftJoin('tbluser as a', 'a.id', '=', 't.task_allocated_to')
+            ->leftJoin('tbluser as a', function ($join) {
+                $join->on('a.id', '=', 't.task_allocated_to')->on('a.sub_institute_id', '=', 't.sub_institute_id');
+            })
             ->where('pt.workstream_id', $wsId)
-            ->whereNull('t.deleted_at')
+            ->where('t.sub_institute_id', $context['sub_institute_id'])
+            ->where('t.syear', $context['syear'])
+            ->whereNull('t.deleted_at');
+        LinkedTaskService::whereNotOngoing($taskRows, 't');
+
+        $taskRows = $taskRows
             ->orderBy('t.task_date')
             ->limit(200)
             ->get(['t.id', 't.task_title as title', 't.status', 't.task_date as due_date',
-                   DB::raw("TRIM(CONCAT_WS(' ', a.first_name, a.middle_name, a.last_name)) as assignee")])
-            ->map(fn ($t) => [
-                'id'       => (string) $t->id,
-                'title'    => $t->title,
-                'status'   => $t->status,
-                'due_date' => $t->due_date,
-                'assignee' => $t->assignee ?: null,
-            ])->all();
+                   DB::raw("TRIM(CONCAT_WS(' ', a.first_name, a.middle_name, a.last_name)) as assignee")]);
+
+        $taskSources = app(LinkedTaskService::class)->describeMany((int) $context['sub_institute_id'], $taskRows->pluck('id')->map(fn ($v) => (int) $v)->all());
+
+        $detail['tasks'] = $taskRows->map(fn ($t) => [
+            'id'       => (string) $t->id,
+            'title'    => $t->title,
+            'status'   => $t->status,
+            'due_date' => $t->due_date,
+            'assignee' => $t->assignee ?: null,
+            // C10.1: where a linked task came from (null for a task made by hand).
+            'source'   => $taskSources[(int) $t->id] ?? null,
+        ])->all();
 
         $detail['project'] = [
             'id'   => (string) $scope->project_id,

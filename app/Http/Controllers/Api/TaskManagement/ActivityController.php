@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
+use App\Services\TaskManagement\LinkedTaskService;
+use App\Support\SubjectAuthority;
 use App\Support\TaskManagement\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,12 +27,15 @@ class ActivityController extends Controller
 
         $sid = $context['sub_institute_id'];
 
-        $exists = DB::table('task')
-            ->where('id', $id)
-            ->where('sub_institute_id', $sid)
-            ->exists();
+        $visible = DB::table('task as t')
+            ->where('t.id', $id)
+            ->where('t.sub_institute_id', $sid);
+        // The history and comments of a linked task are as private as the task: one the viewer may not see is "not found" (C10.4). Nothing is asked while linked tasks are off.
+        if (LinkedTaskService::enabled()) {
+            LinkedTaskService::whereVisibleTo($visible, 't', $context['user_id'], SubjectAuthority::userSatisfies($context['user_id'], SubjectAuthority::TASK_PRIVILEGED));
+        }
 
-        if (!$exists) {
+        if (!$visible->exists()) {
             return $this->fail('Task not found.', 404);
         }
 

@@ -438,6 +438,21 @@ class WorkspaceController extends Controller
             }
         }
 
+        // What the record owns (title, description, priority, its real date) cannot be edited on the task: the next sweep would quietly undo it. Asked BEFORE the write; a form sent
+        // back unchanged passes. Same answer as LegacyTaskController::update; the ongoing refusals above come first.
+        $ownedColumns = [
+            'task_title' => $request->input('title'),
+            'task_description' => $request->input('description'),
+            'task_type' => $resolvedPriority,
+        ];
+        if ($request->filled('due_date')) {
+            $ownedColumns['task_date'] = $request->input('due_date');
+        }
+        $ownedRefusal = app(LinkedTaskService::class)->sourceOwnedRefusal($context['sub_institute_id'], $id, $ownedColumns);
+        if ($ownedRefusal !== null) {
+            return response()->json(['status' => 0, 'message' => $ownedRefusal], 422);
+        }
+
         // For a responsibility `due_date` is either absent or the very date it already has (anything else was refused above), so this never gives it a date.
         DB::table('task')->where('id', $id)->update([
             'task_title' => $request->input('title'),
@@ -553,13 +568,20 @@ class WorkspaceController extends Controller
         $days = (int) $this->preferences->all($context['user_id'])['follow_up_days'];
         $dueDate = now()->addDays($days)->toDateString();
         $title = '[Followup] ' . $task->task_title;
+        $description = $task->task_description;
+
+        // A task that stands for a CRM record or a ticket carries that record's text; the clone is an ordinary task every colleague can read, so it takes the title only (C10.5).
+        if (app(LinkedTaskService::class)->describe($context['sub_institute_id'], $id) !== null) {
+            $title = mb_substr('[Follow-up] ' . $task->task_title, 0, 255);
+            $description = null;
+        }
 
         // Owner is the REQUESTER, not the source task's owner - mirroring
         // LegacyTaskController's own default-to-caller behaviour when an
         // owner isn't explicitly specified. Assignee carries over unchanged.
         $newId = DB::table('task')->insertGetId([
             'task_title' => $title,
-            'task_description' => $task->task_description,
+            'task_description' => $description,
             'task_date' => $dueDate,
             'task_type' => $task->task_type,
             'status' => 'PENDING',
@@ -893,14 +915,20 @@ class WorkspaceController extends Controller
         return SubjectAuthority::userSatisfies($userId, SubjectAuthority::TASK_PRIVILEGED);
     }
 
+    /**
+     * The one task a per-task write or comment is about. A linked task the viewer may not see (C10.4) is NOT FOUND, the same answer as a task that does not exist, so that
+     * a comment, a visibility flip, an approval or an archive cannot be used to probe or reach what the list and detail already hide. Unlinked tasks are untouched.
+     */
     private function findTenantTask(array $context, int $id): ?object
     {
-        return DB::table('task')
-            ->where('id', $id)
-            ->where('sub_institute_id', $context['sub_institute_id'])
-            ->where('SYEAR', $context['syear'])
-            ->whereNull('deleted_at')
-            ->first();
+        $query = DB::table('task as t')
+            ->where('t.id', $id)
+            ->where('t.sub_institute_id', $context['sub_institute_id'])
+            ->where('t.SYEAR', $context['syear'])
+            ->whereNull('t.deleted_at');
+        $this->applyVisibility($query, $context);
+
+        return $query->first();
     }
 
     /**

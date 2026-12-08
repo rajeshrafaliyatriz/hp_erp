@@ -48,3 +48,13 @@ Never run `migrate --database=live` unscoped (the hosts record different migrati
 - `front_desk\taskController::update` posts the whole task to a hard-coded external webhook on every legacy update. This work does not touch it and never calls it.
 - The project `.env` has `N8N_TASK_WEBHOOK_URL` set and `GTM_OUTREACH_SENDING_ENABLED=true`: nothing in this work sends, but a plain `php artisan serve` on that checkout can.
 - Old department-only tasks keep a department id in the person column; the read side now interprets it safely. A person id that is also a department id of the same organisation stays ambiguous in old rows.
+
+## 8. Added 8 Dec (night): ongoing responsibilities, the drift report, the report viewer rule
+- **Order is unchanged** (back end, the two migrations, front end, then the switch). The ongoing responsibility needs no extra migration: it is the same `task_links` row with the registry key `nature = ongoing` for the `organization` type. Live has no `task_links` table and no older `org_account` links, so nothing has to be folded on live.
+- **After the switch, before any backfill, run the two read-only reports and keep the output:**
+  - `php artisan tasks:sync-crm-assignments --tenant=<id> --all` (dry run: now also prints "Ongoing responsibilities: N would be created / moved / ended", records gone, the next-7-days event window, and organisations with no academic year - those get NOTHING until an `academic_year` row exists).
+  - `php artisan tasks:reconcile-links --tenant=<id>` (zero rows on a fresh switch; use `--fail-on-drift` in any deploy script that must stop on a disagreement).
+- **Ongoing responsibilities appear only when an organization has an owner** (the Organization 360 Owner, else the CRM "Assigned to"). `--all --apply` would create one for every owned customer organization on that tenant: look at the count in the dry run first.
+- **Report engine:** with the switch on, the Tasks report shows a linked task only to people who may see it; scheduled and e-mailed reports show unlinked tasks only. Each non-administrator viewer has a cache entry of their own for that module. With the switch off, reports are exactly as before.
+- **Not data-migrated:** the seeded "All Open Tasks" report row of an existing organisation keeps its old sort (undated tasks first); only a new organisation gets "undated last". Editing the report's sort in the report builder fixes it per organisation.
+- **Rollback of the new parts:** the same switch (`TASK_LINKS_ENABLED=false`) turns every ongoing rule, count exclusion, visibility rule and report rule off at once.

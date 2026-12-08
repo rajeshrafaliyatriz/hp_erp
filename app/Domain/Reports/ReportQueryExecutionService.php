@@ -2,6 +2,9 @@
 
 namespace App\Domain\Reports;
 
+use App\Domain\Reports\TaskManagement\TaskManagementReportModules;
+use App\Services\TaskManagement\LinkedTaskService;
+use App\Support\SubjectAuthority;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -71,39 +74,69 @@ final class ReportQueryExecutionService
      * the meantime — it only skips the READ, the fresh result still gets
      * written back under the same key so the next uncached viewer benefits.
      */
-    public function execute(string $reportType, string $primaryModuleKey, array $definition, int $subInstituteId, bool $forceFresh = false): array
+    public function execute(string $reportType, string $primaryModuleKey, array $definition, int $subInstituteId, bool $forceFresh = false, ?int $viewerId = null): array
     {
+        // Who is looking decides which linked tasks the Tasks module may show (CONTRACT C10.4). A person's id = what that person may see; 0 = nobody in particular (a scheduled or
+        // e-mailed report: the strictest view); null = no viewer rule at all (internal callers, exactly what the engine always did).
+        $viewer = $this->viewerScope($primaryModuleKey, $viewerId);
+
         if (!in_array($reportType, self::CACHEABLE_TYPES, true)) {
-            return $this->runUncached($reportType, $primaryModuleKey, $definition, $subInstituteId);
+            return $this->runUncached($reportType, $primaryModuleKey, $definition, $subInstituteId, $viewer);
         }
 
-        $key = $this->cacheKey($reportType, $primaryModuleKey, $definition, $subInstituteId);
+        $key = $this->cacheKey($reportType, $primaryModuleKey, $definition, $subInstituteId, $viewer);
 
         if ($forceFresh) {
-            $fresh = $this->runUncached($reportType, $primaryModuleKey, $definition, $subInstituteId);
+            $fresh = $this->runUncached($reportType, $primaryModuleKey, $definition, $subInstituteId, $viewer);
             Cache::put($key, $fresh, self::CACHE_TTL_SECONDS);
 
             return $fresh;
         }
 
-        return Cache::remember($key, self::CACHE_TTL_SECONDS, fn () => $this->runUncached($reportType, $primaryModuleKey, $definition, $subInstituteId));
+        return Cache::remember($key, self::CACHE_TTL_SECONDS, fn () => $this->runUncached($reportType, $primaryModuleKey, $definition, $subInstituteId, $viewer));
     }
 
-    private function cacheKey(string $reportType, string $primaryModuleKey, array $definition, int $subInstituteId): string
+    /**
+     * The viewer rule applies only to the Tasks module, and only while linked tasks are switched on (otherwise a report is exactly what it always was and shares one cache entry).
+     * An administrator (TASK_PRIVILEGED) sees every task and shares one entry; anyone else sees what they may, so each has an entry of their own.
+     *
+     * @return array{viewer:int, privileged:bool}|null
+     */
+    private function viewerScope(string $primaryModuleKey, ?int $viewerId): ?array
+    {
+        if ($primaryModuleKey !== 'task_management.tasks' || !LinkedTaskService::enabled()) {
+            return null;
+        }
+
+        if ($viewerId === null) {
+            return null;
+        }
+
+        $viewer = $viewerId;
+
+        return ['viewer' => $viewer, 'privileged' => $viewer > 0 && SubjectAuthority::userSatisfies($viewer, SubjectAuthority::TASK_PRIVILEGED)];
+    }
+
+    private function cacheKey(string $reportType, string $primaryModuleKey, array $definition, int $subInstituteId, ?array $viewer = null): string
     {
         return sprintf(
-            'report_builder:%d:%s:%s:%s',
+            'report_builder:%d:%s:%s:%s%s',
             $subInstituteId,
             $reportType,
             $primaryModuleKey,
             md5(json_encode($definition)),
+            $viewer === null ? '' : ($viewer['privileged'] ? ':viewer-all' : ':viewer-' . $viewer['viewer']),
         );
     }
 
-    private function runUncached(string $reportType, string $primaryModuleKey, array $definition, int $subInstituteId): array
+    private function runUncached(string $reportType, string $primaryModuleKey, array $definition, int $subInstituteId, ?array $viewer = null): array
     {
         $primary = $this->registry->get($primaryModuleKey);
         $query = $this->buildBaseQuery($primary, $subInstituteId);
+
+        if ($viewer !== null) {
+            TaskManagementReportModules::scopeToViewer($query, $primaryModuleKey, $viewer['viewer'], $viewer['privileged']);
+        }
 
         $this->applyJoins($query, $primary, $definition['secondary_modules'] ?? []);
         $this->applyStandardFilter($query, $primary, $definition['standard_filter'] ?? null, $subInstituteId);

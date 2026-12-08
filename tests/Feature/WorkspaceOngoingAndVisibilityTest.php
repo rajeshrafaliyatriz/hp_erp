@@ -188,7 +188,8 @@ class WorkspaceOngoingAndVisibilityTest extends TestCase
     private function edit(int $taskId, array $over = [], ?int $as = null)
     {
         return $this->api('PUT', "workspace/{$taskId}", $as ?? $this->ann, $over + [
-            'title' => 'Changed title', 'assignee_id' => $this->ann, 'owner_id' => $this->dan, 'status' => 'PENDING', 'priority' => 'Medium',
+            // The title is the task's own unless a test says otherwise: a task that comes from a record cannot be renamed on the task (CONTRACT C10.9 D17), so a form sent back unchanged is the normal case.
+            'title' => DB::table('task')->where('id', $taskId)->value('task_title'), 'description' => DB::table('task')->where('id', $taskId)->value('task_description'), 'assignee_id' => $this->ann, 'owner_id' => $this->dan, 'status' => 'PENDING', 'priority' => 'Medium',
         ]);
     }
 
@@ -220,14 +221,16 @@ class WorkspaceOngoingAndVisibilityTest extends TestCase
         $this->assertSame('Manage account: ABC', $row->task_title);
     }
 
-    public function test_a_responsibility_can_still_be_renamed_put_on_hold_and_kept_undated(): void
+    public function test_a_responsibility_can_still_be_put_on_hold_and_kept_undated_and_cannot_be_renamed(): void
     {
         $ongoing = $this->ongoingTask();
+        $title = DB::table('task')->where('id', $ongoing)->value('task_title');
 
+        $this->edit($ongoing, ['title' => 'Renamed by hand'])->assertStatus(422);
         $this->edit($ongoing, ['status' => 'ON HOLD'])->assertOk();
 
         $row = DB::table('task')->where('id', $ongoing)->first();
-        $this->assertSame('Changed title', $row->task_title);
+        $this->assertSame($title, $row->task_title, 'its title is the record\'s');
         $this->assertSame('ON HOLD', $row->status);
         $this->assertNull($row->task_date, 'an edit never writes a date onto a responsibility');
     }

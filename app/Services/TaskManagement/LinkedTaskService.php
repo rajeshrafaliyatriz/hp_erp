@@ -35,6 +35,9 @@ class LinkedTaskService
     /** @var array<string,bool> */
     private static array $tableKnown = [];
 
+    /** @var array<int,object>|null the calendar events of the page being described (id => its linked record), set only while describeMany() runs */
+    private static ?array $eventLinks = null;
+
     public static function enabled(): bool
     {
         if (! (bool) config('task_links.enabled', false)) {
@@ -308,8 +311,20 @@ class LinkedTaskService
         }
 
         $out = [];
-        foreach (DB::table('task_links')->where('sub_institute_id', $tenantId)->whereIn('task_id', $taskIds)->get(['task_id', 'source_type', 'source_id']) as $link) {
-            $out[(int) $link->task_id] = $this->describeLink($tenantId, (string) $link->source_type, (int) $link->source_id);
+        $links = DB::table('task_links')->where('sub_institute_id', $tenantId)->whereIn('task_id', $taskIds)->get(['task_id', 'source_type', 'source_id']);
+
+        // A page of calendar-event tasks must not cost one query per row: read every event's own link in one query, and let describeTarget() use it.
+        $eventIds = $links->where('source_type', self::EVENT)->pluck('source_id')->map(fn ($v) => (int) $v)->all();
+        self::$eventLinks = $eventIds === [] ? null : DB::table('task_management_calendar_events')
+            ->where('sub_institute_id', $tenantId)->whereIn('id', $eventIds)
+            ->get(['id', 'linked_type', 'linked_id'])->keyBy('id')->all();
+
+        try {
+            foreach ($links as $link) {
+                $out[(int) $link->task_id] = $this->describeLink($tenantId, (string) $link->source_type, (int) $link->source_id);
+            }
+        } finally {
+            self::$eventLinks = null;
         }
 
         return $out;
@@ -362,7 +377,8 @@ class LinkedTaskService
 
         $type = (string) $link->source_type;
         $config = (array) config("task_link_sources.{$type}", []);
-        $text = fn ($v) => trim((string) ($v ?? ''));
+        // Line endings are not a change: a browser textarea hands back LF for text that was stored with CRLF.
+        $text = fn ($v) => trim(str_replace("\r\n", "\n", (string) ($v ?? '')));
         $differs = [];
 
         if (array_key_exists('task_title', $columns) && $text($columns['task_title']) !== $text($task->task_title)) {
@@ -443,9 +459,11 @@ class LinkedTaskService
         }
 
         if ($type === self::EVENT) {
-            $event = DB::table('task_management_calendar_events')
-                ->where('id', $sourceId)->where('sub_institute_id', $tenantId)
-                ->first(['linked_type', 'linked_id']);
+            $event = self::$eventLinks !== null
+                ? (self::$eventLinks[$sourceId] ?? null)
+                : DB::table('task_management_calendar_events')
+                    ->where('id', $sourceId)->where('sub_institute_id', $tenantId)
+                    ->first(['linked_type', 'linked_id']);
 
             if ($event && $event->linked_type && $event->linked_id) {
                 $record = $this->describeTarget($tenantId, strtolower((string) $event->linked_type), (int) $event->linked_id);

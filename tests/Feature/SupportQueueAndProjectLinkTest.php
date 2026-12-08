@@ -577,7 +577,9 @@ class SupportQueueAndProjectLinkTest extends TestCase
     {
         $ticket = $this->ticket();
         $taskId = (int) $this->api('POST', "support-queue/{$ticket}/claim", $this->ann)->assertCreated()->json('data.task_id');
-        $body = ['title' => '[T] Printer down', 'description' => 'd', 'owner_id' => $this->ann, 'status' => 'PENDING', 'priority' => 'High', 'due_date' => '2026-12-20'];
+        // The whole task sent back as it is (what the Dashboard form does): title, description, priority and date are the ticket's own and may not differ (D17).
+        $row = DB::table('task')->where('id', $taskId)->first();
+        $body = ['title' => $row->task_title, 'description' => $row->task_description, 'owner_id' => $this->ann, 'status' => 'PENDING', 'priority' => $row->task_type, 'due_date' => substr((string) $row->task_date, 0, 10)];
 
         $this->api('PUT', "workspace/{$taskId}", $this->ann, $body + ['assignee_id' => $this->bob])
             ->assertStatus(422)
