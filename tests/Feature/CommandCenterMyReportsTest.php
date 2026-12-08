@@ -60,6 +60,7 @@ class CommandCenterMyReportsTest extends TestCase
             ['competency_id' => 1, 'name' => 'Secure Software Engineering', 'required' => 3, 'mandatory' => true, 'people_below' => 2, 'people_unmeasured' => 1, 'worst_gap' => 2.0, 'has_course' => false],
             ['competency_id' => 2, 'name' => 'Negotiation', 'required' => 2, 'mandatory' => false, 'people_below' => 1, 'people_unmeasured' => 3, 'worst_gap' => 1.0, 'has_course' => false],
         ],
+        'top_gaps_total' => 2,
         'evidence' => ['ratings' => 6, 'self_reported' => 0, 'assessor_rated' => 6, 'last_rated_at' => '2026-12-04 10:00:00'],
         'diagnostics' => ['people_without_role' => 6, 'people_without_center' => null, 'roles_in_use_without_requirements' => 0, 'requirements_without_level' => 0],
     ];
@@ -73,6 +74,7 @@ class CommandCenterMyReportsTest extends TestCase
         'top_gaps' => [
             ['competency_id' => 1, 'name' => 'Secure Software Engineering', 'required' => 3, 'mandatory' => true, 'people_below' => 1, 'people_unmeasured' => 1, 'worst_gap' => 1.0, 'has_course' => false],
         ],
+        'top_gaps_total' => 1,
         'evidence' => ['ratings' => 3, 'self_reported' => 0, 'assessor_rated' => 3, 'last_rated_at' => '2026-12-02 10:00:00'],
         'diagnostics' => ['people_without_role' => 1, 'people_without_center' => null, 'roles_in_use_without_requirements' => 0, 'requirements_without_level' => 0],
     ];
@@ -326,6 +328,33 @@ class CommandCenterMyReportsTest extends TestCase
         $queues = array_column($answer['work_queues'], 'count', 'key');
         $this->assertSame(1, $queues['my_approvals'], 'the approval waiting for 501 is theirs whichever view is on');
         $this->assertSame(1, $queues['open_assessments']);
+    }
+
+    public function test_top_gaps_total_is_every_gap_before_the_cut_of_five_and_the_dashboards_other_keys_are_unchanged(): void
+    {
+        // six more competencies the role needs at 3, and 101 (a report of 501) rated 1 on each: six more gaps, one person below on each
+        foreach (range(11, 16) as $id) {
+            [$item] = $this->competency($id, 'Extra competency ' . $id, [1]);
+            $this->needsLevel($id, 3, false, 900);
+            $this->rate(101, $item, 1, 'manual', 999, '2026-12-05 10:00:00');
+        }
+
+        // the organisation: C1 and C2 from the world plus the six = eight gaps; the block still LISTS five
+        $all = $this->dashboard(self::MANAGER);
+        $this->assertCount(5, $all['capability']['top_gaps']);
+        $this->assertSame(8, $all['capability']['top_gaps_total']);
+
+        // the team of 501: C1 (101) plus the six = seven (C2 is met by 102); five listed
+        $team = $this->dashboard(self::MANAGER, 'my_reports');
+        $this->assertCount(5, $team['capability']['top_gaps']);
+        $this->assertSame(7, $team['capability']['top_gaps_total']);
+
+        // the count sits right beside the list, and every key the block and the payload always had is still there, in order (the old screen still reads `assessment_calendar`)
+        $this->assertSame(['people', 'requirements', 'roles', 'by_center', 'top_gaps', 'top_gaps_total', 'evidence', 'diagnostics'], array_keys($all['capability']));
+        $this->assertSame(['scope', 'summary', 'progress', 'capability', 'work_queues', 'recent_activity', 'assessment_calendar'], array_keys($all));
+
+        // a population with nothing below target has no gaps at all: zero, not a missing key
+        $this->assertSame(0, $this->dashboard(self::HR, 'my_reports')['capability']['top_gaps_total']);
     }
 
     public function test_a_disabled_deleted_or_terminated_report_and_a_person_of_another_organisation_are_left_out(): void

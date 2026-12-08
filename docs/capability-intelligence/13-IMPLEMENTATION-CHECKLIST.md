@@ -2,6 +2,8 @@
 
 > **Note of 8 December 2026 (owner's order): the evidence files were deleted.** The folder `_evidence/` (about 900 files: screenshots, check scripts, raw outputs and the before-image backups written by the database commands), the migration-draft copies and scripts inside `tracks/`, and the safe-copy backups (`D:\g2g-capability-safecopy`) no longer exist, and they were never committed. This document still names them in many places; read those names as history. What remains is this record: the plans, decisions, findings, test log, checklists and reports. The migrations themselves are in `database/migrations`. **The 'undo' commands written in the ledgers still exist as commands, but the before-image file each one needs is gone, so they can no longer be run.**
 
+> **8 Dec afternoon: dashboard redesign done** (screen, calendar feed, shared kit, tests, real-browser pass). See `14-DASHBOARD-REDESIGN.md`; the other modules' dashboards are separate tasks listed in the kit guide.
+
 **Source:** the owner's message "Final Business Decisions and Implementation Approval" (17 sections), 7 Dec 2026 evening. It is the approved product requirement. Rule of the message: do not write another recommendation report; implement, verify and test; ask only when a genuinely unresolved business decision or an unavailable access blocks progress.
 **Authorised targets (his words): DB3 (live, host 128.199.17.97) and the LOCAL database (dev, host 202.47.117.220). No other connection is authorised just because it is reachable.** Branches: hp_erp `Milan-2`, g2gv0 `milan1`; never force-push, never merge a PR, never overwrite unrelated work.
 **State key:** DONE = built and verified (kind of check named) · PART = part done · TODO · BLOCKED (access) · HELD (needs his word).
