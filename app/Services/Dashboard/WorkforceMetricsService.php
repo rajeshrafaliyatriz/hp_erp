@@ -2,6 +2,7 @@
 
 namespace App\Services\Dashboard;
 
+use App\Services\TaskManagement\LinkedTaskService;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -249,6 +250,8 @@ class WorkforceMetricsService
             ->whereNull('deleted_at')
             ->whereDate('task_date', '<', date('Y-m-d'))
             ->whereRaw("UPPER(COALESCE(status,'PENDING')) <> 'COMPLETED'");
+        // A responsibility is never overdue, even a row that still carries the assignment day from before the owner's decision.
+        LinkedTaskService::whereNotOngoing($q, 'task');
 
         if ($scopeUserId !== null) {
             $q->where('task_allocated_to', $scopeUserId);
@@ -268,6 +271,7 @@ class WorkforceMetricsService
             ->where('SYEAR', $syear)
             ->whereNull('deleted_at')
             ->whereRaw("UPPER(TRIM(COALESCE(status,''))) = 'ON HOLD'");
+        LinkedTaskService::whereNotOngoing($q, 'task');
 
         if ($scopeUserId !== null) {
             $q->where('task_allocated_to', $scopeUserId);

@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use App\Support\TaskManagement\ApiTime;
 
 /**
  * Versioned attachments for a task.
@@ -57,7 +58,7 @@ class TaskAttachmentVersionController extends Controller
                 'file_type' => $row->file_type,
                 'uploaded_by' => $row->uploaded_by_name ?: null,
                 'restored_from' => $row->restored_from !== null ? (int) $row->restored_from : null,
-                'created_at' => $row->created_at,
+                'created_at' => ApiTime::iso($row->created_at),
             ]);
 
         return $this->ok('Attachment versions retrieved successfully.', ['versions' => $rows->all()]);

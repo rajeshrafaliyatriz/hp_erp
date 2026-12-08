@@ -65,7 +65,7 @@ class SchedulerHardeningTest extends TestCase
             'events:react' => 15, 'certifications:scan-expiry' => 120, 'competency:scan-overdue-plans' => 120, 'learning:scan-due-assignments' => 120, 'process-runs:scan-due' => 30,
             'leave:escalate' => 60, 'approvals:escalate' => 60, 'crm:tickets-escalate-sla' => 60, 'signals:connectors:sync-scheduled' => 2, 'documents:purge-trash' => 120,
             'idms:purge-trash' => 120, 'gtm:tick' => 10, 'reports:send-scheduled' => 30, 'opportunities:forecast-snapshot' => 120, 'product-master:check' => 120,
-            'ai:sync-modules' => 120, 'group:reap' => 60,
+            'ai:sync-modules' => 120, 'group:reap' => 60, 'tasks:sync-crm-assignments' => 30,
         ];
         $seen = [];
 

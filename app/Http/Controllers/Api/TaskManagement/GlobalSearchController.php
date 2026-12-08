@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
+use App\Services\TaskManagement\LinkedTaskService;
+use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -49,20 +51,26 @@ class GlobalSearchController extends Controller
         $limit = (int) $request->input('limit', 10);
         $sid = $context['sub_institute_id'];
 
-        $tasks = DB::table('task')
+        $taskQuery = DB::table('task')
             ->where('sub_institute_id', $sid)
             ->where('SYEAR', $context['syear'])
             ->whereNull('deleted_at')
-            ->where(fn ($q) => $q->where('task_title', 'like', $term)->orWhere('task_description', 'like', $term))
-            ->orderByDesc('id')
-            ->limit($limit)
-            ->get(['id', 'task_title', 'status', 'task_date'])
-            ->map(fn ($row) => [
-                'id' => (string) $row->id,
-                'title' => (string) $row->task_title,
-                'status' => $row->status,
-                'due_date' => $row->task_date,
-            ]);
+            ->where(fn ($q) => $q->where('task_title', 'like', $term)->orWhere('task_description', 'like', $term));
+        // A task that stands for a CRM record or a ticket carries that record's text in its description, which this search reads: such a task the caller may not see is ABSENT, so a
+        // match on its description (an e-mail address, a phone number) is no oracle (CONTRACT C10.4). A task made by hand is untouched.
+        if (LinkedTaskService::enabled()) {
+            LinkedTaskService::whereVisibleTo($taskQuery, 'task', $context['user_id'], SubjectAuthority::userSatisfies($context['user_id'], SubjectAuthority::TASK_PRIVILEGED));
+        }
+        $taskRows = $taskQuery->orderByDesc('id')->limit($limit)->get(['id', 'task_title', 'status', 'task_date']);
+        // Where each hit came from, and whether it is an ongoing responsibility (kind): one query for the lot; null for a task made by hand.
+        $sources = app(LinkedTaskService::class)->describeMany($sid, $taskRows->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $tasks = $taskRows->map(fn ($row) => [
+            'id' => (string) $row->id,
+            'title' => (string) $row->task_title,
+            'status' => $row->status,
+            'due_date' => $row->task_date,
+            'source' => $sources[(int) $row->id] ?? null,
+        ]);
 
         $projects = DB::table('task_management_projects')
             ->where('sub_institute_id', $sid)

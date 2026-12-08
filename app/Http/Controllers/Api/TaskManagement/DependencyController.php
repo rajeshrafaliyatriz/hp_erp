@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Api\TaskManagement\Concerns\BuildsProjectOptions;
 use App\Http\Controllers\Controller;
+use App\Services\TaskManagement\LinkedTaskService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -103,6 +104,7 @@ class DependencyController extends Controller
         $successor = $request->integer('successor_task_id');
         if ($predecessor === $successor) return response()->json(['status' => 0, 'message' => 'A task cannot depend on itself.'], 422);
         if (!$this->validTasks($context, [$predecessor, $successor])) return response()->json(['status' => 0, 'message' => 'One or more selected tasks are invalid.'], 422);
+        if (($ongoing = $this->ongoingRefusal($context, [$predecessor, $successor])) !== null) return response()->json(['status' => 0, 'message' => $ongoing], 422);
         if (!$this->shareProject($context, $predecessor, $successor)) return response()->json(['status' => 0, 'message' => 'Dependencies require two tasks from the same project.'], 422);
         if ($this->createsCycle($context, $predecessor, $successor)) return response()->json(['status' => 0, 'message' => 'This dependency would create a cycle.'], 422);
         // DUPLICATES USED TO RETURN 500. The unique index
@@ -132,6 +134,8 @@ class DependencyController extends Controller
         $successor = $request->integer('successor_task_id');
         if ($predecessor === $successor || !$this->validTasks($context, [$predecessor, $successor]))
             return response()->json(['status' => 0, 'message' => 'Invalid dependency tasks.'], 422);
+        if (($ongoing = $this->ongoingRefusal($context, [$predecessor, $successor])) !== null)
+            return response()->json(['status' => 0, 'message' => $ongoing], 422);
         if (!$this->shareProject($context, $predecessor, $successor))
             return response()->json(['status' => 0, 'message' => 'Dependencies require two tasks from the same project.'], 422);
         if ($this->createsCycle($context, $predecessor, $successor, $id))
@@ -426,6 +430,9 @@ class DependencyController extends Controller
     private function taskNodes(array $context, array $ids)
     {
         if (!$ids) return collect();
+        // Where each task came from (CONTRACT C10.1), in one query.
+        $sources = app(LinkedTaskService::class)->describeMany($context['sub_institute_id'], array_map('intval', $ids));
+
         return DB::table('task as t')->leftJoin('tbluser as u', 'u.id', '=', 't.task_allocated_to')
             // LEFT join: a task whose assignee has no department still
             // appears on the map, it simply carries no department.
@@ -457,6 +464,7 @@ class DependencyController extends Controller
                 DB::raw("TRIM(CONCAT_WS(' ', u.first_name, u.middle_name, u.last_name)) as assignee"))->get()
             ->map(fn ($task) => [
                 'id' => (string) $task->id, 'title' => $task->title, 'status' => $task->status,
+                'source' => $sources[(int) $task->id] ?? null,
                 'priority' => $task->priority, 'due_date' => $task->due_date,
                 'planned_start_date' => $task->planned_start_date, 'project' => $task->project ?: 'Unassigned',
                 'project_id' => $task->project_id ? (string) $task->project_id : null,
@@ -480,11 +488,30 @@ class DependencyController extends Controller
 
     private function taskOptions(array $context)
     {
-        return DB::table('task as t')->leftJoin('task_management_project_tasks as pt', 'pt.task_id', '=', 't.id')
+        $rows = DB::table('task as t')->leftJoin('task_management_project_tasks as pt', 'pt.task_id', '=', 't.id')
             ->where('t.sub_institute_id', $context['sub_institute_id'])->where('t.syear', $context['syear'])
-            ->whereNull('t.deleted_at')->orderByDesc('t.id')->limit(500)
+            // A responsibility can neither wait for other work nor hold it up (it never finishes): it is never offered.
+            ->whereNull('t.deleted_at')->whereRaw(LinkedTaskService::notOngoingSql('t'))->orderByDesc('t.id')->limit(500)
             ->groupBy('t.id', 't.task_title', 't.status', 't.task_date')
             ->select('t.id', 't.task_title as title', 't.status', 't.task_date as due_date', DB::raw('MIN(pt.project_id) as project_id'))->get();
+
+        $sources = app(LinkedTaskService::class)->describeMany($context['sub_institute_id'], $rows->pluck('id')->map(fn ($i) => (int) $i)->all());
+        foreach ($rows as $row) {
+            $row->source = $sources[(int) $row->id] ?? null;
+        }
+
+        return $rows;
+    }
+
+    /** The sentence to answer with when either end of an edge is an ongoing responsibility (it never finishes, so it would block or be blocked for ever); null = no objection. */
+    private function ongoingRefusal(array $context, array $taskIds): ?string
+    {
+        foreach (array_unique($taskIds) as $taskId) {
+            $refusal = app(LinkedTaskService::class)->ongoingRefusal($context['sub_institute_id'], (int) $taskId, 'dependency');
+            if ($refusal !== null) return $refusal;
+        }
+
+        return null;
     }
 
     /**

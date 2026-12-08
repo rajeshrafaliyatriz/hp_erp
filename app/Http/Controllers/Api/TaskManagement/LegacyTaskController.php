@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\TaskManagement;
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
 use App\Services\TaskManagement\CalendarRecurrenceService;
+use App\Services\TaskManagement\LinkedTaskService;
 use App\Services\TaskManagement\TaskAuditService;
+use App\Services\TaskManagement\TaskEditAccess;
 use App\Services\TaskManagement\TaskOptionSetService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -100,8 +102,37 @@ class LegacyTaskController extends Controller
             return $this->fail('Task not found.', 404);
         }
 
+        // `task.update` is an ability every employee holds: without this, any employee could rewrite any task of the organisation by id.
+        // The rule is the one the Dashboard's save and the panel's `can.manage` already use.
+        if (!TaskEditAccess::can((int) $context['user_id'], $task)) {
+            return $this->fail('You can change a task only if it is yours, you gave it, or you created it.', 403);
+        }
+
+        // A task that comes from a support ticket or a CRM record takes its assignee from that record: refuse the change here, with the reason.
+        $linked = app(LinkedTaskService::class);
+        $linkedRefusal = $linked->assigneeChangeRefusal($context['sub_institute_id'], $id, $request->integer('assignee_id'));
+        if ($linkedRefusal !== null) {
+            return $this->fail($linkedRefusal, 422);
+        }
+
+        $payload = $this->payload($request, $context);
+
+        // An ongoing responsibility has no date: a date written here would put it on the calendar and make it overdue. Asked BEFORE the write.
+        if (!empty($payload['task_date']) || !empty($payload['planned_start_date'])) {
+            $dateRefusal = $linked->ongoingRefusal($context['sub_institute_id'], $id, 'date');
+            if ($dateRefusal !== null) {
+                return $this->fail($dateRefusal, 422);
+            }
+        }
+
+        // What the record owns (title, description, priority, its real date) cannot be edited on the task: the next sweep would quietly undo it.
+        $ownedRefusal = $linked->sourceOwnedRefusal($context['sub_institute_id'], $id, $payload);
+        if ($ownedRefusal !== null) {
+            return $this->fail($ownedRefusal, 422);
+        }
+
         DB::table('task')->where('id', $id)->update(
-            $this->payload($request, $context) + [
+            $payload + [
                 'updated_by' => $context['user_id'],
                 'updated_at' => now(),
             ]
@@ -136,6 +167,12 @@ class LegacyTaskController extends Controller
         $task = $this->find($context, $id);
         if (!$task) {
             return $this->fail('Task not found.', 404);
+        }
+
+        // An ongoing responsibility ends when the owner changes, not when somebody deletes it (a deleted one would never come back for the owner).
+        $deleteRefusal = app(LinkedTaskService::class)->ongoingRefusal($context['sub_institute_id'], $id, 'delete');
+        if ($deleteRefusal !== null) {
+            return $this->fail($deleteRefusal, 422);
         }
 
         $result = $this->recurrence->deleteScoped(

@@ -139,6 +139,7 @@ use App\Http\Controllers\Api\TaskManagement\TaskTimeTrackingController;
 use App\Http\Controllers\Api\TaskManagement\NotificationController;
 use App\Http\Controllers\Api\TaskManagement\LegacyTaskController;
 use App\Http\Controllers\Api\TaskManagement\SessionController;
+use App\Http\Controllers\Api\TaskManagement\SupportQueueController;
 use App\Http\Controllers\Api\TaskManagement\ProjectController;
 use App\Http\Controllers\Api\TaskManagement\BacklogController;
 use App\Http\Controllers\Api\TaskManagement\WorkstreamController;
@@ -2325,6 +2326,11 @@ Route::prefix('task-management')->middleware('task.sanitize')->group(function ()
     Route::post('/my-tasks/quick', [MyTasksController::class, 'quickAdd']);
     Route::get('/my-tasks/{id}', [MyTasksController::class, 'show'])->whereNumber('id');
     Route::patch('/my-tasks/{id}/status', [MyTasksController::class, 'updateStatus'])->middleware('task.permission:task.status')->whereNumber('id');
+    // Put the caller's OWN task in a project they take part in. (POST /projects/{id}/tasks stays for linking other people's tasks.)
+    Route::put('/my-tasks/{id}/project', [MyTasksController::class, 'linkProject'])->whereNumber('id');
+    // Pick up an unassigned support ticket as a task. Self-service: no person parameter, so it can only ever assign the caller.
+    Route::get('/support-queue', [SupportQueueController::class, 'index']);
+    Route::post('/support-queue/{id}/claim', [SupportQueueController::class, 'claim'])->whereNumber('id');
 
     /*
     |--------------------------------------------------------------------------

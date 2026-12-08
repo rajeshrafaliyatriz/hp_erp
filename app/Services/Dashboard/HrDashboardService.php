@@ -180,6 +180,8 @@ class HrDashboardService
         if ($syear !== null) {
             $tasks->where('SYEAR', $syear);
         }
+        // Total and Completed are work: a responsibility (the organization owner's) can never be completed and would hold the ratio down for ever.
+        \App\Services\TaskManagement\LinkedTaskService::whereNotOngoing($tasks, 'task');
         $totalTasks     = (int) (clone $tasks)->count();
         $completedTasks = (int) (clone $tasks)->whereRaw("UPPER(COALESCE(status,'')) = 'COMPLETED'")->count();
         $overdueTasks   = $syear === null ? null : $this->workforce->overdueTasks($sid, $syear)['value'];

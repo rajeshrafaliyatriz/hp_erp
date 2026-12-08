@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Support\TaskManagement\ApiTime;
 
 /**
  * A workstream as a plan, not a label.
@@ -203,7 +204,7 @@ class WorkstreamController extends Controller
                 'target_date'  => $c->target_date,
                 'status'       => $c->status,
                 'is_critical'  => (bool) $c->is_critical,
-                'completed_at' => $c->completed_at,
+                'completed_at' => ApiTime::iso($c->completed_at),
             ])->all();
 
         // ── 7 KPIs ─────────────────────────────────────────────────────────

@@ -116,6 +116,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', [\App\Http\Middleware\RequireTwoFactorEnrolment::class]);
         $middleware->appendToGroup('web', [\App\Http\Middleware\RequireTwoFactorEnrolment::class]);
 
+        // A CRM record given to a person becomes that person's task right after the write succeeds (terminable: runs after the response, never fails the request, inert while
+        // TASK_LINKS_ENABLED is off). Docs/task-integration/CONTRACT.md C3.
+        $middleware->appendToGroup('api', [\App\Http\Middleware\MirrorCrmAssignments::class]);
+
         $middleware->alias([
             'menu' => \App\Http\Middleware\MenuMiddleware::class,
             'session' => \App\Http\Middleware\SessionMiddleware::class,

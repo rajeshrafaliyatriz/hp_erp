@@ -87,7 +87,11 @@ final class OrganisationContext
             'Competency frameworks' => fn ($i) => $this->count('s_competency_frameworks', $i),
             'Job-role competency requirements mapped' => fn ($i) => $this->count('jobrole_competency_map', $i),
             'Courses' => fn ($i) => $this->count('contents', $i),
-            'Open tasks' => fn ($i) => $this->count('task', $i),
+            // OPEN work: not completed (a task with no status is pending) and not an ongoing responsibility, which can never be finished. count() already leaves out archived rows.
+            'Open tasks' => fn ($i) => $this->count('task', $i, function ($q) {
+                $q->whereRaw("UPPER(COALESCE(status, 'PENDING')) <> 'COMPLETED'");
+                \App\Services\TaskManagement\LinkedTaskService::whereNotOngoing($q, 'task');
+            }),
             'AI agents configured' => fn ($i) => $this->count('agentic_agents', $i),
             'AI agent runs recorded' => fn ($i) => $this->count('agentic_agent_runs', $i),
             'AI templates published' => fn ($i) => $this->count(

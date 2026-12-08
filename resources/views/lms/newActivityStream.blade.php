@@ -136,7 +136,9 @@
                                         $startTime = $value->created_at
                                             ? \Carbon\Carbon::parse($value->created_at)->format('H:i A')
                                             : '-';
-                                        $startDate = \Carbon\Carbon::parse($value->task_date)->format('d-m-Y');
+                                        $startDate = isset($value->task_date) && $value->task_date
+                                            ? \Carbon\Carbon::parse($value->task_date)->format('d-m-Y')
+                                            : '-';
                                     @endphp
                                     <div class="dropdown-itemm">
                                         <div class="d-flex flex-column">
@@ -285,7 +287,9 @@
                                         $startTime = $value->created_at
                                             ? \Carbon\Carbon::parse($value->created_at)->format('H:i A')
                                             : '-';
-                                        $startDate = \Carbon\Carbon::parse($value->task_date)->format('d-m-Y');
+                                        $startDate = isset($value->task_date) && $value->task_date
+                                            ? \Carbon\Carbon::parse($value->task_date)->format('d-m-Y')
+                                            : '-';
                                     @endphp
                                     <div class="dropdown-itemm" data-toggle="modal" data-target="#exampleModal">
                                         <div class="d-flex flex-column">

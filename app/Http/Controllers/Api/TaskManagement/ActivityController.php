@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
+use App\Support\TaskManagement\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -76,7 +77,8 @@ class ActivityController extends Controller
                 'type' => (string) $row->type,
                 'actor' => $row->actor_name ?: null,
                 'content' => $row->content,
-                'created_at' => $row->created_at,
+                // ISO with an offset: the stored value is app-zone wall clock with no zone, which every browser read as its own (Bug 1.2.1).
+                'created_at' => ApiTime::iso($row->created_at),
             ]);
 
         return $this->ok('Task activity retrieved successfully.', ['activity' => $feed->all()]);

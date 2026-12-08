@@ -248,7 +248,7 @@ class CalendarRecurrenceService
     private function cloneEntryOnto(string $entryType, object $anchor, Carbon $date, int $subInstituteId, string $syear): int
     {
         if ($entryType === 'TASK') {
-            return DB::table('task')->insertGetId([
+            $row = [
                 'task_title' => $anchor->task_title,
                 'task_description' => $anchor->task_description,
                 'task_date' => $date->toDateString(),
@@ -260,7 +260,13 @@ class CalendarRecurrenceService
                 'SYEAR' => $syear,
                 'created_by' => $anchor->created_by,
                 'created_at' => now(), 'updated_at' => now(),
-            ]);
+            ];
+            // A PRIVATE task repeats as PRIVATE, not as a public copy of its text.
+            if (! empty($anchor->visibility)) {
+                $row['visibility'] = $anchor->visibility;
+            }
+
+            return DB::table('task')->insertGetId($row);
         }
 
         // EVENT — same time-of-day, on the new date, with the same duration.
@@ -270,14 +276,22 @@ class CalendarRecurrenceService
         $newStart = $date->copy()->setTimeFrom($start);
         $newEnd = $newStart->copy()->addSeconds($durationSeconds);
 
-        return DB::table('task_management_calendar_events')->insertGetId([
+        $row = [
             'sub_institute_id' => $subInstituteId, 'syear' => $syear,
             'title' => $anchor->title, 'description' => $anchor->description, 'location' => $anchor->location,
             'start_at' => $newStart->toDateTimeString(), 'end_at' => $newEnd->toDateTimeString(),
             'all_day' => $anchor->all_day, 'status' => 'Planned', 'visibility' => $anchor->visibility,
             'owner_id' => $anchor->owner_id,
             'created_by' => $anchor->created_by, 'created_at' => now(), 'updated_at' => now(),
-        ]);
+        ];
+        // A follow-up on a lead, customer or ticket keeps that link on EVERY occurrence: otherwise occurrences 2..n vanish from the record's Schedule tab and
+        // from Task Management, and the series looks as if it ended after the first meeting.
+        if (! empty($anchor->linked_type) && ! empty($anchor->linked_id)) {
+            $row['linked_type'] = $anchor->linked_type;
+            $row['linked_id'] = $anchor->linked_id;
+        }
+
+        return DB::table('task_management_calendar_events')->insertGetId($row);
     }
 
     private function findEntry(string $entryType, int $id, int $subInstituteId, string $syear): ?object

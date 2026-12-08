@@ -64,7 +64,11 @@ class CalendarController extends Controller
             $context['syear']
         );
 
-        return $this->ok('Calendar entries retrieved successfully.', ['entries' => $entries]);
+        // The organization owner's ongoing responsibilities have no date, so they are never in `entries` (a day cell) and are not in the .ics export (which reads the feed alone):
+        // they come beside it, for the list next to the grid (CONTRACT C10.2).
+        $ongoing = $this->feed->ongoing($context['user_id'], $context['sub_institute_id'], $context['syear']);
+
+        return $this->ok('Calendar entries retrieved successfully.', ['entries' => $entries, 'ongoing' => $ongoing]);
     }
 
     public function storeEvent(Request $request)

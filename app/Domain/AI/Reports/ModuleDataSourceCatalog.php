@@ -658,6 +658,14 @@ final class ModuleDataSourceCatalog
                         ->select(['t.id as task_id', 't.task_title as task', 't.task_date', 't.task_type as priority'])
                         // task.status is upper-case varchar with NULLs; NULL reads as pending.
                         ->selectRaw("UPPER(COALESCE(t.status, 'PENDING')) as status")
+                        // Where the task came from, and whether it is an ongoing responsibility (CONTRACT C10.1). Linked tasks off: every task is an action with no source.
+                        ->when(\App\Services\TaskManagement\LinkedTaskService::enabled(), function ($q) {
+                            $q->leftJoin('task_links as tl', 'tl.task_id', '=', 't.id')
+                                ->selectRaw(\App\Domain\Reports\TaskManagement\TaskManagementReportModules::kindSql('tl') . ' as kind')
+                                ->selectRaw(\App\Domain\Reports\TaskManagement\TaskManagementReportModules::sourceLabelSql('tl') . ' as source');
+                        }, function ($q) {
+                            $q->selectRaw("'action' as kind")->selectRaw('NULL as source');
+                        })
                         ->addSelect(['t.status_label', 't.approve_status'])
                         ->selectRaw("TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) as assignee")
                         ->selectRaw("TRIM(CONCAT(COALESCE(b.first_name, ''), ' ', COALESCE(b.last_name, ''))) as allocated_by")

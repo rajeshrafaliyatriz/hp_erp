@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
+use App\Services\TaskManagement\LinkedTaskService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,11 +28,15 @@ class ReportController extends Controller
 
         $today = Carbon::today()->toDateString();
 
-        $rows = DB::table('task as t')
+        $query = DB::table('task as t')
             ->join('tbluser as u', 'u.id', '=', 't.task_allocated_to')
             ->where('t.sub_institute_id', $context['sub_institute_id'])
             ->where('t.SYEAR', $context['syear'])
-            ->whereNull('t.deleted_at')
+            ->whereNull('t.deleted_at');
+        // A responsibility (the organization owner's) can never be finished: it is no part of anybody's total, open work or completion rate.
+        LinkedTaskService::whereNotOngoing($query, 't');
+
+        $rows = $query
             ->groupBy('t.task_allocated_to', 'u.first_name', 'u.middle_name', 'u.last_name')
             ->selectRaw("t.task_allocated_to as user_id,
                 TRIM(CONCAT_WS(' ', u.first_name, u.middle_name, u.last_name)) as name,
@@ -67,24 +72,30 @@ class ReportController extends Controller
         $sid = $context['sub_institute_id'];
         $today = Carbon::today()->toDateString();
 
-        $byCategory = DB::table('task')
+        $held = DB::table('task')
             ->where('sub_institute_id', $sid)
             ->where('SYEAR', $context['syear'])
             ->whereNull('deleted_at')
-            ->whereRaw("UPPER(COALESCE(status,'')) = 'ON HOLD'")
+            ->whereRaw("UPPER(COALESCE(status,'')) = 'ON HOLD'");
+        LinkedTaskService::whereNotOngoing($held, 'task');
+
+        $byCategory = $held
             ->selectRaw("COALESCE(delay_category, 'Uncategorised') as category, COUNT(*) as total")
             ->groupBy('category')
             ->orderByDesc('total')
             ->get()
             ->map(fn ($row) => ['category' => (string) $row->category, 'total' => (int) $row->total]);
 
-        $overdue = DB::table('task as t')
+        $late = DB::table('task as t')
             ->leftJoin('tbluser as assignee', 'assignee.id', '=', 't.task_allocated_to')
             ->where('t.sub_institute_id', $sid)
             ->where('t.SYEAR', $context['syear'])
             ->whereNull('t.deleted_at')
             ->where('t.task_date', '<', $today)
-            ->whereRaw("UPPER(COALESCE(t.status,'PENDING')) <> 'COMPLETED'")
+            ->whereRaw("UPPER(COALESCE(t.status,'PENDING')) <> 'COMPLETED'");
+        LinkedTaskService::whereNotOngoing($late, 't');
+
+        $overdue = $late
             ->orderBy('t.task_date')
             ->limit(100)
             ->selectRaw("t.id, t.task_title, t.task_date, t.status, t.delay_category,

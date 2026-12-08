@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use App\Support\TaskManagement\ApiTime;
 
 /**
  * Reusable task templates: a saved set of task fields the create form can
@@ -36,7 +37,7 @@ class TaskTemplateController extends Controller
                 'name' => (string) $row->name,
                 'payload' => json_decode((string) $row->payload, true) ?: [],
                 'created_by' => $row->created_by_name ?: null,
-                'created_at' => $row->created_at,
+                'created_at' => ApiTime::iso($row->created_at),
             ]);
 
         return $this->ok('Templates retrieved successfully.', ['templates' => $rows->all()]);

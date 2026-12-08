@@ -5,6 +5,7 @@ namespace App\Services\Dashboard;
 use App\Services\Competency\EngineRules;
 use App\Services\Competency\EngineStates;
 use App\Services\Competency\ProficiencyService;
+use App\Services\TaskManagement\LinkedTaskService;
 use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 use App\Support\Competency\CertificationCompliance;
@@ -91,13 +92,22 @@ class MeDashboardService
      */
     public function taskSummary(int $sid, string $syear, int $me): array
     {
-        $base = fn () => DB::table('task')
+        $mine = fn () => DB::table('task')
             ->where('task.sub_institute_id', $sid)
             ->where('task.SYEAR', $syear)
             ->whereNull('task.deleted_at')
             ->where('task.task_allocated_to', $me);
 
-        $today = date('Y-m-d');
+        // An ongoing responsibility (the organization owner's) can never be finished, so it is no part of "my work": not in the total, the completion rate,
+        // the status donut or the priority bars. It has its own number below. With linked tasks off this changes nothing.
+        $base = function () use ($mine) {
+            $q = $mine();
+            LinkedTaskService::whereNotOngoing($q, 'task');
+
+            return $q;
+        };
+
+        $today = now()->toDateString();
 
         // One grouped scan for the whole status picture rather than five COUNTs.
         $byStatus = $base()
@@ -141,9 +151,16 @@ class MeDashboardService
             ->whereRaw(self::STATUS_SQL . " = ''")
             ->count();
 
+        // Today and the six days after it: the same seven days as the Task Dashboard's "Due this week". This used to run to today + 7, eight days.
         $dueSoon = (int) $base()
             ->whereDate('task.task_date', '>=', $today)
-            ->whereDate('task.task_date', '<=', date('Y-m-d', strtotime('+7 days')))
+            ->whereDate('task.task_date', '<=', now()->addDays(6)->toDateString())
+            ->whereRaw(self::STATUS_SQL . " <> 'COMPLETED'")
+            ->count();
+
+        // The responsibilities the person holds right now (an ended one, completed by the mirror, is not one any more).
+        $ongoing = (int) $mine()
+            ->whereRaw('NOT (' . LinkedTaskService::notOngoingSql('task') . ')')
             ->whereRaw(self::STATUS_SQL . " <> 'COMPLETED'")
             ->count();
 
@@ -179,6 +196,7 @@ class MeDashboardService
             'overdue'            => $overdue,
             'past_due_untracked' => $pastDueUntracked,
             'due_next_7_days'    => $dueSoon,
+            'ongoing'            => $ongoing,
 
             // null, not 0, when there is nothing to compute a rate from.
             'completion_rate' => $completionRate,
@@ -204,13 +222,16 @@ class MeDashboardService
     /** The next few things actually due, newest deadline first. */
     public function upcomingTasks(int $sid, string $syear, int $me, int $limit = 6): array
     {
-        return DB::table('task')
+        $q = DB::table('task')
             ->where('task.sub_institute_id', $sid)
             ->where('task.SYEAR', $syear)
             ->whereNull('task.deleted_at')
             ->where('task.task_allocated_to', $me)
             ->whereRaw(self::STATUS_SQL . " <> 'COMPLETED'")
-            ->whereNotNull('task.task_date')
+            ->whereNotNull('task.task_date');
+        LinkedTaskService::whereNotOngoing($q, 'task');
+
+        return $q
             ->orderBy('task.task_date')
             ->limit($limit)
             ->get(['task.id', 'task.task_title', 'task.task_date', 'task.task_type', 'task.status'])
@@ -220,7 +241,7 @@ class MeDashboardService
                 'due'      => $r->task_date,
                 'priority' => $r->task_type ?: null,
                 'status'   => trim((string) $r->status) ?: 'Not started',
-                'overdue'  => $r->task_date !== null && $r->task_date < date('Y-m-d'),
+                'overdue'  => $r->task_date !== null && $r->task_date < now()->toDateString(),
             ])
             ->all();
     }

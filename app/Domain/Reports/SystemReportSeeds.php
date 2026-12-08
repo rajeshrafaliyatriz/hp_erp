@@ -106,7 +106,8 @@ final class SystemReportSeeds
                             ['module' => 'task_management.tasks', 'field' => 'status', 'operator' => 'not_equals', 'value' => 'COMPLETED'],
                         ],
                     ],
-                    'sort_columns' => [['module' => 'task_management.tasks', 'field' => 'task_date', 'direction' => 'asc']],
+                    // Undated last: a task with no date (an ongoing responsibility) sorts FIRST in an ascending sort and would open the report with all of them.
+                    'sort_columns' => [['module' => 'task_management.tasks', 'field' => 'task_date_undated_last', 'direction' => 'asc']],
                 ],
             ],
             [
