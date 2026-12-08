@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capability Intelligence — Complete Process</title>
+  <style>
+    :root {
+      --ink: #202b35;
+      --navy: #183a52;
+      --blue: #2f6380;
+      --green: #2e6e5a;
+      --sand: #f5f1e9;
+      --paper: #fffdfa;
+      --line: #d9d4ca;
+      --muted: #66717b;
+      --warn: #9a5b27;
+      --bad: #9a3d3d;
+      --soft-blue: #edf4f6;
+      --soft-green: #eef5ef;
+      --soft-warn: #fbf2e7;
+      --soft-red: #fbefef;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #eae7e0; color: var(--ink); }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; line-height: 1.42; }
+    .page {
+      width: 210mm; min-height: 297mm; margin: 18px auto; padding: 16mm 17mm 14mm;
+      position: relative; background: var(--paper); box-shadow: 0 4px 16px rgba(32,43,53,.12);
+      page-break-after: always;
+    }
+    .page:last-child { page-break-after: auto; }
+    .page::before { content: ""; position: absolute; left: 17mm; right: 17mm; top: 12mm; height: 2px; background: var(--navy); }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-family: Georgia, "Times New Roman", serif; color: var(--navy); font-size: 33px; line-height: 1.04; font-weight: 700; letter-spacing: -.4px; }
+    h2 { font-family: Georgia, "Times New Roman", serif; color: var(--navy); font-size: 22px; line-height: 1.12; font-weight: 700; }
+    h3 { color: var(--navy); font-size: 12px; line-height: 1.2; }
+    code { font-family: Consolas, monospace; color: var(--blue); font-size: .9em; }
+    .mast { display: flex; justify-content: space-between; align-items: center; margin-top: 2mm; color: var(--muted); font-size: 9px; letter-spacing: .7px; text-transform: uppercase; }
+    .kicker { color: var(--green); font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; font-size: 9px; }
+    .intro { margin-top: 26mm; max-width: 145mm; }
+    .intro .subtitle { margin-top: 12px; color: var(--blue); font-size: 15px; font-weight: 700; }
+    .intro .summary { margin-top: 12px; max-width: 135mm; color: var(--muted); font-size: 13px; }
+    .statement { margin-top: 25mm; max-width: 158mm; padding: 15px 18px; background: var(--soft-blue); border-left: 5px solid var(--blue); }
+    .statement strong { display: block; color: var(--navy); font-size: 15px; margin-bottom: 4px; }
+    .statement span { color: var(--ink); font-size: 12px; }
+    .simple-rule { height: 1px; background: var(--line); margin: 15px 0; }
+    .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 20mm; }
+    .fact { border-top: 3px solid var(--green); padding: 8px 7px; background: var(--sand); }
+    .fact b { display: block; color: var(--navy); font-size: 18px; }
+    .fact span { color: var(--muted); font-size: 9px; }
+    .foot { position: absolute; left: 17mm; right: 17mm; bottom: 9mm; display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 5px; color: #8a918f; font-size: 8px; }
+    .heading { margin-top: 5mm; display: flex; justify-content: space-between; align-items: baseline; }
+    .page-number { color: var(--muted); font-size: 9px; }
+    .lead { margin-top: 8px; color: var(--muted); font-size: 12px; max-width: 164mm; }
+    .section-title { margin-top: 15px; padding-bottom: 5px; border-bottom: 1px solid var(--navy); color: var(--navy); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; font-weight: 700; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    .plain-box { padding: 10px 11px; border: 1px solid var(--line); background: #fff; }
+    .plain-box.blue { background: var(--soft-blue); border-color: #c8dbe2; }
+    .plain-box.green { background: var(--soft-green); border-color: #c8ded1; }
+    .plain-box.warn { background: var(--soft-warn); border-color: #e6ccb2; }
+    .plain-box.red { background: var(--soft-red); border-color: #e5c4c4; }
+    .plain-box p { margin-top: 4px; color: var(--muted); }
+    .inventory { margin-top: 10px; display: grid; grid-template-columns: 42mm 1fr 24mm; border: 1px solid var(--line); }
+    .inventory > div { padding: 6px 7px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .inventory > div:nth-child(3n) { border-right: 0; }
+    .inventory > div:nth-last-child(-n+3) { border-bottom: 0; }
+    .inventory .name { font-weight: 700; color: var(--navy); }
+    .inventory .evidence { color: var(--muted); font-size: 9px; }
+    .inventory .count { text-align: center; color: var(--green); font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 9.5px; }
+    th { padding: 6px 7px; text-align: left; background: var(--navy); color: #fff; font-size: 9px; }
+    td { padding: 6px 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    tr:nth-child(even) td { background: #faf8f4; }
+    .ok { color: var(--green); font-weight: 700; }
+    .warn-text { color: var(--warn); font-weight: 700; }
+    .bad { color: var(--bad); font-weight: 700; }
+    .graph-title { margin-top: 8px; text-align: center; color: var(--navy); font-weight: 700; font-size: 12px; }
+    pre.graph { margin: 9px auto 0; padding: 15px 18px; width: 142mm; border: 1px solid var(--navy); background: #fbfaf6; color: var(--ink); font-family: Consolas, "Courier New", monospace; font-size: 10px; line-height: 1.27; white-space: pre; }
+    .graph-note { margin: 9px auto 0; width: 142mm; color: var(--muted); font-size: 9px; }
+    .branch { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-top: 12px; }
+    .branch h3 { padding-bottom: 4px; border-bottom: 2px solid var(--green); }
+    .branch ol { margin: 6px 0 0 17px; padding: 0; color: var(--muted); }
+    .branch li { margin: 4px 0; }
+    .example { margin-top: 10px; border-top: 3px solid var(--green); padding-top: 8px; }
+    .example .meta { display:grid; grid-template-columns: 1.2fr .8fr .8fr; gap:8px; margin-top: 8px; }
+    .meta div { padding: 8px; background: var(--sand); }
+    .meta b { display:block; color:var(--navy); font-size:9px; text-transform:uppercase; letter-spacing:.5px; }
+    .meta span { display:block; margin-top:3px; color:var(--ink); font-size:10px; }
+    .task-table td:first-child { width: 42mm; font-weight:700; color:var(--navy); }
+    .mini-flow { display:grid; grid-template-columns: repeat(4, 1fr); gap:6px; margin-top: 9px; }
+    .mini-flow div { position:relative; padding:8px 7px; background:var(--soft-blue); border-top:3px solid var(--blue); font-size:9px; }
+    .mini-flow div:not(:last-child)::after { content:"→"; position:absolute; right:-8px; top:10px; color:var(--navy); font-weight:700; z-index:2; }
+    .mini-flow b { display:block; color:var(--navy); font-size:9px; }
+    .mini-flow span { display:block; margin-top:2px; color:var(--muted); }
+    .closing { margin-top: 13px; padding: 11px 12px; border-left: 5px solid var(--green); background: var(--soft-green); }
+    .closing b { color: var(--navy); }
+    .closing p { margin-top:3px; color:var(--ink); }
+    @media print {
+      html, body { background: #fff; }
+      .page { margin: 0; box-shadow: none; }
+    }
+    @page { size: A4; margin: 0; }
+  </style>
+</head>
+<body>
+
+  <section class="page">
+    <div class="mast"><span>GapstoGrowth / Capability Intelligence</span><span>Process design brief</span></div>
+    <div class="intro">
+      <div class="kicker">A simpler, business-first view</div>
+      <h1>Complete Capability<br>Management Process</h1>
+      <div class="subtitle">Job Role → Tasks → Competencies → Assessment → Gap → Development</div>
+      <p class="summary">This document explains only the process you asked for: how existing KASBA items become competencies, how competencies are connected to job roles and tasks, and how employee assessment creates a measurable competency gap.</p>
+    </div>
+    <div class="statement">
+      <strong>What I verified in your live system</strong>
+      <span>Your understanding is correct in principle. KASBA libraries exist. Competencies are created as KASBA bundles. Full Stack Developer has an active framework, five role competencies and 35 tasks. The live system also has two framework relationships that do not currently agree, so the process must define which one is authoritative.</span>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>8</b><span>Capability Library areas</span></div>
+      <div class="fact"><b>30</b><span>Competency definitions returned</span></div>
+      <div class="fact"><b>10</b><span>Frameworks returned</span></div>
+      <div class="fact"><b>35</b><span>Full Stack tasks; all mapped to a competency</span></div>
+    </div>
+    <div class="simple-rule"></div>
+    <div class="two">
+      <div class="plain-box blue"><h3>The business question</h3><p>What must an employee be able to do in a job role, what capability is required for each task, and how large is the difference between required and current level?</p></div>
+      <div class="plain-box green"><h3>The answer in one line</h3><p>Task requirements are expressed through competencies; competency level is derived from KASBA evidence; the gap is required level minus current level.</p></div>
+    </div>
+    <div class="foot"><span>Checked against the live Capability Intelligence APIs • 03 December 2026</span><span>01 / 04</span></div>
+  </section>
+
+  <section class="page">
+    <div class="mast"><span>01 / Current system</span><span>Capability Library and related modules</span></div>
+    <div class="heading"><h2>What is already available</h2><span class="page-number">02 / 04</span></div>
+    <p class="lead">The live Capability Library is the foundation. It contains the reusable building blocks. The competency module then adds bundles, frameworks, mappings, assessments and development actions around those blocks.</p>
+
+    <div class="section-title">Capability Library — live counts for the account checked</div>
+    <div class="inventory">
+      <div class="name">Skill</div><div class="evidence">Reusable skill library, including technical and professional skills.</div><div class="count">129</div>
+      <div class="name">Job Role</div><div class="evidence">Role catalogue used to identify who the process applies to.</div><div class="count">270</div>
+      <div class="name">Job Role Task</div><div class="evidence">Task catalogue used for task analysis and task-to-competency mapping.</div><div class="count">3,574</div>
+      <div class="name">Knowledge</div><div class="evidence">Knowledge items that can be selected into a competency.</div><div class="count">17</div>
+      <div class="name">Ability</div><div class="evidence">Ability items that describe what a person can apply or judge.</div><div class="count">16</div>
+      <div class="name">Attitude</div><div class="evidence">Attitude items that describe the mindset required for performance.</div><div class="count">13</div>
+      <div class="name">Behaviour</div><div class="evidence">Behaviour items that describe observable ways of working.</div><div class="count">13</div>
+      <div class="name">Invisible</div><div class="evidence">Framework, matrix and mental-model records used by the library.</div><div class="count">46</div>
+    </div>
+
+    <div class="section-title">Competency module — the pieces used in the process</div>
+    <table>
+      <tr><th>Module / record</th><th>What it does in the process</th><th>Current observation</th></tr>
+      <tr><td><code>competency</code> + KASBA items</td><td>Creates a named competency from selected knowledge, skill, ability, attitude and behaviour items.</td><td class="ok">Live and working</td></tr>
+      <tr><td>Framework</td><td>Groups competencies for a role or job family and carries a version and status.</td><td class="ok">10 active records returned</td></tr>
+      <tr><td>Role map</td><td>Maps competencies to a job role and stores required proficiency plus mandatory status.</td><td class="ok">Full Stack: 5 competencies at level 3</td></tr>
+      <tr><td>Task map</td><td>Maps a job-role task to the competency it exercises.</td><td class="ok">Full Stack: 35 of 35 tasks mapped</td></tr>
+      <tr><td>Employee assessment</td><td>Records KASBA evidence and supports current-level calculation.</td><td class="warn-text">Assessment API returned no current rows for this account</td></tr>
+      <tr><td>Gap / development</td><td>Compares required and current levels and supports plans, actions and learning.</td><td class="warn-text">Process exists; measurement data must feed it</td></tr>
+    </table>
+
+    <div class="two">
+      <div class="plain-box warn"><h3>Important clarification</h3><p>A framework is not the same thing as a competency. The framework is the container and governance layer. The competency is the capability definition. The task uses the competency; the employee is assessed against its KASBA evidence.</p></div>
+      <div class="plain-box red"><h3>Current data issue</h3><p>For the Full Stack framework, the direct competency relationship returns the correct five FSD competencies, but the separate framework-item endpoint returns unrelated competencies. This must be reconciled before reporting is treated as final.</p></div>
+    </div>
+    <div class="foot"><span>Live API evidence: library meta, definitions, frameworks, role map, task map</span><span>02 / 04</span></div>
+  </section>
+
+  <section class="page">
+    <div class="mast"><span>02 / Complete process graph</span><span>Recommended business sequence</span></div>
+    <div class="heading"><h2>From job role to competency gap</h2><span class="page-number">03 / 04</span></div>
+    <p class="lead">This is the complete process in the same style you requested. It separates the role definition from employee assessment, and it keeps shared KASBA evidence from being assessed repeatedly.</p>
+
+    <div class="graph-title">Capability Intelligence — end-to-end process</div>
+    <pre class="graph">                         JOB ROLE
+                             │
+                             ▼
+                           TASKS
+                             │
+                             ▼
+                    TASK / JOB ANALYSIS
+                             │
+                             ▼
+               SELECT REQUIRED KASBA ITEMS
+          Knowledge • Ability • Skill • Attitude • Behaviour
+                             │
+                             ▼
+                    IDENTIFY COMPETENCIES
+              Create a competency as a KASBA bundle
+                             │
+                             ▼
+                         FRAMEWORK
+        Group competencies, version them and link to the role
+                             │
+                             ▼
+                 DEFINE REQUIRED PROFICIENCY
+                    Required level for each competency
+                             │
+                             ▼
+                 SME / MANAGER VALIDATION
+                             │
+                             ▼
+                       ROLE PROFILE
+       Role + Framework + Required Competencies + Tasks
+                             │
+              ┌──────────────┴──────────────┐
+              ▼                             ▼
+       TASK → COMPETENCY MAP          EMPLOYEE ASSESSMENT
+       Which competency does          Rate the employee's
+       each task exercise?            KASBA evidence
+              │                             │
+              └──────────────┬──────────────┘
+                             ▼
+                       KASBA EVIDENCE
+             One employee/item rating, reused everywhere
+                             │
+                             ▼
+                CURRENT COMPETENCY LEVEL
+                Weighted roll-up from measured items
+                             │
+                             ▼
+             REQUIRED LEVEL − CURRENT LEVEL
+                             │
+                             ▼
+                     COMPETENCY GAP
+             Met • Gap • Unmeasured • No target
+                             │
+                             ▼
+             LEARNING / DEVELOPMENT PLAN</pre>
+    <p class="graph-note"><b>Rule:</b> the task map says which competencies a task exercises. The role map says the required level. Do not create a second employee rating for the same KASBA item when the item is shared across multiple competencies or tasks.</p>
+
+    <div class="branch">
+      <div>
+        <h3>Role-definition branch</h3>
+        <ol>
+          <li>Role owner reviews the job role and its tasks.</li>
+          <li>SME identifies the KASBA items needed to perform the work.</li>
+          <li>Capability owner creates or reuses stable competencies.</li>
+          <li>Framework groups and versions the approved competencies.</li>
+          <li>Manager validates required proficiency and mandatory items.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Employee-measurement branch</h3>
+        <ol>
+          <li>Assessor rates the employee against KASBA items.</li>
+          <li>The system calculates current competency level using weights.</li>
+          <li>Missing evidence remains unmeasured, not zero.</li>
+          <li>Mandatory shortfalls remain visible even if the average is high.</li>
+          <li>Only a real, role-relevant gap creates a learning action.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="foot"><span>Recommended process aligned to the live data model</span><span>03 / 04</span></div>
+  </section>
+
+  <section class="page">
+    <div class="mast"><span>03 / Worked example</span><span>Full Stack Developer</span></div>
+    <div class="heading"><h2>How the process works in your live data</h2><span class="page-number">04 / 04</span></div>
+    <p class="lead">The following example uses the live Full Stack Developer records returned from the account checked, not a generic example.</p>
+
+    <div class="example">
+      <div class="meta">
+        <div><b>Job role</b><span>Full Stack Developer</span></div>
+        <div><b>Framework</b><span>Software Engineering Framework (Full Stack)</span></div>
+        <div><b>Status</b><span>Active • version 1.0</span></div>
+      </div>
+      <table>
+        <tr><th>Required competency</th><th>Required level</th><th>Mandatory</th><th>Representative KASBA evidence</th></tr>
+        <tr><td>Back-End Design and Development</td><td>3</td><td class="ok">Yes</td><td>Server-side architecture and API design; scalable server-side systems and APIs; refactoring; prototype judgement.</td></tr>
+        <tr><td>Requirements and Technical Specification</td><td>3</td><td class="ok">Yes</td><td>Requirements elicitation; technical specifications; balancing security, stability and performance; asking the business question.</td></tr>
+        <tr><td>Secure Software Engineering</td><td>3</td><td class="ok">Yes</td><td>Vulnerability classes; secure-code review; identifying attack surface; treating security as part of the work.</td></tr>
+        <tr><td>Software Configuration Management</td><td>3</td><td class="ok">Yes</td><td>Release control; build and verification; tracing defects through change history; recording changes.</td></tr>
+        <tr><td>Software Testing and Quality</td><td>3</td><td class="ok">Yes</td><td>Test design and coverage; unit and integration testing; test cases; honest defect reporting.</td></tr>
+      </table>
+    </div>
+
+    <div class="section-title">Three live task examples</div>
+    <table class="task-table">
+      <tr><th>Job-role task</th><th>Mapped competency</th><th>How it enters the process</th></tr>
+      <tr><td>Develop scalable server-side systems and APIs</td><td>Back-End Design and Development</td><td>Task map identifies the competency; role map supplies required level 3.</td></tr>
+      <tr><td>Code new and/or current features for products</td><td>Back-End Design and Development</td><td>Same competency can support multiple tasks; do not create duplicate evidence.</td></tr>
+      <tr><td>Execute test environment and test case scenarios to ensure software resilience</td><td>Software Testing and Quality</td><td>Task readiness uses the employee’s measured level against the role target.</td></tr>
+      <tr><td>Adhere to project standards in the collection of security assessment metrics</td><td>Secure Software Engineering</td><td>Security is a separate mandatory capability, not compensated by a high average elsewhere.</td></tr>
+    </table>
+
+    <div class="section-title">The measurement and gap result</div>
+    <div class="mini-flow">
+      <div><b>Employee assessment</b><span>Rate KASBA items once.</span></div>
+      <div><b>Current level</b><span>Weighted average of measured items.</span></div>
+      <div><b>Compare</b><span>Required 3 − current level.</span></div>
+      <div><b>Decision</b><span>Met, gap or unmeasured.</span></div>
+    </div>
+    <div class="two">
+      <div class="plain-box green"><h3>Example decision</h3><p>If the employee’s Software Testing and Quality roll-up is 2.2 and the required level is 3, the measurable gap is <b>0.8</b>. The development plan should target testing capability, not the whole job role.</p></div>
+      <div class="plain-box warn"><h3>Do not misread missing evidence</h3><p>If no rating exists for a KASBA item, the employee is <b>unmeasured</b>. The system should request assessment evidence; it should not report a level of zero.</p></div>
+    </div>
+    <div class="closing"><b>Final process decision</b><p>Use the direct Full Stack competency set and the task-to-competency map as the working process, then reconcile the separate framework-item list before using framework reports as an official source.</p></div>
+    <div class="foot"><span>Live example: Full Stack Developer / framework 348 / role 4342</span><span>04 / 04</span></div>
+  </section>
+
+</body>
+</html>

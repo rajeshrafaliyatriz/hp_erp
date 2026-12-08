@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dashboard for admin and HR, option B: actions first</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 1000px; box-sizing: border-box; background: hsl(210 40% 98%); color: hsl(222 47% 11%); font-family: 'Geist', system-ui, sans-serif; font-size: 14px; padding: 28px 40px; display: flex; flex-direction: column; gap: 20px">
+
+  <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 12px; color: hsl(215 20% 45%)">Capability Intelligence</span>
+      <h1 style="margin: 0; font-size: 24px; font-weight: 600">Dashboard</h1>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <span style="padding: 6px 12px; border: 1px solid hsl(214 32% 91%); border-radius: 8px; background: #fff; font-size: 13px">All Centers</span>
+      <span style="padding: 6px 12px; border: 1px solid hsl(214 32% 91%); border-radius: 8px; background: #fff; font-size: 13px">All departments</span>
+      <span style="padding: 6px 12px; border: 1px solid hsl(214 32% 91%); border-radius: 8px; background: #fff; font-size: 13px">All job roles</span>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start">
+
+    <div style="flex: 999 1 640px; min-width: 0; background: #fff; border: 1px solid hsl(214 32% 91%); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 30px rgba(0,0,0,0.06)">
+      <h2 style="margin: 0 0 8px; font-size: 18px; font-weight: 600">Do these next</h2>
+
+      <div style="display: flex; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid hsl(214 32% 91%)">
+        <span style="width: 32px; height: 32px; border-radius: 50%; background: hsl(221 83% 94%); color: hsl(221 83% 35%); display: flex; align-items: center; justify-content: center; font-weight: 600; flex-shrink: 0">1</span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+          <span style="font-weight: 600; font-size: 15px">Set requirement levels for 5 job roles</span>
+          <span style="color: hsl(215 20% 45%)">Nobody in those roles can be assessed until they have targets. Today only 3 of 8 roles in use have any.</span>
+        </div>
+        <span style="padding: 8px 14px; border-radius: 8px; background: hsl(221 83% 53%); color: #fff; font-weight: 500; white-space: nowrap">Open Role Requirements</span>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid hsl(214 32% 91%)">
+        <span style="width: 32px; height: 32px; border-radius: 50%; background: hsl(221 83% 94%); color: hsl(221 83% 35%); display: flex; align-items: center; justify-content: center; font-weight: 600; flex-shrink: 0">2</span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+          <span style="font-weight: 600; font-size: 15px">Verify 30 self-ratings</span>
+          <span style="color: hsl(215 20% 45%)">30 of the 56 ratings behind these figures were given by the person about themselves.</span>
+        </div>
+        <span style="padding: 8px 14px; border-radius: 8px; border: 1px solid hsl(214 32% 91%); background: #fff; font-weight: 500; white-space: nowrap">Open Assessments</span>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid hsl(214 32% 91%)">
+        <span style="width: 32px; height: 32px; border-radius: 50%; background: hsl(221 83% 94%); color: hsl(221 83% 35%); display: flex; align-items: center; justify-content: center; font-weight: 600; flex-shrink: 0">3</span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+          <span style="font-weight: 600; font-size: 15px">Link a course to Secure Software Engineering</span>
+          <span style="color: hsl(215 20% 45%)">1 person is below the required level, 1 is not rated, and no course teaches it.</span>
+        </div>
+        <span style="padding: 8px 14px; border-radius: 8px; border: 1px solid hsl(214 32% 91%); background: #fff; font-weight: 500; white-space: nowrap">Open Gap Inbox</span>
+      </div>
+    </div>
+
+    <div style="flex: 1 1 320px; min-width: 0; background: #fff; border: 1px solid hsl(214 32% 91%); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.06)">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 600">Health at a glance</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 28px; font-weight: 600">11</span><span style="font-size: 12px; color: hsl(215 20% 45%)">People in scope</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 28px; font-weight: 600">5</span><span style="font-size: 12px; color: hsl(215 20% 45%)">Can be assessed</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 28px; font-weight: 600">5</span><span style="font-size: 12px; color: hsl(215 20% 45%)">Have a gap</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 28px; font-weight: 600">0</span><span style="font-size: 12px; color: hsl(215 20% 45%)">Meet every requirement</span></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid hsl(214 32% 91%)">
+        <span style="font-size: 12px; color: hsl(215 20% 45%)">How much can you trust these figures?</span>
+        <div style="display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: hsl(210 20% 96%)">
+          <div style="width: 46%; background: hsl(221 83% 53%)"></div>
+          <div style="width: 54%; background: hsl(38 92% 50%)"></div>
+        </div>
+        <span style="font-size: 12px">26 by an assessor or a test &middot; 30 self-rated &middot; 0 not rated</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="background: #fff; border: 1px solid hsl(214 32% 91%); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.06)">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 600">Requirements by status</h2>
+      <span style="font-size: 13px; color: hsl(215 20% 45%)">16 requirements in use</span>
+    </div>
+    <div style="display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: hsl(210 20% 96%)">
+      <div style="width: 31%; background: hsl(142 71% 45%)"></div>
+      <div style="width: 56%; background: hsl(38 92% 50%)"></div>
+      <div style="width: 13%; background: hsl(215 20% 70%)"></div>
+    </div>
+    <div style="display: flex; gap: 24px; flex-wrap: wrap; font-size: 13px">
+      <span><b>5</b> met</span><span><b>9</b> below the level</span><span><b>2</b> not rated yet</span><span><b>0</b> with no target</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 2.4fr) 70px 130px 80px 70px 70px; gap: 8px; font-size: 12px; color: hsl(215 20% 45%); padding: 8px 0 6px; border-bottom: 1px solid hsl(214 32% 91%)">
+      <span>Biggest gaps</span><span>Needs</span><span>People below</span><span>Worst gap</span><span>Course</span><span></span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 2.4fr) 70px 130px 80px 70px 70px; gap: 8px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid hsl(214 32% 91%)">
+      <span style="font-weight: 500">Back-End Design and Development</span><span>3 &middot; must</span><span>2 of 5</span><span>2</span>
+      <span style="padding: 2px 8px; border-radius: 999px; background: hsl(142 71% 45%); color: hsl(142 45% 6%); font-size: 12px; font-weight: 600; justify-self: start">Linked</span>
+      <span style="padding: 5px 10px; border-radius: 8px; border: 1px solid hsl(214 32% 91%); font-size: 13px; font-weight: 500; justify-self: start">Fix</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 2.4fr) 70px 130px 80px 70px 70px; gap: 8px; align-items: center">
+      <span style="font-weight: 500">Secure Software Engineering</span><span>3 &middot; must</span><span>1 of 5, 1 not rated</span><span>2</span>
+      <span style="padding: 2px 8px; border-radius: 999px; background: hsl(38 92% 50%); color: hsl(38 45% 6%); font-size: 12px; font-weight: 600; justify-self: start">None</span>
+      <span style="padding: 5px 10px; border-radius: 8px; border: 1px solid hsl(214 32% 91%); font-size: 13px; font-weight: 500; justify-self: start">Fix</span>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
