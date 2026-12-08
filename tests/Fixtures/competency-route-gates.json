@@ -92,6 +92,7 @@
         "GET api/competency/certifications/{id}/history": "subject:record_readers",
         "GET api/competency/certifications/{id}/requirements": "subject:record_readers",
         "GET api/competency/command-center": "subject:record_readers",
+        "GET api/competency/command-center/analytics": "subject:record_readers",
         "GET api/competency/command-center/calendar": "subject:record_readers",
         "GET api/competency/command-center/filters": "",
         "GET api/competency/command-center/narrative": "subject:record_readers",
