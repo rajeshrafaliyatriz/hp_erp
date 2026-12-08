@@ -2,6 +2,8 @@
 
 namespace App\Services\Graph;
 
+use App\Domain\KnowledgeGraph\Adapters\CrossRefEdge;
+use App\Domain\KnowledgeGraph\Adapters\CrossRefRecord;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -16,7 +18,12 @@ use Illuminate\Support\Facades\Schema;
  * `source_pk` (doc §3.2), so delete can always target the exact node/edge a
  * SQL row produced without ever touching the pre-existing, unrelated
  * non-`:G2gNode` data that shares this Neo4j instance (`:Content`,
- * `:Ability`, `:Skill`, `:Knowledge`, `:Misconception`, legacy `:Student`).
+ * `:Ability`, `:Skill`, `:Knowledge`, `:Misconception`, legacy `:Student`,
+ * and `:Signal`, `:Evidence`, `:Case`, `:Hypothesis`, `:Recommendation` —
+ * the latter five belong to **Enterprise Brain** (`hp-enterprise-brain`,
+ * internal code `eb`), a separate product that shares this app's MySQL
+ * database under an `hpbrain_*` table prefix but has its own codebase
+ * elsewhere).
  */
 class G2gGraphProjector
 {
@@ -97,6 +104,131 @@ class G2gGraphProjector
         Log::warning('G2gGraphProjector: unknown source_table on delete, skipping.', ['table' => $table, 'id' => $id]);
     }
 
+    // ──────────────────── Cross-Reference (product-scoped) ────────────────────
+    //
+    // Writes for a `ProductGraphAdapter`'s pulled rows (today: only
+    // `EnterpriseBrainGraphAdapter`, reading `hpbrain_*`). Deliberately
+    // separate from syncRecord()/deleteRecord() above: those two dispatch
+    // purely off `GraphSchema::nodes()`/`edges()`, the 48-table trigger/outbox
+    // universe, and must stay that way so `GraphBackfillCommand`/
+    // `GraphReconcileCommand` — which iterate those same two maps directly —
+    // never mistake a polled foreign table for an outbox-fed one. These
+    // methods never call `DB::table()` themselves; the adapter has already
+    // read the row and resolved its tenant (including the
+    // `hpbrain_entity_mappings` string/`'*'` convention down to a nullable
+    // int) before handing it a `CrossRefRecord`.
+
+    /**
+     * Upsert path for one cross-reference row — same idempotent
+     * `MERGE ... SET n += $props` as every other node write, reusing
+     * `mergeNode()`, just keyed on a product-scoped uid (`eb:Label:tenant:pk`)
+     * instead of `g2g:Label:tenant:pk` so it can never collide with an
+     * existing G2G-native node of a similarly-named label.
+     */
+    public function upsertCrossReferenceNode(CrossRefRecord $record, string $touchpoint, string $sourceProduct, string $schemaVersion): void
+    {
+        $uid = $this->crossRefUid($sourceProduct, $record->label, $record->tenantId, $record->sourcePk);
+
+        $props = $record->properties;
+        $props['sub_institute_id'] = $record->tenantId;
+        $props['source_table'] = $touchpoint;
+        $props['source_pk'] = $record->sourcePk;
+        $props['source_product'] = $sourceProduct;
+        $props['source_schema_version'] = $schemaVersion;
+        $props['synced_at'] = now()->toIso8601String();
+
+        $this->mergeNode($record->label, $uid, $props);
+
+        foreach ($record->edges as $edge) {
+            $this->upsertCrossReferenceEdge($record, $edge, $touchpoint, $sourceProduct, $schemaVersion);
+        }
+    }
+
+    /**
+     * Assumes at most one edge of a given `$edge->type` per source row —
+     * true for all 4 touchpoints today (`EbSignal`-&gt;`ABOUT` either exists
+     * once or not at all; `EbEvidence`-&gt;`EVIDENCE_FOR` and
+     * `EbReasoningStep`-&gt;`REASONING_FOR` are exactly one each). A future
+     * touchpoint producing several edges per row would need a composite
+     * `source_pk` here (as the trigger-fed edge tables never need to,
+     * because each of THEIR rows already IS one edge instance) — revisit
+     * this assumption before reusing it for one.
+     *
+     * Stamps `source_product`/`source_schema_version` on the RELATIONSHIP
+     * itself, not just the node — added specifically so a rollback or
+     * reconciliation query can identify "every relationship this
+     * integration created" by the relationship's own properties alone,
+     * the same multi-signal ownership check `upsertCrossReferenceNode()`
+     * already gives nodes, without having to infer edge ownership from
+     * which node it happens to touch (a `g2g:Person` node's own
+     * relationships are NOT owned by this integration even when one of
+     * them happens to be this ABOUT edge — the edge's own stamp is what
+     * actually proves it, not proximity to an `eb:` node).
+     */
+    private function upsertCrossReferenceEdge(CrossRefRecord $from, CrossRefEdge $edge, string $touchpoint, string $sourceProduct, string $schemaVersion): void
+    {
+        $fromUid = $this->crossRefUid($sourceProduct, $from->label, $from->tenantId, $from->sourcePk);
+
+        if ($edge->toProduct === $sourceProduct) {
+            $targetUid = $this->crossRefUid($sourceProduct, $edge->toLabel, $from->tenantId, $edge->toPk);
+        } elseif ($edge->toProduct === 'g2g') {
+            if ($from->tenantId === null) {
+                Log::warning('G2gGraphProjector: cannot link a tenant-less cross-reference node to a g2g node, skipping edge.', [
+                    'touchpoint' => $touchpoint, 'source_pk' => $from->sourcePk, 'to_label' => $edge->toLabel,
+                ]);
+
+                return;
+            }
+
+            $targetUid = $this->nodeUid($edge->toLabel, $from->tenantId, (int) $edge->toPk);
+        } else {
+            Log::warning('G2gGraphProjector: unknown cross-reference edge target product, skipping.', ['product' => $edge->toProduct]);
+
+            return;
+        }
+
+        $props = $edge->properties;
+        $props['source_product'] = $sourceProduct;
+        $props['source_schema_version'] = $schemaVersion;
+
+        $this->writeEdgeInstance($touchpoint, $from->sourcePk, $edge->type, $fromUid, $from->label, $targetUid, $edge->toLabel, $props);
+    }
+
+    /**
+     * Delete path for one cross-reference node or edge, matched purely on
+     * `{source_table, source_pk}` — same identity every write stamps,
+     * mirroring `deleteRecord()`'s own matching but accepting a non-integer
+     * `$sourcePk` (the foreign table's own primary key, often a UUID).
+     */
+    public function deleteCrossReferenceRecord(string $touchpoint, int|string $sourcePk, bool $isEdge = false): void
+    {
+        if ($isEdge) {
+            $this->cypher->run(
+                'MATCH ()-[r {source_table: $table, source_pk: $pk}]->() DELETE r',
+                ['table' => $touchpoint, 'pk' => $sourcePk]
+            );
+
+            return;
+        }
+
+        $this->cypher->run(
+            'MATCH (n:G2gNode {source_table: $table, source_pk: $pk}) DETACH DELETE n',
+            ['table' => $touchpoint, 'pk' => $sourcePk]
+        );
+    }
+
+    private function crossRefUid(string $product, string $label, ?int $tenantId, string $pk): string
+    {
+        $prefix = match ($product) {
+            'enterprise_brain' => 'eb',
+            'g2g' => 'g2g',
+            default => $product,
+        };
+        $tenantPart = $tenantId !== null ? (string) $tenantId : 'global';
+
+        return "{$prefix}:{$label}:{$tenantPart}:{$pk}";
+    }
+
     // ───────────────────────────── Nodes ─────────────────────────────────
 
     private function syncNode(string $table, int $id, ?int $outboxTenantId): void
@@ -152,10 +284,7 @@ class G2gGraphProjector
             $props['source_pk'] = $id;
         }
 
-        $this->cypher->run(
-            "MERGE (n:G2gNode:{$def['label']} {uid: \$uid}) SET n += \$props",
-            ['uid' => $uid, 'props' => $props]
-        );
+        $this->mergeNode($def['label'], $uid, $props);
 
         foreach ($def['relationships'] as $rel) {
             $this->syncFkRelationship($uid, $tenantId, $rel, $row);
@@ -261,7 +390,7 @@ class G2gGraphProjector
      * since the last sync) and recreates it fresh — correct even across an
      * endpoint change, at the cost of a second round trip.
      */
-    private function writeEdgeInstance(string $table, int $id, string $type, string $fromUid, string $fromLabel, string $toUid, string $toLabel, array $props): void
+    private function writeEdgeInstance(string $table, int|string $id, string $type, string $fromUid, string $fromLabel, string $toUid, string $toLabel, array $props): void
     {
         $this->cypher->run(
             'MATCH ()-[r {source_table: $table, source_pk: $pk}]->() DELETE r',
@@ -584,6 +713,15 @@ class G2gGraphProjector
     }
 
     // ───────────────────────────── Helpers ─────────────────────────────────
+
+    /** The one `MERGE ... SET n += $props` template every node write (trigger-fed or cross-reference) shares. */
+    private function mergeNode(string $label, string $uid, array $props): void
+    {
+        $this->cypher->run(
+            "MERGE (n:G2gNode:{$label} {uid: \$uid}) SET n += \$props",
+            ['uid' => $uid, 'props' => $props]
+        );
+    }
 
     private function nodeUid(string $label, int $tenantId, int $pk): string
     {

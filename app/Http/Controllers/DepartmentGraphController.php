@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Http\Controllers\Concerns\VerifiesGraphTenantOwnership;
 use App\Models\LmsDataContentNeo4j;
 use App\Services\Neo4jService;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Log;
 class DepartmentGraphController extends Controller
 {
     use ResolvesApiIdentity;
+    use VerifiesGraphTenantOwnership;
 
     protected $neo4jService;
 
@@ -44,11 +46,7 @@ class DepartmentGraphController extends Controller
         $tenantId = $this->apiTenantId($request);
         $deptId = (int) $deptId;
 
-        $owned = $tenantId !== null && DB::table('hrms_departments')
-            ->where('id', $deptId)
-            ->where('sub_institute_id', $tenantId)
-            ->whereNull('deleted_at')
-            ->exists();
+        $owned = $this->tenantOwnsRecord('hrms_departments', $deptId, $tenantId, 'sub_institute_id', true);
 
         if (! $owned) {
             return response()->json(['rootNode' => null, 'nodes' => [], 'relationships' => []]);

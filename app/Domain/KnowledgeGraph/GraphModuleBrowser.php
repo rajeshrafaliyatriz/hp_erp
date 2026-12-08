@@ -2,6 +2,7 @@
 
 namespace App\Domain\KnowledgeGraph;
 
+use App\Domain\AI\Support\SchemaCache;
 use App\Services\Graph\GraphSchema;
 use App\Services\Neo4jService;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,7 @@ class GraphModuleBrowser
 
     private const MAX_RELATIONSHIP_LIMIT = 100;
 
-    public function __construct(private readonly Neo4jService $neo4j)
+    public function __construct(private readonly Neo4jService $neo4j, private readonly SchemaCache $schema)
     {
     }
 
@@ -212,15 +213,20 @@ class GraphModuleBrowser
      * turns this into "show me a few real starting points for these
      * labels" instead of a text filter.
      *
-     * @param  string[]  $labels  Restrict to these GraphSchema labels; empty means every label.
+     * @param  string[]  $labels  Restrict to these GraphSchema labels; empty means every label (subject to $includeCrossReference).
+     * @param  bool  $includeCrossReference  Whether the "every label" default includes Enterprise Brain's cross-reference labels. Ignored when $labels is non-empty: an EXPLICIT request for a cross-reference label is the caller's own authorization problem to have checked before calling this (see GraphBrowserController's guard), not this method's — it would otherwise silently return nothing instead of surfacing the denial.
      */
-    public function search(string $term, ?int $tenantId, int $limit = 30, array $labels = []): array
+    public function search(string $term, ?int $tenantId, int $limit = 30, array $labels = [], bool $includeCrossReference = false): array
     {
         $limit = max(1, min($limit, self::MAX_SEARCH_LIMIT));
         $needle = mb_strtolower(trim($term));
         $hasTerm = $needle !== '';
 
-        $searchLabels = $labels !== [] ? $labels : GraphSchema::labels();
+        $searchLabels = $labels !== []
+            ? $labels
+            : ($includeCrossReference
+                ? GraphSchema::labels()
+                : array_values(array_diff(GraphSchema::labels(), array_keys(GraphSchema::crossReferenceLabels()))));
         $perLabelLimit = $labels !== [] ? max(1, intdiv($limit, count($searchLabels))) : $limit;
 
         $parts = [];
@@ -347,6 +353,46 @@ class GraphModuleBrowser
         }
 
         return ['found' => $nodes !== [], 'nodes' => array_values($nodes), 'edges' => array_values($edges)];
+    }
+
+    /**
+     * Runs `findPath()` and additionally rejects a result whose resolved
+     * label sequence isn't a legal organization-to-role-to-capability chain
+     * per `GraphPathTemplates` — `findPath()` alone only checks that
+     * labels/relationship types are KNOWN to the schema and tenant-scoped,
+     * never that their sequence is domain-legal. Leaves `findPath()` and the
+     * existing generic `/path` endpoint untouched, since EB cross-reference
+     * traversals (e.g. `EbSignal` -&gt; `Person`) still need the unconstrained
+     * version.
+     */
+    public function findTemplatedPath(
+        string $fromLabel,
+        string $fromUid,
+        string $toLabel,
+        string $toUid,
+        ?int $tenantId,
+        int $maxDepth = 6,
+        array $relationshipTypes = []
+    ): array {
+        $result = $this->findPath($fromLabel, $fromUid, $toLabel, $toUid, $tenantId, $maxDepth, $relationshipTypes);
+
+        if (! $result['found']) {
+            return $result + ['template_valid' => false, 'template_reason' => 'No path was found at all.'];
+        }
+
+        $labels = array_column($result['nodes'], 'entityKey');
+
+        if (! GraphPathTemplates::matchesOrganizationToCapability($labels)) {
+            return [
+                'found' => false,
+                'nodes' => [],
+                'edges' => [],
+                'template_valid' => false,
+                'template_reason' => 'A path was found, but its label sequence (' . implode(' -> ', $labels) . ') is not a legal organization-to-role-to-capability chain.',
+            ];
+        }
+
+        return $result + ['template_valid' => true, 'template_reason' => null];
     }
 
     private function findPathSameNode(string $label, string $uid, ?int $tenantId): array
@@ -575,6 +621,16 @@ class GraphModuleBrowser
      */
     public function syncHealthForFamily(string $family): array
     {
+        // The Enterprise Brain family isn't trigger/outbox-fed — see
+        // GraphSchema::FAMILY_ENTERPRISE_BRAIN's docblock — so its labels
+        // have no entry in GraphSchema::tablesForLabel() for the loop below
+        // to find, and its real health lives in eb_crossref_sync_state
+        // (the g2g:eb-crossref-sync command's checkpoint table), not
+        // g2g_graph_outbox.
+        if ($family === GraphSchema::FAMILY_ENTERPRISE_BRAIN) {
+            return $this->syncHealthForEnterpriseBrain();
+        }
+
         $labels = GraphSchema::labelsForFamily($family);
         $tables = [];
 
@@ -623,6 +679,58 @@ class GraphModuleBrowser
         }
 
         return ['family' => $family, 'tables' => $result];
+    }
+
+    /**
+     * Sync health for the Enterprise Brain family, read from
+     * `eb_crossref_sync_state` — one row per touchpoint, populated by
+     * `g2g:eb-crossref-sync`, not by any outbox drain. `pending`/`processing`
+     * don't apply to a poll (there's no queued-row concept); `failed` is
+     * this touchpoint's current retry-map size, mirroring the other
+     * families' `failed` field closely enough for a shared frontend to
+     * render both without a special case of its own.
+     */
+    private function syncHealthForEnterpriseBrain(): array
+    {
+        $tables = array_flip(GraphSchema::crossReferenceLabels()); // touchpoint => label
+
+        // Schema::hasTable() is safe on this estate's MariaDB 10.1 (only
+        // Schema::hasColumn()/getColumnListing() crash there, per
+        // LegacyMariaDbSchemaGrammar's docblock) — SchemaCache is used
+        // anyway for the same request-scoped memoisation every other AI
+        // reader gets, not because hasTable() itself is unsafe.
+        if (! $this->schema->hasTable('eb_crossref_sync_state')) {
+            return ['family' => GraphSchema::FAMILY_ENTERPRISE_BRAIN, 'tables' => []];
+        }
+
+        $rows = DB::table('eb_crossref_sync_state')
+            ->whereIn('touchpoint', array_keys($tables))
+            ->get()
+            ->keyBy('touchpoint');
+
+        $result = [];
+
+        foreach ($tables as $touchpoint => $label) {
+            $row = $rows->get($touchpoint);
+
+            $result[] = [
+                'source_table' => $touchpoint,
+                'label' => $label,
+                'status' => $row->status ?? 'not started',
+                'last_cursor' => $row->last_cursor ?? null,
+                'processed_rows' => (int) ($row->processed_rows ?? 0),
+                'failed' => (int) ($row->failed_rows ?? 0),
+                // No dead-letter concept for a resumable poll (there's no
+                // attempts cap here, unlike the outbox) — always 0, kept only
+                // so health()'s cross-family loop (GraphBrowserController),
+                // which reads $table['dead_letter'] for every family
+                // uniformly, doesn't hit a missing key for this one.
+                'dead_letter' => 0,
+                'last_drained_at' => $row->completed_at ?? $row->updated_at ?? null,
+            ];
+        }
+
+        return ['family' => GraphSchema::FAMILY_ENTERPRISE_BRAIN, 'tables' => $result];
     }
 
     /** @return array<string,int> label => live, tenant-scoped node count, via one batched Cypher call. */
@@ -724,6 +832,16 @@ class GraphModuleBrowser
             'recordId' => $props['uid'] ?? $key,
             'label' => $this->displayLabel($props, $primaryLabel, $props['uid'] ?? $id),
             'attributes' => $props,
+            // The GraphSchema family this node's label belongs to, so a caller (e.g. the
+            // Centralized Explorer's cross-label search box) can jump straight to the
+            // right family/sidebar scope without keeping its own copy of
+            // GraphSchema::FAMILY_FOR_LABEL. Every :G2gNode label reaching this point was
+            // already validated against GraphSchema by the caller that matched it
+            // (graph()/graphForLabels()/search()/findPath()/nodeDetail() all call
+            // GraphSchema::assertLabel() on every label they match), so this is safe —
+            // still guarded defensively since knowsLabel()/family() are cheap and a
+            // future caller might one day collect an unvalidated label.
+            'family' => GraphSchema::knowsLabel($primaryLabel) ? GraphSchema::family($primaryLabel) : null,
         ];
     }
 

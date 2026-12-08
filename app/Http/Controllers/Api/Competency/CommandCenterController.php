@@ -95,11 +95,12 @@ class CommandCenterController extends Controller
         $graphFacts = [];
         foreach ($sampleRoles as $role) {
             // Tenant ownership, re-checked in SQL before any Cypher runs -
-            // the graph has no sub_institute_id property to filter on (see
-            // GraphRagRetriever's own docblock). The join above already
-            // scoped this role to the tenant; re-verified rather than
-            // trusted, same discipline every sibling explain()/narrative()
-            // applies.
+            // defense in depth, not the only boundary: since the 2026-12-05
+            // migration to the canonical :G2gNode pipeline, the graph itself
+            // DOES carry sub_institute_id (see GraphRagRetriever's own
+            // docblock). The join above already scoped this role to the
+            // tenant; re-verified rather than trusted, same discipline every
+            // sibling explain()/narrative() applies.
             $roleOwned = DB::table('s_user_jobrole')->where('id', $role->jobrole_id)
                 ->where('sub_institute_id', $sid)->whereNull('deleted_at')->exists();
             if (!$roleOwned) {

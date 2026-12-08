@@ -38,6 +38,14 @@ class OrganizationGraphController extends Controller
      * equal the requested orgId, and that row must actually exist. A
      * cross-tenant or unresolved caller gets the same empty-graph shape
      * already returned for an unknown id.
+     *
+     * NOT using App\Http\Controllers\Concerns\VerifiesGraphTenantOwnership
+     * here, deliberately: that trait checks "does a row's own tenant column
+     * equal the caller's tenant", and `school_setup` has no tenant column of
+     * its own to check - the identity comparison below (`$tenantId ===
+     * $orgId`) already *is* the whole check. Routing it through a
+     * table/column helper built for the other shape would not simplify
+     * this, only disguise it.
      */
     public function show(Request $request, $orgId)
     {

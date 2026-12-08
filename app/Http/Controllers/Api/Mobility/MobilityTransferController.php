@@ -10,10 +10,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use App\Models\Mobility\MobilityTransfer;
 use App\Http\Controllers\Api\Mobility\Concerns\ResolvesMobilityContext;
+use App\Http\Controllers\Concerns\VerifiesGraphTenantOwnership;
 
 class MobilityTransferController extends Controller
 {
     use ResolvesMobilityContext;
+    use VerifiesGraphTenantOwnership;
 
     public function __construct(private EventRecorder $events)
     {
@@ -465,6 +467,18 @@ class MobilityTransferController extends Controller
      *
      * Only meaningful once this transfer has COMPLETED - before that, the
      * person has not actually moved, so there is nothing to compare.
+     *
+     * TENANT ISOLATION: $deptId and $personId come from `$transfer`, already
+     * fetched scoped to `$sid` above, so the Cypher query itself only ever
+     * starts from a department/person this tenant owns. But every id the
+     * query then RETURNS (other people WORKS_IN that department, the skills
+     * their roles require) is re-verified against SQL before use, the same
+     * way SkillHeatmapController::drillGraph() re-verifies its own
+     * near-identical query's results - no node here carries a
+     * sub_institute_id property, and a Department node's numeric deptId is
+     * not guaranteed unique across tenants, so a same-id department in
+     * another tenant could otherwise leak that tenant's people/ratings into
+     * this response.
      */
     public function departmentSkillImpact(Request $request, $id, \App\Services\Neo4jService $neo4j)
     {
@@ -498,11 +512,33 @@ class MobilityTransferController extends Controller
             ['deptId' => $deptId]
         );
 
+        // Re-verify every id against THIS tenant before it is used for
+        // anything - the graph has no sub_institute_id to filter on, and a
+        // Department node's numeric deptId is not guaranteed unique across
+        // tenants. Same discipline SkillHeatmapController::drillGraph()
+        // already applies to its own near-identical query.
+        $rawPersonIds = [];
+        $rawSkillIds = [];
+        foreach ($rows as $row) {
+            $rawPersonIds[] = (int) $row->get('personId');
+            $rawSkillIds[] = (int) $row->get('skillId');
+        }
+
+        $ownedPeople = $this->tenantOwnedIds('tbluser', $rawPersonIds, $sid);
+        $ownedSkillIds = $this->tenantOwnedIds('s_users_skills', $rawSkillIds, $sid);
+
         $bySkill = [];
         foreach ($rows as $row) {
             $skillId = (int) $row->get('skillId');
             $rating = $row->get('rating');
             $pid = (int) $row->get('personId');
+
+            // Tenant ownership is the gate: a person or skill the graph
+            // returned that does not resolve inside THIS tenant is dropped,
+            // not trusted.
+            if (!in_array($pid, $ownedPeople, true) || !in_array($skillId, $ownedSkillIds, true)) {
+                continue;
+            }
 
             if (!isset($bySkill[$skillId])) {
                 $bySkill[$skillId] = ['with_transfer' => 0, 'without_transfer' => 0];
