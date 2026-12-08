@@ -530,6 +530,8 @@ Route::get('/competency/alignment', [SubCompetencyDashboardController::class, 'g
 // QF24 (5 Dec 2026): the Dashboard's organisation-wide numbers, the approvals queue and the assessment-campaign data are for the people who read people records (`subject:record_readers`);
 // an employee is sent to My Capability by the screen. A role tier, because the Employee profile holds `view` on these screens' menu rows in every organisation (QF28 settles the sidebar).
 Route::get('/competency/command-center', [CompetencyCommandCenterController::class, 'index'])->middleware('subject:record_readers');
+// The Dashboard's calendar: counts of what falls due on which day (assessments, credentials, plans, learning, cycles), the same people and filters as the read above, so the same tier.
+Route::get('/competency/command-center/calendar', [CompetencyCommandCenterController::class, 'calendar'])->middleware('subject:record_readers');
 // OPEN ON PURPOSE (QF24): this is the list of department, job-role, location, business-unit, job-family and Center NAMES - reference data, no people and no counts. The Development & Career Paths screen
 // (which an employee may open) loads it for its department filter, so locking it made every employee's visit fire a 403. Same reasoning as the library lists below: reference data stays readable.
 Route::get('/competency/command-center/filters', [CompetencyCommandCenterController::class, 'filters']);

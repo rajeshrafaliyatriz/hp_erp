@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
+use App\Services\Competency\CommandCenterCalendar;
 use App\Services\Competency\CommandCenterService;
 use App\Support\Competency\TeamScope;
 use App\Services\Competency\GraphRagRetriever;
 use App\Services\DeepSeekService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\MessageBag;
 use Throwable;
 
 /**
@@ -17,6 +20,7 @@ use Throwable;
  *
  * GET /api/competency/command-center          -> the full dashboard payload (optional `scope=my_reports`: the figures are about the caller's direct reports only; a view, not a right)
  * GET /api/competency/command-center/filters  -> options for the filters (the five role filters + Centers)
+ * GET /api/competency/command-center/calendar -> what falls due on which day (`from` / `to`, at most 120 days; same filters and `scope` as the dashboard)
  *
  * Token authenticated + tenant scoped via ResolvesCompetencyContext. `location_id` is a CENTER (tbluser.location_id), not the free-text `location` role
  * filter; it must be a plain integer or it is ignored, and a center that belongs to another institute simply matches nobody here.
@@ -207,12 +211,7 @@ class CommandCenterController extends Controller
             return $context;
         }
 
-        $center = $this->activeFilter($request->input('location_id'));
-        $filters = $this->competencyFilters($request) + [
-            'location_id' => $center !== null && ctype_digit($center) ? (int) $center : null,
-            // DA4: `scope=my_reports` narrows what is SHOWN to the caller's direct reports. It grants nothing (the route gate is unchanged) and any other value is the whole organisation.
-            'scope'       => TeamScope::requested($request->input('scope')),
-        ];
+        $filters = $this->dashboardFilters($request);
 
         $data = $this->service->dashboard(
             $context['sub_institute_id'],
@@ -227,6 +226,78 @@ class CommandCenterController extends Controller
         ]);
     }
 
+    /**
+     * GET /api/competency/command-center/calendar?from=Y-m-d&to=Y-m-d
+     *
+     * What falls due on which day (assessments, credentials, development plans, learning assignments, assessment cycles), as counts: one row per (date, kind). The same gate, tenant, role
+     * filters, Center and `scope=my_reports` as the dashboard it sits beside (the filters are built by the one method both use). `from` and `to` are required `Y-m-d` dates, `from` not after
+     * `to`, at most CommandCenterCalendar::MAX_DAYS apart; anything else is a 422 and nothing is read. See CommandCenterCalendar for the kinds and the privacy rule (counts only).
+     */
+    public function calendar(Request $request, CommandCenterCalendar $calendar)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+
+        // Only plain strings are looked at: an array or any other shape is "not given", so no rule below ever has to compare against one.
+        $from = is_string($request->input('from')) ? $request->input('from') : '';
+        $to = is_string($request->input('to')) ? $request->input('to') : '';
+
+        $validator = Validator::make(['from' => $from, 'to' => $to], [
+            'from' => ['bail', 'required', 'date_format:Y-m-d'],
+            'to'   => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ], [
+            'from.required'     => 'A start date (from) is required, as YYYY-MM-DD.',
+            'from.date_format'  => 'The start date (from) must be a real date, as YYYY-MM-DD.',
+            'to.required'       => 'An end date (to) is required, as YYYY-MM-DD.',
+            'to.date_format'    => 'The end date (to) must be a real date, as YYYY-MM-DD.',
+            'to.after_or_equal' => 'The end date (to) must not be before the start date (from).',
+        ]);
+
+        // fails() runs the rules once and keeps their messages; the range cap joins the same bag only when both ends are real dates. Counted in whole days between two UTC midnights, so a
+        // daylight-saving change can never make 120 days look like 120.04.
+        $errors = $validator->fails() ? $validator->errors() : new MessageBag();
+        if ($errors->isEmpty() && (strtotime($to . ' UTC') - strtotime($from . ' UTC')) / 86400 > CommandCenterCalendar::MAX_DAYS) {
+            $errors->add('to', 'The range is too wide: ask for at most ' . CommandCenterCalendar::MAX_DAYS . ' days at a time.');
+        }
+
+        if ($errors->isNotEmpty()) {
+            return response()->json([
+                'status'  => 0,
+                'message' => $errors->first(),
+                'errors'  => $errors,
+            ], 422);
+        }
+
+        return response()->json([
+            'status'  => 1,
+            'message' => '',
+            'data'    => $calendar->events(
+                (int) $context['sub_institute_id'],
+                $context['user_id'],
+                $this->dashboardFilters($request),
+                $from,
+                $to
+            ),
+        ]);
+    }
+
+    /**
+     * The filters the dashboard and its calendar share: the five role filters, the Center (`location_id`: a plain integer or it is ignored; it is NOT the free-text `location` role filter) and
+     * DA4's `scope=my_reports` (narrows what is SHOWN to the caller's direct reports; grants nothing - the route gate is unchanged - and any other value is the whole organisation).
+     *
+     * @return array<string,mixed>
+     */
+    private function dashboardFilters(Request $request): array
+    {
+        $center = $this->activeFilter($request->input('location_id'));
+
+        return $this->competencyFilters($request) + [
+            'location_id' => $center !== null && ctype_digit($center) ? (int) $center : null,
+            'scope'       => TeamScope::requested($request->input('scope')),
+        ];
+    }
     public function filters(Request $request)
     {
         $context = $this->competencyContext($request);

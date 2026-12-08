@@ -42,6 +42,7 @@ class CommandCenterEngineHandoverTest extends TestCase
         'top_gaps' => [
             ['competency_id' => 1, 'name' => 'Secure Software Engineering', 'required' => 3, 'mandatory' => true, 'people_below' => 2, 'people_unmeasured' => 0, 'worst_gap' => 2.0, 'has_course' => true],
         ],
+        'top_gaps_total' => 1,
         'evidence' => ['ratings' => 6, 'self_reported' => 3, 'assessor_rated' => 3, 'last_rated_at' => '2026-12-04 10:00:00'],
         'diagnostics' => ['people_without_role' => 1, 'people_without_center' => null, 'roles_in_use_without_requirements' => 1, 'requirements_without_level' => 1],
     ];
@@ -191,7 +192,7 @@ class CommandCenterEngineHandoverTest extends TestCase
         $this->assertSame(['total' => 8, 'met' => 1, 'gap' => 2, 'unmeasured' => 1, 'no_target' => 2, 'unverified' => 2, 'stale' => 0], $on['requirements']);
         $this->assertSame(['in_scope' => 5, 'with_role' => 4, 'assessable' => 3, 'measured' => 3, 'with_gap' => 2, 'meeting_all' => 0], $on['people'], '102 no longer meets everything');
 
-        foreach (['roles', 'by_center', 'top_gaps', 'diagnostics'] as $untouched) {
+        foreach (['roles', 'by_center', 'top_gaps', 'top_gaps_total', 'diagnostics'] as $untouched) {
             $this->assertSame(self::TODAYS_ANSWER[$untouched], $on[$untouched], $untouched . ' is not touched by the switch');
         }
         // the second copy of the self-rating rule now agrees with EngineRules: the quiz is not a self-rating
@@ -208,7 +209,7 @@ class CommandCenterEngineHandoverTest extends TestCase
         $this->assertSame(['total' => 8, 'met' => 2, 'gap' => 2, 'unmeasured' => 1, 'no_target' => 2, 'unverified' => 0, 'stale' => 1], $on['requirements']);
         $this->assertSame(['in_scope' => 5, 'with_role' => 4, 'assessable' => 3, 'measured' => 3, 'with_gap' => 2, 'meeting_all' => 0], $on['people']);
         $this->assertSame(['no_target_is_not_met' => false, 'self_rating_is_unverified' => false, 'stale_after_days' => 30], $on['engine']);
-        foreach (['roles', 'by_center', 'top_gaps', 'diagnostics'] as $untouched) {
+        foreach (['roles', 'by_center', 'top_gaps', 'top_gaps_total', 'diagnostics'] as $untouched) {
             $this->assertSame(self::TODAYS_ANSWER[$untouched], $on[$untouched]);
         }
     }

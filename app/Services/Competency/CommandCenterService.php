@@ -45,6 +45,9 @@ class CommandCenterService
     /** The five filters that narrow by job role. `location_id` (a Center) is NOT one of them - it narrows by person. */
     private const ROLE_FILTERS = ['department_id', 'jobrole', 'location', 'business_unit', 'job_family'];
 
+    /** How many competencies with a gap the block lists (`top_gaps`); `top_gaps_total` beside it is how many there are in all. */
+    private const TOP_GAPS_SHOWN = 5;
+
     /**
      * FO1d (Dashboard part): the two optional arguments are the engine switches and the who-rated-and-when reader. The container supplies both; a caller (or a test) that builds this class
      * by hand with the first two arguments gets the container's, so nothing that constructed it before has to change.
@@ -68,6 +71,38 @@ class CommandCenterService
      */
     public function dashboard(int $subInstituteId, ?int $userId, array $filters): array
     {
+        ['roles' => $scopeRoles, 'role_ids' => $scopeRoleIds, 'location_id' => $locationId, 'team_manager_id' => $teamManagerId, 'user_scope' => $userScope]
+            = $this->resolveScope($subInstituteId, $userId, $filters);
+
+        $capability = $this->capabilityHealth($subInstituteId, $scopeRoleIds, $locationId, $teamManagerId);
+        $roles = $capability['roles'] ?? ['in_use' => 0, 'with_requirements' => 0];
+
+        return [
+            'scope'               => $this->scopeMeta($locationId, $capability, $teamManagerId !== null, $this->myReportsCount($subInstituteId, $userId)),
+            'summary'             => $this->summary($subInstituteId, $filters, $scopeRoles, $roles, $userScope),
+            'progress'            => $this->progress($subInstituteId, $scopeRoles, $roles, $userScope),
+            'capability'          => $capability === null ? null : $capability['block'],
+            'work_queues'         => $this->workQueues($subInstituteId, $userId, $scopeRoles, $userScope),
+            'recent_activity'     => $this->recentActivity($subInstituteId),
+            'assessment_calendar' => $this->assessmentCalendar($subInstituteId, $scopeRoles, $userScope),
+        ];
+    }
+
+    /**
+     * Everything the dashboard narrows by, resolved once, from the five role filters, the Center and the DA4 team view.
+     *
+     * Public so that every other reader of "the same people and roles the dashboard is showing" (the calendar feed, CommandCenterCalendar) narrows through THIS and not through a second
+     * copy of the rules. `dashboard()` itself calls it first thing, so what it returns is by definition what the dashboard used.
+     *
+     * - roles / role_ids: the role filters' result (names narrow the competency-domain tables, ids narrow people); both null = no role filter, which is "everything".
+     * - location_id: the Center, or null (also null while OrgLocations is not ready: the filter is then ignored, as it always was).
+     * - team_manager_id: the caller's id when `scope=my_reports` was asked (0 for a caller who cannot be identified: nobody), else null.
+     * - user_scope: a `tbluser.id` sub-select for the people-owned tables when a Center or the team view is on, else null.
+     *
+     * @return array{roles:?array<int,string>, role_ids:?array<int,int>, location_id:?int, team_manager_id:?int, user_scope:?Builder}
+     */
+    public function resolveScope(int $subInstituteId, ?int $userId, array $filters): array
+    {
         [$scopeRoles, $scopeRoleIds] = $this->resolveRoleScope($subInstituteId, $filters);
 
         $locationId = OrgLocations::ready() && ($filters['location_id'] ?? null) !== null
@@ -88,17 +123,12 @@ class CommandCenterService
             $userScope = $scoped->select('tbluser.id');
         }
 
-        $capability = $this->capabilityHealth($subInstituteId, $scopeRoleIds, $locationId, $teamManagerId);
-        $roles = $capability['roles'] ?? ['in_use' => 0, 'with_requirements' => 0];
-
         return [
-            'scope'               => $this->scopeMeta($locationId, $capability, $teamManagerId !== null, $this->myReportsCount($subInstituteId, $userId)),
-            'summary'             => $this->summary($subInstituteId, $filters, $scopeRoles, $roles, $userScope),
-            'progress'            => $this->progress($subInstituteId, $scopeRoles, $roles, $userScope),
-            'capability'          => $capability === null ? null : $capability['block'],
-            'work_queues'         => $this->workQueues($subInstituteId, $userId, $scopeRoles, $userScope),
-            'recent_activity'     => $this->recentActivity($subInstituteId),
-            'assessment_calendar' => $this->assessmentCalendar($subInstituteId, $scopeRoles, $userScope),
+            'roles'           => $scopeRoles,
+            'role_ids'        => $scopeRoleIds,
+            'location_id'     => $locationId,
+            'team_manager_id' => $teamManagerId,
+            'user_scope'      => $userScope,
         ];
     }
 
@@ -170,8 +200,10 @@ class CommandCenterService
      * Rows of a competency-domain table, narrowed by role and (for people-owned tables only) by Center.
      *
      * $userScope is passed ONLY by callers whose table has a `user_id`: frameworks and competencies belong to the institute and must not be filtered by person.
+     *
+     * Public so the calendar feed (CommandCenterCalendar) starts from exactly the rows the dashboard's own tiles count.
      */
-    private function baseCount(string $table, int $subInstituteId, ?array $scopeRoles, ?Builder $userScope = null)
+    public function baseCount(string $table, int $subInstituteId, ?array $scopeRoles, ?Builder $userScope = null)
     {
         $q = DB::table($table)
             ->where('sub_institute_id', $subInstituteId)
@@ -319,10 +351,12 @@ class CommandCenterService
 
             // Everybody first: the comparison table and the "N people have no center" notice describe the whole institute, so neither changes (or hides the
             // people a selected center excludes) when a center is chosen.
-            $everyone = CapabilityCoverage::summarise($people, $requirementsByRole, $levels, $centers, $withCourse, 5, $evidence, $switches);
+            // The engine is asked for EVERY gap (no limit) and the block shows the first TOP_GAPS_SHOWN of them, so `top_gaps_total` is the real number of competencies with a gap, not
+            // the length of the shortened list. Same order, same rows: the engine sorts before it cuts, so cutting here is what cutting there did.
+            $everyone = $this->withGapTotal(CapabilityCoverage::summarise($people, $requirementsByRole, $levels, $centers, $withCourse, PHP_INT_MAX, $evidence, $switches));
             $summary = $locationId === null
                 ? $everyone
-                : CapabilityCoverage::summarise($inScope, $requirementsByRole, $levels, $centers, $withCourse, 5, $evidence, $switches);
+                : $this->withGapTotal(CapabilityCoverage::summarise($inScope, $requirementsByRole, $levels, $centers, $withCourse, PHP_INT_MAX, $evidence, $switches));
             $summary['diagnostics']['people_without_center'] = $everyone['diagnostics']['people_without_center'];
             $byCenter = $everyone['by_center'];
 
@@ -345,6 +379,7 @@ class CommandCenterService
                     'roles'        => $summary['roles'],
                     'by_center'    => $byCenter,
                     'top_gaps'     => $summary['top_gaps'],
+                    'top_gaps_total' => $summary['top_gaps_total'],
                     'evidence'     => $this->evidenceQuality($sid, array_column($inScope, 'id'), $engineOn ? $switches : null),
                     'diagnostics'  => $summary['diagnostics'],
                 ] + ($engineOn ? ['engine' => $switches] : []),   // FO1d: the only new top-level key, and only when a switch is on (requirements then also gain `unverified` and `stale`)
@@ -354,6 +389,20 @@ class CommandCenterService
 
             return null;
         }
+    }
+
+    /**
+     * Cut the engine's full list of gaps to what the block shows and say how many there were before the cut (`top_gaps_total`, the whole number of competencies somebody is below target on).
+     *
+     * @param  array<string,mixed>  $summary  CapabilityCoverage::summarise() asked with no limit
+     * @return array<string,mixed>  the same, with `top_gaps` cut to TOP_GAPS_SHOWN and `top_gaps_total` added
+     */
+    private function withGapTotal(array $summary): array
+    {
+        $summary['top_gaps_total'] = count($summary['top_gaps']);
+        $summary['top_gaps'] = array_slice($summary['top_gaps'], 0, self::TOP_GAPS_SHOWN);
+
+        return $summary;
     }
 
     /**
@@ -806,8 +855,8 @@ class CommandCenterService
         ];
     }
 
-    /** information_schema directly - some connections run MariaDB 10.1, where Schema::hasTable() throws. */
-    private function tableExists(string $table): bool
+    /** information_schema directly - some connections run MariaDB 10.1, where Schema::hasTable() throws. Public for CommandCenterCalendar (one existence rule, not two). */
+    public function tableExists(string $table): bool
     {
         return DB::select(
             'SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1',
