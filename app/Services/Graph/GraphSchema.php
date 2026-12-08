@@ -858,10 +858,89 @@ class GraphSchema
     // Pure additions for the read-only graph-browsing API — nothing above this
     // point is touched, and nothing here changes outbox/drain/backfill behavior.
 
-    /** Every label this schema actually declares a node table for — never the architecture doc's aspirational/planned-extension labels (e.g. Location, Certification), since those have no node table here yet and would always render zero nodes. */
+    /**
+     * Every label this schema actually declares a node table for — never the
+     * architecture doc's aspirational/planned-extension labels (e.g.
+     * Location, Certification), since those have no node table here yet and
+     * would always render zero nodes. Also includes the cross-reference
+     * labels from `crossReferenceLabels()`: those DO have a real, intentional
+     * write path (`G2gGraphProjector::upsertCrossReferenceNode()`, driven by
+     * `EnterpriseBrainGraphAdapter`), it's just not a trigger-fed SQL table in
+     * `nodes()` — so they belong in the "real labels" set, not the
+     * aspirational one.
+     */
     public static function labels(): array
     {
-        return array_values(array_unique(array_map(fn (array $def) => $def['label'], self::nodes())));
+        return array_values(array_unique(array_merge(
+            array_map(fn (array $def) => $def['label'], self::nodes()),
+            array_keys(self::crossReferenceLabels())
+        )));
+    }
+
+    /**
+     * Enterprise Brain cross-reference labels: NOT backed by a `nodes()`
+     * entry, because their source (`hpbrain_*`) is a table hp_erp doesn't own
+     * — no trigger can be placed on it, so there is no outbox row, backfill
+     * checkpoint, or reconcile loop for these the way the 48-table universe
+     * has. They're written by `EnterpriseBrainGraphAdapter` +
+     * `G2gGraphProjector::upsertCrossReferenceNode()` via the scheduled
+     * `g2g:eb-crossref-sync` command instead, and keyed on the `eb:` uid
+     * prefix rather than `g2g:` — see `docs/knowledge-graph-architecture-and-model.md`
+     * §7. Deliberately kept OUT of `nodes()`/`edges()` so
+     * `GraphBackfillCommand`/`GraphReconcileCommand` — which iterate those
+     * two maps directly, not `labels()` — stay unaware of them and keep
+     * treating only the real trigger-fed universe as backfillable/reconcilable.
+     *
+     * @return array<string, string> label => originating hpbrain_* touchpoint table
+     */
+    public static function crossReferenceLabels(): array
+    {
+        return [
+            'EbSignal' => 'hpbrain_signals',
+            'EbEvidence' => 'hpbrain_evidence',
+            'EbReasoningStep' => 'hpbrain_reasoning_steps',
+            'EbEntityMapping' => 'hpbrain_entity_mappings',
+        ];
+    }
+
+    /** The originating `hpbrain_*` touchpoint table for one cross-reference label, or null if `$label` isn't one. */
+    public static function touchpointForLabel(string $label): ?string
+    {
+        return self::crossReferenceLabels()[$label] ?? null;
+    }
+
+    public static function isCrossReferenceLabel(string $label): bool
+    {
+        return isset(self::crossReferenceLabels()[$label]);
+    }
+
+    /**
+     * Relationship types `EnterpriseBrainGraphAdapter` produces, on top of
+     * `relationshipTypes()`'s own trigger-fed set — needed so
+     * `GraphModuleBrowser::assertRelationship()` accepts them (e.g. as a
+     * `findPath()` relationship-type filter) even though no `nodes()`/`edges()`
+     * entry declares them.
+     *
+     * - `ABOUT`: `EbSignal` -> the pre-existing `Person`/`Department` G2G node
+     *   its `related_entity_type`/`related_entity_id` names (same anchor
+     *   `ContextGraphController::resolveKgAnchor()` already resolves).
+     * - `IN_DEPARTMENT`: `EbSignal` -> `Department`, via the signal's own
+     *   `department_id` column — confirmed live to be set INDEPENDENTLY of
+     *   `related_entity_type`/`related_entity_id` (e.g. a signal `ABOUT` a
+     *   `Person` still carries its own `department_id`), so this is a
+     *   second, genuinely distinct edge, not a duplicate of `ABOUT`.
+     * - `EVIDENCE_FOR`: `EbEvidence` -> `EbSignal` (via `signal_id`).
+     * - `REASONING_FOR`: `EbReasoningStep` -> `EbSignal` (via `signal_id`).
+     *
+     * `EbEntityMapping` carries no relationship — it's a standalone catalog
+     * entry (source_system/source_entity/source_field ->
+     * universal_entity/universal_field), not a pointer to another node.
+     *
+     * @return string[]
+     */
+    public static function crossReferenceRelationshipTypes(): array
+    {
+        return ['ABOUT', 'IN_DEPARTMENT', 'EVIDENCE_FOR', 'REASONING_FOR'];
     }
 
     public static function knowsLabel(string $label): bool
@@ -885,7 +964,7 @@ class GraphSchema
         return 'uid';
     }
 
-    /** Every relationship type this schema produces, from both column-driven node relationships and edge-table rows. */
+    /** Every relationship type this schema produces, from column-driven node relationships, edge-table rows, and the cross-reference adapter set. */
     public static function relationshipTypes(): array
     {
         $types = [];
@@ -898,6 +977,10 @@ class GraphSchema
 
         foreach (self::edges() as $def) {
             $types[$def['type']] = true;
+        }
+
+        foreach (self::crossReferenceRelationshipTypes() as $type) {
+            $types[$type] = true;
         }
 
         return array_keys($types);
@@ -928,6 +1011,14 @@ class GraphSchema
     public const FAMILY_TALENT = 'talent';
     public const FAMILY_SALES_CRM_GTM = 'sales_crm_gtm';
     public const FAMILY_AGENTIC_AI = 'agentic_ai';
+    /**
+     * Unlike the 6 families above, this one is NOT trigger/outbox-fed — its
+     * labels come from `crossReferenceLabels()`, written by a scheduled poll
+     * against `hpbrain_*` (a table hp_erp doesn't own), not by any of the 48
+     * tables in `nodes()`/`edges()`. `GraphModuleBrowser::syncHealthForFamily()`
+     * special-cases this family for exactly that reason — see its docblock.
+     */
+    public const FAMILY_ENTERPRISE_BRAIN = 'enterprise_brain';
 
     /**
      * Groups this schema's 32 implemented labels into 6 families for the
@@ -979,6 +1070,11 @@ class GraphSchema
         'GtmDeal' => self::FAMILY_SALES_CRM_GTM,
 
         'Agent' => self::FAMILY_AGENTIC_AI,
+
+        'EbSignal' => self::FAMILY_ENTERPRISE_BRAIN,
+        'EbEvidence' => self::FAMILY_ENTERPRISE_BRAIN,
+        'EbReasoningStep' => self::FAMILY_ENTERPRISE_BRAIN,
+        'EbEntityMapping' => self::FAMILY_ENTERPRISE_BRAIN,
     ];
 
     public static function family(string $label): string
@@ -998,6 +1094,7 @@ class GraphSchema
             self::FAMILY_TALENT,
             self::FAMILY_SALES_CRM_GTM,
             self::FAMILY_AGENTIC_AI,
+            self::FAMILY_ENTERPRISE_BRAIN,
         ];
     }
 

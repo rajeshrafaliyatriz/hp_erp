@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Http\Controllers\Concerns\VerifiesGraphTenantOwnership;
 use App\Services\Competency\RoleSkillRequirementSource;
 use App\Services\Competency\SkillLevelSource;
 use App\Services\Neo4jService;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 class SkillHeatmapController extends Controller
 {
     use ResolvesApiIdentity;
+    use VerifiesGraphTenantOwnership;
 
     /**
      * GET /api/heatmap?sub_institute_id=1
@@ -443,10 +445,17 @@ class SkillHeatmapController extends Controller
         $departmentId   = $request->integer('department_id');
         $targetLevel    = $request->integer('level');
 
-        $dept = DB::table('hrms_departments')
-            ->where('id', $departmentId)
-            ->where('sub_institute_id', $subInstituteId)
-            ->first(['id', 'department']);
+        // G-10: this used to feed $subInstituteId straight into
+        // ->where('sub_institute_id', $subInstituteId) with no guard - unlike
+        // JobRoleGraphController/DepartmentGraphController/
+        // OrganizationGraphController, which all guard this. Laravel's query
+        // builder treats where($col, null) as whereNull($col), so an
+        // unresolved caller would have matched every untagged row instead of
+        // matching nothing. tenantOwnsRecord() refuses a null tenant before
+        // it ever reaches a query, same as those three.
+        $dept = $this->tenantOwnsRecord('hrms_departments', $departmentId, $subInstituteId)
+            ? DB::table('hrms_departments')->where('id', $departmentId)->first(['id', 'department'])
+            : null;
 
         if (!$dept) {
             return response()->json(['status' => 0, 'message' => 'Department not found'], 404);
@@ -472,10 +481,7 @@ class SkillHeatmapController extends Controller
             $skillIds[] = (int) $row->get('skillId');
         }
 
-        $ownedPeople = $personIds === [] ? [] : DB::table('tbluser')
-            ->where('sub_institute_id', $subInstituteId)
-            ->whereIn('id', array_unique($personIds))
-            ->pluck('id')->map(fn ($v) => (int) $v)->all();
+        $ownedPeople = $this->tenantOwnedIds('tbluser', $personIds, $subInstituteId);
 
         $jobroleNames = $jobroleIds === [] ? [] : DB::table('s_user_jobrole')
             ->where('sub_institute_id', $subInstituteId)

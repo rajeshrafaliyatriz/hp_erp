@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Http\Controllers\Concerns\VerifiesGraphTenantOwnership;
 use App\Models\LmsDataContentNeo4j;
 use App\Services\Neo4jService;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Log;
 class JobRoleGraphController extends Controller
 {
     use ResolvesApiIdentity;
+    use VerifiesGraphTenantOwnership;
 
     protected $neo4jService;
 
@@ -57,11 +59,7 @@ class JobRoleGraphController extends Controller
     $tenantId = $this->apiTenantId($request);
     $jobRoleId = (int) $jobRoleId;
 
-    $owned = $tenantId !== null && DB::table('s_user_jobrole')
-        ->where('id', $jobRoleId)
-        ->where('sub_institute_id', $tenantId)
-        ->whereNull('deleted_at')
-        ->exists();
+    $owned = $this->tenantOwnsRecord('s_user_jobrole', $jobRoleId, $tenantId, 'sub_institute_id', true);
 
     if (! $owned) {
         return response()->json(['rootNode' => null, 'nodes' => [], 'relationships' => []]);

@@ -59,23 +59,6 @@ class Neo4jService
         }
     }
 
-    public function createNode($data)
-    {
-        // Created a node with selected fields from the model
-
-        $query = 'CREATE (n:Content {Organization : $Organization , Departments : $Departments , 
-                  JobRoles: $JobRoles, Skill: $Skill,EducationLevel: $EducationLevel,ExperienceLevel: $ExperienceLevel }) RETURN n';
-
-        return $this->client->run($query, [
-            'Organization'   => $data->Organization ,
-            'Departments'    => $data->Departments ,
-            'JobRoles'       => $data->JobRoles,
-            'Skill'          => $data->Skill,
-            'EducationLevel' => $data->EducationLevel,
-            'ExperienceLevel' => $data->ExperienceLevel,
-        ]);
-    }
-
     public function createOrGetNode($label, $property, $value)
 {
     // Update the query to correctly use the $param syntax
@@ -105,50 +88,5 @@ class Neo4jService
 
     return null; // Return null if no node is found
 }
-
-  // Create relationship between two nodes
-  public function createRelationship($startNode, $endNode,$alias, $relationshipType,$keyStart,$keyEnd)
-  {
-      Log::Info("Relationship Created");
-  
-      // Access the node's properties using get()
-    //   $startNodeProps = $startNode->get('acedemic_section');  // Assuming 'acedemic_section' is a property key
-    //   $endNodeProps = $endNode->get('standard');  // Assuming 'standard' is a property key
-
-      // Update the query to match nodes by properties instead of internal IDs
-    //   $query = "EXPLAIN MATCH (a {acedemic_section: '".$startNode."'}), (b {standard: '".$endNode."'})
-    //       MERGE (a)-[$alias:$relationshipType]->(b)";
-
-    $query = "MATCH (a {".$keyStart.": '".$startNode."'}), (b {".$keyEnd.": '".$endNode."'}) 
-              MERGE (a)-[".$alias.":".$relationshipType."]->(b)";
-         // MATCH (a {acedemic_section: 'PRIMARY'}), (b {standard: '1'}) CREATE (a)-[r1:OFFERS]->(b)
-         // MATCH (a {standard: '2'}), (b {subject: 'Social Awareness'}) CREATE (a)-[r2:OFFERS]->(b)
-      Log::Info("Relationship In process");
-    //   return $query;
-      $params = [
-        'startNode' => $startNode,
-        'endNode' => $endNode,
-        'alias' => $alias,
-        'relationshipType' => $relationshipType,
-      ];
-  
-      // Execute the query with timeout settings
-      try {
-          $checkRelation = $this->client->run($query, $params);
-          
-          if ($checkRelation) {
-              $message = response()->json($checkRelation);
-          } else {
-              $message = "failed";
-          }
-      } catch (\Exception $e) {
-          Log::error("Error executing query: " . $e->getMessage());
-          $message =  $e->getMessage();
-      }
-  
-      return $message;
-  }
-  
-  
 }
 

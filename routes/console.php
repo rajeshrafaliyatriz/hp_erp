@@ -155,6 +155,33 @@ TaskRunLedger::track(
 );
 
 /*
+ * POLL ENTERPRISE BRAIN'S hpbrain_* TOUCHPOINTS INTO THE G2G KNOWLEDGE GRAPH.
+ *
+ * Unlike g2g:graph-drain above, this is NOT an outbox drain: hp_erp does not
+ * own hpbrain_* (a separate product's tables, sharing only the physical
+ * database), so no trigger can be placed on them and there is no event feed
+ * to drain — only a resumable cursor to poll forward from
+ * (eb_crossref_sync_state). Hourly, not every minute: there is no SLA on
+ * this cross-reference layer being near-real-time the way the outbox drain
+ * above is, and a poll cadence finer than hourly would just be more load for
+ * no latency anyone asked for.
+ *
+ * Guarded exactly like g2g:graph-drain is for g2g_graph_outbox: the
+ * checkpoint table may not exist on a host yet (fresh environment, or this
+ * migration not yet run there), and SchedulerGuards checks information_schema,
+ * never Schema::hasTable() (which throws on this estate's live MariaDB 10.1).
+ */
+TaskRunLedger::track(
+    Schedule::command('g2g:eb-crossref-sync --execute')
+        ->hourly()
+        ->when(fn () => SchedulerGuards::tableIsThere('eb_crossref_sync_state'))
+        ->withoutOverlapping(60)
+        ->onOneServer()
+        ->runInBackground(),
+    'g2g.eb_crossref_sync'
+);
+
+/*
  * REACTORS, ON THEIR OWN SCHEDULE AND THEIR OWN COMMAND.
  *
  * Deliberately NOT folded into events:project. A projector is pure and a rebuild

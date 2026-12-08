@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Org;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Http\Controllers\Concerns\VerifiesGraphTenantOwnership;
 use App\Services\Neo4jService;
 use App\Services\Org\ReportingLineValidator;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ use Illuminate\Support\Facades\DB;
 class ReportingLineController extends Controller
 {
     use ResolvesApiIdentity;
+    use VerifiesGraphTenantOwnership;
 
     public function __construct(private ReportingLineValidator $validator, private Neo4jService $neo4j)
     {
@@ -328,7 +330,7 @@ class ReportingLineController extends Controller
 
     private function userInTenant(int $userId, int $tenant): bool
     {
-        return DB::table('tbluser')->where('id', $userId)->where('sub_institute_id', $tenant)->exists();
+        return $this->tenantOwnsRecord('tbluser', $userId, $tenant);
     }
 
     // ── graph() formatting - same shape as JobRoleGraphController's private

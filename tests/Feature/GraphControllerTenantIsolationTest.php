@@ -37,6 +37,12 @@ class GraphControllerTenantIsolationTest extends TestCase
 
     private int $victimOrgId;
 
+    private int $victimJobRoleId;
+
+    private int $victimUserId;
+
+    private int $victimTransferId;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -86,6 +92,28 @@ class GraphControllerTenantIsolationTest extends TestCase
             $t->string('name')->nullable();
             $t->softDeletes();
         });
+        // JobRoleGraphController::show()'s ownership check.
+        Schema::create('s_user_jobrole', function ($t) {
+            $t->id();
+            $t->string('jobrole')->nullable();
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->softDeletes();
+        });
+        // MobilityTransferController::departmentSkillImpact()'s own ownership
+        // check is "the transfer record itself resolves inside my tenant" -
+        // MobilityTransfer::where('sub_institute_id', $sid)->find($id), via
+        // Eloquent, which is why deleted_at (the model uses SoftDeletes) must
+        // exist here too.
+        Schema::create('s_mobility_transfers', function ($t) {
+            $t->id();
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->unsignedBigInteger('user_id')->nullable();
+            $t->unsignedBigInteger('to_department_id')->nullable();
+            $t->string('status')->nullable();
+            $t->date('effective_date')->nullable();
+            $t->timestamps();
+            $t->softDeletes();
+        });
 
         // Organisation A's caller: a valid token, nothing else.
         $attackerId = DB::table('tbluser')->insertGetId([
@@ -110,6 +138,26 @@ class GraphControllerTenantIsolationTest extends TestCase
         ]);
         $this->victimOrgId = DB::table('school_setup')->insertGetId(['name' => 'Victim School']);
         $this->assertNotSame(self::A, $this->victimOrgId, 'fixture bug: the victim org id must differ from the attacker\'s own tenant id');
+
+        // Organisation B's job role, employee, and completed transfer - the
+        // "victim" data for JobRoleGraphController, ReportingLineController
+        // and MobilityTransferController below. Same discipline as the
+        // department/org fixtures above: genuinely owned by B, never A.
+        $this->victimJobRoleId = DB::table('s_user_jobrole')->insertGetId([
+            'jobrole' => 'Victim Role', 'sub_institute_id' => self::B,
+        ]);
+
+        $this->victimUserId = DB::table('tbluser')->insertGetId([
+            'user_name' => 'victim', 'first_name' => 'Vicky', 'sub_institute_id' => self::B,
+        ]);
+
+        $this->victimTransferId = DB::table('s_mobility_transfers')->insertGetId([
+            'sub_institute_id' => self::B,
+            'user_id' => $this->victimUserId,
+            'to_department_id' => $this->victimDeptId,
+            'status' => 'Completed',
+            'effective_date' => '2026-01-01',
+        ]);
     }
 
     private const EMPTY_GRAPH = ['rootNode' => null, 'nodes' => [], 'relationships' => []];
@@ -149,5 +197,88 @@ class GraphControllerTenantIsolationTest extends TestCase
     {
         $this->getJson('/api/departments/' . $this->victimDeptId . '/graph')->assertStatus(401);
         $this->getJson('/api/organizations/' . $this->victimOrgId . '/graph')->assertStatus(401);
+    }
+
+    /*
+     * ── G-01/G-10/G-11 FOLLOW-UP: THE 4 PREVIOUSLY-UNTESTED ENDPOINTS ───────
+     *
+     * JobRoleGraphController, SkillHeatmapController::drillGraph(),
+     * MobilityTransferController::departmentSkillImpact() and
+     * ReportingLineController::graph() read the same legacy, non-tenant-
+     * stamped Neo4j pipeline as DepartmentGraphController/
+     * OrganizationGraphController above, with their own copy of the same
+     * "verify SQL-side ownership before any Cypher runs" check (now shared
+     * via App\Http\Controllers\Concerns\VerifiesGraphTenantOwnership). Same
+     * proof as above: a cross-tenant id answers with the identical shape an
+     * unknown id gets, and the Neo4jService stub bound in setUp() - which
+     * throws on getClient() - never fires, so these assertions would fail
+     * loudly if a future change let a cross-tenant request reach Cypher.
+     */
+
+    public function test_jobrole_graph_of_another_organisation_answers_the_same_empty_shape_as_an_unknown_id(): void
+    {
+        $unknown = $this->getJson('/api/jobroles/999999/graph', $this->attacker)->assertOk();
+        $victim = $this->getJson("/api/jobroles/{$this->victimJobRoleId}/graph", $this->attacker)->assertOk();
+
+        $this->assertSame(self::EMPTY_GRAPH, $unknown->json());
+        $this->assertSame(self::EMPTY_GRAPH, $victim->json(), 'organisation B\'s job role must not be readable by organisation A');
+    }
+
+    public function test_reporting_line_graph_of_another_organisation_answers_the_same_empty_shape_as_an_unknown_id(): void
+    {
+        $unknown = $this->getJson('/api/reporting-line/graph/999999', $this->attacker)->assertOk();
+        $victim = $this->getJson("/api/reporting-line/graph/{$this->victimUserId}", $this->attacker)->assertOk();
+
+        $this->assertSame(self::EMPTY_GRAPH, $unknown->json());
+        $this->assertSame(self::EMPTY_GRAPH, $victim->json(), 'organisation B\'s employee must not be readable by organisation A\'s reporting-line graph');
+    }
+
+    public function test_skill_heatmap_drill_graph_of_another_organisations_department_answers_not_found_like_an_unknown_id(): void
+    {
+        // sub_institute_id is sent as B deliberately (same proof as
+        // test_the_caller_cannot_choose_the_tenant_with_a_parameter_or_a_header
+        // above): apiTenantId() resolves the tenant from the attacker's own
+        // token, never this query parameter, so it must not matter which
+        // tenant is named here.
+        $unknown = $this->getJson('/api/skill-heatmap/drill-graph?sub_institute_id=' . self::B . '&department_id=999999&level=2', $this->attacker)
+            ->assertStatus(404);
+        $victim = $this->getJson('/api/skill-heatmap/drill-graph?sub_institute_id=' . self::B . '&department_id=' . $this->victimDeptId . '&level=2', $this->attacker)
+            ->assertStatus(404);
+
+        $this->assertSame(['status' => 0, 'message' => 'Department not found'], $unknown->json());
+        $this->assertSame($unknown->json(), $victim->json(), 'organisation B\'s department must not be drillable by organisation A');
+    }
+
+    public function test_mobility_department_skill_impact_of_another_organisations_transfer_answers_not_found_like_an_unknown_id(): void
+    {
+        $unknown = $this->getJson('/api/mobility/transfers/999999/department-skill-impact', $this->attacker)
+            ->assertStatus(404);
+        $victim = $this->getJson("/api/mobility/transfers/{$this->victimTransferId}/department-skill-impact", $this->attacker)
+            ->assertStatus(404);
+
+        $this->assertSame(['status' => 0, 'message' => 'Transfer record not found'], $unknown->json());
+        $this->assertSame($unknown->json(), $victim->json(), 'organisation B\'s transfer must not be readable by organisation A');
+    }
+
+    /*
+     * MobilityTransferController and ReportingLineController's routes carry
+     * no route-level auth middleware at all (confirmed by reading
+     * routes/api.php: the `mobility` group and `/reporting-line/graph/{userId}`
+     * are both registered bare) - only resolveApiIdentity()/mobilityContext()
+     * inside the controller stands between an unauthenticated caller and the
+     * tenant check. TouchTokenActivity and RequireTwoFactorEnrolment are
+     * appended to the `api` middleware group, but both fall through
+     * untouched when no token is present, so they prove nothing here.
+     */
+
+    public function test_mobility_department_skill_impact_requires_authentication(): void
+    {
+        $this->getJson('/api/mobility/transfers/' . $this->victimTransferId . '/department-skill-impact')
+            ->assertStatus(401);
+    }
+
+    public function test_reporting_line_graph_requires_authentication(): void
+    {
+        $this->getJson('/api/reporting-line/graph/' . $this->victimUserId)->assertStatus(401);
     }
 }
