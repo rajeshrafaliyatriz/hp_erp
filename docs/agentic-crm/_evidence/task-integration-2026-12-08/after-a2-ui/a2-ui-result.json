@@ -1,0 +1,15 @@
+{
+  "tag": "08672",
+  "memberBanner": [
+    "Task created successfully."
+  ],
+  "memberDialogOpen": 0,
+  "outsiderError": [
+    "You are not part of that project, so you cannot add a task to it. The task was not created."
+  ],
+  "outsiderDialogStillOpen": 1,
+  "writes": [
+    "POST /api/task-management/my-tasks/quick -> 201",
+    "POST /api/task-management/my-tasks/quick -> 403"
+  ]
+}

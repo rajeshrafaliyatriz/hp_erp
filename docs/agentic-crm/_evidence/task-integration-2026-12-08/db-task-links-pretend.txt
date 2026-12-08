@@ -1,0 +1,7 @@
+
+  [37;44m INFO [39;49m Running migrations.  
+
+  2027_01_10_094000_create_task_links_table [90m..........................................................................[39m  
+  [90m⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'task_links' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`[39m  
+  [90m⇂ CREATE TABLE `task_links` ( `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `sub_institute_id` BIGINT UNSIGNED NOT NULL, `task_id` BIGINT UNSIGNED NOT NULL, `source_type` VARCHAR(40) NOT NULL, `source_id` BIGINT UNSIGNED NOT NULL, `created_by` BIGINT UNSIGNED NULL DEFAULT NULL, `created_at` TIMESTAMP NULL DEFAULT NULL, `updated_at` TIMESTAMP NULL DEFAULT NULL, PRIMARY KEY (`id`), UNIQUE KEY `task_links_source_unique` (`sub_institute_id`, `source_type`, `source_id`), UNIQUE KEY `task_links_task_unique` (`sub_institute_id`, `task_id`), KEY `task_links_task_idx` (`task_id`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci[39m  
+

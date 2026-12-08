@@ -1,0 +1,6 @@
+# live (db3) read-only, 2026-12-08 07:54:22 UTC
+{"sql":"SELECT @@version AS version, @@session.time_zone AS session_tz, @@global.time_zone AS global_tz, @@system_time_zone AS system_tz, NOW() AS now_db, UTC_TIMESTAMP() AS utc_now, @@sql_mode AS sql_mode, @@explicit_defaults_for_timestamp AS edft","rows":[{"version":"10.1.48-MariaDB","session_tz":"SYSTEM","global_tz":"SYSTEM","system_tz":"IST","now_db":"2026-12-08 13:23:28","utc_now":"2026-12-08 07:53:28","sql_mode":"NO_ENGINE_SUBSTITUTION","edft":0}]}
+{"sql":"SHOW COLUMNS FROM task LIKE 'created_at'","rows":[{"Field":"created_at","Type":"timestamp","Null":"YES","Key":"","Default":null,"Extra":""}]}
+{"sql":"SHOW COLUMNS FROM task LIKE 'updated_at'","rows":[{"Field":"updated_at","Type":"timestamp","Null":"YES","Key":"","Default":null,"Extra":""}]}
+{"sql":"SELECT COUNT(*) n, MAX(created_at) last_created, SUM(updated_at IS NULL) updated_null FROM task","rows":[{"n":4221,"last_created":"2026-12-08 04:36:29","updated_null":"1329"}]}
+{"sql":"SELECT SYEAR, COUNT(*) n FROM task GROUP BY SYEAR ORDER BY n DESC LIMIT 6","rows":[{"SYEAR":"2025","n":3679},{"SYEAR":"2026","n":542}]}

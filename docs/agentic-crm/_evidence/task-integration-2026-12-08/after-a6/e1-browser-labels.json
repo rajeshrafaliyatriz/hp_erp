@@ -1,0 +1,50 @@
+[
+  {
+    "timezone": "Asia/Kolkata",
+    "browserNow": {
+      "iso": "2026-12-08T08:19:27.330Z",
+      "local": "Tue Dec 08 2026 13:49:27 GMT+0530 (India Standard Time)",
+      "tz": "Asia/Calcutta"
+    },
+    "labels": [
+      {
+        "text": "25 min ago",
+        "dateTime": "2026-12-08T07:54:49+00:00",
+        "context": "Sonika Ashvinbhai Pansuriya created the task 25 min ago"
+      }
+    ],
+    "error": null
+  },
+  {
+    "timezone": "UTC",
+    "browserNow": {
+      "iso": "2026-12-08T08:19:52.177Z",
+      "local": "Tue Dec 08 2026 08:19:52 GMT+0000 (Coordinated Universal Time)",
+      "tz": "UTC"
+    },
+    "labels": [
+      {
+        "text": "25 min ago",
+        "dateTime": "2026-12-08T07:54:49+00:00",
+        "context": "Sonika Ashvinbhai Pansuriya created the task 25 min ago"
+      }
+    ],
+    "error": null
+  },
+  {
+    "timezone": "America/Los_Angeles",
+    "browserNow": {
+      "iso": "2026-12-08T08:20:17.984Z",
+      "local": "Tue Dec 08 2026 00:20:17 GMT-0800 (Pacific Standard Time)",
+      "tz": "America/Los_Angeles"
+    },
+    "labels": [
+      {
+        "text": "26 min ago",
+        "dateTime": "2026-12-08T07:54:49+00:00",
+        "context": "Sonika Ashvinbhai Pansuriya created the task 26 min ago"
+      }
+    ],
+    "error": null
+  }
+]

@@ -1,0 +1,113 @@
+{
+  "my-tasks@1440": {
+    "sideways": false,
+    "overflow": {
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "body": 1440
+    },
+    "violations": []
+  },
+  "dashboard@1440": {
+    "sideways": false,
+    "overflow": {
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "body": 1440
+    },
+    "violations": []
+  },
+  "calendar@1440": {
+    "sideways": false,
+    "overflow": {
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "body": 1440
+    },
+    "violations": []
+  },
+  "my-tasks@390": {
+    "sideways": false,
+    "overflow": {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "body": 390
+    },
+    "violations": [
+      {
+        "id": "aria-hidden-focus",
+        "impact": "serious",
+        "help": "ARIA hidden element must not be focusable or contain focusable elements",
+        "nodes": 1,
+        "sample": [
+          ".z-50"
+        ]
+      },
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "nodes": 1,
+        "sample": [
+          ".py-1"
+        ]
+      }
+    ]
+  },
+  "dashboard@390": {
+    "sideways": false,
+    "overflow": {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "body": 390
+    },
+    "violations": [
+      {
+        "id": "aria-hidden-focus",
+        "impact": "serious",
+        "help": "ARIA hidden element must not be focusable or contain focusable elements",
+        "nodes": 1,
+        "sample": [
+          ".z-50"
+        ]
+      },
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "nodes": 1,
+        "sample": [
+          ".py-1"
+        ]
+      }
+    ]
+  },
+  "calendar@390": {
+    "sideways": false,
+    "overflow": {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "body": 390
+    },
+    "violations": [
+      {
+        "id": "aria-hidden-focus",
+        "impact": "serious",
+        "help": "ARIA hidden element must not be focusable or contain focusable elements",
+        "nodes": 1,
+        "sample": [
+          ".z-50"
+        ]
+      },
+      {
+        "id": "button-name",
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "nodes": 1,
+        "sample": [
+          ".py-1"
+        ]
+      }
+    ]
+  }
+}

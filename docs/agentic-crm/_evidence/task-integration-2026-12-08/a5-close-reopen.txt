@@ -1,0 +1,14 @@
+# A5 close / reopen on dev with the foreign-key fix. lead 727, task 4619 (assigned to 63). 09:42:39 UTC
+
+## before
+   task now: {"task":4619,"status":"PENDING","to_user":63,"updated_by":28,"source_completed_at":null}
+
+## lead set to 'Lost Lead' (a closed state)
+STATUS 200 (2794 ms) application/json
+{"status":1,"message":"Lead updated.","data":{"id":"727","leadNo":"LD-00107","salutation":null,"firstName":"ZZ-TI","last
+   task now: {"task":4619,"status":"COMPLETED","to_user":63,"updated_by":28,"source_completed_at":"2026-12-08 09:42:42"}
+
+## lead set back to 'New' (reopened)
+STATUS 200 (1466 ms) application/json
+{"status":1,"message":"Lead updated.","data":{"id":"727","leadNo":"LD-00107","salutation":null,"firstName":"ZZ-TI","last
+   task now: {"task":4619,"status":"PENDING","to_user":63,"updated_by":28,"source_completed_at":null}

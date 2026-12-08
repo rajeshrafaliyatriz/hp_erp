@@ -1,0 +1,14 @@
+{
+  "ticketId": "47",
+  "title": "ZZ-TI-A4-UI waiting ticket 15051",
+  "panelHeading": "Support tickets waiting for someone",
+  "rowText": "TT-5E8PVGP7ZZ-TI-A4-UI waiting ticket 15051 High just now Pick up",
+  "banner": "Picked up TT-5E8PVGP7. It is now in your tasks.",
+  "chip": null,
+  "titleStillInQueue": 0,
+  "calls": [
+    "GET /api/task-management/support-queue -> 200",
+    "POST /api/task-management/support-queue/47/claim -> 201",
+    "GET /api/task-management/support-queue -> 200"
+  ]
+}

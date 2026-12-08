@@ -1,0 +1,10 @@
+# GTM deal owner set from the GTM Deals API (PATCH /api/gtm/deals/93 owner_user_id=35). 09:50:17 UTC
+## before
+   [{"id":93,"name":"Demo Manufacturing Software","stage":"discovery","owner_user_id":null,"closed_at":null,"expected_close_date":"2026-10-21","next_step_due":null},{"id":125,"name":"Tapovan Vidya Vihar - Opportunity","stage":"discovery","owner_user_id":28,"closed_at":null,"expected_close_date":null,"next_step_due":null}]
+   []
+## PATCH
+STATUS 200 (3880 ms) application/json
+{"status":1,"data":{"deal":{"id":93,"sub_institute_id":6,"account_id":21,"name":"Demo Manufacturing Software","stage":"discovery","amount":"50000.00","currency":"RUP","expected_close_date":"2026-10-21
+## after
+   [{"id":93,"name":"Demo Manufacturing Software","stage":"discovery","owner_user_id":35,"closed_at":null,"expected_close_date":"2026-10-21","next_step_due":null},{"id":125,"name":"Tapovan Vidya Vihar - Opportunity","stage":"discovery","owner_user_id":28,"closed_at":null,"expected_close_date":null,"next_step_due":null}]
+   [{"id":29,"task":4632,"task_title":"Work deal: Demo Manufacturing Software","task_allocated_to":35,"task_date":"2026-10-21"}]
