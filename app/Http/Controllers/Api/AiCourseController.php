@@ -210,9 +210,10 @@ class AiCourseController extends Controller
             $library = ['competencies' => [], 'kasba_items' => []];
 
             if ($jobroleIds->isNotEmpty() && $competencies->isEmpty()) {
-                $library['competencies'] = DB::table('competency')
-                    ->where('sub_institute_id', $tenant)
-                    ->whereNull('deleted_at')
+                // QF2b: an archived competency is not offered for a new course.
+                $library['competencies'] = \App\Support\Competency\CompetencyArchive::scopeNotArchived(
+                    DB::table('competency')->where('sub_institute_id', $tenant)->whereNull('deleted_at')
+                )
                     ->orderBy('name')
                     ->limit(500)
                     ->get(['id', 'name', 'code', 'status'])

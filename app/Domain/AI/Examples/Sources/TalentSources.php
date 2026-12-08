@@ -3,6 +3,7 @@
 namespace App\Domain\AI\Examples\Sources;
 
 use App\Services\Ai\AiRequestScope;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -480,7 +481,7 @@ final class TalentSources extends SourceGroup
                         ->where('u.sub_institute_id', $tenant)
                         ->select(['j.jobrole as job_role', 'c.name as competency', 'c.code', 'm.required_proficiency', 'm.is_mandatory'])
                         ->selectRaw('(SELECT COUNT(*) FROM competency_kasba_item k WHERE k.competency_id = c.id AND k.sub_institute_id = m.sub_institute_id) as kasba_items')
-                        ->selectRaw('(SELECT COUNT(DISTINCT r.kasba_item_id) FROM competency_kasba_rating r JOIN competency_kasba_item k2 ON k2.id = r.kasba_item_id WHERE k2.competency_id = c.id AND r.user_id = u.id AND r.sub_institute_id = m.sub_institute_id) as items_rated')
+                        ->selectRaw('(SELECT COUNT(DISTINCT r.kasba_item_id) FROM competency_kasba_rating r JOIN competency_kasba_item k2 ON k2.id = r.kasba_item_id WHERE k2.competency_id = c.id AND r.user_id = u.id AND r.sub_institute_id = m.sub_institute_id' . UsableRatings::andSql('r') . ') as items_rated')
                         ->orderBy('c.name');
                 },
             ],

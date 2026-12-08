@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
+use App\Services\Competency\CompetencyTaxonomy;
 use App\Services\Competency\GraphRagRetriever;
+use App\Support\Competency\UsableCompetencies;
+use App\Support\Competency\UsableRatings;
 use App\Services\DeepSeekService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -115,41 +118,9 @@ class SkillDevelopmentController extends Controller
             // 'Task', 'jobrole', 'course' and 'sub' point at other entities
             // entirely and must be excluded, or a task id would be read as a
             // skill id.
-            $userSkills = DB::table('s_skill_matrix as sm')
-                ->join('s_users_skills as sus', 'sus.id', '=', 'sm.skill_id')
-                ->leftJoin('sub_std_map as ssm', function($join) {
-                    $join->on('ssm.subject_id', '=', 'sus.id')
-                         ->whereNotIn(DB::raw('LOWER(TRIM(ssm.subject_category))'), ['task', 'jobrole', 'course', 'sub'])
-                         ->whereNull('ssm.deleted_at');
-                })
-                ->leftJoin('lms_course_enroll as lce', function($join) use ($userId) {
-                    $join->on('lce.course_id', '=', 'ssm.id')
-                         ->where('lce.user_id', '=', DB::raw($userId))
-                         ->whereNull('lce.deleted_at');
-                })
-                ->where('sm.user_id', $userId)
-                ->whereNull('sm.deleted_at')
-                ->whereNull('sus.deleted_at')
-                ->whereNotNull('sus.category')
-                ->where('sus.category', '!=', '')
-                ->where(function($query) use ($subInstituteId) {
-                    if ($subInstituteId) {
-                        $query->where('sus.sub_institute_id', $subInstituteId);
-                    }
-                })
-                ->select([
-                    'sus.category as skill_category',
-                    'sus.sub_category as sub_category',
-                    DB::raw('COUNT(DISTINCT sus.id) as total_skills_in_category'),
-                    DB::raw('AVG(sm.skill_level) as avg_skill_level'),
-                    DB::raw('COUNT(CASE WHEN lce.status = "completed" THEN 1 END) as courses_completed'),
-                    DB::raw('COUNT(lce.id) as total_enrolled_courses'),
-                    DB::raw('MAX(sm.created_at) as created_at'),
-                    DB::raw('MAX(sm.updated_at) as updated_at'),
-                    DB::raw('MAX(sm.deleted_at) as deleted_at')
-                ])
-                ->groupBy(['sus.category', 'sus.sub_category'])
-                ->get();
+            // L1 (7 Dec 2026): a person who has ratings in the new model is read through them (the one-item competency of each skill: progressFromRatings()); the OLD matrix
+            // (progressFromMatrix(), the query this method always ran) answers only for a person who has no new rating at all. The shape of the answer is the same either way.
+            $userSkills = $this->progressFromRatings((int) $userId, $subInstituteId ? (int) $subInstituteId : null) ?? $this->progressFromMatrix($userId, $subInstituteId);
 
             $skillProgress = [];
             $totalProgress = 0;
@@ -238,6 +209,130 @@ class SkillDevelopmentController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+    }
+
+    /**
+     * The widget's rows from the person's ratings in the NEW model, or null when they have none (the caller then reads the old matrix, as it always did).
+     *
+     * A rating counts when it sits on the skill item of a live competency of this organisation (the wrapper the legacy skill migration made, or any competency that holds the skill) that still
+     * counts (UsableCompetencies: not archived, and approved while the approval gate is on), and the skill is this organisation's, alive, with a category (a skill with none was never shown).
+     * One skill counts ONCE even when two competencies hold it: its LATEST rating wins. The numbers are the ones the old query produced: the average level per category and sub-category, the skills
+     * in it, and the course counts (this person's enrolments in the courses mapped to those skills).
+     *
+     * @return \Illuminate\Support\Collection<int, object>|null
+     */
+    private function progressFromRatings(int $userId, ?int $tenant): ?\Illuminate\Support\Collection
+    {
+        if (! $tenant
+            || ! CompetencyTaxonomy::hasColumns('competency_kasba_rating', ['sub_institute_id', 'user_id', 'kasba_item_id', 'rating', 'rated_at'])
+            || ! CompetencyTaxonomy::hasColumns('competency_kasba_item', ['id', 'sub_institute_id', 'competency_id', 'kasba_type', 'item_id'])
+            || ! CompetencyTaxonomy::hasColumns('competency', ['id', 'sub_institute_id', 'deleted_at'])) {
+            return null;
+        }
+
+        $query = DB::table('competency_kasba_rating as r')
+            ->join('competency_kasba_item as i', 'i.id', '=', 'r.kasba_item_id')
+            ->join('competency as c', 'c.id', '=', 'i.competency_id')
+            ->join('s_users_skills as sus', 'sus.id', '=', 'i.item_id')
+            ->where('r.user_id', $userId)
+            ->where('r.sub_institute_id', $tenant)
+            ->where('i.sub_institute_id', $tenant)
+            ->where('i.kasba_type', 'skill')
+            ->where('c.sub_institute_id', $tenant)
+            ->whereNull('c.deleted_at')
+            ->where('sus.sub_institute_id', $tenant)
+            ->whereNull('sus.deleted_at');
+        // a rating marked as test data (X1) does not count here either; the competency must still count (FO11)
+        $query = UsableRatings::scope($query, 'r');
+        $rated = UsableCompetencies::scope($query, $tenant, 'i.competency_id')->get(['sus.id as skill_id', 'sus.category', 'sus.sub_category', 'r.rating', 'r.rated_at', 'r.id as rating_id']);
+        if ($rated->isEmpty()) {
+            return null;   // no new rating: the old matrix answers
+        }
+
+        // one level per skill: the latest rating
+        $latest = [];
+        foreach ($rated as $row) {
+            $id = (int) $row->skill_id;
+            if (! isset($latest[$id]) || [(string) $row->rated_at, (int) $row->rating_id] > [(string) $latest[$id]->rated_at, (int) $latest[$id]->rating_id]) {
+                $latest[$id] = $row;
+            }
+        }
+        $latest = array_filter($latest, fn ($row) => $row->category !== null && $row->category !== '');
+        if ($latest === []) {
+            return collect();
+        }
+
+        $courses = DB::table('sub_std_map as ssm')
+            ->leftJoin('lms_course_enroll as lce', function ($join) use ($userId) {
+                $join->on('lce.course_id', '=', 'ssm.id')->where('lce.user_id', '=', $userId)->whereNull('lce.deleted_at');
+            })
+            ->whereIn('ssm.subject_id', array_keys($latest))
+            ->whereNotIn(DB::raw('LOWER(TRIM(ssm.subject_category))'), ['task', 'jobrole', 'course', 'sub'])
+            ->whereNull('ssm.deleted_at')
+            ->groupBy('ssm.subject_id')
+            ->get(['ssm.subject_id', DB::raw('COUNT(lce.id) as enrolled'), DB::raw("COUNT(CASE WHEN lce.status = 'completed' THEN 1 END) as completed")])
+            ->keyBy(fn ($row) => (int) $row->subject_id);
+
+        $groups = [];
+        foreach ($latest as $skillId => $row) {
+            $key = $row->category . "\0" . $row->sub_category;
+            $groups[$key] ??= ['skill_category' => $row->category, 'sub_category' => $row->sub_category, 'levels' => [], 'completed' => 0, 'enrolled' => 0];
+            $groups[$key]['levels'][] = (float) $row->rating;
+            $groups[$key]['completed'] += (int) ($courses[$skillId]->completed ?? 0);
+            $groups[$key]['enrolled'] += (int) ($courses[$skillId]->enrolled ?? 0);
+        }
+        uasort($groups, fn ($a, $b) => [strtolower((string) $a['skill_category']), strtolower((string) $a['sub_category'])] <=> [strtolower((string) $b['skill_category']), strtolower((string) $b['sub_category'])]);
+
+        return collect(array_values(array_map(fn ($g) => (object) [
+            'skill_category' => $g['skill_category'], 'sub_category' => $g['sub_category'], 'total_skills_in_category' => count($g['levels']),
+            'avg_skill_level' => array_sum($g['levels']) / count($g['levels']), 'courses_completed' => $g['completed'], 'total_enrolled_courses' => $g['enrolled'],
+        ], $groups)));
+    }
+
+    /**
+     * The widget's rows from the OLD matrix (`s_skill_matrix`): the query getSkillProgress ran before the legacy skill migration, unchanged. Used only for a person with no rating in the new model.
+     *
+     * @param  mixed  $userId
+     * @param  mixed  $subInstituteId
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function progressFromMatrix($userId, $subInstituteId)
+    {
+        return DB::table('s_skill_matrix as sm')
+            ->join('s_users_skills as sus', 'sus.id', '=', 'sm.skill_id')
+            ->leftJoin('sub_std_map as ssm', function($join) {
+                $join->on('ssm.subject_id', '=', 'sus.id')
+                     ->whereNotIn(DB::raw('LOWER(TRIM(ssm.subject_category))'), ['task', 'jobrole', 'course', 'sub'])
+                     ->whereNull('ssm.deleted_at');
+            })
+            ->leftJoin('lms_course_enroll as lce', function($join) use ($userId) {
+                $join->on('lce.course_id', '=', 'ssm.id')
+                     ->where('lce.user_id', '=', DB::raw($userId))
+                     ->whereNull('lce.deleted_at');
+            })
+            ->where('sm.user_id', $userId)
+            ->whereNull('sm.deleted_at')
+            ->whereNull('sus.deleted_at')
+            ->whereNotNull('sus.category')
+            ->where('sus.category', '!=', '')
+            ->where(function($query) use ($subInstituteId) {
+                if ($subInstituteId) {
+                    $query->where('sus.sub_institute_id', $subInstituteId);
+                }
+            })
+            ->select([
+                'sus.category as skill_category',
+                'sus.sub_category as sub_category',
+                DB::raw('COUNT(DISTINCT sus.id) as total_skills_in_category'),
+                DB::raw('AVG(sm.skill_level) as avg_skill_level'),
+                DB::raw('COUNT(CASE WHEN lce.status = "completed" THEN 1 END) as courses_completed'),
+                DB::raw('COUNT(lce.id) as total_enrolled_courses'),
+                DB::raw('MAX(sm.created_at) as created_at'),
+                DB::raw('MAX(sm.updated_at) as updated_at'),
+                DB::raw('MAX(sm.deleted_at) as deleted_at')
+            ])
+            ->groupBy(['sus.category', 'sus.sub_category'])
+            ->get();
     }
 
     /**

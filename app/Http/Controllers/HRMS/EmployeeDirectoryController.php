@@ -8,6 +8,7 @@ use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Services\Account\ProfileVisibility;
 use App\Services\Events\EventRecorder;
 use App\Services\HRMS\EmployeeFactory;
+use App\Services\HRMS\EmployeeNumbering;
 use App\Services\Org\DepartmentCenterRules;
 use App\Services\Org\EmployeeCenterRules;
 use App\Support\OrgLocations;
@@ -101,6 +102,8 @@ class EmployeeDirectoryController extends Controller
         'name_suffix', 'first_name', 'middle_name', 'last_name',
         'email', 'mobile', 'gender', 'birthdate',
         'employee_no', 'joined_date', 'qualification',
+        // Years of experience (QF13): the profile card reads it, and until now only the old Blade forms could write it.
+        'total_experience',
         'department_id', 'allocated_standards', 'user_profile_id', 'subject_ids',
         /*
          * `reporting_manager_id` REPLACES `supervisor_opt` HERE.
@@ -472,7 +475,7 @@ class EmployeeDirectoryController extends Controller
         $tenantId = $identity['sub_institute_id'];
         $actorId  = $identity['user_id'];
 
-        $validator = Validator::make($request->all(), $this->rules(null));
+        $validator = Validator::make($request->all(), $this->rules(null), $this->messages());
 
         if ($validator->fails()) {
             return response()->json([
@@ -587,7 +590,7 @@ class EmployeeDirectoryController extends Controller
             return response()->json(['status' => 0, 'message' => 'Employee not found'], 404);
         }
 
-        $validator = Validator::make($request->all(), $this->rules((int) $id));
+        $validator = Validator::make($request->all(), $this->rules((int) $id), $this->messages());
 
         if ($validator->fails()) {
             return response()->json([
@@ -1534,6 +1537,8 @@ class EmployeeDirectoryController extends Controller
                     'name_suffix', 'gender', 'birthdate', 'subject_ids',
                     'address', 'address_2', 'pincode', 'reporting_method',
                     'bank_name', 'branch_name', 'qualification',
+                    // Returned so the edit form can show it, and so a save answers with what was stored (QF13).
+                    'total_experience',
                     /*
                      * `last_login` is needed by invite(), which refuses to mint
                      * a sign-in link for an account somebody is already using.
@@ -1562,6 +1567,14 @@ class EmployeeDirectoryController extends Controller
         return $row;
     }
 
+    /** Plain-words messages for the rules whose default wording would not tell somebody what to type. */
+    private function messages(): array
+    {
+        return [
+            'total_experience.regex' => 'Experience is a number of years, like 5 or 2.5.',
+        ];
+    }
+
     /**
      * Validation rules. $ignoreId is the employee being updated, so their own
      * email does not collide with itself.
@@ -1585,6 +1598,8 @@ class EmployeeDirectoryController extends Controller
             'employee_no' => 'nullable|string|max:50',
             'joined_date' => 'nullable|date',
             'qualification' => 'nullable|string|max:191',
+            // tbluser.total_experience is varchar(10) and all 106 stored values (dev and live) are plain numbers of years, so that is the shape accepted: "5", "12" or "2.5" (QF13).
+            'total_experience' => ['nullable', 'regex:/^\d{1,2}(\.\d)?$/'],
 
             'user_profile_id'     => $required . '|integer|min:1',
             'department_id'       => 'nullable|integer|min:1',
@@ -1904,66 +1919,13 @@ class EmployeeDirectoryController extends Controller
         return $modal;
     }
 
+    /**
+     * The number the form suggests for a new employee. The rule lives in EmployeeNumbering (QF11) - the same code EmployeeFactory::create() uses to assign one when the box is
+     * left empty - so the suggestion and the automatic number cannot differ. (The F-162 history of the rule is written there.)
+     */
     private function nextEmployeeNo(int $tenantId): string
     {
-        /*
-         * ── THE OLD ONE ONLY SAW PURE DIGITS ────────────────────────────────
-         *
-         *     ->whereRaw("employee_no REGEXP '^[0-9]+$'")
-         *     ->max(DB::raw('CAST(employee_no AS UNSIGNED)'));
-         *
-         * Real data does not look like that. On live, tenant 1 holds
-         * `EMP001, EMP001, 1, EMP001` and tenants 2, 3 and 7 hold nothing but
-         * `EMP001`. The regex excluded every prefixed value, so an organisation
-         * whose whole workforce is EMP001..EMP050 was offered "1" - forever,
-         * every time - which is precisely how EMP001 came to be duplicated
-         * eleven times across five tenants.
-         *
-         * This reads the shape the organisation actually uses: the most common
-         * prefix, the widest zero-padding in that group, and one past its
-         * highest number. EMP001 -> EMP002. 7 -> 8. Nothing at all -> 1.
-         */
-        $existing = DB::table('tbluser')
-            ->where('sub_institute_id', $tenantId)
-            ->whereNotNull('employee_no')
-            ->where('employee_no', '!=', '')
-            ->pluck('employee_no');
-
-        $groups = [];
-
-        foreach ($existing as $value) {
-            // "EMP001" -> ["EMP", "001"];  "7" -> ["", "7"];  "ABC" -> no match
-            if (!preg_match('/^(.*?)(\d+)$/', trim((string) $value), $m)) {
-                continue;
-            }
-
-            $prefix = $m[1];
-            $digits = $m[2];
-
-            $groups[$prefix] ??= ['count' => 0, 'max' => 0, 'width' => 1];
-            $groups[$prefix]['count']++;
-            $groups[$prefix]['max'] = max($groups[$prefix]['max'], (int) $digits);
-            $groups[$prefix]['width'] = max($groups[$prefix]['width'], strlen($digits));
-        }
-
-        if ($groups === []) {
-            return '1';
-        }
-
-        /*
-         * Most common wins, and the plain-number group breaks a tie - a tenant
-         * with three EMP001s and one "1" is an organisation that uses EMP, not
-         * one that uses bare numbers.
-         */
-        uksort($groups, function ($a, $b) use ($groups) {
-            return [$groups[$b]['count'], $a === '' ? 1 : 0]
-                <=> [$groups[$a]['count'], $b === '' ? 1 : 0];
-        });
-
-        $prefix = array_key_first($groups);
-        $chosen = $groups[$prefix];
-
-        return $prefix . str_pad((string) ($chosen['max'] + 1), $chosen['width'], '0', STR_PAD_LEFT);
+        return EmployeeNumbering::forTenant($tenantId);
     }
 
     /**

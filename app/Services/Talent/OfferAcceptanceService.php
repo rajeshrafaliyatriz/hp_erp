@@ -126,6 +126,9 @@ class OfferAcceptanceService
         // (2) Adopt an employee that already exists for this address rather than
         // creating a second one - the same person may have been added by hand.
         $employeeId = $this->employees->findByEmail($tenantId, $application->email);
+
+        // The manager the offer named, re-checked for this organisation (QF12). See hiringManagerId().
+        $managerId = $this->hiringManagerId($offer, $tenantId);
         $created = false;
 
         try {
@@ -144,6 +147,8 @@ class OfferAcceptanceService
                     'allocated_standards' => $jobroleId ? (string) $jobroleId : null,
                     'user_profile_id' => (int) $profileId,
                     'joined_date'     => $offer->start_date,
+                    // The Employee Directory's own manager field, which the profile card reads (QF12). Null when the offer named nobody usable.
+                    'reporting_manager_id' => $managerId,
                 ], [
                     'department_id'  => $departmentId,
                     'effective_date' => $offer->start_date,
@@ -220,6 +225,34 @@ class OfferAcceptanceService
         });
 
         return ['ok' => true, 'status' => 200, 'message' => 'Your response has been recorded. Thank you for letting us know.'];
+    }
+
+    /**
+     * The manager the offer named, if that person can really be this hire's manager (QF12, 5 Dec 2026).
+     *
+     * The offer form lets HR pick who the new person will report to (`talent_offers.reportmanager`, a tbluser id) and the onboarding journey already copies it, but the employee
+     * record did not - so a hire's profile said "Reports to: Not recorded". It is copied now, into the Employee Directory's own field (`reporting_manager_id`, the master - DEC10).
+     *
+     * RE-CHECKED HERE, NOT TRUSTED: the offer form validates the id with `exists:tbluser,id`, which is global rather than per organisation, so an offer can hold the id of a person
+     * of ANOTHER organisation, or of somebody since deleted. Only a person of THIS organisation who is not deleted is used - the same test the Directory form applies
+     * (EmployeeDirectoryController::checkReferences). Anything else leaves the manager empty: an empty manager is visibly missing and can be set by hand, whereas another
+     * organisation's person on a reporting line would be corruption that looks like data.
+     */
+    private function hiringManagerId(object $offer, int $tenantId): ?int
+    {
+        $id = (int) ($offer->reportmanager ?? 0);
+
+        if ($id <= 0) {
+            return null;
+        }
+
+        $belongsHere = DB::table('tbluser')
+            ->where('id', $id)
+            ->where('sub_institute_id', $tenantId)
+            ->whereNull('deleted_at')
+            ->exists();
+
+        return $belongsHere ? $id : null;
     }
 
     private function existingAcceptance($offerId, int $tenantId)

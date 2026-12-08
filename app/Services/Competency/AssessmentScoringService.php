@@ -3,6 +3,7 @@
 namespace App\Services\Competency;
 
 use App\Services\DeepSeekService;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -487,7 +488,8 @@ class AssessmentScoringService
 
             // What the person is rated at TODAY, so the reviewer is deciding a
             // change rather than reading a number in isolation.
-            $current = DB::table('competency_kasba_rating')
+            // (X1: a rating marked as test data is not what the person is rated at today)
+            $current = UsableRatings::scope(DB::table('competency_kasba_rating'))
                 ->where('sub_institute_id', $tenantId)
                 ->where('user_id', $attempt->user_id)
                 ->where('kasba_item_id', $itemId)

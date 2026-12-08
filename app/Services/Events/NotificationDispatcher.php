@@ -5,6 +5,7 @@ namespace App\Services\Events;
 use App\Services\Events\Concerns\DrivesFromEventStore;
 use App\Services\Notifications\NotificationSender;
 use App\Services\Notifications\RecipientResolver;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -108,12 +109,198 @@ class NotificationDispatcher
         'crm.opportunity.overdue',
         'crm.invoice.overdue',
         'crm.ticket.created',
+
+        /*
+         * PL5 (7 Dec 2026): a credential's valid-until date has passed (to the holder), and a development plan is past its due date (to its person, and
+         * to the named approver while the plan still waits for approval). Both are emitted by a sweep command that nothing schedules yet, both are
+         * in-app only (no e-mail template is seeded, so the e-mail channel has nothing to send even when it is enabled).
+         * `assessment.requested` tells the assessor named on a newly launched assessment (RatingRequested::announce, called from the launch).
+         */
+        'certification.expired',
+        'development_plan.overdue',
+        'assessment.requested',
+
+        /*
+         * EV-B (Scenario B, 7 Dec 2026): a course with lessons and no valid assessment tells the organisation's administrators and HR (once per raise; one digest for a first sweep),
+         * and the learners who finished while there was nothing to take are told once when the assessment is ready. Both IN-APP ONLY: the two templates are channel `inapp`, and the
+         * e-mail rows of assessment.completed / certification.issued are not reused. Recipients are read again at delivery (RecipientResolver).
+         */
+        'lms.assessment_missing',
+        'lms.assessment_ready',
     ];
+
+    /**
+     * THE TWO RUN-LEVEL CONTROLS OF THE E-MAIL VALVE (config/notify.php), set by `events:react` and never by an event:
+     *
+     *   - the AGE CUTOFF: an event older than this many days is recorded as `skipped` ("older than N days"): no in-app notice, no e-mail. null = `notify.max_event_age_days`, 0 = off.
+     *   - the CIRCUIT BREAKER: after this many e-mails in one run the dispatcher stops and leaves every remaining event PENDING (no ledger row), for the next run. 0 = no limit.
+     */
+    private ?int $maxAgeDays = null;
+
+    private int $emailBudget = 0;
+
+    private int $emailsSent = 0;
+
+    private int $heldBack = 0;
 
     public function __construct(
         private RecipientResolver $recipients,
         private NotificationSender $sender,
     ) {
+    }
+
+    public function useMaxAgeDays(?int $days): static
+    {
+        $this->maxAgeDays = $days === null ? null : max(0, $days);
+
+        return $this;
+    }
+
+    public function useEmailBudget(int $max): static
+    {
+        $this->emailBudget = max(0, $max);
+        $this->emailsSent = 0;
+        $this->heldBack = 0;
+
+        return $this;
+    }
+
+    /** The age cutoff in force, in days (0 = none). */
+    public function maxAgeDays(): int
+    {
+        return $this->maxAgeDays ?? max(0, (int) config('notify.max_event_age_days', 7));
+    }
+
+    public function emailsSentThisRun(): int
+    {
+        return $this->emailsSent;
+    }
+
+    /** Events the circuit breaker left pending in this run. */
+    public function heldBackThisRun(): int
+    {
+        return $this->heldBack;
+    }
+
+    private function isOlderThanCutoff(object $event, int $days): bool
+    {
+        if ($days <= 0) {
+            return false;
+        }
+
+        try {
+            return Carbon::parse((string) $event->occurred_at)->lt(now()->subDays($days));
+        } catch (\Throwable) {
+            // a date that cannot be read cannot be judged old: it is treated as today's behaviour was
+            return false;
+        }
+    }
+
+    /**
+     * What `dispatch()` WOULD do with this event, without doing any of it (for `events:react --dry-run`). Writes nothing, sends nothing, returns no address.
+     *
+     * @return array{outcome: string, recipients: int, inapp: int, email: int, people: array<int, int>, refusals: array<string, int>}
+     *         outcome: `skipped_old` | `no_recipient` | `deliver`; refusals: why an e-mail would NOT go, by short code, one per recipient
+     */
+    public function preview(object $event): array
+    {
+        $none = ['recipients' => 0, 'inapp' => 0, 'email' => 0, 'people' => [], 'refusals' => []];
+        $days = $this->maxAgeDays();
+
+        if ($this->isOlderThanCutoff($event, $days)) {
+            return ['outcome' => 'skipped_old'] + $none;
+        }
+
+        $tenant = (int) $event->sub_institute_id;
+        $people = $this->recipients->forEvent($event);
+
+        if ($people === []) {
+            return ['outcome' => 'no_recipient'] + $none;
+        }
+
+        $inapp = 0;
+        $email = 0;
+        $ids = [];
+        $refusals = [];
+
+        foreach ($people as $person) {
+            $would = $this->sender->preview($event, $person, $tenant);
+            $inapp += $would['inapp'] ? 1 : 0;
+            $email += $would['email'] ? 1 : 0;
+            if (! $would['email'] && $would['email_refusal'] !== null) {
+                $refusals[$would['email_refusal']] = ($refusals[$would['email_refusal']] ?? 0) + 1;
+            }
+            $ids[] = (int) $person['user_id'];
+        }
+
+        return [
+            'outcome' => 'deliver', 'recipients' => count($people), 'inapp' => $inapp, 'email' => $email,
+            'people' => array_values(array_unique($ids)), 'refusals' => $refusals,
+        ];
+    }
+
+    /**
+     * The whole dry-run: the events this consumer has not seen (the same selection and order as `catchUp()`, at most `$limit`), each run through `preview()`, added up per organisation
+     * and event type. READS ONLY. Nothing is written, nothing is sent, and the result holds counts and person ids, never an address.
+     *
+     * @return array{pending: int, examined: int, rows: array<string, array<string, int|string>>, people_total: int, refusals: array<string, int>}
+     */
+    public function previewPending(int $limit): array
+    {
+        $types = $this->handledTypes();
+        $out = ['pending' => $this->pendingCount(), 'examined' => 0, 'rows' => [], 'people_total' => 0, 'refusals' => []];
+
+        if ($types === []) {
+            return $out;
+        }
+
+        $events = DB::table('g2g_event as e')
+            ->leftJoin('g2g_event_delivery as d', function ($join) {
+                $join->on('d.event_id', '=', 'e.id')
+                    ->where('d.consumer', '=', self::CONSUMER);
+            })
+            ->whereNull('d.id')
+            ->whereIn('e.type', $types)
+            ->orderBy('e.occurred_at')
+            ->orderBy('e.id')
+            ->limit(max(1, $limit))
+            ->get(['e.*']);
+
+        $peopleByRow = [];
+        $everyone = [];
+
+        foreach ($events as $event) {
+            $key = (int) $event->sub_institute_id . '|' . $event->type;
+            $out['rows'][$key] ??= [
+                'org' => (int) $event->sub_institute_id, 'type' => (string) $event->type,
+                'events' => 0, 'skipped_old' => 0, 'inapp' => 0, 'email' => 0, 'people' => 0, 'no_recipient' => 0,
+            ];
+            $peopleByRow[$key] ??= [];
+
+            $would = $this->preview($event);
+            $out['examined']++;
+            $out['rows'][$key]['events']++;
+            $out['rows'][$key]['skipped_old'] += $would['outcome'] === 'skipped_old' ? 1 : 0;
+            $out['rows'][$key]['no_recipient'] += $would['outcome'] === 'no_recipient' ? 1 : 0;
+            $out['rows'][$key]['inapp'] += $would['inapp'];
+            $out['rows'][$key]['email'] += $would['email'];
+
+            foreach ($would['people'] as $id) {
+                $peopleByRow[$key][$id] = true;
+                $everyone[(int) $event->sub_institute_id . '|' . $id] = true;
+            }
+            foreach ($would['refusals'] as $code => $n) {
+                $out['refusals'][$code] = ($out['refusals'][$code] ?? 0) + $n;
+            }
+        }
+
+        foreach ($peopleByRow as $key => $ids) {
+            $out['rows'][$key]['people'] = count($ids);
+        }
+        $out['people_total'] = count($everyone);
+        uasort($out['rows'], static fn ($a, $b) => [$a['org'], $a['type']] <=> [$b['org'], $b['type']]);
+
+        return $out;
     }
 
     public function handles(string $type): bool
@@ -147,6 +334,27 @@ class NotificationDispatcher
         }
 
         $tenant = (int) $event->sub_institute_id;
+
+        // THE AGE CUTOFF, BEFORE ANY RECIPIENT IS RESOLVED. A stale event must not become a fresh notice just because the clock was switched on late: it is recorded as skipped with
+        // its reason, and nobody is told. The skip is permanent (a reactor's ledger is never cleared), which is why `events:react --dry-run` exists.
+        $days = $this->maxAgeDays();
+        if ($this->isOlderThanCutoff($event, $days)) {
+            $this->ledger($event, 'skipped', "older than {$days} days");
+            Log::channel('single')->info('notification.skipped_old', [
+                'event_id' => $event->id,
+                'type'     => $event->type,
+                'tenant'   => $tenant,
+                'days'     => $days,
+            ]);
+            return;
+        }
+
+        // THE CIRCUIT BREAKER. No ledger row: the event stays pending and the next run picks it up.
+        if ($this->emailBudget > 0 && $this->emailsSent >= $this->emailBudget) {
+            $this->heldBack++;
+            return;
+        }
+
         $people = $this->recipients->forEvent($event);
 
         // NO RECIPIENT IS A RESULT, NOT AN ERROR. A task rejected on a row whose
@@ -173,6 +381,9 @@ class NotificationDispatcher
                 if ($channels !== []) {
                     $sent++;
                 }
+                if (in_array('email', $channels, true)) {
+                    $this->emailsSent++;
+                }
             } catch (\Throwable $e) {
                 $failed[] = $person['user_id'] . ': ' . $e->getMessage();
             }
@@ -197,16 +408,27 @@ class NotificationDispatcher
         ]);
     }
 
+    /**
+     * One ledger row per (event, consumer), `attempts` counting the tries.
+     *
+     * It used to be `updateOrInsert(..., ['attempts' => DB::raw('attempts + 1')])`, which a SQL engine that refuses a column name inside VALUES (sqlite, and so every test) cannot run for
+     * a NEW row. Update-or-insert is now explicit: the row exists -> `attempts + 1` in the UPDATE; it does not -> insert with 1 (what MariaDB made of the old form: the default 0 plus one).
+     */
     private function ledger(object $event, string $status, ?string $error): void
     {
-        DB::table('g2g_event_delivery')->updateOrInsert(
-            ['event_id' => (int) $event->id, 'consumer' => self::CONSUMER],
-            [
-                'status'       => $status,
-                'attempts'     => DB::raw('attempts + 1'),
-                'last_error'   => $error,
-                'completed_at' => $status === 'done' ? now() : null,
-            ]
-        );
+        $key = ['event_id' => (int) $event->id, 'consumer' => self::CONSUMER];
+        $values = [
+            'status'       => $status,
+            'last_error'   => $error,
+            'completed_at' => $status === 'done' ? now() : null,
+        ];
+
+        if (DB::table('g2g_event_delivery')->where($key)->exists()) {
+            DB::table('g2g_event_delivery')->where($key)->update($values + ['attempts' => DB::raw('attempts + 1')]);
+
+            return;
+        }
+
+        DB::table('g2g_event_delivery')->insert($key + $values + ['attempts' => 1]);
     }
 }

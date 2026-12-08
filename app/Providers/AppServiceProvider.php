@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Database\Schema\LegacyMariaDbSchemaGrammar;
 use App\Listeners\RecordScheduledTaskRun;
+use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskSkipped;
@@ -108,6 +109,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(ScheduledTaskFinished::class, [RecordScheduledTaskRun::class, 'finished']);
         Event::listen(ScheduledTaskFailed::class, [RecordScheduledTaskRun::class, 'failed']);
         Event::listen(ScheduledTaskSkipped::class, [RecordScheduledTaskRun::class, 'skipped']);
+        // S1 / SCH: a background run is closed with its real exit code; registered here as well as by listener discovery, a second registration is a no-op on a closed run
+        Event::listen(ScheduledBackgroundTaskFinished::class, [RecordScheduledTaskRun::class, 'handleBackgroundFinished']);
     }
 
     /**

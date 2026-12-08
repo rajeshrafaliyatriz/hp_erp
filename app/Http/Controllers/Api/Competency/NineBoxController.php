@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
+use App\Services\Competency\EngineRules;
+use App\Services\Competency\EngineStates;
 use App\Services\Competency\ProficiencyService;
+use App\Support\Competency\UsableCompetencies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -103,22 +106,58 @@ class NineBoxController extends Controller
         $grid = [];
         $unplaced = 0;
 
+        // FO1d: null (every switch off) = the axis below exactly as it has always been drawn; otherwise a level that rests only on the person's own ratings and would
+        // pass, or that is older than the window, is left out of the mean - it is not proof of where they are (EngineRules decides; a self-rated shortfall stays in, DEC23).
+        $engineStates = app(EngineStates::class);
+        $switches = $engineStates->switchesIfOn((int) $tenant);
+        $today = EngineRules::today();
+        // FO11: the competencies that do not count, read ONCE for the whole grid rather than once per person
+        $hiddenCompetencies = UsableCompetencies::hiddenIds((int) $tenant);
+
         foreach ($userIds as $uid) {
             $roleId = (int) ($roles[$uid] ?? 0);
 
+            // FO11: an archived competency (or, with the approval gate ON, one that is not approved) is not part of the capability axis; nothing hidden = the query exactly as it was.
             $competencyIds = $roleId > 0
-                ? DB::table('jobrole_competency_map')
-                    ->where('jobrole_id', $roleId)
-                    ->where('sub_institute_id', $tenant)
-                    ->pluck('competency_id')->map(fn ($v) => (int) $v)->all()
+                ? UsableCompetencies::scope(
+                    DB::table('jobrole_competency_map')
+                        ->where('jobrole_id', $roleId)
+                        ->where('sub_institute_id', $tenant),
+                    (int) $tenant,
+                    'competency_id',
+                    $hiddenCompetencies
+                )->pluck('competency_id')->map(fn ($v) => (int) $v)->all()
                 : [];
 
             // THE ONE NAMED ROLL-UP. Not recomputed here.
             $capability = null;
+            $left = [EngineRules::UNVERIFIED => 0, EngineRules::STALE => 0];
             if ($competencyIds !== []) {
                 $rollUp = $this->proficiency->rollUp($tenant, $uid, $competencyIds);
+                $perCompetency = array_map(fn ($c) => $c['level'] ?? null, $rollUp);
+
+                if ($switches !== null) {
+                    $targets = DB::table('jobrole_competency_map')
+                        ->where('jobrole_id', $roleId)
+                        ->where('sub_institute_id', $tenant)
+                        ->pluck('required_proficiency', 'competency_id');
+                    $facts = $engineStates->factsFor((int) $tenant, [$uid], $competencyIds)[$uid] ?? [];
+
+                    foreach ($perCompetency as $cid => $level) {
+                        if ($level === null) {
+                            continue;
+                        }
+                        $required = $targets[$cid] ?? null;
+                        $state = $engineStates->state($required === null ? null : (int) $required, (float) $level, $facts[$cid] ?? null, $switches, $today);
+                        if (isset($left[$state])) {
+                            $left[$state]++;
+                            $perCompetency[$cid] = null;
+                        }
+                    }
+                }
+
                 $levels = array_values(array_filter(
-                    array_map(fn ($c) => $c['level'] ?? null, $rollUp),
+                    $perCompetency,
                     fn ($l) => $l !== null
                 ));
                 // Unmeasured competencies are EXCLUDED, never counted as zero -
@@ -142,7 +181,11 @@ class NineBoxController extends Controller
                 'capability'  => $capability,        // NULL means unmeasured, never 0
                 'box'         => $box,               // NULL means unplaceable, not bottom-left
                 'competencies_required' => count($competencyIds),
-            ];
+            ] + ($switches === null ? [] : [
+                // only while a switch is on: the readings left out of the capability axis, and why
+                'competencies_unverified' => $left[EngineRules::UNVERIFIED],
+                'competencies_stale'      => $left[EngineRules::STALE],
+            ]);
         }
 
         return response()->json(['status' => 1, 'data' => [
@@ -154,7 +197,7 @@ class NineBoxController extends Controller
             'unplaced'  => $unplaced,
             'placed'    => count($employees) - $unplaced,
             'bands'     => ['performance' => self::PERF_BANDS, 'capability' => self::CAP_BANDS],
-        ]]);
+        ] + ($switches === null ? [] : ['engine' => $switches])]);
     }
 
     private function band(float $value, array $bands): string

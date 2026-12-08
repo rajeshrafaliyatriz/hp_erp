@@ -58,14 +58,8 @@ class SkillMatchingController extends Controller
                 ], 404);
             }
 
-            // Get user's skills (titles) from s_users_skills via s_skill_matrix
-            $userSkillsList = DB::table('s_skill_matrix as sm')
-                ->join('s_users_skills as sus', 'sm.skill_id', '=', 'sus.id')
-                ->where('sm.user_id', $userId)
-                ->whereNull('sm.deleted_at')
-                ->whereNull('sus.deleted_at')
-                ->pluck('sus.title')
-                ->toArray();
+            // The person's skills (titles): the engine's skill ratings, the old matrix only for a skill the engine has no rating for (L1-C)
+            $userSkillsList = $this->userSkillTitles($userId, $subInstituteId);
 
             $userSkillsLower = array_map('strtolower', array_map('trim', $userSkillsList));
 
@@ -211,6 +205,22 @@ class SkillMatchingController extends Controller
                 'error'   => $e->getMessage()
             ], 500);
         }
+    }
+
+    /**
+     * The titles of the skills a person has a level for, in the organisation given. Read through SkillLevelSource, so a skill another organisation owns is never named.
+     *
+     * @return list<string>
+     */
+    protected function userSkillTitles($userId, $subInstituteId): array
+    {
+        return \App\Services\Competency\SkillLevelSource::table('sm', $subInstituteId)
+            ->join('s_users_skills as sus', 'sm.skill_id', '=', 'sus.id')
+            ->where('sm.user_id', $userId)
+            ->whereNull('sus.deleted_at')
+            ->orderBy('sus.id')
+            ->pluck('sus.title')
+            ->toArray();
     }
 
     public function getCoursesForUserRejectedTasksSkills(Request $request)

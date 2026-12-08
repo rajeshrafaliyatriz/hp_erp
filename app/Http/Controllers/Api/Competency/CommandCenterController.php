@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
 use App\Services\Competency\CommandCenterService;
+use App\Support\Competency\TeamScope;
 use App\Services\Competency\GraphRagRetriever;
 use App\Services\DeepSeekService;
 use Illuminate\Http\Request;
@@ -14,10 +15,11 @@ use Throwable;
 /**
  * Competency Command Center dashboard.
  *
- * GET /api/competency/command-center          -> the full dashboard payload
- * GET /api/competency/command-center/filters  -> options for the five filters
+ * GET /api/competency/command-center          -> the full dashboard payload (optional `scope=my_reports`: the figures are about the caller's direct reports only; a view, not a right)
+ * GET /api/competency/command-center/filters  -> options for the filters (the five role filters + Centers)
  *
- * Token authenticated + tenant scoped via ResolvesCompetencyContext.
+ * Token authenticated + tenant scoped via ResolvesCompetencyContext. `location_id` is a CENTER (tbluser.location_id), not the free-text `location` role
+ * filter; it must be a plain integer or it is ignored, and a center that belongs to another institute simply matches nobody here.
  */
 class CommandCenterController extends Controller
 {
@@ -205,7 +207,12 @@ class CommandCenterController extends Controller
             return $context;
         }
 
-        $filters = $this->competencyFilters($request);
+        $center = $this->activeFilter($request->input('location_id'));
+        $filters = $this->competencyFilters($request) + [
+            'location_id' => $center !== null && ctype_digit($center) ? (int) $center : null,
+            // DA4: `scope=my_reports` narrows what is SHOWN to the caller's direct reports. It grants nothing (the route gate is unchanged) and any other value is the whole organisation.
+            'scope'       => TeamScope::requested($request->input('scope')),
+        ];
 
         $data = $this->service->dashboard(
             $context['sub_institute_id'],

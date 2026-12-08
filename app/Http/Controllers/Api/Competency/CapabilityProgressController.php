@@ -2,11 +2,17 @@
 
 namespace App\Http\Controllers\Api\Competency;
 
+use App\Support\Competency\UsableRatings;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Http\Controllers\Controller;
+use App\Services\Competency\EngineRules;
+use App\Services\Competency\EngineStates;
+use App\Services\Competency\EngineSwitches;
 use App\Services\Competency\ProficiencyService;
 use App\Services\Competency\RatingWriter;
+use App\Services\Competency\TaskEvidenceRecorder;
+use App\Support\Competency\UsableCompetencies;
 use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -92,12 +98,17 @@ class CapabilityProgressController extends Controller
 
         $jobroleId = $user ? $this->resolveJobRoleId($user) : null;
 
-        $requirements = $jobroleId ? DB::table('jobrole_competency_map as m')
-            ->join('competency as c', 'c.id', '=', 'm.competency_id')
-            ->where('m.sub_institute_id', $tenant)
-            ->where('m.jobrole_id', $jobroleId)
-            ->orderBy('c.name')
-            ->get(['m.competency_id', 'm.required_proficiency', 'm.is_mandatory', 'c.name', 'c.code'])
+        // FO11: an archived competency (or, with the approval gate ON, one that is not approved) is not a requirement this screen measures progress toward. The history below stays
+        // whole: it is a log of what happened, not a reading of what the person holds now. Nothing hidden = the query exactly as it was.
+        $requirements = $jobroleId ? UsableCompetencies::scope(
+            DB::table('jobrole_competency_map as m')
+                ->join('competency as c', 'c.id', '=', 'm.competency_id')
+                ->where('m.sub_institute_id', $tenant)
+                ->where('m.jobrole_id', $jobroleId)
+                ->orderBy('c.name'),
+            (int) $tenant,
+            'm.competency_id'
+        )->get(['m.competency_id', 'm.required_proficiency', 'm.is_mandatory', 'c.name', 'c.code'])
             : collect();
 
         $levels = $requirements->isEmpty() ? [] : $this->proficiency->rollUp(
@@ -144,6 +155,42 @@ class CapabilityProgressController extends Controller
                 'started_from' => $first->old_rating ?? null,
             ];
         })->values();
+
+        /*
+         * FO1d: with every switch off, the rows above are returned exactly as they were built (this screen's own rule: a measured row with no target reads `gap`, which
+         * is not what the gap report or the Dashboard say for it - three answers for one row). With a switch on, `state` is what EngineRules says, so this screen cannot
+         * disagree with the others; `no_target`, `self_rated_only`, `newest_rated_at` and `stale` are added to each row (new keys only).
+         */
+        $engine = app(EngineStates::class);
+        $switches = $competencies->isEmpty() ? null : $engine->switchesIfOn($tenant);
+        if ($switches !== null) {
+            $facts = $engine->factsFor($tenant, [$subject], $competencies->pluck('competency_id')->all())[$subject] ?? [];
+            $today = EngineRules::today();
+
+            $competencies = $competencies->map(function ($row) use ($engine, $facts, $switches, $today) {
+                $fact = $facts[$row['competency_id']] ?? null;
+                $selfOnly = $row['measured_level'] !== null && (bool) ($fact['self_only'] ?? false);
+                $newest = $fact['newest'] ?? null;
+                $required = $row['required_proficiency'];
+
+                $row['state'] = $engine->state($required, $row['measured_level'], $fact, $switches, $today);
+                $row['no_target'] = $required === null || $required <= 0;
+                $row['self_rated_only'] = $selfOnly;
+                $row['newest_rated_at'] = $newest;
+                $row['stale'] = EngineRules::isStale($newest, (int) $switches[EngineSwitches::STALE_DAYS], $today);
+
+                return $row;
+            })->values();
+        }
+
+        /*
+         * EV-C (7 Dec 2026): the evidence strength line - "3 verified tasks" - beside each requirement. NEW KEY ONLY: `task_evidence` is an object
+         * {verified, awaiting, last_verified_at, line} when the person has task evidence on that competency, else null; no existing key changes, so an older screen ignores it. It counts
+         * tasks a person other than the assignee checked, in this organisation, that are still completed and still assigned to this person; a reopened task counts for nothing. The line
+         * never says a task moved a level: whether it can is the organisation's own rule (`task_moves_level`, off unless somebody turned it on).
+         */
+        $strength = $competencies->isEmpty() ? [] : app(TaskEvidenceRecorder::class)->strengthFor($tenant, $subject, $competencies->pluck('competency_id')->all());
+        $competencies = $competencies->map(fn ($row) => $row + ['task_evidence' => $strength[$row['competency_id']] ?? null])->values();
 
         return response()->json([
             'status' => 1,
@@ -210,7 +257,8 @@ class CapabilityProgressController extends Controller
          * per person. A tenant with no history yet returns everybody with zero
          * movements, which is the honest answer - not an empty screen.
          */
-        $movement = DB::table('competency_rating_history')
+        // a rating marked as test data leaves no movement either (TF, 7 Dec 2026): UsableRatings::scopeHistory hides its history line
+        $movement = UsableRatings::scopeHistory(DB::table('competency_rating_history'))
             ->where('sub_institute_id', $tenant)
             ->groupBy('user_id')
             ->get([

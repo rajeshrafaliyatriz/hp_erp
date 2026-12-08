@@ -8,6 +8,7 @@ use App\Models\school_setup\sub_std_mapModel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use App\Services\Lms\CourseAssessmentGate;
 use App\Services\Lms\EnrolmentWriter;
 
 /**
@@ -37,6 +38,17 @@ class LmsCourseController extends Controller
     // The population gap query lives beside the single-subject one it must
     // agree with - see the trait's header on what a second implementation cost.
     use \App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
+
+    /**
+     * EV-B (Scenario B, 7 Dec 2026): after a course is created, changed, activated, switched off or removed, look at its "needs an assessment" alert (a course with lessons and no valid
+     * assessment is raised; one that now has one, or that left service, is closed). Never fails the request: the save already happened.
+     */
+    private function syncAssessmentAlert(Request $request, $subInstituteId, int $courseId): void
+    {
+        if ($subInstituteId && $courseId > 0) {
+            app(CourseAssessmentGate::class)->syncQuietly((int) $subInstituteId, $courseId, $this->contextUserId($request));
+        }
+    }
 
     /**
      * Assigning a course has to create the enrolment too, or the learner never
@@ -845,6 +857,7 @@ class LmsCourseController extends Controller
 
                 return $id;
             });
+            $this->syncAssessmentAlert($request, $subInstituteId, $courseId);
 
             return response()->json([
                 'status' => true,
@@ -996,6 +1009,7 @@ class LmsCourseController extends Controller
 
             $this->saveSettings($request, (int) $course->id, $subInstituteId);
             $this->savePrerequisites($request, (int) $course->id, $subInstituteId);
+            $this->syncAssessmentAlert($request, $subInstituteId, (int) $course->id);
 
             return response()->json([
                 'status' => true,
@@ -1050,6 +1064,7 @@ class LmsCourseController extends Controller
                 'updated_at' => now(),
             ]);
             $course->delete();
+            $this->syncAssessmentAlert($request, $subInstituteId, (int) $id);
 
             return response()->json([
                 'status' => true,
@@ -1135,6 +1150,11 @@ class LmsCourseController extends Controller
                 $message = count($matchedIds) . ' course(s) '
                     . ($action === 'activate' ? 'activated' : 'deactivated')
                     . ' successfully';
+            }
+
+            // EV-B: activating (or switching off, or removing) a course changes whether it needs an assessment; look at each
+            foreach ($matchedIds as $matchedId) {
+                $this->syncAssessmentAlert($request, $subInstituteId, (int) $matchedId);
             }
 
             return response()->json([
@@ -1311,6 +1331,8 @@ class LmsCourseController extends Controller
                 // Not a gap and not a pass. Offered separately so an admin can
                 // include people nobody has assessed as a deliberate act.
                 'unmeasured' => $result['unmeasured'],
+                // FO1d: while an engine switch is on, people whose reading is self-only or old are listed here instead of being dropped. The key is absent otherwise.
+                ...(isset($result['unreliable']) ? ['unreliable' => $result['unreliable']] : []),
                 'reason' => null,
             ],
         ]);

@@ -144,6 +144,7 @@ use App\Http\Controllers\Api\TaskManagement\BacklogController;
 use App\Http\Controllers\Api\TaskManagement\WorkstreamController;
 use App\Http\Controllers\Api\TaskManagement\WorkstreamRecordController;
 use App\Http\Controllers\Api\TaskManagement\WorkspaceController;
+use App\Http\Controllers\Api\TaskManagement\TaskCompetencyLinkController;
 use App\Http\Controllers\Api\TaskManagement\TaskBulkActionController;
 use App\Http\Controllers\Api\TaskManagement\DependencyController;
 use App\Http\Controllers\Api\TaskManagement\DeadlineExtensionController;
@@ -526,11 +527,17 @@ Route::get('/competency/alignment', [SubCompetencyDashboardController::class, 'g
 | via App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext).
 | Additive - does not touch the read-only /competency/* analytics routes above.
 */
-Route::get('/competency/command-center', [CompetencyCommandCenterController::class, 'index']);
+// QF24 (5 Dec 2026): the Dashboard's organisation-wide numbers, the approvals queue and the assessment-campaign data are for the people who read people records (`subject:record_readers`);
+// an employee is sent to My Capability by the screen. A role tier, because the Employee profile holds `view` on these screens' menu rows in every organisation (QF28 settles the sidebar).
+Route::get('/competency/command-center', [CompetencyCommandCenterController::class, 'index'])->middleware('subject:record_readers');
+// OPEN ON PURPOSE (QF24): this is the list of department, job-role, location, business-unit, job-family and Center NAMES - reference data, no people and no counts. The Development & Career Paths screen
+// (which an employee may open) loads it for its department filter, so locking it made every employee's visit fire a 403. Same reasoning as the library lists below: reference data stays readable.
 Route::get('/competency/command-center/filters', [CompetencyCommandCenterController::class, 'filters']);
 // Phase 7.4 - organisation-wide executive narrative, grounded in index()'s own
 // dashboard payload plus aggregate (role-level, never per-person) graph facts.
-Route::get('/competency/command-center/narrative', [CompetencyCommandCenterController::class, 'narrative']);
+// Merge note (7 Dec): this route came from main with NO role gate, which would hand the Dashboard's institute-wide figures (through an AI summary) to any signed-in employee; it carries the same
+// tier as the Dashboard read above.
+Route::get('/competency/command-center/narrative', [CompetencyCommandCenterController::class, 'narrative'])->middleware('subject:record_readers');
 
 /*
 | Libraries & Taxonomy - the eight library tabs (Skill, Jobrole, Jobrole Task,
@@ -545,31 +552,49 @@ Route::get('/competency/command-center/narrative', [CompetencyCommandCenterContr
 | role-mapping reviews are unioned in for reading and still actioned through
 | /competency/mapping-reviews.
 */
-Route::get('/competency/approvals', [CompetencyApprovalController::class, 'index']);
+Route::get('/competency/approvals', [CompetencyApprovalController::class, 'index'])->middleware('subject:record_readers');
 Route::post('/competency/approvals', [CompetencyApprovalController::class, 'store']);
 Route::post('/competency/approvals/bulk-approve', [CompetencyApprovalController::class, 'bulkApprove'])->middleware('subject:record_owners');
-Route::get('/competency/approvals/for/{type}/{id}', [CompetencyApprovalController::class, 'forSubject'])->whereNumber('id');
+Route::get('/competency/approvals/for/{type}/{id}', [CompetencyApprovalController::class, 'forSubject'])->whereNumber('id')->middleware('subject:record_readers');
 Route::put('/competency/approvals/{id}', [CompetencyApprovalController::class, 'update'])->whereNumber('id')->middleware('subject:record_owners');
+// FO10 (5 Dec 2026, DEC6 = A): the approval gate's two switches, and "approve existing" (a preview, then an apply). The `{id}` routes above are whereNumber, so these fixed segments cannot clash with them.
+// Reading the switches is for the people who read the queue; changing them and approving in bulk is for the tier that approves.
+Route::get('/competency/approvals/settings', [\App\Http\Controllers\Api\Competency\ApprovalSettingsController::class, 'show'])->middleware('subject:record_readers');
+Route::put('/competency/approvals/settings', [\App\Http\Controllers\Api\Competency\ApprovalSettingsController::class, 'update'])->middleware('subject:record_owners');
+Route::get('/competency/approvals/approve-existing', [CompetencyApprovalController::class, 'approveExistingPreview'])->middleware('subject:record_owners');
+Route::post('/competency/approvals/approve-existing', [CompetencyApprovalController::class, 'approveExisting'])->middleware('subject:record_owners');
+// FO2 (DEC5 = A, DEC16 = A): the Competency Taxonomy, a two-level tree (group, then category) and the filing of a competency under a category. Reads carry no role check, like the library list they
+// sit beside (reference data plus the organisation's own rows; the organisation comes from the token). Writes carry the matrix lock on the Competency Library screen: nothing here is `competency-library/...`, so no `{id}` route can clash.
+Route::get('/competency/competency-taxonomy', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'index']);
+Route::get('/competency/competency-taxonomy/assignments', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'assignments']);
+Route::get('/competency/competency-taxonomy/competencies', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'competencies']);
+Route::post('/competency/competency-taxonomy/nodes', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'storeNode'])->middleware('capgate:/module/capability-intelligence/competency-library@add');
+Route::put('/competency/competency-taxonomy/nodes/{id}', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'updateNode'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-library@edit');
+Route::delete('/competency/competency-taxonomy/nodes/{id}', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'destroyNode'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-library@delete');
+Route::post('/competency/competency-taxonomy/assign', [\App\Http\Controllers\Api\Competency\CompetencyTaxonomyController::class, 'assign'])->middleware('capgate:/module/capability-intelligence/competency-library@edit');
 
 Route::get('/competency/library/meta', [CompetencyLibraryController::class, 'meta']);
 Route::get('/competency/library/skill-taxonomy-tree', [CompetencyLibraryController::class, 'skillTaxonomyTree']);
 Route::get('/competency/library/levels-of-responsibility', [CompetencyLibraryController::class, 'levelsOfResponsibility']);
 Route::get('/competency/library/work-functions', [CompetencyLibraryController::class, 'workFunctions']);
 
+// QF25 (5 Dec 2026): every WRITE on the Capability Library and Competency Library carries the matrix lock (App\Http\Middleware\RequireMatrixGate; decisions DEC22 / DEC22b): an administrator, or a
+// profile holding the add / edit / delete right on the screen that performs the write. A write two screens perform lists both (taxonomy: both libraries; a job role: Capability Library or
+// Department Management). The three creates below that already carry `anyaccess:admin+hr,...@add` are left as they are.
 Route::get('/competency/library/taxonomy/{type}', [CompetencyLibraryController::class, 'taxonomy']);
-Route::post('/competency/library/taxonomy/{type}', [CompetencyLibraryController::class, 'storeTaxonomy']);
-Route::put('/competency/library/taxonomy/{type}', [CompetencyLibraryController::class, 'updateTaxonomy']);
-Route::delete('/competency/library/taxonomy/{type}', [CompetencyLibraryController::class, 'destroyTaxonomy']);
+Route::post('/competency/library/taxonomy/{type}', [CompetencyLibraryController::class, 'storeTaxonomy'])->middleware('capgate:/module/capability-intelligence/capability-library@add,/module/capability-intelligence/competency-library@add');
+Route::put('/competency/library/taxonomy/{type}', [CompetencyLibraryController::class, 'updateTaxonomy'])->middleware('capgate:/module/capability-intelligence/capability-library@edit,/module/capability-intelligence/competency-library@edit');
+Route::delete('/competency/library/taxonomy/{type}', [CompetencyLibraryController::class, 'destroyTaxonomy'])->middleware('capgate:/module/capability-intelligence/capability-library@delete,/module/capability-intelligence/competency-library@delete');
 
 Route::get('/competency/library/skills', [CompetencyLibraryController::class, 'skills']);
 // Library creates took any token. The Capability Library page (the only screen that adds skills or
-// KASA entries) is open to every profile for reading, and its rights row carries `add` for
+// Knowledge / Ability / Attitude / Behaviour entries) is open to every profile for reading, and its rights row carries `add` for
 // administrator/HR/HR executive, so that is the gate.
 Route::post('/competency/library/skills', [CompetencyLibraryController::class, 'storeSkill'])
     ->middleware('anyaccess:admin+hr,/module/capability-intelligence/capability-library@add');
 Route::get('/competency/library/skills/{id}', [CompetencyLibraryController::class, 'showSkill'])->whereNumber('id');
-Route::put('/competency/library/skills/{id}', [CompetencyLibraryController::class, 'updateSkill'])->whereNumber('id');
-Route::delete('/competency/library/skills/{id}', [CompetencyLibraryController::class, 'destroySkill'])->whereNumber('id');
+Route::put('/competency/library/skills/{id}', [CompetencyLibraryController::class, 'updateSkill'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/capability-library@edit');
+Route::delete('/competency/library/skills/{id}', [CompetencyLibraryController::class, 'destroySkill'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/capability-library@delete');
 
 Route::get('/competency/library/jobroles', [CompetencyLibraryController::class, 'jobroles']);
 // A job role is added from the Capability Library (`add` there) AND, in place, from a department's
@@ -578,8 +603,8 @@ Route::get('/competency/library/jobroles', [CompetencyLibraryController::class, 
 Route::post('/competency/library/jobroles', [CompetencyLibraryController::class, 'storeJobrole'])
     ->middleware('anyaccess:admin+hr,/module/capability-intelligence/capability-library@add,/module/organizational-management/organization-setup/department-management@edit');
 Route::get('/competency/library/jobroles/{id}', [CompetencyLibraryController::class, 'showJobrole'])->whereNumber('id');
-Route::put('/competency/library/jobroles/{id}', [CompetencyLibraryController::class, 'updateJobrole'])->whereNumber('id');
-Route::delete('/competency/library/jobroles/{id}', [CompetencyLibraryController::class, 'destroyJobrole'])->whereNumber('id');
+Route::put('/competency/library/jobroles/{id}', [CompetencyLibraryController::class, 'updateJobrole'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/capability-library@edit,/module/organizational-management/organization-setup/department-management@edit');
+Route::delete('/competency/library/jobroles/{id}', [CompetencyLibraryController::class, 'destroyJobrole'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/capability-library@delete,/module/organizational-management/organization-setup/department-management@edit');
 
 /*
  * MERGING TWO JOB ROLES.
@@ -608,12 +633,12 @@ Route::get('/competency/library/jobroles/{id}/merge-impact', [JobRoleMergeContro
 Route::post('/competency/library/jobroles/{id}/merge', [JobRoleMergeController::class, 'merge'])->whereNumber('id')->middleware('profile:admin,hr');
 
 Route::get('/competency/library/jobrole-tasks', [CompetencyLibraryController::class, 'jobroleTasks']);
-Route::post('/competency/library/jobrole-tasks', [CompetencyLibraryController::class, 'storeJobroleTask']);
+Route::post('/competency/library/jobrole-tasks', [CompetencyLibraryController::class, 'storeJobroleTask'])->middleware('capgate:/module/capability-intelligence/capability-library@add');
 Route::get('/competency/library/jobrole-tasks/{id}', [CompetencyLibraryController::class, 'showJobroleTask'])->whereNumber('id');
-Route::put('/competency/library/jobrole-tasks/{id}', [CompetencyLibraryController::class, 'updateJobroleTask'])->whereNumber('id');
-Route::delete('/competency/library/jobrole-tasks/{id}', [CompetencyLibraryController::class, 'destroyJobroleTask'])->whereNumber('id');
+Route::put('/competency/library/jobrole-tasks/{id}', [CompetencyLibraryController::class, 'updateJobroleTask'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/capability-library@edit');
+Route::delete('/competency/library/jobrole-tasks/{id}', [CompetencyLibraryController::class, 'destroyJobroleTask'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/capability-library@delete');
 
-// One set of routes for all four KASA tabs: {type} is knowledge|ability|attitude|behaviour.
+// One set of routes for the Knowledge, Ability, Attitude and Behaviour tabs: {type} is knowledge|ability|attitude|behaviour (Skill has its own routes).
 Route::get('/competency/library/kasa/{type}', [CompetencyLibraryController::class, 'kasa']);
 Route::post('/competency/library/kasa/{type}', [CompetencyLibraryController::class, 'storeKasa'])
     ->middleware('anyaccess:admin+hr,/module/capability-intelligence/capability-library@add');
@@ -622,34 +647,35 @@ Route::post('/competency/library/kasa/{type}', [CompetencyLibraryController::cla
 // it. Declared before the {id} show route so 'usage' is not read as an id.
 Route::get('/competency/library/kasa/{type}/{id}/usage', [CompetencyLibraryController::class, 'usageKasa'])->whereNumber('id');
 Route::get('/competency/library/kasa/{type}/{id}', [CompetencyLibraryController::class, 'showKasa'])->whereNumber('id');
-Route::put('/competency/library/kasa/{type}/{id}', [CompetencyLibraryController::class, 'updateKasa'])->whereNumber('id');
-Route::delete('/competency/library/kasa/{type}/{id}', [CompetencyLibraryController::class, 'destroyKasa'])->whereNumber('id');
+Route::put('/competency/library/kasa/{type}/{id}', [CompetencyLibraryController::class, 'updateKasa'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/capability-library@edit');
+Route::delete('/competency/library/kasa/{type}/{id}', [CompetencyLibraryController::class, 'destroyKasa'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/capability-library@delete');
 
 Route::get('/competency/library/invisible', [CompetencyLibraryController::class, 'invisible']);
-Route::post('/competency/library/invisible', [CompetencyLibraryController::class, 'storeInvisible']);
-Route::post('/competency/library/invisible/{id}/clone', [CompetencyLibraryController::class, 'cloneInvisible'])->whereNumber('id');
+Route::post('/competency/library/invisible', [CompetencyLibraryController::class, 'storeInvisible'])->middleware('capgate:/module/capability-intelligence/capability-library@add');
+Route::post('/competency/library/invisible/{id}/clone', [CompetencyLibraryController::class, 'cloneInvisible'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/capability-library@add');
 Route::get('/competency/library/invisible/{id}', [CompetencyLibraryController::class, 'showInvisible'])->whereNumber('id');
-Route::put('/competency/library/invisible/{id}', [CompetencyLibraryController::class, 'updateInvisible'])->whereNumber('id');
-Route::delete('/competency/library/invisible/{id}', [CompetencyLibraryController::class, 'destroyInvisible'])->whereNumber('id');
+Route::put('/competency/library/invisible/{id}', [CompetencyLibraryController::class, 'updateInvisible'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/capability-library@edit');
+Route::delete('/competency/library/invisible/{id}', [CompetencyLibraryController::class, 'destroyInvisible'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/capability-library@delete');
 
-Route::get('/competency/assessment-cycles', [CompetencyAssessmentCycleController::class, 'index']);
-Route::post('/competency/assessment-cycles', [CompetencyAssessmentCycleController::class, 'store']);
-Route::get('/competency/assessment-cycles/metrics', [CompetencyAssessmentCycleController::class, 'metrics']);
-Route::get('/competency/assessment-cycles/participant-ratings', [CompetencyAssessmentCycleController::class, 'participantRatings']);
-Route::get('/competency/assessment-cycles/calibration', [CompetencyAssessmentCycleController::class, 'calibration']);
-Route::get('/competency/assessment-cycles/approvals', [CompetencyAssessmentCycleController::class, 'approvals']);
-Route::get('/competency/assessment-cycles/closed', [CompetencyAssessmentCycleController::class, 'closed']);
+Route::get('/competency/assessment-cycles', [CompetencyAssessmentCycleController::class, 'index'])->middleware('subject:record_readers');
+// QF25b (5 Dec 2026): assessment-cycle writes (create, edit, configuration) carry the matrix lock on the Assessments screen (menu 155, /module/lms/assessments).
+Route::post('/competency/assessment-cycles', [CompetencyAssessmentCycleController::class, 'store'])->middleware('capgate:/module/lms/assessments@add');
+Route::get('/competency/assessment-cycles/metrics', [CompetencyAssessmentCycleController::class, 'metrics'])->middleware('subject:record_readers');
+Route::get('/competency/assessment-cycles/participant-ratings', [CompetencyAssessmentCycleController::class, 'participantRatings'])->middleware('subject:record_readers');
+Route::get('/competency/assessment-cycles/calibration', [CompetencyAssessmentCycleController::class, 'calibration'])->middleware('subject:record_readers');
+Route::get('/competency/assessment-cycles/approvals', [CompetencyAssessmentCycleController::class, 'approvals'])->middleware('subject:record_readers');
+Route::get('/competency/assessment-cycles/closed', [CompetencyAssessmentCycleController::class, 'closed'])->middleware('subject:record_readers');
 Route::put('/competency/assessment-cycles/assessments/{id}/review', [CompetencyAssessmentCycleController::class, 'reviewAssessment'])->whereNumber('id')->middleware('subject:record_owners');
 // "View Configuration" - declared BEFORE /{id} so the word is not read as an id.
-Route::get('/competency/assessment-cycles/configuration', [CompetencyAssessmentCycleController::class, 'configuration']);
-Route::put('/competency/assessment-cycles/configuration', [CompetencyAssessmentCycleController::class, 'saveConfiguration']);
-Route::get('/competency/assessment-cycles/{id}/participants', [CompetencyAssessmentCycleController::class, 'participants'])->whereNumber('id');
+Route::get('/competency/assessment-cycles/configuration', [CompetencyAssessmentCycleController::class, 'configuration'])->middleware('subject:record_readers');
+Route::put('/competency/assessment-cycles/configuration', [CompetencyAssessmentCycleController::class, 'saveConfiguration'])->middleware('capgate:/module/lms/assessments@edit');
+Route::get('/competency/assessment-cycles/{id}/participants', [CompetencyAssessmentCycleController::class, 'participants'])->whereNumber('id')->middleware('subject:record_readers');
 // Campaign detail panel: Overview / Edit / Ratings / Calibration / Audit Trail.
-Route::get('/competency/assessment-cycles/{id}/ratings', [CompetencyAssessmentCycleController::class, 'ratings'])->whereNumber('id');
-Route::get('/competency/assessment-cycles/{id}/calibration-queue', [CompetencyAssessmentCycleController::class, 'calibrationQueue'])->whereNumber('id');
-Route::get('/competency/assessment-cycles/{id}/audit-trail', [CompetencyAssessmentCycleController::class, 'auditTrail'])->whereNumber('id');
-Route::get('/competency/assessment-cycles/{id}', [CompetencyAssessmentCycleController::class, 'show'])->whereNumber('id');
-Route::put('/competency/assessment-cycles/{id}', [CompetencyAssessmentCycleController::class, 'update'])->whereNumber('id');
+Route::get('/competency/assessment-cycles/{id}/ratings', [CompetencyAssessmentCycleController::class, 'ratings'])->whereNumber('id')->middleware('subject:record_readers');
+Route::get('/competency/assessment-cycles/{id}/calibration-queue', [CompetencyAssessmentCycleController::class, 'calibrationQueue'])->whereNumber('id')->middleware('subject:record_readers');
+Route::get('/competency/assessment-cycles/{id}/audit-trail', [CompetencyAssessmentCycleController::class, 'auditTrail'])->whereNumber('id')->middleware('subject:record_readers');
+Route::get('/competency/assessment-cycles/{id}', [CompetencyAssessmentCycleController::class, 'show'])->whereNumber('id')->middleware('subject:record_readers');
+Route::put('/competency/assessment-cycles/{id}', [CompetencyAssessmentCycleController::class, 'update'])->whereNumber('id')->middleware('capgate:/module/lms/assessments@edit');
 
 // The employee LIST. Employee Profiles took a userId prop and nothing ever passed
 // one, because no index endpoint existed - only show/{id}. HR saw their own record.
@@ -699,7 +725,14 @@ Route::get('/competency/profile/{id}', [\App\Http\Controllers\Api\Competency\Com
  * text key, which is what makes the rename proof possible. Writes are HR/Admin. */
 Route::get('/competency/role-map', [\App\Http\Controllers\Api\Competency\RoleCompetencyMapController::class, 'index']);
 Route::post('/competency/role-map', [\App\Http\Controllers\Api\Competency\RoleCompetencyMapController::class, 'store'])->middleware('profile:admin,hr');
+// L1-B (7 Dec 2026): HR promotes an old role-skill reference into a real requirement (a wrapper competency + a role requirement); all-or-nothing, tenant-scoped, audited, idempotent
+Route::post('/competency/role-skill-references/promote', [\App\Http\Controllers\Api\Competency\RoleSkillReferenceController::class, 'promote'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
 Route::delete('/competency/role-map/{id}', [\App\Http\Controllers\Api\Competency\RoleCompetencyMapController::class, 'destroy'])->whereNumber('id')->middleware('profile:admin,hr');
+
+// FO6 (5 Dec 2026): "what this role / task needs" by Knowledge, Ability, Skill, Behaviour, Attitude - derived, read only. Gated like the two reads it sits beside (role-map above, task-map below):
+// no role check at the route (reference data); the organisation comes from the token inside the controller and every read is limited to it.
+Route::get('/competency/role-needs', [\App\Http\Controllers\Api\Competency\RoleNeedsController::class, 'role']);
+Route::get('/competency/task-needs', [\App\Http\Controllers\Api\Competency\RoleNeedsController::class, 'task']);
 
 // COURSE -> COMPETENCY. The table had two shipped consumers (LearningAssigner,
 // RemediationRecommender) and NO writer: 56 seeded rows and no way to add a 57th.
@@ -724,6 +757,11 @@ Route::get('/competency/course-requests', [\App\Http\Controllers\Api\Competency\
 Route::get('/competency/course-requests/{id}', [\App\Http\Controllers\Api\Competency\CapabilityCourseRequestController::class, 'show'])->whereNumber('id')->middleware('profile:admin,hr');
 Route::post('/competency/course-requests/{id}/dismiss', [\App\Http\Controllers\Api\Competency\CapabilityCourseRequestController::class, 'dismiss'])->whereNumber('id')->middleware('profile:admin,hr');
 Route::post('/competency/course-requests/{id}/reopen', [\App\Http\Controllers\Api\Competency\CapabilityCourseRequestController::class, 'reopen'])->whereNumber('id')->middleware('profile:admin,hr');
+// EV-B (7 Dec 2026): the "Needs an assessment" tab of the Capability Gap Inbox. The list is the existing GET /competency/course-requests?kind=assessment; these four act on ONE alert of a course with no valid assessment.
+Route::get('/competency/course-requests/assessment-alerts/{id}/papers', [\App\Http\Controllers\Api\Competency\CourseAssessmentAlertController::class, 'papers'])->whereNumber('id')->middleware('profile:admin,hr');
+Route::post('/competency/course-requests/assessment-alerts/{id}/link', [\App\Http\Controllers\Api\Competency\CourseAssessmentAlertController::class, 'link'])->whereNumber('id')->middleware('profile:admin,hr');
+Route::post('/competency/course-requests/assessment-alerts/{id}/dismiss', [\App\Http\Controllers\Api\Competency\CourseAssessmentAlertController::class, 'dismiss'])->whereNumber('id')->middleware('profile:admin,hr');
+Route::post('/competency/course-requests/assessment-alerts/{id}/reopen', [\App\Http\Controllers\Api\Competency\CourseAssessmentAlertController::class, 'reopen'])->whereNumber('id')->middleware('profile:admin,hr');
 
 // KASBA RATINGS - the write half of the last link before the gap.
 // competency_kasba_rating had 160 seeded rows and NO writer anywhere: both
@@ -763,6 +801,14 @@ Route::get('/competency/capability-progress', [\App\Http\Controllers\Api\Compete
 // /certifications/{id}/documents, which is tenant-scoped only and would hand
 // every employee a read of any colleague's evidence one id at a time.
 Route::get('/competency/my-certifications', [\App\Http\Controllers\Api\Competency\MyCertificationsController::class, 'index'])->middleware('api.token');
+// PL4a (7 Dec): the person adds, edits, withdraws and attaches a file to THEIR OWN waiting credential. The holder is always the caller (never read from the body) and the
+// controller refuses a credential HR recorded, or one HR has already verified or rejected, so api.token is the whole route gate (the same shape as my-rating above).
+Route::post('/competency/my-certifications', [\App\Http\Controllers\Api\Competency\MyCertificationsController::class, 'store'])->middleware('api.token');
+Route::put('/competency/my-certifications/{id}', [\App\Http\Controllers\Api\Competency\MyCertificationsController::class, 'update'])->whereNumber('id')->middleware('api.token');
+Route::delete('/competency/my-certifications/{id}', [\App\Http\Controllers\Api\Competency\MyCertificationsController::class, 'destroy'])->whereNumber('id')->middleware('api.token');
+// PL4c: the person's OWN certificate. No subject; the controller answers 404 / 403 / 409 itself, so api.token is the whole route gate.
+Route::get('/competency/my-certifications/{id}/certificate', [\App\Http\Controllers\Api\Competency\MyCertificationsController::class, 'certificate'])->whereNumber('id')->middleware('api.token');
+Route::post('/competency/my-certifications/{id}/documents', [\App\Http\Controllers\Api\Competency\MyCertificationsController::class, 'storeDocument'])->whereNumber('id')->middleware('api.token');
 
 Route::post('/competency/my-rating', [\App\Http\Controllers\Api\Competency\MyRatingController::class, 'store'])->middleware('api.token');
 Route::delete('/competency/my-rating', [\App\Http\Controllers\Api\Competency\MyRatingController::class, 'destroy'])->middleware('api.token');
@@ -803,18 +849,23 @@ Route::get('/competency/definitions', [\App\Http\Controllers\Api\Competency\Comp
 Route::post('/competency/definitions', [\App\Http\Controllers\Api\Competency\CompetencyDefinitionController::class, 'store'])->middleware('profile:admin,hr');
 
 Route::get('/competency/competencies', [SkillLibraryCrudController::class, 'index']);
-Route::post('/competency/competencies', [SkillLibraryCrudController::class, 'store']);
-Route::delete('/competency/competencies/{id}', [SkillLibraryCrudController::class, 'destroy'])->whereNumber('id');
+Route::post('/competency/competencies', [SkillLibraryCrudController::class, 'store'])->middleware('capgate:/module/capability-intelligence/competency-library@add');
+Route::delete('/competency/competencies/{id}', [SkillLibraryCrudController::class, 'destroy'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-library@delete');
 
+// QF20 (5 Dec 2026): every WRITE on the Competency Framework screen carries the matrix lock - an administrator, or a profile holding the add / edit / delete right on that screen in Role &
+// Permissions (App\Http\Middleware\RequireMatrixGate, decisions DEC22 / DEC22b). POST = add, PUT = edit, DELETE = delete; clone = add; approving mapping reviews = edit.
 Route::get('/competency/frameworks', [CompetencyFrameworkController::class, 'index']);
-Route::post('/competency/frameworks', [CompetencyFrameworkController::class, 'store']);
-Route::delete('/competency/frameworks/{id}', [CompetencyFrameworkController::class, 'destroy'])->whereNumber('id');
+Route::post('/competency/frameworks', [CompetencyFrameworkController::class, 'store'])->middleware('capgate:/module/capability-intelligence/competency-framework@add');
+Route::delete('/competency/frameworks/{id}', [CompetencyFrameworkController::class, 'destroy'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-framework@delete');
 
 Route::get('/competency/assessments', [CompetencyAssessmentController::class, 'index']);
 Route::post('/competency/assessments', [CompetencyAssessmentController::class, 'store'])->middleware('subject:people_managers');
 Route::delete('/competency/assessments/{id}', [CompetencyAssessmentController::class, 'destroy'])->whereNumber('id')->middleware('subject:people_managers');
 
-Route::get('/competency/certifications', [CompetencyCertificationController::class, 'index']);
+// QF23 (5 Dec 2026): the certification register is read only by the people who read people records (`subject:record_readers`: administrator, HR, executive, auditor, reporting manager,
+// department head), like its writes (`subject:record_owners`). A ROLE tier, not the screen right: on live tenant 7 the Employee profile holds `view` on the Certifications screen, so a matrix gate
+// would still let 72 employees read 246 certifications. An employee's own certifications are on My Certifications (a different endpoint).
+Route::get('/competency/certifications', [CompetencyCertificationController::class, 'index'])->middleware('subject:record_readers');
 Route::post('/competency/certifications', [CompetencyCertificationController::class, 'store'])->middleware('subject:record_owners');
 Route::delete('/competency/certifications/{id}', [CompetencyCertificationController::class, 'destroy'])->whereNumber('id')->middleware('subject:record_owners');
 
@@ -838,6 +889,12 @@ Route::get('/competency/employee-options', [CompetencyDevelopmentPlanController:
 
 Route::get('/competency/development-plans/{id}', [CompetencyDevelopmentPlanController::class, 'show'])->whereNumber('id');
 Route::put('/competency/development-plans/{id}', [CompetencyDevelopmentPlanController::class, 'update'])->whereNumber('id')->middleware('subject:people_managers');
+// PL2a: the approver's yes / no. `api.token` only on purpose: the approver named on a plan may be a plain employee, so a people-manager gate would lock them out. The controller refuses everybody except
+// the named approver and the administrator / HR tier, and the plan's own person.
+Route::post('/competency/development-plans/{id}/decision', [CompetencyDevelopmentPlanController::class, 'decide'])->whereNumber('id');
+// PL2b (7 Dec): close a plan - only when the ONE engine says the gap is met, or a manager / HR gives a reason. api.token only: the named approver may be a plain employee, so no role tier fits; the
+// controller refuses everybody except the manager tier and the named approver, and the plan's own person never closes their own plan. With the organisation's `plans` switch OFF (the default) it answers 409.
+Route::post('/competency/development-plans/{id}/close', [CompetencyDevelopmentPlanController::class, 'close'])->whereNumber('id');
 Route::get('/competency/development-plans/{id}/gaps', [CompetencyDevelopmentPlanController::class, 'gaps'])->whereNumber('id');
 Route::get('/competency/development-plans/{id}/history', [CompetencyDevelopmentPlanController::class, 'history'])->whereNumber('id');
 Route::get('/competency/development-plans/{id}/actions', [CompetencyDevelopmentPlanController::class, 'actions'])->whereNumber('id');
@@ -847,17 +904,20 @@ Route::get('/competency/development-plans/{id}/narrative', [CompetencyDevelopmen
 // progress-only narrative above. See DevelopmentPlanController::explain().
 Route::get('/competency/development-plans/{id}/explain', [CompetencyDevelopmentPlanController::class, 'explain'])->whereNumber('id');
 Route::post('/competency/development-plans/{id}/actions', [CompetencyDevelopmentPlanController::class, 'storeAction'])->whereNumber('id')->middleware('subject:people_managers');
-Route::put('/competency/development-plans/{id}/actions/{actionId}', [CompetencyDevelopmentPlanController::class, 'updateAction'])->whereNumber('id')->whereNumber('actionId')->middleware('subject:people_managers');
+// PL2a (DEC20, 7 Dec 2026): the plan's own person may tick off their own actions, so this route has no role gate; the controller enforces who may do what (a people manager as before; the plan's person: `status` only,
+// only while approval is not waiting or refused; everybody else is refused). POST / DELETE of actions and PUT / POST of the plan keep their gate.
+Route::put('/competency/development-plans/{id}/actions/{actionId}', [CompetencyDevelopmentPlanController::class, 'updateAction'])->whereNumber('id')->whereNumber('actionId');
 Route::delete('/competency/development-plans/{id}/actions/{actionId}', [CompetencyDevelopmentPlanController::class, 'destroyAction'])->whereNumber('id')->whereNumber('actionId')->middleware('subject:people_managers');
 
 // Named career paths + the Career Path Explorer.
 Route::get('/competency/career-paths/explorer', [CompetencyCareerPathController::class, 'explorer']);
 Route::get('/competency/career-paths/role-options', [CompetencyCareerPathController::class, 'roleOptions']);
 Route::get('/competency/career-paths', [CompetencyCareerPathController::class, 'index']);
-Route::post('/competency/career-paths', [CompetencyCareerPathController::class, 'store']);
+// QF21 (5 Dec 2026): career-path writes carry the matrix lock on the Development & Career Paths screen (the only screen that calls them).
+Route::post('/competency/career-paths', [CompetencyCareerPathController::class, 'store'])->middleware('capgate:/module/talent-management/development-and-career-paths@add');
 Route::get('/competency/career-paths/{id}', [CompetencyCareerPathController::class, 'show'])->whereNumber('id');
-Route::put('/competency/career-paths/{id}', [CompetencyCareerPathController::class, 'update'])->whereNumber('id');
-Route::delete('/competency/career-paths/{id}', [CompetencyCareerPathController::class, 'destroy'])->whereNumber('id');
+Route::put('/competency/career-paths/{id}', [CompetencyCareerPathController::class, 'update'])->whereNumber('id')->middleware('capgate:/module/talent-management/development-and-career-paths@edit');
+Route::delete('/competency/career-paths/{id}', [CompetencyCareerPathController::class, 'destroy'])->whereNumber('id')->middleware('capgate:/module/talent-management/development-and-career-paths@delete');
 
 // Learning assignments (lms_assignments rows tagged source='competency').
 Route::get('/competency/learning-assignments/courses', [CompetencyLearningAssignmentController::class, 'courses']);
@@ -882,39 +942,57 @@ Route::get('/competency/studio/requirements-matrix', [CompetencyStudioController
 // The broken links between frameworks and roles, as rows rather than counts.
 Route::get('/competency/studio/reconciliation', [CompetencyStudioController::class, 'reconciliation']);
 Route::get('/competency/studio/proficiency-scale', [CompetencyStudioController::class, 'proficiencyScale']);
-Route::post('/competency/studio/proficiency-scale', [CompetencyStudioController::class, 'storeLevel']);
-Route::put('/competency/studio/proficiency-scale/{id}', [CompetencyStudioController::class, 'updateLevel'])->whereNumber('id');
-Route::delete('/competency/studio/proficiency-scale/{id}', [CompetencyStudioController::class, 'deleteLevel'])->whereNumber('id');
+Route::post('/competency/studio/proficiency-scale', [CompetencyStudioController::class, 'storeLevel'])->middleware('capgate:/module/capability-intelligence/competency-framework@add');
+Route::put('/competency/studio/proficiency-scale/{id}', [CompetencyStudioController::class, 'updateLevel'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
+Route::delete('/competency/studio/proficiency-scale/{id}', [CompetencyStudioController::class, 'deleteLevel'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-framework@delete');
 Route::get('/competency/studio/weights', [CompetencyStudioController::class, 'weights']);
-Route::put('/competency/studio/weights', [CompetencyStudioController::class, 'saveWeights']);
+Route::put('/competency/studio/weights', [CompetencyStudioController::class, 'saveWeights'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
 // Scoring rules behind the weights (s_competency_settings, scope='weighting').
 Route::get('/competency/studio/weighting-config', [CompetencyStudioController::class, 'weightingConfig']);
-Route::put('/competency/studio/weighting-config', [CompetencyStudioController::class, 'saveWeightingConfig']);
+Route::put('/competency/studio/weighting-config', [CompetencyStudioController::class, 'saveWeightingConfig'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
+// FO1 (5 Dec 2026): the three per-organisation ENGINE SWITCHES (a missing target is "no target", a self-rating is "unverified", a rating goes stale after N days), all OFF by default. Reading them is for the people who
+// read people records; changing one is the lock the weighting configuration above already uses (the matrix decides, an administrator is always in). The controller has no role check of its own: this gate is the only lock.
+Route::get('/competency/engine-settings', [\App\Http\Controllers\Api\Competency\EngineSettingsController::class, 'show'])->middleware('subject:record_readers');
+Route::put('/competency/engine-settings', [\App\Http\Controllers\Api\Competency\EngineSettingsController::class, 'update'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
+// FO1d (7 Dec): what turning each switch on WOULD change for the caller's organisation (SELECT only, nothing is stored); the panel on Competency Framework shows these numbers.
+Route::get('/competency/engine-settings/preview', [\App\Http\Controllers\Api\Competency\EngineSettingsController::class, 'preview'])->middleware('subject:record_readers');
+// PL2b (7 Dec): the organisation's "a plan closes only when the gap is met" switch (scope `plans`, OFF everywhere) and what turning it on would change. Same locks as the engine switches above.
+// FO8 (7 Dec): the weight of each Competency Taxonomy group and the organisation's `role_fit_uses_weights` switch (scope `group_weights`, OFF everywhere). Reads like the switches beside it; the write is on the same matrix lock.
+Route::get('/competency/group-weights', [\App\Http\Controllers\Api\Competency\GroupWeightsController::class, 'show'])->middleware('subject:record_readers');
+Route::get('/competency/group-weights/preview', [\App\Http\Controllers\Api\Competency\GroupWeightsController::class, 'preview'])->middleware('subject:record_readers');
+Route::put('/competency/group-weights', [\App\Http\Controllers\Api\Competency\GroupWeightsController::class, 'update'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
+Route::get('/competency/plan-settings', [\App\Http\Controllers\Api\Competency\PlanSettingsController::class, 'show'])->middleware('subject:record_readers');
+Route::get('/competency/plan-settings/preview', [\App\Http\Controllers\Api\Competency\PlanSettingsController::class, 'preview'])->middleware('subject:record_readers');
+Route::put('/competency/plan-settings', [\App\Http\Controllers\Api\Competency\PlanSettingsController::class, 'update'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
 // Capability-gap due-date governance (s_competency_settings, scope='remediation').
 Route::get('/competency/studio/remediation-config', [CompetencyStudioController::class, 'remediationConfig']);
 Route::put('/competency/studio/remediation-config', [CompetencyStudioController::class, 'saveRemediationConfig'])->middleware('profile:admin,hr');
 
 // Framework show / update / clone / items / weighting (list/create/delete are above).
 Route::get('/competency/frameworks/{id}', [CompetencyFrameworkController::class, 'show'])->whereNumber('id');
-Route::put('/competency/frameworks/{id}', [CompetencyFrameworkController::class, 'update'])->whereNumber('id');
-Route::post('/competency/frameworks/{id}/clone', [CompetencyFrameworkController::class, 'clone'])->whereNumber('id');
+Route::put('/competency/frameworks/{id}', [CompetencyFrameworkController::class, 'update'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
+Route::post('/competency/frameworks/{id}/clone', [CompetencyFrameworkController::class, 'clone'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-framework@add');
 Route::get('/competency/frameworks/{id}/items', [CompetencyFrameworkController::class, 'items'])->whereNumber('id');
-Route::post('/competency/frameworks/{id}/items', [CompetencyFrameworkController::class, 'storeItem'])->whereNumber('id');
-Route::delete('/competency/frameworks/{id}/items/{itemId}', [CompetencyFrameworkController::class, 'destroyItem'])->whereNumber('id')->whereNumber('itemId');
+Route::post('/competency/frameworks/{id}/items', [CompetencyFrameworkController::class, 'storeItem'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-framework@add');
+Route::delete('/competency/frameworks/{id}/items/{itemId}', [CompetencyFrameworkController::class, 'destroyItem'])->whereNumber('id')->whereNumber('itemId')->middleware('capgate:/module/capability-intelligence/competency-framework@delete');
 Route::get('/competency/frameworks/{id}/weights', [CompetencyFrameworkController::class, 'weights'])->whereNumber('id');
-Route::put('/competency/frameworks/{id}/weights', [CompetencyFrameworkController::class, 'saveWeights'])->whereNumber('id');
+Route::put('/competency/frameworks/{id}/weights', [CompetencyFrameworkController::class, 'saveWeights'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
+// FO9 (7 Dec): a role ADOPTS a framework. The preview is a GET and the route-sanity test cannot lock a GET, so the controller asks the same `competency-framework@add` lock itself (it answers 403 before it reads
+// anything); the apply carries the lock here. Apply only ever ADDS requirement rows the person ticked, through the requirements writer's own code path, and never changes one that exists.
+Route::get('/competency/frameworks/{id}/adopt-preview', [CompetencyFrameworkController::class, 'adoptPreview'])->whereNumber('id');
+Route::post('/competency/frameworks/{id}/adopt', [CompetencyFrameworkController::class, 'adopt'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-framework@add');
 
 // Role mapping matrix (cells live on s_user_skill_jobrole).
 Route::get('/competency/role-mapping/roles', [CompetencyRoleMappingController::class, 'roles']);
 Route::get('/competency/role-mapping/matrix', [CompetencyRoleMappingController::class, 'matrix']);
-Route::put('/competency/role-mapping/cell', [CompetencyRoleMappingController::class, 'upsertCell']);
-Route::delete('/competency/role-mapping/cell', [CompetencyRoleMappingController::class, 'deleteCell']);
+Route::put('/competency/role-mapping/cell', [CompetencyRoleMappingController::class, 'upsertCell'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
+Route::delete('/competency/role-mapping/cell', [CompetencyRoleMappingController::class, 'deleteCell'])->middleware('capgate:/module/capability-intelligence/competency-framework@delete');
 
 // Mapping-change approval workflow.
 Route::get('/competency/mapping-reviews', [CompetencyMappingReviewController::class, 'index']);
-Route::post('/competency/mapping-reviews', [CompetencyMappingReviewController::class, 'store']);
-Route::put('/competency/mapping-reviews/{id}', [CompetencyMappingReviewController::class, 'update'])->whereNumber('id');
-Route::post('/competency/mapping-reviews/bulk-approve', [CompetencyMappingReviewController::class, 'bulkApprove']);
+Route::post('/competency/mapping-reviews', [CompetencyMappingReviewController::class, 'store'])->middleware('capgate:/module/capability-intelligence/competency-framework@add');
+Route::put('/competency/mapping-reviews/{id}', [CompetencyMappingReviewController::class, 'update'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
+Route::post('/competency/mapping-reviews/bulk-approve', [CompetencyMappingReviewController::class, 'bulkApprove'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
 
 /*
 | Certification & Compliance Center (token authenticated, tenant scoped).
@@ -925,26 +1003,31 @@ Route::post('/competency/mapping-reviews/bulk-approve', [CompetencyMappingReview
 | history. Static segments are declared BEFORE the /{id} routes so the numeric
 | show/update route cannot swallow metrics / filters / export / bulk.
 */
-Route::get('/competency/certifications/metrics', [CompetencyCertificationController::class, 'metrics']);
-Route::get('/competency/certifications/filters', [CompetencyCertificationController::class, 'filters']);
-Route::get('/competency/certifications/export', [CompetencyCertificationController::class, 'export']);
+Route::get('/competency/certifications/metrics', [CompetencyCertificationController::class, 'metrics'])->middleware('subject:record_readers');
+Route::get('/competency/certifications/filters', [CompetencyCertificationController::class, 'filters'])->middleware('subject:record_readers');
+Route::get('/competency/certifications/export', [CompetencyCertificationController::class, 'export'])->middleware('subject:record_readers');
+// PL4d (7 Dec): what the Learning module issued when people finished a course, read-only (no download: the Learning download answers only admin and HR).
+Route::get('/competency/certifications/course-certificates', [CompetencyCertificationController::class, 'courseCertificates'])->middleware('subject:record_readers');
 Route::post('/competency/certifications/bulk', [CompetencyCertificationController::class, 'bulk'])->middleware('subject:record_owners');
 
-Route::get('/competency/certifications/{id}', [CompetencyCertificationController::class, 'show'])->whereNumber('id');
+Route::get('/competency/certifications/{id}', [CompetencyCertificationController::class, 'show'])->whereNumber('id')->middleware('subject:record_readers');
 Route::put('/competency/certifications/{id}', [CompetencyCertificationController::class, 'update'])->whereNumber('id')->middleware('subject:record_owners');
 Route::post('/competency/certifications/{id}/notes', [CompetencyCertificationController::class, 'addNote'])->whereNumber('id')->middleware('subject:record_owners');
-Route::get('/competency/certifications/{id}/compliance', [CompetencyCertificationController::class, 'compliance'])->whereNumber('id');
-Route::get('/competency/certifications/{id}/requirements', [CompetencyCertificationController::class, 'requirements'])->whereNumber('id');
-Route::get('/competency/certifications/{id}/history', [CompetencyCertificationController::class, 'history'])->whereNumber('id');
-Route::get('/competency/certifications/{id}/documents', [CompetencyCertificationController::class, 'documents'])->whereNumber('id');
+Route::get('/competency/certifications/{id}/compliance', [CompetencyCertificationController::class, 'compliance'])->whereNumber('id')->middleware('subject:record_readers');
+Route::get('/competency/certifications/{id}/requirements', [CompetencyCertificationController::class, 'requirements'])->whereNumber('id')->middleware('subject:record_readers');
+Route::get('/competency/certifications/{id}/history', [CompetencyCertificationController::class, 'history'])->whereNumber('id')->middleware('subject:record_readers');
+// PL4c (7 Dec): the PDF certificate of a VERIFIED credential. HR's register: the people who own it (issuing a document is an act, not a read: record_owners, not record_readers).
+Route::get('/competency/certifications/{id}/certificate', [CompetencyCertificationController::class, 'certificate'])->whereNumber('id')->middleware('subject:record_owners');
+Route::get('/competency/certifications/{id}/documents', [CompetencyCertificationController::class, 'documents'])->whereNumber('id')->middleware('subject:record_readers');
 Route::post('/competency/certifications/{id}/documents', [CompetencyCertificationController::class, 'storeDocument'])->whereNumber('id')->middleware('subject:record_owners');
 Route::delete('/competency/certifications/{id}/documents/{documentId}', [CompetencyCertificationController::class, 'destroyDocument'])->whereNumber('id')->whereNumber('documentId')->middleware('subject:record_owners');
 
 // Certification requirements - the "which role must hold what" policy master.
 Route::get('/competency/certification-requirements', [CompetencyCertificationRequirementController::class, 'index']);
-Route::post('/competency/certification-requirements', [CompetencyCertificationRequirementController::class, 'store']);
-Route::put('/competency/certification-requirements/{id}', [CompetencyCertificationRequirementController::class, 'update'])->whereNumber('id');
-Route::delete('/competency/certification-requirements/{id}', [CompetencyCertificationRequirementController::class, 'destroy'])->whereNumber('id');
+// QF23 (5 Dec 2026): certification-requirement writes carry the matrix lock on the Certifications screen (the only screen that calls them).
+Route::post('/competency/certification-requirements', [CompetencyCertificationRequirementController::class, 'store'])->middleware('capgate:/module/talent-management/certifications@add');
+Route::put('/competency/certification-requirements/{id}', [CompetencyCertificationRequirementController::class, 'update'])->whereNumber('id')->middleware('capgate:/module/talent-management/certifications@edit');
+Route::delete('/competency/certification-requirements/{id}', [CompetencyCertificationRequirementController::class, 'destroy'])->whereNumber('id')->middleware('capgate:/module/talent-management/certifications@delete');
 
 /*
 | Audit & Activity Center (token authenticated, tenant scoped).
@@ -1996,14 +2079,14 @@ Route::get('gamma-api/sub-institute/{subInstituteId}', [GammaApiController::clas
 // are not swallowed by the resource's /skill_library/{id} show route.
 Route::get('skill_library/competency-list', [skillLibraryController::class, 'competencyLibraryIndex']);
 Route::get('skill_library/competency-export', [skillLibraryController::class, 'competencyLibraryExport']);
-Route::post('skill_library/competency-import', [skillLibraryController::class, 'competencyLibraryImport']);
+Route::post('skill_library/competency-import', [skillLibraryController::class, 'competencyLibraryImport'])->middleware('capgate:/module/capability-intelligence/competency-library@add');
 Route::get('skill_library/competency/{id}/detail', [skillLibraryController::class, 'competencyLibraryDetail'])->whereNumber('id');
-Route::post('skill_library/competency/{id}/clone', [skillLibraryController::class, 'competencyLibraryClone'])->whereNumber('id');
-Route::put('skill_library/competency/{id}/archive', [skillLibraryController::class, 'competencyLibraryArchive'])->whereNumber('id');
+Route::post('skill_library/competency/{id}/clone', [skillLibraryController::class, 'competencyLibraryClone'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-library@add');
+Route::put('skill_library/competency/{id}/archive', [skillLibraryController::class, 'competencyLibraryArchive'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-library@edit');
 Route::get('skill_library/competency/{id}', [skillLibraryController::class, 'competencyLibraryShow'])->whereNumber('id');
-Route::post('skill_library/competency', [skillLibraryController::class, 'competencyLibraryStore']);
-Route::put('skill_library/competency/{id}', [skillLibraryController::class, 'competencyLibraryUpdate'])->whereNumber('id');
-Route::delete('skill_library/competency/{id}', [skillLibraryController::class, 'competencyLibraryDestroy'])->whereNumber('id');
+Route::post('skill_library/competency', [skillLibraryController::class, 'competencyLibraryStore'])->middleware('capgate:/module/capability-intelligence/competency-library@add');
+Route::put('skill_library/competency/{id}', [skillLibraryController::class, 'competencyLibraryUpdate'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-library@edit');
+Route::delete('skill_library/competency/{id}', [skillLibraryController::class, 'competencyLibraryDestroy'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-library@delete');
 
 // Removed duplicate route declaration - unnamed duplicate; the ->names('api.skill_library') declaration below is the one to keep, and this one collided with web.php's holiday/skill_library names.
 /*
@@ -2101,7 +2184,7 @@ Route::group(['prefix' => 'reports', 'middleware' => 'api.token'], function () {
 });
 
 Route::post('/gemini/analyze-jd', [AnalyzeJDController::class, 'analyze'])->middleware('api.token');
-Route::post('/gemini/save-jd', [SaveJDController::class, 'save'])->middleware('api.token');
+Route::post('/gemini/save-jd', [SaveJDController::class, 'save'])->middleware([\App\Http\Middleware\LegacyRouteHitCounter::class . ':save-jd', 'api.token']);
 Route::post('/gemini/generate-questions', [GenerateQuestionsController::class, 'generate'])->middleware('api.token');
 
 Route::get('/user-rejected-tasks', [SkillMatchingController::class, 'getUserRejectedTasks'])->middleware('api.token');
@@ -2182,6 +2265,10 @@ Route::prefix('task-management')->middleware('task.sanitize')->group(function ()
     Route::get('/workspace/{id}/time-entries', [TaskTimeTrackingController::class, 'index'])->whereNumber('id');
     Route::post('/workspace/{id}/time-entries/start', [TaskTimeTrackingController::class, 'start'])->middleware('task.permission:task.status')->whereNumber('id');
     Route::post('/workspace/{id}/time-entries/stop', [TaskTimeTrackingController::class, 'stop'])->middleware('task.permission:task.status')->whereNumber('id');
+    // EV-C (7 Dec 2026): which competencies a task is evidence of (the link decides what counts); the role rule is inside the controller
+    Route::get('/workspace/{id}/competencies', [TaskCompetencyLinkController::class, 'index'])->whereNumber('id');
+    Route::put('/workspace/{id}/competencies', [TaskCompetencyLinkController::class, 'save'])->middleware('task.permission:task.update')->whereNumber('id');
+    Route::post('/workspace/{id}/competencies/from-duty', [TaskCompetencyLinkController::class, 'fromDuty'])->middleware('task.permission:task.update')->whereNumber('id');
     Route::get('/workspace/{id}/subtasks', [TaskSubtaskController::class, 'index'])->whereNumber('id');
     Route::post('/workspace/{id}/subtasks', [TaskSubtaskController::class, 'store'])->middleware('task.permission:task.update')->whereNumber('id');
     Route::patch('/workspace/{id}/subtasks/{subtask}', [TaskSubtaskController::class, 'toggle'])->middleware('task.permission:task.status')->whereNumber(['id','subtask']);
@@ -3638,7 +3725,10 @@ Route::prefix('competency-library')->group(function () {
     // inherits the organisation's generic descriptor, which the read returns
     // alongside so an editor can show what it would be overriding.
     Route::get('/competency/{id}/levels', [\App\Http\Controllers\Api\Competency\CompetencyLibraryCrudController::class, 'levels'])->whereNumber('id')->middleware('api.token');
-    Route::put('/competency/{id}/levels', [\App\Http\Controllers\Api\Competency\CompetencyLibraryCrudController::class, 'saveLevels'])->whereNumber('id')->middleware('profile:admin,hr');
+    // FO7 (7 Dec): writing the descriptions is the library's own edit right in Role & Permissions (constraint C1, like the skill-taxonomy writes beside it), not a fixed profile list.
+    Route::put('/competency/{id}/levels', [\App\Http\Controllers\Api\Competency\CompetencyLibraryCrudController::class, 'saveLevels'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-library@edit');
+    // FO7: the batched read the rating screens use ("what level N looks like" for the competencies on screen, in one call; the controller scopes it to the caller's organisation and caps the ids).
+    Route::get('/level-descriptions', [\App\Http\Controllers\Api\Competency\CompetencyLibraryCrudController::class, 'levelDescriptions'])->middleware('api.token');
 });
 
 /*

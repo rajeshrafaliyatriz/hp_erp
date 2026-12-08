@@ -4,6 +4,7 @@ namespace App\Services\Dashboard;
 
 use App\Services\Competency\CommandCenterService;
 use Illuminate\Support\Facades\DB;
+use App\Support\Competency\CertificationCompliance;
 
 /**
  * THE HR/ADMIN HOME DASHBOARD — BATCH 1 (the /summary and /filters sections).
@@ -531,7 +532,7 @@ class HrDashboardService
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
             ->whereNotNull('expiry_date')
-            ->whereBetween('expiry_date', [date('Y-m-d'), date('Y-m-d', strtotime('+30 days'))])
+            ->whereBetween('expiry_date', [date('Y-m-d'), date('Y-m-d', strtotime('+' . CertificationCompliance::EXPIRING_WINDOW_DAYS . ' days'))])   // QF14: the one shared window
             ->count();
 
         $rows[] = [

@@ -2,6 +2,7 @@
 
 namespace App\Services\Readiness;
 
+use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -96,7 +97,7 @@ class ReadinessGateRecomputer
                 return [$this->pct($d - $overdue, $d), $d - $overdue, $d];
 
             case 'capability_coverage':
-                $n = DB::table('competency_kasba_rating')->where('sub_institute_id', $tenant)
+                $n = UsableRatings::scope(DB::table('competency_kasba_rating'))->where('sub_institute_id', $tenant)
                     ->distinct()->count('user_id');
                 return [$this->pct($n, $employees), $n, $employees];
 

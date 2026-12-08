@@ -8,7 +8,6 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
@@ -66,7 +65,7 @@ class ScheduleReader
      */
     private function overridesFor(int $tenantId): array
     {
-        if (! Schema::hasTable(self::OVERRIDES)) {
+        if (\App\Services\Platform\SchedulerGuards::tableExists(self::OVERRIDES) !== true) {
             return [];
         }
 
@@ -130,7 +129,7 @@ class ScheduleReader
     public function tasks(?int $tenantId = null): array
     {
         $runs = $this->lastRuns();
-        $hasLedger = Schema::hasTable(self::RUNS);
+        $hasLedger = \App\Services\Platform\SchedulerGuards::tableExists(self::RUNS) === true;
         $overrides = $tenantId === null ? [] : $this->overridesFor($tenantId);
 
         $tasks = [];
@@ -159,6 +158,9 @@ class ScheduleReader
                 // The catalogue key, which is what a write addresses. Null for an
                 // event nobody declared.
                 'task_key' => $taskKey,
+                // S1 / SCH: a task that SCHEDULER_HOLD keeps from starting (it stays on the schedule), and the sentence saying why.
+                'held' => $taskKey !== null && \App\Services\Platform\SchedulerGuards::isHeld($taskKey),
+                'held_reason' => ($taskKey !== null && \App\Services\Platform\SchedulerGuards::isHeld($taskKey)) ? \App\Services\Platform\SchedulerGuards::heldNote($taskKey) : null,
                 'label' => $declared['task']['label'] ?? null,
                 // Null for an event the catalogue does not describe — see `task_key`'s
                 // own note. Used both to group the central hub's list by module and to
@@ -244,6 +246,7 @@ class ScheduleReader
                 // honest headline: most of them it cannot.
                 'configurable' => count(array_filter($tasks, fn ($t) => $t['tenant_scoped'])),
                 'overridden' => count(array_filter($tasks, fn ($t) => $t['overridden'])),
+                'held' => count(array_filter($tasks, fn ($t) => $t['held'])),
                 'disabled_here' => count(array_filter($tasks, fn ($t) => $t['disabled_here'])),
             ],
             'ledger_installed' => $hasLedger,
@@ -267,8 +270,8 @@ class ScheduleReader
      */
     private function queue(): array
     {
-        $pending = Schema::hasTable('jobs') ? DB::table('jobs')->count() : null;
-        $failed = Schema::hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : null;
+        $pending = \App\Services\Platform\SchedulerGuards::tableExists('jobs') === true ? DB::table('jobs')->count() : null;
+        $failed = \App\Services\Platform\SchedulerGuards::tableExists('failed_jobs') === true ? DB::table('failed_jobs')->count() : null;
 
         return [
             'connection' => (string) config('queue.default'),
@@ -285,7 +288,7 @@ class ScheduleReader
      */
     private function lastRuns(): array
     {
-        if (! Schema::hasTable(self::RUNS)) {
+        if (\App\Services\Platform\SchedulerGuards::tableExists(self::RUNS) !== true) {
             return [];
         }
 

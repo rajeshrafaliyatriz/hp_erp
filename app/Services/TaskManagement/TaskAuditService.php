@@ -98,6 +98,14 @@ class TaskAuditService
             }
         }
 
+        // ONE APPROVAL IS ONE EVENT (Track EV-C, 7 Dec 2026). `task.approved` is the verification a task's competency evidence stands on, and a double click on Approve used to record it
+        // twice (two notices, two replays). The key is the task and the second the approval was stamped, so a repeat inside the same second is the same approval and the store's unique
+        // idempotency index refuses the second; an approval after a reopen has a later stamp and is a new one. Every other event keeps no key, exactly as before.
+        $idempotencyKey = null;
+        if ($event === 'approved' && ! empty($after['approved_on'])) {
+            $idempotencyKey = 'task:' . $taskId . ':approved:' . preg_replace('/\D+/', '', (string) $after['approved_on']);
+        }
+
         // AMENDMENT A1 (05-data-flow-contracts.md §1): this service used to
         // INSERT into task_management_audit_logs directly. It now EMITS AN EVENT,
         // and g2g_audit_log is a projection built from the store. A projection
@@ -114,6 +122,7 @@ class TaskAuditService
                 entityId: $taskId,
                 actorId: $actorId,
                 payload: $payload,
+                idempotencyKey: $idempotencyKey,
             );
         } catch (\Throwable $exception) {
             Log::warning('task.audit_event_failed', ['task_id' => $taskId, 'error' => $exception->getMessage()]);

@@ -41,6 +41,12 @@ class CapabilityCourseRequestController extends Controller
      */
     public function index(Request $request)
     {
+        // EV-B (7 Dec 2026): the inbox's fourth tab, "Needs an assessment", is one row per COURSE, not per competency. It is read through this same endpoint so the screen keeps
+        // one list call; the rows, the role check and the actions live in CourseAssessmentAlertController.
+        if ((string) $request->input('kind', '') === 'assessment') {
+            return app(CourseAssessmentAlertController::class)->index($request);
+        }
+
         $context = $this->competencyContext($request);
         if (!is_array($context)) {
             return $context;

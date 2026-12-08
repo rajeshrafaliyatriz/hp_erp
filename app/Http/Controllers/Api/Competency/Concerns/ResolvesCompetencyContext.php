@@ -129,6 +129,14 @@ trait ResolvesCompetencyContext
             ], 403);
     }
 
+    /**
+     * Does the caller read EVERYBODY's development records (SubjectAuthority::RECORD_READERS)? Anybody else reads their own - and a plan they approve (QF22).
+     */
+    protected function competencyReadsEveryone(array $context): bool
+    {
+        return SubjectAuthority::userSatisfies((int) ($context['user_id'] ?? 0), SubjectAuthority::RECORD_READERS);
+    }
+
     protected function competencySubject(array $context, $requestedId)
     {
         $subjectId = (int) $requestedId;

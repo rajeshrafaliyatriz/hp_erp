@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Platform\SchedulerGuards;
 use App\Services\Platform\TaskRunLedger;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -9,14 +10,19 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 /*
- * EVERY ENTRY BELOW IS WRAPPED IN TaskRunLedger::track().
+ * EVERY ENTRY BELOW IS WRAPPED IN TaskRunLedger::track(), WITH ITS CATALOGUE KEY (config/platform_services.php, `tasks`).
  *
- * `g2g_platform_task_runs` has existed since Round 1 and `ScheduleReader` has always been
- * able to read it — the Scheduler console has been saying "Last-run times are not recorded
- * yet" because nothing ever wrote to it. `track()` is the writer: a `before()` hook stamps
- * a start row, an `after()` hook closes it with the real exit code and the first 2000
- * characters of whatever the command printed. See `TaskRunLedger`'s class docblock for why
- * the two hooks correlate through the row itself rather than a shared variable.
+ * `g2g_platform_task_runs` is written by ONE writer, the framework listener App\Listeners\RecordScheduledTaskRun: one row per run under the artisan command name, and a
+ * background run is closed with its real exit code when `schedule:finish` reports it (it used to be written twice, and never closed). `track()` itself writes nothing; it carries
+ * the HOLD and the output file (see its docblock):
+ *
+ *   - SCHEDULER_HOLD (config `platform_services.scheduler_hold`) names catalogue keys that stay in this file but do not start. Default: `leave.escalate` and
+ *     `documents.purge_trash`, the two jobs that act PERMANENTLY on a backlog. A job passed through track() under any catalogue key can be held with no edit here.
+ *   - EVERY `withoutOverlapping()` BELOW HAS AN EXPLICIT EXPIRY IN MINUTES (the framework default is 1,440, a day: a lock left behind by a killed job would then block a
+ *     one-minute job for a whole day). One-minute jobs 10, five-minute 15, fifteen-minute 30, hourly 60, daily 120; the graph drain, which has run for 6.6 minutes, 30.
+ *   - A job whose table can be missing on a host is guarded with SchedulerGuards (information_schema, never Schema::hasTable(), which throws on the live MariaDB 10.1).
+ *
+ * `tests/Feature/SchedulerHardeningTest.php` pins all of this.
  */
 
 /*
@@ -38,7 +44,7 @@ Artisan::command('inspire', function () {
 TaskRunLedger::track(
     Schedule::command('readiness:recompute --quiet-summary')
         ->dailyAt('02:00')
-        ->withoutOverlapping()
+        ->withoutOverlapping(120)
         ->onOneServer(),
     'readiness.recompute'
 );
@@ -54,7 +60,7 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('calendar:materialize-recurrences')
         ->dailyAt('02:15')
-        ->withoutOverlapping()
+        ->withoutOverlapping(120)
         ->onOneServer(),
     'calendar.materialize_recurrences'
 );
@@ -67,7 +73,7 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('calendar:fire-reminders')
         ->everyFiveMinutes()
-        ->withoutOverlapping()
+        ->withoutOverlapping(15)
         ->onOneServer()
         ->runInBackground(),
     'calendar.fire_reminders'
@@ -108,7 +114,7 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('events:project')
         ->everyFiveMinutes()
-        ->withoutOverlapping()
+        ->withoutOverlapping(15)
         ->onOneServer()
         ->runInBackground(),
     'events.project'
@@ -140,7 +146,9 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('g2g:graph-drain')
         ->everyMinute()
-        ->withoutOverlapping()
+        // The outbox table does not exist on the live database yet: without this guard the job would fail every minute there. Skipped (and said so in the ledger) until it does.
+        ->when(fn () => SchedulerGuards::graphOutboxReady())
+        ->withoutOverlapping(30)
         ->onOneServer()
         ->runInBackground(),
     'g2g.graph-drain'
@@ -160,11 +168,16 @@ TaskRunLedger::track(
  * onOneServer() matters more here than for the projectors — two hosts running
  * this concurrently would race on the delivery ledger, and the loser's work is a
  * duplicate side effect rather than a duplicate row.
+ *
+ * THE E-MAIL VALVE (S1 / SCH, config/notify.php): `--email=off` makes this line IN-APP ONLY whatever the environment says, so a clock that has just been switched on can
+ * never mail a backlog; `--max-age-days=7` records events older than a week as skipped (no notice, no e-mail) instead of announcing them as if they were new. To open e-mail on
+ * purpose, change `off` here to `allowlist` or `on` AFTER reading `php artisan events:react --dry-run --email=on` (see Docs/capability-intelligence/tracks/2026-12-05/SCH-scheduler).
+ * The mode is written here, in code, so that opening e-mail is a reviewed change and not a stray environment value.
  */
 TaskRunLedger::track(
-    Schedule::command('events:react')
+    Schedule::command('events:react --email=off --max-age-days=7')
         ->everyTenMinutes()
-        ->withoutOverlapping()
+        ->withoutOverlapping(15)
         ->onOneServer()
         ->runInBackground(),
     'events.react'
@@ -183,10 +196,27 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('certifications:scan-expiry')
         ->dailyAt('07:00')
-        ->withoutOverlapping()
+        // 07:00 where the people are (the server clock is UTC, where 07:00 is half past twelve in India)
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(120)
         ->onOneServer()
         ->runInBackground(),
     'certifications.scan_expiry'
+);
+
+/*
+ * The overdue-plan sweep (PL5), which was catalogued but never scheduled. Emits `development_plan.overdue` once per plan and due date; `--within-days=30` means a first run
+ * announces the plans that fell due in the last month, not the backlog of months. Same hour and time zone as the credential sweep above. Nothing is sent by it: it records events,
+ * which `events:react` delivers in-app (no e-mail template exists for this event type).
+ */
+TaskRunLedger::track(
+    Schedule::command('competency:scan-overdue-plans --within-days=30')
+        ->dailyAt('07:00')
+        ->timezone('Asia/Kolkata')
+        ->withoutOverlapping(120)
+        ->onOneServer()
+        ->runInBackground(),
+    'competency.scan_overdue_plans'
 );
 
 /*
@@ -200,7 +230,7 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('learning:scan-due-assignments')
         ->dailyAt('07:30')
-        ->withoutOverlapping()
+        ->withoutOverlapping(120)
         ->onOneServer()
         ->runInBackground(),
     'learning.scan_due_assignments'
@@ -218,22 +248,16 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('process-runs:scan-due')
         ->everyFifteenMinutes()
-        ->withoutOverlapping()
+        ->withoutOverlapping(30)
         ->onOneServer()
         ->runInBackground(),
     'department_process_runs.scan_due'
 );
 
 /*
- * Pre-existing, carried across from the Kernel with its original timing.
+ * `sync:data` was scheduled here nightly at 18:00, carried across from the old Kernel. The command it names does not exist (`php artisan list` knows only `app:sync-data-cron`,
+ * dead placeholder code), so it failed every night; the entry and its catalogue row are removed. Nothing needs a nightly sync.
  */
-TaskRunLedger::track(
-    Schedule::command('sync:data')
-        ->dailyAt('18:00')
-        ->withoutOverlapping()
-        ->onOneServer(),
-    'sync.data'
-);
 
 /*
  * F-108. hrms_leave_workflow_settings has always offered "escalate after 24
@@ -243,11 +267,14 @@ TaskRunLedger::track(
  * Hourly, not more often: one hour is the finest granularity the configuration
  * screen offers, so a shorter interval is work that cannot change an outcome.
  * escalated_at is one-shot, so a re-run escalates nothing twice.
+ *
+ * HELD BY DEFAULT (SCHEDULER_HOLD): the escalation is permanent and 37 steps of one organisation had waited since 7 Sep when measured on 7 Dec 2026, so a first clock start would escalate all of them
+ * at once. `php artisan scheduler:preflight` shows the number; the owner releases the job by changing the env line.
  */
 TaskRunLedger::track(
     Schedule::command('leave:escalate')
         ->hourly()
-        ->withoutOverlapping()
+        ->withoutOverlapping(60)
         ->onOneServer()
         ->runInBackground(),
     'leave.escalate'
@@ -266,7 +293,7 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('approvals:escalate')
         ->hourly()
-        ->withoutOverlapping()
+        ->withoutOverlapping(60)
         ->onOneServer()
         ->runInBackground(),
     'approvals.escalate'
@@ -282,7 +309,7 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('crm:tickets-escalate-sla')
         ->hourly()
-        ->withoutOverlapping()
+        ->withoutOverlapping(60)
         ->onOneServer()
         ->runInBackground(),
     'crm.tickets_escalate_sla'
@@ -330,13 +357,15 @@ TaskRunLedger::track(
  * command is dry-run by default (see its own docblock) - omitting it here
  * would schedule a no-op that never actually purges anything.
  *
- * Runs against BOTH mysql and live by default (the command's own
- * --database= loop) - one scheduled entry, not two.
+ * THE DATABASE IS NAMED (S1 / SCH). The command's default is to walk BOTH `mysql` and `live` in turn, so an entry without `--database=` made whichever host ran the
+ * clock delete trash on the OTHER host's database too. It now purges only the database this host is configured for, the same pattern as product-master:check below.
+ *
+ * HELD BY DEFAULT (SCHEDULER_HOLD): it deletes rows and files for good and 48 documents were due on the live database when measured on 7 Dec 2026. Release it on purpose.
  */
 TaskRunLedger::track(
-    Schedule::command('documents:purge-trash --execute')
+    Schedule::command('documents:purge-trash --execute --database=' . config('database.default'))
         ->dailyAt('03:00')
-        ->withoutOverlapping()
+        ->withoutOverlapping(120)
         ->onOneServer()
         ->runInBackground(),
     'documents.purge_trash'
@@ -349,7 +378,7 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('idms:purge-trash')
         ->dailyAt('03:30')
-        ->withoutOverlapping()
+        ->withoutOverlapping(120)
         ->onOneServer()
         ->runInBackground(),
     'idms.purge_trash'
@@ -391,7 +420,7 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('reports:send-scheduled')
         ->everyFifteenMinutes()
-        ->withoutOverlapping()
+        ->withoutOverlapping(30)
         ->onOneServer()
         ->runInBackground(),
     'reports.send_scheduled'
@@ -408,8 +437,8 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('opportunities:forecast-snapshot --all --apply')
         ->dailyAt('00:20')
-        ->when(fn () => \Illuminate\Support\Facades\Schema::hasTable('g2g_forecast_snapshots'))
-        ->withoutOverlapping()
+        ->when(fn () => SchedulerGuards::tableIsThere('g2g_forecast_snapshots'))
+        ->withoutOverlapping(120)
         ->onOneServer()
         ->runInBackground(),
     'crm.forecast_snapshot'
@@ -427,8 +456,8 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('product-master:check --database=' . config('database.default'))
         ->dailyAt('01:40')
-        ->when(fn () => \Illuminate\Support\Facades\Schema::hasTable('g2g_product_master'))
-        ->withoutOverlapping()
+        ->when(fn () => SchedulerGuards::tableIsThere('g2g_product_master'))
+        ->withoutOverlapping(120)
         ->onOneServer()
         ->sendOutputTo(storage_path('logs/product-master-check.log'))
         ->onFailure(function (\Illuminate\Support\Stringable $output) {
@@ -445,7 +474,7 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('ai:sync-modules --no-enable')
         ->dailyAt('03:00')
-        ->withoutOverlapping()
+        ->withoutOverlapping(120)
         ->onOneServer(),
     'ai.sync-modules'
 );
@@ -458,7 +487,7 @@ TaskRunLedger::track(
 TaskRunLedger::track(
     Schedule::command('group:reap')
         ->hourly()
-        ->withoutOverlapping()
+        ->withoutOverlapping(60)
         ->onOneServer(),
     'group.reap'
 );

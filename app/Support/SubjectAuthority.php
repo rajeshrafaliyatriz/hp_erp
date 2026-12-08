@@ -110,11 +110,16 @@ final class SubjectAuthority
      *
      * A reporting manager rates their reports and a department head owns their
      * department's reviews, and neither "my team" nor "my department" can be
-     * enforced today: tbluser.reporting_manager_id is populated on 8 of 2345
-     * rows on the application database and 0 of 299 on live. So this grants
-     * more than "my team" means, and far less than the nothing-at-all that was
-     * enforced before. It narrows to real team scope the day reporting lines
-     * exist, with no call-site changes.
+     * enforced today: when this was written tbluser.reporting_manager_id was
+     * populated on 8 of 2345 rows on the application database and 0 of 299 on
+     * live (7 Dec 2026: 9 of 11 and 93 of 94 people name a manager in
+     * organisations 6 and 7, but the other organisations are still sparse, and
+     * the owner decided DEC9 = "look only": the Dashboard's "My direct reports"
+     * is a VIEW filter, App\Support\Competency\TeamScope, not a security
+     * limit). So this grants more than "my team" means, and far less than the
+     * nothing-at-all that was enforced before. It narrows to real team scope the
+     * day the owner decides reporting lines are reliable enough to enforce, with
+     * no call-site changes.
      */
     public const PEOPLE_MANAGERS = [
         // SPREAD, not restated: the tier cannot fall out of step with the one
@@ -124,6 +129,19 @@ final class SubjectAuthority
         'department_head',
     ];
 
+
+    /**
+     * May READ somebody else's development record (a plan, its actions and history, the learning assigned to them, their career explorer). QF22, 5 Dec 2026.
+     *
+     * Everybody who may read an organisation's people records (HR_ELEVATED: administrator, HR, executive, auditor) plus the two line-management roles that already WRITE plans
+     * (PEOPLE_MANAGERS). TENANT-WIDE for the managers, for the reason PEOPLE_MANAGERS gives: tbluser.reporting_manager_id is too sparse to scope to "my team" yet, so this grants more
+     * than "my team" means and far less than what was enforced before - which was nothing: any signed-in person could read any plan (measured on the dev backend, tenant 6).
+     */
+    public const RECORD_READERS = [
+        ...self::HR_ELEVATED,
+        'reporting_manager',
+        'department_head',
+    ];
 
     /**
      * Task Management's elevated set, moved verbatim.
@@ -144,6 +162,7 @@ final class SubjectAuthority
         'hr_elevated'     => self::HR_ELEVATED,
         'people_managers' => self::PEOPLE_MANAGERS,
         'record_owners'   => self::RECORD_OWNERS,
+        'record_readers'  => self::RECORD_READERS,
     ];
 
     /**

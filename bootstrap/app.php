@@ -155,6 +155,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // (`admin+hr`) OR a per-page right (`/access/link@add`), e.g.
             // 'anyaccess:admin+hr,/module/lms/administration/course-builder@view'.
             'anyaccess' => \App\Http\Middleware\RequireAnyAccess::class,
+            // The matrix lock on a capability write (QF20): an administrator, or a profile holding the named right on the named screen, e.g.
+            // 'capgate:/module/capability-intelligence/competency-framework@edit'. Names the screen in its refusal; has an emergency off-switch in config/competency.php.
+            'capgate' => \App\Http\Middleware\RequireMatrixGate::class,
             // Acting ABOVE the tenants - creating an organisation. No role_key
             // can authorise this: every role the platform defines is scoped to
             // one organisation. Membership is a row in `platform_owners`.

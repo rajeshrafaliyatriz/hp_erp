@@ -40,6 +40,12 @@
 |
 */
 
+// SCHEDULER_HOLD: comma separated task keys; absent = the default below; empty or `none` = hold nothing. See `scheduler_hold` further down.
+$schedulerHold = strtolower(trim((string) env('SCHEDULER_HOLD', 'leave.escalate,documents.purge_trash')));
+$schedulerHold = ($schedulerHold === '' || $schedulerHold === 'none')
+    ? []
+    : array_values(array_unique(array_filter(array_map('trim', explode(',', $schedulerHold)), static fn ($key) => $key !== '')));
+
 return [
 
     /*
@@ -466,47 +472,22 @@ return [
         ],
         'certifications.scan_expiry' => [
             'label' => 'Scan for expiring certifications',
-            'description' => 'Emits certification.expiring as a renewal window is crossed.',
+            'description' => 'Emits certification.expiring as a renewal window is crossed, and certification.expired once a valid-until date has passed (default: the last 30 days).',
             'command' => 'certifications:scan-expiry',
             'module' => 'competency',
             'component' => 'competency.certification',
             'tenant_scoped' => false,
             'estate_reason' => 'Sweeps a whole database connection rather than one organisation.',
         ],
-        'sync.data' => [
-            'label' => 'Nightly data sync',
-            'description' => 'The pre-existing overnight synchronisation job.',
-
-            /*
-             * ═══════════════════════════════════════════════════════════════
-             * THIS NAMES WHAT THE SCHEDULER INVOKES, WHICH DOES NOT EXIST
-             * ═══════════════════════════════════════════════════════════════
-             *
-             * `routes/console.php` schedules `sync:data`. The command's actual
-             * signature is `app:sync-data-cron` (see SyncDataCron), and
-             * `php artisan list` knows only that one. So the nightly 18:00 entry
-             * has been running `php artisan sync:data` — a command that is not
-             * defined — and failing, silently, every night.
-             *
-             * It is the same class of fault as the one `routes/console.php`
-             * documents about `app/Console/Kernel.php`: a schedule entry that
-             * reads as configuration and does nothing.
-             *
-             * The key here deliberately matches what is SCHEDULED rather than
-             * what exists, so the Scheduler console lists the entry that actually
-             * runs. With the run ledger in place it will now record `failed` every
-             * night, which is how somebody finds out — the fix is a one-word
-             * change to routes/console.php and is left for whoever owns that job,
-             * because making a long-broken nightly sync start working is a
-             * behaviour change, not a typo fix.
-             */
-            'command' => 'sync:data',
-            'module' => 'events',
-            'component' => 'events.store',
+        'competency.scan_overdue_plans' => [
+            'label' => 'Scan for overdue development plans',
+            'description' => 'Emits development_plan.overdue once per plan and due date (default: plans that fell due in the last 30 days).',
+            'command' => 'competency:scan-overdue-plans',
+            'module' => 'competency',
+            'component' => 'competency.assessment',
             'tenant_scoped' => false,
-            'estate_reason' => 'Installation-wide job with no organisation parameter.',
+            'estate_reason' => 'Sweeps a whole database connection rather than one organisation.',
         ],
-
         /*
          * ROUND 4. The escalation sweep for every workflow point ApprovalEngine
          * enforces — see config/platform_services.php's own `workflows` array
@@ -530,7 +511,75 @@ return [
             'tenant_scoped' => false,
             'estate_reason' => 'One pass sweeps every organisation and every enforced point together.',
         ],
+
+        /*
+         * S1 / SCH (7 Dec 2026): until now only 7 of the 22 scheduled jobs were described here, so the Scheduler screen showed the others as "not declared". These four are the jobs
+         * that can message people or delete for good, which are the ones somebody needs to be able to read about before the clock is switched on. All four are estate-wide: one pass
+         * covers every organisation, so none can be given a per-organisation schedule.
+         */
+        'gtm.tick' => [
+            'label' => 'Sales and marketing timed pass',
+            'description' => 'Every 5 minutes: recovers stuck sends, records the weekly quiet-opportunity, overdue-opportunity and overdue-invoice events, and writes the daily snapshots. '
+                . 'Outreach sending stays off unless GTM_OUTREACH_SCHEDULER_ENABLED and GTM_OUTREACH_SENDING_ENABLED are set. The events it records are delivered by events:react: '
+                . 'in-app only while NOTIFY_EMAIL_MODE is off.',
+            'command' => 'gtm:tick',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation together.',
+        ],
+        'reports.send_scheduled' => [
+            'label' => 'Send scheduled reports',
+            'description' => 'Every 15 minutes: queues the e-mailed report runs whose time has come. It sends e-mail, behind the organisation switch, and the mail leaves only while a queue worker runs.',
+            'command' => 'reports:send-scheduled',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation together.',
+        ],
+        'calendar.fire_reminders' => [
+            'label' => 'Fire calendar reminders',
+            'description' => 'Every 5 minutes: turns a calendar reminder whose time has come into an in-app notice. It sends no e-mail.',
+            'command' => 'calendar:fire-reminders',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation together.',
+        ],
+        'documents.purge_trash' => [
+            'label' => 'Purge document trash',
+            'description' => 'Daily: permanently deletes document-library rows and files that have been in the trash for longer than the retention period. HELD by default (see scheduler_hold below): '
+                . 'it deletes for good and the first run would act on the whole backlog at once.',
+            'command' => 'documents:purge-trash',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers the whole database of this server.',
+        ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Held scheduled tasks
+    |--------------------------------------------------------------------------
+    |
+    | A task key listed here stays in the schedule but does not start: its schedule line carries a `->skip(...)` that asks `App\Services\Platform\SchedulerGuards::isHeld()`, the run ledger
+    | records one "held" row instead of a run, and the Scheduler screen's description of the task says it is held and why. Nothing is deleted from the schedule, so releasing a task is one
+    | change of one setting, with no deploy.
+    |
+    | WHY THESE TWO, AND WHY BY DEFAULT. A first clock start on a server where the scheduler has never run points every job at months of backlog. Most backlogs are harmless; these two
+    | are not, and neither can be undone:
+    |   leave.escalate         widens who may decide a leave step and writes `escalated_at` once. 37 steps of one organisation have waited since 7 Sep and would all be escalated at once.
+    |   documents.purge_trash  permanently deletes trashed documents (rows and files). 48 are due on the live database.
+    |
+    | THE OWNER RELEASES A TASK BY CHANGING THE ENV LINE: `SCHEDULER_HOLD=documents.purge_trash` releases leave.escalate and keeps the other held; `SCHEDULER_HOLD=none` (or an empty value)
+    | releases both. When the line is absent altogether the DEFAULT below applies, i.e. both are held. After editing the env file, clear the config cache (`php artisan config:clear`).
+    | Read `php artisan scheduler:preflight` first: it prints what each held task would act on.
+    |
+    | Only keys of `tasks` above can be listed. Everything else is never held by default.
+    |
+    */
+    'scheduler_hold' => $schedulerHold,
 
     /*
     |--------------------------------------------------------------------------
