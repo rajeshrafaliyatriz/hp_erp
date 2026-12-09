@@ -1,0 +1,27 @@
+2026-12-09 16:48:22 (PC clock)
+APPLY on connection 'live': 24 rights row(s) to change, 0 with an individual override (reported, not changed).
+  profile 6 (tenant 2)  Administration                 can_view 1 -> 0
+  profile 6 (tenant 2)  Course Builder                 can_view 1 -> 0
+  profile 6 (tenant 2)  Administration & Governance    can_view 1 -> 0
+  profile 9 (tenant 3)  Administration                 can_view 1 -> 0
+  profile 9 (tenant 3)  Course Builder                 can_view 1 -> 0
+  profile 9 (tenant 3)  Administration & Governance    can_view 1 -> 0
+  profile 12 (tenant 4)  Administration                 can_view 1 -> 0
+  profile 12 (tenant 4)  Course Builder                 can_view 1 -> 0
+  profile 12 (tenant 4)  Administration & Governance    can_view 1 -> 0
+  profile 15 (tenant 5)  Administration                 can_view 1 -> 0
+  profile 15 (tenant 5)  Course Builder                 can_view 1 -> 0
+  profile 15 (tenant 5)  Administration & Governance    can_view 1 -> 0
+  profile 20 (tenant 7)  Administration                 can_view 1 -> 0
+  profile 20 (tenant 7)  Course Builder                 can_view 1 -> 0
+  profile 20 (tenant 7)  Administration & Governance    can_view 1 -> 0
+  profile 23 (tenant 8)  Administration                 can_view 1 -> 0
+  profile 23 (tenant 8)  Course Builder                 can_view 1 -> 0
+  profile 23 (tenant 8)  Administration & Governance    can_view 1 -> 0
+  profile 26 (tenant 9)  Administration                 can_view 1 -> 0
+  profile 26 (tenant 9)  Course Builder                 can_view 1 -> 0
+  profile 26 (tenant 9)  Administration & Governance    can_view 1 -> 0
+  profile 30 (tenant 10)  Administration                 can_view 1 -> 0
+  profile 30 (tenant 10)  Course Builder                 can_view 1 -> 0
+  profile 30 (tenant 10)  Administration & Governance    can_view 1 -> 0
+Changed 24 row(s). Before-image: Docs/lms-audit/_evidence/db3-final/before-image-20261209-111824.json

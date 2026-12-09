@@ -1,0 +1,144 @@
+{
+    "format": "lms-grant-team-learning/1",
+    "kind": "before-image",
+    "taken_at": "2026-12-09T11:17:43+00:00",
+    "connection": "live",
+    "tenants": [
+        6
+    ],
+    "rows": [],
+    "inserts": [
+        {
+            "profile_id": 16,
+            "menu_id": 503
+        },
+        {
+            "profile_id": 16,
+            "menu_id": 502
+        },
+        {
+            "profile_id": 18,
+            "menu_id": 503
+        },
+        {
+            "profile_id": 18,
+            "menu_id": 502
+        },
+        {
+            "profile_id": 46,
+            "menu_id": 80
+        },
+        {
+            "profile_id": 46,
+            "menu_id": 74
+        },
+        {
+            "profile_id": 46,
+            "menu_id": 4
+        },
+        {
+            "profile_id": 46,
+            "menu_id": 209
+        },
+        {
+            "profile_id": 46,
+            "menu_id": 182
+        },
+        {
+            "profile_id": 46,
+            "menu_id": 82
+        },
+        {
+            "profile_id": 46,
+            "menu_id": 83
+        },
+        {
+            "profile_id": 46,
+            "menu_id": 503
+        },
+        {
+            "profile_id": 46,
+            "menu_id": 502
+        },
+        {
+            "profile_id": 47,
+            "menu_id": 80
+        },
+        {
+            "profile_id": 47,
+            "menu_id": 74
+        },
+        {
+            "profile_id": 47,
+            "menu_id": 4
+        },
+        {
+            "profile_id": 47,
+            "menu_id": 209
+        },
+        {
+            "profile_id": 47,
+            "menu_id": 182
+        },
+        {
+            "profile_id": 47,
+            "menu_id": 82
+        },
+        {
+            "profile_id": 47,
+            "menu_id": 83
+        },
+        {
+            "profile_id": 47,
+            "menu_id": 503
+        },
+        {
+            "profile_id": 47,
+            "menu_id": 502
+        },
+        {
+            "profile_id": 48,
+            "menu_id": 503
+        },
+        {
+            "profile_id": 48,
+            "menu_id": 502
+        },
+        {
+            "profile_id": 49,
+            "menu_id": 80
+        },
+        {
+            "profile_id": 49,
+            "menu_id": 74
+        },
+        {
+            "profile_id": 49,
+            "menu_id": 4
+        },
+        {
+            "profile_id": 49,
+            "menu_id": 209
+        },
+        {
+            "profile_id": 49,
+            "menu_id": 182
+        },
+        {
+            "profile_id": 49,
+            "menu_id": 82
+        },
+        {
+            "profile_id": 49,
+            "menu_id": 83
+        },
+        {
+            "profile_id": 49,
+            "menu_id": 503
+        },
+        {
+            "profile_id": 49,
+            "menu_id": 502
+        }
+    ]
+}

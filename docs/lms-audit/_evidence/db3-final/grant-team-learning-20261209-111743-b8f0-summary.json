@@ -1,0 +1,13 @@
+{
+    "format": "lms-grant-team-learning/1",
+    "kind": "summary",
+    "written_at": "2026-12-09T11:17:47+00:00",
+    "connection": "live",
+    "tenants": [
+        6
+    ],
+    "rows_updated": 0,
+    "rows_inserted": 33,
+    "updated_ids": [],
+    "undo": "php artisan lms:grant-team-learning --rollback=Docs/lms-audit/_evidence/db3-final/grant-team-learning-20261209-111743-b8f0-before.json --apply --connection=live"
+}
