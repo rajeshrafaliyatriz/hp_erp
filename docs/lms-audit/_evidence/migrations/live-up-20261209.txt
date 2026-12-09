@@ -1,0 +1,15 @@
+2026-12-09 15:55:10 (PC clock)
+### LIVE (db3) 2027_01_10_095000_add_sessions_count_to_lms_course_settings
+  2027_01_10_095000_add_sessions_count_to_lms_course_settings .......................................... 156.36ms DONE
+### LIVE (db3) 2027_01_10_095100_add_completed_at_to_lms_course_enroll
+  2027_01_10_095100_add_completed_at_to_lms_course_enroll .............................................. 251.17ms DONE
+### LIVE (db3) 2027_01_10_095200_create_lms_course_completion_history_table
+  2027_01_10_095200_create_lms_course_completion_history_table ......................................... 173.40ms DONE
+### LIVE (db3) 2027_01_10_100000_add_content_version_to_sub_std_map
+  2027_01_10_100000_add_content_version_to_sub_std_map ................................................. 187.16ms DONE
+### LIVE (db3) 2027_01_10_100100_create_lms_course_versions_table
+  2027_01_10_100100_create_lms_course_versions_table ................................................... 150.12ms DONE
+### LIVE (db3) 2027_01_10_100200_add_completed_version_to_lms_course_enroll
+  2027_01_10_100200_add_completed_version_to_lms_course_enroll ......................................... 200.20ms DONE
+### LIVE (db3) 2027_01_10_100300_add_course_version_to_lms_certificates
+  2027_01_10_100300_add_course_version_to_lms_certificates ............................................. 193.42ms DONE

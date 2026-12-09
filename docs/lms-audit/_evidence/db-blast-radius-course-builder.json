@@ -1,0 +1,112 @@
+{
+    "live": {
+        "menu_id": 84,
+        "employee_profiles_with_view": 8,
+        "active_users_total": 194,
+        "by_profile": [
+            {
+                "profile_id": 20,
+                "tenant": 7,
+                "role_key": "employee",
+                "active_users": 86
+            },
+            {
+                "profile_id": 9,
+                "tenant": 3,
+                "role_key": "employee",
+                "active_users": 65
+            },
+            {
+                "profile_id": 6,
+                "tenant": 2,
+                "role_key": "employee",
+                "active_users": 40
+            },
+            {
+                "profile_id": 23,
+                "tenant": 8,
+                "role_key": "employee",
+                "active_users": 1
+            },
+            {
+                "profile_id": 15,
+                "tenant": 5,
+                "role_key": "employee",
+                "active_users": 1
+            },
+            {
+                "profile_id": 12,
+                "tenant": 4,
+                "role_key": "employee",
+                "active_users": 1
+            },
+            {
+                "profile_id": 30,
+                "tenant": 10,
+                "role_key": "employee",
+                "active_users": 0
+            },
+            {
+                "profile_id": 26,
+                "tenant": 9,
+                "role_key": "employee",
+                "active_users": 0
+            }
+        ]
+    },
+    "mysql": {
+        "menu_id": 84,
+        "employee_profiles_with_view": 8,
+        "active_users_total": 194,
+        "by_profile": [
+            {
+                "profile_id": 20,
+                "tenant": 7,
+                "role_key": "employee",
+                "active_users": 86
+            },
+            {
+                "profile_id": 9,
+                "tenant": 3,
+                "role_key": "employee",
+                "active_users": 65
+            },
+            {
+                "profile_id": 6,
+                "tenant": 2,
+                "role_key": "employee",
+                "active_users": 40
+            },
+            {
+                "profile_id": 23,
+                "tenant": 8,
+                "role_key": "employee",
+                "active_users": 1
+            },
+            {
+                "profile_id": 15,
+                "tenant": 5,
+                "role_key": "employee",
+                "active_users": 1
+            },
+            {
+                "profile_id": 12,
+                "tenant": 4,
+                "role_key": "employee",
+                "active_users": 1
+            },
+            {
+                "profile_id": 30,
+                "tenant": 10,
+                "role_key": "employee",
+                "active_users": 0
+            },
+            {
+                "profile_id": 26,
+                "tenant": 9,
+                "role_key": "employee",
+                "active_users": 0
+            }
+        ]
+    }
+}

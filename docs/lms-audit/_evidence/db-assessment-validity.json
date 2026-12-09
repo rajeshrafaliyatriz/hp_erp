@@ -1,0 +1,24 @@
+{
+    "live": {
+        "active_courses_with_lessons": 55,
+        "assessment_state": {
+            "valid": 4,
+            "no_paper": 48,
+            "hidden": 0,
+            "no_questions": 0,
+            "no_pass_mark": 2,
+            "other_organisation": 1
+        }
+    },
+    "mysql": {
+        "active_courses_with_lessons": 50,
+        "assessment_state": {
+            "valid": 2,
+            "no_paper": 45,
+            "hidden": 0,
+            "no_questions": 0,
+            "no_pass_mark": 2,
+            "other_organisation": 1
+        }
+    }
+}

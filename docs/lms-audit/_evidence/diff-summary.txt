@@ -1,0 +1,7 @@
+files scanned: 13
+front-end apiClient calls found: 154 (142 distinct verb+path)
+  of which first argument is a variable (needs manual read): 0
+api routes in route list: 2097 verb+path pairs
+BOTH (front-end call has a route): 142
+FRONT-END ONLY (call with no route): 0
+BACK-END ONLY (LMS-area api route, no front-end caller): 12

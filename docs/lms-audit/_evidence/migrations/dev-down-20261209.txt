@@ -1,0 +1,87 @@
+### DEV DOWN 2027_01_10_100300_add_course_version_to_lms_certificates
+   INFO  Rolling back migrations.  
+  2027_01_10_100300_add_course_version_to_lms_certificates ............................................. 216.12ms DONE
+### DEV DOWN 2027_01_10_100200_add_completed_version_to_lms_course_enroll
+   INFO  Rolling back migrations.  
+  2027_01_10_100200_add_completed_version_to_lms_course_enroll ......................................... 162.32ms DONE
+### DEV DOWN 2027_01_10_100100_create_lms_course_versions_table
+   INFO  Rolling back migrations.  
+  2027_01_10_100100_create_lms_course_versions_table .................................................... 48.55ms DONE
+### DEV DOWN 2027_01_10_100000_add_content_version_to_sub_std_map
+   INFO  Rolling back migrations.  
+  2027_01_10_100000_add_content_version_to_sub_std_map ................................................. 152.02ms DONE
+### DEV DOWN 2027_01_10_095200_create_lms_course_completion_history_table
+   INFO  Rolling back migrations.  
+  2027_01_10_095200_create_lms_course_completion_history_table .......................................... 52.15ms DONE
+### DEV DOWN 2027_01_10_095100_add_completed_at_to_lms_course_enroll
+   INFO  Rolling back migrations.  
+  2027_01_10_095100_add_completed_at_to_lms_course_enroll .............................................. 226.32ms DONE
+### DEV DOWN 2027_01_10_095000_add_sessions_count_to_lms_course_settings
+   INFO  Rolling back migrations.  
+  2027_01_10_095000_add_sessions_count_to_lms_course_settings .......................................... 214.79ms DONE
+=== after rollback
+
+===== mysql: web.triz.co.in / 10.11.9-MariaDB-log / db=hp_erp
+  not recorded     2027_01_10_095000_add_sessions_count_to_lms_course_settings
+  not recorded     2027_01_10_095100_add_completed_at_to_lms_course_enroll
+  not recorded     2027_01_10_095200_create_lms_course_completion_history_table
+  not recorded     2027_01_10_100000_add_content_version_to_sub_std_map
+  not recorded     2027_01_10_100100_create_lms_course_versions_table
+  not recorded     2027_01_10_100200_add_completed_version_to_lms_course_enroll
+  not recorded     2027_01_10_100300_add_course_version_to_lms_certificates
+  migrations table: 704 rows, max batch 520
+  lms_course_settings (8 rows): none of sessions_count yet
+  lms_course_enroll (1496 rows): none of completed_at,completed_version yet
+  sub_std_map (98 rows): none of content_version yet
+  lms_certificates (3 rows): none of course_version yet
+  table lms_course_completion_history: absent
+  table lms_course_versions: absent
+  lms_certificates: InnoDB Dynamic utf8mb4_unicode_ci
+  lms_course_enroll: InnoDB Dynamic latin1_swedish_ci
+  lms_course_settings: InnoDB Dynamic utf8mb4_unicode_ci
+  sub_std_map: InnoDB Dynamic utf8mb4_unicode_ci
+
+===== live: lms.triz.co.in / 10.1.48-MariaDB / db=hp_erp
+### DEV UP (second time) 2027_01_10_095000_add_sessions_count_to_lms_course_settings
+  2027_01_10_095000_add_sessions_count_to_lms_course_settings .......................................... 100.34ms DONE
+### DEV UP (second time) 2027_01_10_095100_add_completed_at_to_lms_course_enroll
+  2027_01_10_095100_add_completed_at_to_lms_course_enroll ............................................... 66.81ms DONE
+### DEV UP (second time) 2027_01_10_095200_create_lms_course_completion_history_table
+  2027_01_10_095200_create_lms_course_completion_history_table ......................................... 272.07ms DONE
+### DEV UP (second time) 2027_01_10_100000_add_content_version_to_sub_std_map
+  2027_01_10_100000_add_content_version_to_sub_std_map .................................................. 61.38ms DONE
+### DEV UP (second time) 2027_01_10_100100_create_lms_course_versions_table
+  2027_01_10_100100_create_lms_course_versions_table ................................................... 334.22ms DONE
+### DEV UP (second time) 2027_01_10_100200_add_completed_version_to_lms_course_enroll
+  2027_01_10_100200_add_completed_version_to_lms_course_enroll ......................................... 189.41ms DONE
+### DEV UP (second time) 2027_01_10_100300_add_course_version_to_lms_certificates
+  2027_01_10_100300_add_course_version_to_lms_certificates ............................................. 164.33ms DONE
+  recorded batch 521  2027_01_10_095000_add_sessions_count_to_lms_course_settings
+  recorded batch 522  2027_01_10_095100_add_completed_at_to_lms_course_enroll
+  recorded batch 523  2027_01_10_095200_create_lms_course_completion_history_table
+  recorded batch 524  2027_01_10_100000_add_content_version_to_sub_std_map
+  recorded batch 525  2027_01_10_100100_create_lms_course_versions_table
+  recorded batch 526  2027_01_10_100200_add_completed_version_to_lms_course_enroll
+  recorded batch 527  2027_01_10_100300_add_course_version_to_lms_certificates
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `course_id` bigint(20) unsigned NOT NULL,
+  `course_version` int(11) DEFAULT NULL,
+  `completed_at` datetime NOT NULL,
+  `certificate_id` bigint(20) unsigned DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `course_id` bigint(20) unsigned NOT NULL,
+  `version` int(10) unsigned NOT NULL,
+  `lesson_count` int(11) NOT NULL DEFAULT 0,
+  `quiz_paper_id` bigint(20) unsigned DEFAULT NULL,
+  `published_by` bigint(20) unsigned DEFAULT NULL,
+  `published_at` datetime NOT NULL,
+  lms_course_settings.sessions_count: tinyint(1) null=NO default='1' extra=''  values: 1x8
+  lms_course_enroll.completed_at: datetime null=YES default='NULL' extra=''  values: NULLx1496
+  lms_course_enroll.completed_version: int(10) unsigned null=YES default='NULL' extra=''  values: NULLx1496
+  sub_std_map.content_version: int(10) unsigned null=NO default='1' extra=''  values: 1x98
+  lms_certificates.course_version: int(10) unsigned null=YES default='NULL' extra=''  values: NULLx3
+  new tables rows: history=0 versions=0

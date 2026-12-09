@@ -1,0 +1,8 @@
+{
+    "format": "lms-cleanup-employee-admin-rights\/1",
+    "connection": "mysql",
+    "applied_at": "2026-12-09T07:52:15+00:00",
+    "changed": 24,
+    "overrides_reported": 0,
+    "before_image": "before-image-20261209-075215.json"
+}

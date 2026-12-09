@@ -1,0 +1,18 @@
+{
+    "format": "lms-repair-tenant-data\/1",
+    "connection": "mysql",
+    "tenant": 6,
+    "applied_at": "2026-12-09T07:51:19+00:00",
+    "changed": {
+        "R1_progress_on_deleted_lessons": 8,
+        "R4_assignment_vs_enrolment": 1,
+        "R5_duplicate_enrolments": 0,
+        "R7_history_backfill": 0
+    },
+    "reported": {
+        "R2_published_courses_without_a_lesson": 4,
+        "R3_completed_without_any_lesson_done": 0,
+        "R6_stale_competency_map_rows": 0
+    },
+    "before_image": "before-image-t6-20261209-075119.json"
+}

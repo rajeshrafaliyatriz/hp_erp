@@ -1,0 +1,104 @@
+[
+ {
+  "verb": "GET",
+  "path": "/competency/course-map",
+  "action": "App\\Http\\Controllers\\Api\\Competency\\CourseCompetencyMapController@index",
+  "middleware": [
+   "api"
+  ]
+ },
+ {
+  "verb": "POST",
+  "path": "/competency/course-map",
+  "action": "App\\Http\\Controllers\\Api\\Competency\\CourseCompetencyMapController@store",
+  "middleware": [
+   "api",
+   "App\\Http\\Middleware\\RequireProfile:admin,hr"
+  ]
+ },
+ {
+  "verb": "DELETE",
+  "path": "/competency/course-map/{p}",
+  "action": "App\\Http\\Controllers\\Api\\Competency\\CourseCompetencyMapController@destroy",
+  "middleware": [
+   "api",
+   "App\\Http\\Middleware\\RequireProfile:admin,hr"
+  ]
+ },
+ {
+  "verb": "GET",
+  "path": "/competency/learning-assignments",
+  "action": "App\\Http\\Controllers\\Api\\Competency\\LearningAssignmentController@index",
+  "middleware": [
+   "api"
+  ]
+ },
+ {
+  "verb": "POST",
+  "path": "/competency/learning-assignments",
+  "action": "App\\Http\\Controllers\\Api\\Competency\\LearningAssignmentController@store",
+  "middleware": [
+   "api",
+   "App\\Http\\Middleware\\RequireSubjectAuthority:people_managers"
+  ]
+ },
+ {
+  "verb": "GET",
+  "path": "/competency/learning-assignments/courses",
+  "action": "App\\Http\\Controllers\\Api\\Competency\\LearningAssignmentController@courses",
+  "middleware": [
+   "api"
+  ]
+ },
+ {
+  "verb": "DELETE",
+  "path": "/competency/learning-assignments/{p}",
+  "action": "App\\Http\\Controllers\\Api\\Competency\\LearningAssignmentController@destroy",
+  "middleware": [
+   "api",
+   "App\\Http\\Middleware\\RequireSubjectAuthority:people_managers"
+  ]
+ },
+ {
+  "verb": "PUT",
+  "path": "/competency/learning-assignments/{p}",
+  "action": "App\\Http\\Controllers\\Api\\Competency\\LearningAssignmentController@update",
+  "middleware": [
+   "api",
+   "App\\Http\\Middleware\\RequireSubjectAuthority:people_managers"
+  ]
+ },
+ {
+  "verb": "GET",
+  "path": "/enroll",
+  "action": "App\\Http\\Controllers\\lms_course_enroll\\LmsCourseEnrollController@index",
+  "middleware": [
+   "api"
+  ]
+ },
+ {
+  "verb": "GET",
+  "path": "/lms/learning/certificates/{p}/download",
+  "action": "App\\Http\\Controllers\\Api\\LmsLearningController@downloadCertificate",
+  "middleware": [
+   "api"
+  ]
+ },
+ {
+  "verb": "GET",
+  "path": "/lms/simulations/{p}/assets/{p}",
+  "action": "App\\Http\\Controllers\\Api\\LmsSimulationController@asset",
+  "middleware": [
+   "api",
+   "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,/module/lms/simulation-learning@view"
+  ]
+ },
+ {
+  "verb": "GET",
+  "path": "/verify/certificate/{p}",
+  "action": "App\\Http\\Controllers\\Api\\LmsLearningController@verifyCertificate",
+  "middleware": [
+   "api"
+  ]
+ }
+]
