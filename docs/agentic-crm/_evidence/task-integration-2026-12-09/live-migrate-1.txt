@@ -1,0 +1,5 @@
+
+   INFO  Running migrations.  
+
+  2027_01_10_094000_create_task_links_table ............................................................ 242.77ms DONE
+
