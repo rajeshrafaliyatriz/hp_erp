@@ -57,6 +57,9 @@ class WorkspaceController extends Controller
         'sent_back' => 'Sent back for rework',
     ];
 
+    /** @var array<int, string|null> role_key by user id, filled by actorRoleKey() */
+    private array $roleKeys = [];
+
     public function __construct(
         private readonly TaskAuditService $taskAudit,
         private readonly TaskStatusTransitionService $statusTransitions,
@@ -82,6 +85,7 @@ class WorkspaceController extends Controller
             'status' => 'nullable|string|max:50',
             'priority' => 'nullable|string|max:50',
             'assignee_id' => 'nullable|integer',
+            'department_id' => 'nullable|integer',
             'project_id' => 'nullable|integer',
             'from' => 'nullable|date',
             'to' => 'nullable|date',
@@ -89,6 +93,8 @@ class WorkspaceController extends Controller
             'sort' => 'nullable|in:due_desc,due_asc,priority,updated,created',
             // ongoing = the organization owner's responsibilities; action = everything else. Absent = both.
             'kind' => 'nullable|in:ongoing,action',
+            // approvals = also count the three Approvals sub-tabs (summary.approvals). Absent = not computed, so the Tasks tab pays nothing.
+            'with' => 'nullable|in:approvals',
         ]);
 
         if ($validator->fails()) {
@@ -112,18 +118,7 @@ class WorkspaceController extends Controller
             LinkedTaskService::whereNotOngoing($query, 't');
         }
 
-        if ($request->filled('search')) {
-            $search = $this->escapeLike(trim((string) $request->input('search')));
-            $query->where(function ($builder) use ($search) {
-                $builder->where('t.task_title', 'like', "%{$search}%")
-                    ->orWhere('t.task_description', 'like', "%{$search}%")
-                    ->orWhereRaw(
-                        "TRIM(CONCAT_WS(' ', assignee.first_name, assignee.middle_name, assignee.last_name)) like ?",
-                        ["%{$search}%"]
-                    )
-                    ->orWhere('proj.name', 'like', "%{$search}%");
-            });
-        }
+        $this->applyPeopleFilters($query, $request);
 
         if ($request->filled('status')) {
             $status = (string) $request->input('status');
@@ -143,10 +138,6 @@ class WorkspaceController extends Controller
 
         if ($request->filled('priority')) {
             $query->where('t.task_type', $request->input('priority'));
-        }
-
-        if ($request->filled('assignee_id')) {
-            $query->where('t.task_allocated_to', $request->integer('assignee_id'));
         }
 
         if ($request->filled('project_id')) {
@@ -188,15 +179,22 @@ class WorkspaceController extends Controller
 
         $tasks = $query->paginate((int) $request->input('per_page', 50));
 
-        $tasks->getCollection()->transform(fn ($task) => $this->resource($task));
+        $tasks->getCollection()->transform(fn ($task) => $this->resource($task, false, $context));
         $this->withSources($tasks->getCollection(), $context['sub_institute_id']);
+
+        $summary = $this->summary($context, $scope);
+        if ($request->input('with') === 'approvals') {
+            $summary['approvals'] = $this->approvalsSummary($context, $request, $scope);
+        }
 
         return response()->json([
             'status' => 1,
             'message' => 'Workspace tasks retrieved successfully.',
             'data' => [
                 'tasks' => $tasks->items(),
-                'summary' => $this->summary($context, $scope),
+                'summary' => $summary,
+                // Whether the Approve / Send back buttons are for this viewer (the same tier the route middleware asks); the server still decides on every click.
+                'viewer' => ['can_approve' => SubjectAuthority::roleSatisfies($this->actorRoleKey($context), SubjectAuthority::TASK_PRIVILEGED)],
                 'pagination' => [
                     'current_page' => $tasks->currentPage(),
                     'last_page' => $tasks->lastPage(),
@@ -327,7 +325,7 @@ class WorkspaceController extends Controller
         }
 
         // The drawer shows the thread, so the single-task read carries it.
-        $data = $this->resource($task, true);
+        $data = $this->resource($task, true, $context);
         $data['source'] = app(LinkedTaskService::class)->describe($context['sub_institute_id'], $id);
         $data['comments'] = $this->comments($context, $id);
 
@@ -623,19 +621,88 @@ class WorkspaceController extends Controller
             ], 422);
         }
 
-        $task = $this->findTenantTask($context, $id);
-        if (!$task) {
-            return response()->json(['status' => 0, 'message' => 'Task not found.'], 404);
+        [$code, $body] = $this->decideTask($context, $id, (string) $request->input('decision'), $request->input('remarks'));
+
+        return response()->json($body, $code);
+    }
+
+    /**
+     * Bulk approve: the same decision as the single route, for up to 50 tasks, APPROVE ONLY (a send-back needs its own reason, so it stays one task at a time).
+     * Each id goes through decideTask(), so every rule of the single route holds per row - not completed, another organisation's id, the approval chain's own gate - and a failing row never
+     * stops the others. Route-gated task.permission:task.approve, like the single route.
+     */
+    public function bulkApprove(Request $request)
+    {
+        $context = $this->context($request);
+        if (!is_array($context)) {
+            return $context;
         }
 
-        if (strtoupper((string) $task->status) !== 'COMPLETED') {
+        $validator = Validator::make($request->all(), [
+            'task_ids' => 'required|array|min:1|max:50',
+            'task_ids.*' => 'integer|min:1',
+        ]);
+        if ($validator->fails()) {
             return response()->json([
                 'status' => 0,
-                'message' => 'Only completed tasks can be reviewed.',
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
             ], 422);
         }
 
-        $approving = $request->input('decision') === 'approve';
+        $results = [];
+        foreach (array_unique(array_map('intval', $request->input('task_ids'))) as $taskId) {
+            try {
+                [$code, $body] = $this->decideTask($context, $taskId, 'approve', null);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('bulk approve: one task failed', ['task_id' => $taskId, 'error' => $e->getMessage()]);
+                [$code, $body] = [500, ['status' => 0, 'message' => 'This task could not be approved.']];
+            }
+
+            $ok = $code === 200 && (int) ($body['status'] ?? 0) === 1;
+            $result = [
+                'task_id' => (string) $taskId,
+                'ok' => $ok,
+                'outcome' => $ok ? (string) $body['data']['outcome'] : 'failed',
+                'reason' => $ok ? null : (string) ($body['message'] ?? 'This task could not be approved.'),
+            ];
+            if ($ok && ($body['data']['task'] ?? null) !== null) {
+                $result['task'] = $body['data']['task'];
+            }
+            $results[] = $result;
+        }
+
+        return response()->json([
+            'status' => 1,
+            'message' => 'Bulk approve complete.',
+            'data' => [
+                'results' => $results,
+                'summary' => [
+                    'succeeded' => count(array_filter($results, fn ($r) => $r['ok'])),
+                    'failed' => count(array_filter($results, fn ($r) => !$r['ok'])),
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * One decision on one task, shared by the single route and the bulk one. Returns [HTTP status, JSON body]; every 200 carries `data.outcome` and `data.task` (the row re-read after the write,
+     * in the list's own shape) so a screen can settle that row without reloading the list.
+     *
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function decideTask(array $context, int $id, string $decision, ?string $remarks): array
+    {
+        $task = $this->findTenantTask($context, $id);
+        if (!$task) {
+            return [404, ['status' => 0, 'message' => 'Task not found.']];
+        }
+
+        if (strtoupper((string) $task->status) !== 'COMPLETED') {
+            return [422, ['status' => 0, 'message' => 'Only completed tasks can be reviewed.']];
+        }
+
+        $approving = $decision === 'approve';
 
         /*
          * ROUND 4. CHAIN-ENFORCED WHEN A PLATFORM CHAIN WAS OPEN AT SUBMISSION.
@@ -652,14 +719,24 @@ class WorkspaceController extends Controller
         $workflow = app(\App\Services\TaskManagement\TaskExecutionApprovalWorkflow::class);
         $current = $workflow->currentStep($id);
 
+        // Approving what is already approved changes nothing: it used to rewrite who approved it and when, so a second approver (or a second click) took over the first one's signature. Only
+        // an approve, and never while a chain step is open (that step still has to be decided); sending an approved task back is untouched.
+        if ($current === null && $approving && $this->isApproved($task)) {
+            return [200, [
+                'status' => 1,
+                'message' => 'This task was already approved.',
+                'data' => ['outcome' => 'already_approved', 'task' => $this->taskRow($context, $id)],
+            ]];
+        }
+
         if ($current !== null) {
-            $actorRoleKey = \App\Support\RoleKey::forUserId((int) $context['user_id']);
+            $actorRoleKey = $this->actorRoleKey($context);
 
             if (! $workflow->roleMayDecide($current, $actorRoleKey, (int) $context['user_id'])) {
-                return response()->json([
+                return [403, [
                     'status'  => 0,
                     'message' => 'You are not the approver for this step.',
-                ], 403);
+                ]];
             }
 
             $engineDecision = $approving ? 'approved' : 'rejected';
@@ -669,21 +746,23 @@ class WorkspaceController extends Controller
                 $current,
                 $engineDecision,
                 ['user_id' => (int) $context['user_id']],
-                $request->input('remarks')
+                $remarks
             );
 
             if (! empty($progress['conflict'])) {
-                return response()->json([
+                return [409, [
                     'status'  => 0,
                     'message' => 'Somebody else just decided this step. Refresh and try again.',
-                ], 409);
+                ]];
             }
 
             if (! $progress['final']) {
-                return response()->json([
+                // The row stays waiting, now with its next step: the screen patches it in place.
+                return [200, [
                     'status'  => 1,
                     'message' => "Step {$progress['step']} of {$progress['of']} decided. Now awaiting {$progress['next']}.",
-                ]);
+                    'data'    => ['outcome' => 'step_recorded', 'task' => $this->taskRow($context, $id)],
+                ]];
             }
 
             // The chain finished on this decision — fall through to the same
@@ -705,7 +784,7 @@ class WorkspaceController extends Controller
             'approve_status' => $newApproveStatus,
             'approved_by' => $context['user_id'],
             'approved_on' => $approvedAt,
-            'approve_remarks' => $request->input('remarks'),
+            'approve_remarks' => $remarks,
             // A rejected task goes back into the working pile: ON HOLD is how
             // the board and the old screens represent "rework required".
             'status' => $newStatus,
@@ -741,7 +820,7 @@ class WorkspaceController extends Controller
                 'status'          => $newStatus,
                 'approve_status'  => $newApproveStatus,
                 'task_title'      => $task->task_title ?? null,
-                'approve_remarks' => $request->input('remarks'),
+                'approve_remarks' => $remarks,
                 'approved_on'     => $approvedAt->toDateTimeString(),
             ],
         );
@@ -764,10 +843,55 @@ class WorkspaceController extends Controller
             \Illuminate\Support\Facades\Log::warning('task evidence hook failed', ['task_id' => $id, 'error' => $e->getMessage()]);
         }
 
-        return response()->json([
+        return [200, [
             'status' => 1,
             'message' => $approving ? 'Task approved.' : 'Task sent back for rework.',
-        ]);
+            'data' => ['outcome' => $approving ? 'approved' : 'sent_back', 'task' => $this->taskRow($context, $id)],
+        ]];
+    }
+
+    /** approve_status holds more than one spelling of approved ('approved', '1', 'yes'); this is the one place a decision asks. */
+    private function isApproved(object $task): bool
+    {
+        return in_array(strtolower(trim((string) ($task->approve_status ?? ''))), self::APPROVED_VALUES, true);
+    }
+
+    /**
+     * The task as a list row, re-read after a decision so a screen can settle that row without reloading the list.
+     *
+     * Null when the re-read fails, never an error: by now the decision is saved (and its audit event and evidence are written), so an answer of "failed" would send the person to decide it
+     * again. Same second lock as the evidence hook above; the screen falls back to reloading when `task` is null.
+     */
+    private function taskRow(array $context, int $id): ?array
+    {
+        try {
+            $query = $this->baseQuery($context, 'all')->where('t.id', $id);
+            $this->applyVisibility($query, $context);
+            $task = $query->first();
+            if (!$task) {
+                return null;
+            }
+
+            $rows = collect([$this->resource($task, false, $context)]);
+            $this->withSources($rows, (int) $context['sub_institute_id']);
+
+            return $rows->first();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('approval answer: the task row could not be re-read', ['task_id' => $id, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /** The caller's role_key, asked once per request however many rows carry a chain step. */
+    private function actorRoleKey(array $context): ?string
+    {
+        $userId = (int) $context['user_id'];
+        if (!array_key_exists($userId, $this->roleKeys)) {
+            $this->roleKeys[$userId] = \App\Support\RoleKey::forUserId($userId);
+        }
+
+        return $this->roleKeys[$userId];
     }
 
     public function comment(Request $request, int $id)
@@ -946,6 +1070,10 @@ class WorkspaceController extends Controller
                 $join->on('assignee.id', '=', 't.task_allocated_to')->on('assignee.sub_institute_id', '=', 't.sub_institute_id');
             })
             ->leftJoin('hrms_departments as department', 'department.id', '=', 'assignee.department_id')
+            // Who signed the approval, by name, for the "Approved by ..." line: a person of this organisation or nobody.
+            ->leftJoin('tbluser as approver', function ($join) {
+                $join->on('approver.id', '=', 't.approved_by')->on('approver.sub_institute_id', '=', 't.sub_institute_id');
+            })
             // ...and when it is no person of this organisation but IS one of its departments, the task is a department-only
             // task: unassigned, with that department, so the edit form can prefill it and ask for a person.
             ->leftJoin('hrms_departments as dept_only', function ($join) {
@@ -966,10 +1094,11 @@ class WorkspaceController extends Controller
             // three weeks appeared as a single chip on the last day of it.
             ->selectRaw("t.id, t.task_title, t.task_description, t.task_type, t.task_date, t.planned_start_date, t.time_start, t.time_end, t.status,
                 t.task_allocated, t.task_allocated_to, t.created_by, t.created_at, t.updated_at,
-                t.reply, t.approve_status, t.approved_on, t.approve_remarks, t.task_attachment, t.file_size, t.file_type, t.status_label,
+                t.reply, t.approve_status, t.approved_by, t.approved_on, t.approve_remarks, t.task_attachment, t.file_size, t.file_type, t.status_label,
                 t.kra, t.kpa, t.required_skills, t.skill_id, t.observation_point, t.recurrence_id,
                 pt.project_id, proj.name as project_name, COALESCE(department.id, dept_only.id) as department_id, COALESCE(department.department, dept_only.department) as department_name,
                 assignee.id as assignee_user_id,
+                TRIM(CONCAT_WS(' ', approver.first_name, approver.middle_name, approver.last_name)) as approver_name,
                 TRIM(CONCAT_WS(' ', allocator.first_name, allocator.middle_name, allocator.last_name)) as allocator_name,
                 TRIM(CONCAT_WS(' ', assignee.first_name, assignee.middle_name, assignee.last_name)) as assignee_name");
 
@@ -1027,6 +1156,68 @@ class WorkspaceController extends Controller
             (int) $context['user_id'],
             SubjectAuthority::userSatisfies((int) $context['user_id'], SubjectAuthority::TASK_PRIVILEGED)
         );
+    }
+
+    /**
+     * The three filters about PEOPLE - search, employee, department - in one place, so the list and the Approvals counts cannot disagree about who a row belongs to.
+     *
+     * A row's department is COALESCE(department.id, dept_only.id): the assignee's own department, or - for a task saved with only a department, whose id sits in task_allocated_to - that
+     * department. So an assignee with no department matches no department filter, and a department-only task lists under its department and under no employee (it has no assignee).
+     */
+    private function applyPeopleFilters($query, Request $request): void
+    {
+        if ($request->filled('search')) {
+            $search = $this->escapeLike(trim((string) $request->input('search')));
+            $query->where(function ($builder) use ($search) {
+                $builder->where('t.task_title', 'like', "%{$search}%")
+                    ->orWhere('t.task_description', 'like', "%{$search}%")
+                    ->orWhereRaw(
+                        "TRIM(CONCAT_WS(' ', assignee.first_name, assignee.middle_name, assignee.last_name)) like ?",
+                        ["%{$search}%"]
+                    )
+                    ->orWhere('proj.name', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('assignee_id')) {
+            $query->where('t.task_allocated_to', $request->integer('assignee_id'));
+        }
+
+        if ($request->filled('department_id')) {
+            $query->whereRaw('COALESCE(department.id, dept_only.id) = ?', [$request->integer('department_id')]);
+        }
+    }
+
+    /**
+     * The three Approvals sub-tab counts for the current people filters, in one pass: each is quickFilter()'s own SQL, so each number is what the same request lists under that `quick`.
+     * It follows the request's scope and the viewer's visibility (a linked task they may not see is in no number) and ignores the sub-tab and the page. The three can overlap by design: a
+     * task sent back and then finished again is both "waiting" and "sent back", exactly as the list shows it.
+     *
+     * @return array{needs_review: int, approved_review: int, sent_back: int}
+     */
+    private function approvalsSummary(array $context, Request $request, string $scope): array
+    {
+        $query = $this->baseQuery($context, $scope);
+        $this->applyScope($query, $scope, $context);
+        $this->applyVisibility($query, $context);
+        $this->applyPeopleFilters($query, $request);
+
+        $columns = [];
+        $bindings = [];
+        foreach (['needs_review', 'approved_review', 'sent_back'] as $key) {
+            [$sql, $quickBindings] = $this->quickFilter($key, $context);
+            $columns[] = "SUM(CASE WHEN {$sql} THEN 1 ELSE 0 END) as q_{$key}";
+            array_push($bindings, ...$quickBindings);
+        }
+
+        // baseQuery selects the row's columns; the counts replace them (and their bindings), the joins and filters stay.
+        $row = $query->cloneWithout(['columns'])->cloneWithoutBindings(['select'])->selectRaw(implode(', ', $columns), $bindings)->first();
+
+        return [
+            'needs_review' => (int) ($row->q_needs_review ?? 0),
+            'approved_review' => (int) ($row->q_approved_review ?? 0),
+            'sent_back' => (int) ($row->q_sent_back ?? 0),
+        ];
     }
 
     /** Only the responsibilities still held (ongoing, not ended); no rows at all while linked tasks are off. */
@@ -1246,7 +1437,7 @@ class WorkspaceController extends Controller
     }
 
     /** Shapes a row to the frontend's WorkspaceTask type - names must match it. */
-    private function resource(object $task, bool $includeMeta = false): array
+    private function resource(object $task, bool $includeMeta = false, ?array $context = null): array
     {
         $status = strtoupper(trim((string) ($task->status ?: 'PENDING')));
         $status = match ($status) {
@@ -1304,9 +1495,12 @@ class WorkspaceController extends Controller
             'approve_status' => $task->approve_status
                 ? strtolower(trim((string) $task->approve_status))
                 : null,
+            // Who signed the approval, for the "Approved by <name>" line. approved_on stays as stored.
+            'approved_by' => ($task->approved_by ?? null) ? (string) $task->approved_by : null,
+            'approved_by_name' => ($task->approver_name ?? '') !== '' ? (string) $task->approver_name : null,
             'approved_on' => $task->approved_on ?? null,
             'approve_remarks' => $task->approve_remarks ?: null,
-            'approval' => $this->approvalInfoFor((int) $task->id, $status),
+            'approval' => $this->approvalInfoFor((int) $task->id, $status, $context),
             'created_at' => $task->created_at ? Carbon::parse($task->created_at)->toIso8601String() : null,
             'updated_at' => $task->updated_at ? Carbon::parse($task->updated_at)->toIso8601String() : null,
             'attachment' => null,
@@ -1369,7 +1563,7 @@ class WorkspaceController extends Controller
      * the one status approve() itself gates ("Only completed tasks can be
      * reviewed"), and `null` for any task with no active chain.
      */
-    private function approvalInfoFor(int $taskId, string $status): ?array
+    private function approvalInfoFor(int $taskId, string $status, ?array $context = null): ?array
     {
         if ($status !== 'COMPLETED') {
             return null;
@@ -1383,12 +1577,20 @@ class WorkspaceController extends Controller
 
         $current = $workflow->currentStep($taskId);
 
-        return [
+        $info = [
             'pending' => $current !== null,
             'step_name' => $current['step_name'] ?? null,
             'approver_role' => $current['approver_role'] ?? null,
             'step' => $current['step_order'] ?? null,
             'of' => count($steps),
         ];
+
+        // Only while a step is open, and only for a caller we know: whether THIS viewer may decide it (the same test decideTask applies), so the screen shows "Waiting for <role>" instead of a button
+        // that would answer 403.
+        if ($current !== null && $context !== null) {
+            $info['can_decide'] = $workflow->roleMayDecide($current, $this->actorRoleKey($context), (int) $context['user_id']);
+        }
+
+        return $info;
     }
 }

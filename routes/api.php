@@ -2258,6 +2258,8 @@ Route::prefix('task-management')->middleware('task.sanitize')->group(function ()
     // is not a privileged ability); bulkDelete is unconditionally privileged,
     // matching the single-task DELETE below.
     Route::post('/workspace/bulk/reassign', [TaskBulkActionController::class, 'reassign'])->middleware('task.permission:task.update');
+    // Approve only (a send-back needs its own reason, one task at a time); per-row results, the chain's own gate holds for each row.
+    Route::post('/workspace/bulk/approve', [WorkspaceController::class, 'bulkApprove'])->middleware('task.permission:task.approve');
     Route::delete('/workspace/bulk', [TaskBulkActionController::class, 'bulkDelete'])->middleware('task.permission:task.delete');
     Route::get('/workspace/{id}', [WorkspaceController::class, 'show'])->whereNumber('id');
     Route::get('/workspace/{id}/activity', [ActivityController::class, 'index'])->whereNumber('id');
