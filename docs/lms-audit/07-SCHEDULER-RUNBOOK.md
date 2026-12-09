@@ -34,3 +34,11 @@ Things that commonly make a correct-looking cron do nothing: the cron runs under
 
 ## What I will add (Wave 2, S6)
 A "Last event reaction" and "Scheduler last run" line in the LMS Governance System Health card, so the owner can see on one screen that the clock is alive: red if no ledger row for 15 minutes or if events older than 15 minutes have no delivery.
+
+## What the server showed on 9 Dec 2026 evening (pasted by the owner; I cannot reach the server)
+- The live app folder is `/var/www/html/hp_erp` on `root@lms` = 128.199.17.97, the same machine as db3 (and `hp.triz.co.in`). `/path/to/hp_erp` in the steps above was a placeholder.
+- `php artisan schedule:list` works and lists `events:project` (every 5 min) and `events:react --email=off --max-age-days=7` (every 10 min) among 24 tasks.
+- A hand-run `php artisan schedule:run -v` at 11:32 UTC wrote the first two ledger rows ever from a server (`signals:connectors:sync-scheduled` ok, `g2g:graph-drain` skipped), host `lms.triz.co.in`. So that app folder is connected to db3; no `.env` read was needed to prove it.
+- root's crontab (16 lines) had backup scripts and wget/php jobs for other apps and **no `schedule:run` line for hp_erp**. Cron is the missing piece, not `.env`.
+- `php artisan about` printed `Environment local` and `Debug Mode ENABLED` on the live site. `APP_DEBUG=false` is the real fix; in source `APP_ENV=production` only adds connector deployment warnings and disables the `SignalsDemoFixture` command (`routes/app` read in source, not tried).
+- Before the line is added: run `php artisan scheduler:preflight` (read-only), check `SCHEDULER_HOLD` in `.env` (default holds `leave.escalate` and `documents.purge_trash`; an empty value releases both, and the purge deletes for good), and add the cron to the user that owns `storage/` rather than root.
