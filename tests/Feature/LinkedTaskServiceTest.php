@@ -680,7 +680,14 @@ class LinkedTaskServiceTest extends TestCase
         $dated = $this->service()->ensure(self::T, '2025', 'lead', 10, 35, 35, ['title' => 'Other', 'due_date' => '2026-12-20'])['task_id'];
 
         $this->assertNull(DB::table('task')->where('id', $ongoing)->value('task_date'), 'a responsibility has no date, however it is created');
-        $this->assertSame('2026-12-08', DB::table('task')->where('id', $lead)->value('task_date'), 'an action with no real date keeps the assignment day (C3)');
+        $this->assertSame('2026-12-11', DB::table('task')->where('id', $lead)->value('task_date'), 'an action with no real date is due the assignment day + 3 days of grace (D12, owner 9 Dec)');
+
+        // A support ticket is urgent: no grace. A different grace is one config value.
+        $ticket = $this->service()->ensure(self::T, '2025', 'ticket', $this->ticket(), 35, 35, ['title' => 'T'])['task_id'];
+        $this->assertSame('2026-12-08', DB::table('task')->where('id', $ticket)->value('task_date'), 'a ticket is due the day it is picked up');
+        $this->assertSame([3, 0, 3], [LinkedTaskService::graceDays('lead'), LinkedTaskService::graceDays('ticket'), LinkedTaskService::graceDays(null)]);
+        config(['task_links.grace_days' => 5]);
+        $this->assertSame(5, LinkedTaskService::graceDays('lead'), 'one value changes it');
         $this->assertSame('2026-12-20', DB::table('task')->where('id', $dated)->value('task_date'));
     }
 
