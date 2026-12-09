@@ -113,6 +113,7 @@ class SupportQueueAndProjectLinkTest extends TestCase
             $t->string('SYEAR', 10)->nullable();
             $t->unsignedBigInteger('created_by')->nullable();
             $t->unsignedBigInteger('updated_by')->nullable();
+            $t->unsignedBigInteger('approved_by')->nullable();
             $t->string('approve_status')->nullable();
             $t->string('task_attachment')->nullable();
             $t->string('file_size')->nullable();

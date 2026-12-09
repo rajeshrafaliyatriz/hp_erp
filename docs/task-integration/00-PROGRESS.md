@@ -151,3 +151,8 @@ Setup (all [verified]): read-only SQL runner that refuses anything but SELECT/SH
 - Code: `task_links.grace_days` (env `TASK_LINKS_GRACE_DAYS`, default 3), `LinkedTaskService::graceDays()`, `ticket` entry `grace_days = 0`. Tests re-run once: LinkedTaskService + pick-up + Workspace 83 tests OK, CRM mirror 175 tests OK.
 - Live (db3, 10.1.48): scratch-table probe, then `2027_01_10_094000` (batch 515) and `2027_01_10_094100` (batch 516), each with `--path`; structure equals dev; 0 rows. Read-only: drift report tenant 6 clean; mirror dry run tenant 6 = 248 would be created (22 ongoing), 239 for user 28, nothing written. Evidence in `docs/agentic-crm/_evidence/task-integration-2026-12-09/`; `DB-CHANGELOG.md` rows 106-108.
 - Left for the owner: deploy the small pull request with the grace code, then the switch. Nothing else is running (my servers were stopped on 8 Dec).
+
+### 9 Dec 2026 (later) - Approvals tab: filters, redesign, approve without a reload
+- Owner's item "4. Task Approval Tab". Root cause read in source: Approve bumped a reload counter that unmounted the whole list behind a spinner. Built: department filter + `with=approvals` counts + signed-line fields + `data.task` on approve + small bulk approve (back end); URL-kept employee, department, search and page, in-place patching, sticky settled rows, focus and live-region handling, ledger design (front end).
+- Verified: PHPUnit 92 tests OK (six related files) + GroupX 26 + 77; node 109 OK; eslint clean; tsc only the 13 old errors; real browser 39/39 behaviour and 26/26 accessibility/mobile/dark/read-only on dev tenant 6 (test rows, events and tokens removed; live untouched). Full report: `APPROVALS-REPORT.md`.
+- Left for the owner: merge back end then front end, no migration or switch.
