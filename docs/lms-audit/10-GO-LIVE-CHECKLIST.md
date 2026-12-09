@@ -1,10 +1,10 @@
 # Go-live checklist (what must happen, in what order, and what needs your word)
 
-Status 9 Dec 2026: everything below is built and tested on SQLite; the data commands have been run on **dev** only, except the tenant-6 repair, which you approved for **live** and which ran (see `08-DB-CHANGELOG-LMS.md`). Nothing is committed, pushed or deployed. This list is for the moment you say go.
+Status 9 Dec 2026 (evening): everything below is built and tested on SQLite. **Steps 1 and 2 (the seven migrations) are DONE on dev and on db3**, on the owner's word "migration db3 me run kardo" (`08-DB-CHANGELOG-LMS.md` rows 3 and 4; rehearsed on `zz_probe_*` tables first). The tenant-6 repair also ran on live. The data commands of steps 3 to 5 have been run on **dev** only. The code is committed and pushed (hp_erp `Milan-2`, PR #636; g2gv0 `milan1`, PR #439) and **not merged or deployed**. This list is for the moment you say go for what is still open: steps 3 to 6 and section 3.
 
 ## 0. What I did NOT do and will not do without you
-- commit, push, merge, deploy, or open a pull request;
-- run any migration or data command on `live` (db3) other than the tenant-6 repair;
+- merge or deploy (the code is committed, pushed and in PRs #636 and #439, and that is as far as it went);
+- run any data command on `live` (db3) other than the tenant-6 repair; the seven migrations are the only schema change made there;
 - touch the servers (cron, `.env`, PHP, supervisor).
 
 ## 1. Code (back end `hp_erp` branch Milan-2; front end `g2gv0` branch milan1; back end first)
@@ -15,8 +15,8 @@ Changed files are listed per track in `build/*-report.md`. Routes added to `rout
 ## 2. Database, in this order, each with your word per host (dev first; dev is done for 2 to 5)
 | Step | Command | Dry run (always first) | What it writes | Live numbers measured today (read-only) |
 |---|---|---|---|---|
-| 1 | `php artisan migrate --path=database/migrations/2027_01_10_095000_add_sessions_count_to_lms_course_settings.php` (one file at a time, never unscoped) then `095100_add_completed_at_to_lms_course_enroll`, `095200_create_lms_course_completion_history_table` | read the file; `SHOW COLUMNS` before and after | 2 columns, 1 table, additive and guarded; back end works with or without them | needed before the S1 behaviour is complete on live |
-| 2 | S2 migrations, one file at a time: `2027_01_10_100000_add_content_version_to_sub_std_map`, `100100_create_lms_course_versions_table`, `100200_add_completed_version_to_lms_course_enroll`, `100300_add_course_version_to_lms_certificates` (after step 1; DDL printed in `build/S2-report.md`) | `SHOW COLUMNS` / `SHOW CREATE TABLE` before and after | 1 column on `sub_std_map` (default 1), 1 new table, 1 column on `lms_course_enroll`, 1 on `lms_certificates`; all guarded, repeatable, `down()` removes only what `up()` added. Not tried on MariaDB 10.1 (no JSON used, so it should be fine) | live courses need no data step: a live course gets version 1 the first time an author opens its history |
+| 1 **DONE** | `php artisan migrate --path=database/migrations/2027_01_10_095000_add_sessions_count_to_lms_course_settings.php` (one file at a time, never unscoped) then `095100_add_completed_at_to_lms_course_enroll`, `095200_create_lms_course_completion_history_table` | read the file; `SHOW COLUMNS` before and after | 2 columns, 1 table, additive and guarded; back end works with or without them | needed before the S1 behaviour is complete on live |
+| 2 **DONE** | S2 migrations, one file at a time: `2027_01_10_100000_add_content_version_to_sub_std_map`, `100100_create_lms_course_versions_table`, `100200_add_completed_version_to_lms_course_enroll`, `100300_add_course_version_to_lms_certificates` (after step 1; DDL printed in `build/S2-report.md`) | `SHOW COLUMNS` / `SHOW CREATE TABLE` before and after | 1 column on `sub_std_map` (default 1), 1 new table, 1 column on `lms_course_enroll`, 1 on `lms_certificates`; all guarded, repeatable, `down()` removes only what `up()` added. Not tried on MariaDB 10.1 (no JSON used, so it should be fine) | live courses need no data step: a live course gets version 1 the first time an author opens its history |
 | 3 | `php artisan lms:restructure-sidebar --connection=live` | the same command without `--apply` | 12 menu rows renamed / moved, 2 created, **no rights changed** | 102 profiles examined, 34 see the LMS, every one keeps every leaf, 0 drift |
 | 4 | `php artisan lms:cleanup-employee-admin-rights --tenant=2,3,4,5,7,8 --connection=live --apply` | `--all` | Employee profiles lose VIEW on Administration, Course Builder, Governance | 24 rights rows on 8 profiles (tenants 2 3 4 5 7 8 9 10) |
 | 5 | `php artisan lms:grant-team-learning --tenant=6 --connection=live --apply` (other tenants only when you name them) | `--tenant=6` | view-only rights so managers see Learn and Team Progress, HR sees Team Progress | tenant 6: 33 new view-only rows on 6 profiles |
