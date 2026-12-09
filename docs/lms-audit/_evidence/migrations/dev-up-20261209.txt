@@ -1,0 +1,21 @@
+### DEV 2027_01_10_095000_add_sessions_count_to_lms_course_settings
+   INFO  Running migrations.  
+  2027_01_10_095000_add_sessions_count_to_lms_course_settings .......................................... 449.03ms DONE
+### DEV 2027_01_10_095100_add_completed_at_to_lms_course_enroll
+   INFO  Running migrations.  
+  2027_01_10_095100_add_completed_at_to_lms_course_enroll .............................................. 213.62ms DONE
+### DEV 2027_01_10_095200_create_lms_course_completion_history_table
+   INFO  Running migrations.  
+  2027_01_10_095200_create_lms_course_completion_history_table ......................................... 292.10ms DONE
+### DEV 2027_01_10_100000_add_content_version_to_sub_std_map
+   INFO  Running migrations.  
+  2027_01_10_100000_add_content_version_to_sub_std_map ................................................. 231.00ms DONE
+### DEV 2027_01_10_100100_create_lms_course_versions_table
+   INFO  Running migrations.  
+  2027_01_10_100100_create_lms_course_versions_table ................................................... 339.78ms DONE
+### DEV 2027_01_10_100200_add_completed_version_to_lms_course_enroll
+   INFO  Running migrations.  
+  2027_01_10_100200_add_completed_version_to_lms_course_enroll ......................................... 149.16ms DONE
+### DEV 2027_01_10_100300_add_course_version_to_lms_certificates
+   INFO  Running migrations.  
+  2027_01_10_100300_add_course_version_to_lms_certificates ............................................. 169.97ms DONE

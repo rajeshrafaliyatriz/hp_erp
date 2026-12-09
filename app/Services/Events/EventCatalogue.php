@@ -180,6 +180,31 @@ class EventCatalogue
             // than leaving the read path to guess the date - see the class.
             'AchievementAwarder'          => self::REACTOR,
         ],
+        /*
+         * S1 (9 Dec 2026, owner decision D3). Recorded ONCE per enrolment by App\Services\Lms\CourseLifecycle when a learner finishes every lesson (and counted session) of a
+         * course that has NO valid assessment: the enrolment is completed, but nothing was assessed. It is deliberately NOT `course.completed`, because that event is what
+         * CertificateIssuer turns into a certificate. The consumers here are exactly two, and neither touches a person's capability record:
+         *
+         *   AuditLogProjector   the audit trail of the completion.
+         *   AchievementAwarder  the badge for finishing a course. A badge is not competency evidence (it moves no level, writes no evidence row, proposes no rating), so it may
+         *                       follow a lessons-only completion; it checks the same criteria it checks for course.completed.
+         *
+         * NOT here, on purpose: CertificateIssuer (a certificate certifies an assessment), CapabilityEvidenceProjector (evidence), NotificationDispatcher (nothing to tell: the
+         * learner is already on the screen that completed it). Adding any of them is a decision about competency evidence and belongs to the owner, not to this list.
+         */
+        'course.lessons_completed' => [
+            'AchievementAwarder'          => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+        /*
+         * S2 (9 Dec 2026, owner decision D1). Recorded ONCE per version by App\Services\Lms\CourseVersions when a material change to a course is published (lessons added, removed, reordered
+         * or retitled, or the assessment paper or its questions changed): the version, the change note, the effect on people who already completed the course (none | refresher | require)
+         * and how many were re-opened. Audit trail only, on purpose: the people a `require` re-opens see the course in My Learning and Assignments, and telling them by inbox or e-mail needs a
+         * recipient rule and a template, which is a separate decision. No reactor, no competency evidence, no certificate.
+         */
+        'course.version_published' => [
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
         // X-06 deferred this; X-11 UN-DEFERS it. CertificateIssuer now emits it,
         // and the certificate row it announces exists before the emit happens.
         'certification.issued' => [

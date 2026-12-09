@@ -136,6 +136,12 @@ class LmsPartnerController extends Controller
         if ($tokenError = $this->guardApiToken($request)) {
             return $tokenError;
         }
+        // LMS-238: this returned every trainer's hourly rate to any employee of the
+        // organisation. Reading is the same administrative surface as writing:
+        // administrator and HR, never an employee who merely holds a token.
+        if ($roleError = $this->guardAdmin($request)) {
+            return $roleError;
+        }
 
         $subInstituteId = $this->tenantId($request);
         if (!$subInstituteId) {
@@ -382,6 +388,12 @@ class LmsPartnerController extends Controller
         if ($tokenError = $this->guardApiToken($request)) {
             return $tokenError;
         }
+        // LMS-238: this returned every vendor's contract value and dates to any employee of the
+        // organisation. Reading is the same administrative surface as writing:
+        // administrator and HR, never an employee who merely holds a token.
+        if ($roleError = $this->guardAdmin($request)) {
+            return $roleError;
+        }
 
         $subInstituteId = $this->tenantId($request);
         if (!$subInstituteId) {
@@ -572,6 +584,12 @@ class LmsPartnerController extends Controller
     {
         if ($tokenError = $this->guardApiToken($request)) {
             return $tokenError;
+        }
+        // LMS-238: this returned the provider list, status and stored config to any employee of the
+        // organisation. Reading is the same administrative surface as writing:
+        // administrator and HR, never an employee who merely holds a token.
+        if ($roleError = $this->guardAdmin($request)) {
+            return $roleError;
         }
 
         $subInstituteId = $this->tenantId($request);

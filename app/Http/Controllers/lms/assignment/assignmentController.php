@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Validator;
 use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\Facades\DB;
 use App\Services\Lms\EnrolmentWriter;
+use App\Services\Lms\LmsAudit;
 
 class assignmentController extends Controller
 {
@@ -59,8 +60,45 @@ class assignmentController extends Controller
     }
 
     /**
+     * Is the caller admin or HR - the people who see the whole register?
+     *
+     * LMS-138. The read routes (index, stats, enrollments) used to answer every
+     * signed-in employee with the whole organisation's register. Admin/HR keep
+     * that; anybody else is limited to their OWN rows by the callers below.
+     * Decided from the token's user, never from anything in the request.
+     */
+    private function seesWholeRegister(Request $request): bool
+    {
+        $identity = $this->lmsIdentity($request);
+
+        return is_array($identity) && $this->lmsRoleMatches($identity['user'], ['admin', 'hr']);
+    }
+
+    /**
+     * What a status reads as TODAY: `Overdue` when the due date has passed and the learner is not completed, otherwise what is stored (D7, LMS-036).
+     *
+     * Only the sync (CourseLifecycle) or an audited override changes the stored status; "overdue" is a fact about the calendar, so it is computed here on every read and never written
+     * (the daily sweep that was meant to write it had no visible effect: 40 of 60 past-due rows on live said something else). A request that was never approved (pending, rejected)
+     * is not a due assignment and is left as stored. "Due today" is not overdue.
+     */
+    private function statusOnRead($stored, $dueDate, $approvalStatus = null): ?string
+    {
+        if ($stored === 'Completed' || $dueDate === null || $dueDate === '') {
+            return $stored;
+        }
+        if ($approvalStatus !== null && $approvalStatus !== 'approved') {
+            return $stored;
+        }
+
+        return substr((string) $dueDate, 0, 10) < now()->toDateString() ? 'Overdue' : $stored;
+    }
+
+    /**
      * GET /api/lmsAssignment
      * List all assignments for the current sub_institute.
+     *
+     * Admin/HR get the organisation's register. Everybody else gets only their
+     * own assignments and requests (LMS-138); the response shape is the same.
      */
     public function index(Request $request)
     {
@@ -86,7 +124,10 @@ class assignmentController extends Controller
              */
             ->leftJoin('hrms_departments as d', 'd.id', '=', 'u.department_id')
             ->where('a.sub_institute_id', $subInstituteId)
-            ->whereNull('a.deleted_at');
+            ->whereNull('a.deleted_at')
+            // LMS-138: anybody who is not admin/HR sees only their own rows. Applied before the
+            // search below, so a search term can never widen it.
+            ->when(! $this->seesWholeRegister($request), fn ($q) => $q->where('a.user_id', $this->contextUserId($request)));
 
         // tbluser has no `name` column - the display name is composed from
         // first_name / last_name (see any other controller that joins tbluser).
@@ -144,6 +185,12 @@ class assignmentController extends Controller
                 $initials .= strtoupper(substr($part, 0, 1));
             }
             $item->initials = substr($initials, 0, 2);
+
+            // D7 / LMS-036 (S1): Overdue is worked out when the row is read, from the due date, and the stored status is not rewritten.
+            // `stored_status` carries what is really stored (the audited override records that as its `from`).
+            $item->stored_status = $item->status;
+            $item->status = $this->statusOnRead($item->status, $item->due_date, $item->approval_status);
+
             return $item;
         });
 
@@ -163,19 +210,23 @@ class assignmentController extends Controller
         if ($authError) return $authError;
 
         $subInstituteId = $this->tenantId($request);
-        $query = LmsAssignment::where('sub_institute_id', $subInstituteId)->whereNull('deleted_at');
+        $query = LmsAssignment::where('sub_institute_id', $subInstituteId)->whereNull('deleted_at')
+            // LMS-138: the KPI cards of anybody who is not admin/HR count only their own rows.
+            ->when(! $this->seesWholeRegister($request), fn ($q) => $q->where('user_id', $this->contextUserId($request)));
 
         $total = $query->count();
         $inProgress = (clone $query)->where('status', 'In Progress')->count();
         $completed = (clone $query)->where('status', 'Completed')->count();
 
-        // Overdue: status is explicitly 'Overdue' OR due_date has passed and not completed
+        // Overdue (D7, LMS-036): the same rule the list reads with (statusOnRead) - status is explicitly 'Overdue', OR the due DAY has passed (due today is not overdue) and the learner is
+        // not completed. A request that was never approved is not a due assignment.
         $overdue = (clone $query)->where(function ($q) {
             $q->where('status', 'Overdue')
               ->orWhere(function ($q2) {
                   $q2->whereNotNull('due_date')
-                     ->where('due_date', '<', now())
-                     ->where('status', '!=', 'Completed');
+                     ->where('due_date', '<', now()->toDateString())
+                     ->where(fn ($q3) => $q3->whereNull('status')->orWhere('status', '!=', 'Completed'))
+                     ->where(fn ($q3) => $q3->whereNull('approval_status')->orWhere('approval_status', 'approved'));
               });
         })->count();
 
@@ -323,14 +374,27 @@ class assignmentController extends Controller
     /**
      * POST /api/lmsAssignment/updateStatus/{id}
      * Update the status of a single assignment.
+     *
+     * LMS-137 / owner decision D7 (9 Dec 2026): a hand-set status is an AUDITED
+     * OVERRIDE. Admin/HR only, a `reason` of 5 to 500 characters, and one audit row
+     * with who, from, to and why. It used to need only a token, so any employee
+     * could mark a colleague's mandatory course Completed, with no trace.
      */
     public function updateStatus(Request $request, $id)
     {
         $authError = $this->validateToken($request);
         if ($authError) return $authError;
 
+        if ($denied = $this->guardLmsProfile($request, ['admin', 'hr'],
+            'Your profile is not permitted to change an assignment status.')) {
+            return $denied;
+        }
+
         $validator = Validator::make($request->all(), [
-            'status' => 'required|string'
+            // The same four states as bulkUpdateStatus() and the rest of the module's filters. This was
+            // 'required|string', so a typo was written as typed and no filter ever matched the row again.
+            'status' => 'required|in:Not Started,In Progress,Completed,Overdue',
+            'reason' => 'required|string|min:5|max:500',
         ]);
 
         if ($validator->fails()) {
@@ -360,8 +424,14 @@ class assignmentController extends Controller
 
         if (!$assignment) return response()->json(['message' => 'Not found'], 404);
 
+        $from = $assignment->status;
         $assignment->status = $request->status;
         $assignment->save();
+
+        if ($from !== $assignment->status) {
+            LmsAudit::record($request, $subInstituteId, $this->contextUserId($request), 'assignment', $assignment->id, 'status_override',
+                ['from' => $from, 'to' => $assignment->status], $request->input('reason'));
+        }
 
         return response()->json(['message' => 'Status updated successfully', 'status' => true]);
     }
@@ -369,11 +439,19 @@ class assignmentController extends Controller
     /**
      * POST /api/lmsAssignment/bulkUpdateStatus
      * Batch-update status for multiple assignments at once.
+     *
+     * Same rule as updateStatus() (LMS-137, D7): admin/HR only, a reason, and one
+     * audit row per assignment that changed, each with its own previous status.
      */
     public function bulkUpdateStatus(Request $request)
     {
         $authError = $this->validateToken($request);
         if ($authError) return $authError;
+
+        if ($denied = $this->guardLmsProfile($request, ['admin', 'hr'],
+            'Your profile is not permitted to change an assignment status.')) {
+            return $denied;
+        }
 
         $subInstituteId = $this->tenantId($request);
 
@@ -384,6 +462,7 @@ class assignmentController extends Controller
             // 'required|string' accepted anything, so a typo silently wrote a
             // status neither module's filters would ever match again.
             'status' => 'required|in:Not Started,In Progress,Completed,Overdue',
+            'reason' => 'required|string|min:5|max:500',
         ]);
 
         if ($validator->fails()) {
@@ -415,10 +494,32 @@ class assignmentController extends Controller
 
         // Scoped to the tenant and to live rows. Without this an id from another
         // institute could be updated by guessing it.
-        $affected = LmsAssignment::whereIn('id', $request->ids)
+        $scope = fn () => LmsAssignment::whereIn('id', $request->ids)
             ->where('sub_institute_id', $subInstituteId)
-            ->whereNull('deleted_at')
-            ->update($update);
+            ->whereNull('deleted_at');
+
+        // What each row was BEFORE the write: the audit row says "from X to Y".
+        $before = $scope()->get(['id', 'status', 'progress']);
+
+        $affected = $scope()->update($update);
+
+        $actorId = $this->contextUserId($request);
+        foreach ($before as $row) {
+            $changes = ['from' => $row->status, 'to' => $status];
+
+            // Completed / Not Started also move `progress`; say so, so a row that was already
+            // Completed but at 60% is not recorded as "no change".
+            if (isset($update['progress']) && (int) $row->progress !== $update['progress']) {
+                $changes['progress_from'] = (int) $row->progress;
+                $changes['progress_to'] = $update['progress'];
+            }
+
+            if ($row->status === $status && ! isset($changes['progress_from'])) {
+                continue;
+            }
+
+            LmsAudit::record($request, $subInstituteId, $actorId, 'assignment', $row->id, 'status_override', $changes, $request->input('reason'));
+        }
 
         return response()->json([
             'message' => $affected . ' assignment(s) updated.',
@@ -591,46 +692,58 @@ class assignmentController extends Controller
             ], 422);
         }
 
-        /*
-         * A DECISION HAS TO REACH THE LEARNER'S COURSE LIST.
-         *
-         * Approving only flipped `approval_status`, so the person whose
-         * request was granted still had no enrolment and still saw nothing in
-         * My Learning - the approval was a note to ourselves. Rejecting had
-         * the mirror problem if an enrolment already existed.
-         *
-         * Both writes go together: the reviewed row and its consequence.
-         */
-        DB::transaction(function () use ($id, $request, $assignment, $subInstituteId) {
-            DB::table('lms_assignments')->where('id', $id)->update([
-                'approval_status' => $request->decision,
-                // Whoever the token belongs to, not whoever the body names.
-                'reviewed_by' => $this->contextUserId($request),
-                'reviewed_at' => now(),
-                'review_note' => $request->review_note,
-                'updated_at' => now(),
-            ]);
-
-            if ($request->decision === 'approved') {
-                $this->enrolments->ensureEnrolment(
-                    (int) $assignment->user_id,
-                    (int) $assignment->course_id,
-                    (int) $subInstituteId,
-                );
-            } else {
-                $this->enrolments->revokeEnrolment(
-                    (int) $assignment->user_id,
-                    (int) $assignment->course_id,
-                    (int) $subInstituteId,
-                );
-            }
-        });
+        $this->applyReviewDecision($assignment, $request->decision, $request->review_note, (int) $subInstituteId, $this->contextUserId($request));
 
         return response()->json([
             'status' => true,
             'message' => $request->decision === 'approved' ? 'Request approved' : 'Request rejected',
             'data' => DB::table('lms_assignments')->find($id),
         ]);
+    }
+
+    /**
+     * ONE REVIEW DECISION, APPLIED THE SAME WAY BY review() AND bulkReview() (LMS-037).
+     *
+     * bulkReview() used to write its own UPDATE: it took `reviewed_by` from the
+     * request body and never created the enrolment, so a learner whose request was
+     * approved in bulk had the approval on file and nothing in My Learning, while
+     * the same request approved one by one worked. Both now come through here.
+     *
+     * A DECISION HAS TO REACH THE LEARNER'S COURSE LIST.
+     *
+     * Approving only flipped `approval_status`, so the person whose request was
+     * granted still had no enrolment and still saw nothing in My Learning - the
+     * approval was a note to ourselves. Rejecting had the mirror problem if an
+     * enrolment already existed.
+     *
+     * Both writes go together: the reviewed row and its consequence.
+     * $reviewerId is whoever the token belongs to, not whoever the body names.
+     */
+    private function applyReviewDecision(object $assignment, string $decision, ?string $note, int $subInstituteId, ?int $reviewerId): void
+    {
+        DB::transaction(function () use ($assignment, $decision, $note, $subInstituteId, $reviewerId) {
+            DB::table('lms_assignments')->where('id', $assignment->id)->update([
+                'approval_status' => $decision,
+                'reviewed_by' => $reviewerId,
+                'reviewed_at' => now(),
+                'review_note' => $note,
+                'updated_at' => now(),
+            ]);
+
+            if ($decision === 'approved') {
+                $this->enrolments->ensureEnrolment(
+                    (int) $assignment->user_id,
+                    (int) $assignment->course_id,
+                    $subInstituteId,
+                );
+            } else {
+                $this->enrolments->revokeEnrolment(
+                    (int) $assignment->user_id,
+                    (int) $assignment->course_id,
+                    $subInstituteId,
+                );
+            }
+        });
     }
 
     /**
@@ -671,17 +784,24 @@ class assignmentController extends Controller
 
         // Scoped to the tenant and to rows still pending, so an id from another
         // institute or an already-reviewed row is skipped rather than acted on.
-        $affected = DB::table('lms_assignments')
+        $pending = DB::table('lms_assignments')
             ->whereIn('id', $request->ids)
             ->where('sub_institute_id', $subInstituteId)
             ->where('approval_status', 'pending')
             ->whereNull('deleted_at')
-            ->update([
-                'approval_status' => $request->decision,
-                'reviewed_by' => $request->user_id,
-                'reviewed_at' => now(),
-                'updated_at' => now(),
-            ]);
+            ->get();
+
+        // LMS-037: each row goes through the very path the single review() uses - the reviewer is
+        // the token's user (this took `$request->user_id`) and an approval creates the enrolment (it
+        // never did). All of them or none: half a batch enrolled is hard to see and harder to repair.
+        $reviewerId = $this->contextUserId($request);
+        DB::transaction(function () use ($pending, $request, $subInstituteId, $reviewerId) {
+            foreach ($pending as $assignment) {
+                $this->applyReviewDecision($assignment, $request->decision, null, (int) $subInstituteId, $reviewerId);
+            }
+        });
+
+        $affected = $pending->count();
 
         return response()->json([
             'status' => true,
@@ -698,6 +818,9 @@ class assignmentController extends Controller
      * This is a different entity from an assignment: assignments are pushed by
      * an admin, enrolments are what a learner took up themselves. The
      * Enrollments tab rendered the assignment table, which showed neither.
+     *
+     * Admin/HR see the organisation's enrolments; everybody else only their own
+     * (LMS-138).
      */
     public function enrollments(Request $request)
     {
@@ -714,7 +837,8 @@ class assignmentController extends Controller
             ->join('sub_std_map as c', 'e.course_id', '=', 'c.id')
             ->join('tbluser as u', 'e.user_id', '=', 'u.id')
             ->where('e.sub_institute_id', $subInstituteId)
-            ->whereNull('e.deleted_at');
+            ->whereNull('e.deleted_at')
+            ->when(! $this->seesWholeRegister($request), fn ($q) => $q->where('e.user_id', $this->contextUserId($request)));
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -751,6 +875,14 @@ class assignmentController extends Controller
                     $initials .= strtoupper(substr($part, 0, 1));
                 }
                 $row->initials = substr($initials, 0, 2);
+
+                // D7 / LMS-036 (S1): an enrolment that is still open (enrolled or in progress) and whose deadline - `end_date`, which is only a completion date once the learner has
+                // completed - has passed reads as Overdue. Computed on read; `stored_status` keeps the real value. A completed or pending enrolment is never overdue.
+                $row->stored_status = $row->status;
+                if (in_array($row->status, ['enrolled', 'in-progress'], true) && $row->end_date !== null && substr((string) $row->end_date, 0, 10) < now()->toDateString()) {
+                    $row->status = 'Overdue';
+                }
+
                 return $row;
             });
 
@@ -766,11 +898,19 @@ class assignmentController extends Controller
      * attendance module and shaped for that report; borrowing it here would be
      * a cross-module guess. This returns just what the picker needs, from the
      * same tenant.
+     *
+     * Admin/HR only (LMS-138): it is a searchable directory of every person's
+     * employee number and e-mail address, and it used to answer any employee.
      */
     public function learners(Request $request)
     {
         $authError = $this->validateToken($request);
         if ($authError) return $authError;
+
+        if ($denied = $this->guardLmsProfile($request, ['admin', 'hr'],
+            'Your profile is not permitted to search the learner directory.')) {
+            return $denied;
+        }
 
         $subInstituteId = $this->tenantId($request);
 
@@ -819,6 +959,13 @@ class assignmentController extends Controller
     {
         $authError = $this->validateToken($request);
         if ($authError) return $authError;
+
+        // LMS-136. Import is Assign Learning in bulk: store() was closed because "an Employee could
+        // enrol anyone by calling it", and import() did the same for a whole CSV with no gate at all.
+        if ($denied = $this->guardLmsProfile($request, ['admin', 'hr'],
+            'Your profile is not permitted to import enrolments.')) {
+            return $denied;
+        }
 
         $subInstituteId = $this->tenantId($request);
 
@@ -987,23 +1134,50 @@ class assignmentController extends Controller
         }
 
         try {
-            $assignedBy = $request->user_id
+            // The assigner is whoever the token belongs to. This read `$request->user_id`, so the
+            // name recorded on every imported row was whichever one the caller sent.
+            $actingUserId = $this->contextUserId($request);
+            $assignedBy = $actingUserId
                 ? (DB::table('tbluser')
-                    ->where('id', $request->user_id)
+                    ->where('id', $actingUserId)
                     ->selectRaw("TRIM(CONCAT_WS(' ', first_name, last_name)) as full_name")
                     ->value('full_name') ?: 'Admin')
                 : 'Admin';
 
             $now = now();
-            DB::table('lms_assignments')->insert(array_map(fn ($row) => $row + [
-                'status' => 'Not Started',
-                'progress' => 0,
-                'assigned_by' => $assignedBy,
-                'assigned_on' => $now,
-                'sub_institute_id' => $subInstituteId,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ], $valid));
+
+            /*
+             * IMPORTING ALSO ENROLS, EXACTLY AS store() DOES (LMS-037's side remark).
+             *
+             * This wrote `lms_assignments` alone, which the learner's own course list never reads - the
+             * same stranding that store() was fixed for (58 of 58 assignments on live had no enrolment).
+             * So every imported row now goes through EnrolmentWriter::ensureEnrolment with the same
+             * defaults store() uses: status 'enrolled', starting today. An existing enrolment is reused
+             * and never downgraded. A course whose enrolment rule is 'approval' governs a learner's OWN
+             * request; an administrator's assignment is the approval, so store() ignores the rule and so
+             * does this.
+             *
+             * One transaction, as in store(): the assignments and their enrolments are all there or none.
+             */
+            DB::transaction(function () use ($valid, $assignedBy, $now, $subInstituteId) {
+                DB::table('lms_assignments')->insert(array_map(fn ($row) => $row + [
+                    'status' => 'Not Started',
+                    'progress' => 0,
+                    'assigned_by' => $assignedBy,
+                    'assigned_on' => $now,
+                    'sub_institute_id' => $subInstituteId,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ], $valid));
+
+                foreach ($valid as $row) {
+                    $this->enrolments->ensureEnrolment(
+                        (int) $row['user_id'],
+                        (int) $row['course_id'],
+                        (int) $subInstituteId,
+                    );
+                }
+            });
 
             return response()->json([
                 'status' => true,

@@ -3,15 +3,17 @@
 namespace App\Http\Controllers\lms_course_enroll;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Http\Controllers\Api\Concerns\ResolvesLmsIdentity;
 use App\Models\lms_course_enroll\LmsCourseEnroll;
+use App\Services\Lms\LmsAudit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 
 class LmsCourseEnrollController extends Controller
 {
-    use ResolvesApiIdentity;
+    // ResolvesLmsIdentity brings ResolvesApiIdentity with it, plus lmsRoleMatches() for the admin/HR test.
+    use ResolvesLmsIdentity;
     use \App\Http\Controllers\Concerns\ResolvesG2gActor;
 
     /**
@@ -35,13 +37,21 @@ class LmsCourseEnrollController extends Controller
      * The organisation was read from the request too, which let an
      * enrolment be created against another tenant's course.
      *
-     * `user_id` is deliberately NOT forced to the token owner here. Unlike
-     * the other controllers in this pass it is a genuine subject: store()
-     * supports an administrator recording an enrolment or completion for
-     * somebody else, as its own comment describes. Confining it to the
-     * caller would remove that. It is now bounded by the tenant instead -
-     * the queries filter on the token-derived sub_institute_id, so a
-     * subject outside the caller's organisation cannot be reached.
+     * WHO the enrolment is about (LMS-038, LMS-039, LMS-076, owner go 9 Dec 2026).
+     * `user_id` used to be taken from the request on every method, bounded only by
+     * the tenant, so any signed-in user could create, complete, delete or list the
+     * enrolments of any colleague. The rule now:
+     *
+     *   - the learner is the token's user;
+     *   - a `user_id` naming somebody else counts only when the caller is admin or
+     *     HR (lmsRoleMatches, the same vocabulary as every LMS gate), and that person
+     *     must belong to the caller's organisation;
+     *   - a learner can only ASK to enrol (the course rules decide 'enrolled' or
+     *     'pending'); 'in-progress' and 'completed' follow the lessons, so setting
+     *     them by hand (POST or PUT) is admin/HR only, and a hand-set 'completed'
+     *     needs a reason and leaves an audit row (LmsAudit);
+     *   - a person has one live enrolment per course in any status; a second POST
+     *     is a 409 that names the existing row (a removed one does not count).
      */
 
     public function index(Request $request)
@@ -52,15 +62,12 @@ class LmsCourseEnrollController extends Controller
         }
         $subInstituteId = $identity['sub_institute_id'];
 
-        $userId = $request->user_id ?? $request->header('user_id');
-        
-        if (!$userId) {
-            return response()->json([
-                'status' => false,
-                'message' => 'user_id is required'
-            ], 422);
+        // LMS-039: the token's user, unless admin/HR names someone else in their own organisation.
+        $userId = $this->readSubjectId($request, $identity);
+        if (!is_int($userId)) {
+            return $userId;
         }
-        
+
         // Get user's jobrole
         $userJobrole = DB::table('tbluser as u')
             ->leftJoin('s_user_jobrole as j', 'u.allocated_standards', '=', 'j.id')
@@ -142,13 +149,10 @@ class LmsCourseEnrollController extends Controller
         }
         $subInstituteId = $identity['sub_institute_id'];
 
-        $userId = $request->user_id ?? $request->header('user_id');
-
-        if (!$userId) {
-            return response()->json([
-                'status' => false,
-                'message' => 'user_id is required'
-            ], 422);
+        // LMS-039: same rule as index(); the "already enrolled" flags are the token user's own unless admin/HR asks about someone.
+        $userId = $this->readSubjectId($request, $identity);
+        if (!is_int($userId)) {
+            return $userId;
         }
 
         if (!$subInstituteId) {
@@ -388,6 +392,74 @@ class LmsCourseEnrollController extends Controller
             ->exists();
     }
 
+    /**
+     * Admin or HR, by the one vocabulary every LMS gate uses (also covers a profile whose role_key is empty, by exact
+     * legacy name). The caller's role comes from their own tbluser row, never from anything in the request.
+     */
+    private function isAdminOrHr(array $identity): bool
+    {
+        return $this->lmsRoleMatches($identity['user'], ['admin', 'hr']);
+    }
+
+    /**
+     * The `user_id` the request names, or null when it names nobody (absent, blank or not a number).
+     * The header form is what the read endpoints have always accepted as well.
+     */
+    private function namedUserId(Request $request, bool $orHeader = false): ?int
+    {
+        $named = $request->input('user_id');
+        if (($named === null || $named === '') && $orHeader) {
+            $named = $request->header('user_id');
+        }
+
+        return is_numeric($named) && (int) $named > 0 ? (int) $named : null;
+    }
+
+    /**
+     * LMS-039. Whose enrolments a READ is about: the token's user, unless admin/HR names someone else.
+     *
+     * Naming yourself, or nobody, is the ordinary case (the dashboard sends its own id). A caller who is not admin/HR
+     * and names somebody else gets 403: answering with their own list instead would hand back data under another
+     * person's name, which is how an AI assistant asked about a colleague would mislabel it. Returns the user id, or
+     * the refusal, or a 404 when admin/HR names a person outside their own organisation.
+     *
+     * @return int|\Illuminate\Http\JsonResponse
+     */
+    private function readSubjectId(Request $request, array $identity)
+    {
+        $named = $this->namedUserId($request, true);
+
+        if ($named === null || $named === $identity['user_id']) {
+            return $identity['user_id'];
+        }
+
+        if (!$this->isAdminOrHr($identity)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Only an administrator or HR can view the courses of another person.'
+            ], 403);
+        }
+
+        if (!$this->userInTenant($named, $identity['sub_institute_id'])) {
+            return response()->json(['status' => false, 'message' => 'User not found'], 404);
+        }
+
+        return $named;
+    }
+
+    /**
+     * The reason an admin/HR must give for setting an enrolment to 'completed' by hand (contract rule 4): 5 to 500
+     * characters. Null when it is acceptable, otherwise the message for the 422.
+     */
+    private function completionReasonError(Request $request): ?string
+    {
+        $length = mb_strlen(trim((string) $request->input('reason', '')));
+
+        return ($length < 5 || $length > 500)
+            ? 'A reason of 5 to 500 characters is required to set an enrolment to completed by hand.'
+            : null;
+    }
+
      public function store(Request $request)
     {
     $identity = $this->resolveApiIdentity($request);
@@ -396,20 +468,46 @@ class LmsCourseEnrollController extends Controller
     }
     $subInstituteId = $identity['sub_institute_id'];
 
+    $callerId = $identity['user_id'];
+    $privileged = $this->isAdminOrHr($identity);
+
     // ✅ VALIDATION
     $validator = Validator::make($request->all(), [
-        'user_id' => 'required|integer',
+        // Optional since LMS-076: the enrolled user is the token's user unless admin/HR names someone else.
+        'user_id' => 'nullable|integer',
         'course_id' => 'required|integer|exists:sub_std_map,id',
         'status' => 'required|in:completed,in-progress,enrolled,pending',
         'start_date' => 'nullable|date',
         'end_date' => 'nullable|date',
-        'sub_institute_id' => 'nullable|integer'
+        'sub_institute_id' => 'nullable|integer',
+        'reason' => 'nullable|string|max:500',
     ]);
 
     if ($validator->fails()) {
         return response()->json([
             'status' => 0,
             'message' => $validator->messages()->first()
+        ], 422);
+    }
+
+    // LMS-076. Who is being enrolled. Naming somebody else is refused (not quietly turned into an
+    // enrolment of the caller, which is not what was asked) unless the caller is admin or HR.
+    $subjectId = $this->namedUserId($request) ?? $callerId;
+
+    if ($subjectId !== $callerId && !$privileged) {
+        return response()->json([
+            'status' => 0,
+            'message' => 'Only an administrator or HR can enrol someone else.'
+        ], 403);
+    }
+
+    // LMS-076. A learner can only ASK to enrol; the course rules below decide 'enrolled' or 'pending'.
+    // 'in-progress' and 'completed' come from the lessons and the quiz, so a request for them is
+    // refused, not stored. (Before this, every status except 'enrolled' skipped every course rule.)
+    if (!$privileged && !in_array($request->status, ['enrolled', 'pending'], true)) {
+        return response()->json([
+            'status' => 0,
+            'message' => 'Only an administrator or HR can set an enrolment to in-progress or completed. Enrol in the course and the course rules decide the rest.'
         ], 422);
     }
 
@@ -420,21 +518,57 @@ class LmsCourseEnrollController extends Controller
         return response()->json(['status' => 0, 'message' => 'Course not found'], 404);
     }
 
-    if (!$this->userInTenant($request->user_id, $subInstituteId)) {
+    if (!$this->userInTenant($subjectId, $subInstituteId)) {
         return response()->json(['status' => 0, 'message' => 'User not found'], 404);
+    }
+
+    // One live enrolment per person and course, in ANY status (LMS-005 family). A second row used to be
+    // inserted and, because the lists show the latest row, a completed course reappeared as 'enrolled'. Refused
+    // for admin/HR too; the body names the row that is already there. A removed (soft-deleted) enrolment does
+    // not count, so re-enrolling after removal still works.
+    $existing = LmsCourseEnroll::where('user_id', $subjectId)
+        ->where('course_id', $request->course_id)
+        ->whereNull('deleted_at')
+        ->orderBy('id')
+        ->first(['id', 'status']);
+
+    if ($existing) {
+        $self = $subjectId === $callerId;
+        $message = match ($existing->status) {
+            'completed' => $self ? 'You have already completed this course.' : 'This person has already completed this course.',
+            'pending' => $self ? 'Your enrolment in this course is already waiting for approval.' : 'The enrolment of this person in this course is already waiting for approval.',
+            default => ($self ? 'You are' : 'This person is') . " already enrolled in this course (status: {$existing->status}).",
+        };
+
+        return response()->json([
+            'status' => 0,
+            'message' => $message,
+            'existing' => ['id' => (int) $existing->id, 'status' => $existing->status],
+        ], 409);
+    }
+
+    // Contract rule 4 / decision D7: an admin or HR recording a completion by hand gives a reason, and it is
+    // audited below. 'in-progress' by admin/HR needs no reason.
+    $reason = null;
+    if ($privileged && $request->status === 'completed') {
+        if ($error = $this->completionReasonError($request)) {
+            return response()->json(['status' => 0, 'message' => $error], 422);
+        }
+        $reason = trim((string) $request->input('reason'));
     }
 
     /*
      * Enforce the Course Builder's rules before creating the enrolment.
      *
-     * Only applied when the caller is asking to enrol ('enrolled'). An admin
-     * recording a completion or an in-progress state is correcting the record,
-     * not requesting access, so gating that would block legitimate admin edits.
+     * Applied to every learner request (LMS-076: only 'enrolled' used to be checked, so asking for
+     * any other status skipped availability, prerequisites, restrictions and approval) and to an
+     * admin/HR 'enrolled' as before. An admin recording a completion or an in-progress state is
+     * correcting the record, not requesting access, so gating that would block legitimate admin edits.
      */
-    if ($request->status === 'enrolled') {
+    if (!$privileged || $request->status === 'enrolled') {
         $eligibility = $this->checkEnrolmentEligibility(
             $request->course_id,
-            $request->user_id,
+            $subjectId,
             $subInstituteId
         );
 
@@ -452,7 +586,7 @@ class LmsCourseEnrollController extends Controller
 
     try {
         $objcourse = new LmsCourseEnroll();
-        $objcourse->user_id = $request->user_id;
+        $objcourse->user_id = $subjectId;
         $objcourse->course_id = $request->course_id;
         $objcourse->status = $request->status;
         /*
@@ -476,6 +610,18 @@ class LmsCourseEnrollController extends Controller
         $objcourse->sub_institute_id = $subInstituteId;
 
         if ($objcourse->save()) {
+            if ($privileged && $objcourse->status === 'completed') {
+                LmsAudit::record($request, $subInstituteId, $callerId, 'enrolment', $objcourse->id, 'status_override', [
+                    'from' => null,
+                    'to' => 'completed',
+                    'user_id' => $subjectId,
+                    'course_id' => (int) $request->course_id,
+                ], $reason);
+
+                // S1: a hand-set completion still owes the record its completed_at and one history row.
+                app(\App\Services\Lms\CourseLifecycle::class)->recordOverride((int) $subInstituteId, (int) $subjectId, (int) $request->course_id, null, (int) $objcourse->id);
+            }
+
             return response()->json([
                 // The learner must be told when the request is awaiting
                 // approval rather than active, or they will wait for access
@@ -509,6 +655,15 @@ class LmsCourseEnrollController extends Controller
         }
         $subInstituteId = $identity['sub_institute_id'];
 
+    // LMS-038. Setting an enrolment's status by hand is an administrator's override, not a learner action:
+    // a learner's state follows the lessons and the quiz, so not even the owner of the enrolment may do it
+    // (it used to be open to every signed-in user, for their own row and for any colleague's). Checked
+    // before the payload so a refused caller learns nothing about which enrolment ids exist.
+    if (!$this->isAdminOrHr($identity)) {
+        return response()->json([
+            'message' => 'Only an administrator or HR can change an enrolment status. Progress follows the lessons and the quiz.'
+        ], 403);
+    }
 
     // Validate required fields
     $validator = Validator::make($request->all(), [
@@ -517,7 +672,8 @@ class LmsCourseEnrollController extends Controller
         'status' => 'required|in:completed,in-progress',
         'start_date' => 'nullable|date',
         'end_date' => 'nullable|date',
-        'sub_institute_id' => 'required|integer'
+        'sub_institute_id' => 'required|integer',
+        'reason' => 'nullable|string|max:500',
     ]);
 
     if ($validator->fails()) {
@@ -556,6 +712,19 @@ class LmsCourseEnrollController extends Controller
         ], 404);
     }
 
+    // Contract rule 4 / decision D7: a completion set by hand needs a reason. Asked after the row is found,
+    // so an unknown or foreign id is still a plain 404.
+    $reason = null;
+    if ($request->status === 'completed') {
+        if ($error = $this->completionReasonError($request)) {
+            return response()->json(['message' => 'Validation failed', 'errors' => ['reason' => [$error]]], 422);
+        }
+    }
+    if (trim((string) $request->input('reason', '')) !== '') {
+        $reason = trim((string) $request->input('reason'));
+    }
+    $from = $courseEnroll->status;
+
     // Update fields
     $update = $courseEnroll->update([
         'user_id' => $request->user_id,
@@ -569,6 +738,19 @@ class LmsCourseEnrollController extends Controller
     ]);
 
     if ($update) {
+        // Every hand-set status leaves a trace: from, to, who (the actor, from the token) and why.
+        LmsAudit::record($request, $subInstituteId, $identity['user_id'], 'enrolment', $courseEnroll->id, 'status_override', [
+            'from' => $from,
+            'to' => $request->status,
+            'user_id' => (int) $request->user_id,
+            'course_id' => (int) $request->course_id,
+        ], $reason);
+
+        // S1: a hand-set completion still owes the record its completed_at and one history row.
+        if ($request->status === 'completed') {
+            app(\App\Services\Lms\CourseLifecycle::class)->recordOverride((int) $subInstituteId, (int) $request->user_id, (int) $request->course_id, $from, (int) $courseEnroll->id);
+        }
+
         return response()->json([
             'message' => 'Course enrollment updated successfully',
             'data' => $courseEnroll
@@ -593,9 +775,11 @@ class LmsCourseEnrollController extends Controller
     // --------------------------
     // 🛂 Required Validation
     // --------------------------
+    // user_id and sub_institute_id are optional since LMS-038: the learner is the token's user and the
+    // organisation is the token's own, so a learner has nothing to send. Admin/HR name the person.
     $validator = Validator::make($request->all(), [
-        'user_id'           => 'required|integer',
-        'sub_institute_id'  => 'required|integer'
+        'user_id'           => 'nullable|integer',
+        'sub_institute_id'  => 'nullable|integer'
     ]);
 
     if ($validator->fails()) {
@@ -606,20 +790,39 @@ class LmsCourseEnrollController extends Controller
     }
 
     $sub_institute_id = $subInstituteId;
+    $callerId = $identity['user_id'];
+    $privileged = $this->isAdminOrHr($identity);
+
+    // LMS-038. A learner removes only their OWN enrolment. Naming somebody else is refused unless the caller
+    // is admin/HR (and then the person must be in the caller's organisation); it is not quietly turned into
+    // the removal of the caller's own enrolment.
+    $subjectId = $this->namedUserId($request) ?? $callerId;
+
+    if ($subjectId !== $callerId) {
+        if (!$privileged) {
+            return response()->json([
+                'message' => 'Only an administrator or HR can remove the enrolment of another person.',
+                'data' => $id
+            ], 403);
+        }
+
+        if (!$this->userInTenant($subjectId, $subInstituteId)) {
+            return response()->json(['message' => 'User not found'], 404);
+        }
+    }
 
     // --------------------------
     // 🔎 Find Enrollment Record
     // --------------------------
-    // Scoped to the requesting user: without user_id in the lookup this picked
+    // Scoped to the subject: without user_id in the lookup this picked
     // whichever row matched the course first, so one learner unenrolling could
-    // soft-delete a different learner's enrolment in the same course. user_id is
-    // already validated as required above, so this restores the intended scope.
+    // soft-delete a different learner's enrolment in the same course.
     // Already-deleted rows are skipped so a repeat call 404s instead of
     // re-stamping deleted_at.
     $courseEnroll = LmsCourseEnroll::where([
         'sub_institute_id' => $sub_institute_id,
         'course_id'        => $id,
-        'user_id'          => $request->user_id,
+        'user_id'          => $subjectId,
     ])->whereNull('deleted_at')->first();
 
     if (!$courseEnroll) {
@@ -627,6 +830,24 @@ class LmsCourseEnrollController extends Controller
             'message' => 'Enrollment record not found',
             'data' => $id
         ], 404);
+    }
+
+    // LMS-038. A completed enrolment carries the learner's certificate record, so a learner cannot remove it;
+    // an administrator can (and it is audited below). Any active completed row for this course counts, in
+    // case a duplicate sits behind the one found first.
+    $removingCompleted = $courseEnroll->status === 'completed'
+        || LmsCourseEnroll::where([
+            'sub_institute_id' => $sub_institute_id,
+            'course_id'        => $id,
+            'user_id'          => $subjectId,
+            'status'           => 'completed',
+        ])->whereNull('deleted_at')->exists();
+
+    if ($removingCompleted && !$privileged) {
+        return response()->json([
+            'message' => 'A completed course cannot be removed because it holds your certificate record. Ask an administrator if it must go.',
+            'data' => $id
+        ], 409);
     }
 
     // --------------------------
@@ -639,6 +860,16 @@ class LmsCourseEnrollController extends Controller
     ]);
 
     if ($delete) {
+        // An administrator removing somebody else's enrolment, or any completed one, leaves a trace.
+        if ($privileged && ($subjectId !== $callerId || $removingCompleted)) {
+            LmsAudit::record($request, $sub_institute_id, $callerId, 'enrolment', $courseEnroll->id, 'removed', [
+                'from' => $courseEnroll->status,
+                'to' => null,
+                'user_id' => $subjectId,
+                'course_id' => (int) $id,
+            ]);
+        }
+
         return response()->json([
             'message' => 'Course enrollment deleted successfully',
             'data'    => $courseEnroll

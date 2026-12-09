@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesLmsIdentity;
+use App\Support\RoleKey;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -87,11 +89,136 @@ class LmsGovernanceController extends Controller
         return $this->guardLmsProfile($request, self::ADMIN_PROFILES, 'Your profile is not permitted to administer this institute.');
     }
 
+    /**
+     * Roles and the permission matrix: administrator only.
+     *
+     * LMS-236. A role decides privilege (its role_key, or for a profile with an
+     * empty role_key its exact name), so whoever may create, rename or delete a
+     * role may hand out administrator rights. HR may administer people, not the
+     * roles themselves.
+     */
+    private function guardAdministrator(Request $request)
+    {
+        return $this->guardLmsProfile($request, ['admin'], 'Only an administrator can manage roles and permissions.');
+    }
+
     private function tenantId(Request $request)
     {
         // The caller's own organisation, from their token - not from whatever
         // sub_institute_id the request asked for.
         return $this->lmsTenantId($request);
+    }
+
+    /* ─── Who may grant which role (LMS-235) ───────────────────────────────── */
+
+    /**
+     * The ladder the user screens enforce: administrator > HR manager > HR
+     * executive > everyone else (0). Only these three can reach this controller
+     * at all, so they are the only ranks that matter.
+     */
+    private const ROLE_RANK = ['hr_executive' => 1, 'hr_manager' => 2, 'administrator' => 3];
+
+    /**
+     * A profile's row by id alone, deleted rows included.
+     *
+     * The gates that give a profile its powers (lmsRoleMatches, RoleKey) do not
+     * look at deleted_at or the tenant, so the rank of an existing account's
+     * profile is read the same way - a deleted administrator profile still
+     * makes its holders administrators.
+     */
+    private function profileRow(int $profileId): ?object
+    {
+        if ($profileId <= 0) {
+            return null;
+        }
+
+        return DB::table('tbluserprofilemaster')->where('id', $profileId)->first(['id', 'name', 'role_key']);
+    }
+
+    /**
+     * Rank of a profile: its role_key, or for an empty role_key the exact legacy
+     * name ('Admin', 'Administrator', 'Organization Administrator', 'HR') -
+     * the same resolution lmsRoleMatches uses (RoleKey adds the plain
+     * 'Administrator' spelling, which only makes this stricter).
+     */
+    private function profileRank(?object $profile): int
+    {
+        return $profile ? (self::ROLE_RANK[RoleKey::fromProfile($profile)] ?? 0) : 0;
+    }
+
+    private function callerRank(Request $request): int
+    {
+        $identity = $this->lmsIdentity($request);
+        if (!is_array($identity)) {
+            return 0;
+        }
+
+        return $this->profileRank($this->profileRow((int) ($identity['user']->user_profile_id ?? 0)));
+    }
+
+    private function isAdministratorCaller(Request $request): bool
+    {
+        return $this->callerRank($request) >= self::ROLE_RANK['administrator'];
+    }
+
+    /**
+     * LMS-235: the profile a caller wants to put on an account.
+     *
+     * It must be a live profile of the CALLER'S organisation (an id of another
+     * organisation, or a deleted or invented one, is 422). Then the rank rule: a
+     * caller can hand out only profiles strictly below their own, except that an
+     * administrator may hand out any profile of the organisation, administrator
+     * included. HR therefore cannot create an administrator, promote anybody to
+     * one, or promote themselves.
+     *
+     * @return object|JsonResponse the profile row, or the response to return
+     */
+    private function assignableProfile(Request $request, $subInstituteId, $profileId, bool $checkRank = true)
+    {
+        $profile = DB::table('tbluserprofilemaster')
+            ->where('id', (int) $profileId)
+            ->where('sub_institute_id', $subInstituteId)
+            ->whereNull('deleted_at')
+            ->first(['id', 'name', 'role_key']);
+
+        if (!$profile) {
+            return response()->json(['status' => false, 'message' => 'Invalid role'], 422);
+        }
+
+        if ($checkRank && !$this->isAdministratorCaller($request)
+            && $this->profileRank($profile) >= $this->callerRank($request)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'You can only assign a role below your own.',
+            ], 403);
+        }
+
+        return $profile;
+    }
+
+    /**
+     * LMS-235: may the caller edit, reset the password of or deactivate this
+     * existing account? Only when the account's CURRENT profile is strictly below
+     * the caller's own (an administrator may touch anyone in the organisation).
+     * This is what stops HR resetting an administrator's password and signing in
+     * as them. Null when allowed.
+     */
+    private function guardTargetUser(Request $request, object $target)
+    {
+        if ($this->isAdministratorCaller($request)) {
+            return null;
+        }
+
+        $targetRank = $this->profileRank($this->profileRow((int) ($target->user_profile_id ?? 0)));
+
+        if ($targetRank >= $this->callerRank($request)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'You cannot change an account whose role is at or above your own.',
+            ], 403);
+        }
+
+        return null;
     }
 
     /**
@@ -390,6 +517,13 @@ class LmsGovernanceController extends Controller
             ], 422);
         }
 
+        // LMS-235: the profile id used to be inserted as sent - any profile, even
+        // the Administrator one or another organisation's.
+        $profile = $this->assignableProfile($request, $subInstituteId, $request->input('user_profile_id'));
+        if ($profile instanceof JsonResponse) {
+            return $profile;
+        }
+
         // Uniqueness is per tenant, not global: two institutes may each have an
         // "admin" without colliding.
         $duplicate = DB::table('tbluser')
@@ -475,6 +609,26 @@ class LmsGovernanceController extends Controller
             return response()->json(['status' => false, 'message' => 'User not found'], 404);
         }
 
+        // LMS-235. Nobody changes their own profile through this endpoint (it is how
+        // HR would promote themselves); anybody else's account may be edited only
+        // when its CURRENT profile is below the caller's, which is what stops HR
+        // resetting an administrator's password. Editing one's own details with the
+        // profile unchanged still works.
+        $isSelf = (int) $user->id === (int) $this->contextUserId($request);
+
+        if ($isSelf) {
+            if ((int) $request->input('user_profile_id') !== (int) $user->user_profile_id) {
+                return response()->json(['status' => false, 'message' => 'You cannot change your own role.'], 403);
+            }
+        } elseif ($denied = $this->guardTargetUser($request, $user)) {
+            return $denied;
+        }
+
+        $profile = $this->assignableProfile($request, $subInstituteId, $request->input('user_profile_id'), !$isSelf);
+        if ($profile instanceof JsonResponse) {
+            return $profile;
+        }
+
         try {
             $payload = [
                 'first_name'      => $request->input('first_name'),
@@ -545,6 +699,11 @@ class LmsGovernanceController extends Controller
             return response()->json(['status' => false, 'message' => 'User not found'], 404);
         }
 
+        // LMS-235: deactivating is editing. HR cannot lock out an administrator.
+        if ($denied = $this->guardTargetUser($request, $user)) {
+            return $denied;
+        }
+
         try {
             DB::table('tbluser')->where('id', $id)->update([
                 'status' => 0,
@@ -612,14 +771,12 @@ class LmsGovernanceController extends Controller
             ], 422);
         }
 
-        $profileExists = DB::table('tbluserprofilemaster')
-            ->where('id', $request->input('user_profile_id'))
-            ->where('sub_institute_id', $subInstituteId)
-            ->whereNull('deleted_at')
-            ->exists();
-
-        if (!$profileExists) {
-            return response()->json(['status' => false, 'message' => 'Invalid role'], 422);
+        // LMS-235: same rule as a single create - a live profile of this
+        // organisation, and one the caller may hand out. A whole file of
+        // administrators is no different from one.
+        $profile = $this->assignableProfile($request, $subInstituteId, $request->input('user_profile_id'));
+        if ($profile instanceof JsonResponse) {
+            return $profile;
         }
 
         $handle = fopen($request->file('file')->getRealPath(), 'r');
@@ -783,23 +940,99 @@ class LmsGovernanceController extends Controller
                 ->groupBy('profile_id')
                 ->pluck('total', 'profile_id');
 
+            // What this caller may do with the list, answered by the same rules the
+            // write endpoints enforce, so the screen never has to guess them.
+            $isAdministrator = $this->isAdministratorCaller($request);
+            $callerRank = $this->callerRank($request);
+
             $roles = DB::table('tbluserprofilemaster')
                 ->where('sub_institute_id', $subInstituteId)
                 ->whereNull('deleted_at')
                 ->orderBy('sort_order')
                 ->orderBy('name')
-                ->get(['id', 'name', 'description', 'parent_id', 'sort_order', 'status'])
-                ->map(function ($role) use ($userCounts, $permissionCounts) {
+                ->get(['id', 'name', 'description', 'parent_id', 'sort_order', 'status', 'role_key'])
+                ->map(function ($role) use ($userCounts, $permissionCounts, $isAdministrator, $callerRank) {
                     $role->user_count = (int) ($userCounts[$role->id] ?? 0);
                     $role->permission_count = (int) ($permissionCounts[$role->id] ?? 0);
                     $role->status = (int) $role->status;
+                    // LMS-235: may this caller put this profile on an account? (assignableProfile)
+                    $role->assignable = $isAdministrator || $this->profileRank($role) < $callerRank;
+                    // role_key was read only to rank the profile; it was never part of this response.
+                    unset($role->role_key);
                     return $role;
                 });
 
-            return response()->json(['status' => true, 'data' => $roles]);
+            return response()->json([
+                'status' => true,
+                'data' => $roles,
+                // LMS-236: roles and the matrix are changed by an administrator only.
+                'can_manage_roles' => $isAdministrator,
+            ]);
         } catch (\Exception $e) {
             return $this->fail($e, 'Failed to load roles');
         }
+    }
+
+    /** A role name in the form two names are compared in: trimmed, inner whitespace collapsed, lower case. */
+    private function roleNameKey(string $name): string
+    {
+        return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $name) ?? $name));
+    }
+
+    /**
+     * LMS-236: names that mean "administrator" or "HR" on their own.
+     *
+     * A profile whose role_key is empty (10 of 12 tenants) is resolved by its exact
+     * lower-cased name, so a role CALLED 'Administrator' IS an administrator role.
+     * Both legacy maps are read here, so the list cannot fall behind either of them.
+     *
+     * @return string[]
+     */
+    private function reservedRoleNames(): array
+    {
+        return array_values(array_unique(array_merge(
+            array_keys(RoleKey::LEGACY_NAMES),
+            array_keys(self::LMS_LEGACY_NAMES)
+        )));
+    }
+
+    /**
+     * LMS-236: may a role carry this name? Null when yes, a 422 otherwise.
+     *
+     * A name that is not on the reserved list and is not already used by another
+     * live role of the organisation. A role that keeps its present name always
+     * passes, so editing the description of the built-in 'Admin' role still works.
+     */
+    private function guardRoleName(string $name, $subInstituteId, ?object $current = null)
+    {
+        $key = $this->roleNameKey($name);
+
+        if ($current && $this->roleNameKey((string) $current->name) === $key) {
+            return null;
+        }
+
+        if (in_array($key, $this->reservedRoleNames(), true)) {
+            return response()->json([
+                'status' => false,
+                'message' => '"' . trim($name) . '" is a reserved role name: a role with that name would carry administrator or HR rights.',
+            ], 422);
+        }
+
+        $taken = DB::table('tbluserprofilemaster')
+            ->where('sub_institute_id', $subInstituteId)
+            ->whereNull('deleted_at')
+            ->when($current, fn ($q) => $q->where('id', '!=', $current->id))
+            ->pluck('name')
+            ->contains(fn ($existing) => $this->roleNameKey((string) $existing) === $key);
+
+        if ($taken) {
+            return response()->json([
+                'status' => false,
+                'message' => 'A role with that name already exists.',
+            ], 422);
+        }
+
+        return null;
     }
 
     /** POST /api/lms/governance/roles */
@@ -808,7 +1041,7 @@ class LmsGovernanceController extends Controller
         if ($tokenError = $this->guardApiToken($request)) {
             return $tokenError;
         }
-        if ($roleError = $this->guardAdmin($request)) {
+        if ($roleError = $this->guardAdministrator($request)) {
             return $roleError;
         }
 
@@ -830,9 +1063,15 @@ class LmsGovernanceController extends Controller
             ], 422);
         }
 
+        if ($nameError = $this->guardRoleName((string) $request->input('name'), $subInstituteId)) {
+            return $nameError;
+        }
+
         try {
+            // role_key is left empty on purpose: a new role carries no privilege of its
+            // own, and guardRoleName() has just refused every name that would give it one.
             $id = DB::table('tbluserprofilemaster')->insertGetId([
-                'name'        => $request->input('name'),
+                'name'        => trim((string) $request->input('name')),
                 'description' => $request->input('description'),
                 'parent_id'   => $request->input('parent_id'),
                 'sort_order'  => $request->input('sort_order', 0),
@@ -860,7 +1099,7 @@ class LmsGovernanceController extends Controller
         if ($tokenError = $this->guardApiToken($request)) {
             return $tokenError;
         }
-        if ($roleError = $this->guardAdmin($request)) {
+        if ($roleError = $this->guardAdministrator($request)) {
             return $roleError;
         }
 
@@ -891,14 +1130,33 @@ class LmsGovernanceController extends Controller
             return response()->json(['status' => false, 'message' => 'Role not found'], 404);
         }
 
+        if ($nameError = $this->guardRoleName((string) $request->input('name'), $subInstituteId, $role)) {
+            return $nameError;
+        }
+
+        $payload = [
+            'name'        => trim((string) $request->input('name')),
+            'description' => $request->input('description'),
+            'sort_order'  => $request->input('sort_order', $role->sort_order),
+            'status'      => (int) $request->input('status', $role->status),
+            'updated_at'  => now(),
+        ];
+
+        // LMS-236: a profile with an empty role_key is an administrator/HR only because
+        // of its NAME, so renaming it would silently take the rights from every holder.
+        // When the name changes, write down what the old name meant so the privilege is
+        // the same before and after. A role that already has a role_key is untouched:
+        // renaming never changes what it can do.
+        if ($this->roleNameKey($payload['name']) !== $this->roleNameKey((string) $role->name)
+            && trim((string) ($role->role_key ?? '')) === '') {
+            $heldByName = RoleKey::fromProfile($role);
+            if ($heldByName !== null) {
+                $payload['role_key'] = $heldByName;
+            }
+        }
+
         try {
-            DB::table('tbluserprofilemaster')->where('id', $id)->update([
-                'name'        => $request->input('name'),
-                'description' => $request->input('description'),
-                'sort_order'  => $request->input('sort_order', $role->sort_order),
-                'status'      => (int) $request->input('status', $role->status),
-                'updated_at'  => now(),
-            ]);
+            DB::table('tbluserprofilemaster')->where('id', $id)->update($payload);
 
             $this->audit($request, 'role', $id, 'update', ['name' => $request->input('name')]);
 
@@ -920,7 +1178,7 @@ class LmsGovernanceController extends Controller
         if ($tokenError = $this->guardApiToken($request)) {
             return $tokenError;
         }
-        if ($roleError = $this->guardAdmin($request)) {
+        if ($roleError = $this->guardAdministrator($request)) {
             return $roleError;
         }
 
@@ -1038,7 +1296,7 @@ class LmsGovernanceController extends Controller
         if ($tokenError = $this->guardApiToken($request)) {
             return $tokenError;
         }
-        if ($roleError = $this->guardAdmin($request)) {
+        if ($roleError = $this->guardAdministrator($request)) {
             return $roleError;
         }
 
@@ -1117,6 +1375,13 @@ class LmsGovernanceController extends Controller
                 'status' => true,
                 'message' => "Saved {$saved} permission" . ($saved === 1 ? '' : 's') . '.',
                 'data' => ['saved' => $saved],
+                // LMS-237: what is written here is the legacy tblgroupwise_rights table. The
+                // G2G menu and the API guards do not read it (they use role_key and
+                // tblgroupwise_rights_g2g), so this save used to report success for a change
+                // nothing enforces. The write is unchanged; the response now says so.
+                'enforced' => false,
+                'notice' => 'These legacy permissions are saved but are not used by the menu or the API guards, '
+                    . 'so changing them does not change what anybody can see or do.',
             ]);
         } catch (\Exception $e) {
             return $this->fail($e, 'Failed to save the permission matrix');
@@ -1234,6 +1499,12 @@ class LmsGovernanceController extends Controller
         if ($tokenError = $this->guardApiToken($request)) {
             return $tokenError;
         }
+        // LMS-238: like kpis() and every other method here, an administrative read. It had
+        // the token check only, so any employee could read mail, storage, SSO and token
+        // activity status for the platform.
+        if ($roleError = $this->guardAdmin($request)) {
+            return $roleError;
+        }
 
         $subInstituteId = $this->tenantId($request);
         $checks = [];
@@ -1308,6 +1579,9 @@ class LmsGovernanceController extends Controller
                 ->where('last_used_at', '>=', now()->subDays(1))
                 ->count() . ' in last 24h',
         ];
+
+        // D9 (9 Dec 2026): a stopped scheduler or a pile of unreacted events must be visible on the screen an administrator already opens.
+        $checks = array_merge($checks, \App\Services\Lms\PipelineHealth::checks());
 
         return response()->json(['status' => true, 'data' => $checks]);
     }
