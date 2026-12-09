@@ -1,0 +1,15 @@
++--------------------+-------+------+
+| check              | kind  | rows |
++--------------------+-------+------+
+| legacy_link_type   | drift | 0    |
+| link_task_deleted  | info  | 0    |
+| record_gone        | drift | 0    |
+| closed_open_task   | drift | 0    |
+| reopened_done_task | drift | 0    |
+| assignee           | drift | 0    |
+| ongoing_dated      | drift | 0    |
+| ongoing_year       | drift | 0    |
+| ticket_status      | drift | 0    |
+| event_status       | drift | 0    |
++--------------------+-------+------+
+No drift: every linked task agrees with its record.

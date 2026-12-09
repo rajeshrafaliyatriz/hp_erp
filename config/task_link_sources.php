@@ -220,6 +220,7 @@ return [
         'deleted' => 'deleted_at',
         'created_by' => 'created_by',
         'kind' => 'ticket',
+        'grace_days' => 0, // urgent: due the day it is picked up or assigned (the other record types get task_links.grace_days)
         'mode' => 'follow',
         'open' => "status IS NULL OR status <> 'Closed'",
         'lookups' => [

@@ -145,3 +145,9 @@ Setup (all [verified]): read-only SQL runner that refuses anything but SELECT/SH
 
 ## Test and verification results
 (none yet)
+
+### 9 Dec 2026 - live schema, D12 and the decisions after the merge
+- Owner decisions: D12 = assignment day + 3 days of grace (tickets 0); reporters' confirmation approved; no backfill (new assignments only); he turns `TASK_LINKS_ENABLED` on himself after the deploy; "go" given for the live probe, the two migrations and a dry run.
+- Code: `task_links.grace_days` (env `TASK_LINKS_GRACE_DAYS`, default 3), `LinkedTaskService::graceDays()`, `ticket` entry `grace_days = 0`. Tests re-run once: LinkedTaskService + pick-up + Workspace 83 tests OK, CRM mirror 175 tests OK.
+- Live (db3, 10.1.48): scratch-table probe, then `2027_01_10_094000` (batch 515) and `2027_01_10_094100` (batch 516), each with `--path`; structure equals dev; 0 rows. Read-only: drift report tenant 6 clean; mirror dry run tenant 6 = 248 would be created (22 ongoing), 239 for user 28, nothing written. Evidence in `docs/agentic-crm/_evidence/task-integration-2026-12-09/`; `DB-CHANGELOG.md` rows 106-108.
+- Left for the owner: deploy the small pull request with the grace code, then the switch. Nothing else is running (my servers were stopped on 8 Dec).

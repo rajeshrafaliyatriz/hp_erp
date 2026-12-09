@@ -10,4 +10,11 @@
  */
 return [
     'enabled' => (bool) env('TASK_LINKS_ENABLED', false),
+
+    /*
+     * A task made from a CRM record that has no real due date of its own gets "the day it was assigned + this many days" as its due date (owner's decision, 9 Dec 2026: 3).
+     * Without a grace period it was due on the assignment day and overdue the next morning, so a person holding 100 leads showed 100 overdue tasks a day later. An entry of
+     * config/task_link_sources.php can override it with its own `grace_days` (a support ticket uses 0: it is urgent).
+     */
+    'grace_days' => (int) env('TASK_LINKS_GRACE_DAYS', 3),
 ];

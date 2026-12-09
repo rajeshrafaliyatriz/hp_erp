@@ -75,6 +75,14 @@ class LinkedTaskService
         return $types;
     }
 
+    /** Days between the day a record is assigned and the due date its task gets when the record has no real date (CONTRACT D12, owner's decision of 9 Dec 2026). */
+    public static function graceDays(?string $type): int
+    {
+        $own = $type === null ? null : config("task_link_sources.{$type}.grace_days");
+
+        return max(0, (int) ($own ?? config('task_links.grace_days', 3)));
+    }
+
     public function isOngoing(int $tenantId, int $taskId): bool
     {
         $link = $this->linkForTask($tenantId, $taskId);
@@ -537,7 +545,7 @@ class LinkedTaskService
                     'task_title' => mb_substr((string) $fields['title'], 0, 255),
                     'task_description' => isset($fields['description']) && $fields['description'] !== '' ? mb_substr((string) $fields['description'], 0, 65535) : null,
                     // An ongoing responsibility has NO date (CONTRACT C9): a made-up one would put it on the calendar and make it overdue tomorrow.
-                    'task_date' => self::nature($type) === 'ongoing' ? null : ($fields['due_date'] ?? $now->toDateString()),
+                    'task_date' => self::nature($type) === 'ongoing' ? null : ($fields['due_date'] ?? $now->copy()->addDays(self::graceDays($type))->toDateString()),
                     'time_start' => $fields['time_start'] ?? null,
                     'time_end' => $fields['time_end'] ?? null,
                     'task_type' => $fields['priority'] ?? 'Medium',

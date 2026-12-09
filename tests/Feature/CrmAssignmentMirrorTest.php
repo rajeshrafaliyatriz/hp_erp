@@ -66,7 +66,7 @@ class CrmAssignmentMirrorTest extends TestCase
         $this->assertSame('2025', $task->SYEAR, 'the organisation\'s academic year, never the calendar year 2026');
         $this->assertSame('PENDING', $task->status);
         $this->assertSame('High', $task->task_type, 'a Hot lead is a High priority task');
-        $this->assertSame('2026-12-08', $task->task_date, 'no real due date on the lead: the assignment day');
+        $this->assertSame('2026-12-11', $task->task_date, 'no real due date on the lead: the assignment day + 3 days of grace (D12, 9 Dec)');
         $this->assertStringContainsString('Company: Acme', $task->task_description);
         $this->assertStringContainsString('Next action: Send the brochure', $task->task_description);
         $this->assertStringNotContainsString('Source:', $task->task_description, 'an empty value leaves no empty line');
