@@ -43,7 +43,12 @@ class AchievementAwarder
 
     public const CONSUMER = 'achievement_awarder';
 
-    public const HANDLES = ['course.completed'];
+    /**
+     * `course.lessons_completed` (S1, 9 Dec 2026, owner decision D3) is a course finished with no assessment behind it. A badge for finishing a course is not competency evidence
+     * (it writes no evidence row, moves no level and proposes no rating), so it follows both events; CertificateIssuer and CapabilityEvidenceProjector deliberately do not.
+     * The month criterion below still reads `end_date`, as the read path does (SkillDevelopmentController), which for a lessons-only completion is the deadline, not the day finished.
+     */
+    public const HANDLES = ['course.completed', 'course.lessons_completed'];
 
     public function handles(string $type): bool
     {

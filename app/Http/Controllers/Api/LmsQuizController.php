@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesLmsIdentity;
 use App\Services\Lms\CourseAssessmentGate;
+use App\Services\Lms\CourseCompletion;
 use App\Services\Lms\CourseOutcomeService;
 use App\Services\Lms\QuizScoringService;
 use Illuminate\Http\Request;
@@ -507,17 +508,8 @@ class LmsQuizController extends Controller
      */
     private function lessonGate($userId, $courseId): array
     {
-        $total = DB::table('content_master')
-            ->where('subject_id', $courseId)
-            ->whereNull('deleted_at')
-            ->count();
-
-        $done = DB::table('lms_content_progress')
-            ->where('user_id', $userId)
-            ->where('course_id', $courseId)
-            ->where('status', 'completed')
-            ->whereNull('deleted_at')
-            ->count();
+        // LMS-024 (S1): the same lesson arithmetic as the player and the completion door - live lessons of THIS course only, each once, never more done than the course has.
+        ['total' => $total, 'done' => $done] = app(CourseCompletion::class)->lessonFigures($userId, $courseId);
 
         return ['open' => $total === 0 || $done >= $total, 'total' => $total, 'done' => $done];
     }

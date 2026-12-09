@@ -373,7 +373,10 @@ class CourseOutcomeServiceTest extends TestCase
         $this->assertSame(0, DB::table('lms_certificates')->count());
         $this->assertSame(0, DB::table('competency_evidence')->count());
         $this->assertNull($this->evRatingOf(self::LEARNER, $items[0]));
-        $this->assertSame(0, DB::table('g2g_event')->count());
+        // S1 (9 Dec 2026, owner decision D3) changed ONE thing here: finishing the lessons of a course with no assessment now completes the enrolment, and announces it ONCE as
+        // `course.lessons_completed` (never `course.completed`, which is what mints a certificate). This line used to say "no event of any kind"; everything else above still holds.
+        $this->assertSame(0, DB::table('g2g_event')->where('type', '!=', 'course.lessons_completed')->count());
+        $this->assertSame(1, DB::table('g2g_event')->where('type', 'course.lessons_completed')->count(), 'announced once, however many times the claim is pressed');
         $this->assertNotNull(DB::table('lms_course_enroll')->value('awaiting_assessment_since'));
         $this->assertSame(2, DB::table('lms_content_progress')->where('status', 'completed')->count(), 'progress is kept');
     }

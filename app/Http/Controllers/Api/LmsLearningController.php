@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Concerns\ResolvesLmsIdentity;
 use App\Services\Documents\Federation\LmsCertificateIndexer;
 use App\Services\Lms\CourseAssessmentGate;
 use App\Services\Lms\CourseCompletion;
+use App\Services\Lms\CourseLifecycle;
 use App\Services\Lms\CourseOutcomeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -288,14 +289,20 @@ class LmsLearningController extends Controller
                 ->groupBy('subject_id')
                 ->pluck('total', 'subject_id');
 
-            $completed = empty($courseIds) ? collect() : DB::table('lms_content_progress')
-                ->where('user_id', $userId)
-                ->where('status', 'completed')
-                ->whereNull('deleted_at')
-                ->whereIn('course_id', $courseIds)
-                ->select('course_id', DB::raw('COUNT(*) as done'))
-                ->groupBy('course_id')
-                ->pluck('done', 'course_id');
+            // LMS-024 (S1): only lessons that are still live lessons of THIS course count as done, once each - the same rule CourseCompletion::lessonFigures applies, so this list,
+            // the player and the completion door cannot disagree (a deleted lesson used to stay "done" and the bar read 700%).
+            $completed = empty($courseIds) ? collect() : DB::table('lms_content_progress as p')
+                ->join('content_master as cm', function ($join) {
+                    $join->on('cm.id', '=', 'p.content_id')->on('cm.subject_id', '=', 'p.course_id');
+                })
+                ->where('p.user_id', $userId)
+                ->where('p.status', 'completed')
+                ->whereNull('p.deleted_at')
+                ->whereNull('cm.deleted_at')
+                ->whereIn('p.course_id', $courseIds)
+                ->select('p.course_id', DB::raw('COUNT(DISTINCT p.content_id) as done'))
+                ->groupBy('p.course_id')
+                ->pluck('done', 'p.course_id');
 
             // Sessions the learner is on count alongside the lessons - see
             // sessionCounts() for why only the ones they registered for.
@@ -387,6 +394,39 @@ class LmsLearningController extends Controller
 
             if (!$course) {
                 return response()->json(['status' => false, 'message' => 'Course not found'], 404);
+            }
+
+            /*
+             * WHO MAY READ THE CONTENT LIST AND THE MEDIA URLS (LMS-204).
+             *
+             * This returned every chapter and lesson - title, file name, url - of any course of the
+             * organisation to any signed-in user, drafts and restricted courses included, by guessing
+             * an id. Now:
+             *
+             *   - admin / HR (the course authors): always, so the builder and a preview keep working;
+             *   - a learner: only with a LIVE enrolment whose status is enrolled, in-progress or
+             *     completed. A 'pending' request, a withdrawn enrolment or none at all gets 403.
+             *
+             * The course's own `status` is NOT part of the rule (owner decision D1, 9 Dec 2026):
+             * taking a course off the catalogue (status 0) stops NEW enrolments - the catalogue and
+             * the enrolment rules do that - but must not lock out the people already taking it. A
+             * never-published draft has no enrolments, so in practice it stays admin/HR only. A
+             * deleted course is 404 above for everybody.
+             *
+             * The response below is unchanged. The player shows a load error and the builder an empty
+             * module list when this refuses; neither is a crash.
+             */
+            if ($this->guardAuthoring($request) !== null) {
+                $mayRead = DB::table('lms_course_enroll')
+                    ->where('user_id', $userId)
+                    ->where('course_id', $courseId)
+                    ->whereNull('deleted_at')
+                    ->whereIn('status', ['enrolled', 'in-progress', 'completed'])
+                    ->exists();
+
+                if (!$mayRead) {
+                    return response()->json(['status' => false, 'message' => 'You are not enrolled on this course.'], 403);
+                }
             }
 
             $enrollment = DB::table('lms_course_enroll')
@@ -646,73 +686,43 @@ class LmsLearningController extends Controller
                 ]);
             }
 
+            /*
+             * ── ONE DOOR (S1, 9 Dec 2026; LMS-003, 035, 036) ────────────────────
+             *
+             * What the learner's lesson means for the COURSE is decided in one place,
+             * CourseLifecycle::syncLearner: lessons plus the sessions that count, then the
+             * course's assessment. It moves the enrolment (enrolled -> in-progress once
+             * something is done, completed only for a lessons-only course at 100%), keeps the
+             * assignment's progress and status in step, records the "awaiting an assessment"
+             * marker, and writes the history row and the event once. This method used to do
+             * a slice of that by hand (and wrote the assignment `Completed` at 100% even for a
+             * course that still needed a quiz, which is how Assignments and My Learning came
+             * to disagree on 35 of 60 rows on live).
+             *
+             * Skipped only for a ping that changes nothing: an `in-progress` heartbeat on a
+             * lesson that is already in progress (sent periodically while media plays).
+             * Anything that changes a lesson's status, and every `completed`, is synced.
+             */
+            $statusChanged = !$existing || $existing->status !== $status;
+            $lifecycle = null;
+
+            if ($statusChanged || $status === 'completed') {
+                $lifecycle = app(CourseLifecycle::class)->syncLearnerQuietly((int) $subInstituteId, (int) $userId, (int) $request->course_id, (int) $userId);
+            }
+
             // Recompute the course percentage so the client does not have to.
             // Lessons plus the sessions this learner is on - one definition of
             // "finished", shared with the certificate gate.
-            $completion = $this->courseCompletion($userId, $request->course_id, $subInstituteId);
+            $completion = ($lifecycle !== null && $lifecycle['state'] !== CourseLifecycle::STATE_NONE && empty($lifecycle['error']))
+                ? $lifecycle['figures']
+                : $this->courseCompletion($userId, $request->course_id, $subInstituteId);
             $total = $completion['total'];
             $done = $completion['done'];
 
             $percent = $total > 0 ? (int) round($done / $total * 100) : 0;
 
-            /*
-             * ── OPENING A LESSON MEANS THE COURSE IS IN PROGRESS ────────────
-             *
-             * This percentage was computed, returned, and then forgotten.
-             * `lms_course_enroll.status` stayed 'enrolled' forever - the only
-             * thing that ever set 'completed' was claiming a certificate - so
-             * a course somebody was halfway through was indistinguishable
-             * from one they had never opened, and the UI showed both as
-             * "In Progress" alongside courses awaiting approval.
-             *
-             * Only from 'enrolled'. A completed course is not un-completed by
-             * revisiting a lesson, and a pending one must not quietly become
-             * active without an approval.
-             */
-            DB::table('lms_course_enroll')
-                ->where('user_id', $userId)
-                ->where('course_id', $request->course_id)
-                ->where('status', 'enrolled')
-                ->whereNull('deleted_at')
-                ->update(['status' => 'in-progress', 'updated_at' => now()]);
-
-            /*
-             * ── AND THE ASSIGNMENT HAS TO AGREE WITH MY LEARNING ────────────
-             *
-             * `lms_assignments` appeared nowhere in this controller, so its
-             * `progress` column was only ever the literal 0 or 100 somebody
-             * set by hand. The Assignments screen therefore showed 0% for a
-             * learner My Learning showed at 80% - two screens, one fact, two
-             * answers.
-             */
-            DB::table('lms_assignments')
-                ->where('user_id', $userId)
-                ->where('course_id', $request->course_id)
-                ->whereNull('deleted_at')
-                ->update([
-                    'progress' => $percent,
-                    'status' => $percent >= 100 ? 'Completed' : 'In Progress',
-                    'updated_at' => now(),
-                ]);
-
-            /*
-             * ── THE LAST LESSON OF A COURSE THAT CANNOT YET CERTIFY (Track EV-A) ──
-             *
-             * Finishing every lesson of a course with no valid assessment used to end in a
-             * certificate on the next click. It now records the learner as AWAITING an
-             * assessment (the day they finished), keeps their progress, and says so. Only
-             * the marker is written; a failure here never costs the learner their progress.
-             */
-            $awaiting = false;
-
-            if ($total > 0 && $done >= $total) {
-                try {
-                    $state = app(CourseAssessmentGate::class)->syncLearner((int) $subInstituteId, (int) $userId, (int) $request->course_id, $completion);
-                    $awaiting = $state['state'] === 'awaiting';
-                } catch (\Throwable $e) {
-                    report($e);
-                }
-            }
+            // "Awaiting an assessment" = finished, and the course has nothing valid to be assessed on (a lessons-only course, D3: completed, but no certificate until there is one).
+            $awaiting = $lifecycle !== null && ! empty($lifecycle['awaiting_assessment']);
 
             return response()->json([
                 'status' => true,
@@ -1034,6 +1044,17 @@ class LmsLearningController extends Controller
      * the same tenancy rules over a usable transport.
      * ------------------------------------------------------------------ */
 
+    /**
+     * S1 (LMS-040 family, 9 Dec 2026): a lesson was added or removed, so look at the course's "needs an assessment" alert at once instead of waiting for the daily sweep. A course whose
+     * first lesson was just added and that has no valid assessment is raised; one that lost its last lesson is closed. Never fails the request: the author's save already happened.
+     */
+    private function syncAssessmentAlert(Request $request, $subInstituteId, $courseId): void
+    {
+        if ($subInstituteId && (int) $courseId > 0) {
+            app(CourseAssessmentGate::class)->syncQuietly((int) $subInstituteId, (int) $courseId, $this->requireUser($request));
+        }
+    }
+
     public function storeChapter(Request $request)
     {
         if ($tokenError = $this->guardApiToken($request)) {
@@ -1086,6 +1107,8 @@ class LmsLearningController extends Controller
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        $this->syncAssessmentAlert($request, $subInstituteId, $request->subject_id);
 
         return response()->json([
             'status' => true,
@@ -1177,6 +1200,8 @@ class LmsLearningController extends Controller
             ->update(['deleted_at' => $now, 'deleted_by' => $userId]);
         DB::table('content_master')->where('chapter_id', $id)->whereNull('deleted_at')
             ->update(['deleted_at' => $now, 'deleted_by' => $userId]);
+
+        $this->syncAssessmentAlert($request, $subInstituteId, $chapter->subject_id);
 
         return response()->json([
             'status' => true,
@@ -1396,6 +1421,8 @@ class LmsLearningController extends Controller
             'updated_at' => now(),
         ]);
 
+        $this->syncAssessmentAlert($request, $subInstituteId, $chapter->subject_id);
+
         return response()->json([
             'status' => true,
             'message' => 'Content created',
@@ -1494,6 +1521,8 @@ class LmsLearningController extends Controller
             'deleted_at' => now(),
             'deleted_by' => $this->requireUser($request),
         ]);
+
+        $this->syncAssessmentAlert($request, $subInstituteId, $content->subject_id);
 
         return response()->json([
             'status' => true,
@@ -1676,27 +1705,23 @@ class LmsLearningController extends Controller
     /**
      * POST /api/lms/learning/courses/{courseId}/complete
      *
-     * The learner says they are finished.
+     * "Mark as complete": ask the system where the learner stands.
      *
-     * ── WHY A DECLARATION AND NOT A CALCULATION ─────────────────────────────
+     * ── IT NO LONGER FORCES COMPLETION (S1, 9 Dec 2026; LMS-003, owner decision D7) ──
      *
-     * Completion is the employee's own statement, by decision. Some of what a
-     * course asks for happens away from the screen - a conversation, a shift,
-     * a piece of practice - and a system that only counts opened lessons
-     * cannot see any of it.
+     * This used to set the enrolment and the assignment to `completed` on the learner's own
+     * word, with `end_date` overwritten by today and whatever the lesson count was (5 of 9
+     * completed enrolments on dev had no progress row at all). A learner never sets
+     * `completed`: it is derived from the lessons, the sessions that count and the
+     * assessment, by CourseLifecycle::syncLearner, which this calls for the caller and whose
+     * answer it returns. At 0 of N lessons nothing changes. The route and every key of the
+     * response stay, plus `state`; `marked_complete` is true only when the course really is
+     * complete now.
      *
-     * So the declaration is recorded AND the real lesson count is recorded
-     * beside it, and both are returned. A report can then say "marked complete
-     * with 3 of 8 lessons opened", which is the honest sentence. Hiding the
-     * gap would make the declaration meaningless; refusing the declaration
-     * would make the feature useless.
+     * ── IT DOES NOT MINT A CERTIFICATE UNLESS IT HAS BEEN EARNED ────────────
      *
-     * ── IT DOES NOT MINT A CERTIFICATE ──────────────────────────────────────
-     *
-     * The certificate keeps its own rule: every lesson complete. A certificate
-     * granted for 3 of 8 lessons devalues every certificate that came before
-     * it, so the two artefacts stay separate - you may declare yourself done,
-     * and the certificate still has to be earned.
+     * A lessons-only course completes with no certificate (D3). A course with an assessment
+     * certifies only through the outcome path, once the quiz is passed.
      */
     public function completeCourse(Request $request, $courseId)
     {
@@ -1724,120 +1749,52 @@ class LmsLearningController extends Controller
             return response()->json(['status' => false, 'message' => 'You are not enrolled in this course.'], 404);
         }
 
-        $completion = $this->courseCompletion($userId, $courseId, $subInstituteId);
+        // The one completion door decides what this learner's lessons, sessions and assessment add up to, and writes it (S1; LMS-003). It moves nothing the learner has not earned: at
+        // 0 of N lessons the enrolment and the assignment stay as they were, and a click can no longer make a course complete.
+        $lifecycle = app(CourseLifecycle::class)->syncLearnerQuietly((int) $subInstituteId, (int) $userId, (int) $courseId, (int) $userId);
+
+        $completion = ($lifecycle['state'] !== CourseLifecycle::STATE_NONE && empty($lifecycle['error']))
+            ? $lifecycle['figures']
+            : $this->courseCompletion($userId, $courseId, $subInstituteId);
         $total = $completion['total'];
         $done = $completion['done'];
 
-        DB::transaction(function () use ($enrolment, $userId, $courseId, $total, $done) {
-            DB::table('lms_course_enroll')->where('id', $enrolment->id)->update([
-                'status' => 'completed',
-                'end_date' => now()->toDateString(),
-                'updated_at' => now(),
-            ]);
-
-            // The assignment screen has to agree with My Learning. `progress`
-            // stays the REAL figure, not 100 - the declaration is in `status`,
-            // and overwriting the measurement with it would erase the evidence.
-            DB::table('lms_assignments')
-                ->where('user_id', $userId)
-                ->where('course_id', $courseId)
-                ->whereNull('deleted_at')
-                ->update([
-                    'status' => 'Completed',
-                    'progress' => $total > 0 ? (int) round($done / $total * 100) : 0,
-                    'updated_at' => now(),
-                ]);
-        });
-
         /*
-         * ── AND SAY SO, ONCE, IN THE EVENT STORE — BUT ONLY IF IT IS TRUE ───
+         * ── A COURSE THAT HAS EARNED ITS CERTIFICATE IS SETTLED THROUGH THE OUTCOME PATH ──
          *
-         * `course.completed` has been in EventCatalogue since it was written,
-         * with CertificateIssuer registered against it and a notification
-         * template waiting for it — and the event store holds ZERO of them,
-         * because nothing has ever emitted one. Three finished pieces, wired to
-         * each other, connected to nothing.
-         *
-         * ── WHY THE EMIT IS GATED AND NOT UNCONDITIONAL ─────────────────────
-         *
-         * CertificateIssuer MINTS A CERTIFICATE on this event, and its only
-         * condition is that a completed enrolment exists. It does not check
-         * lessons, sessions or the quiz — it cannot, that is claimCertificate's
-         * job, and the two reach the certificate by different doors.
-         *
-         * This method sets status='completed' on the learner's own DECLARATION,
-         * which is the whole point of it: some of what a course asks for happens
-         * away from the screen. So an unconditional emit here would mean
-         * pressing "Mark as complete" at 3 of 8 lessons issues a real
-         * certificate automatically — bypassing the lesson gate, the session
-         * gate and the quiz gate in one step, and making every certificate
-         * worthless. That is precisely what this method's own docblock promises
-         * does not happen.
-         *
-         * So the event fires only when the course is genuinely finished by the
-         * same rules claimCertificate applies. The declaration is still recorded
-         * either way — it is in lms_course_enroll and lms_assignments above.
-         * What is withheld is the ANNOUNCEMENT, because `course.completed`
-         * should mean what its name says.
+         * Everything done, the course has a valid assessment and the learner passed it (a pass that came before the last session was attended is the usual case): that is exactly
+         * the situation the Claim button settles, so it is settled the same way, through CourseOutcomeService - the certificate, its evidence, the enrolment `completed`, `completed_at`,
+         * the history row and ONE `course.completed` (idempotency-keyed on the enrolment, so pressing this twice records one). Before, this method forced the enrolment to completed
+         * first and emitted the event on the strength of that; now the event is the outcome of a completion that really happened. A course that cannot certify (no valid assessment, quiz
+         * not passed, lessons outstanding) is not announced as completed - lessons-only courses were completed by the door above and announced as `course.lessons_completed`.
          */
         $quizGate = $this->quizGate($userId, $courseId, $subInstituteId);
         $contentComplete = $total > 0 && $done >= $total;
         $genuinelyComplete = $contentComplete && $quizGate['passed'];
 
-        // Track EV-A: finished, but the course has no valid assessment yet -> awaiting (progress kept, nothing issued, nothing announced).
+        // Track EV-A: finished, but the course has no valid assessment yet -> awaiting (progress kept, nothing issued, nothing announced as a certified completion).
         $awaitingAssessment = $contentComplete && !empty($quizGate['awaiting_assessment']);
-        $awaitingSince = null;
-        if ($awaitingAssessment) {
+        $awaitingSince = $awaitingAssessment ? ($lifecycle['awaiting_since'] ?? app(CourseAssessmentGate::class)->awaitingSince((int) $subInstituteId, (int) $userId, (int) $courseId)) : null;
+
+        if ($genuinelyComplete) {
             try {
-                $awaitingSince = app(CourseAssessmentGate::class)->syncLearner((int) $subInstituteId, (int) $userId, (int) $courseId, $completion)['since'] ?? null;
+                app(CourseOutcomeService::class)->certify((int) $subInstituteId, (int) $userId, (int) $courseId, (int) $userId, 'complete');
             } catch (\Throwable $e) {
+                // The learner's own state was written above and the attempt is saved; the Claim button settles it later.
                 report($e);
             }
         }
 
-        /*
-         * OUTSIDE the transaction, deliberately: the completion is the fact,
-         * and an event-store failure must not roll it back. Idempotency-keyed
-         * on the enrolment, so pressing Complete twice records one event.
-         */
-        try {
-            if ($genuinelyComplete) {
-                app(\App\Services\Events\EventRecorder::class)->record(
-                    'course.completed',
-                    (int) $subInstituteId,
-                    'enrolment',
-                    (int) $enrolment->id,
-                    (int) $userId,
-                    [
-                        'enrollment_id' => (int) $enrolment->id,
-                        'user_id' => (int) $userId,
-                        'course_id' => (int) $courseId,
-                        'total_content' => $completion['content_total'],
-                        'completed_content' => $completion['content_done'],
-                        'total_sessions' => $completion['session_total'],
-                        'attended_sessions' => $completion['session_done'],
-                        'quiz_passed' => $quizGate['has_quiz'] ? true : null,
-                        'quiz_percent' => $quizGate['best_percent'],
-                    ],
-                    null,
-                    'course.completed:' . $enrolment->id,
-                );
-            }
-        } catch (\Throwable $e) {
-            // The learner finished the course. That is true whether or not the
-            // event store accepted the announcement, so it is logged, not
-            // raised.
-            \Illuminate\Support\Facades\Log::warning('course.completed not recorded', [
-                'enrolment_id' => $enrolment->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        $completed = DB::table('lms_course_enroll')->where('id', $enrolment->id)->value('status') === 'completed';
 
         return response()->json([
             'status' => true,
-            'message' => 'Marked complete.',
+            'message' => $completed ? 'Marked complete.' : 'Your progress is up to date. The course is complete once every lesson is finished.',
             'data' => [
-                'marked_complete' => true,
+                // true only when the course really is complete now (the system decided; this click did not): the key stays for the readers of the old response
+                'marked_complete' => $completed,
+                // the learner's state on the course, from the one completion door: not_started | in_progress | awaiting_assessment | completed | certified | none
+                'state' => $completed ? CourseLifecycle::STATE_COMPLETED : $lifecycle['state'],
                 'total_content' => $completion['content_total'],
                 'completed_content' => $completion['content_done'],
                 'total_sessions' => $completion['session_total'],
@@ -2433,6 +2390,41 @@ class LmsLearningController extends Controller
         return $this->lmsRoleMatches($identity['user'], self::AUTHORING_PROFILES);
     }
 
+    /*
+     * ── DISCUSSIONS BELONG TO THE ORGANISATION THAT OWNS THE COURSE (LMS-166) ──
+     *
+     * None of the four discussion endpoints compared the thread or the course with the caller's
+     * organisation. A user of one organisation could read another's course discussion (author names and
+     * message text) by guessing a course id, post and reply into it, and an admin/HR of one organisation
+     * could delete another's threads with all their replies.
+     *
+     * The authority on who owns a course is sub_std_map.sub_institute_id (NOT NULL); the tenant column
+     * on a discussion row is nullable and was written by whoever posted. So the checks below go through
+     * the COURSE, and a row stamped with a different organisation's id is never shown.
+     */
+
+    /** Is this a live course of the caller's own organisation? */
+    private function courseInTenant($courseId, $subInstituteId): bool
+    {
+        return DB::table('sub_std_map')
+            ->where('id', $courseId)
+            ->where('sub_institute_id', $subInstituteId)
+            ->whereNull('deleted_at')
+            ->exists();
+    }
+
+    /** A live thread on a course of the caller's own organisation, or null (the caller answers 404). */
+    private function threadInTenant($id, $subInstituteId): ?object
+    {
+        return DB::table('lms_course_discussions as d')
+            ->join('sub_std_map as s', 's.id', '=', 'd.course_id')
+            ->where('d.id', $id)
+            ->where('s.sub_institute_id', $subInstituteId)
+            ->whereNull('s.deleted_at')
+            ->whereNull('d.deleted_at')
+            ->first(['d.*']);
+    }
+
     /** GET /api/lms/learning/discussions - threads for a course, with replies. */
     public function discussions(Request $request)
     {
@@ -2440,15 +2432,30 @@ class LmsLearningController extends Controller
             return $tokenError;
         }
 
+        $subInstituteId = $this->tenantId($request);
+
         $courseId = $request->input('course_id');
         if (!$courseId) {
             return response()->json(['status' => false, 'message' => 'course_id is required'], 422);
         }
 
+        if (!is_scalar($courseId) || !ctype_digit((string) $courseId)) {
+            return response()->json(['status' => false, 'message' => 'course_id must be a course id'], 422);
+        }
+
+        if (!$this->courseInTenant($courseId, $subInstituteId)) {
+            return response()->json(['status' => false, 'message' => 'Course not found'], 404);
+        }
+
         $threads = DB::table('lms_course_discussions as d')
             ->leftJoin('tbluser as u', 'u.id', '=', 'd.user_id')
-            ->leftJoin('content_master as c', 'c.id', '=', 'd.content_id')
+            // The lesson must belong to the thread's own course, so a content_id pointing at another
+            // organisation's lesson cannot make its title appear here.
+            ->leftJoin('content_master as c', function ($join) {
+                $join->on('c.id', '=', 'd.content_id')->on('c.subject_id', '=', 'd.course_id');
+            })
             ->where('d.course_id', $courseId)
+            ->where(fn ($q) => $q->where('d.sub_institute_id', $subInstituteId)->orWhereNull('d.sub_institute_id'))
             ->whereNull('d.deleted_at')
             ->orderByDesc('d.created_at')
             ->get([
@@ -2461,6 +2468,7 @@ class LmsLearningController extends Controller
         $replies = $threads->isEmpty() ? collect() : DB::table('lms_course_discussion_replies as r')
             ->leftJoin('tbluser as u', 'u.id', '=', 'r.user_id')
             ->whereIn('r.discussion_id', $threads->pluck('id'))
+            ->where(fn ($q) => $q->where('r.sub_institute_id', $subInstituteId)->orWhereNull('r.sub_institute_id'))
             ->whereNull('r.deleted_at')
             ->orderBy('r.created_at')
             ->get([
@@ -2509,6 +2517,12 @@ class LmsLearningController extends Controller
             ], 422);
         }
 
+        // The course has to be this organisation's (LMS-166); the row is stamped with the poster's own
+        // tenant, so without this a thread could be planted in another organisation's course.
+        if (!$this->courseInTenant($request->course_id, $this->tenantId($request))) {
+            return response()->json(['status' => false, 'message' => 'Course not found'], 404);
+        }
+
         $id = DB::table('lms_course_discussions')->insertGetId([
             'course_id' => $request->course_id,
             'chapter_id' => $request->chapter_id,
@@ -2555,10 +2569,7 @@ class LmsLearningController extends Controller
             ], 422);
         }
 
-        $thread = DB::table('lms_course_discussions')
-            ->where('id', $id)
-            ->whereNull('deleted_at')
-            ->first();
+        $thread = $this->threadInTenant($id, $this->tenantId($request));
 
         if (!$thread) {
             return response()->json(['status' => false, 'message' => 'Discussion not found'], 404);
@@ -2585,7 +2596,8 @@ class LmsLearningController extends Controller
     /**
      * DELETE /api/lms/learning/discussions/{id}
      *
-     * Authors delete their own threads; admin/HR can moderate any of them.
+     * Authors delete their own threads; admin/HR can moderate any of them - in their OWN organisation
+     * (LMS-166: a thread of another organisation answers 404 even to its admin/HR).
      */
     public function destroyDiscussion(Request $request, $id)
     {
@@ -2595,10 +2607,7 @@ class LmsLearningController extends Controller
 
         $userId = $this->requireUser($request);
 
-        $thread = DB::table('lms_course_discussions')
-            ->where('id', $id)
-            ->whereNull('deleted_at')
-            ->first();
+        $thread = $this->threadInTenant($id, $this->tenantId($request));
 
         if (!$thread) {
             return response()->json(['status' => false, 'message' => 'Discussion not found'], 404);

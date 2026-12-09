@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\LmsPartnerController;
 use App\Http\Controllers\Api\AiCourseController;
 use App\Http\Controllers\Api\LmsLearningController;
 use App\Http\Controllers\Api\LmsSessionController;
+use App\Http\Controllers\Api\LmsTeamLearningController;
 use App\Http\Controllers\Api\LmsSimulationController;
 use App\Http\Controllers\libraries\jobroletexonomycontroller;
 use App\Http\Controllers\libraries\jobroletaskcontroller;
@@ -1621,17 +1622,27 @@ Route::post('/onboarding/next-steps/restore', [\App\Http\Controllers\Api\Onboard
 
 Route::get('/lms/courses/{id}/audience/suggested', [LmsCourseController::class, 'suggestedAudience'])->whereNumber('id');
 Route::post('/lms/courses/{id}/audience', [LmsCourseController::class, 'assignAudience'])->whereNumber('id');
+
+// S2 (9 Dec 2026), owner decision D1: course versions and the publish gate. Same gate as PUT /lms/courses/{id}: administrator, HR, or the EDIT right on the Course Builder page.
+Route::post('/lms/courses/{id}/publish', [\App\Http\Controllers\Api\LmsCourseVersionController::class, 'publish'])->whereNumber('id')
+    ->middleware('anyaccess:admin+hr,/module/lms/administration/course-builder@edit');
+Route::get('/lms/courses/{id}/versions', [\App\Http\Controllers\Api\LmsCourseVersionController::class, 'versions'])->whereNumber('id')
+    ->middleware('anyaccess:admin+hr,/module/lms/administration/course-builder@edit');
+// any signed-in learner, own data only (the controller reads the token's user)
+Route::get('/lms/learning/course-versions', [\App\Http\Controllers\Api\LmsCourseVersionController::class, 'learnerVersions']);
+Route::post('/lms/learning/courses/{courseId}/refresher', [\App\Http\Controllers\Api\LmsCourseVersionController::class, 'refresher'])->whereNumber('courseId');
 Route::get('/lms/courses', [LmsCourseController::class, 'index']);
-// Course authoring. These three took any token. The Learning Catalogue offers them only to
-// administrator/HR (`canAuthor = isHrAdmin`), and the Course Builder page - which creates and saves
-// drafts - has no role check of its own, only the sidebar right. So: administrator/HR, or anyone
-// whose profile can open the Course Builder page. Delete exists only in the catalogue, so it is
-// administrator/HR alone.
+// Course authoring. The Learning Catalogue offers it only to administrator/HR (`canAuthor = isHrAdmin`).
+// The Course Builder page creates and saves drafts and has no role check of its own, so the door is the
+// menu right: administrator/HR, or a profile that holds the ADD right (create) or the EDIT right (save) on
+// the Course Builder menu. It used to ask for VIEW, so every profile that could merely open the page - 8
+// Employee profiles, 194 active people on live - could create and edit courses (LMS-034, proved 9 Dec 2026).
+// Delete exists only in the catalogue, so it is administrator/HR alone.
 Route::post('/lms/courses', [LmsCourseController::class, 'store'])
-    ->middleware('anyaccess:admin+hr,/module/lms/administration/course-builder@view');
+    ->middleware('anyaccess:admin+hr,/module/lms/administration/course-builder@add');
 Route::get('/lms/courses/{id}', [LmsCourseController::class, 'show']);
 Route::put('/lms/courses/{id}', [LmsCourseController::class, 'update'])
-    ->middleware('anyaccess:admin+hr,/module/lms/administration/course-builder@view');
+    ->middleware('anyaccess:admin+hr,/module/lms/administration/course-builder@edit');
 Route::delete('/lms/courses/{id}', [LmsCourseController::class, 'destroy'])
     ->middleware('anyaccess:admin+hr');
 
@@ -1696,6 +1707,8 @@ Route::get('/lms/learning/courses/{courseId}', [LmsLearningController::class, 'c
 // swallowed by the wildcard.
 Route::get('/lms/sessions/stats', [LmsSessionController::class, 'stats']);
 Route::get('/lms/sessions/deadlines', [LmsSessionController::class, 'deadlines']);
+// S5: the sessions the caller teaches (an internal trainer = a live lms_trainers row with user_id = the caller). Placed with the other fixed GET routes, before any {id} route.
+Route::get('/lms/sessions/teaching', [LmsSessionController::class, 'teaching']);
 Route::get('/lms/sessions', [LmsSessionController::class, 'index']);
 Route::post('/lms/sessions', [LmsSessionController::class, 'store']);
 Route::get('/lms/sessions/{id}/attendees', [LmsSessionController::class, 'attendees']);
@@ -1704,6 +1717,13 @@ Route::post('/lms/sessions/{id}/attendance', [LmsSessionController::class, 'mark
 Route::delete('/lms/sessions/{id}/register', [LmsSessionController::class, 'cancelRegistration']);
 Route::put('/lms/sessions/{id}', [LmsSessionController::class, 'update']);
 Route::delete('/lms/sessions/{id}', [LmsSessionController::class, 'destroy']);
+
+// S5 Team Learning (B1). Token only; the role and the scope are decided in LmsTeamLearningController (403 for anybody who manages nobody).
+Route::get('/lms/team/summary', [LmsTeamLearningController::class, 'summary']);
+Route::get('/lms/team/people', [LmsTeamLearningController::class, 'people']);
+Route::get('/lms/team/people/{userId}', [LmsTeamLearningController::class, 'person'])->whereNumber('userId');
+Route::post('/lms/team/people/{userId}/remind', [LmsTeamLearningController::class, 'remind'])->whereNumber('userId');
+Route::post('/lms/team/request-course', [LmsTeamLearningController::class, 'requestCourse']);
 
 // Everything the Build-with-AI form needs to be dropdowns rather than free text.
 Route::get('/lms/ai/scope-options', [App\Http\Controllers\Api\AiCourseController::class, 'scopeOptions']);

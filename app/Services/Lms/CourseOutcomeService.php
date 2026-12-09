@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Log;
  *        per mapped competency for the certificate (no level - a certificate alone never moves one), the enrolment completed, the assignment marked, the awaiting marker cleared;
  *     4. after the commit: `course.completed`, `assessment.completed` and (from the issuer) `certification.issued`, each with an idempotency key.
  *
+ * S1 (9 Dec 2026): step 3 also stamps `lms_course_enroll.completed_at` (the day finished, apart from the `end_date` deadline) and appends one `assessment` row to the append-only
+ * lms_course_completion_history. A course WITHOUT a valid assessment is completed by CourseLifecycle instead (D3: no certificate, no evidence, no rating).
+ *
  * Steps 1 and 2 happen at the pass even when a session is still outstanding - the rating moved at the pass before this class existed, and that does not change; the certificate waits for
  * the sessions as it always has, and the learner's Claim button (certify()) issues it when they are attended.
  *
@@ -74,7 +77,7 @@ final class CourseOutcomeService
                 // an attempt on a paper that is no longer (or never was) the course's valid assessment certifies nothing
                 $out['awaiting_assessment'] = true;
                 $out['reason'] = 'assessment_not_valid';
-                $this->gate->syncLearner($tenant, $userId, $courseId);
+                app(CourseLifecycle::class)->syncLearnerQuietly($tenant, $userId, $courseId, $actorId);
 
                 return $out;
             }
@@ -159,10 +162,11 @@ final class CourseOutcomeService
 
         $assessment = $this->gate->assess($tenant, $courseId);
         if (! $assessment['valid']) {
-            // Scenario B: finished, and the course has nothing to be assessed on. Awaiting; progress kept; nothing issued.
-            $state = $this->gate->syncLearner($tenant, $userId, $courseId, $figures);
+            // Scenario B: finished, and the course has nothing to be assessed on. Awaiting; progress kept; nothing issued. S1 (D3): the one completion door marks the learner awaiting AND completes
+            // the lessons-only enrolment (no certificate, no evidence, no rating), so the claim button and the lesson that was just finished leave the same state behind.
+            $state = app(CourseLifecycle::class)->syncLearnerQuietly($tenant, $userId, $courseId, $actorId);
 
-            return $blocked('assessment_missing', $this->gate->awaitingSentence($state['since'] ?? null), $figures) + ['assessment_reason' => $assessment['reason']];
+            return $blocked('assessment_missing', $this->gate->awaitingSentence($state['awaiting_since'] ?? null), $figures) + ['assessment_reason' => $assessment['reason']];
         }
 
         $passed = $this->gate->attemptState($tenant, $userId, (int) $assessment['paper_id']);
@@ -226,7 +230,7 @@ final class CourseOutcomeService
             ->whereIn('status', ['enrolled', 'in-progress', 'completed'])
             ->whereNull('deleted_at')
             ->orderByDesc('id')
-            ->first(['id', 'end_date']);
+            ->first();
 
         $issued = $this->issuer->issue($tenant, $userId, $courseId, $enrolment ? (int) $enrolment->id : null, $actorId);
         $out['certificate_status'] = $issued['status'];
@@ -261,6 +265,12 @@ final class CourseOutcomeService
                 'end_date' => $enrolment->end_date ?: now()->toDateString(),
                 'updated_at' => now(),
             ]);
+
+            // S1 (LMS-054): the day the learner finished, kept apart from the deadline. A learner who already finished the lessons of this course while it had no assessment (D3) keeps
+            // that first day; a repeat of this method never moves it. Then the ledger row: one per certificate (a repeat for the same attempt adds nothing).
+            $lifecycle = app(CourseLifecycle::class);
+            $lifecycle->stampCompletedAt($tenant, $userId, $courseId, (int) $enrolment->id, now());
+            $lifecycle->appendHistory($tenant, $userId, $courseId, CourseLifecycle::SOURCE_ASSESSMENT, $issued['certificate'] !== null ? (int) $issued['certificate']->id : null, now());
         }
         DB::table('lms_assignments')->where('user_id', $userId)->where('course_id', $courseId)->whereNull('deleted_at')->update(['status' => 'Completed', 'updated_at' => now()]);
         $this->gate->clearAwaiting($tenant, $userId, $courseId);
