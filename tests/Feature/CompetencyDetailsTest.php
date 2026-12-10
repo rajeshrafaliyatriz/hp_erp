@@ -216,6 +216,16 @@ class CompetencyDetailsTest extends TestCase
         $this->assertSame($id, (int) $row['competency_id']);
     }
 
+    public function test_a_competency_made_through_the_store_is_active_and_never_carries_the_illegal_status_one(): void
+    {
+        $this->withDetailsTable();
+
+        $made = $this->saveNew(['name' => 'Status Check']);
+
+        $this->assertSame(201, $made['status']);
+        $this->assertSame('active', (string) DB::table('competency')->where('id', (int) $made['body']['data']['id'])->value('status'));
+    }
+
     public function test_a_competency_nobody_has_filled_in_still_carries_the_block_of_ten_empty_values(): void
     {
         // the situation of every competency that exists today, the moment the migration has run: there is no details row for it yet
