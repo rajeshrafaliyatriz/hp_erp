@@ -422,7 +422,8 @@ class CompetencyLibraryCrudController extends Controller
                 'description'      => $request->input('description'),
                 'competency_type'  => $request->input('competency_type'),
                 'criticality'      => $request->input('criticality'),
-                'status'           => 1,
+                // The lifecycle word is 'active', never the number 1: migration 2026_08_31_230000 turned every stored '1' into 'active', and this line then wrote 8 new ones on DB3 (tenant 6, 10 Dec 2026).
+                'status'           => 'active',
                 'created_by'       => $actor,
                 'created_at'       => now(),
                 'updated_at'       => now(),
