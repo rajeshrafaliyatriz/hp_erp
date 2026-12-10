@@ -1,0 +1,2 @@
+UPDATE updated_by=0 FAILED: SQLSTATE[23000]: Integrity constraint violation: 1452 Cannot add or update a child row: a foreign key constraint fails (`hp_erp`.`task`, CONSTRAINT `task_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `tbluser` (`id`) O
+FOREIGN_KEY_CHECKS = 1

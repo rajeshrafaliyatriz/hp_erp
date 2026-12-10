@@ -23,6 +23,8 @@ class UserImportController extends Controller
         'id', 'sub_institute_id', 'client_id', 'is_admin', 'portal_user',
         'plain_password', 'otp', 'remember_token', 'fcm_token',
         'user_profile_id', 'created_by', 'updated_by', 'deleted_by', 'deleted_at',
+        // The center is set only through EmployeeDirectoryController (EmployeeCenterRules); a file may not choose it.
+        'location_id',
     ];
 
     public function importUsers(Request $request)
@@ -34,7 +36,7 @@ class UserImportController extends Controller
          * the request, so a caller cannot name someone else's institute.
          */
         $token = $request->input('token') ?: $request->bearerToken();
-        $accessToken = $token ? PersonalAccessToken::findToken($token) : null;
+        $accessToken = $token ? \App\Support\PersonalAccessTokenResolver::findToken($token) : null;
 
         if (!$accessToken) {
             return response()->json([

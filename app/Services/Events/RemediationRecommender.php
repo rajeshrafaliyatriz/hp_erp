@@ -227,6 +227,39 @@ class RemediationRecommender
             'updated_at'       => now(),
         ]);
 
+        // Graph projection. Same reasoning as LearningAssigner's identical block:
+        // looked up by (user, course, origin_event) so a replay-safe `0` from
+        // insertOrIgnore (the row already exists) still gets projected.
+        $competencyId = (int) ($this->payload($event)['competency_id'] ?? 0) ?: null;
+        if ($competencyId) {
+            $assignmentId = DB::table('lms_assignments')
+                ->where('user_id', $userId)
+                ->where('course_id', $courseId)
+                ->where('origin_event_id', (int) $event->id)
+                ->value('id');
+
+            if ($assignmentId) {
+                app(\App\Services\Events\EventRecorder::class)->record(
+                    'learning_assignment.changed',
+                    $tenant,
+                    'lms_assignment',
+                    $userId,
+                    (int) ($event->actor_id ?: 0) ?: null,
+                    [
+                        'action'              => 'upsert',
+                        'assignment_id'        => (int) $assignmentId,
+                        'sub_institute_id'     => $tenant,
+                        'competency_id'        => $competencyId,
+                        'course_id'            => $courseId,
+                        'status'               => 'assigned',
+                        'assignment_type'      => 'Mandatory',
+                        'development_plan_id'  => null,
+                        'source'               => 'certification_renewal',
+                    ]
+                );
+            }
+        }
+
         return $written > 0 ? 1 : 0;
     }
 

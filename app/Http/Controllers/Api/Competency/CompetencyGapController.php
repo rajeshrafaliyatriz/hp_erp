@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
+use App\Services\Competency\EngineStates;
+use App\Services\Competency\GraphRagRetriever;
 use App\Services\Competency\ProficiencyService;
 use App\Services\DeepSeekService;
 use Illuminate\Http\Request;
@@ -50,7 +52,8 @@ class CompetencyGapController extends Controller
 
     public function __construct(
         private ProficiencyService $proficiency,
-        private DeepSeekService $ai
+        private DeepSeekService $ai,
+        private GraphRagRetriever $graph
     ) {
     }
 
@@ -264,13 +267,27 @@ class CompetencyGapController extends Controller
     /**
      * GET /api/competency/gap/narrative?user_id=&jobrole_id=
      *
-     * One short paragraph for a manager, grounded only in show()'s own
-     * numbers - calls show() rather than recomputing anything, so the two
-     * endpoints can never disagree about what the gap actually is. Same
-     * retrieval/generation split as the K-12 Graph RAG reference
-     * implementation: the gap computation above is the retrieval step, this
-     * is the generation step, and a refusal/empty/unconfigured-model case
-     * is a clean failure, never a fabricated narrative.
+     * One short paragraph for a manager, grounded in show()'s own SQL
+     * numbers PLUS graph context from `GraphRagRetriever` - calling show()
+     * for the numbers (so the two endpoints can never disagree about what
+     * the gap actually is) and `GraphRagRetriever::contextFor()` for the
+     * graph side (Phase 7.4 - previously this method called no graph code
+     * at all, despite being described as "the same retrieval/generation
+     * split as the K-12 Graph RAG reference implementation").
+     *
+     * THE GAP CALCULATION ITSELF IS UNCHANGED. The graph context adds
+     * grounding for the narrative's WORDING ONLY - which KASBA items sit
+     * under a short competency and what this person's own RATED edges show
+     * - it never recomputes or overrides the SQL gap numbers from show().
+     *
+     * Context/subject are resolved HERE rather than parsed out of show()'s
+     * JSON response, because `GraphRagRetriever::contextFor()` needs the
+     * raw `sub_institute_id`/subject id, not the HTTP envelope - the same
+     * two values `show()` itself resolves via `competencyContext()` and
+     * `competencySubject()`. Resolving them a second time is intentional:
+     * it is the same tenant/ownership check, not a second implementation of
+     * the comparison itself (see `ResolvesCompetencyGap`'s own header on
+     * why that comparison lives in exactly one place).
      */
     public function narrative(Request $request)
     {
@@ -294,10 +311,34 @@ class CompetencyGapController extends Controller
             return response()->json(['status' => 0, 'message' => 'No AI model is configured.'], 503);
         }
 
+        // Re-resolve context/subject for the graph call - see docblock above.
+        // Already validated once inside show(); re-validated here rather than
+        // trusted from the JSON it returned, same "never trust a value that
+        // crossed an HTTP boundary" discipline this codebase applies elsewhere.
+        $context = $this->competencyContext($request);
+        $graphContext = null;
+        if (is_array($context)) {
+            $subject = $this->competencySubject($context, $request->integer('user_id'));
+            if (is_int($subject)) {
+                try {
+                    $graphContext = $this->graph->contextFor(
+                        (int) $context['sub_institute_id'],
+                        $subject,
+                        (int) $data['jobrole_id']
+                    );
+                } catch (Throwable $e) {
+                    // A graph outage degrades the narrative to SQL-only, same
+                    // as GraphRagRetriever's own "never fabricate" rule - it
+                    // does not fail the whole endpoint.
+                    $graphContext = null;
+                }
+            }
+        }
+
         try {
             $narrative = $this->ai->chat([
-                ['role' => 'system', 'content' => $this->narrativeSystemPrompt()],
-                ['role' => 'user', 'content' => $this->narrativeUserPrompt($data)],
+                ['role' => 'system', 'content' => $this->narrativeSystemPrompt() . $this->engineStatesNote($data)],
+                ['role' => 'user', 'content' => $this->narrativeUserPrompt($data, $graphContext)],
             ]);
         } catch (Throwable $e) {
             return response()->json(['status' => 0, 'message' => 'The narrative could not be generated.'], 502);
@@ -316,11 +357,44 @@ class CompetencyGapController extends Controller
             . 'is not present in the input. Call out mandatory items below the required level first, since '
             . 'those are the most consequential finding; only mention a non-mandatory gap if nothing mandatory '
             . 'is short. If every competency is met or unmeasured, say so plainly rather than inventing a '
-            . 'problem. Keep the answer to 3-5 sentences of plain language, addressed to the manager.';
+            . 'problem. A "Graph context" section, if present, is for explaining WHY - e.g. which KASBA items '
+            . 'sit under a short competency - never for a new number; the gap figures above it remain the only '
+            . 'source of truth for levels, requirements and counts. Keep the answer to 3-5 sentences of plain '
+            . 'language, addressed to the manager.';
     }
 
-    /** @param array{competencies:array,mandatory_below_required:array,coverage:array} $data */
-    private function narrativeUserPrompt(array $data): string
+    /**
+     * FO1d. The prompt above knows three states (met, gap, unmeasured). When an organisation has turned an engine switch on, a row can also be `no_target`, `unverified` or
+     * `stale`, and a model that is only told "met or unmeasured" would call them a pass or invent a reason. This returns the extra instruction - and ONLY when such a row
+     * is in the data, so with every switch off the prompt is the same string it always was.
+     *
+     * @param array{competencies:array} $data
+     */
+    private function engineStatesNote(array $data): string
+    {
+        $present = array_values(array_unique(array_filter(
+            array_map(fn ($c) => $c['state'] ?? null, $data['competencies'] ?? []),
+            fn ($s) => EngineStates::isUnreliable($s)
+        )));
+
+        if ($present === []) {
+            return '';
+        }
+
+        $lines = [];
+        foreach ($present as $state) {
+            $lines[] = '"' . $state . '" means: ' . EngineStates::SENTENCES[$state];
+        }
+
+        return ' Some competencies carry a state that is NOT met and NOT a gap: ' . implode(' ', $lines)
+            . ' Never describe such a competency as met, as a gap, or as unmeasured; say in one plain sentence that it cannot be confirmed yet and what would confirm it.';
+    }
+
+    /**
+     * @param array{competencies:array,mandatory_below_required:array,coverage:array} $data
+     * @param array{required_competencies:array,person_ratings:array}|null $graphContext
+     */
+    private function narrativeUserPrompt(array $data, ?array $graphContext = null): string
     {
         $lines = [];
 
@@ -355,6 +429,28 @@ class CompetencyGapController extends Controller
             $data['coverage']['competencies_required'],
             $data['coverage']['competencies_unmeasured']
         );
+
+        // Graph context, clearly labelled as grounding, never as new figures -
+        // see the system prompt's own instruction on this section.
+        if ($graphContext !== null && $graphContext['required_competencies'] !== []) {
+            $lines[] = '';
+            $lines[] = 'Graph context (for grounding and explanation only, not for new numbers):';
+            foreach ($graphContext['required_competencies'] as $rc) {
+                $itemNames = array_map(
+                    fn ($item) => sprintf('%s #%d', $item['kasba_type'], $item['item_id']),
+                    $rc['kasba_items']
+                );
+                $lines[] = sprintf(
+                    '- %s has %d KASBA item(s)%s',
+                    $rc['name'] ?: ('competency #' . $rc['competency_id']),
+                    count($rc['kasba_items']),
+                    $itemNames !== [] ? ': ' . implode(', ', $itemNames) : ''
+                );
+            }
+            if ($graphContext['person_ratings'] !== []) {
+                $lines[] = sprintf('This person has %d rated KASBA item(s) on record in the graph.', count($graphContext['person_ratings']));
+            }
+        }
 
         return implode("\n", $lines);
     }

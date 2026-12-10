@@ -1,0 +1,35 @@
+{
+    "response": {
+        "status": 0,
+        "message": "Academic Term Date Expired"
+    },
+    "session": {
+        "client_id": {
+            "id": 3,
+            "SchoolName": "Branch Three",
+            "ShortCode": "THR",
+            "Logo": null,
+            "institute_type": "college",
+            "syear": "2020",
+            "client_id": 6,
+            "deleted_at": null,
+            "client": {
+                "id": 6,
+                "client_name": "Client Six",
+                "short_code": "C6",
+                "logo": "c6.png",
+                "multischool": null
+            }
+        },
+        "is_admin": {
+            "id": 6,
+            "client_name": "Client Six",
+            "short_code": "C6",
+            "logo": "c6.png",
+            "multischool": null
+        },
+        "user_id": 13,
+        "user_profile_id": 3,
+        "user_profile_name": "Employee"
+    }
+}

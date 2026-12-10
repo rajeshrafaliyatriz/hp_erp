@@ -1,0 +1,13 @@
+{
+    "format": "lms-grant-team-learning/1",
+    "kind": "summary",
+    "written_at": "2026-12-09T08:03:43+00:00",
+    "connection": "mysql",
+    "tenants": [
+        6
+    ],
+    "rows_updated": 0,
+    "rows_inserted": 33,
+    "updated_ids": [],
+    "undo": "php artisan lms:grant-team-learning --rollback=C:\\Users\\MILAN\\Downloads\\hp_erp\\Docs/lms-audit/_evidence/sidebar/grant-team-learning-20261209-080342-9ccb-before.json --apply"
+}

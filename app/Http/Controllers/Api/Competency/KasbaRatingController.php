@@ -6,6 +6,9 @@ use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Services\Competency\RatingWriter;
+use App\Support\Competency\UsableCompetencies;
+use App\Support\Competency\RatingSubjectRule;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -137,11 +140,15 @@ class KasbaRatingController extends Controller
             ]);
         }
 
-        $items = DB::table('jobrole_competency_map as m')
+        // FO11: an archived competency (or, with the approval gate ON, one that is not approved) is not offered for rating and not counted; the ratings already given are kept and
+        // reappear when it is restored. Nothing hidden = the query exactly as it was.
+        $items = UsableCompetencies::scope(DB::table('jobrole_competency_map as m')
             ->join('competency_kasba_item as k', 'k.competency_id', '=', 'm.competency_id')
             ->leftJoin('competency as c', 'c.id', '=', 'm.competency_id')
             ->leftJoin('competency_kasba_rating as r', function ($j) use ($subject) {
                 $j->on('r.kasba_item_id', '=', 'k.id')->where('r.user_id', '=', $subject);
+                // X1: a rating marked as test data is offered as "not rated yet" (it stays on file; see UsableRatings)
+                UsableRatings::scope($j, 'r');
             })
             // WHO made this assessment, not only when.
             //
@@ -155,7 +162,7 @@ class KasbaRatingController extends Controller
             ->where('m.sub_institute_id', $sid)
             ->where('k.sub_institute_id', $sid)
             ->where('m.jobrole_id', $jobroleId)
-            ->orderBy('c.name')->orderBy('k.kasba_type')->orderBy('k.item_label')
+            ->orderBy('c.name')->orderBy('k.kasba_type')->orderBy('k.item_label'), (int) $sid, 'm.competency_id')
             ->get([
                 'k.id as kasba_item_id',
                 'k.kasba_type',
@@ -219,6 +226,11 @@ class KasbaRatingController extends Controller
         $actor  = (int) $context['user_id'];
         $itemId = $request->integer('kasba_item_id');
         $subject = $request->integer('user_id');
+
+        // QF7 (DEC8): a person's own opinion of themselves is not an assessor's judgement. Own record -> My Capability (saved as a self-rating).
+        if ($refusal = RatingSubjectRule::refusal((int) $actor, (int) $subject)) {
+            return response()->json(['status' => 0, 'message' => $refusal], 422);
+        }
 
         // The item must be the caller's own tenant's. Without this a rating could
         // be hung off another tenant's competency item - the same hole that made
@@ -334,6 +346,11 @@ class KasbaRatingController extends Controller
         $rating  = $request->integer('rating');
         $note    = $request->input('note');
 
+        // QF7 (DEC8): a person's own opinion of themselves is not an assessor's judgement. Own record -> My Capability (saved as a self-rating).
+        if ($refusal = RatingSubjectRule::refusal((int) $actor, (int) $subject)) {
+            return response()->json(['status' => 0, 'message' => $refusal], 422);
+        }
+
         // The subject must be the caller's own tenant's employee. A rating names
         // a person; naming someone else's is a leak in both directions.
         $userOk = DB::table('tbluser')
@@ -422,6 +439,11 @@ class KasbaRatingController extends Controller
         ]);
         if ($validator->fails()) {
             return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        // QF7 (DEC8): the same rule for removing a rating - your own record is handled in My Capability, not through the HR path.
+        if ($refusal = RatingSubjectRule::refusal((int) $context['user_id'], $request->integer('user_id'))) {
+            return response()->json(['status' => 0, 'message' => $refusal], 422);
         }
 
         $outcome = $this->ratings->clearItem(

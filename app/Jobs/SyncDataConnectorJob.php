@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Domain\Signals\Connectors\ConnectorMonitoring;
 use App\Domain\Signals\Connectors\DataConnectorRegistry;
 use App\Domain\Signals\Connectors\SocialConnectorApiException;
 use App\Domain\Signals\Connectors\SocialDataConnectorAdapter;
@@ -11,6 +12,7 @@ use App\Domain\Signals\Ingestion\IngestionAnalysis;
 use App\Domain\Signals\Ingestion\IngestionAnalyzer;
 use App\Domain\Signals\Ingestion\IngestionService;
 use App\Domain\Signals\Ingestion\IngestionSource;
+use App\Domain\Signals\Ingestion\SyncDecision;
 use App\Domain\Signals\Ingestion\SyncNoLongerActiveException;
 use App\Domain\Signals\Products\ProductCatalog;
 use App\Domain\Signals\Support\UnsafeUrlException;
@@ -41,8 +43,36 @@ class SyncDataConnectorJob implements ShouldQueue
         public readonly int $connectorId,
         public readonly int $syncId,
         public readonly ?int $userId,
+        /**
+         * The Market Context of THIS sync, when the person who started it gave one: ['assigned' => bool, 'scope' => {customer_model, offer_id, region_scope}|null].
+         * None (a scheduled sync, or a sync started without one) = the context the connector is configured with; a connector is never locked to one market.
+         */
+        public readonly ?array $context = null,
     ) {
         $this->onQueue((string) config('signals.queue', 'signals'));
+    }
+
+    /**
+     * The scope this sync's sources are stored with: its own context when it has one (an invalid or incomplete one means NO context: the signals are saved
+     * Unassigned), otherwise what the connector is configured with. A customer type that is not one of the three is no context: nothing is defaulted.
+     *
+     * @return array{customer_model: ?string, offer_id: ?string, region_scope: ?array}
+     */
+    private function sourceScope(DataConnector $connector): array
+    {
+        if ($this->context !== null) {
+            $scope = $this->context['assigned'] ?? false ? ($this->context['scope'] ?? null) : null;
+
+            return $scope === null
+                ? ['customer_model' => null, 'offer_id' => null, 'region_scope' => null]
+                : ['customer_model' => $scope['customer_model'] ?? null, 'offer_id' => $scope['offer_id'] ?? null,
+                    'region_scope' => isset($scope['region_scope']) && is_string($scope['region_scope']) ? json_decode($scope['region_scope'], true) : null];
+        }
+
+        return [
+            'customer_model' => in_array($connector->customer_model, ['b2b', 'b2c', 'b2g'], true) ? $connector->customer_model : null,
+            'offer_id' => $connector->offer_id, 'region_scope' => $connector->region_scope,
+        ];
     }
 
     public function backoff(): array
@@ -60,7 +90,16 @@ class SyncDataConnectorJob implements ShouldQueue
 
         $lock = Cache::lock(self::lockName($this->tenantId, $this->connectorId), self::LOCK_SECONDS);
         if (! $lock->get()) {
-            $this->finish($connector, $sync, 'skipped', 'Another sync is already running for this connector.');
+            // DEFERRED, not skipped: the person's Sync Now (or the schedule) must not be lost because a lost worker's lock has not expired
+            // yet. The sync stays `queued` with the reason and this job is released to try again; only after every attempt found the
+            // connector busy is it closed, as failed (it never ran), with the instruction to run it again.
+            if ($this->attempts() < $this->tries) {
+                $this->requeue($sync, 'Waiting: another sync holds this connector. This sync will start automatically when it is free.');
+                $this->release($this->backoff()[min(count($this->backoff()), max(1, $this->attempts())) - 1]);
+
+                return;
+            }
+            $this->finish($connector, $sync, 'failed', 'The connector stayed busy with another sync, so this sync could not start. Run Sync Now again.', null, false, false, true);
 
             return;
         }
@@ -72,6 +111,13 @@ class SyncDataConnectorJob implements ShouldQueue
 
             if (! $connector->sync_enabled || $connector->connection_status === 'disconnected') {
                 $this->finish($connector, $sync, 'skipped', 'This connector is disabled or disconnected.');
+                return;
+            }
+            // AI signal sources (Claude, GPT, DeepSeek, Gemini) deliver their own finished signals: a sync of one only IMPORTS what was delivered.
+            // It fetches nothing, runs no analysis and calls no model, and it has no platform authorisation to check.
+            if (\App\Domain\Signals\AiSignals\AiSignalProviders::isAiType((string) $connector->type)) {
+                $this->importAiDeliveries($connector, $sync);
+
                 return;
             }
             if ($connector->type !== 'public_web_page' && ! in_array($connector->connection_status, ['connected', 'rate_limited'], true)) {
@@ -100,10 +146,16 @@ class SyncDataConnectorJob implements ShouldQueue
             $adapter = $registry->get((string) $connector->type);
             $sources = [];
             if ($adapter instanceof SocialDataConnectorAdapter) {
-                $items = $adapter->fetch($connector);
+                $items = $adapter->fetch($connector, fn () => $this->heartbeat($sync, true));
+                // The organisation's own monitoring rules (saved on the connector): content types it switched off, and words that rule a post out.
+                $monitor = ConnectorMonitoring::for($connector);
+                $fetchedTotal = count($items);
+                $items = array_values(array_filter($items, fn ($item) => $monitor->allows($item->origin) && ! $monitor->excludes($item->title . "
+" . $item->text)));
+                $excluded = $fetchedTotal - count($items);
                 // Checkpoint after the provider fetch (the longest silent stretch of a social sync): still ours? then record the result.
                 $this->heartbeat($sync, true);
-                $sync->forceFill(['records_fetched' => count($items)])->save();
+                $sync->forceFill(['records_fetched' => $fetchedTotal, 'records_skipped' => $excluded])->save();
                 // Store every post first (cheap), then find signals in BATCHES: one AI call covers several posts, so a sync of
                 // dozens of posts takes a minute or two instead of many. A post stored by an earlier sync that never got analysed
                 // (it failed, or the time budget ran out) is analysed now instead of being skipped for ever.
@@ -129,14 +181,14 @@ class SyncDataConnectorJob implements ShouldQueue
 
                         continue;
                     }
-                    $source = $ingestion->ingestSocialContent($connector, $sync, $item, $this->userId);
+                    $source = $ingestion->ingestSocialContent($connector, $sync, $item, $this->userId, $this->sourceScope($connector));
                     if ($source) {
                         $pending[] = $source;
                     } else {
                         $sync->increment('records_skipped');
                     }
                 }
-                $this->analyseInBatches($sync, $pending);
+                $summary = $this->analyseInBatches($sync, $pending);
             } else {
                 $hash = hash('sha256', 'url:' . mb_strtolower(trim((string) $connector->url)));
                 $recent = IngestionSource::where('sub_institute_id', $this->tenantId)->where('content_hash', $hash)
@@ -168,7 +220,7 @@ class SyncDataConnectorJob implements ShouldQueue
                         'source_id' => $previous->id, 'records_fetched' => 1,
                         'records_skipped' => 1, 'records_duplicate' => 1,
                     ])->save();
-                    $this->finish($connector, $sync, 'skipped', 'The page content has not changed since the last sync.');
+                    $this->finish($connector, $sync, 'skipped', 'The page content has not changed since the last sync.', null, true);   // the page was fetched: that is a successful check
 
                     return;
                 }
@@ -176,9 +228,10 @@ class SyncDataConnectorJob implements ShouldQueue
                 $source->forceFill([
                     'content_hash' => $hash,
                     'product_key' => $product,
-                    'offer_id' => $connector->offer_id,
-                    'customer_model' => $connector->customer_model ?: 'b2b',
-                    'region_scope' => $connector->region_scope,
+                    'offer_id' => $this->sourceScope($connector)['offer_id'],
+                    'customer_model' => $this->sourceScope($connector)['customer_model'],
+                    'region_scope' => $this->sourceScope($connector)['region_scope'],
+                    'source_platform' => $connector->type,
                     'connector_id' => $connector->id,
                     'connector_sync_id' => $sync->id,
                 ])->save();
@@ -221,7 +274,14 @@ class SyncDataConnectorJob implements ShouldQueue
                 ? ($sync->records_processed > 0 ? 'partial' : 'failed')
                 : ($sync->records_processed === 0 && $sync->records_skipped > 0 ? 'skipped' : 'completed');
             $message = $sync->records_failed > 0 ? 'One or more items could not be processed.' : null;
-            $this->finish($connector, $sync, $status, $message);
+            $message = $this->explainOutcome($sync, $summary ?? null) ?? $message;
+            // Posts deferred by the time budget are neither success nor skipped: the run is partial, says so, and does not count as a successful sync.
+            $deferred = (int) ($summary['deferred'] ?? 0);
+            if ($deferred > 0 && in_array($status, ['completed', 'skipped'], true)) {
+                $status = 'partial';
+            }
+            // The provider was fetched, so the connection is proven; "everything was already known" (skipped) is a real, intentional skip.
+            $this->finish($connector, $sync, $status, $message, null, true, $deferred > 0);
         } catch (SyncNoLongerActiveException $e) {
             // Our sync was closed under us (recovered as lost, or finished by a retry). Write nothing more: not the sync, not the
             // connector (a newer sync may own it now), and the finally below releases only this job's own lock.
@@ -264,48 +324,118 @@ class SyncDataConnectorJob implements ShouldQueue
      *
      * @param  array<int, IngestionSource>  $pending
      */
-    private function analyseInBatches(DataConnectorSync $sync, array $pending): void
+    private function analyseInBatches(DataConnectorSync $sync, array $pending): array
     {
+        $summary = ['ai_unavailable' => false, 'ai_stopped' => false, 'posts' => count($pending), 'candidates' => 0, 'rejected' => 0, 'qualified' => 0, 'left_for_next_sync' => 0, 'deferred' => 0];
         if ($pending === []) {
-            return;
+            return $summary;
+        }
+        // Without a usable AI nothing can be read for signals. Say so, and do NOT record the posts as analysed: they must be analysed
+        // by the next sync once the AI is set up, not skipped for ever with a silent "0 signals".
+        if (! app(\App\Domain\Signals\SignalRunner::class)->aiConfigured($this->tenantId)) {
+            $sync->increment('records_failed', count($pending));
+            $summary['ai_unavailable'] = true;
+
+            return $summary;
         }
         $researcher = app(\App\Domain\Signals\Opportunities\OpportunityResearcher::class);
         $size = max(1, (int) config('signals_connectors.analysis_batch_size', 10));
-        $deadline = microtime(true) + max(30, (int) config('signals_connectors.sync_time_budget_seconds', 240));
+        $deadline = microtime(true) + $this->syncTimeBudgetSeconds();
         $abort = false;
         foreach (array_chunk($pending, $size) as $batch) {
             $this->heartbeat($sync, true);
             if ($abort) {
                 $sync->increment('records_failed', count($batch));
+                $summary['left_for_next_sync'] += count($batch);
 
                 continue;
             }
             if (microtime(true) > $deadline) {
-                $sync->increment('records_skipped', count($batch));
+                // Time budget spent: these posts are DEFERRED (still pending, analysed by the next sync), not skipped.
+                $summary['deferred'] += count($batch);
+                $summary['left_for_next_sync'] += count($batch);
 
                 continue;
             }
             $started = now();
+            $clock = microtime(true);
             try {
-                $result = $researcher->leadsFromSources($batch, $this->userId);
+                // The beat keeps this sync's heartbeat fresh inside the batch (before each AI attempt and card rewrite), not only between batches.
+                $result = $researcher->leadsFromSources($batch, $this->userId, fn () => $this->heartbeat($sync, true));
+                if (! empty($result['ai_unavailable'])) {
+                    throw new \App\Domain\AI\Support\AiNotConfiguredException('The AI provider is not configured for this organisation.');
+                }
             } catch (SyncNoLongerActiveException $e) {
                 throw $e;
             } catch (\Throwable $e) {
                 $sync->increment('records_failed', count($batch));
-                Log::warning('signals.connector_batch_failed', ['tenant' => $this->tenantId, 'connector' => $this->connectorId, 'exception' => get_class($e)]);
+                $failure = SyncDecision::fromThrowable($e);
+                foreach ($batch as $source) {
+                    // A failed row keeps the post pending: the next sync analyses it again. It is the explanation the report shows.
+                    SyncDecision::record($this->tenantId, (int) $sync->id, $this->userId, $source, 'failed', $failure, $started);
+                }
+                Log::warning('signals.connector_batch_failed', ['tenant' => $this->tenantId, 'connector' => $this->connectorId, 'sync' => $this->syncId,
+                    'exception' => get_class($e), 'posts' => count($batch), 'seconds' => round(microtime(true) - $clock, 1)]);
                 $abort = $e instanceof \App\Domain\AI\Support\AiNotConfiguredException || $e instanceof \App\Domain\AI\Support\AiQuotaExceededException;
+                $summary['ai_stopped'] = $summary['ai_stopped'] || $abort;
+                $summary['left_for_next_sync'] += count($batch);
 
                 continue;
             }
+            $perSource = (array) ($result['per_source'] ?? []);
             foreach ($batch as $source) {
-                IngestionAnalysis::create([
-                    'sub_institute_id' => $this->tenantId, 'source_id' => $source->id, 'status' => 'success',
-                    'triggered_by' => $this->userId, 'started_at' => $started, 'completed_at' => now(),
-                ]);
+                $outcome = $perSource[(int) $source->id] ?? ['code' => SyncDecision::NO_EVENT, 'detail' => 'Read by the AI: no qualifying signal.', 'quote' => null, 'organisation' => null];
+                SyncDecision::record($this->tenantId, (int) $sync->id, $this->userId, $source, 'success', SyncDecision::refine($source, $outcome), $started);
             }
+            Log::info('signals.connector_batch_done', ['tenant' => $this->tenantId, 'connector' => $this->connectorId, 'sync' => $this->syncId,
+                'posts' => count($batch), 'seconds' => round(microtime(true) - $clock, 1), 'candidates' => (int) ($result['candidates'] ?? 0),
+                'qualified' => (int) ($result['qualified'] ?? 0), 'rejected' => (int) ($result['rejected'] ?? 0)]);
             $sync->increment('records_processed', count($batch));
             $sync->increment('records_created', (int) ($result['new'] ?? 0));
+            $summary['candidates'] += (int) ($result['candidates'] ?? 0);
+            $summary['rejected'] += (int) ($result['rejected'] ?? 0);
+            $summary['qualified'] += (int) ($result['qualified'] ?? 0);
         }
+
+        return $summary;
+    }
+
+    /**
+     * One plain sentence for the run when the usual summary would hide the reason: no AI, an AI stop, time left over, or posts read with no signal.
+     * Counts only, never post text. A signal is never created without evidence, so "none found" is explained, not forced.
+     *
+     * @param  array<string, mixed>|null  $summary
+     */
+    private function explainOutcome(DataConnectorSync $sync, ?array $summary): ?string
+    {
+        if ($summary === null || (int) ($summary['posts'] ?? 0) === 0) {
+            return null;
+        }
+        if (! empty($summary['ai_unavailable'])) {
+            return 'The AI is not set up for this organisation, so the posts could not be read for signals. Add a provider under AI & Intelligence > AI Providers, then click Sync Now. Nothing was lost: these posts will be analysed on the next sync.';
+        }
+        $parts = [];
+        if (! empty($summary['ai_stopped'])) {
+            $parts[] = 'The AI provider stopped (key missing or quota used up) part-way through.';
+        }
+        if ((int) ($summary['left_for_next_sync'] ?? 0) > 0) {
+            $parts[] = (int) $summary['left_for_next_sync'] . ' post(s) were left for the next sync (time limit or AI stop); click Sync Now again to continue.';
+        }
+        if ((int) $sync->records_created === 0 && (int) ($summary['posts'] ?? 0) > (int) ($summary['left_for_next_sync'] ?? 0)) {
+            $read = (int) $summary['posts'] - (int) $summary['left_for_next_sync'];
+            $parts[] = sprintf(
+                'No new signal: %d post(s) read, the AI proposed %d candidate signal(s), %d were rejected by the quality checks (a signal needs a named school or company, a stated need, and an exact quote from the post).',
+                $read, (int) $summary['candidates'], (int) $summary['rejected']
+            );
+        }
+
+        return $parts === [] ? null : implode(' ', $parts);
+    }
+
+    /** Seconds a sync may spend starting new analysis batches (never below 30). A hook so a test can shrink it. */
+    protected function syncTimeBudgetSeconds(): int
+    {
+        return max(30, (int) config('signals_connectors.sync_time_budget_seconds', 240));
     }
 
     /** Cache lock that serialises syncs of one connector. */
@@ -318,6 +448,38 @@ class SyncDataConnectorJob implements ShouldQueue
     public static function lockOwnerKey(int $syncId): string
     {
         return "signals:connector-sync-lock-owner:{$syncId}";
+    }
+
+    /** Imports the deliveries an AI signal source has waiting, through the existing market importer, and closes the sync with what happened. */
+    private function importAiDeliveries(DataConnector $connector, DataConnectorSync $sync): void
+    {
+        $claimed = DataConnectorSync::where('sub_institute_id', $this->tenantId)
+            ->whereKey($sync->id)->where('status', 'queued')
+            ->update(['status' => 'running', 'started_at' => now(), 'updated_at' => now()]);
+        if ($claimed !== 1) {
+            return;
+        }
+        $this->lastBeat = microtime(true);
+        $sync->refresh();
+
+        $r = app(\App\Domain\Signals\AiSignals\AiDeliveryImporter::class)->process($connector, $this->userId, fn () => $this->heartbeat($sync, true));
+        $sync->forceFill([
+            'records_fetched' => $r['records'], 'records_processed' => $r['accepted'] + $r['updated'], 'records_created' => $r['accepted'],
+            'records_duplicate' => $r['duplicate'], 'records_skipped' => $r['duplicate'], 'records_failed' => $r['rejected'],
+        ])->save();
+        Log::info('signals.ai_deliveries_imported', ['tenant' => $this->tenantId, 'connector' => $connector->id, 'deliveries' => $r['deliveries'], 'accepted' => $r['accepted'], 'updated' => $r['updated'], 'duplicate' => $r['duplicate'], 'rejected' => $r['rejected'], 'failed_deliveries' => $r['failed_deliveries']]);
+
+        $good = $r['accepted'] + $r['updated'] + $r['duplicate'];
+        if ($r['error'] !== null) {
+            $this->finish($connector, $sync, 'failed', $r['error']);
+        } elseif ($r['deliveries'] === 0) {
+            $this->finish($connector, $sync, 'completed', 'No new deliveries were waiting. Signals arrive when the scheduled task sends its output.');
+        } elseif ($r['rejected'] > 0 || $r['failed_deliveries'] > 0) {
+            $this->finish($connector, $sync, $good > 0 ? 'partial' : 'failed',
+                "Imported {$r['accepted']} new, {$r['updated']} updated, {$r['duplicate']} already known; {$r['rejected']} signal(s) did not pass the quality checks" . ($r['failed_deliveries'] > 0 ? " and {$r['failed_deliveries']} delivery(ies) could not be read." : '.'));
+        } else {
+            $this->finish($connector, $sync, 'completed', "Imported {$r['accepted']} new signal(s), {$r['updated']} updated, {$r['duplicate']} already known.");
+        }
     }
 
     /**
@@ -336,7 +498,9 @@ class SyncDataConnectorJob implements ShouldQueue
         $alive = DataConnectorSync::where('sub_institute_id', $this->tenantId)
             ->whereKey($sync->id)->where('status', 'running')
             ->update(['updated_at' => now()]);
-        if ($alive !== 1) {
+        // MySQL/MariaDB report CHANGED rows: a beat in the same second as the previous write sets an identical updated_at and
+        // returns 0 although the row is still running. So 0 is only "closed" if the row really is not running any more.
+        if ($alive !== 1 && ! DataConnectorSync::where('sub_institute_id', $this->tenantId)->whereKey($sync->id)->where('status', 'running')->exists()) {
             throw new SyncNoLongerActiveException();
         }
         $this->lastBeat = $now;
@@ -358,10 +522,20 @@ class SyncDataConnectorJob implements ShouldQueue
         DataConnectorSync::where('sub_institute_id', $sync->sub_institute_id)
             ->whereKey($sync->id)
             ->whereIn('status', ['queued', 'running'])
-            ->update(['status' => 'queued', 'error_message' => mb_substr($message, 0, 500), 'updated_at' => now()]);
+            ->update([
+                'status' => 'queued', 'error_message' => mb_substr($message, 0, 500), 'updated_at' => now(),
+                // The retry re-reads everything: counters from the interrupted attempt would be counted a second time.
+                'records_fetched' => 0, 'records_processed' => 0, 'records_skipped' => 0, 'records_failed' => 0, 'records_created' => 0, 'records_duplicate' => 0,
+            ]);
     }
 
-    private function finish(DataConnector $connector, DataConnectorSync $sync, string $status, ?string $message, ?string $connectionStatus = null): void
+    /**
+     * @param  bool  $deferred  the run left work for a later run (time budget): the provider was reached, but this is not a success, so `last_successful_sync_at` does not move.
+     * @param  bool  $notRun  the sync never ran (it could not start): it proves nothing about the connection and records no connector error.
+     * @param  bool  $reachable  for a `skipped` sync only: the provider WAS contacted successfully (the page was fetched and had not changed). A sync skipped for any other
+     *                           reason (disabled, disconnected, another sync holds the lock, submitted a moment ago) proved nothing about the connection, so it never changes it.
+     */
+    private function finish(DataConnector $connector, DataConnectorSync $sync, string $status, ?string $message, ?string $connectionStatus = null, bool $reachable = false, bool $deferred = false, bool $notRun = false): void
     {
         $attributes = [
             'status' => $status,
@@ -387,13 +561,23 @@ class SyncDataConnectorJob implements ShouldQueue
             'last_sync_at' => now(),
             'last_error' => $message ? mb_substr($message, 0, 500) : null,
         ];
+        if ($notRun || ($status === 'skipped' && ! $reachable)) {
+            // The skip reason is on the sync row. The connector keeps its own state: a real error (an expired token, a refused permission) must not be replaced by "Another sync is already running".
+            unset($changes['last_error']);
+        }
         if ($connectionStatus !== null) {
             $changes['connection_status'] = $connectionStatus;
-        } elseif (in_array($status, ['completed', 'partial', 'skipped'], true)) {
+        } elseif ($notRun) {
+            // nothing ran: the connector's own state is left exactly as it was
+        } elseif (in_array($status, ['completed', 'partial'], true) || ($status === 'skipped' && $reachable)) {
             $changes['connection_status'] = 'connected';
             $changes['connected_at'] = $connector->connected_at ?: now();
-            $changes['last_successful_sync_at'] = now();
-            $changes['last_error'] = null;
+            if ($deferred) {
+                $changes['last_error'] = $message ? mb_substr($message, 0, 500) : null;   // reachable, but the work is not done: say why, no success timestamp
+            } else {
+                $changes['last_successful_sync_at'] = now();
+                $changes['last_error'] = null;
+            }
         } elseif ($status === 'failed' && $connector->type === 'public_web_page') {
             $changes['connection_status'] = 'error';
         }

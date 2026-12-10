@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api\Crm;
 
 use App\Domain\Campaigns\CampaignLinks;
 use App\Domain\Campaigns\CampaignNames;
+use App\Domain\Crm\Geo\CrmPlace;
 use App\Domain\Crm\Leads\LeadAssigner;
 use App\Domain\Crm\Leads\LeadActivity;
 use App\Domain\Crm\Leads\LeadConsentFilter;
+use App\Domain\Crm\Leads\LeadConversionOptions;
 use App\Domain\Crm\Leads\LeadConverter;
 use App\Domain\Crm\Leads\LeadDescription;
 use App\Domain\Crm\Leads\LeadFactory;
@@ -15,6 +17,8 @@ use App\Domain\Crm\Leads\LeadLinks;
 use App\Domain\Crm\Leads\LeadScorer;
 use App\Domain\Crm\Leads\LeadSignalEvidence;
 use App\Domain\Facts\ConsentGate;
+use App\Domain\Geo\GeoFilter;
+use App\Domain\ProductMaster\ProductFacet;
 use App\Support\ColumnExists;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmAuditTrail;
@@ -31,6 +35,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -108,7 +113,8 @@ class CrmLeadController extends Controller
             if (! in_array('product_master_id', ColumnExists::all('crm_leads'), true)) {
                 return response()->json(['status' => 0, 'code' => 'product_filter_unavailable', 'message' => 'Filtering by product is not available yet: the leads table has not been updated on this server.'], 422);
             }
-            $query->where('product_master_id', $productId);
+            // A Product facet also finds the leads filed under one of the Product's Sub-products (slice 15 WPB, D-E4).
+            $query->whereIn('product_master_id', ProductFacet::ids((int) $identity['sub_institute_id'], $productId));
         }
         if ($request->boolean('has_signal')) {
             $query->where('source_company_opportunity_id', '>', 0);
@@ -120,6 +126,12 @@ class CrmLeadController extends Controller
             $blocked = LeadConsentFilter::blockedIds($query->clone(), (int) $identity['sub_institute_id']);
             $consent === 'blocked' ? $query->whereIn('id', $blocked) : $query->whereNotIn('id', $blocked);
         }
+
+        // Region / State / City (GEO-CONTRACT 2.2): zone, state and city AND with the search and every filter above. The facets count the rows that pass all of THOSE and
+        // not the place itself, so an option never promises rows it does not give. Both are skipped on a host whose leads table has no place columns yet.
+        $geo = GeoFilter::fromInput($request);
+        $geoFacets = CrmPlace::facets($request, $geo, 'lead', $query, 'crm_leads.state_id', 'crm_leads.city_id');
+        CrmPlace::filter($geo, 'lead', $query, 'crm_leads.state_id', 'crm_leads.city_id');
 
         $sortableColumns = [
             'first_name', 'last_name', 'company', 'email', 'lead_status',
@@ -153,7 +165,7 @@ class CrmLeadController extends Controller
                     'total' => $total,
                 ],
             ],
-        ]);
+        ] + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : []));
     }
 
     public function show(Request $request, int $id): JsonResponse
@@ -205,8 +217,9 @@ class CrmLeadController extends Controller
         if ($request->has('productMasterId') && $request->input('productMasterId') === '') {
             $request->merge(['productMasterId' => null]);
         }
+        CrmPlace::normalise($request, 'lead');
 
-        $validator = Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), CrmPlace::rules('lead') + [
             'lastName' => 'required|string|max:191',
             'company' => 'nullable|string|max:191',
             'email' => 'nullable|email|max:191',
@@ -251,6 +264,12 @@ class CrmLeadController extends Controller
         }
 
         $data = $this->payload($request, $identity['sub_institute_id']);
+        // The place (GEO-CONTRACT 2.3): the picker's ids, or the typed words resolved to ids; a place that does not exist is refused, not ignored.
+        $place = CrmPlace::forWrite('lead', $request->all(), $data);
+        if ($place['problem'] !== null) {
+            return response()->json(CrmPlace::problemBody($place['problem']), 422);
+        }
+        $data = $place['attributes'] + $data;
         $data['assigned_to'] = $assignedTo;
         if ($campaign['id'] !== null) {
             $data['campaign_id'] = $campaign['id'];
@@ -294,8 +313,9 @@ class CrmLeadController extends Controller
         if ($request->has('productMasterId') && $request->input('productMasterId') === '') {
             $request->merge(['productMasterId' => null]);
         }
+        CrmPlace::normalise($request, 'lead');
 
-        $validator = Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), CrmPlace::rules('lead') + [
             'lastName' => 'sometimes|required|string|max:191',
             'email' => 'nullable|email|max:191',
             'secondaryEmail' => 'nullable|email|max:191',
@@ -319,6 +339,12 @@ class CrmLeadController extends Controller
         // `campaign_id` is deliberately NOT read here (slice 9): the campaign a lead first came from is set when the lead is made and is never replaced by a
         // later request. payload() maps a fixed list of fields and campaign_id is not one of them, so naming a campaign in an update changes nothing.
         $data = $this->payload($request, $identity['sub_institute_id'], forUpdate: true);
+        // The place (GEO-CONTRACT 2.3): a pick replaces; changed words are re-resolved (and clear ids they no longer match); nothing said leaves the place alone.
+        $place = CrmPlace::forWrite('lead', $request->all(), $data, $existing);
+        if ($place['problem'] !== null) {
+            return response()->json(CrmPlace::problemBody($place['problem']), 422);
+        }
+        $data = $place['attributes'] + $data;
         $data['updated_by'] = $identity['user_id'];
         $data['updated_at'] = now();
 
@@ -477,7 +503,7 @@ class CrmLeadController extends Controller
             if (! in_array('product_master_id', ColumnExists::all('crm_leads'), true)) {
                 return response()->json(['status' => 0, 'code' => 'product_filter_unavailable', 'message' => 'Filtering by product is not available yet: the leads table has not been updated on this server.'], 422);
             }
-            $query->where('product_master_id', $productId);
+            $query->whereIn('product_master_id', ProductFacet::ids((int) $identity['sub_institute_id'], $productId));
         }
         if ($request->boolean('has_signal')) {
             $query->where('source_company_opportunity_id', '>', 0);
@@ -487,6 +513,7 @@ class CrmLeadController extends Controller
             $blocked = LeadConsentFilter::blockedIds($query->clone(), (int) $identity['sub_institute_id']);
             $consent === 'blocked' ? $query->whereIn('id', $blocked) : $query->whereNotIn('id', $blocked);
         }
+        CrmPlace::filter(GeoFilter::fromInput($request), 'lead', $query, 'crm_leads.state_id', 'crm_leads.city_id');
 
         return $this->exportCsv($query, self::EXPORT_COLUMNS, 'leads.csv');
     }
@@ -532,7 +559,9 @@ class CrmLeadController extends Controller
                 $rowRequest->merge(['assignedTo' => null]);
             }
 
-            $rowValidator = Validator::make($rowRequest->all(), [
+            CrmPlace::normalise($rowRequest, 'lead');
+
+            $rowValidator = Validator::make($rowRequest->all(), CrmPlace::rules('lead') + [
                 'lastName' => 'required|string|max:191',
                 'email' => 'nullable|email|max:191',
                 'assignedTo' => 'nullable|integer',
@@ -563,6 +592,13 @@ class CrmLeadController extends Controller
             }
 
             $data = $this->payload($rowRequest, $identity['sub_institute_id']);
+            // A row's own place (ids, or words that resolve) is stored with it; a row naming a place that does not exist is reported, like any other bad cell.
+            $place = CrmPlace::forWrite('lead', $rowRequest->all(), $data);
+            if ($place['problem'] !== null) {
+                $results[] = ['row' => $index + 1, 'ok' => false, 'reason' => $place['problem']['message']];
+                continue;
+            }
+            $data = $place['attributes'] + $data;
             $data['assigned_to'] = $assignedTo;
             if ($campaign['id'] !== null) {
                 $data['campaign_id'] = $campaign['id'];
@@ -635,13 +671,30 @@ class CrmLeadController extends Controller
             'existingContactId' => 'nullable|integer',
             'createOpportunity' => 'nullable|boolean',
             'assignedTo' => 'required|integer',
+            // S19: the optional choices of the one Convert Lead pop-up (LeadConversionOptions).
+            'organizationName' => 'nullable|string|max:191',
+            'industry' => 'nullable|string|max:100',
+            'existingOrganizationId' => 'nullable|integer',
+            'makePrimary' => 'nullable|boolean',
+            'contactRole' => 'nullable|string|max:40',
+            'opportunity' => 'nullable|array',
+            'opportunity.name' => 'nullable|string|max:191',
+            'opportunity.amount' => 'nullable|numeric|min:0|max:9999999999999.99',
+            'opportunity.currency' => 'nullable|string|max:10',
+            'opportunity.closeDate' => 'nullable|date',
+            'opportunity.stage' => 'nullable|string|max:100',
+            'transferRelatedTo' => ['nullable', Rule::in(LeadConversionOptions::TARGETS)],
         ]);
 
         if ($validator->fails()) {
             return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
         }
 
-        if (! $request->boolean('createOrganization') && ! $request->boolean('createContact')) {
+        $options = LeadConversionOptions::fromInput($request->all());
+
+        // A chosen company stands in for "create an organization": the lead may become a person and a deal of a company that already exists. An opportunity on its own is enough
+        // too (27 Nov 2026): a lead becomes an opportunity with NO organization, and the customer's Organization is made when that opportunity is won (OpportunityWon).
+        if (! $request->boolean('createOrganization') && ! $request->boolean('createContact') && $options['existing_organization_id'] === null && ! $request->boolean('createOpportunity')) {
             return response()->json(['status' => 0, 'message' => 'Select at least one of Organization or Contact to create.'], 422);
         }
 
@@ -669,8 +722,13 @@ class CrmLeadController extends Controller
             return response()->json(['status' => 0, 'message' => 'This lead names no person (its last name is only the company name), so no contact can be made. Choose Organization, or pick an existing Contact.'], 422);
         }
 
+        // S19: the pop-up's own choices are checked against the data before anything is written (a chosen company is this organisation's own and alive, a role is in the picklist, ...).
+        if (($problem = LeadConversionOptions::problem($options, $lead, (int) $identity['sub_institute_id'], $request->boolean('createOrganization'), $request->boolean('createContact'), $existingContactId, $createOpportunity)) !== null) {
+            return response()->json($problem, 422);
+        }
+
         // The conversion itself lives in LeadConverter (moved there unchanged) so the lead-automation workflow runs the same code.
-        $converted = LeadConverter::convert($lead, $identity['sub_institute_id'], $identity['user_id'], $assignedTo, $request->boolean('createOrganization'), $request->boolean('createContact'), $existingContactId, $createOpportunity);
+        $converted = LeadConverter::convert($lead, $identity['sub_institute_id'], $identity['user_id'], $assignedTo, $request->boolean('createOrganization'), $request->boolean('createContact'), $existingContactId, $createOpportunity, $options);
         $organizationId = $converted['organization_id'];
         $contactId = $converted['contact_id'];
         $opportunityId = $converted['opportunity_id'];
@@ -681,6 +739,13 @@ class CrmLeadController extends Controller
             'contactId' => $contactId ? (string) $contactId : null,
             'opportunityId' => $opportunityId ? (string) $opportunityId : null,
         ];
+        if (isset($converted['primary_set'])) {
+            $data['primarySet'] = $converted['primary_set'];
+        }
+        if (isset($converted['transferred'])) {
+            $moved = $converted['transferred'];
+            $data['transferred'] = ['comments' => $moved['comments'], 'emails' => $moved['emails'], 'documents' => $moved['documents'], 'events' => $moved['events']];
+        }
         if ($converted['contact_skipped']) {
             $data['contactSkipped'] = true;
             $data['notice'] = 'No contact was created: this lead names no person (its last name is only the company name). Add the person from the organization when you know who it is.';
@@ -902,6 +967,8 @@ class CrmLeadController extends Controller
             'source_signal_id' => ($row->source_company_opportunity_id ?? null) ? (int) $row->source_company_opportunity_id : null,
             // Slice 9: the campaign that first touched this lead, `{id, name}`. Null where there is none, or where it is not this organisation's live campaign to show.
             'campaign' => $campaigns->campaign($row->campaign_id ?? null),
+            // Region > State > City (GEO-CONTRACT 2.3): the ids behind the words above; null where no place is recorded (or this host has no place columns yet).
+            ...CrmPlace::ids('lead', $row),
         ];
     }
 }

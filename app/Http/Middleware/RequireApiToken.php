@@ -4,7 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Laravel\Sanctum\PersonalAccessToken;
+use App\Support\PersonalAccessTokenResolver;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -40,7 +40,7 @@ class RequireApiToken
             ], 401);
         }
 
-        $accessToken = PersonalAccessToken::findToken($token);
+        $accessToken = PersonalAccessTokenResolver::findToken($token);
 
         if (!$accessToken || !$accessToken->tokenable) {
             return response()->json([
@@ -55,6 +55,11 @@ class RequireApiToken
                 'status'  => 0,
                 'message' => 'Token expired',
             ], 401);
+        }
+
+        // An account with no organisation is refused, whatever else it sends (see App\Support\UserOrganization).
+        if (\App\Support\UserOrganization::idOf($accessToken->tokenable) === null) {
+            return \App\Support\UserOrganization::refusal();
         }
 
         return $next($request);

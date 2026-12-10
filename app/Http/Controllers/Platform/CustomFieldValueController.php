@@ -48,7 +48,9 @@ class CustomFieldValueController extends PlatformController
         try {
             $scope = $this->scope($request);
 
-            if (! $this->recordBelongsToTenant($recordTable, $recordId, $scope->selectedInstituteId)) {
+            // Record 0 is "a record that is not saved yet" (an Add form): the organisation's field definitions, with no values. Nothing of any record is read.
+            // Saving (store) still needs a real record of the caller's organisation.
+            if ($recordId !== 0 && ! $this->recordBelongsToTenant($recordTable, $recordId, $scope->selectedInstituteId)) {
                 return $this->failure('That record no longer exists.', 404);
             }
 
@@ -133,7 +135,7 @@ class CustomFieldValueController extends PlatformController
             // every custom-field request for them (`$tenantColumn === null`
             // below) - fixed alongside adding the 4 new tables.
             'crm_opportunities', 'crm_quotes', 'crm_products',
-            'crm_vendors', 'crm_sales_orders', 'crm_purchase_orders', 'crm_invoices',
+            'crm_sales_orders', 'crm_invoices',
             // CRM Support migration - same tenant column again.
             'crm_tickets', 'crm_faqs', 'crm_service_contracts', 'crm_assets' => 'sub_institute_id',
             default => null,

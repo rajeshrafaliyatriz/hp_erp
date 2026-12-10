@@ -1,0 +1,15 @@
+  74  parent=4    order=1  level=2  status=1  Learn                      /module/lms/learning
+ 502  parent=4    order=2  level=2  status=1  Team Learning              /module/lms/team-learning
+  75  parent=4    order=3  level=2  status=1  Training Operations        /module/lms/training-and-records
+  76  parent=4    order=7  level=2  status=1  Administration             /module/lms/administration
+ 155  parent=4    order=9  level=2  status=1  Competency Assessments     /module/lms/assessments
+  80  parent=74   order=1  level=3  status=1  Overview                   /module/lms/learning/learning-dashboard
+ 209  parent=74   order=2  level=3  status=1  My Learning                /module/lms/learning/my-learning
+ 182  parent=74   order=3  level=3  status=1  Learning Catalog           /module/lms/learning/learning-catalog
+  82  parent=74   order=4  level=3  status=1  Sessions & Calendar        /module/lms/training-and-records/sessions-and-calendar
+  83  parent=74   order=5  level=3  status=1  Certificates & Records     /module/lms/training-and-records/certifications-and-records
+ 481  parent=74   order=6  level=3  status=1  Simulation Learning        /module/lms/simulation-learning
+ 301  parent=74   order=7  level=3  status=1  My Competency Assessment   /module/lms/learning/my-assessment
+ 475  parent=75   order=2  level=3  status=1  Capability Gap Inbox       /module/lms/training-and-records/capability-gap-inbox
+ 503  parent=502  order=1  level=3  status=1  Team Progress              /module/lms/team-learning/team-progress
+rights rows total: 6858

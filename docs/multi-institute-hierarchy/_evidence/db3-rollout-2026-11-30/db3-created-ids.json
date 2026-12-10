@@ -1,0 +1,29 @@
+{
+    "database": "live",
+    "host": "128.199.17.97",
+    "at": "2026-11-30T10:45:22+00:00",
+    "parent_sub_institute_id": 17,
+    "institutes": {
+        "group": {
+            "tenant_id": 17,
+            "admin_user_id": 585,
+            "new": true
+        },
+        "branch1": {
+            "tenant_id": 18,
+            "admin_user_id": 586,
+            "new": true
+        },
+        "branch2": {
+            "tenant_id": 19,
+            "admin_user_id": 593,
+            "new": true
+        },
+        "branch3": {
+            "tenant_id": 20,
+            "admin_user_id": 600,
+            "new": true
+        }
+    },
+    "note": "ids only; passwords are never recorded"
+}

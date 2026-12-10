@@ -965,7 +965,10 @@ class DataConnectorSyncLifecycleTest extends TestCase
     public function test_facebook_still_filters_and_stops_early_when_the_feed_ends(): void
     {
         $requests = 0;
-        Http::fake(function () use (&$requests) {
+        Http::fake(function ($request) use (&$requests) {
+            if (str_contains($request->url(), '/comments')) {
+                return Http::response(['data' => []], 200);   // comments are read separately; this test counts the feed requests
+            }
             $requests++;
 
             return Http::response(['data' => [
@@ -1238,8 +1241,8 @@ class DataConnectorSyncLifecycleTest extends TestCase
         $this->getJson($this->settingsUrl())->assertStatus(401);
         $this->assertSame(0, DB::table('g2g_connector_provider_settings')->count(), 'nothing was written by a refused caller');
 
-        $this->getJson($this->settingsUrl(), $this->h())->assertOk()->assertJsonCount(3, 'data.providers');
-        $this->assertSame(['youtube', 'linkedin', 'meta'], array_column($this->getJson($this->settingsUrl(), $this->h())->json('data.providers'), 'provider'));
+        $this->getJson($this->settingsUrl(), $this->h())->assertOk()->assertJsonCount(6, 'data.providers');
+        $this->assertSame(['youtube', 'linkedin', 'meta', 'x', 'reddit', 'pinterest'], array_column($this->getJson($this->settingsUrl(), $this->h())->json('data.providers'), 'provider'));
     }
 
     public function test_the_connector_list_tells_the_screen_whether_the_caller_may_open_settings(): void
@@ -1597,6 +1600,68 @@ class DataConnectorSyncLifecycleTest extends TestCase
         $this->assertStringNotContainsString('PAGE-TOKEN', $raw);
     }
 
+    private function metaFake(array $accounts, ?array $debugToken): \Illuminate\Http\Client\Factory
+    {
+        $http = $this->freshHttp();
+        $http->fake(function ($request) use ($accounts, $debugToken) {
+            $url = $request->url();
+
+            return match (true) {
+                str_contains($url, '/oauth/access_token') => Http::response(['access_token' => 'meta-token']),
+                str_contains($url, '/me/permissions') => Http::response(['data' => array_map(fn ($p) => ['permission' => $p, 'status' => 'granted'], ['pages_show_list', 'pages_read_engagement', 'instagram_basic'])]),
+                str_contains($url, '/me/accounts') => Http::response(['data' => $accounts]),
+                str_contains($url, '/debug_token') => $debugToken === null ? Http::response([], 400) : Http::response(['data' => $debugToken]),
+                str_contains($url, '/110403501328427') => Http::response(['id' => '110403501328427', 'name' => 'ScholarClone', 'access_token' => 'PAGE-TOKEN-DIRECT', 'instagram_business_account' => ['id' => '17841465286645635', 'username' => 'scholarclone']]),
+                default => Http::response([], 404),
+            };
+        });
+
+        return $http;
+    }
+
+    public function test_meta_finds_the_chosen_page_from_the_token_when_the_simple_page_list_comes_back_empty(): void
+    {
+        $this->noEnvCredentials();
+        $this->putJson($this->settingsUrl('/meta'), ['client_id' => self::META_ID, 'client_secret' => self::META_SECRET], $this->h())->assertOk();
+        $connector = $this->connector(['type' => 'instagram_business']);
+        $http = $this->metaFake([], ['granular_scopes' => [
+            ['scope' => 'pages_show_list', 'target_ids' => ['110403501328427']],
+            ['scope' => 'instagram_basic', 'target_ids' => ['17841465286645635']],
+        ]]);
+
+        [, $state] = $this->oauthStart($connector);
+        $query = $this->oauthCallback('meta', $state);
+
+        $this->assertSame('pending', $query['connector_oauth'], 'the Page chosen on the consent screen is found even though /me/accounts was empty');
+        $fresh = $connector->fresh();
+        $accounts = (array) ($fresh->credentials['available_accounts'] ?? []);
+        $this->assertCount(1, $accounts);
+        $this->assertSame('17841465286645635', $accounts[0]['instagram_id']);
+        $this->assertSame('scholarclone', $accounts[0]['instagram_username']);
+
+        // The app credentials used to read the token record travel in the Authorization header, not in the URL.
+        $debug = $http->recorded(fn ($r) => str_contains($r->url(), '/debug_token'));
+        $this->assertCount(1, $debug);
+        $debugRequest = $debug->first()[0];
+        $this->assertStringNotContainsString(self::META_SECRET, $debugRequest->url());
+        $this->assertSame('Bearer ' . self::META_ID . '|' . self::META_SECRET, $debugRequest->header('Authorization')[0]);
+        $raw = (string) DB::table('g2g_data_connectors')->where('id', $connector->id)->value('credentials');
+        $this->assertStringNotContainsString('PAGE-TOKEN-DIRECT', $raw, 'tokens stay encrypted');
+    }
+
+    public function test_meta_still_reports_permission_required_when_neither_page_route_finds_anything(): void
+    {
+        $this->noEnvCredentials();
+        $this->putJson($this->settingsUrl('/meta'), ['client_id' => self::META_ID, 'client_secret' => self::META_SECRET], $this->h())->assertOk();
+        $connector = $this->connector(['type' => 'instagram_business']);
+        $this->metaFake([], null);
+
+        [, $state] = $this->oauthStart($connector);
+        $query = $this->oauthCallback('meta', $state);
+
+        $this->assertSame(['error', 'permission_required'], [$query['connector_oauth'], $query['reason']]);
+    }
+
     public function test_without_a_saved_pair_the_environment_pair_is_used_for_the_whole_path(): void
     {
         $this->setCredentials([self::G_ID, self::G_SECRET]);
@@ -1737,5 +1802,45 @@ class DataConnectorSyncLifecycleTest extends TestCase
     private function invoke(object $object, string $method, array $args): mixed
     {
         return (new ReflectionMethod($object, $method))->invoke($object, ...$args);
+    }
+
+    // ── a skipped sync is not a successful one ───────────────────────────────
+
+    public function test_a_stray_sync_for_a_disconnected_connector_never_turns_it_back_into_connected(): void
+    {
+        Http::fake();
+        $connector = $this->connector(['type' => 'youtube', 'external_account_id' => 'UC1', 'connection_status' => 'disconnected', 'sync_enabled' => false,
+            'disconnected_at' => now()->subDay(), 'credentials' => null]);
+        $sync = $this->sync($connector, 'queued', 5);   // queued before the person disconnected, run afterwards
+
+        $this->runJob($connector, $sync);
+
+        $this->assertSame('skipped', $sync->fresh()->status);
+        $fresh = $connector->fresh();
+        $this->assertSame('disconnected', $fresh->connection_status, 'never shown as Connected');
+        $this->assertNull($fresh->last_successful_sync_at, 'nothing synced, so no success is recorded');
+        $this->assertNotNull($fresh->disconnected_at);
+        Http::assertNothingSent();
+    }
+
+    public function test_a_sync_that_finds_the_lock_taken_is_deferred_not_skipped_and_changes_neither_status_nor_last_success(): void
+    {
+        Http::fake();
+        $connector = $this->connector(['type' => 'youtube', 'external_account_id' => 'UC1', 'connection_status' => 'token_expired',
+            'last_error' => 'The access token has expired. Reconnect this account to authorise it again.', 'last_successful_sync_at' => now()->subDays(3), 'credentials' => ['access_token' => 'tok']]);
+        $running = $this->sync($connector, 'running', 5);
+        $lock = $this->takeLock($connector, $running);
+        $queued = $this->sync($connector, 'queued', 5);
+        $before = $connector->fresh()->last_successful_sync_at;
+
+        $this->runJob($connector, $queued);   // finds the lock taken: deferred (stays queued for the retry), the request is not lost
+
+        $this->assertSame('queued', $queued->fresh()->status, 'deferred, not skipped and not lost');
+        $this->assertStringContainsString('Waiting', (string) $queued->fresh()->error_message);
+        $fresh = $connector->fresh();
+        $this->assertSame('token_expired', $fresh->connection_status, 'a deferred sync proves nothing about the connection');
+        $this->assertStringContainsString('expired', (string) $fresh->last_error, 'the real reason stays visible');
+        $this->assertEquals($before, $fresh->last_successful_sync_at, 'a deferred sync is not a success');
+        $lock->release();
     }
 }

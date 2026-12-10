@@ -1,0 +1,47 @@
+{
+    "format": "lms-repair-tenant-data\/1",
+    "connection": "live",
+    "tenant": 6,
+    "taken_at": "2026-12-09T07:51:34+00:00",
+    "plan": {
+        "R1_progress_on_deleted_lessons": [
+            {
+                "id": 41,
+                "user_id": 28,
+                "course_id": 201,
+                "content_id": 267,
+                "action": "soft-delete"
+            },
+            {
+                "id": 42,
+                "user_id": 28,
+                "course_id": 201,
+                "content_id": 268,
+                "action": "soft-delete"
+            },
+            {
+                "id": 43,
+                "user_id": 28,
+                "course_id": 201,
+                "content_id": 269,
+                "action": "soft-delete"
+            },
+            {
+                "id": 44,
+                "user_id": 28,
+                "course_id": 201,
+                "content_id": 270,
+                "action": "soft-delete"
+            }
+        ],
+        "R4_assignment_vs_enrolment": [],
+        "R5_duplicate_enrolments": [],
+        "R7_history_backfill": []
+    },
+    "reported": {
+        "R2_published_courses_without_a_lesson": [],
+        "R3_completed_without_any_lesson_done": [],
+        "R6_stale_competency_map_rows": []
+    },
+    "history_rows_added": []
+}

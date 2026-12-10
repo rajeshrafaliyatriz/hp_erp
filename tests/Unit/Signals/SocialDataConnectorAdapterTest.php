@@ -50,7 +50,7 @@ class SocialDataConnectorAdapterTest extends TestCase
         $this->assertSame('2026-10-10T12:30:00Z', $items[0]->publishedAt);
         Http::assertSent(fn ($request) => str_contains($request->url(), '/channels')
             && $request->hasHeader('Authorization', 'Bearer test-access-token')
-            && $request['id'] === 'UC-authorized');
+            && ($request->data()['id'] ?? null) === 'UC-authorized');
         Http::assertSent(fn ($request) => str_contains($request->url(), '/playlistItems')
             && ($request->data()['pageToken'] ?? null) === 'youtube-page-2');
     }
@@ -90,6 +90,10 @@ class SocialDataConnectorAdapterTest extends TestCase
     public function test_facebook_reads_only_page_posts(): void
     {
         Http::fake(function ($request) {
+            if (str_contains($request->url(), '/comments')) {
+                return Http::response(['data' => []]);   // comments are read separately and are not what this test is about
+            }
+
             return ($request->data()['after'] ?? null) === null
                 ? Http::response([
                     'data' => [

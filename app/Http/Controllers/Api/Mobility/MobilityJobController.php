@@ -8,10 +8,19 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use App\Models\Mobility\MobilityJob;
 use App\Http\Controllers\Api\Mobility\Concerns\ResolvesMobilityContext;
+use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
+use App\Services\Competency\GraphRagRetriever;
+use App\Services\DeepSeekService;
+use Throwable;
 
 class MobilityJobController extends Controller
 {
     use ResolvesMobilityContext;
+    // Phase 7.4 - the SAME required-vs-measured comparison and
+    // name->id job-role resolver CompetencyGapController/
+    // SkillMatchingController/DevelopmentPlanController already use, reused
+    // here for explain() rather than reimplemented.
+    use ResolvesCompetencyGap;
 
     public function index(Request $request)
     {
@@ -329,5 +338,211 @@ class MobilityJobController extends Controller
         $job->delete();
 
         return $this->mobilityResponse(null, 'Job posting deleted successfully');
+    }
+
+    /**
+     * GET /mobility/jobs/{id}/explain
+     *
+     * "Job -> required skills -> matching candidates" - Phase 7.4, narrated
+     * only.
+     *
+     * ─── THE CANDIDATE ORDER IS NOT COMPUTED HERE, OR ANYWHERE NEW ──────────
+     *
+     * `s_mobility_applications.status` (Applied / Screening / Interviewing /
+     * Offered / Rejected / Closed) is the EXISTING HR-run pipeline stage,
+     * written by MobilityApplicationController::update(), never by this
+     * endpoint. The ladder below reads that existing decision to order
+     * candidates - it does not invent a score, and the AI call is never asked
+     * to produce a different order or declare a different "best" candidate.
+     * Rejected/Closed applications are excluded as no longer under
+     * consideration, not re-ranked downward.
+     *
+     * ─── THE JOB<->JOB-ROLE LINK ─────────────────────────────────────────────
+     *
+     * `s_mobility_jobs` carries no jobrole_id - it is a free-text posting
+     * title - so the competency chain only reaches a job role when the title
+     * names one EXACTLY (resolveJobroleIdByName - the SAME "one match or
+     * nothing" rule ResolvesCompetencyGap applies everywhere else a text
+     * column stands in for a foreign key). No match -> the candidate ranking
+     * by application stage still runs, with competency/graph grounding
+     * simply absent for every candidate, same "no new numbers invented"
+     * discipline as a graph outage.
+     *
+     * Per candidate, competencyGapFor() (ResolvesCompetencyGap) and
+     * GraphRagRetriever (Phase 7.4) ground the explanation, exactly as
+     * CompetencyGapController and SkillMatchingController use them. Bounded
+     * to the top 5 active applicants so the graph/AI cost stays proportional
+     * to one job posting.
+     *
+     * No active applicants -> 200 with explanation null (nothing to explain,
+     * not an error). No AI configured -> 503. A graph outage degrades to
+     * gap-only grounding per candidate. The AI call itself failing -> 502.
+     * Never a fabricated ranking.
+     */
+    public function explain(Request $request, $id, DeepSeekService $ai, GraphRagRetriever $graph)
+    {
+        $context = $this->mobilityContext($request);
+        if ($context instanceof \Illuminate\Http\JsonResponse) {
+            return $context;
+        }
+
+        $sid = $context['sub_institute_id'];
+
+        $job = MobilityJob::where('sub_institute_id', $sid)->find($id);
+        if (!$job) {
+            return $this->mobilityError('Job posting not found', 404);
+        }
+
+        $jobroleId = $this->resolveJobroleIdByName($sid, $job->title);
+
+        $applications = DB::table('s_mobility_applications')
+            ->where('sub_institute_id', $sid)
+            ->where('job_posting_id', $job->id)
+            ->whereNull('deleted_at')
+            ->whereNotIn('status', ['Rejected', 'Closed'])
+            ->get();
+
+        if ($applications->isEmpty()) {
+            return $this->mobilityResponse([
+                'job_id' => (int) $job->id,
+                'title' => $job->title,
+                'jobrole_id' => $jobroleId,
+                'candidates' => [],
+                'explanation' => null,
+            ], 'No active candidates have applied to this job yet.');
+        }
+
+        // THE DECIDED ORDER, READ - NOT RECOMPUTED. See this method's own
+        // docblock.
+        $stageRank = ['Offered' => 0, 'Interviewing' => 1, 'Screening' => 2, 'Applied' => 3];
+        $ordered = $applications
+            ->sortBy(fn ($a) => $stageRank[$a->status] ?? 99)
+            ->values()
+            ->take(5);
+
+        if (!$ai->isConfigured()) {
+            return $this->mobilityError('No AI model is configured.', 503);
+        }
+
+        $directory = $this->mobilityDirectory($sid, $ordered->pluck('user_id')->all());
+
+        $candidates = [];
+        $graphFacts = [];
+
+        foreach ($ordered as $rank => $app) {
+            $candidateId = (int) $app->user_id;
+
+            // Re-checked in SQL before any Cypher runs - same discipline
+            // every sibling explain()/narrative() applies.
+            $userOwned = DB::table('tbluser')->where('id', $candidateId)->where('sub_institute_id', $sid)->exists();
+
+            $gap = ($jobroleId && $userOwned)
+                ? $this->competencyGapFor($sid, $candidateId, $jobroleId)
+                : ['competencies' => [], 'mandatory_below_required' => [], 'coverage' => []];
+
+            $graphContext = null;
+            if ($jobroleId && $userOwned) {
+                try {
+                    $graphContext = $graph->contextFor($sid, $candidateId, $jobroleId);
+                } catch (Throwable $e) {
+                    $graphContext = null;
+                }
+            }
+
+            $candidates[] = [
+                'rank' => $rank + 1,
+                'user_id' => $candidateId,
+                'name' => $directory[$candidateId]['name'] ?? ('User ' . $candidateId),
+                'application_status' => $app->status,
+                'applied_on' => $app->applied_on,
+                'gap_summary' => $gap,
+            ];
+
+            $graphFacts[$candidateId] = $graphContext;
+        }
+
+        try {
+            $explanation = trim($ai->chat([
+                ['role' => 'system', 'content' => $this->jobMatchExplanationSystemPrompt()],
+                ['role' => 'user', 'content' => $this->jobMatchExplanationUserPrompt($job, $candidates, $graphFacts)],
+            ]));
+        } catch (Throwable $e) {
+            return $this->mobilityError('The explanation could not be generated.', 502);
+        }
+
+        return $this->mobilityResponse([
+            'job_id' => (int) $job->id,
+            'title' => $job->title,
+            'jobrole_id' => $jobroleId,
+            'candidates' => $candidates,
+            'explanation' => $explanation,
+        ]);
+    }
+
+    private function jobMatchExplanationSystemPrompt(): string
+    {
+        return 'You are explaining, to HR, why the candidates below are ordered as they are for one internal '
+            . 'job posting. The order and application stage given to you are ALREADY DECIDED by the recruitment '
+            . 'pipeline - do not propose a different order, do not promote a lower-ranked name above a '
+            . 'higher-ranked one, and do not declare a different "best" candidate than the one ranked first. '
+            . 'Your job is only to explain, using each candidate\'s competency-gap facts and any graph context '
+            . 'given, why the existing order makes sense - and to note plainly if the top-ranked candidate '
+            . 'still has a mandatory competency gap, since that is the most consequential caveat a reader '
+            . 'needs. If no competency data is available for a candidate, say so rather than inventing it. Use '
+            . 'only the facts given - never invent a competency name, rating, or requirement not present in '
+            . 'the input. Keep the answer to 3-5 sentences of plain language.';
+    }
+
+    /**
+     * @param array<int,array<string,mixed>> $candidates
+     * @param array<int,array{required_competencies:array,person_ratings:array}|null> $graphFacts
+     */
+    private function jobMatchExplanationUserPrompt($job, array $candidates, array $graphFacts): string
+    {
+        $lines = [sprintf('Internal job posting: "%s".', $job->title)];
+        $lines[] = '';
+        $lines[] = 'Candidates, in the already-decided order:';
+
+        foreach ($candidates as $c) {
+            $gap = $c['gap_summary'];
+            $lines[] = sprintf(
+                '%d. %s - application stage: %s',
+                $c['rank'],
+                $c['name'],
+                $c['application_status']
+            );
+
+            if (($gap['competencies'] ?? []) === []) {
+                $lines[] = '   No competency data available for this candidate against this role.';
+            }
+
+            foreach ($gap['competencies'] ?? [] as $comp) {
+                $lines[] = sprintf(
+                    '   - %s: required %d, %s%s',
+                    $comp['competency_name'],
+                    $comp['required_proficiency'],
+                    $comp['state'],
+                    $comp['measured_level'] !== null ? sprintf(', measured %.1f', $comp['measured_level']) : ''
+                );
+            }
+
+            if (($gap['mandatory_below_required'] ?? []) !== []) {
+                $lines[] = '   Mandatory requirements not met:';
+                foreach ($gap['mandatory_below_required'] as $m) {
+                    $lines[] = sprintf('   - %s / %s: rated %d, required %d', $m['competency_name'], $m['kasba_type'], $m['rating'], $m['required']);
+                }
+            }
+
+            $graphContext = $graphFacts[$c['user_id']] ?? null;
+            if ($graphContext !== null && $graphContext['required_competencies'] !== []) {
+                $itemTotal = array_sum(array_map(fn ($rc) => count($rc['kasba_items']), $graphContext['required_competencies']));
+                $lines[] = sprintf('   Graph context: %d KASBA item(s) behind this role\'s requirements.', $itemTotal);
+                if ($graphContext['person_ratings'] !== []) {
+                    $lines[] = sprintf('   This person has %d rated KASBA item(s) on record in the graph.', count($graphContext['person_ratings']));
+                }
+            }
+        }
+
+        return implode("\n", $lines);
     }
 }

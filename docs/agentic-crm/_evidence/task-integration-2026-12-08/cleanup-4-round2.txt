@@ -1,0 +1,33 @@
+# cleanup round 2 (org owner + reassignment guard). 10:28:24 UTC
+## restore org account 1 lifecycle -> engaged, owner -> none
+STATUS 200 (1138 ms) application/json
+- SELECT id, lifecycle, owner_user_id FROM g2g_org_accounts WH => [{"id":1,"lifecycle":"engaged","owner_user_id":null}]
+- SELECT type, entity_type, COUNT(*) n, MIN(entity_id) lo, MAX => [{"type":"crm.ticket.claimed","entity_type":"crm_ticket","n":2,"lo":49,"hi":50}]
+- SELECT id, title FROM crm_tickets WHERE title LIKE 'ZZ-TI%' => [{"id":49,"title":"ZZ-TI-R1 reassign check 12755"},{"id":50,"title":"ZZ-TI-R1 reassign check 54731"}]
+- SELECT id, task_title FROM task WHERE task_title LIKE 'ZZ-TI => [{"id":4633,"task_title":"Look after customer: Tapovan Vidya Vihar"},{"id":4634,"task_title":"[TT-Q8TQXPGW] ZZ-TI-R1 reassign check 12755"},{"id":4635,"task_title":"[TT-RNYZBXCJ] ZZ-TI-R1 reassign check 54731"}]
+DRY RUN on hp_erp
+pivot rows (task_management_project_tasks)  0
+idempotency keys                            0
+task_links                                  3
+tasks                                       3
+comments                                    0
+calendar events                             0
+ticket status history                       0
+tickets                                     2
+leads                                       0
+g2g_event rows                              2
+access tokens                               2
+task ids: 4633,4634,4635
+nothing deleted (add --apply)
+=== APPLY ===
+task ids: 4633,4634,4635
+deleted.
+=== verify (SELECT) ===
+- SELECT type, entity_type, COUNT(*) n, MIN(entity_id) mi => []
+- SELECT id, title, status FROM task_management_calendar_ => [{"id":1,"title":"Meeting on Table","status":"Planned"},{"id":2,"title":"Find and add a contact for future varacity","status":"Planned"},{"i
+- SELECT id, task_title FROM task WHERE task_title LIKE ' => []
+- SELECT id, ticket_no, title FROM crm_tickets WHERE titl => []
+- SELECT id, lead_no, first_name, last_name FROM crm_lead => []
+- SELECT COUNT(*) AS n_links FROM task_links => [{"n_links":0}]
+- SELECT id, name, tokenable_id, created_at FROM personal => []
+- SELECT id, content FROM task_management_comments WHERE  => []

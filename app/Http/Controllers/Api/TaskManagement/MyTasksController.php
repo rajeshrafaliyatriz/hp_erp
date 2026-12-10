@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Controller;
 use App\Support\SubjectAuthority;
+use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\ProjectLinkRefused;
+use App\Services\TaskManagement\ProjectTaskLinker;
 use App\Services\TaskManagement\TaskAuditService;
 use App\Services\TaskManagement\TaskDependencyResolutionService;
 use App\Services\TaskManagement\TaskStatusTransitionService;
@@ -13,7 +16,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Laravel\Sanctum\PersonalAccessToken;
+use App\Support\PersonalAccessTokenResolver;
 
 /**
  * Stateless API for the Next.js Task Management > My Tasks screen.
@@ -42,7 +45,9 @@ class MyTasksController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'group' => 'nullable|in:all,today,upcoming,recent,subordinates',
+            'group' => 'nullable|in:all,today,due_today,upcoming,recent,subordinates,ongoing',
+            // The list behind the "Finished this month" card: COMPLETED, last touched on or after this day (C10.8).
+            'completed_since' => 'nullable|date_format:Y-m-d',
             'search' => 'nullable|string|max:191',
             // A system category or a tenant's custom status/priority label;
             // an unknown value simply matches nothing rather than 422-ing.
@@ -80,7 +85,10 @@ class MyTasksController extends Controller
             $status = (string) $request->input('status');
             // Custom statuses are labels on a system category - match the
             // label when the value is not one of the four categories.
-            if (in_array(strtoupper($status), self::STATUSES, true)) {
+            if (strtoupper($status) === 'IN-PROGRESS') {
+                // The column holds three spellings and the "In Progress" card counts all of them, so the list it opens must too.
+                $query->whereRaw("UPPER(t.status) IN ('IN-PROGRESS', 'IN PROGRESS', 'IN-PROGRES')");
+            } elseif (in_array(strtoupper($status), self::STATUSES, true)) {
                 $query->whereRaw('UPPER(t.status) = ?', [strtoupper($status)]);
             } else {
                 $query->where('t.status_label', $status);
@@ -88,6 +96,12 @@ class MyTasksController extends Controller
         }
         if ($request->filled('priority')) {
             $query->where('t.task_type', $request->input('priority'));
+        }
+        if ($request->filled('completed_since')) {
+            // Finished work only: a responsibility is never completed by a person, so the card that counts this leaves it out and so does this list.
+            $query->whereRaw("UPPER(t.status) = 'COMPLETED'")
+                ->where('t.updated_at', '>=', Carbon::parse((string) $request->input('completed_since'))->startOfDay());
+            LinkedTaskService::whereNotOngoing($query, 't');
         }
 
         $tasks = $query
@@ -97,6 +111,10 @@ class MyTasksController extends Controller
             ->paginate((int) $request->input('per_page', 20));
 
         $tasks->getCollection()->transform(fn ($task) => $this->taskResource($task));
+
+        // Where a task came from (a support ticket, a CRM record) and where that opens; null for an ordinary task.
+        $sources = app(LinkedTaskService::class)->describeMany($context['sub_institute_id'], $tasks->getCollection()->pluck('id')->map(fn ($v) => (int) $v)->all());
+        $tasks->getCollection()->transform(fn ($task) => $task + ['source' => $sources[(int) $task['id']] ?? null]);
 
         return response()->json([
             'status' => 1,
@@ -197,8 +215,64 @@ class MyTasksController extends Controller
         return response()->json([
             'status' => 1,
             'message' => 'Task retrieved successfully.',
-            'data' => $this->taskResource($task, true),
+            'data' => $this->taskResource($task, true, $context) + ['source' => app(LinkedTaskService::class)->describe($context['sub_institute_id'], $id)],
         ]);
+    }
+
+    /**
+     * What THIS caller may do to THIS task, decided where the rules are.
+     *
+     * The detail panel used to guess from `owner_id`, or from the mere fact that
+     * it had been opened from the Dashboard, and guessed wrong in both
+     * directions: an owner with the Employee profile saw Approve and Delete
+     * buttons that came back 403, and an administrator who was not the owner
+     * saw none; and the status form was offered to everyone although only the
+     * assignee may change a status. Each flag below mirrors the check the
+     * matching endpoint makes, so a button is shown exactly when its call can
+     * succeed.
+     *
+     *   update_status      PATCH my-tasks/{id}/status       assignee only
+     *   manage             edit, reassign, visibility, follow-up
+     *                      (WorkspaceController::canEditTask: assignee, owner,
+     *                      creator or TASK_PRIVILEGED)
+     *   delete, archive,
+     *   approve            TASK_PRIVILEGED (route middleware)
+     *   request_extension  the assignee, on an unfinished task with no open request
+     *   decide_extension   TASK_PRIVILEGED, or the task's owner
+     *   complete           PATCH my-tasks/{id}/status to COMPLETED: follows update_status (C10.3)
+     *   set_due_date       the date fields of an edit: follows manage (C10.3)
+     *
+     * An ONGOING responsibility (the organization owner's task) is never completed, dated or extended by a person: complete, set_due_date and request_extension are
+     * false for it whoever asks. Putting it on hold or back in progress stays allowed, so update_status is unchanged.
+     *
+     * @return array<string, bool>
+     */
+    private function permissions(object $task, array $context, string $status): array
+    {
+        $userId = (int) $context['user_id'];
+        $isAssignee = (int) $task->task_allocated_to === $userId;
+        $isOwner = (int) $task->task_allocated === $userId;
+        $privileged = SubjectAuthority::userSatisfies($userId, SubjectAuthority::TASK_PRIVILEGED);
+        $ongoing = app(LinkedTaskService::class)->isOngoing((int) $context['sub_institute_id'], (int) $task->id);
+
+        $hasOpenExtension = $isAssignee && DB::table('task_deadline_extensions')
+            ->where('task_id', $task->id)
+            ->where('status', 'pending')
+            ->exists();
+
+        $manage = $isAssignee || $isOwner || (int) ($task->created_by ?? 0) === $userId || $privileged;
+
+        return [
+            'update_status' => $isAssignee,
+            'manage' => $manage,
+            'delete' => $privileged,
+            'archive' => $privileged,
+            'approve' => $privileged,
+            'request_extension' => ! $ongoing && $isAssignee && $status !== 'COMPLETED' && !$hasOpenExtension,
+            'decide_extension' => $privileged || $isOwner,
+            'complete' => ! $ongoing && $isAssignee,
+            'set_due_date' => ! $ongoing && $manage,
+        ];
     }
 
     /**
@@ -230,6 +304,8 @@ class MyTasksController extends Controller
             'status' => 'nullable|string|max:100',
             'priority' => 'nullable|string|max:100',
             'remarks' => 'nullable|string|max:5000',
+            'project_id' => 'nullable|integer|min:1',
+            'workstream_id' => 'nullable|integer|min:1',
         ]);
 
         if ($validator->fails()) {
@@ -263,30 +339,81 @@ class MyTasksController extends Controller
             $priority = $resolvedPriority;
         }
 
-        $id = DB::table('task')->insertGetId([
-            'task_title' => $request->input('title'),
-            'task_description' => $request->input('description') ?: null,
-            'task_date' => $request->input('due_date') ?: Carbon::today()->toDateString(),
-            'time_start' => $request->input('time_start') ?: null,
-            'time_end' => $request->input('time_end') ?: null,
-            'task_type' => $priority,
-            'status' => $status,
-            'status_label' => $statusLabel,
-            'reply' => $request->input('remarks') ?: null,
-            'task_allocated' => $context['user_id'],
-            'task_allocated_to' => $context['user_id'],
-            'sub_institute_id' => $context['sub_institute_id'],
-            'SYEAR' => $context['syear'],
-            'created_by' => $context['user_id'],
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $projectId = $request->filled('project_id') ? $request->integer('project_id') : null;
+        $workstreamId = $projectId !== null && $request->filled('workstream_id') ? $request->integer('workstream_id') : null;
+
+        // The task and its project link are ONE write: a refused link creates nothing, and says so. (The Calendar used to
+        // create the task, then ask for the link in a second request that an Employee could never win, and report success.)
+        try {
+            $id = DB::transaction(function () use ($request, $context, $priority, $status, $statusLabel, $projectId, $workstreamId) {
+                $id = DB::table('task')->insertGetId([
+                    'task_title' => $request->input('title'),
+                    'task_description' => $request->input('description') ?: null,
+                    'task_date' => $request->input('due_date') ?: Carbon::today()->toDateString(),
+                    'time_start' => $request->input('time_start') ?: null,
+                    'time_end' => $request->input('time_end') ?: null,
+                    'task_type' => $priority,
+                    'status' => $status,
+                    'status_label' => $statusLabel,
+                    'reply' => $request->input('remarks') ?: null,
+                    'task_allocated' => $context['user_id'],
+                    'task_allocated_to' => $context['user_id'],
+                    'sub_institute_id' => $context['sub_institute_id'],
+                    'SYEAR' => $context['syear'],
+                    'created_by' => $context['user_id'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                if ($projectId !== null) {
+                    $linked = app(ProjectTaskLinker::class)->link($context['sub_institute_id'], $context['syear'], $context['user_id'], $id, $projectId, $workstreamId);
+                    if (! $linked['ok']) {
+                        throw new ProjectLinkRefused($linked['message'], $linked['code']);
+                    }
+                }
+
+                return $id;
+            });
+        } catch (ProjectLinkRefused $refused) {
+            // 404 on a project the caller picked is a bad request body, not a missing page.
+            return response()->json(['status' => 0, 'message' => $refused->getMessage() . ' The task was not created.'], $refused->httpCode === 404 ? 422 : $refused->httpCode);
+        }
 
         return response()->json([
             'status' => 1,
             'message' => 'Task created successfully.',
-            'data' => ['id' => (string) $id],
+            'data' => ['id' => (string) $id, 'project_id' => $projectId !== null ? (string) $projectId : null, 'workstream_id' => $workstreamId !== null ? (string) $workstreamId : null],
         ], 201);
+    }
+
+    /**
+     * PUT /my-tasks/{id}/project - put the caller's own task in a project (or, with a null project_id, take it out).
+     * The privileged `POST /projects/{id}/tasks` stays for linking other people's tasks.
+     */
+    public function linkProject(Request $request, int $id)
+    {
+        $context = $this->context($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+
+        $validator = Validator::make($request->all(), [
+            'project_id' => 'present|nullable|integer|min:1',
+            'workstream_id' => 'nullable|integer|min:1',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first(), 'errors' => $validator->errors()], 422);
+        }
+
+        $projectId = $request->filled('project_id') ? $request->integer('project_id') : null;
+        $workstreamId = $projectId !== null && $request->filled('workstream_id') ? $request->integer('workstream_id') : null;
+
+        $result = app(ProjectTaskLinker::class)->link($context['sub_institute_id'], $context['syear'], $context['user_id'], $id, $projectId, $workstreamId);
+
+        return response()->json(
+            ['status' => $result['ok'] ? 1 : 0, 'message' => $result['message']] + (isset($result['data']) ? ['data' => $result['data']] : []),
+            $result['code']
+        );
     }
 
     public function updateStatus(Request $request, int $id)
@@ -412,7 +539,7 @@ class MyTasksController extends Controller
             return response()->json(['status' => 0, 'message' => 'Token not provided.'], 401);
         }
 
-        $accessToken = PersonalAccessToken::findToken($token);
+        $accessToken = PersonalAccessTokenResolver::findToken($token);
         if (!$accessToken || !$accessToken->tokenable) {
             return response()->json(['status' => 0, 'message' => 'Invalid token.'], 401);
         }
@@ -470,7 +597,7 @@ class MyTasksController extends Controller
                 // no badge — the person whose work was sent back was the one
                 // person not told. approve_remarks is the reason they are owed.
                 't.approve_status', 't.approved_on', 't.approve_remarks',
-                't.updated_at', 't.task_allocated', 't.task_allocated_to',
+                't.updated_at', 't.task_allocated', 't.task_allocated_to', 't.created_by',
                 DB::raw("TRIM(CONCAT_WS(' ', assignee.first_name, assignee.middle_name, assignee.last_name)) as assignee_name"),
                 DB::raw("TRIM(CONCAT_WS(' ', allocator.first_name, allocator.middle_name, allocator.last_name)) as allocator_name"),
                 'department.department as department_name',
@@ -487,11 +614,48 @@ class MyTasksController extends Controller
         $query->where('t.task_allocated_to', $context['user_id']);
         $today = Carbon::today()->toDateString();
 
+        // "Ongoing responsibilities": mine, of the ongoing kind, and still held (one the mirror has ended is no longer a responsibility). Nothing while linked tasks are off.
+        if ($group === 'ongoing') {
+            $this->whereOngoing($query);
+            $query->whereRaw("UPPER(COALESCE(t.status, 'PENDING')) <> 'COMPLETED'");
+
+            return;
+        }
+
+        // A responsibility has no day: it is never "today", never "due today", never "upcoming" and never "recent", even if a screen wrote a start date on it by mistake.
+        // `all` keeps it, so All adds up.
+        if (in_array($group, ['today', 'due_today', 'upcoming', 'recent'], true)) {
+            LinkedTaskService::whereNotOngoing($query, 't');
+        }
+
+        /*
+         * A task occupies [start, end]. `start` is planned_start_date, falling
+         * back to the due date; `end` is the due date, falling back to the
+         * start. A row with neither date set matches nothing. Rows that never
+         * had a start date are therefore one-day tasks on their due date, which
+         * is how they behaved before the start date was required. This is the
+         * same overlap test WorkspaceController::index and the calendar use.
+         *
+         * today     running now: started on or before today, not yet past its
+         *           due date, and not finished.
+         * due_today the due date is today, whether or not it has started, and not finished.
+         * upcoming  not started yet.
+         */
+        $start = 'COALESCE(t.planned_start_date, t.task_date)';
+        $end = 'COALESCE(t.task_date, t.planned_start_date)';
+        $open = "UPPER(COALESCE(t.status, 'PENDING')) <> 'COMPLETED'";
+
         if ($group === 'today') {
-            $query->whereDate('t.task_date', $today);
+            $query->whereRaw("{$start} <= ?", [$today])
+                ->whereRaw("{$end} >= ?", [$today])
+                ->whereRaw($open);
+        } elseif ($group === 'due_today') {
+            // The same "not finished" test as the Due Today card, so the card and the list it opens agree.
+            $query->whereDate('t.task_date', $today)
+                ->whereRaw($open);
         } elseif ($group === 'upcoming') {
-            $query->whereDate('t.task_date', '>', $today)
-                ->whereRaw("UPPER(COALESCE(t.status, 'PENDING')) <> 'COMPLETED'");
+            $query->whereRaw("{$start} > ?", [$today])
+                ->whereRaw($open);
         } elseif ($group === 'recent') {
             $query->where('t.updated_at', '>=', now()->subDays(7));
         }
@@ -499,26 +663,41 @@ class MyTasksController extends Controller
 
     private function summary(array $context): array
     {
-        $query = DB::table('task')
-            ->where('sub_institute_id', $context['sub_institute_id'])
-            ->where('syear', $context['syear'])
-            ->where('task_allocated_to', $context['user_id'])
-            ->whereNull('deleted_at');
+        $query = DB::table('task as t')
+            ->where('t.sub_institute_id', $context['sub_institute_id'])
+            ->where('t.syear', $context['syear'])
+            ->where('t.task_allocated_to', $context['user_id'])
+            ->whereNull('t.deleted_at');
+
+        // The four tiles count WORK: a responsibility has no day and is never finished by a person, so it is in none of them. It has a number of its own.
+        $work = (clone $query);
+        LinkedTaskService::whereNotOngoing($work, 't');
+
+        $ongoing = (clone $query)->whereRaw("UPPER(COALESCE(t.status, 'PENDING')) <> 'COMPLETED'");
+        $this->whereOngoing($ongoing);
 
         return [
-            'due_today' => (clone $query)
-                ->whereDate('task_date', Carbon::today())
-                ->whereRaw("UPPER(COALESCE(status, 'PENDING')) <> 'COMPLETED'")
+            'due_today' => (clone $work)
+                ->whereDate('t.task_date', Carbon::today())
+                ->whereRaw("UPPER(COALESCE(t.status, 'PENDING')) <> 'COMPLETED'")
                 ->count(),
-            'on_hold' => (clone $query)->whereRaw("UPPER(status) = 'ON HOLD'")->count(),
-            'in_progress' => (clone $query)
-                ->whereRaw("UPPER(status) IN ('IN-PROGRESS', 'IN PROGRESS', 'IN-PROGRES')")
+            'on_hold' => (clone $work)->whereRaw("UPPER(t.status) = 'ON HOLD'")->count(),
+            'in_progress' => (clone $work)
+                ->whereRaw("UPPER(t.status) IN ('IN-PROGRESS', 'IN PROGRESS', 'IN-PROGRES')")
                 ->count(),
-            'completed_this_month' => (clone $query)
-                ->whereRaw("UPPER(status) = 'COMPLETED'")
-                ->whereBetween('updated_at', [now()->startOfMonth(), now()->endOfMonth()])
+            'completed_this_month' => (clone $work)
+                ->whereRaw("UPPER(t.status) = 'COMPLETED'")
+                ->whereBetween('t.updated_at', [now()->startOfMonth(), now()->endOfMonth()])
                 ->count(),
+            'ongoing' => $ongoing->count(),
         ];
+    }
+
+    /** Restrict a query over `t` to the ongoing responsibilities (the registry's `nature`); nothing at all while linked tasks are off. */
+    private function whereOngoing(Builder $query): void
+    {
+        $notOngoing = LinkedTaskService::notOngoingSql('t');
+        $query->whereRaw($notOngoing === '1 = 1' ? '1 = 0' : "NOT ({$notOngoing})");
     }
 
     private function subordinateIds(array $context)
@@ -531,7 +710,7 @@ class MyTasksController extends Controller
             ->whereNull('deleted_at');
     }
 
-    private function taskResource(object $task, bool $includeDetails = false): array
+    private function taskResource(object $task, bool $includeDetails = false, ?array $context = null): array
     {
         $status = strtoupper(trim((string) ($task->status ?: 'PENDING')));
         $status = match ($status) {
@@ -579,6 +758,10 @@ class MyTasksController extends Controller
 
         if ($includeDetails) {
             $resource['observation_point'] = $task->observation_point;
+
+            if ($context !== null) {
+                $resource['can'] = $this->permissions($task, $context, $status);
+            }
 
             /*
              * `has_download` IS NOT `name !== null`.

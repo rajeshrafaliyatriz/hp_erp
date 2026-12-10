@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
+use App\Services\Events\EventRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -264,6 +265,27 @@ class RoleMappingController extends Controller
                 : null
         );
 
+        // Graph projection. Re-read the row rather than trust either branch's
+        // local variables: the insert branch above never sets skill_id, so the
+        // row's own current columns are the only honest source of what is
+        // actually keyed after this write.
+        $fresh = DB::table('s_user_skill_jobrole')->where('id', $id)->first(['jobrole_id', 'skill_id', 'proficiency_level']);
+        if ($fresh) {
+            app(EventRecorder::class)->record(
+                'jobrole_skill_map.changed',
+                (int) $sid,
+                'jobrole_skill_map',
+                $fresh->jobrole_id !== null ? (int) $fresh->jobrole_id : null,
+                $context['user_id'] !== null ? (int) $context['user_id'] : null,
+                [
+                    'action'            => 'add',
+                    'jobrole_id'        => $fresh->jobrole_id !== null ? (int) $fresh->jobrole_id : null,
+                    'skill_id'          => $fresh->skill_id !== null ? (int) $fresh->skill_id : null,
+                    'proficiency_level' => $fresh->proficiency_level,
+                ]
+            );
+        }
+
         return response()->json([
             'status'  => 1,
             'message' => 'Mapping saved successfully',
@@ -301,6 +323,16 @@ class RoleMappingController extends Controller
             return response()->json(['status' => 0, 'message' => 'Competency not found'], 404);
         }
 
+        // Captured BEFORE the soft-delete: the graph event needs to say what
+        // this mapping WAS keyed to, and the row is gone (deleted_at set) by
+        // the time anything downstream could ask.
+        $doomed = DB::table('s_user_skill_jobrole')
+            ->where('sub_institute_id', $sid)
+            ->where('jobrole', $jobrole)
+            ->where('skill', $skill)
+            ->whereNull('deleted_at')
+            ->first(['jobrole_id', 'skill_id']);
+
         $affected = DB::table('s_user_skill_jobrole')
             ->where('sub_institute_id', $sid)
             ->where('jobrole', $jobrole)
@@ -313,6 +345,21 @@ class RoleMappingController extends Controller
 
         if ($affected === 0) {
             return response()->json(['status' => 0, 'message' => 'Mapping not found'], 404);
+        }
+
+        if ($doomed && $doomed->jobrole_id !== null && $doomed->skill_id !== null) {
+            app(EventRecorder::class)->record(
+                'jobrole_skill_map.changed',
+                (int) $sid,
+                'jobrole_skill_map',
+                (int) $doomed->jobrole_id,
+                $context['user_id'] !== null ? (int) $context['user_id'] : null,
+                [
+                    'action'     => 'remove',
+                    'jobrole_id' => (int) $doomed->jobrole_id,
+                    'skill_id'   => (int) $doomed->skill_id,
+                ]
+            );
         }
 
         $this->logCompetencyActivity(

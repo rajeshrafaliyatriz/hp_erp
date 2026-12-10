@@ -123,9 +123,9 @@ final class CapabilitySources extends SourceGroup
                 'name' => 'capability.kasba_items',
                 'module' => 'capability_library',
                 'label' => 'KASBA items of each competency',
-                'description' => 'The skill, knowledge, ability, attitude and behaviour items that make up each competency, with their weight.',
+                'description' => 'The knowledge, ability, skill, behaviour and attitude (KASBA) items that make up each competency, with their weight.',
                 'arguments' => [
-                    self::arg('kasba_type', 'string', 'skill, knowledge, ability, attitude or behaviour.'),
+                    self::arg('kasba_type', 'string', 'knowledge, ability, skill, behaviour or attitude.'),
                     self::arg('competency_id', 'integer', 'Only this competency.'),
                     $limitArg,
                 ],
@@ -157,7 +157,7 @@ final class CapabilitySources extends SourceGroup
                 'name' => 'capability.skills',
                 'module' => 'capability_library',
                 'label' => 'Skill library',
-                'description' => 'Skills in the organisation\'s skill library with category, sub-category, type, importance and approval status.',
+                'description' => 'Skills (one of the five KASBA kinds) in the organisation\'s skill library, with category, sub-category, type, importance and approval status.',
                 'arguments' => [
                     self::arg('category', 'string', 'Only this skill category.'),
                     self::arg('status', 'string', 'Active or Inactive.'),
@@ -186,7 +186,7 @@ final class CapabilitySources extends SourceGroup
                 'name' => 'capability.library_overview',
                 'module' => 'capability_library',
                 'label' => 'Capability library overview',
-                'description' => 'How many entries each library holds (skills, knowledge, abilities, attitudes, behaviours, job roles, job role tasks) and across how many categories.',
+                'description' => 'How many entries each library holds (the five KASBA kinds: knowledge, abilities, skills, behaviours, attitudes; then job roles and job role tasks) and across how many categories.',
                 'arguments' => [$limitArg],
                 'query' => function (AiRequestScope $scope, array $a): Builder {
                     $tenant = $scope->selectedInstituteId;
@@ -245,7 +245,7 @@ final class CapabilitySources extends SourceGroup
             ],
             '/module/capability-intelligence/capability-library' => [
                 'sources' => ['capability.skills', 'capability.jobroles', 'capability.library_overview', 'capability.kasba_items'],
-                'purpose' => 'Maintain the libraries behind capability: skills, knowledge, abilities, attitudes, behaviours, job roles and their tasks.',
+                'purpose' => 'Maintain the libraries behind capability: the five KASBA kinds (knowledge, abilities, skills, behaviours and attitudes), job roles and their tasks.',
                 'action' => 'create_skill',
             ],
         ];

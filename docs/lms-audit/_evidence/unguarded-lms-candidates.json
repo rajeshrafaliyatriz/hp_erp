@@ -1,0 +1,1789 @@
+[
+    {
+        "uri": "api\/available_courses",
+        "method": "GET",
+        "action": "LmsCourseEnrollController@available",
+        "route_mw": [],
+        "body_helpers": [
+            "resolveApiIdentity"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/course-map",
+        "method": "GET",
+        "action": "CourseCompetencyMapController@index",
+        "route_mw": [],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "NO GUARD FOUND"
+    },
+    {
+        "uri": "api\/competency\/course-map",
+        "method": "POST",
+        "action": "CourseCompetencyMapController@store",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireProfile:admin,hr"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/course-map\/{id}",
+        "method": "DELETE",
+        "action": "CourseCompetencyMapController@destroy",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireProfile:admin,hr"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/course-requests",
+        "method": "GET",
+        "action": "CapabilityCourseRequestController@index",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireProfile:admin,hr"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/course-requests\/assessment-alerts\/{id}\/dismiss",
+        "method": "POST",
+        "action": "CourseAssessmentAlertController@dismiss",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireProfile:admin,hr"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/course-requests\/assessment-alerts\/{id}\/link",
+        "method": "POST",
+        "action": "CourseAssessmentAlertController@link",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireProfile:admin,hr"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/course-requests\/assessment-alerts\/{id}\/papers",
+        "method": "GET",
+        "action": "CourseAssessmentAlertController@papers",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireProfile:admin,hr"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/course-requests\/assessment-alerts\/{id}\/reopen",
+        "method": "POST",
+        "action": "CourseAssessmentAlertController@reopen",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireProfile:admin,hr"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/course-requests\/filter-options",
+        "method": "GET",
+        "action": "CapabilityCourseRequestController@filterOptions",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireProfile:admin,hr"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/course-requests\/summary",
+        "method": "GET",
+        "action": "CapabilityCourseRequestController@summary",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireProfile:admin,hr"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/course-requests\/{id}",
+        "method": "GET",
+        "action": "CapabilityCourseRequestController@show",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireProfile:admin,hr"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/course-requests\/{id}\/dismiss",
+        "method": "POST",
+        "action": "CapabilityCourseRequestController@dismiss",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireProfile:admin,hr"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/course-requests\/{id}\/reopen",
+        "method": "POST",
+        "action": "CapabilityCourseRequestController@reopen",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireProfile:admin,hr"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/learning-assignments",
+        "method": "GET",
+        "action": "LearningAssignmentController@index",
+        "route_mw": [],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "NO GUARD FOUND"
+    },
+    {
+        "uri": "api\/competency\/learning-assignments",
+        "method": "POST",
+        "action": "LearningAssignmentController@store",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireSubjectAuthority:people_managers"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/learning-assignments\/courses",
+        "method": "GET",
+        "action": "LearningAssignmentController@courses",
+        "route_mw": [],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "NO GUARD FOUND"
+    },
+    {
+        "uri": "api\/competency\/learning-assignments\/{id}",
+        "method": "PUT",
+        "action": "LearningAssignmentController@update",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireSubjectAuthority:people_managers"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/competency\/learning-assignments\/{id}",
+        "method": "DELETE",
+        "action": "LearningAssignmentController@destroy",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireSubjectAuthority:people_managers"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/enroll",
+        "method": "GET",
+        "action": "LmsCourseEnrollController@index",
+        "route_mw": [],
+        "body_helpers": [
+            "resolveApiIdentity"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/enroll",
+        "method": "POST",
+        "action": "LmsCourseEnrollController@store",
+        "route_mw": [],
+        "body_helpers": [
+            "resolveApiIdentity"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/enroll\/{id}",
+        "method": "PUT",
+        "action": "LmsCourseEnrollController@update",
+        "route_mw": [],
+        "body_helpers": [
+            "resolveApiIdentity"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/enroll\/{id}",
+        "method": "DELETE",
+        "action": "LmsCourseEnrollController@destroy",
+        "route_mw": [],
+        "body_helpers": [
+            "resolveApiIdentity"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/enrolled_courses",
+        "method": "GET",
+        "action": "LmsCourseEnrollController@index",
+        "route_mw": [],
+        "body_helpers": [
+            "resolveApiIdentity"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/ai\/outline",
+        "method": "POST",
+        "action": "AiCourseController@generateOutline",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/ai\/outlines",
+        "method": "GET",
+        "action": "AiCourseController@outlines",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/ai\/outlines\/{id}\/publish",
+        "method": "POST",
+        "action": "AiCourseController@publish",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/ai\/presentation",
+        "method": "POST",
+        "action": "AiCourseController@generatePresentation",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/ai\/presentation\/{generationId}",
+        "method": "GET",
+        "action": "AiCourseController@generationStatus",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/ai\/scope-options",
+        "method": "GET",
+        "action": "AiCourseController@scopeOptions",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/ai\/status",
+        "method": "GET",
+        "action": "AiCourseController@status",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/assessments",
+        "method": "GET",
+        "action": "LmsAssessmentController@index",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/assessments",
+        "method": "POST",
+        "action": "LmsAssessmentController@store",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/assessments\/questions",
+        "method": "GET",
+        "action": "LmsAssessmentController@questions",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/assessments\/{id}",
+        "method": "PUT",
+        "action": "LmsAssessmentController@update",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/assessments\/{id}",
+        "method": "DELETE",
+        "action": "LmsAssessmentController@destroy",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/assessments\/{id}\/questions",
+        "method": "GET",
+        "action": "LmsAssessmentController@paperQuestions",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/assessments\/{id}\/questions",
+        "method": "POST",
+        "action": "LmsAssessmentController@storeQuestion",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/assessments\/{id}\/questions\/generate",
+        "method": "POST",
+        "action": "LmsAssessmentController@generateQuestions",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/assessments\/{id}\/questions\/{questionId}",
+        "method": "PUT",
+        "action": "LmsAssessmentController@updateQuestion",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/assessments\/{id}\/questions\/{questionId}",
+        "method": "DELETE",
+        "action": "LmsAssessmentController@destroyQuestion",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/courses",
+        "method": "GET",
+        "action": "LmsCourseController@index",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/courses",
+        "method": "POST",
+        "action": "LmsCourseController@store",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/administration\/course-builder@view"
+        ],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/courses\/bulk",
+        "method": "POST",
+        "action": "LmsCourseController@bulk",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr"
+        ],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/courses\/filters",
+        "method": "GET",
+        "action": "LmsCourseController@filters",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/courses\/kpis",
+        "method": "GET",
+        "action": "LmsCourseController@kpis",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/courses\/{id}",
+        "method": "GET",
+        "action": "LmsCourseController@show",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/courses\/{id}",
+        "method": "PUT",
+        "action": "LmsCourseController@update",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/administration\/course-builder@view"
+        ],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/courses\/{id}",
+        "method": "DELETE",
+        "action": "LmsCourseController@destroy",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr"
+        ],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/courses\/{id}\/audience",
+        "method": "POST",
+        "action": "LmsCourseController@assignAudience",
+        "route_mw": [],
+        "body_helpers": [
+            "guardLms",
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/courses\/{id}\/audience\/preview",
+        "method": "GET",
+        "action": "LmsCourseController@audiencePreview",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/courses\/{id}\/audience\/suggested",
+        "method": "GET",
+        "action": "LmsCourseController@suggestedAudience",
+        "route_mw": [],
+        "body_helpers": [
+            "guardLms",
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/audit-logs",
+        "method": "GET",
+        "action": "LmsGovernanceController@auditLogs",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/integrations",
+        "method": "GET",
+        "action": "LmsPartnerController@integrations",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/integrations",
+        "method": "POST",
+        "action": "LmsPartnerController@storeIntegration",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/integrations\/{id}",
+        "method": "PUT",
+        "action": "LmsPartnerController@updateIntegration",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/integrations\/{id}",
+        "method": "DELETE",
+        "action": "LmsPartnerController@destroyIntegration",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/kpis",
+        "method": "GET",
+        "action": "LmsGovernanceController@kpis",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/permissions",
+        "method": "GET",
+        "action": "LmsGovernanceController@permissions",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/permissions",
+        "method": "POST",
+        "action": "LmsGovernanceController@savePermissions",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/roles",
+        "method": "GET",
+        "action": "LmsGovernanceController@roles",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/roles",
+        "method": "POST",
+        "action": "LmsGovernanceController@storeRole",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/roles\/{id}",
+        "method": "PUT",
+        "action": "LmsGovernanceController@updateRole",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/roles\/{id}",
+        "method": "DELETE",
+        "action": "LmsGovernanceController@destroyRole",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/system-health",
+        "method": "GET",
+        "action": "LmsGovernanceController@systemHealth",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/trainers",
+        "method": "GET",
+        "action": "LmsPartnerController@trainers",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/trainers",
+        "method": "POST",
+        "action": "LmsPartnerController@storeTrainer",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/trainers\/{id}",
+        "method": "PUT",
+        "action": "LmsPartnerController@updateTrainer",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/trainers\/{id}",
+        "method": "DELETE",
+        "action": "LmsPartnerController@destroyTrainer",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/users",
+        "method": "GET",
+        "action": "LmsGovernanceController@users",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/users",
+        "method": "POST",
+        "action": "LmsGovernanceController@storeUser",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/users\/import",
+        "method": "POST",
+        "action": "LmsGovernanceController@importUsers",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/users\/{id}",
+        "method": "PUT",
+        "action": "LmsGovernanceController@updateUser",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/users\/{id}",
+        "method": "DELETE",
+        "action": "LmsGovernanceController@destroyUser",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/vendors",
+        "method": "GET",
+        "action": "LmsPartnerController@vendors",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/vendors",
+        "method": "POST",
+        "action": "LmsPartnerController@storeVendor",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/vendors\/{id}",
+        "method": "PUT",
+        "action": "LmsPartnerController@updateVendor",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/governance\/vendors\/{id}",
+        "method": "DELETE",
+        "action": "LmsPartnerController@destroyVendor",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/assessments",
+        "method": "GET",
+        "action": "LmsLearningController@assessments",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/certificates",
+        "method": "GET",
+        "action": "LmsLearningController@certificates",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/certificates",
+        "method": "POST",
+        "action": "LmsLearningController@issueCertificate",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/certificates\/verify\/{code}",
+        "method": "GET",
+        "action": "LmsLearningController@verifyCertificate",
+        "route_mw": [],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "NO GUARD FOUND"
+    },
+    {
+        "uri": "api\/lms\/learning\/certificates\/{id}\/download",
+        "method": "GET",
+        "action": "LmsLearningController@downloadCertificate",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/certificates\/{id}\/reissue",
+        "method": "POST",
+        "action": "LmsLearningController@reissueCertificate",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/chapters",
+        "method": "POST",
+        "action": "LmsLearningController@storeChapter",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/chapters\/{id}",
+        "method": "PUT",
+        "action": "LmsLearningController@updateChapter",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/chapters\/{id}",
+        "method": "DELETE",
+        "action": "LmsLearningController@destroyChapter",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/content",
+        "method": "POST",
+        "action": "LmsLearningController@storeContent",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/content\/upload",
+        "method": "POST",
+        "action": "LmsLearningController@uploadContent",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/content\/{id}",
+        "method": "PUT",
+        "action": "LmsLearningController@updateContent",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/content\/{id}",
+        "method": "DELETE",
+        "action": "LmsLearningController@destroyContent",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/courses",
+        "method": "GET",
+        "action": "LmsLearningController@courses",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/courses\/{courseId}",
+        "method": "GET",
+        "action": "LmsLearningController@course",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/courses\/{courseId}\/complete",
+        "method": "POST",
+        "action": "LmsLearningController@completeCourse",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/courses\/{courseId}\/quiz",
+        "method": "GET",
+        "action": "LmsQuizController@show",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/courses\/{courseId}\/quiz\/start",
+        "method": "POST",
+        "action": "LmsQuizController@start",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/discussions",
+        "method": "GET",
+        "action": "LmsLearningController@discussions",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/discussions",
+        "method": "POST",
+        "action": "LmsLearningController@storeDiscussion",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/discussions\/{id}",
+        "method": "DELETE",
+        "action": "LmsLearningController@destroyDiscussion",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/discussions\/{id}\/replies",
+        "method": "POST",
+        "action": "LmsLearningController@replyToDiscussion",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/notes",
+        "method": "GET",
+        "action": "LmsLearningController@notes",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/notes",
+        "method": "POST",
+        "action": "LmsLearningController@storeNote",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/notes\/{id}",
+        "method": "PUT",
+        "action": "LmsLearningController@updateNote",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/notes\/{id}",
+        "method": "DELETE",
+        "action": "LmsLearningController@destroyNote",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/progress",
+        "method": "POST",
+        "action": "LmsLearningController@saveProgress",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/quiz\/{attemptId}",
+        "method": "GET",
+        "action": "LmsQuizController@result",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/learning\/quiz\/{attemptId}\/submit",
+        "method": "POST",
+        "action": "LmsQuizController@submit",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/reports\/employee-analysis",
+        "method": "GET",
+        "action": "LmsReportController@employeeAnalysis",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/reports\/question-wise",
+        "method": "GET",
+        "action": "LmsReportController@questionWise",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/reports\/quiz-progress",
+        "method": "GET",
+        "action": "LmsReportController@quizProgress",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/sessions",
+        "method": "GET",
+        "action": "LmsSessionController@index",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/sessions",
+        "method": "POST",
+        "action": "LmsSessionController@store",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/sessions\/deadlines",
+        "method": "GET",
+        "action": "LmsSessionController@deadlines",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/sessions\/stats",
+        "method": "GET",
+        "action": "LmsSessionController@stats",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/sessions\/{id}",
+        "method": "PUT",
+        "action": "LmsSessionController@update",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/sessions\/{id}",
+        "method": "DELETE",
+        "action": "LmsSessionController@destroy",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/sessions\/{id}\/attendance",
+        "method": "POST",
+        "action": "LmsSessionController@markAttendance",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/sessions\/{id}\/attendees",
+        "method": "GET",
+        "action": "LmsSessionController@attendees",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/sessions\/{id}\/register",
+        "method": "POST",
+        "action": "LmsSessionController@register",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/sessions\/{id}\/register",
+        "method": "DELETE",
+        "action": "LmsSessionController@cancelRegistration",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations",
+        "method": "GET",
+        "action": "LmsSimulationController@index",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@view"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations",
+        "method": "POST",
+        "action": "LmsSimulationController@store",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@add"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations\/assets",
+        "method": "POST",
+        "action": "LmsSimulationController@uploadAsset",
+        "route_mw": [
+            "Illuminate\\Routing\\Middleware\\ThrottleRequests:simulation-assets",
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@add,\/module\/lms\/simulation-learning@edit"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations\/catalogue",
+        "method": "GET",
+        "action": "LmsSimulationController@catalogue",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@add"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations\/limits",
+        "method": "GET",
+        "action": "LmsSimulationController@limits",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@add,\/module\/lms\/simulation-learning@edit"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations\/{id}",
+        "method": "GET",
+        "action": "LmsSimulationController@show",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@view"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations\/{id}",
+        "method": "PUT",
+        "action": "LmsSimulationController@update",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@edit"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations\/{id}",
+        "method": "DELETE",
+        "action": "LmsSimulationController@destroy",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@delete"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations\/{id}\/assets\/{sha256}",
+        "method": "GET",
+        "action": "LmsSimulationController@asset",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@view"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations\/{id}\/disable",
+        "method": "POST",
+        "action": "LmsSimulationController@disable",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@delete"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations\/{id}\/enable",
+        "method": "POST",
+        "action": "LmsSimulationController@enable",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@add"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations\/{id}\/progress",
+        "method": "POST",
+        "action": "LmsSimulationController@progress",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@view"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations\/{id}\/restore",
+        "method": "POST",
+        "action": "LmsSimulationController@restore",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@delete"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lms\/simulations\/{id}\/versions",
+        "method": "GET",
+        "action": "LmsSimulationController@versions",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/simulation-learning@edit"
+        ],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lmsAssignment",
+        "method": "GET",
+        "action": "assignmentController@index",
+        "route_mw": [],
+        "body_helpers": [
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lmsAssignment",
+        "method": "POST",
+        "action": "assignmentController@store",
+        "route_mw": [
+            "App\\Http\\Middleware\\RequireAnyAccess:admin+hr,\/module\/lms\/training-and-records\/assignments@add"
+        ],
+        "body_helpers": [
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lmsAssignment\/bulkReview",
+        "method": "POST",
+        "action": "assignmentController@bulkReview",
+        "route_mw": [],
+        "body_helpers": [
+            "guardLms",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lmsAssignment\/bulkUpdateStatus",
+        "method": "POST",
+        "action": "assignmentController@bulkUpdateStatus",
+        "route_mw": [],
+        "body_helpers": [
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lmsAssignment\/enrollments",
+        "method": "GET",
+        "action": "assignmentController@enrollments",
+        "route_mw": [],
+        "body_helpers": [
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lmsAssignment\/import",
+        "method": "POST",
+        "action": "assignmentController@import",
+        "route_mw": [],
+        "body_helpers": [
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lmsAssignment\/learners",
+        "method": "GET",
+        "action": "assignmentController@learners",
+        "route_mw": [],
+        "body_helpers": [
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lmsAssignment\/request",
+        "method": "POST",
+        "action": "assignmentController@requestEnrollment",
+        "route_mw": [],
+        "body_helpers": [
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lmsAssignment\/review\/{id}",
+        "method": "POST",
+        "action": "assignmentController@review",
+        "route_mw": [],
+        "body_helpers": [
+            "guardLms",
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lmsAssignment\/stats",
+        "method": "GET",
+        "action": "assignmentController@stats",
+        "route_mw": [],
+        "body_helpers": [
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/lmsAssignment\/updateStatus\/{id}",
+        "method": "POST",
+        "action": "assignmentController@updateStatus",
+        "route_mw": [],
+        "body_helpers": [
+            "tenantId("
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/skill-development\/achievements",
+        "method": "GET",
+        "action": "SkillDevelopmentController@getUserAchievements",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/skill-development\/calendar",
+        "method": "GET",
+        "action": "SkillDevelopmentController@getLearningCalendar",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/skill-development\/explain",
+        "method": "GET",
+        "action": "SkillDevelopmentController@explainDevelopmentPath",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/skill-development\/peer-comparison",
+        "method": "GET",
+        "action": "SkillDevelopmentController@getPeerComparison",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/skill-development\/progress",
+        "method": "GET",
+        "action": "SkillDevelopmentController@getSkillProgress",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/skill-development\/recent-activity",
+        "method": "GET",
+        "action": "SkillDevelopmentController@getRecentActivity",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/skill-development\/streak",
+        "method": "GET",
+        "action": "SkillDevelopmentController@getLearningStreak",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/skill-development\/weekly-goal",
+        "method": "GET",
+        "action": "SkillDevelopmentController@getWeeklyLearningGoal",
+        "route_mw": [],
+        "body_helpers": [
+            "guardApiToken"
+        ],
+        "ctor_helper": false,
+        "verdict": "guarded"
+    },
+    {
+        "uri": "api\/verify\/certificate\/{code}",
+        "method": "GET",
+        "action": "LmsLearningController@verifyCertificate",
+        "route_mw": [],
+        "body_helpers": [],
+        "ctor_helper": false,
+        "verdict": "NO GUARD FOUND"
+    }
+]

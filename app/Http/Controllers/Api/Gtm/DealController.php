@@ -6,6 +6,7 @@ use App\Domain\AI\Support\AiCredentialsExhaustedException;
 use App\Domain\AI\Support\AiNotConfiguredException;
 use App\Domain\AI\Support\AiProviderHttpException;
 use App\Domain\AI\Support\AiQuotaExceededException;
+use App\Domain\Crm\Geo\CrmPlace;
 use App\Domain\Crm\Sales\GtmSyncGuard;
 use App\Domain\Crm\Sales\OpportunityGtmSyncBridge;
 use App\Domain\Gtm\DealAnalyzer;
@@ -15,6 +16,7 @@ use App\Domain\Gtm\GtmActivity;
 use App\Domain\Gtm\GtmAudit;
 use App\Domain\Gtm\GtmDeal;
 use App\Domain\Gtm\GtmPlaybook;
+use App\Domain\Geo\GeoWriter;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -351,8 +353,13 @@ class DealController extends Controller
         $assignedTo = (int) ($account->owner_user_id ?: $identity['user_id']);
         $closingDate = ($deal->closed_at ?: now())->toDateString();
 
-        [$organizationId, $opportunityId] = DB::transaction(function () use ($account, $deal, $t, $identity, $assignedTo, $closingDate, $salesStage, $prob) {
+        // The account's place (state / city ids, set when the account came from a signal company) goes with the deal: onto the organisation made here, an existing one that has none, and the opportunity.
+        $accountRow = (object) $account->getAttributes();
+        $accountPlace = GeoWriter::placeOf('gtm_account', $accountRow);
+
+        [$organizationId, $opportunityId] = DB::transaction(function () use ($account, $deal, $t, $identity, $assignedTo, $closingDate, $salesStage, $prob, $accountRow, $accountPlace) {
             $organizationId = $account->crm_organization_id;
+            $organizationIsNew = false;
 
             if (! $organizationId) {
                 $organizationId = DB::table('crm_organizations')
@@ -360,7 +367,8 @@ class DealController extends Controller
             }
 
             if (! $organizationId) {
-                $organizationId = DB::table('crm_organizations')->insertGetId([
+                $organizationIsNew = true;
+                $organizationId = DB::table('crm_organizations')->insertGetId(CrmPlace::copy('gtm_account', $accountRow, 'organization') + [
                     'account_no' => 'ORG-'.Str::upper(Str::random(8)),
                     'name' => $account->name,
                     'website' => $account->website,
@@ -374,11 +382,15 @@ class DealController extends Controller
                 ]);
             }
 
+            if (! $organizationIsNew && ! $accountPlace->isEmpty() && ($existingOrg = DB::table('crm_organizations')->where('id', $organizationId)->first()) !== null) {
+                CrmPlace::fillOrganization($existingOrg, $accountPlace);   // an organisation that records NO place gets the account's; one that has any is left alone
+            }
+
             if (! $account->crm_organization_id) {
                 $account->forceFill(['crm_organization_id' => $organizationId])->save();
             }
 
-            $opportunityId = DB::table('crm_opportunities')->insertGetId([
+            $opportunityId = DB::table('crm_opportunities')->insertGetId(CrmPlace::copy('gtm_account', $accountRow, 'opportunity') + [
                 'opportunity_no' => 'OPP-'.Str::upper(Str::random(8)),
                 'name' => $deal->name,
                 'organization_id' => $organizationId,

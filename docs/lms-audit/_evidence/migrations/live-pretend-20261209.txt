@@ -1,0 +1,25 @@
+### LIVE PRETEND 2027_01_10_095000_add_sessions_count_to_lms_course_settings
+  2027_01_10_095000_add_sessions_count_to_lms_course_settings ........................................................  
+  ⇂ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'lms_course_settings' LIMIT 1  
+### LIVE PRETEND 2027_01_10_095100_add_completed_at_to_lms_course_enroll
+  2027_01_10_095100_add_completed_at_to_lms_course_enroll ............................................................  
+  ⇂ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'lms_course_enroll' LIMIT 1  
+### LIVE PRETEND 2027_01_10_095200_create_lms_course_completion_history_table
+  2027_01_10_095200_create_lms_course_completion_history_table .......................................................  
+  ⇂ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'lms_course_completion_history' LIMIT 1  
+  ⇂ create table `lms_course_completion_history` (`id` bigint unsigned not null auto_increment primary key, `sub_institute_id` bigint unsigned not null, `user_id` bigint unsigned not null, `course_id` bigint unsigned not null, `course_version` int null, `completed_at` datetime not null, `source` varchar(20) not null, `certificate_id` bigint unsigned null, `created_at` datetime null) default character set utf8mb4 collate 'utf8mb4_unicode_ci'  
+  ⇂ alter table `lms_course_completion_history` add index `idx_lcch_user_course`(`sub_institute_id`, `user_id`, `course_id`)  
+### LIVE PRETEND 2027_01_10_100000_add_content_version_to_sub_std_map
+  2027_01_10_100000_add_content_version_to_sub_std_map ...............................................................  
+  ⇂ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sub_std_map' LIMIT 1  
+### LIVE PRETEND 2027_01_10_100100_create_lms_course_versions_table
+  2027_01_10_100100_create_lms_course_versions_table .................................................................  
+  ⇂ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'lms_course_versions' LIMIT 1  
+  ⇂ create table `lms_course_versions` (`id` bigint unsigned not null auto_increment primary key, `sub_institute_id` bigint unsigned not null, `course_id` bigint unsigned not null, `version` int unsigned not null, `change_note` varchar(500) null, `after_completion` varchar(10) not null default 'none', `lesson_count` int not null default '0', `content_hash` char(40) not null, `quiz_paper_id` bigint unsigned null, `published_by` bigint unsigned null, `published_at` datetime not null, `created_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci'  
+  ⇂ alter table `lms_course_versions` add unique `uq_lcv_course_version`(`sub_institute_id`, `course_id`, `version`)  
+### LIVE PRETEND 2027_01_10_100200_add_completed_version_to_lms_course_enroll
+  2027_01_10_100200_add_completed_version_to_lms_course_enroll .......................................................  
+  ⇂ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'lms_course_enroll' LIMIT 1  
+### LIVE PRETEND 2027_01_10_100300_add_course_version_to_lms_certificates
+  2027_01_10_100300_add_course_version_to_lms_certificates ...........................................................  
+  ⇂ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'lms_certificates' LIMIT 1  

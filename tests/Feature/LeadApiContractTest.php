@@ -75,15 +75,19 @@ class LeadApiContractTest extends TestCase
             $this->assertNull($lead['organisation_account']);
             $this->assertNull($lead['source_signal_id']);
         }
-        // Slice 9 added `campaign` (the first-touch campaign) after slice 6's three; its own keys are pinned by LeadCampaignAttributionTest.
-        $this->assertSame(['product', 'organisation_account', 'source_signal_id', 'campaign'], array_slice(array_keys($item), count(self::LEGACY_KEYS)), 'the list adds exactly these four');
-        $this->assertSame(['source_signal', 'consent'], array_slice(array_keys($detail), count(self::LEGACY_KEYS) + 4), 'the detail adds exactly these two more');
+        // Slice 9 added `campaign` (the first-touch campaign) after slice 6's three; its own keys are pinned by LeadCampaignAttributionTest. `productMasterId` (the Product's id beside
+        // its `product` card) came with slice 6's follow-up and this assertion had not been told (it failed before the Region > State > City work: updated here, on purpose, with the two
+        // new keys). CHANGED ON PURPOSE (GEO-CONTRACT 2.3): `stateId` and `cityId` close the list, null while no place is recorded.
+        $this->assertSame(['productMasterId', 'product', 'organisation_account', 'source_signal_id', 'campaign', 'stateId', 'cityId'], array_slice(array_keys($item), count(self::LEGACY_KEYS)), 'the list adds exactly these seven');
+        $this->assertNull($item['stateId']);
+        $this->assertNull($item['cityId']);
+        $this->assertSame(['source_signal', 'consent'], array_slice(array_keys($detail), count(self::LEGACY_KEYS) + 7), 'the detail adds exactly these two more');
         $this->assertNull($detail['source_signal']);
     }
 
     public function test_a_lead_shows_its_product_its_organisation_account_and_its_signal(): void
     {
-        $product = $this->product(0, 'ScholarClone', 'scholarclone');
+        $product = $this->product(self::T, 'ScholarClone', 'scholarclone');   // the organisation's own Product (a shared row of organisation 0 until the isolation of 24 Nov 2026)
         $account = $this->identity(self::T, 'Greenfield School');
         $signal = $this->makeSignal(self::T, ['title' => 'Greenfield opens a campus', 'business_fit' => 'scholar', 'event_date' => '2026-09-25', 'source_published_at' => '2026-09-26',
             'source_url' => 'https://news.example.com/greenfield', 'sources' => [['url' => 'https://news.example.com/greenfield', 'excerpt' => 'Greenfield will open a campus in Pune.']]]);
@@ -123,12 +127,16 @@ class LeadApiContractTest extends TestCase
         $this->assertNull($this->getJson("/api/crm/leads/{$id}", $this->user['h'])->json('data.organisation_account'), 'a removed identity shows nothing');
     }
 
-    public function test_a_shared_product_is_shown_to_every_organisation(): void
+    public function test_each_organisation_sees_its_own_product_and_a_row_of_organisation_0_is_shown_to_nobody(): void
     {
-        $shared = $this->product(0, 'Enterprise Brain', 'enterprise_brain');
-        $this->lead(['product_master_id' => $shared]);
+        // CHANGED ON PURPOSE (S15 follow-up, 24 Nov 2026): a Product is not shown to every organisation any more.
+        $own = $this->product(self::T, 'Enterprise Brain', 'enterprise_brain');
+        $leftover = $this->product(0, 'Leftover Suite', 'leftover');
+        $this->lead(['product_master_id' => $own]);
+        $this->lead(['product_master_id' => $leftover]);
 
-        $this->assertSame('Enterprise Brain', $this->getJson('/api/crm/leads', $this->user['h'])->json('data.items.0.product.name'));
+        $names = array_column($this->getJson('/api/crm/leads', $this->user['h'])->json('data.items'), 'product');
+        $this->assertEqualsCanonicalizing(['Enterprise Brain', null], array_map(fn ($p) => $p['name'] ?? null, $names), 'its own Product is named; the leftover is not');
     }
 
     public function test_the_detail_carries_the_consent_gates_answer_for_email_and_sms(): void
@@ -228,9 +236,9 @@ class LeadApiContractTest extends TestCase
 
     public function test_the_product_filter_never_shows_another_organisations_leads(): void
     {
-        $shared = $this->product(0, 'Shared');
+        $shared = $this->product(self::T, 'Shared');
         $mine = $this->lead(['product_master_id' => $shared]);
-        $this->lead(['product_master_id' => $shared], self::T2);
+        $this->lead(['product_master_id' => $this->product(self::T2, 'Shared')], self::T2);
 
         $this->assertSame([$mine], $this->ids("?product_id={$shared}"));
         $this->assertSame([], $this->ids('?product_id=' . $this->product(self::T2, 'Theirs')), 'a product only the other organisation has finds nothing');

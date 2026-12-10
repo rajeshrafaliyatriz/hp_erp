@@ -1,0 +1,240 @@
+{
+  "steps": [
+    {
+      "step": "1 edit form just opened (nothing touched)",
+      "fields": [
+        [
+          "Describe the task to be done",
+          "ZZ-TI-E2 no person chosen"
+        ],
+        [
+          "Add Task Description..",
+          "probe description"
+        ],
+        [
+          "date",
+          "2026-12-09"
+        ],
+        [
+          "date",
+          "2026-12-08"
+        ]
+      ],
+      "combos": [
+        [
+          "Development",
+          "enabled"
+        ],
+        [
+          "Select...",
+          "enabled"
+        ],
+        [
+          "Select an employee",
+          "enabled"
+        ],
+        [
+          "Sonika Ashvinbhai Pansuriya",
+          "enabled"
+        ],
+        [
+          "10",
+          "enabled"
+        ],
+        [
+          "00",
+          "enabled"
+        ],
+        [
+          "11",
+          "enabled"
+        ],
+        [
+          "00",
+          "enabled"
+        ]
+      ]
+    },
+    {
+      "step": "2 Assignee list open (nothing chosen)",
+      "fields": [
+        [
+          "Describe the task to be done",
+          "ZZ-TI-E2 no person chosen"
+        ],
+        [
+          "Add Task Description..",
+          "probe description"
+        ],
+        [
+          "date",
+          "2026-12-09"
+        ],
+        [
+          "date",
+          "2026-12-08"
+        ],
+        [
+          "Search options",
+          ""
+        ]
+      ],
+      "combos": [
+        [
+          "Development",
+          "enabled"
+        ],
+        [
+          "Select...",
+          "enabled"
+        ],
+        [
+          "Select an employee",
+          "enabled"
+        ],
+        [
+          "Sonika Ashvinbhai Pansuriya",
+          "enabled"
+        ],
+        [
+          "10",
+          "enabled"
+        ],
+        [
+          "00",
+          "enabled"
+        ],
+        [
+          "11",
+          "enabled"
+        ],
+        [
+          "00",
+          "enabled"
+        ]
+      ]
+    },
+    {
+      "step": "3 after choosing the first person",
+      "fields": [
+        [
+          "Describe the task to be done",
+          "ZZ-TI-E2 no person chosen"
+        ],
+        [
+          "Add Task Description..",
+          "probe description"
+        ],
+        [
+          "date",
+          "2026-12-09"
+        ],
+        [
+          "date",
+          "2026-12-08"
+        ]
+      ],
+      "combos": [
+        [
+          "Development",
+          "enabled"
+        ],
+        [
+          "Select...",
+          "enabled"
+        ],
+        [
+          "Scholar Clone",
+          "enabled"
+        ],
+        [
+          "Sonika Ashvinbhai Pansuriya",
+          "disabled"
+        ],
+        [
+          "10",
+          "enabled"
+        ],
+        [
+          "00",
+          "enabled"
+        ],
+        [
+          "11",
+          "enabled"
+        ],
+        [
+          "00",
+          "enabled"
+        ]
+      ]
+    },
+    {
+      "step": "4 after changing Department to another one",
+      "fields": [
+        [
+          "Describe the task to be done",
+          "ZZ-TI-E2 no person chosen"
+        ],
+        [
+          "Add Task Description..",
+          "probe description"
+        ],
+        [
+          "date",
+          "2026-12-09"
+        ],
+        [
+          "date",
+          "2026-12-08"
+        ]
+      ],
+      "combos": [
+        [
+          "Administration Support",
+          "enabled"
+        ],
+        [
+          "Select...",
+          "enabled"
+        ],
+        [
+          "No employees in this department",
+          "disabled"
+        ],
+        [
+          "Sonika Ashvinbhai Pansuriya",
+          "enabled"
+        ],
+        [
+          "10",
+          "enabled"
+        ],
+        [
+          "00",
+          "enabled"
+        ],
+        [
+          "11",
+          "enabled"
+        ],
+        [
+          "00",
+          "enabled"
+        ]
+      ]
+    }
+  ],
+  "optionCount": 8,
+  "pickedAssignee": "Scholar Clone",
+  "departmentOptions": [
+    "",
+    "Administration Support",
+    "Customer Support",
+    "Development",
+    "DevOps",
+    "Finance & Accounting",
+    "Sales and Marketing"
+  ],
+  "changedDepartmentTo": "Administration Support"
+}

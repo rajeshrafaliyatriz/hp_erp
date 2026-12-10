@@ -2,6 +2,8 @@
 
 namespace App\Services\Readiness;
 
+use App\Services\TaskManagement\LinkedTaskService;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -88,15 +90,24 @@ class ReadinessGateRecomputer
                 // column. task_date is the only one that can carry a deadline,
                 // and this definition reproduces the phase's known figure
                 // exactly - 2,088 of 2,271 overdue platform-wide = 91.9%.
-                $d = DB::table('task')->where('sub_institute_id', $tenant)->count();
-                $overdue = DB::table('task')->where('sub_institute_id', $tenant)
+                //
+                // The population is WORK that is not archived: a soft-deleted task is nobody's, and an ongoing responsibility (the organization owner's) is
+                // never overdue and never finished, so counting it would only push the percentage up.
+                $work = function () use ($tenant) {
+                    $q = DB::table('task')->where('sub_institute_id', $tenant)->whereNull('deleted_at');
+                    LinkedTaskService::whereNotOngoing($q, 'task');
+
+                    return $q;
+                };
+                $d = $work()->count();
+                $overdue = $work()
                     ->whereNotNull('task_date')->where('task_date', '<', now()->toDateString())
                     ->whereNotIn(DB::raw('UPPER(TRIM(status))'), ['COMPLETED', 'COMPLETE', 'DONE', 'CLOSED'])
                     ->count();
                 return [$this->pct($d - $overdue, $d), $d - $overdue, $d];
 
             case 'capability_coverage':
-                $n = DB::table('competency_kasba_rating')->where('sub_institute_id', $tenant)
+                $n = UsableRatings::scope(DB::table('competency_kasba_rating'))->where('sub_institute_id', $tenant)
                     ->distinct()->count('user_id');
                 return [$this->pct($n, $employees), $n, $employees];
 

@@ -1,0 +1,6 @@
+my-tasks@1440 sideways=false violations=0 []
+dashboard@1440 sideways=false violations=0 []
+calendar@1440 sideways=false violations=0 []
+my-tasks@390 sideways=false violations=2 [aria-hidden-focus:serious:1, button-name:critical:1]
+dashboard@390 sideways=false violations=2 [aria-hidden-focus:serious:1, button-name:critical:1]
+calendar@390 sideways=false violations=2 [aria-hidden-focus:serious:1, button-name:critical:1]

@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use App\Services\Org\DepartmentMergeService;
+use App\Services\Org\DepartmentCenterRules;
+use App\Support\OrgLocations;
 
 class DepartmentManagementController extends Controller
 {
@@ -111,6 +113,13 @@ class DepartmentManagementController extends Controller
             $query->where('d.status', 0);
         }
 
+        // ?location_id=<center id> or ?location_id=none (institute-wide departments only)
+        if (OrgLocations::ready() && $request->filled('location_id')) {
+            strtolower((string) $request->query('location_id')) === 'none'
+                ? $query->whereNull('d.location_id')
+                : $query->where('d.location_id', (int) $request->query('location_id'));
+        }
+
         if ($search = trim((string) $request->query('search', ''))) {
             $query->where(function ($q) use ($search) {
                 $q->where('d.department', 'like', '%' . $search . '%')
@@ -198,6 +207,7 @@ class DepartmentManagementController extends Controller
             'parent_id'   => 'nullable|integer|min:0',
             'code'        => 'nullable|string|max:50',
             'description' => 'nullable|string',
+            'location_id' => 'nullable|integer|min:0',
         ]);
 
         if ($validator->fails()) {
@@ -218,17 +228,17 @@ class DepartmentManagementController extends Controller
 
         $name = trim((string) $request->input('department'));
 
-        $duplicate = DB::table('hrms_departments')
-            ->where('sub_institute_id', $tenantId)
-            ->where('parent_id', $parentId)
-            ->where('department', $name)
-            ->whereNull('deleted_at')
-            ->exists();
+        // Centers (plan R2-R4): the center this department gets - filled in from a centered parent, refused when the request names another one.
+        [$locationId, $centerError] = DepartmentCenterRules::forCreate($tenantId, $parentId, $request->input('location_id'), $request->has('location_id'));
+        if ($centerError) {
+            return response()->json(['status' => 0, 'message' => $centerError, 'errors' => ['location_id' => [$centerError]]], 422);
+        }
 
-        if ($duplicate) {
+        // R3 (replaces the old same-parent-same-name check): Sales in two different centers is allowed, a second Sales in one center is not.
+        if (DepartmentCenterRules::duplicateExists($tenantId, $parentId, $name, $locationId)) {
             return response()->json([
                 'status'  => 0,
-                'message' => 'A department with this name already exists at this level',
+                'message' => 'A department with this name already exists at this level' . ($locationId ? ' in this center' : ''),
             ], 409);
         }
 
@@ -237,7 +247,7 @@ class DepartmentManagementController extends Controller
             ->where('parent_id', $parentId)
             ->max('sort_order');
 
-        $id = DB::table('hrms_departments')->insertGetId([
+        $id = DB::table('hrms_departments')->insertGetId(array_merge([
             'department'       => $name,
             'parent_id'        => $parentId,
             'code'             => $this->normalise($request->input('code')),
@@ -255,7 +265,7 @@ class DepartmentManagementController extends Controller
             'created_by'       => $actorId,
             'created_at'       => now(),
             'updated_at'       => now(),
-        ]);
+        ], OrgLocations::ready() ? ['location_id' => $locationId] : []));
 
         // Phase 7.2 — this is the sub-department write path Neo4jProjector's
         // own docblock flagged as unwired (departmentController::store() was
@@ -301,6 +311,7 @@ class DepartmentManagementController extends Controller
             'roles_responsibility' => 'nullable|string',
             'status'               => 'sometimes|integer|in:0,1',
             'parent_id'            => 'sometimes|integer|min:0',
+            'location_id'          => 'sometimes|nullable|integer|min:0',
         ]);
 
         if ($validator->fails()) {
@@ -313,28 +324,48 @@ class DepartmentManagementController extends Controller
 
         $updates = ['updated_by' => $actorId, 'updated_at' => now()];
 
-        if ($request->has('department')) {
-            $name     = trim((string) $request->input('department'));
-            $parentId = $request->has('parent_id')
-                ? (int) $request->input('parent_id')
-                : (int) $department->parent_id;
+        // Centers (plan R2-R5): the center this department will have AFTER the save, and whether that is a change.
+        $centersOn       = OrgLocations::ready();
+        $currentLocation = $centersOn && $department->location_id !== null ? (int) $department->location_id : null;
+        $newLocation     = $currentLocation;
+        if ($centersOn && $request->has('location_id')) {
+            $newLocation = DepartmentCenterRules::normalise($request->input('location_id'));
+        }
+        $newParent     = $request->has('parent_id') ? (int) $request->input('parent_id') : (int) $department->parent_id;
+        $centerChanged = $newLocation !== $currentLocation;
 
-            $duplicate = DB::table('hrms_departments')
-                ->where('sub_institute_id', $tenantId)
-                ->where('parent_id', $parentId)
-                ->where('department', $name)
-                ->where('id', '!=', $department->id)
-                ->whereNull('deleted_at')
-                ->exists();
+        if ($centerChanged) {
+            if ($error = DepartmentCenterRules::centerUsable($tenantId, $newLocation)) {
+                return response()->json(['status' => 0, 'message' => $error, 'errors' => ['location_id' => [$error]]], 422);
+            }
+            if ($error = DepartmentCenterRules::centerChangeBlocker($tenantId, (int) $department->id)) {
+                return response()->json(['status' => 0, 'message' => $error], 409);
+            }
+        }
 
-            if ($duplicate) {
+        // R4: under a centered parent the department must be in the parent's center.
+        if ($centersOn && ($centerChanged || $request->has('parent_id')) && ($error = DepartmentCenterRules::forMove($tenantId, $newParent, $newLocation))) {
+            return response()->json(['status' => 0, 'message' => $error, 'errors' => ['location_id' => [$error]]], 422);
+        }
+
+        // R3: a rename, a move under another parent or a change of center can each create a clash. (The old check ran only on a rename.)
+        if ($request->has('department') || $request->has('parent_id') || $centerChanged) {
+            $nameToCheck = $request->has('department') ? trim((string) $request->input('department')) : (string) $department->department;
+
+            if (DepartmentCenterRules::duplicateExists($tenantId, $newParent, $nameToCheck, $newLocation, (int) $department->id)) {
                 return response()->json([
                     'status'  => 0,
-                    'message' => 'A department with this name already exists at this level',
+                    'message' => 'A department with this name already exists at this level' . ($newLocation ? ' in this center' : ''),
                 ], 409);
             }
+        }
 
-            $updates['department'] = $name;
+        if ($request->has('department')) {
+            $updates['department'] = trim((string) $request->input('department'));
+        }
+
+        if ($centerChanged) {
+            $updates['location_id'] = $newLocation;
         }
 
         foreach (['code', 'description', 'roles_responsibility'] as $field) {
@@ -371,6 +402,194 @@ class DepartmentManagementController extends Controller
         );
 
         return response()->json(['status' => 1, 'message' => 'Department updated successfully']);
+    }
+
+    /**
+     * POST /api/departments-management/{id}/duplicate
+     *   { "location_ids": [3, 4], "copy_roles": true, "copy_documents": true }
+     *
+     * "Sales" in Adajan -> "Sales" in Pal. One department ROW per center (plan decision D1), so a copy starts EMPTY unless told otherwise: with copy_roles its
+     * job roles come along, with copy_documents its SOPs, policies and rules. Job roles matter most - an employee's job role must belong to their exact
+     * department row, so a copy without them would have nothing to assign.
+     *
+     * The copy keeps the name, code, description, responsibilities and status. It does NOT copy: the head (a person, not a template), the employees, the
+     * sub-departments, or anything else keyed by department_id (projects, frameworks, postings...). Its parent is kept only when the parent is institute-wide;
+     * a centered parent lives in another center, so the copy goes to the top level.
+     *
+     * Per center: skipped (with the reason) when the center is unusable, is the source's own center, or the name would clash there (plan R3); otherwise one
+     * transaction creates the department and copies the rows, so a failure leaves nothing half-copied. 201 when at least one copy was made, else 422.
+     */
+    public function duplicate(Request $request, $id)
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
+        }
+        $tenantId = $identity['sub_institute_id'];
+        $actorId  = $identity['user_id'];
+
+        if (!OrgLocations::ready()) {
+            return response()->json(['status' => 0, 'message' => 'Centers are not set up on this database yet.'], 503);
+        }
+
+        $source = $this->findForTenant($id, $tenantId);
+        if (!$source) {
+            return response()->json(['status' => 0, 'message' => 'Department not found'], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'location_ids'   => 'required|array|min:1|max:50',
+            'location_ids.*' => 'integer|min:1',
+            'copy_roles'     => 'sometimes|boolean',
+            'copy_documents' => 'sometimes|boolean',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => 'Validation failed', 'errors' => $validator->errors()], 422);
+        }
+
+        $copyRoles = $request->boolean('copy_roles', true);
+        $copyDocs  = $request->boolean('copy_documents', true);
+
+        $parentId     = (int) $source->parent_id;
+        $parentCenter = $parentId > 0 ? DepartmentCenterRules::centerOf($tenantId, $parentId) : null;
+        $newParent    = ($parentId > 0 && $parentCenter === null) ? $parentId : 0;
+        $sourceCenter = $source->location_id !== null ? (int) $source->location_id : null;
+
+        $created = [];
+        $skipped = [];
+
+        foreach (array_values(array_unique(array_map('intval', (array) $request->input('location_ids')))) as $locationId) {
+            if ($locationId === $sourceCenter) {
+                $skipped[] = ['location_id' => $locationId, 'reason' => 'This department is already in that center.'];
+                continue;
+            }
+            if ($error = DepartmentCenterRules::centerUsable($tenantId, $locationId)) {
+                $skipped[] = ['location_id' => $locationId, 'reason' => $error];
+                continue;
+            }
+            if (DepartmentCenterRules::duplicateExists($tenantId, $newParent, (string) $source->department, $locationId)) {
+                $skipped[] = ['location_id' => $locationId, 'reason' => 'A department with this name already exists there (or is institute-wide).'];
+                continue;
+            }
+
+            try {
+                $result = DB::transaction(function () use ($source, $tenantId, $actorId, $newParent, $locationId, $copyRoles, $copyDocs) {
+                    $nextSort = (int) DB::table('hrms_departments')
+                        ->where('sub_institute_id', $tenantId)
+                        ->where('parent_id', $newParent)
+                        ->max('sort_order');
+
+                    $newId = (int) DB::table('hrms_departments')->insertGetId([
+                        'department'           => $source->department,
+                        'parent_id'            => $newParent,
+                        'code'                 => $source->code,
+                        'description'          => $source->description,
+                        'tasks'                => $source->tasks,
+                        'roles_responsibility' => $source->roles_responsibility,
+                        'status'               => (int) $source->status,
+                        'is_calculated'        => (int) $source->is_calculated,
+                        'sort_order'           => $nextSort + 1,
+                        'location_id'          => $locationId,
+                        'sub_institute_id'     => $tenantId,
+                        'created_by'           => $actorId,
+                        'created_at'           => now(),
+                        'updated_at'           => now(),
+                    ]);
+
+                    $roles = $copyRoles ? $this->copyDepartmentRows('s_user_jobrole', (int) $source->id, $newId, $tenantId, $actorId) : 0;
+                    $docs  = 0;
+                    if ($copyDocs) {
+                        foreach (['department_sops', 'department_policies', 'department_rules'] as $table) {
+                            $docs += $this->copyDepartmentRows($table, (int) $source->id, $newId, $tenantId, $actorId);
+                        }
+                    }
+
+                    return ['department_id' => $newId, 'roles_copied' => $roles, 'documents_copied' => $docs];
+                });
+            } catch (\Throwable $e) {
+                report($e);
+                $skipped[] = ['location_id' => $locationId, 'reason' => 'It could not be copied, so nothing was created there.'];
+                continue;
+            }
+
+            app(\App\Services\Events\EventRecorder::class)->record(
+                'department.changed',
+                (int) $tenantId,
+                'department',
+                (int) $result['department_id'],
+                $actorId !== null ? (int) $actorId : null,
+                ['department' => $source->department, 'duplicated_from' => (int) $source->id]
+            );
+
+            $created[] = ['location_id' => $locationId, 'location_name' => DepartmentCenterRules::centerName($tenantId, $locationId)] + $result;
+        }
+
+        if ($created === []) {
+            return response()->json([
+                'status'  => 0,
+                'message' => $skipped[0]['reason'] ?? 'Nothing was copied.',
+                'data'    => ['created' => [], 'skipped' => $skipped],
+            ], 422);
+        }
+
+        return response()->json([
+            'status'  => 1,
+            'message' => count($created) === 1 ? 'Department copied to 1 center.' : 'Department copied to ' . count($created) . ' centers.',
+            'data'    => ['created' => $created, 'skipped' => $skipped],
+        ], 201);
+    }
+
+    /**
+     * Copies the live rows of one department-keyed table to a new department. The column list comes from the table itself (everything except the id, the
+     * department link and the audit columns), so it cannot drift when a column is added. Rows of the same tenant only; soft-deleted rows are not copied.
+     * Only ever called with a fixed list of table names (never a request value).
+     */
+    private function copyDepartmentRows(string $table, int $fromId, int $toId, int $tenantId, ?int $actorId): int
+    {
+        $columns = array_map(fn ($c) => $c->Field, DB::select('SHOW COLUMNS FROM `' . $table . '`'));
+        $has     = fn (string $c) => in_array($c, $columns, true);
+
+        if (!$has('department_id')) {
+            return 0;
+        }
+
+        $skip = ['id', 'department_id', 'created_by', 'updated_by', 'deleted_by', 'created_at', 'updated_at', 'deleted_at'];
+        $copy = array_values(array_diff($columns, $skip));
+
+        $rows = DB::table($table)
+            ->where('department_id', $fromId)
+            ->when($has('sub_institute_id'), fn ($q) => $q->where('sub_institute_id', $tenantId))
+            ->when($has('deleted_at'), fn ($q) => $q->whereNull('deleted_at'))
+            ->get();
+
+        $copied = 0;
+
+        foreach ($rows->chunk(200) as $chunk) {
+            $insert = [];
+
+            foreach ($chunk as $row) {
+                $new = ['department_id' => $toId];
+                foreach ($copy as $column) {
+                    $new[$column] = $row->{$column};
+                }
+                if ($has('created_by')) {
+                    $new['created_by'] = $actorId;
+                }
+                if ($has('created_at')) {
+                    $new['created_at'] = now();
+                }
+                if ($has('updated_at')) {
+                    $new['updated_at'] = now();
+                }
+                $insert[] = $new;
+            }
+
+            DB::table($table)->insert($insert);
+            $copied += count($insert);
+        }
+
+        return $copied;
     }
 
     public function destroy(Request $request, $id)
@@ -519,6 +738,11 @@ class DepartmentManagementController extends Controller
                 'status'  => 0,
                 'message' => 'Cannot merge a department into one of its own sub-departments.',
             ], 422);
+        }
+
+        // Centers (plan R6): merge only inside one center.
+        if ($centerError = DepartmentCenterRules::mergeBlocker($tenantId, $source, $target)) {
+            return response()->json(['status' => 0, 'message' => $centerError], 422);
         }
 
         $result = $this->mergeService->merge((int) $source->id, $targetId, $tenantId, $actorId);
@@ -680,6 +904,18 @@ class DepartmentManagementController extends Controller
         $error = $this->validateParentChange($department, $parentId, $tenantId);
         if ($error) {
             return $error;
+        }
+
+        // Centers (plan R3-R4): under a centered parent the department must be in that center, and the name must be free at its new level.
+        if (OrgLocations::ready()) {
+            $loc = $department->location_id !== null ? (int) $department->location_id : null;
+
+            if ($centerError = DepartmentCenterRules::forMove($tenantId, $parentId, $loc)) {
+                return response()->json(['status' => 0, 'message' => $centerError], 422);
+            }
+            if (DepartmentCenterRules::duplicateExists($tenantId, $parentId, (string) $department->department, $loc, (int) $department->id)) {
+                return response()->json(['status' => 0, 'message' => 'A department with this name already exists at this level'], 409);
+            }
         }
 
         // Moving into a new sibling group means the old sort_order is a
@@ -992,6 +1228,9 @@ class DepartmentManagementController extends Controller
         $applied = 0;
         $rows    = [];
 
+        // Centers (plan R7): the center of the department people are being moved INTO (NULL when institute-wide or when centers are not installed).
+        $deptCenter = $assigning && OrgLocations::ready() ? DepartmentCenterRules::centerOf($tenantId, (int) $department->id) : null;
+
         foreach ($request->input('user_ids') as $index => $userId) {
             $userId = (int) $userId;
 
@@ -1004,7 +1243,7 @@ class DepartmentManagementController extends Controller
                 // The job role columns come along because a department move
                 // that leaves the role behind is how the two halves of
                 // department -> job role -> employee drift apart.
-                ->first(['id', 'department_id', 'jobtitle_id', 'allocated_standards']);
+                ->first(array_merge(['id', 'department_id', 'jobtitle_id', 'allocated_standards'], OrgLocations::ready() ? ['location_id'] : []));
 
             if (!$employee) {
                 $rows[] = ['index' => $index, 'user_id' => $userId, 'ok' => false, 'reason' => 'Employee not found in this organisation'];
@@ -1031,6 +1270,26 @@ class DepartmentManagementController extends Controller
             if (!$assigning && $fromDepartmentId !== (int) $department->id) {
                 $rows[] = ['index' => $index, 'user_id' => $userId, 'ok' => false, 'reason' => 'Not in this department'];
                 continue;
+            }
+
+            // Centers: moving into a centered department puts a person with no center there; somebody who works at ANOTHER center is refused here, because
+            // that is a transfer between centers and belongs in Transfer (with a reason and a history), not in a department screen.
+            $fromLocationId = OrgLocations::ready() && $employee->location_id !== null ? (int) $employee->location_id : null;
+            $toLocationId   = $fromLocationId;
+
+            if ($assigning && $deptCenter !== null) {
+                if ($fromLocationId !== null && $fromLocationId !== $deptCenter) {
+                    $rows[] = [
+                        'index'   => $index,
+                        'user_id' => $userId,
+                        'ok'      => false,
+                        'reason'  => 'Works at ' . (DepartmentCenterRules::centerName($tenantId, $fromLocationId) ?? 'another center')
+                            . '. Use Transfer to move them to ' . (DepartmentCenterRules::centerName($tenantId, $deptCenter) ?? 'this center') . '.',
+                    ];
+                    continue;
+                }
+
+                $toLocationId = $deptCenter;
             }
 
             /*
@@ -1070,20 +1329,20 @@ class DepartmentManagementController extends Controller
                 }
             }
 
-            DB::transaction(function () use ($userId, $tenantId, $toDepartmentId, $fromDepartmentId, $effectiveDate, $remarks, $actorId, $newRoleId) {
+            DB::transaction(function () use ($userId, $tenantId, $toDepartmentId, $fromDepartmentId, $effectiveDate, $remarks, $actorId, $newRoleId, $fromLocationId, $toLocationId) {
                 DB::table('tbluser')
                     ->where('id', $userId)
                     ->where('sub_institute_id', $tenantId)
-                    ->update([
+                    ->update(array_merge([
                         'department_id' => $toDepartmentId,
                         // Both columns, so the two readers of an employee's
                         // role cannot disagree afterwards.
                         'jobtitle_id'         => $newRoleId ?: 0,
                         'allocated_standards' => $newRoleId !== null ? (string) $newRoleId : null,
                         'updated_at'          => now(),
-                    ]);
+                    ], OrgLocations::ready() && $toLocationId !== $fromLocationId ? ['location_id' => $toLocationId] : []));
 
-                DB::table('s_mobility_transfers')->insert([
+                DB::table('s_mobility_transfers')->insert(array_merge([
                     'sub_institute_id'   => $tenantId,
                     'user_id'            => $userId,
                     'from_department_id' => $fromDepartmentId,
@@ -1099,7 +1358,12 @@ class DepartmentManagementController extends Controller
                     'created_by'         => $actorId,
                     'created_at'         => now(),
                     'updated_at'         => now(),
-                ]);
+                ], OrgLocations::ready() ? [
+                    'from_location_id'   => $fromLocationId,
+                    'from_location'      => DepartmentCenterRules::centerName($tenantId, $fromLocationId),
+                    'to_location_id'     => $toLocationId,
+                    'to_location'        => DepartmentCenterRules::centerName($tenantId, $toLocationId),
+                ] : []));
             });
 
             $applied++;
@@ -1157,7 +1421,7 @@ class DepartmentManagementController extends Controller
             ->whereNull('tbluser.terminated_date')
             ->whereNull('tbluser.deleted_at');
 
-        return DB::table('hrms_departments as d')
+        $query = DB::table('hrms_departments as d')
             ->leftJoin('tbluser as h', 'h.id', '=', 'd.head_user_id')
             ->where('d.sub_institute_id', $tenantId)
             // The filter that was missing. Without it a soft-deleted row
@@ -1179,6 +1443,15 @@ class DepartmentManagementController extends Controller
                 DB::raw($this->fullNameExpression('h') . ' as head_name'),
             ])
             ->selectSub($employeeCount, 'employee_count');
+
+        // Centers: the department's center and its name. Skipped until the migrations have run on this database, so a deploy that is ahead of the schema works.
+        if (OrgLocations::ready()) {
+            $query->leftJoin('org_locations as loc', function ($join) use ($tenantId) {
+                $join->on('loc.id', '=', 'd.location_id')->where('loc.sub_institute_id', '=', $tenantId);
+            })->addSelect('d.location_id', DB::raw('loc.name as location_name'));
+        }
+
+        return $query;
     }
 
     /**

@@ -1,0 +1,37 @@
+# After the fixes: dev backend, 08:31:02 UTC
+
+## GET /workspace/4595 (department-only task) as Employee 35
+STATUS 200 (1470 ms) application/json
+{"status":1,"message":"Workspace task retrieved successfully.","data":{"id":"4595","title":"ZZ-TI-E2 no person chosen","description":"probe description","project_id":null,"project":"","department_id":"117","department":"Development","assignee_id":null,"assignee":"Unassigned","owner_id":"35","owner":"Sonika Ashvinbhai Pansuriya","status":"PENDING","status_label":null,"priority":"Medium","planned_start_date":"2026-12-08","due_date":"2026-12-09","time_start":"10:00","time_end":"11:00","remarks":null,"recurrence_id":nu
+
+## quick-add WITH project 7 as Employee 35 (takes no part in project 7) -> must be refused, nothing created
+STATUS 201 (1228 ms) application/json
+{"status":1,"message":"Task created successfully.","data":{"id":"4596","project_id":"7","workstream_id":null}}
+
+## quick-add WITH project 7 as Employee 63 (project 7 MANAGER) -> must succeed
+STATUS 201 (669 ms) application/json
+{"status":1,"message":"Task created successfully.","data":{"id":"4597","project_id":"7","workstream_id":null}}
+
+## CORRECTION: user 35 is a MEMBER of projects 6 and 7 (task_management_project_members), so the 201 above for 35 -> project 7 is correct.
+## quick-add WITH project 10 (members: 384 only) as Employee 35 -> must be refused, nothing created. 08:31:24
+STATUS 403 (962 ms) application/json
+{"status":0,"message":"You are not part of that project, so you cannot add a task to it. The task was not created."}
+
+## PUT /my-tasks/4594/project -> project 6 (35 is a member) as Employee 35
+STATUS 201 (722 ms) application/json
+{"status":1,"message":"Task added to the project.","data":{"task_id":"4594","project_id":"6","workstream_id":null}}
+
+## PUT /my-tasks/4594/project -> project 10 (not a member) as Employee 35
+STATUS 403 (498 ms) application/json
+{"status":0,"message":"You are not part of that project, so you cannot add a task to it."}
+
+## PUT other person's task 4597 (63's) -> project 7 as Employee 35
+STATUS 403 (436 ms) application/json
+{"status":0,"message":"You can only put your own task in a project."}
+
+## project 7 detail tasks tab must contain 4596 and 4597 (read as Employee 63)
+tasks in project 7: 19 | ids incl 4596/4597: 4597,4596
+
+## unlink 4594 (cleanup)
+STATUS 200 (451 ms) application/json
+{"status":1,"message":"Task removed from its project.","data":{"task_id":"4594","project_id":null,"workstream_id":null,"removed":1}}

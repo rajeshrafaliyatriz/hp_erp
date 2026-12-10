@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Database\Schema\LegacyMariaDbSchemaGrammar;
 use App\Listeners\RecordScheduledTaskRun;
+use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskSkipped;
@@ -16,7 +17,6 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
-use Laravel\Sanctum\PersonalAccessToken;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -36,6 +36,14 @@ class AppServiceProvider extends ServiceProvider
         // Discovered data sources are worked out once per request: the module list, prefixes and
         // table specs are cached underneath, but the catalogue asks for its definitions many times.
         $this->app->scoped(\App\Domain\AI\Discovery\DiscoveredSources::class);
+
+        // G2gGraphProjector depends on the CypherRunner interface (not
+        // Neo4jService directly) so its tests can bind a fake that records
+        // calls instead of opening a real Bolt connection — see
+        // GraphControllerTenantIsolationTest for why Neo4jService itself
+        // can't be faked this cleanly (its constructor always builds a real
+        // client, with no seam to inject one).
+        $this->app->bind(\App\Services\Graph\CypherRunner::class, \App\Services\Graph\Neo4jCypherRunner::class);
     }
 
     /**
@@ -46,6 +54,9 @@ class AppServiceProvider extends ServiceProvider
         Schema::defaultStringLength(191);
 
         $this->useLegacySafeSchemaGrammar();
+
+        // (A-1) Nothing here creates `personal_access_tokens` any more: schema changes do not belong in a request. The table comes from the migration
+        // 2025_04_30_053513_create_personal_access_tokens_table; if it is missing, token lookups fail closed (401).
 
         $this->recordScheduledTaskRuns();
 
@@ -64,7 +75,7 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('simulation-assets', function (Request $request) {
             $bearer = trim((string) ($request->bearerToken() ?: $request->input('token')));
-            $token = $bearer === '' ? null : PersonalAccessToken::findToken($bearer);
+            $token = $bearer === '' ? null : \App\Support\PersonalAccessTokenResolver::findToken($bearer);
 
             return Limit::perMinute(30)
                 ->by($token ? 'user:' . $token->tokenable_type . ':' . $token->tokenable_id : 'ip:' . $request->ip())
@@ -98,6 +109,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(ScheduledTaskFinished::class, [RecordScheduledTaskRun::class, 'finished']);
         Event::listen(ScheduledTaskFailed::class, [RecordScheduledTaskRun::class, 'failed']);
         Event::listen(ScheduledTaskSkipped::class, [RecordScheduledTaskRun::class, 'skipped']);
+        // S1 / SCH: a background run is closed with its real exit code; registered here as well as by listener discovery, a second registration is a no-op on a closed run
+        Event::listen(ScheduledBackgroundTaskFinished::class, [RecordScheduledTaskRun::class, 'handleBackgroundFinished']);
     }
 
     /**

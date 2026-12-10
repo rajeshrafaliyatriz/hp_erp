@@ -1,0 +1,15 @@
+lead            table=crm_leads               open(tenant6)=81 sample_open=[78,504] closed_sample=[548] current_assignee=28
+contact         table=crm_contacts            open(tenant6)=109 sample_open=[20,104] closed_sample=[] current_assignee=28
+organization    table=crm_organizations       open(tenant6)=23 sample_open=[135,136] closed_sample=[] current_assignee=28
+opportunity     table=crm_opportunities       open(tenant6)=16 sample_open=[268,269] closed_sample=[256] current_assignee=28
+quote           table=crm_quotes              open(tenant6)=7 sample_open=[1,70] closed_sample=[74] current_assignee=28
+sales_order     table=crm_sales_orders        open(tenant6)=8 sample_open=[40,41] closed_sample=[] current_assignee=28
+invoice         table=crm_invoices            open(tenant6)=0 sample_open=[] closed_sample=[90] current_assignee=NULL
+campaign        table=crm_campaigns           open(tenant6)=3 sample_open=[12,13] closed_sample=[] current_assignee=28
+signal_company  table=g2g_companies           open(tenant6)=71 sample_open=[1,2] closed_sample=[] current_assignee=NULL
+signal_contact  table=g2g_signal_contacts     open(tenant6)=16 sample_open=[4,5] closed_sample=[] current_assignee=NULL
+gtm_campaign    table=gtm_campaigns           open(tenant6)=0 sample_open=[] closed_sample=[] current_assignee=NULL
+gtm_deal        table=gtm_deals               open(tenant6)=2 sample_open=[93,125] closed_sample=[] current_assignee=NULL
+faq             table=crm_faqs                open(tenant6)=0 sample_open=[] closed_sample=[] current_assignee=NULL
+service_contracttable=crm_service_contracts   open(tenant6)=0 sample_open=[] closed_sample=[] current_assignee=NULL
+asset           table=crm_assets              open(tenant6)=0 sample_open=[] closed_sample=[] current_assignee=NULL

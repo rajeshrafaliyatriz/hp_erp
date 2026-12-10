@@ -315,7 +315,9 @@ class taskController extends Controller
                 COALESCE(CONCAT_WS(' ',u3.first_name,u3.middle_name,u3.last_name), 'Not Approved') AS approved_by,
                 hd.department, uj.jobrole")
             ->where("t.SYEAR", "=", $syear)
-            ->where("t.sub_institute_id", "=", $sub_institute_id);
+            ->where("t.sub_institute_id", "=", $sub_institute_id)
+            // An archived (soft-deleted) task is not listed.
+            ->whereNull('t.deleted_at');
 
         // Apply date filters
         if (isset($from_date)) {
@@ -349,6 +351,7 @@ class taskController extends Controller
             ->whereRaw("(TASK_ALLOCATED_TO = '" . $user_id . "' OR TASK_ALLOCATED = '" . $user_id . "')")
             ->where('task_type', '=', 'High')
             ->where('TASK_DATE', date('Y-m-d'))
+            ->whereNull('deleted_at')
             ->get()->toArray();
 
         $res['status_code'] = 1;
@@ -819,25 +822,32 @@ class taskController extends Controller
         $syear = $request->session()->get("syear");
         $user_profile_name = $request->session()->get("user_profile_name");
 
+        // LEFT joins: the giver, the creator and the assignee only supply NAMES here. A task whose giver or creator has since been disabled (a task made from a CRM record
+        // is given by the record's creator) used to return no row at all, and the lines below read $result[0] and answered 500.
         $result = DB::table("task as t")
-            ->join('tbluser as u', function ($join) use ($sub_institute_id) {
+            ->leftJoin('tbluser as u', function ($join) use ($sub_institute_id) {
                 $join->whereRaw("t.TASK_ALLOCATED = u.id AND u.sub_institute_id = '" . $sub_institute_id . "'")->where('u.status', 1); // 23-04-24 by uma
             })
-            ->join('tbluser as u1', function ($join) use ($sub_institute_id) {
+            ->leftJoin('tbluser as u1', function ($join) use ($sub_institute_id) {
                 $join->whereRaw("t.CREATED_BY = u1.id AND u1.sub_institute_id = '" . $sub_institute_id . "'")->where('u1.status', 1); // 23-04-24 by uma
             })
-            ->join('tbluser as u2', function ($join) use ($sub_institute_id) {
+            ->leftJoin('tbluser as u2', function ($join) use ($sub_institute_id) {
                 $join->whereRaw("t.TASK_ALLOCATED_TO = u2.id AND u2.sub_institute_id = '" . $sub_institute_id . "'")->where('u2.status', 1); // 23-04-24 by uma
             })
             ->selectRaw("t.*, CONCAT_WS(' ',u.first_name,u.middle_name,u.last_name) AS manageby, 
             CONCAT_WS(' ',u1.first_name,u1.middle_name,u1.last_name) AS ALLOCATOR,
             CONCAT_WS(' ',u2.first_name,u2.middle_name,u2.last_name) AS ALLOCATED_TO")
             ->where("t.ID", "=", $id)
+            ->whereNull('t.deleted_at')
             ->get()->toArray();
 
         $result = array_map(function ($value) {
             return (array) $value;
         }, $result);
+
+        if ($result === []) {
+            abort(404, 'Task not found.');
+        }
 
         $editData = $result[0];
 
@@ -968,7 +978,13 @@ class taskController extends Controller
             $data = $request->except(['_method', '_token', 'token', 'submit', 'TASK_ATTACHMENT', 'formName', 'selDepartment', 'selSubDepartment', 'selType', 'task_date', 'add', 'type', 'syear', 'sub_institute_id', 'user_id', 'manageby', 'KRA', 'KPA', 'skills','department','jobrole']);
 
             $data['kra'] = $KRA;
-            $data['TASK_DATE'] = Carbon::parse($request->TASK_DATE)->format('Y-m-d');
+            // A missing date used to be parsed as TODAY (Carbon::parse(null)), so every edit that left the date out re-dated the task to today and wiped the real one.
+            // Now it is written only when the form sent one.
+            if ($request->filled('TASK_DATE')) {
+                $data['TASK_DATE'] = Carbon::parse($request->TASK_DATE)->format('Y-m-d');
+            } else {
+                unset($data['TASK_DATE']);
+            }
 
             $data['kpa'] = $KPA;
             $data['task_type'] = $task_type;
@@ -1008,6 +1024,22 @@ class taskController extends Controller
                 'status_code' => 0,
                 'message' => $this->statusTransitions->message($before['status'] ?? null, $requestedStatus),
             ], 422);
+        }
+
+        // A task that comes from a ticket or a CRM record: the record owns its assignee, and an ongoing responsibility is never completed or dated by a person.
+        $linkedTasks = app(\App\Services\TaskManagement\LinkedTaskService::class);
+        $linkedRefusal = null;
+        if (!empty($TASK_ALLOCATED_TO) && is_numeric($TASK_ALLOCATED_TO)) {
+            $linkedRefusal = $linkedTasks->assigneeChangeRefusal((int) $sub_institute_id, (int) $id, (int) $TASK_ALLOCATED_TO);
+        }
+        if ($linkedRefusal === null && $requestedStatus !== null && $this->statusTransitions->normalise($requestedStatus) === 'COMPLETED') {
+            $linkedRefusal = $linkedTasks->ongoingRefusal((int) $sub_institute_id, (int) $id, 'complete');
+        }
+        if ($linkedRefusal === null && !empty($data['TASK_DATE'])) {
+            $linkedRefusal = $linkedTasks->ongoingRefusal((int) $sub_institute_id, (int) $id, 'date');
+        }
+        if ($linkedRefusal !== null) {
+            return response()->json(['status_code' => 0, 'message' => $linkedRefusal], 422);
         }
 
         /*
@@ -1184,16 +1216,18 @@ class taskController extends Controller
         $sub_institute_id = $this->apiTenantId($request);
         $syear = $request->input('syear');
 
+        // LEFT joins: the three people only supply names. A task whose giver or creator was disabled later (a task made from a CRM record is given by the record's creator)
+        // used to vanish from this report without a trace.
         $taskData = DB::table("task as t")
-            ->join('tbluser as u', function ($join) use ($sub_institute_id) {
+            ->leftJoin('tbluser as u', function ($join) use ($sub_institute_id) {
                 $join->whereRaw("t.TASK_ALLOCATED = u.id AND u.sub_institute_id = ?", [$sub_institute_id])
                     ->where('u.status', 1);
             })
-            ->join('tbluser as u1', function ($join) use ($sub_institute_id) {
+            ->leftJoin('tbluser as u1', function ($join) use ($sub_institute_id) {
                 $join->whereRaw("t.CREATED_BY = u1.id AND u1.sub_institute_id = ?", [$sub_institute_id])
                     ->where('u1.status', 1);
             })
-            ->join('tbluser as u2', function ($join) use ($sub_institute_id) {
+            ->leftJoin('tbluser as u2', function ($join) use ($sub_institute_id) {
                 $join->whereRaw("t.TASK_ALLOCATED_TO = u2.id AND u2.sub_institute_id = ?", [$sub_institute_id])
                     ->where('u2.status', 1);
             })

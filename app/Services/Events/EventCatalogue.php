@@ -180,6 +180,31 @@ class EventCatalogue
             // than leaving the read path to guess the date - see the class.
             'AchievementAwarder'          => self::REACTOR,
         ],
+        /*
+         * S1 (9 Dec 2026, owner decision D3). Recorded ONCE per enrolment by App\Services\Lms\CourseLifecycle when a learner finishes every lesson (and counted session) of a
+         * course that has NO valid assessment: the enrolment is completed, but nothing was assessed. It is deliberately NOT `course.completed`, because that event is what
+         * CertificateIssuer turns into a certificate. The consumers here are exactly two, and neither touches a person's capability record:
+         *
+         *   AuditLogProjector   the audit trail of the completion.
+         *   AchievementAwarder  the badge for finishing a course. A badge is not competency evidence (it moves no level, writes no evidence row, proposes no rating), so it may
+         *                       follow a lessons-only completion; it checks the same criteria it checks for course.completed.
+         *
+         * NOT here, on purpose: CertificateIssuer (a certificate certifies an assessment), CapabilityEvidenceProjector (evidence), NotificationDispatcher (nothing to tell: the
+         * learner is already on the screen that completed it). Adding any of them is a decision about competency evidence and belongs to the owner, not to this list.
+         */
+        'course.lessons_completed' => [
+            'AchievementAwarder'          => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+        /*
+         * S2 (9 Dec 2026, owner decision D1). Recorded ONCE per version by App\Services\Lms\CourseVersions when a material change to a course is published (lessons added, removed, reordered
+         * or retitled, or the assessment paper or its questions changed): the version, the change note, the effect on people who already completed the course (none | refresher | require)
+         * and how many were re-opened. Audit trail only, on purpose: the people a `require` re-opens see the course in My Learning and Assignments, and telling them by inbox or e-mail needs a
+         * recipient rule and a template, which is a separate decision. No reactor, no competency evidence, no certificate.
+         */
+        'course.version_published' => [
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
         // X-06 deferred this; X-11 UN-DEFERS it. CertificateIssuer now emits it,
         // and the certificate row it announces exists before the emit happens.
         'certification.issued' => [
@@ -190,11 +215,58 @@ class EventCatalogue
             'NotificationDispatcher'      => self::REACTOR,
             'RemediationRecommender'      => self::REACTOR,
         ],
+
+        /*
+         * PL5 (7 Dec 2026). Emitted by the second sweep of `certifications:scan-expiry` once a credential's valid-until date has passed, one event per
+         * credential per date (App\Support\Competency\CredentialExpired). The recipient is the holder, a stored fact on the row; in-app only (no e-mail
+         * template is seeded). No RemediationRecommender: assigning a renewal course to a credential that has already lapsed is a separate decision.
+         */
+        'certification.expired' => [
+            'NotificationDispatcher'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+
+        /*
+         * PL5. Emitted by `competency:scan-overdue-plans`, one event per plan per due date (App\Support\Competency\PlanOverdue). The recipient is the
+         * plan's own person, and the named approver only while the plan still waits for approval - both stored facts on the plan row. In-app only.
+         */
+        'development_plan.overdue' => [
+            'NotificationDispatcher'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+
+        /*
+         * PL5. Recorded by App\Support\Competency\RatingRequested::announce() when an assessment is launched with an assessor named (the call is one line in
+         * AssessmentController::store, added by the lead; until then nothing emits it). The recipient is the assessor, a stored fact on the assessment row.
+         * In-app only.
+         */
+        'assessment.requested' => [
+            'NotificationDispatcher'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+
+        /*
+         * EV-B (Scenario B, 7 Dec 2026). Recorded by App\Services\Lms\CourseAlerts: `lms.assessment_missing` when a course with lessons has no valid assessment (to the organisation's
+         * administrators and HR, once per raise; one digest for a first sweep) and `lms.assessment_ready` when it gets one (to each learner who was waiting, once). Both IN-APP ONLY.
+         */
+        'lms.assessment_missing' => [
+            'NotificationDispatcher'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+        'lms.assessment_ready' => [
+            'NotificationDispatcher'      => self::REACTOR,
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
         'employee.role_assigned' => [
             // X-12: MandatoryLearningAssigner ABSORBED into LearningAssigner.
             // They differed only in where the course list came from, and two
             // classes meant two places to get idempotency wrong.
             'LearningAssigner'            => self::REACTOR,
+            // Phase 8, item 4 - Hierarchy extended to the Person level.
+            // jobrole_id already rides this event from all four emitters (hire,
+            // directory edit, promotion, transfer); this adds the graph as a
+            // second, independent consumer rather than opening a new write path.
+            'Neo4jProjector'              => self::PROJECTOR,
         ],
         'employee.offboarded' => [
             'NotificationDispatcher'      => self::REACTOR,
@@ -333,22 +405,17 @@ class EventCatalogue
         'crm.lead.replied' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR, 'NotificationDispatcher' => self::REACTOR],
         'crm.opportunity.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'crm.opportunity.stage_changed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.opportunity.customer_converted' => ['AuditLogProjector' => self::PROJECTOR],
         'crm.opportunity.inactive' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR, 'NotificationDispatcher' => self::REACTOR],
         'crm.opportunity.overdue' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR, 'NotificationDispatcher' => self::REACTOR],
         'crm.lead.reply_classified' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'crm.lead.meeting_proposed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
+        'crm.lead.related_transferred' => ['AuditLogProjector' => self::PROJECTOR],
         'crm.lead.meeting_booked' => ['AuditLogProjector' => self::PROJECTOR],
-        'gtm.account.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.account.updated' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
-        'gtm.account.deleted' => ['AuditLogProjector' => self::PROJECTOR],
-        'gtm.account.icp_scored' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
-        'gtm.contact.created' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
-        'gtm.contact.updated' => ['AuditLogProjector' => self::PROJECTOR],
-        'gtm.contact.deleted' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.contact.unsubscribed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.contact.replied' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.contact.bounced' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
-        'gtm.contacts.imported' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.activity.logged' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.playbook.created' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.playbook.updated' => ['AuditLogProjector' => self::PROJECTOR],
@@ -389,7 +456,6 @@ class EventCatalogue
         'gtm.renewal.status_changed' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.renewal.due_soon' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
         'gtm.customer.at_risk' => ['AuditLogProjector' => self::PROJECTOR, 'GtmWorkflowRunner' => self::REACTOR],
-        'gtm.forecast.settings_updated' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.workflow.created' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.workflow.updated' => ['AuditLogProjector' => self::PROJECTOR],
         'gtm.workflow.status_changed' => ['AuditLogProjector' => self::PROJECTOR],
@@ -409,6 +475,7 @@ class EventCatalogue
         'signals.opportunity.contacted' => ['AuditLogProjector' => self::PROJECTOR],
         'signals.opportunity.reopened' => ['AuditLogProjector' => self::PROJECTOR],
         'signals.opportunity.promoted' => ['AuditLogProjector' => self::PROJECTOR],
+        'signals.opportunity.converted' => ['AuditLogProjector' => self::PROJECTOR],
 
         /*
          * Agent gateway (agentic CRM slice 7, thin: the Organisation agent), written by App\Domain\AgentGateway\AgentEvents. PROJECTOR only: nothing reacts
@@ -429,6 +496,15 @@ class EventCatalogue
          */
         'outreach.claim.proposed' => ['AuditLogProjector' => self::PROJECTOR],
         'outreach.claim.decided' => ['AuditLogProjector' => self::PROJECTOR],
+
+        /*
+         * The product pair review (slice 15, track P2-D), written by App\Domain\ProductMaster\ProductMerger and `product-master:unify`. PROJECTOR only: nothing reacts to a
+         * merge; the events are the audit trail of which two records a person said were the same product, whose name was kept, what moved, and who undid it. Every key
+         * carries a unique stamp, because a pair can be merged, undone and merged again, and a key naming only the pair would lose the second event.
+         */
+        'product.merged' => ['AuditLogProjector' => self::PROJECTOR],
+        'product.match_decided' => ['AuditLogProjector' => self::PROJECTOR],
+        'product.merge_undone' => ['AuditLogProjector' => self::PROJECTOR],
 
         /*
          * Contact facts ledger (agentic CRM slice 4), written by App\Domain\Facts\FactEvents. PROJECTOR only: nothing reacts to a proposed or decided fact yet;

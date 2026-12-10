@@ -132,7 +132,7 @@ class AJAXController extends Controller
         }
 
         $token = $request->input('token') ?: $request->bearerToken();
-        if ($token && ($accessToken = PersonalAccessToken::findToken($token))) {
+        if ($token && ($accessToken = \App\Support\PersonalAccessTokenResolver::findToken($token))) {
             return $this->tableDataNormaliseTenant(optional($accessToken->tokenable)->sub_institute_id);
         }
 
@@ -169,7 +169,7 @@ class AJAXController extends Controller
 
         $token = $request->input('token') ?: $request->bearerToken();
 
-        return $token && PersonalAccessToken::findToken($token) !== null;
+        return $token && \App\Support\PersonalAccessTokenResolver::findToken($token) !== null;
     }
 
     /**
@@ -854,6 +854,9 @@ class AJAXController extends Controller
                 ->join('tbluser as u', 'u.id', '=', 't.task_allocated_to')
                 ->join('tbluserprofilemaster as upm', 'upm.id', '=', 'u.user_profile_id')
                 ->where('t.task_allocated_to', $emp_id)
+                // The caller's own organisation, and not the archived: this list had neither condition.
+                ->where('t.sub_institute_id', $sub_institute_id)
+                ->whereNull('t.deleted_at')
                 ->select('t.id as task_id', 't.task_title', 't.status', 'u.first_name', 'u.last_name', 'upm.name as user_role')
                 ->get();
 
@@ -1349,7 +1352,7 @@ class AJAXController extends Controller
             }
 
             // Find the token in the database
-            $accessToken = PersonalAccessToken::findToken($token);
+            $accessToken = \App\Support\PersonalAccessTokenResolver::findToken($token);
             if (!$accessToken) {
 
                 return response()->json(['message' => 'Invalid token'], 401);
@@ -1952,7 +1955,7 @@ class AJAXController extends Controller
     $chapter_id = $request->input('chapter_id');
 
     // Verify token
-    $accessToken = PersonalAccessToken::findToken($token);
+    $accessToken = \App\Support\PersonalAccessTokenResolver::findToken($token);
     if (!$accessToken) {
         return response()->json(['message' => 'Invalid token'], 401);
     }

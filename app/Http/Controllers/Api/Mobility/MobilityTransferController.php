@@ -10,10 +10,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use App\Models\Mobility\MobilityTransfer;
 use App\Http\Controllers\Api\Mobility\Concerns\ResolvesMobilityContext;
+use App\Http\Controllers\Concerns\VerifiesGraphTenantOwnership;
 
 class MobilityTransferController extends Controller
 {
     use ResolvesMobilityContext;
+    use VerifiesGraphTenantOwnership;
 
     public function __construct(private EventRecorder $events)
     {
@@ -373,6 +375,15 @@ class MobilityTransferController extends Controller
             'updated_at' => now(),
         ];
 
+        // Centers (plan R7): a department that belongs to a center puts the person in that center too. An institute-wide department leaves the center alone.
+        if (\App\Support\OrgLocations::ready() && $transfer->to_department_id) {
+            $toCenter = \App\Services\Org\DepartmentCenterRules::centerOf((int) $transfer->sub_institute_id, (int) $transfer->to_department_id);
+
+            if ($toCenter !== null) {
+                $changes['location_id'] = $toCenter;
+            }
+        }
+
         if ($jobroleId) {
             $changes['allocated_standards'] = $jobroleId;
         } else {
@@ -422,6 +433,153 @@ class MobilityTransferController extends Controller
                 'jobrole_id'         => $jobroleId ?: null,
             ]
         );
+
+        /*
+         * Person-[:WORKS_IN]->Department (Phase 9, item 6) - a SECOND,
+         * independent consumer of this same transaction, same
+         * "one more EventRecorder call, no new write path" pattern Phase 8
+         * item 4 already used for employee.role_assigned itself. Gives the
+         * graph-side "department skill coverage" read below (and the
+         * Heatmap's graph-backed drill-down) a Person<->Department edge to
+         * traverse. Emitted from THIS screen only today - see
+         * Neo4jProjector::projectPersonDepartment()'s own note on partial
+         * coverage.
+         */
+        $this->events->record(
+            'employee_department.changed',
+            (int) $transfer->sub_institute_id,
+            'employee',
+            (int) $transfer->user_id,
+            $transfer->updated_by ? (int) $transfer->updated_by : null,
+            ['department_id' => (int) $transfer->to_department_id]
+        );
+    }
+
+    /**
+     * GET /api/mobility/transfers/{id}/department-skill-impact
+     *
+     * Phase 9, item 6 - "transfer impact on department skill coverage".
+     * Doc-flagged: deterministic graph traversal only, no LLM layer. Answers
+     * one question: for each skill the DESTINATION department's job roles
+     * require, how many WORKS_IN people in that department are rated at or
+     * above the role's requirement, comparing the count WITH and WITHOUT
+     * this transfer's subject.
+     *
+     * Only meaningful once this transfer has COMPLETED - before that, the
+     * person has not actually moved, so there is nothing to compare.
+     *
+     * TENANT ISOLATION: $deptId and $personId come from `$transfer`, already
+     * fetched scoped to `$sid` above, so the Cypher query itself only ever
+     * starts from a department/person this tenant owns. But every id the
+     * query then RETURNS (other people WORKS_IN that department, the skills
+     * their roles require) is re-verified against SQL before use, the same
+     * way SkillHeatmapController::drillGraph() re-verifies its own
+     * near-identical query's results - no node here carries a
+     * sub_institute_id property, and a Department node's numeric deptId is
+     * not guaranteed unique across tenants, so a same-id department in
+     * another tenant could otherwise leak that tenant's people/ratings into
+     * this response.
+     */
+    public function departmentSkillImpact(Request $request, $id, \App\Services\Neo4jService $neo4j)
+    {
+        $context = $this->mobilityContext($request);
+        if ($context instanceof \Illuminate\Http\JsonResponse) {
+            return $context;
+        }
+
+        $sid = (int) $context['sub_institute_id'];
+        $transfer = MobilityTransfer::where('sub_institute_id', $sid)->find($id);
+
+        if (!$transfer) {
+            return $this->mobilityError('Transfer record not found', 404);
+        }
+
+        if ($transfer->status !== 'Completed') {
+            return response()->json([
+                'status'  => 1,
+                'message' => 'This transfer has not completed yet, so there is no department move to measure.',
+                'data'    => ['transfer_id' => (int) $transfer->id, 'completed' => false],
+            ]);
+        }
+
+        $deptId = (int) $transfer->to_department_id;
+        $personId = (int) $transfer->user_id;
+
+        $rows = $neo4j->getClient()->run(
+            'MATCH (d:Department {deptId: $deptId})<-[:WORKS_IN]-(p:Person)-[:HOLDS_JOBROLE]->(jr:JobRole)-[:REQUIRES_SKILL]->(k:KasbaItem {kasbaType: "skill"})
+             OPTIONAL MATCH (p)-[r:RATED]->(k)
+             RETURN k.itemId AS skillId, p.personId AS personId, r.rating AS rating, jr.jobRoleId AS jobroleId',
+            ['deptId' => $deptId]
+        );
+
+        // Re-verify every id against THIS tenant before it is used for
+        // anything - the graph has no sub_institute_id to filter on, and a
+        // Department node's numeric deptId is not guaranteed unique across
+        // tenants. Same discipline SkillHeatmapController::drillGraph()
+        // already applies to its own near-identical query.
+        $rawPersonIds = [];
+        $rawSkillIds = [];
+        foreach ($rows as $row) {
+            $rawPersonIds[] = (int) $row->get('personId');
+            $rawSkillIds[] = (int) $row->get('skillId');
+        }
+
+        $ownedPeople = $this->tenantOwnedIds('tbluser', $rawPersonIds, $sid);
+        $ownedSkillIds = $this->tenantOwnedIds('s_users_skills', $rawSkillIds, $sid);
+
+        $bySkill = [];
+        foreach ($rows as $row) {
+            $skillId = (int) $row->get('skillId');
+            $rating = $row->get('rating');
+            $pid = (int) $row->get('personId');
+
+            // Tenant ownership is the gate: a person or skill the graph
+            // returned that does not resolve inside THIS tenant is dropped,
+            // not trusted.
+            if (!in_array($pid, $ownedPeople, true) || !in_array($skillId, $ownedSkillIds, true)) {
+                continue;
+            }
+
+            if (!isset($bySkill[$skillId])) {
+                $bySkill[$skillId] = ['with_transfer' => 0, 'without_transfer' => 0];
+            }
+            if ($rating !== null) {
+                $bySkill[$skillId]['with_transfer']++;
+                if ($pid !== $personId) {
+                    $bySkill[$skillId]['without_transfer']++;
+                }
+            }
+        }
+
+        $skillIds = array_keys($bySkill);
+        $skillTitles = $skillIds === [] ? [] : DB::table('s_users_skills')
+            ->where('sub_institute_id', $sid)
+            ->whereIn('id', $skillIds)
+            ->pluck('title', 'id')->all();
+
+        $data = array_values(array_map(function ($skillId) use ($bySkill, $skillTitles) {
+            return [
+                'skill_id'    => $skillId,
+                'skill_title' => $skillTitles[$skillId] ?? "Skill #{$skillId}",
+                'covered_with_transfer'    => $bySkill[$skillId]['with_transfer'],
+                'covered_without_transfer' => $bySkill[$skillId]['without_transfer'],
+                'delta'                    => $bySkill[$skillId]['with_transfer'] - $bySkill[$skillId]['without_transfer'],
+            ];
+        }, array_keys($bySkill)));
+
+        return response()->json([
+            'status' => 1,
+            'data'   => [
+                'transfer_id'   => (int) $transfer->id,
+                'completed'     => true,
+                'department_id' => $deptId,
+                'skills'        => $data,
+            ],
+            'empty_is_expected' => $data === [],
+            'empty_reason' => $data === []
+                ? 'No graph-projected WORKS_IN/REQUIRES_SKILL data for this department yet.'
+                : null,
+        ]);
     }
 
 }

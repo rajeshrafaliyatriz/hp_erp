@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\Lms\CourseAssessmentGate;
 use App\Services\Lms\CourseQuizGenerator;
 use App\Http\Controllers\Api\Concerns\ResolvesLmsIdentity;
 use Illuminate\Http\Request;
@@ -60,6 +61,17 @@ class LmsAssessmentController extends Controller
         // The caller's own organisation, from their token - not from whatever
         // sub_institute_id the request asked for.
         return $this->lmsTenantId($request);
+    }
+
+    /**
+     * EV-B (Scenario B, 7 Dec 2026): after a successful change to an assessment or one of its questions, look at the course's "needs an assessment" alert: it is raised, resolved,
+     * reopened or left alone, and the learners who were waiting are told once when the assessment became valid. Never fails the request (the author's save already happened).
+     */
+    private function syncAssessmentAlert(Request $request, $subInstituteId, $courseId): void
+    {
+        if ($subInstituteId && $courseId) {
+            app(CourseAssessmentGate::class)->syncQuietly((int) $subInstituteId, (int) $courseId, $this->contextUserId($request));
+        }
     }
 
     /** The course, or null when it does not exist in this tenant. */
@@ -263,6 +275,7 @@ class LmsAssessmentController extends Controller
                     'updated_at'       => now(),
                 ]
             );
+            $this->syncAssessmentAlert($request, $subInstituteId, $course->id);
 
             return response()->json([
                 'status' => true,
@@ -322,6 +335,11 @@ class LmsAssessmentController extends Controller
                     'updated_at' => now(),
                 ]
             );
+            // the paper may have moved from one course to another: both courses are looked at
+            $this->syncAssessmentAlert($request, $subInstituteId, $course->id);
+            if ((int) $paper->subject_id !== (int) $course->id) {
+                $this->syncAssessmentAlert($request, $subInstituteId, $paper->subject_id);
+            }
 
             return response()->json([
                 'status' => true,
@@ -369,6 +387,7 @@ class LmsAssessmentController extends Controller
                 'deleted_at' => now(),
                 'deleted_by' => $this->contextUserId($request),
             ]);
+            $this->syncAssessmentAlert($request, $subInstituteId, $paper->subject_id);
 
             return response()->json(['status' => true, 'message' => 'Assessment deleted']);
         } catch (\Exception $e) {
@@ -612,6 +631,7 @@ class LmsAssessmentController extends Controller
 
                 return $questionId;
             });
+            $this->syncAssessmentAlert($request, $subInstituteId, $paper->subject_id);
 
             return response()->json([
                 'status' => true,
@@ -700,6 +720,8 @@ class LmsAssessmentController extends Controller
                 $this->syncPaperTotals($id, $this->paperQuestionIds($paper));
             });
 
+            $this->syncAssessmentAlert($request, $subInstituteId, $paper->subject_id);
+
             return response()->json(['status' => true, 'message' => 'Question updated']);
         } catch (\Exception $e) {
             return response()->json([
@@ -748,6 +770,8 @@ class LmsAssessmentController extends Controller
                     array_values(array_filter($ids, fn ($x) => $x !== (int) $questionId))
                 );
             });
+
+            $this->syncAssessmentAlert($request, $subInstituteId, $paper->subject_id);
 
             return response()->json(['status' => true, 'message' => 'Question removed']);
         } catch (\Exception $e) {
@@ -921,6 +945,8 @@ class LmsAssessmentController extends Controller
 
             return $ids;
         });
+
+        $this->syncAssessmentAlert($request, $subInstituteId, $paper->subject_id);
 
         $cited = collect($result['questions'])->whereNotNull('kasba_item_id')->count();
 

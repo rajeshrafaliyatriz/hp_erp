@@ -2,6 +2,8 @@
 
 namespace App\Services\Onboarding;
 
+use App\Support\Competency\UsableRatings;
+use App\Support\OrgLocations;
 use App\Support\RoleKey;
 use Illuminate\Support\Facades\DB;
 
@@ -92,6 +94,43 @@ class NextStepsService
      */
     private const MODULE_CONFIG_LINK = '/settings/module-configuration';
 
+    private const CENTERS_ACCESS_LINK = '/module/organizational-management/organization-setup/centers';
+
+    /**
+     * Resolve the Centers menu id dynamically from tblmenumaster_g2g because
+     * numeric menu ids differ across hosts. Returns 0 (never null) when the
+     * menu row is absent so `forUser()` enters the menu branch and drops the
+     * step cleanly instead of falling into `$step['link']`.
+     */
+    private function centersMenuId(): int
+    {
+        try {
+            $id = DB::table('tblmenumaster_g2g')
+                ->where('access_link', self::CENTERS_ACCESS_LINK)
+                ->where('status', 1)
+                ->value('id');
+
+            return $id !== null ? (int) $id : 0;
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * The people of a tenant, for the setup nudges that COUNT them ("Add your people", "Record who reports to whom", "Measure your people").
+     *
+     * A group admin's delegate (App\Services\Group\GroupDelegates) is a technical identity inside the branch, not a person, so it is never counted: a brand-new
+     * branch has exactly one real person, and a delegate made it two - enough to mark "Add your people" as done. Only delegates are excluded here; these queries
+     * have never filtered suspended or deleted people and that is a separate matter. The marker column is checked first because live is migrated by hand, one
+     * file at a time, and a deploy can land before the migration.
+     */
+    private static function people(int $tenant): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('tbluser')
+            ->where('sub_institute_id', $tenant)
+            ->when(\App\Services\Group\GroupDelegates::markerColumnExists(), fn ($q) => $q->whereNull('group_home_user_id'));
+    }
+
     private function catalogue(): array
     {
         return [
@@ -166,6 +205,27 @@ class NextStepsService
                 },
             ],
             [
+                'key' => 'centers',
+                'roles' => ['administrator', 'hr_manager'],
+                'menu' => $this->centersMenuId(),
+                'title' => 'Add your centers',
+                'action' => 'Open centers',
+                'measure' => function (int $tenant) {
+                    if (!OrgLocations::ready()) {
+                        return [false, 'Centers are not installed yet.'];
+                    }
+
+                    $n = DB::table('org_locations')
+                        ->where('sub_institute_id', $tenant)
+                        ->whereNull('deleted_at')
+                        ->count();
+
+                    return $n > 0
+                        ? [false, sprintf('%d center%s.', $n, $n === 1 ? '' : 's')]
+                        : [true, 'Add the branches or locations inside your institute before organizing departments and people.'];
+                },
+            ],
+            [
                 'key' => 'departments',
                 'roles' => ['administrator', 'hr_manager', 'hr_executive'],
                 'menu' => self::MENU_DEPARTMENTS,
@@ -187,7 +247,7 @@ class NextStepsService
                 'title' => 'Add your people',
                 'action' => 'Open employee directory',
                 'measure' => function (int $tenant) {
-                    $n = DB::table('tbluser')->where('sub_institute_id', $tenant)->count();
+                    $n = self::people($tenant)->count();
 
                     return $n > 1
                         ? [false, sprintf('%d people.', $n)]
@@ -201,14 +261,14 @@ class NextStepsService
                 'title' => 'Record who reports to whom',
                 'action' => 'Open employee directory',
                 'measure' => function (int $tenant) {
-                    $total = DB::table('tbluser')->where('sub_institute_id', $tenant)->count();
+                    $total = self::people($tenant)->count();
 
                     // Nothing to say about a reporting line for one person.
                     if ($total <= 1) {
                         return [false, 'Not applicable yet.'];
                     }
 
-                    $withManager = DB::table('tbluser')->where('sub_institute_id', $tenant)
+                    $withManager = self::people($tenant)
                         ->whereNotNull('reporting_manager_id')->where('reporting_manager_id', '>', 0)->count();
 
                     return $withManager > 0
@@ -237,13 +297,13 @@ class NextStepsService
                 'title' => 'Measure your people',
                 'action' => 'Open capability progress',
                 'measure' => function (int $tenant) {
-                    $employees = DB::table('tbluser')->where('sub_institute_id', $tenant)->count();
+                    $employees = self::people($tenant)->count();
 
                     if ($employees <= 1) {
                         return [false, 'Add people first.'];
                     }
 
-                    $measured = DB::table('competency_kasba_rating')->where('sub_institute_id', $tenant)
+                    $measured = UsableRatings::scope(DB::table('competency_kasba_rating'))->where('sub_institute_id', $tenant)
                         ->distinct()->count('user_id');
 
                     return $measured > 0
@@ -292,7 +352,7 @@ class NextStepsService
                 'title' => 'Rate your own capabilities',
                 'action' => 'Open capability progress',
                 'measure' => function (int $tenant, int $userId) {
-                    $mine = DB::table('competency_kasba_rating')
+                    $mine = UsableRatings::scope(DB::table('competency_kasba_rating'))
                         ->where('sub_institute_id', $tenant)->where('user_id', $userId)->count();
 
                     return $mine > 0

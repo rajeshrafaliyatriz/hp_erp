@@ -16,6 +16,8 @@ use App\Http\Controllers\AI\AskController;
 use App\Http\Controllers\AI\CapabilityController;
 use App\Http\Controllers\AI\ChatArtifactsController;
 use App\Http\Controllers\AI\EvaluationController;
+use App\Http\Controllers\AI\GraphBrowserController;
+use App\Http\Controllers\AI\ContextGraphController;
 use App\Http\Controllers\AI\RecommendationController;
 use App\Http\Controllers\AI\UsageController;
 use App\Http\Controllers\AI\WorkspaceController;
@@ -260,6 +262,61 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
             Route::post('/recommendations/{recommendation}/reject', [RecommendationController::class, 'reject'])
                 ->where('recommendation', '[0-9a-fA-F\-]{36}');
             Route::post('/recommendations/{recommendation}/defer', [RecommendationController::class, 'defer'])
+                ->where('recommendation', '[0-9a-fA-F\-]{36}');
+        });
+
+        /*
+        | Knowledge Graph — real, synchronized Neo4j data, browsable by family
+        | (GraphSchema's 6-family taxonomy) and by individual label. Backs
+        | both the Centralized Explorer here (/ai/knowledge-graph) and the
+        | Decentralized Module Graphs under Platform Services — one engine,
+        | gated by the same existing capability link, no new menu row needed.
+        |
+        | `uid` route params allow a permissive shape (`g2g:<Label>:<tenant>:<pk>`,
+        | colons included) since GraphSchema::key() always returns 'uid'.
+        |
+        | A SECOND gate, for Enterprise Brain's 4 cross-reference labels only,
+        | is NOT expressed here as middleware — those labels are reachable via
+        | several of these same generic routes (/search, /labels/{label}/graph,
+        | /path, /nodes/{label}/{uid}), not a route of their own this prefix
+        | group could middleware-gate without affecting every other label too.
+        | See GraphBrowserController's class docblock: it checks
+        | `/ai/knowledge-graph/enterprise-brain,view` itself, per request, only
+        | when the resolved label(s) actually are one of the 4.
+        */
+        Route::middleware('platformright:' . $aiCapabilityLinks['knowledge-graph'] . ',view')
+            ->prefix('knowledge-graph')
+            ->group(function () {
+                Route::get('/health', [GraphBrowserController::class, 'health']);
+                Route::get('/inventory', [GraphBrowserController::class, 'inventory']);
+                Route::get('/modules', [GraphBrowserController::class, 'modules']);
+                Route::get('/modules/{family}/submodules', [GraphBrowserController::class, 'submodules'])->where('family', '[a-z_]+');
+                Route::get('/modules/{family}/graph', [GraphBrowserController::class, 'familyGraph'])->where('family', '[a-z_]+');
+                Route::get('/modules/{family}/sync-health', [GraphBrowserController::class, 'syncHealth'])->where('family', '[a-z_]+');
+                Route::get('/labels/{label}/graph', [GraphBrowserController::class, 'graph'])->where('label', '[A-Za-z]+');
+                Route::get('/labels-graph', [GraphBrowserController::class, 'labelsGraph']);
+                Route::get('/search', [GraphBrowserController::class, 'search']);
+                Route::get('/path', [GraphBrowserController::class, 'path']);
+                // Validates the resolved path is a legal organization-to-role-to-capability
+                // chain (GraphPathTemplates), not merely a path between two known labels —
+                // the literal "validate organization-to-role-to-capability paths" requirement
+                // the generic /path above does not enforce on its own.
+                Route::get('/path/organization-role-capability', [GraphBrowserController::class, 'templatedPath']);
+                Route::get('/nodes/{label}/{uid}', [GraphBrowserController::class, 'nodeDetail'])
+                    ->where('label', '[A-Za-z]+')
+                    ->where('uid', '[^/]+');
+            });
+
+        /*
+        | Context Graph — decision/recommendation evidence provenance.
+        | Assembles RecommendationRepository::explain(), the real decision
+        | history already written by RecommendationController::decide(), and
+        | (when resolvable) a genuine Neo4j anchor — never a guess. Same
+        | capability gate as Knowledge Graph: this is its second facet, not a
+        | separate capability.
+        */
+        Route::middleware('platformright:' . $aiCapabilityLinks['knowledge-graph'] . ',view')->group(function () {
+            Route::get('/context-graph/{recommendation}', [ContextGraphController::class, 'show'])
                 ->where('recommendation', '[0-9a-fA-F\-]{36}');
         });
 

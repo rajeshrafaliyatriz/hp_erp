@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers\Api\Competency\Concerns;
 
+use App\Services\Competency\EngineEvidence;
+use App\Services\Competency\EngineRules;
+use App\Services\Competency\EngineSwitches;
 use App\Services\Competency\ProficiencyService;
+use App\Support\Competency\UsableCompetencies;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -35,6 +39,23 @@ use Illuminate\Support\Facades\DB;
  * UNMEASURED IS NEITHER ZERO NOR PASS. It is its own state with its own count.
  * Calling it zero asserts a shortfall nobody measured; calling it met asserts a
  * pass nobody earned.
+ *
+ * ── THE THREE SWITCHES (FO1a-c, 5 Dec 2026) ─────────────────────────────────
+ *
+ * Three per-organisation switches (EngineSwitches, stored in s_competency_settings,
+ * scope `engine`, ALL OFF until an organisation turns one on) make this comparison
+ * stop calling three things "met" that are not: a requirement nobody gave a level
+ * (no_target_is_not_met), a competency rated only by the person themselves
+ * (self_rating_is_unverified) and a rating older than N days (stale_after_days).
+ * What each means and which wins is written once, in EngineRules.
+ *
+ * WITH EVERY SWITCH OFF NOTHING IN THIS FILE CHANGES AN ANSWER. The comparison below
+ * is the original, moved unchanged to competencyGapAsMeasured() / the original lines
+ * of employeesBelowRequired(); the switches are read afterwards and, when none is on, the
+ * original answer is returned as it came - same keys, same values, no new key
+ * (tests/Feature/EngineOffIsUnchangedTest.php runs the frozen copy of the old trait
+ * beside this one and demands identical JSON). When one is on, the states are applied
+ * on top, new keys are added, and every existing key keeps its name.
  */
 trait ResolvesCompetencyGap
 {
@@ -48,18 +69,111 @@ trait ResolvesCompetencyGap
      *   mandatory_below_required[]  the SECOND number - see below
      *   coverage{}                  how much of the requirement was measurable
      *
+     * ── WHEN A SWITCH IS ON (organisation by organisation; none is, today) ──
+     *
+     * New keys appear: on every row `no_target`, `self_rated_only`, `newest_rated_at`,
+     * `stale`; in `coverage` `competencies_no_target`, `competencies_unverified`,
+     * `competencies_stale`; and a top-level `engine` naming the switches in force.
+     * `state` may then also be:
+     *
+     *   no_target   (a) a requirement with no level (NULL or 0), whether anyone is rated or not; `gap` is null
+     *   unverified  (b) rated, and every rating behind the level is the person's own; `gap` is null
+     *   stale       (c) the newest rating behind the level is more than N calendar days old; `gap` is null
+     *
+     * `met` and `gap` then mean a verified, recent reading with a real target. `coverage.competencies_unmeasured`
+     * counts rows whose state is `unmeasured` (a no-level requirement nobody rated is `no_target` now).
+     * `mandatory_below_required` is deliberately NOT changed: it is a safety list and keeps listing every
+     * mandatory item rated below the bar, whoever rated it and however long ago. `required_proficiency`
+     * keeps its value (0 = no target). Rules and precedence: EngineRules.
+     *
      * @return array{competencies: array, mandatory_below_required: array, coverage: array}
      */
     protected function competencyGapFor(int $subInstituteId, int $userId, int $jobroleId): array
     {
+        $gap = $this->competencyGapAsMeasured($subInstituteId, $userId, $jobroleId);
+
+        if ($gap['competencies'] === []) {
+            return $gap;
+        }
+
+        // Read AFTER the comparison, and only to decide whether to touch its answer. A switch that cannot be read is off.
+        $switches = app(EngineSwitches::class)->for($subInstituteId);
+
+        if (!EngineRules::anyOn($switches)) {
+            return $gap;
+        }
+
+        return $this->withEngineStates($gap, $subInstituteId, $userId, $switches);
+    }
+
+    /**
+     * The gap report's states on top of the comparison, for an organisation that has turned a switch on.
+     *
+     * @param  array{competencies: array, mandatory_below_required: array, coverage: array}  $gap  competencyGapAsMeasured()'s answer
+     * @param  array<string, bool|int>  $switches
+     */
+    private function withEngineStates(array $gap, int $subInstituteId, int $userId, array $switches): array
+    {
+        $today = EngineRules::today();
+        $facts = app(EngineEvidence::class)->load(
+            $subInstituteId,
+            [$userId],
+            array_map(fn ($row) => (int) $row['competency_id'], $gap['competencies'])
+        )[$userId] ?? [];
+
+        $counts = [EngineRules::UNMEASURED => 0, EngineRules::NO_TARGET => 0, EngineRules::UNVERIFIED => 0, EngineRules::STALE => 0];
+
+        foreach ($gap['competencies'] as $i => $row) {
+            $fact = $facts[(int) $row['competency_id']] ?? null;
+            $selfOnly = $row['measured_level'] !== null && (bool) ($fact['self_only'] ?? false);
+            $newest = $fact['newest'] ?? null;
+            $required = (int) $row['required_proficiency'];          // 0 = no target (NULL or 0)
+
+            $state = EngineRules::classify($required, $row['measured_level'], $selfOnly, $newest, $switches, $today);
+
+            $row['state'] = $state;
+            $row['gap'] = $state === EngineRules::GAP ? $row['gap'] : null;
+            $row['no_target'] = $required <= 0;
+            $row['self_rated_only'] = $selfOnly;
+            $row['newest_rated_at'] = $newest;
+            $row['stale'] = EngineRules::isStale($newest, (int) $switches[EngineSwitches::STALE_DAYS], $today);
+
+            if (isset($counts[$state])) {
+                $counts[$state]++;
+            }
+            $gap['competencies'][$i] = $row;
+        }
+
+        $gap['coverage']['competencies_unmeasured'] = $counts[EngineRules::UNMEASURED];
+        $gap['coverage']['competencies_no_target'] = $counts[EngineRules::NO_TARGET];
+        $gap['coverage']['competencies_unverified'] = $counts[EngineRules::UNVERIFIED];
+        $gap['coverage']['competencies_stale'] = $counts[EngineRules::STALE];
+        $gap['engine'] = $switches;
+
+        return $gap;
+    }
+
+    /**
+     * THE COMPARISON AS IT HAS ALWAYS BEEN MADE - moved here unchanged from competencyGapFor(), which now decides whether a switch
+     * touches its answer. Do not edit this body to change what a state means: that belongs in EngineRules.
+     *
+     * @return array{competencies: array, mandatory_below_required: array, coverage: array}
+     */
+    private function competencyGapAsMeasured(int $subInstituteId, int $userId, int $jobroleId): array
+    {
         // Resolved BY KEY. The job role's name is read for display and never
         // used to match - that is the defect this whole chain removed.
-        $required = DB::table('jobrole_competency_map as m')
-            ->join('competency as c', 'c.id', '=', 'm.competency_id')
-            ->where('m.sub_institute_id', $subInstituteId)
-            ->where('m.jobrole_id', $jobroleId)
-            ->orderBy('c.name')
-            ->get(['m.competency_id', 'm.required_proficiency', 'm.is_mandatory', 'c.name', 'c.code']);
+        // FO11: a competency that is archived (and, while the organisation's approval gate is ON, one that is not approved) is not a requirement anyone is measured against. The rows
+        // stay in `jobrole_competency_map` and the person's ratings stay where they are; they count again on restore. Nothing hidden = the query below exactly as it always was.
+        $required = UsableCompetencies::scope(
+            DB::table('jobrole_competency_map as m')
+                ->join('competency as c', 'c.id', '=', 'm.competency_id')
+                ->where('m.sub_institute_id', $subInstituteId)
+                ->where('m.jobrole_id', $jobroleId)
+                ->orderBy('c.name'),
+            $subInstituteId,
+            'm.competency_id'
+        )->get(['m.competency_id', 'm.required_proficiency', 'm.is_mandatory', 'c.name', 'c.code']);
 
         if ($required->isEmpty()) {
             return [
@@ -226,6 +340,13 @@ trait ResolvesCompetencyGap
             return ['below' => [], 'unmeasured' => []];
         }
 
+        // FO11: nobody is "below" a competency that is archived (or, with the approval gate ON, not approved): it is no longer a bar. Nothing hidden = the list as it came.
+        $competencyIds = array_values(array_diff($competencyIds, UsableCompetencies::hiddenIds($subInstituteId, $competencyIds)));
+
+        if ($competencyIds === []) {
+            return ['below' => [], 'unmeasured' => []];
+        }
+
         /*
          * Everyone whose ROLE requires one of these competencies.
          *
@@ -265,6 +386,18 @@ trait ResolvesCompetencyGap
             $competencyIds
         );
 
+        /*
+         * FO1a-c: when an organisation has turned a switch on, the same states the gap report uses decide who is listed. With every switch off only the one read of
+         * the settings below runs: no evidence query, no extra key.
+         */
+        $switches = app(EngineSwitches::class)->for($subInstituteId);
+        $engine = EngineRules::anyOn($switches);
+        $facts = $engine
+            ? app(EngineEvidence::class)->load($subInstituteId, $people->pluck('user_id')->unique()->map(fn ($id) => (int) $id)->values()->all(), $competencyIds)
+            : [];
+        $today = EngineRules::today();
+        $unreliable = [];
+
         $below = [];
         $unmeasured = [];
 
@@ -286,6 +419,30 @@ trait ResolvesCompetencyGap
                 'coverage' => $levels[$userId][$cid]['coverage'] ?? 0.0,
             ];
 
+            if ($engine) {
+                $fact = $facts[$userId][$cid] ?? null;
+                $state = EngineRules::classify(
+                    (int) $row->required_proficiency,
+                    $level,
+                    $level !== null && (bool) ($fact['self_only'] ?? false),
+                    $fact['newest'] ?? null,
+                    $switches,
+                    $today
+                );
+
+                if ($state === EngineRules::UNMEASURED) {
+                    $unmeasured[] = $entry;
+                } elseif ($state === EngineRules::GAP) {
+                    $entry['gap'] = round((float) $row->required_proficiency - $level, 2);
+                    $below[] = $entry;
+                } elseif ($state === EngineRules::UNVERIFIED || $state === EngineRules::STALE) {
+                    $unreliable[] = $entry + ['state' => $state];
+                }
+                // met, and no_target (a bar of 0): nobody to list
+
+                continue;
+            }
+
             if ($level === null) {
                 $unmeasured[] = $entry;
                 continue;
@@ -300,6 +457,7 @@ trait ResolvesCompetencyGap
         // Largest shortfall first: the people the course would help most.
         usort($below, fn ($a, $b) => $b['gap'] <=> $a['gap']);
 
-        return ['below' => $below, 'unmeasured' => $unmeasured];
+        // `unreliable` (rated, but only by the person or too long ago to act on) exists only while a switch is on; each entry carries its `state`.
+        return ['below' => $below, 'unmeasured' => $unmeasured] + ($engine ? ['unreliable' => $unreliable] : []);
     }
 }

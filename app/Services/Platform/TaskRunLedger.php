@@ -5,97 +5,87 @@ namespace App\Services\Platform;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Stringable;
 use Throwable;
 
 /**
- * Writes the run ledger `ScheduleReader` has always been able to read.
+ * The run ledger's helpers for scheduled entries (`track()`) and for a run started by a person (`start()` / `finish()`, the Scheduler screen's "Run now").
  *
  * ═══════════════════════════════════════════════════════════════════════════
- * WHY start() AND finish() CANNOT SHARE AN IN-MEMORY VARIABLE
+ * ONE WRITER PER SCHEDULED RUN (S1 / SCH, 7 Dec 2026)
  * ═══════════════════════════════════════════════════════════════════════════
  *
- * For a `runInBackground()` task, `before()` runs synchronously inside `schedule:run`,
- * then the command is handed to a detached shell process. `after()` only fires once THAT
- * process exits and shells out to `php artisan schedule:finish`, which re-boots
- * `routes/console.php` from scratch as a brand new PHP process. No object survives that
- * handoff — a static property would simply be unset in the new process. So the row itself
- * is the only channel between `before()` and `after()`: `start()` inserts one, and
- * `finish()` finds it again by `(task_key, status IS NULL)`, taking the most recently
- * started one. That is unambiguous because every scheduled task in `routes/console.php`
- * carries `withoutOverlapping()`, so a second run of the same task never starts while an
- * unfinished row for it still exists.
+ * `track()` used to hang a `before()` and an `after()` hook on every entry, and the framework listener (`App\Listeners\RecordScheduledTaskRun`) wrote a row for the same run too,
+ * a few milliseconds apart under another key: every run counted twice (the signals sync had 26 + 26 rows), and the hook rows of background jobs were never closed because their
+ * `after()` only fires when `schedule:finish` completes. The LISTENER is now the only writer of a scheduled run (key = the artisan command name, which is what `ScheduleReader`,
+ * the event-bus tile and the GTM health read), and it closes a background run when the framework reports it finished.
  *
- * ── NEVER LETS A LEDGER FAILURE TAKE THE TASK DOWN WITH IT ──────────────────
+ * `track()` stays because every call site uses it. It writes nothing and registers no callback; it carries the HOLD (see SchedulerGuards) and keeps the one job the old hooks did as a
+ * side effect: it makes sure the command's output goes to a file, so the ledger can keep the first part of what the command printed.
  *
- * Both methods swallow their own exceptions. A scheduled command that does real work
- * (escalating leave, draining events) must not fail BECAUSE the bookkeeping around it
- * failed — that would make the cure worse than the disease this table was built to expose.
+ * ── `start()` / `finish()` ──────────────────────────────────────────────────
+ * Used by "Run now" (SchedulerController::runNow), which has no framework events to listen to. A manual run is its own ledger row under the catalogue key, with the organisation it
+ * was run for. Neither method can fail the caller: a ledger problem must never be the reason a task, or a button, fails. They ask `information_schema` whether the table exists,
+ * not `Schema::hasTable()` (see SchedulerGuards).
  */
 class TaskRunLedger
 {
     private const TABLE = 'g2g_platform_task_runs';
 
     /**
-     * Wire a scheduled event's `before`/`after` hooks to this ledger.
+     * What every scheduled entry in `routes/console.php` passes through, with its catalogue key (`config/platform_services.php`, `tasks`). Returns the entry so the call sites keep
+     * chaining. It writes nothing and registers no `before` / `after` callback. It does two things:
      *
-     * Called from `routes/console.php` around every `Schedule::command(...)` entry.
-     * `$event` is captured by the closures below via `use`, which is safe here even
-     * though `after()` may run in a different process — `routes/console.php` is
-     * re-executed from scratch in that process too, so the closure that runs there closes
-     * over ITS OWN fresh `$event` instance, not a stale reference from another process.
+     *   1. THE HOLD. The entry gets a `skip()` that asks `SchedulerGuards::isHeld($taskKey)` each time it falls due, so naming ANY task key in `SCHEDULER_HOLD` stops that task from
+     *      starting, with no edit to its line; and, when it is held right now, its description says so and why (the Scheduler screen shows the description). A new entry is therefore
+     *      holdable the day it is added, provided it passes through here, which every entry must.
+     *   2. THE OUTPUT FILE. The command's output is sent to a file, so the run ledger can keep the first part of what it printed (the same file the framework picks when an
+     *      `after(fn (Stringable $output) ...)` hook asks for the output; an entry that already sends its output somewhere keeps that).
      */
     public static function track(Event $event, string $taskKey): Event
     {
-        return $event
-            ->before(function () use ($taskKey) {
-                self::start($taskKey);
-            })
-            ->after(function (Stringable $output) use ($event, $taskKey) {
-                self::finish($taskKey, (int) ($event->exitCode ?? 0), (string) $output);
-            });
+        $event->skip(static fn (): bool => SchedulerGuards::isHeld($taskKey));
+
+        if (SchedulerGuards::isHeld($taskKey)) {
+            $event->description(SchedulerGuards::describe($taskKey, (string) $event->description));
+        }
+
+        if ($event->output === $event->getDefaultOutput()) {
+            $event->sendOutputTo(storage_path('logs/schedule-' . sha1($event->mutexName()) . '.log'));
+        }
+
+        return $event;
     }
 
     /**
-     * Every scheduled entry in `routes/console.php` runs with no `--tenant`, whether or
-     * not the underlying command CAN take one — the two tenant-scoped commands still
-     * process every eligible tenant in one pass when the scheduler invokes them, consulting
-     * per-tenant overrides internally. So every hook registered via `track()` is estate-wide
-     * by construction, and `$tenantId` here is only ever set by the "Run now" action, which
-     * genuinely does target one tenant.
+     * A run started by a person. `$tenantId` is the organisation the run was for (the scheduled passes have none: they are estate-wide).
      */
     public static function start(string $taskKey, ?int $tenantId = null): void
     {
-        if (! Schema::hasTable(self::TABLE)) {
-            return;
-        }
-
         try {
+            if (SchedulerGuards::tableExists(self::TABLE) !== true) {
+                return;
+            }
+
             DB::table(self::TABLE)->insert([
                 'task_key' => $taskKey,
                 'sub_institute_id' => $tenantId,
-                // Explicit millisecond formatting, not a bare `now()` — the column is
-                // DATETIME(3), but Carbon's default __toString() (what a raw Carbon
-                // object collapses to going through the query builder) is
-                // 'Y-m-d H:i:s' with no fractional part, which would silently round
-                // every row to the second. Same pattern EventRecorder uses for
-                // occurred_at/recorded_at.
+                // Explicit millisecond formatting, not a bare `now()` - the column is DATETIME(3), but Carbon's default __toString() is 'Y-m-d H:i:s' with no fractional part, which
+                // would silently round every row to the second. Same pattern EventRecorder uses for occurred_at/recorded_at.
                 'started_at' => now()->format('Y-m-d H:i:s.v'),
                 'host' => gethostname() ?: null,
             ]);
         } catch (Throwable) {
-            // See class note: a ledger write must never be why a scheduled task fails.
+            // See class note: a ledger write must never be why a task or a button fails.
         }
     }
 
     public static function finish(string $taskKey, int $exitCode, string $output = ''): void
     {
-        if (! Schema::hasTable(self::TABLE)) {
-            return;
-        }
-
         try {
+            if (SchedulerGuards::tableExists(self::TABLE) !== true) {
+                return;
+            }
+
             $row = DB::table(self::TABLE)
                 ->where('task_key', $taskKey)
                 ->whereNull('status')
@@ -103,10 +93,8 @@ class TaskRunLedger
                 ->orderByDesc('id')
                 ->first(['id', 'started_at']);
 
-            // No matching "started" row is a real possibility — e.g. the table was
-            // created after this run's before() hook had already skipped writing one.
-            // Nothing to close out, so nothing is written rather than guessing a start
-            // time this run never had.
+            // No matching "started" row is a real possibility - e.g. the table was created after this run's start() had already returned without writing one. Nothing to close out,
+            // so nothing is written rather than guessing a start time this run never had.
             if ($row === null) {
                 return;
             }

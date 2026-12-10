@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Validator;
 use App\Models\Mobility\MobilityTalentPool;
 use App\Models\Mobility\MobilityTalentPoolMember;
 use App\Http\Controllers\Api\Mobility\Concerns\ResolvesMobilityContext;
+use App\Services\Events\EventRecorder;
 
 class MobilityTalentPoolController extends Controller
 {
@@ -148,6 +149,19 @@ class MobilityTalentPoolController extends Controller
             'created_by' => $context['user_id'],
         ]);
 
+        // Graph projection (Phase 9, item 6) - pool membership, deterministic
+        // only, no LLM layer per the governing doc. entity_id is the MEMBER
+        // (Neo4jProjector::projectTalentPoolMember()'s entity-is-the-person
+        // convention), not the pool.
+        app(EventRecorder::class)->record(
+            'talent_pool_member.changed',
+            $subInstituteId,
+            'employee',
+            (int) $userId,
+            $context['user_id'] !== null ? (int) $context['user_id'] : null,
+            ['action' => 'add', 'pool_id' => (int) $pool->id, 'pool_name' => $pool->name]
+        );
+
         return $this->mobilityResponse($member, 'Member added to pool successfully', 201);
     }
 
@@ -174,6 +188,15 @@ class MobilityTalentPoolController extends Controller
         }
 
         $member->delete();
+
+        app(EventRecorder::class)->record(
+            'talent_pool_member.changed',
+            $subInstituteId,
+            'employee',
+            (int) $userId,
+            $context['user_id'] !== null ? (int) $context['user_id'] : null,
+            ['action' => 'remove', 'pool_id' => (int) $pool->id]
+        );
 
         return $this->mobilityResponse(null, 'Member removed from pool successfully');
     }

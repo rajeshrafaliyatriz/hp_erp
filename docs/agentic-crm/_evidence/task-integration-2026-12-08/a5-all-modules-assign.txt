@@ -1,0 +1,51 @@
+# A5 all modules: real bulk Assign / Assign owner as Admin 28, dev, mirror middleware live. 09:41:01 UTC
+
+## Contacts (id 20) -> assign to Employee 35
+STATUS 200 (4140 ms) application/json
+{"status":1,"message":"Ownership transferred.","data":{"results":[{"id":"20","ok":true}],"summary":{"succeeded":1,"failed":0}}}
+
+## Organizations (id 135) -> assign to Employee 35
+STATUS 200 (3353 ms) application/json
+{"status":1,"message":"Ownership transferred.","data":{"results":[{"id":"135","ok":true}],"summary":{"succeeded":1,"failed":0}}}
+
+## Opportunities (open, id 268) -> assign to Employee 35
+STATUS 200 (4073 ms) application/json
+{"status":1,"message":"Ownership transferred.","data":{"results":[{"id":"268","ok":true}],"summary":{"succeeded":1,"failed":0}}}
+
+## Opportunities (CLOSED, id 256) negative control -> assign to Employee 35
+STATUS 200 (3484 ms) application/json
+{"status":1,"message":"Ownership transferred.","data":{"results":[{"id":"256","ok":true}],"summary":{"succeeded":1,"failed":0}}}
+
+## Quotes (open, id 1) -> assign to Employee 35
+STATUS 200 (2135 ms) application/json
+{"status":1,"message":"0 succeeded, 1 failed.","data":{"results":[{"id":"1","ok":false,"reason":"Quote not found."}],"summary":{"succeeded":0,"failed":1}}}
+
+## Sales Orders (id 40) -> assign to Employee 35
+STATUS 200 (2882 ms) application/json
+{"status":1,"message":"Ownership transferred.","data":{"results":[{"id":"40","ok":true}],"summary":{"succeeded":1,"failed":0}}}
+
+## Invoices (Paid, id 90) negative control -> assign to Employee 35
+STATUS 200 (3453 ms) application/json
+{"status":1,"message":"Ownership transferred.","data":{"results":[{"id":"90","ok":true}],"summary":{"succeeded":1,"failed":0}}}
+
+## Campaigns (id 12) -> assign to Employee 35
+STATUS 200 (2288 ms) application/json
+{"status":1,"message":"Ownership transferred.","data":{"results":[{"id":"12","ok":true}],"summary":{"succeeded":1,"failed":0}}}
+
+## Outreach 'Assign owner': company 1 and person 4 -> Employee 35
+STATUS 200 (4497 ms) application/json
+{"status":1,"data":{"companies":1,"people":1}}
+
+## Quotes retry (id 70)
+STATUS 200 (2616 ms) application/json
+{"status":1,"message":"Ownership transferred.","data":{"results":[{"id":"70","ok":true}],"summary":{"succeeded":1,"failed":0}}}
+
+## tasks the mirror made (task_links with id > 17)
+ 18 contact          20 -> task 4621 | Follow up with Key E2E-Reverify-Company (Tapovan Vidya Vihar) | to 35 | due 2026-12-08 | Medium | PENDING | syear 2025
+ 19 organization    135 -> task 4622 | Manage account: Tapovan Vidya Vihar | to 35 | due 2026-12-08 | High | PENDING | syear 2025
+ 20 opportunity     268 -> task 4623 | Work opportunity: L. P. Savani Academy - ScholarClone ERP Suite (L. P. Savani Academy) | to 35 | due 2026-11-12 | Medium | PENDING | syear 2025
+ 21 sales_order      40 -> task 4624 | Fulfil sales order SO-KESQQKTW: ScholarClone ERP Proposal - L. P. Savani Academy | to 35 | due 2026-12-08 | Medium | PENDING | syear 2025
+ 22 campaign         12 -> task 4625 | Run campaign: Gujarat K-12 Digital Transformation 2026 | to 35 | due 2026-12-31 | Medium | PENDING | syear 2025
+ 23 signal_contact    4 -> task 4626 | Reach out to Rangarajan Seshadri (Neeyamo) | to 35 | due 2026-12-08 | Medium | PENDING | syear 2025
+ 24 signal_company    1 -> task 4627 | Work outreach company: NEC Corporation India Pvt. Ltd. | to 35 | due 2026-12-08 | Medium | PENDING | syear 2025
+ 25 quote            70 -> task 4628 | Follow up quote QT-CJWI4VFF: ScholarClone ERP Proposal - L. P. Savani Academy | to 35 | due 2026-12-05 | Medium | PENDING | syear 2025

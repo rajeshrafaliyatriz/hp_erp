@@ -1,0 +1,18 @@
+tblclient                                           4
+school_setup                                        4
+tbluserprofilemaster                                36
+tblgroupwise_rights_g2g                             104
+org_details                                         4
+academic_year                                       4
+tbluser (admins + demo employees)                   22
+tbluser (group delegates, created on first entry)   2
+group_admins                                        1
+group_delegates                                     2
+group_switch_audit                                  3
+-- activity (only with --activity) --               
+hrms_attendances                                    14
+task                                                12
+sub_std_map (catalogue course)                      3
+lms_course_enroll                                   9
+school_setup UPDATEs that link branches: 3
+TOTAL rows written without activity: 179

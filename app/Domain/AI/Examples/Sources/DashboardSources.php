@@ -78,6 +78,7 @@ final class DashboardSources extends SourceGroup
                         ->whereNull('t.deleted_at')
                         ->whereDate('t.task_date', '<', date('Y-m-d'))
                         ->whereRaw("UPPER(COALESCE(t.status, 'PENDING')) <> 'COMPLETED'")
+                        ->whereRaw(\App\Services\TaskManagement\LinkedTaskService::notOngoingSql('t'))
                         ->select(['t.id as task_id', 't.task_title', 't.task_date as due_date', 't.status', 't.SYEAR as syear'])
                         ->selectRaw("TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) as allocated_to")
                         ->orderBy('t.task_date');
@@ -102,6 +103,7 @@ final class DashboardSources extends SourceGroup
                     $q = DB::table('task as t')
                         ->where('t.sub_institute_id', $scope->selectedInstituteId)
                         ->whereNull('t.deleted_at')
+                        ->whereRaw(\App\Services\TaskManagement\LinkedTaskService::notOngoingSql('t'))
                         ->groupBy('t.status')
                         ->selectRaw("COALESCE(NULLIF(TRIM(t.status), ''), 'PENDING') as status")
                         ->selectRaw('count(*) as tasks')

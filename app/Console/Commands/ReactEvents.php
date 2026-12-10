@@ -13,6 +13,7 @@ use App\Services\Events\ResumeFiler;
 use App\Services\Events\NotificationDispatcher;
 use App\Services\Events\RemediationRecommender;
 use App\Services\Events\ReplayMode;
+use App\Support\MailGate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -55,6 +56,19 @@ use Illuminate\Support\Facades\Log;
  * a task rejection has never notified anybody — `task.rejected` is in
  * NotificationDispatcher::NOTIFIES and always has been.
  *
+ * ── THE E-MAIL VALVE (S1 / SCH, 7 Dec 2026) ─────────────────────────────────
+ *
+ * The notification dispatcher is the only reactor that can send e-mail, and turning the scheduler on for the first time must not be able to mail a backlog. config/notify.php holds the
+ * process-wide defaults (mode OFF, events older than 7 days skipped, at most 25 e-mails a run); this command lets one run override them, and previews a run:
+ *
+ *   --email=off|allowlist|on   the e-mail mode of THIS run (a value that is not one of the three is refused before anything runs)
+ *   --max-age-days=N           events older than N days are recorded as skipped, no notice, no e-mail (0 = no cutoff). THE SKIP IS PERMANENT: read --dry-run first
+ *   --max-email=N              stop after N e-mails and leave the rest pending for the next run (0 = no limit)
+ *   --dry-run                  the notification dispatcher ONLY: per organisation and event type, what would be skipped, shown in-app and e-mailed. It writes nothing,
+ *                              sends nothing and prints no address. The other reactors are not touched.
+ *
+ * In-app notices, enrolments, certificates and every other reactor behave exactly as before whatever the e-mail mode is: the valve is inside the e-mail step.
+ *
  * ── THE BACKLOG QUESTION, CHECKED RATHER THAN ASSUMED ───────────────────────
  *
  * Switching a reactor on points it at every event it has never seen, which on a
@@ -70,7 +84,11 @@ class ReactEvents extends Command
                             {--consumer= : Run one reactor by its CONSUMER name}
                             {--limit=200 : Maximum events per reactor per run}
                             {--database= : Connection to drain; omit for the default}
-                            {--pending : Report the backlog and exit without dispatching}';
+                            {--pending : Report the backlog and exit without dispatching}
+                            {--email= : E-mail mode for this run: off, allowlist or on (default: NOTIFY_EMAIL_MODE, off unless set)}
+                            {--max-age-days= : Notifiable events older than this many days are skipped: no notice, no e-mail (default: NOTIFY_MAX_EVENT_AGE_DAYS = 7; 0 = no cutoff)}
+                            {--max-email= : Stop after this many e-mails in one run and leave the rest pending (default: NOTIFY_MAX_EMAIL_PER_RUN = 25; 0 = no limit)}
+                            {--dry-run : Notification dispatcher only: print what WOULD be skipped, shown in-app and e-mailed, per organisation and event type. Writes nothing, sends nothing, prints no address}';
 
     protected $description = 'Deliver recorded events to their reactors (notifications, learning assignment, certificates, remediation).';
 
@@ -81,7 +99,7 @@ class ReactEvents extends Command
      * takes an EventRecorder and NotificationDispatcher takes a RecipientResolver
      * and a NotificationSender.
      */
-    private const REACTORS = [
+    public const REACTORS = [
         NotificationDispatcher::class,
         LearningAssigner::class,
         CertificateIssuer::class,
@@ -130,12 +148,48 @@ class ReactEvents extends Command
             return self::FAILURE;
         }
 
+        // THE RUN'S OWN OPTIONS ARE CHECKED FIRST, before the connection is changed and before any reactor is resolved: a typo in a safety option must stop the run, not be guessed at.
+        $emailMode = $this->option('email');
+        if ($emailMode !== null && ! in_array(strtolower(trim((string) $emailMode)), MailGate::NOTIFICATION_EMAIL_MODES, true)) {
+            $this->error('--email must be off, allowlist or on. Nothing was run.');
+
+            return self::FAILURE;
+        }
+        foreach (['max-age-days', 'max-email'] as $numeric) {
+            $value = $this->option($numeric);
+            if ($value !== null && ! ctype_digit((string) $value)) {
+                $this->error("--{$numeric} must be a whole number of 0 or more. Nothing was run.");
+
+                return self::FAILURE;
+            }
+        }
+        $maxAgeDays = $this->option('max-age-days') === null ? null : (int) $this->option('max-age-days');
+        $maxEmail   = $this->option('max-email') === null ? max(0, (int) config('notify.max_email_per_run', 25)) : (int) $this->option('max-email');
+        $preview    = (bool) $this->option('dry-run');
+        $consumerOnly = (string) ($this->option('consumer') ?? '');
+
+        if ($preview && $consumerOnly !== '' && $consumerOnly !== NotificationDispatcher::CONSUMER) {
+            $this->error('--dry-run covers the notification dispatcher only (--consumer=' . NotificationDispatcher::CONSUMER . '). Nothing was run.');
+
+            return self::FAILURE;
+        }
+
         // Before any reactor is resolved: they read the ledger and write side
         // effects through DB::table(), so the connection must be settled first.
         $connection = (string) ($this->option('database') ?? '');
         if ($connection !== '') {
             DB::setDefaultConnection($connection);
             $this->line("  using connection: {$connection}");
+        }
+
+        // The mode of THIS run, read by MailGate wherever the e-mail step asks. Process-local: it ends with the process (or with the test).
+        if ($emailMode !== null) {
+            config(['notify.email_mode' => strtolower(trim((string) $emailMode))]);
+        }
+        $this->line('  e-mail mode: ' . MailGate::notificationEmailMode() . ($emailMode === null ? ' (from NOTIFY_EMAIL_MODE)' : ' (this run)'));
+
+        if ($preview) {
+            return $this->previewDispatcher(max(1, (int) $this->option('limit')), $maxAgeDays);
         }
 
         $only    = (string) ($this->option('consumer') ?? '');
@@ -154,6 +208,11 @@ class ReactEvents extends Command
 
             try {
                 $reactor = app($class);
+
+                if ($reactor instanceof NotificationDispatcher) {
+                    $reactor->useMaxAgeDays($maxAgeDays)->useEmailBudget($maxEmail);
+                }
+
                 $waiting = (int) $reactor->pendingCount();
                 $pending += $waiting;
 
@@ -163,8 +222,17 @@ class ReactEvents extends Command
                 }
 
                 $done = (int) $reactor->catchUp($limit);
+                $held = $reactor instanceof NotificationDispatcher ? $reactor->heldBackThisRun() : 0;
+                $done -= $held;
                 $total += $done;
                 $this->line(sprintf('  %-32s %d event(s)', $consumer, $done));
+
+                if ($reactor instanceof NotificationDispatcher) {
+                    $this->line(sprintf('  %-32s %d e-mail(s) sent this run', '', $reactor->emailsSentThisRun()));
+                    if ($held > 0) {
+                        $this->warn(sprintf('  %-32s e-mail limit of %d reached: %d event(s) left pending for the next run', '', $maxEmail, $held));
+                    }
+                }
             } catch (\Throwable $e) {
                 /*
                  * One failing reactor must not stop the others — they are
@@ -192,5 +260,47 @@ class ReactEvents extends Command
         $this->info(sprintf('Reacted to %d event(s).', $total));
 
         return $failed > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    /**
+     * `--dry-run`: what the next real run of the notification dispatcher WOULD do, by organisation and event type. Reads only (see NotificationDispatcher::previewPending).
+     * Counts, never an address. The e-mail limit of a run is not simulated: it applies per run, and the preview looks at up to --limit events at once.
+     */
+    private function previewDispatcher(int $limit, ?int $maxAgeDays): int
+    {
+        $dispatcher = app(NotificationDispatcher::class)->useMaxAgeDays($maxAgeDays);
+        $days = $dispatcher->maxAgeDays();
+        $report = $dispatcher->previewPending($limit);
+
+        $this->info('Dry run: nothing is written, nothing is sent, no address is printed.');
+        $this->line(sprintf('  age cutoff: %s', $days > 0 ? "events older than {$days} days would be skipped for good" : 'none'));
+        $this->line(sprintf('  %d event(s) are waiting for the notification dispatcher; %d looked at (--limit=%d).', $report['pending'], $report['examined'], $limit));
+
+        if ($report['rows'] !== []) {
+            $this->line(sprintf('  %-8s %-34s %7s %9s %7s %7s %7s %12s', 'org', 'event type', 'events', 'skip-old', 'in-app', 'e-mail', 'people', 'no-recipient'));
+            foreach ($report['rows'] as $row) {
+                $this->line(sprintf(
+                    '  %-8d %-34s %7d %9d %7d %7d %7d %12d',
+                    $row['org'], $row['type'], $row['events'], $row['skipped_old'], $row['inapp'], $row['email'], $row['people'], $row['no_recipient']
+                ));
+            }
+            $totals = [
+                'events' => array_sum(array_column($report['rows'], 'events')), 'skipped_old' => array_sum(array_column($report['rows'], 'skipped_old')),
+                'inapp' => array_sum(array_column($report['rows'], 'inapp')), 'email' => array_sum(array_column($report['rows'], 'email')),
+            ];
+            $this->line(sprintf(
+                '  total: %d event(s), %d would be skipped as too old, %d in-app notice(s), %d e-mail(s), %d distinct people',
+                $totals['events'], $totals['skipped_old'], $totals['inapp'], $totals['email'], $report['people_total']
+            ));
+        }
+
+        if ($report['refusals'] !== []) {
+            ksort($report['refusals']);
+            $this->line('  e-mails that would NOT go, by reason (one per recipient): ' . implode(', ', array_map(
+                static fn ($code, $n) => "{$code} {$n}", array_keys($report['refusals']), $report['refusals']
+            )));
+        }
+
+        return self::SUCCESS;
     }
 }

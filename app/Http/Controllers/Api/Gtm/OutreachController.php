@@ -10,6 +10,7 @@ use App\Domain\Gtm\GtmPlaybook;
 use App\Domain\Gtm\Outreach\OutreachDrafts;
 use App\Domain\Gtm\Outreach\Suppressions;
 use App\Domain\Gtm\OutreachMailer;
+use App\Domain\Signals\Outreach\OutreachFacets;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -51,10 +52,62 @@ class OutreachController extends Controller
         if ($request->filled('contact_id')) {
             $q->where('gtm_outreach_messages.contact_id', (int) $request->input('contact_id'));
         }
-        $items = $q->orderByDesc('gtm_outreach_messages.id')->limit(200)->get();
-        $counts = GtmOutreachMessage::where('sub_institute_id', $t)->selectRaw('status, COUNT(*) c')->groupBy('status')->pluck('c', 'status');
 
-        return response()->json(['status' => 1, 'data' => ['items' => $items, 'counts' => $counts]]);
+        // The Outreach tab's four filters (product, sub_product, icp, region; `none` = Not recorded). The options and the status counts are over EVERY message of the organisation, with the
+        // other filters applied (never the status tab or the contact), so a tab's number is what that tab would list. With no filter chosen the items and the counts below are exactly what
+        // they always were; `facets` is added beside them.
+        $facets = new OutreachFacets($t);
+        $selection = OutreachFacets::selection($request->query());
+        $sets = $facets->tenantMessageSets();
+        $options = $facets->answer($sets, $selection);
+        $only = null;
+        if (OutreachFacets::isActive($selection)) {
+            $only = array_keys(array_filter($sets, fn (array $s) => OutreachFacets::passes($s, $selection)));
+        }
+        // The Region > State > City filter (GEO-CONTRACT 2.2): a message's place is its person's own, else the person's company's. The options are counted over the messages that pass the four
+        // filters above (never the status tab or the contact, like the options above), the place choices above a level only; `geo_facets=1` sends them in `data.geo_facets`.
+        $geoFacets = null;
+        $geoFilter = \App\Domain\Geo\GeoFilter::fromInput($request);
+        $canGeo = \App\Domain\Geo\GeoCatalog::ready() && \App\Domain\Geo\GeoWriter::ready('company');
+        if ($canGeo && ($geoFilter->isActive() || $request->boolean('geo_facets'))) {
+            $places = $facets->tenantMessagePlaces();
+            $passing = $only ?? array_keys($sets);
+            if ($request->boolean('geo_facets')) {
+                $geoFacets = \App\Domain\Geo\GeoFacets::compute(OutreachFacets::placeGroups($places, $passing), $geoFilter);
+            }
+            if ($geoFilter->isActive()) {
+                $only = array_values(array_filter($passing, fn (int $id) => $geoFilter->matches($places[$id]['state'] ?? null, $places[$id]['city'] ?? null)));
+            }
+        } elseif (! $canGeo && $request->boolean('geo_facets')) {
+            $geoFacets = \App\Domain\Geo\GeoFacets::unavailable();
+        }
+        if ($only !== null) {
+            $this->onlyIds($q, 'gtm_outreach_messages.id', $only);
+        }
+
+        $items = $q->orderByDesc('gtm_outreach_messages.id')->limit(200)->get();
+        $counts = GtmOutreachMessage::where('sub_institute_id', $t);
+        if ($only !== null) {
+            $this->onlyIds($counts, 'id', $only);
+        }
+        $counts = $counts->selectRaw('status, COUNT(*) c')->groupBy('status')->pluck('c', 'status');
+
+        return response()->json(['status' => 1, 'data' => ['items' => $items, 'counts' => $counts, 'facets' => $options] + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : [])]);
+    }
+
+    /** Keep only these ids (in chunks, so a long list never makes one huge IN). An empty list keeps nothing: an empty nested group would be dropped and keep everything. @param list<int> $ids */
+    private function onlyIds($query, string $column, array $ids): void
+    {
+        if ($ids === []) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+        $query->where(function ($w) use ($column, $ids) {
+            foreach (array_chunk($ids, 500) as $chunk) {
+                $w->orWhereIn($column, $chunk);
+            }
+        });
     }
 
     public function readiness(Request $request, OutreachMailer $mailer): JsonResponse
@@ -248,6 +301,78 @@ class OutreachController extends Controller
         return $r['ok']
             ? response()->json(['status' => 1, 'data' => ['message' => $m->fresh()]])
             : response()->json(['status' => 0, 'code' => $r['code'], 'message' => $r['message'], 'data' => ['message' => $m->fresh()]] + (isset($r['checks']) ? ['checks' => $r['checks']] : []), $r['http']);
+    }
+
+    /**
+     * Direct send, step 1 of 2: a person sends this message now through Email, SMS or WhatsApp from the Outreach send box. The browser calls this BEFORE it hands the text to the channel,
+     * and `directFinish` after. This step does two things and sends nothing:
+     *   - it saves the text the person is looking at (they may have edited the draft), so what is stored is what is sent;
+     *   - it claims the message (`sending`) in one atomic update, so a second click, a second tab or the scheduler cannot send the same message too.
+     * A message that is sent, cancelled or already being sent is refused (409). A claim left behind for more than 15 minutes (the browser closed mid-send) may be taken again.
+     */
+    public function directStart(Request $request, int $id): JsonResponse
+    {
+        [$m, $identity, $err] = $this->load($request, $id);
+        if ($err) {
+            return $err;
+        }
+        $v = Validator::make($request->all(), ['channel' => 'required|in:email,sms,whatsapp', 'subject' => 'sometimes|nullable|string|max:255', 'body' => 'sometimes|string|min:1|max:20000']);
+        if ($v->fails()) {
+            return $this->invalid($v);
+        }
+        $d = $v->validated();
+        $subject = array_key_exists('subject', $d) ? (string) $d['subject'] : (string) $m->subject;
+        $body = array_key_exists('body', $d) ? (string) $d['body'] : (string) $m->body;
+        if ($d['channel'] === 'email' && trim($subject) === '') {
+            return response()->json(['status' => 0, 'code' => 'subject_required', 'message' => 'An email needs a subject.'], 422);
+        }
+        $changed = $subject !== (string) $m->subject || $body !== (string) $m->body;
+
+        $claim = ['status' => 'sending', 'subject' => $subject, 'body' => $body, 'scheduled_for' => null, 'next_attempt_at' => null, 'error' => null, 'updated_at' => now()];
+        if ($changed) {
+            // Changed text is new text: whatever was approved no longer describes it.
+            $claim += ['approved_by' => null, 'approved_at' => null, 'approved_hash' => null];
+        }
+        $won = GtmOutreachMessage::where('sub_institute_id', $identity['sub_institute_id'])->where('id', $m->id)
+            ->where(function ($q) {
+                $q->whereIn('status', ['draft', 'rejected', 'pending_approval', 'approved', 'failed'])
+                    ->orWhere(fn ($stale) => $stale->where('status', 'sending')->where('updated_at', '<', now()->subMinutes(15)));
+            })
+            ->update($claim);
+        if ($won === 0) {
+            $now = GtmOutreachMessage::where('sub_institute_id', $identity['sub_institute_id'])->find($m->id);
+
+            return response()->json(['status' => 0, 'code' => 'not_sendable', 'message' => $now && $now->status === 'sending' ? 'This message is already being sent.' : 'A '.($now->status ?? 'missing').' message cannot be sent again.', 'data' => ['message' => $now]], 409);
+        }
+        GtmAudit::record('gtm.outreach.direct_send_started', (int) $m->sub_institute_id, 'gtm_outreach_messages', $m->id, $identity['user_id'], ['channel' => $d['channel'], 'text_changed' => $changed]);
+
+        return response()->json(['status' => 1, 'data' => ['message' => $m->fresh()]]);
+    }
+
+    /** Direct send, step 2 of 2: records how the channel answered. `ok` -> sent; otherwise failed, with the reason, and the message can be sent again after a fix. */
+    public function directFinish(Request $request, int $id): JsonResponse
+    {
+        [$m, $identity, $err] = $this->load($request, $id);
+        if ($err) {
+            return $err;
+        }
+        $v = Validator::make($request->all(), ['ok' => 'required|boolean', 'channel' => 'required|in:email,sms,whatsapp', 'detail' => 'sometimes|nullable|string|max:1000']);
+        if ($v->fails()) {
+            return $this->invalid($v);
+        }
+        $d = $v->validated();
+        if ($m->status !== 'sending') {
+            return response()->json(['status' => 0, 'code' => 'not_sending', 'message' => "Only a message being sent can be finished; this one is {$m->status}."], 409);
+        }
+        $detail = mb_substr((string) ($d['detail'] ?? ''), 0, 250);
+        if ($d['ok']) {
+            $m->forceFill(['status' => 'sent', 'sent_at' => now(), 'error' => null])->save();
+        } else {
+            $m->forceFill(['status' => 'failed', 'error' => $detail !== '' ? $detail : 'The channel did not accept the message.'])->save();
+        }
+        GtmAudit::record($d['ok'] ? 'gtm.outreach.direct_sent' : 'gtm.outreach.direct_send_failed', (int) $m->sub_institute_id, 'gtm_outreach_messages', $m->id, $identity['user_id'], ['channel' => $d['channel'], 'detail' => $detail]);
+
+        return response()->json(['status' => 1, 'data' => ['message' => $m->fresh()]]);
     }
 
     /** Approve one message and, optionally, set when the scheduler may send it. The approval pins the exact text. */

@@ -3,7 +3,10 @@
 namespace App\Services\TaskManagement;
 
 use App\Services\Events\EventRecorder;
+use App\Services\Competency\TaskEvidenceRecorder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * T-01 — THE ONE WRITE PATH AND THE ONE OWNER FOR `task.status`.
@@ -77,6 +80,23 @@ class TaskStatusWriter
             return ['ok' => false, 'reason' => 'Task not found in your organisation.', 'from' => null, 'to' => null];
         }
 
+        /*
+         * A change that comes FROM the linked record (a ticket closed, a lead lost, an organization given a different owner) is the record speaking, not a
+         * person finishing work. LinkedTaskService passes `from_source` for exactly that, and only that.
+         */
+        $fromSource = (bool) ($extra['from_source'] ?? false);
+
+        /*
+         * AN ONGOING RESPONSIBILITY IS NEVER COMPLETED BY A PERSON (Docs/task-integration/CONTRACT.md C9). "Look after this customer" ends when the owner changes or is
+         * cleared, which the mirror does with `from_source`. Asked BEFORE the first write, with the same sentence every other screen shows.
+         */
+        if (! $fromSource && $resolved['status'] === 'COMPLETED' && $before->status !== 'COMPLETED') {
+            $refusal = app(LinkedTaskService::class)->ongoingRefusal($tenantId, $taskId, 'complete');
+            if ($refusal !== null) {
+                return ['ok' => false, 'reason' => $refusal, 'from' => $before->status, 'to' => null];
+            }
+        }
+
         $onHold = in_array($resolved['status'], self::HOLD_STATES, true);
 
         DB::table('task')->where('id', $taskId)->where('sub_institute_id', $tenantId)->update([
@@ -140,6 +160,8 @@ class TaskStatusWriter
                     'from'   => $before->status,
                     'to'     => $resolved['status'],
                     'on_hold' => $onHold,
+                    // The linked record decided this, not a person: TaskStatusProjector does not count it as a task sent back for rework.
+                    'from_source' => $fromSource,
                     // The shape TaskStatusProjector reads. It was absent, which
                     // is why task_status_history stayed empty.
                     'before' => ['status' => $before->status],
@@ -147,7 +169,8 @@ class TaskStatusWriter
                 ]
             );
 
-            if ($isReopen) {
+            // A record that was reopened is not "finished work found wanting": no negative evidence for the person.
+            if ($isReopen && ! $fromSource) {
                 $this->events->record(
                     'task.reopened',
                     $tenantId,
@@ -170,8 +193,12 @@ class TaskStatusWriter
              * and for a task that already has one (see the workflow's own note
              * on why re-entering COMPLETED must not re-freeze).
              */
-            if ($resolved['status'] === 'COMPLETED') {
+            if ($resolved['status'] === 'COMPLETED' && ! $fromSource) {
                 app(\App\Services\TaskManagement\TaskExecutionApprovalWorkflow::class)->openFor($taskId, $tenantId);
+            }
+
+            if ($fromSource) {
+                $this->settleReviewForSourceChange((string) $before->status, $resolved['status'], $taskId, $tenantId);
             }
 
             /*
@@ -198,8 +225,74 @@ class TaskStatusWriter
                     ->where('status', 'DONE')
                     ->update(['status' => 'ASSIGNED', 'updated_by' => $actorId, 'updated_at' => now()]);
             }
+
+            // Competency evidence is for work a person did. A ticket the customer closed or a lead the CRM marked lost is not that person's evidence.
+            if (! $fromSource) {
+                $this->recordEvidence((string) $before->status, $resolved['status'], $taskId, $tenantId, $actorId);
+            }
+
+            /*
+             * A task that stands for a support ticket or a CRM follow-up carries its new status back
+             * to that record, through the record's own writer (Docs/task-integration/CONTRACT.md C2).
+             * The task change above is already written: a failure here is logged, not allowed to turn
+             * a successful status change into an error, and the reconcile command shows the drift.
+             */
+            try {
+                app(LinkedTaskService::class)->onTaskStatusChanged($tenantId, $taskId, $resolved['status'], $actorId);
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         return ['ok' => true, 'reason' => null, 'from' => $before->status, 'to' => $resolved['status']];
+    }
+
+    /**
+     * A task the SOURCE record completed has nothing for a manager to review, so it must not wait in the "pending review" pile (COMPLETED and not approved) for ever; a task the
+     * source record reopened must not keep an approval it no longer has. Written only on a real change of side, and only where the review columns exist on this host.
+     */
+    private function settleReviewForSourceChange(string $from, string $to, int $taskId, int $tenantId): void
+    {
+        $nowDone = $to === 'COMPLETED';
+        $wasDone = strtoupper(trim($from)) === 'COMPLETED';
+        if ($nowDone === $wasDone) {
+            return;
+        }
+
+        try {
+            if (! Schema::hasColumn('task', 'approve_status')) {
+                return;
+            }
+
+            $row = $nowDone
+                ? ['approve_status' => 'approved', 'approved_on' => now(), 'approve_remarks' => 'Closed from the linked record']
+                : ['approve_status' => null, 'approved_on' => null, 'approve_remarks' => null];
+
+            DB::table('task')->where('id', $taskId)->where('sub_institute_id', $tenantId)->update($row);
+        } catch (\Throwable $e) {
+            // The status change is already written; a review stamp that cannot be written must not undo it.
+            Log::warning('task review stamp for a source change failed', ['task_id' => $taskId, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * A task finishing is competency evidence (recorded, waiting for somebody to check it); a task leaving COMPLETED withdraws that evidence. Track EV-C, 7 Dec 2026.
+     *
+     * The recorder runs AFTER the surrounding transaction commits, catches everything and logs it; this guard is the second lock. A failure in the evidence path must never block a person
+     * from completing, parking or reopening a task, so nothing here can change the answer moveTo() returns.
+     */
+    private function recordEvidence(string $from, string $to, int $taskId, int $tenantId, int $actorId): void
+    {
+        try {
+            $recorder = app(TaskEvidenceRecorder::class);
+
+            if ($to === 'COMPLETED') {
+                $recorder->afterCompleted($tenantId, $taskId, $actorId);
+            } elseif (strtoupper(trim($from)) === 'COMPLETED') {
+                $recorder->afterWithdrawn($tenantId, $taskId, 'The task was reopened.');
+            }
+        } catch (\Throwable $e) {
+            Log::warning('task evidence hook failed', ['task_id' => $taskId, 'error' => $e->getMessage()]);
+        }
     }
 }

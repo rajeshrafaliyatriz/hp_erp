@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Services\Competency\AssessmentScoringService;
 use App\Services\DeepSeekService;
 use App\Services\Talent\RecruitmentAssessmentGenerator;
+use App\Support\Competency\UsableCompetencies;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -131,14 +132,18 @@ class AiAssessmentController extends Controller
         // Narrowed by scope, but ALWAYS still inside the role's own mapping -
         // narrowing must not become a way to assess someone on a competency
         // their role does not require.
-        $items = DB::table('jobrole_competency_map as m')
-            ->join('competency_kasba_item as k', 'k.competency_id', '=', 'm.competency_id')
-            ->leftJoin('competency as c', 'c.id', '=', 'm.competency_id')
-            ->where('m.sub_institute_id', $sid)->where('k.sub_institute_id', $sid)
-            ->where('m.jobrole_id', $jobroleId)
-            ->when($scopeType === 'competency', fn ($q) => $q->where('m.competency_id', $competencyId))
-            ->when($scopeType === 'kasba_item', fn ($q) => $q->where('k.id', $kasbaItemId))
-            ->get(['k.id', 'k.kasba_type', 'k.item_label', 'k.competency_id', 'c.name as competency_name', 'm.required_proficiency']);
+        // FO11: nobody is assessed on an archived competency (or, with the approval gate ON, one that is not approved); nothing hidden = the query exactly as it was.
+        $items = UsableCompetencies::scope(
+            DB::table('jobrole_competency_map as m')
+                ->join('competency_kasba_item as k', 'k.competency_id', '=', 'm.competency_id')
+                ->leftJoin('competency as c', 'c.id', '=', 'm.competency_id')
+                ->where('m.sub_institute_id', $sid)->where('k.sub_institute_id', $sid)
+                ->where('m.jobrole_id', $jobroleId)
+                ->when($scopeType === 'competency', fn ($q) => $q->where('m.competency_id', $competencyId))
+                ->when($scopeType === 'kasba_item', fn ($q) => $q->where('k.id', $kasbaItemId)),
+            (int) $sid,
+            'm.competency_id'
+        )->get(['k.id', 'k.kasba_type', 'k.item_label', 'k.competency_id', 'c.name as competency_name', 'm.required_proficiency']);
 
         if ($items->isEmpty()) {
             // The reason differs by scope, because "nothing to assess" has a
@@ -329,14 +334,18 @@ class AiAssessmentController extends Controller
             return response()->json(['status' => 0, 'message' => 'Job role not found.'], 404);
         }
 
-        $rows = DB::table('jobrole_competency_map as m')
-            ->join('competency_kasba_item as k', 'k.competency_id', '=', 'm.competency_id')
-            ->leftJoin('competency as c', 'c.id', '=', 'm.competency_id')
-            ->where('m.sub_institute_id', $sid)->where('k.sub_institute_id', $sid)
-            ->where('m.jobrole_id', $jobroleId)
-            ->orderBy('c.name')->orderBy('k.kasba_type')->orderBy('k.id')
-            ->get(['k.id', 'k.kasba_type', 'k.item_label', 'k.competency_id',
-                   'c.name as competency_name', 'm.required_proficiency']);
+        // FO11: the same competencies generate() will assess, so the preview never lists one the generator would refuse
+        $rows = UsableCompetencies::scope(
+            DB::table('jobrole_competency_map as m')
+                ->join('competency_kasba_item as k', 'k.competency_id', '=', 'm.competency_id')
+                ->leftJoin('competency as c', 'c.id', '=', 'm.competency_id')
+                ->where('m.sub_institute_id', $sid)->where('k.sub_institute_id', $sid)
+                ->where('m.jobrole_id', $jobroleId)
+                ->orderBy('c.name')->orderBy('k.kasba_type')->orderBy('k.id'),
+            $sid,
+            'm.competency_id'
+        )->get(['k.id', 'k.kasba_type', 'k.item_label', 'k.competency_id',
+                'c.name as competency_name', 'm.required_proficiency']);
 
         $competencies = [];
         foreach ($rows as $row) {
@@ -382,9 +391,15 @@ class AiAssessmentController extends Controller
 
         $sid = (int) $context['sub_institute_id'];
 
+        // FO11: a role whose only requirements are archived (or, with the approval gate ON, not approved) has nothing to assess; the count and "assessable" follow the generator.
+        $hidden = UsableCompetencies::hiddenIds($sid);
+
         $roles = DB::table('s_user_jobrole as j')
-            ->leftJoin('jobrole_competency_map as m', function ($join) use ($sid) {
+            ->leftJoin('jobrole_competency_map as m', function ($join) use ($sid, $hidden) {
                 $join->on('m.jobrole_id', '=', 'j.id')->where('m.sub_institute_id', '=', $sid);
+                if ($hidden !== []) {
+                    $join->whereNotIn('m.competency_id', $hidden);
+                }
             })
             ->where('j.sub_institute_id', $sid)
             ->whereNull('j.deleted_at')

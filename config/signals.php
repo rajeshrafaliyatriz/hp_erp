@@ -50,6 +50,16 @@ return [
     'thinking_budget' => env('SIGNALS_THINKING_BUDGET', 0),
     'ai_attempts' => (int) env('SIGNALS_AI_ATTEMPTS', 2),
 
+    // LLM response cache (StructuredAi). Reused only when tenant, prompt version, provider+model, options and the exact input are all identical.
+    // 0 disables. Only call sites that pass a PROMPT_VERSION are cached. Stored in the default Laravel cache; no schema.
+    'ai_cache' => [
+        'ttl_minutes' => (int) env('SIGNALS_AI_CACHE_TTL_MINUTES', 60),
+    ],
+
+    // Optional cheaper model (same provider and credential as the tenant's configuration) for cosmetic / low-stakes calls only: the card
+    // rewrite and search-query expansion. Empty (default) = every call uses the tenant's configured model, exactly as before.
+    'ai_light_model' => env('SIGNALS_AI_LIGHT_MODEL', ''),
+
     // Caps that bound cost and prompt size.
     'max_signals_per_run' => (int) env('SIGNALS_MAX_PER_RUN', 8),
     'max_departments_in_prompt' => (int) env('SIGNALS_MAX_DEPARTMENTS', 40),
@@ -147,6 +157,71 @@ return [
         'min_interval_ms' => (int) env('SIGNALS_SEARCH_MIN_INTERVAL_MS', 300),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Evidence depth (feature flag, OFF by default)
+    |--------------------------------------------------------------------------
+    | With the flag off the research pipeline behaves exactly as before (per-host fetch diagnostics and the evidence maturity annotation are
+    | recorded either way: they change nothing a run decides). With it on:
+    |   - the first-pass page reads are ordered by how likely a page is to be readable and useful (FetchRanker), not by search order;
+    |   - PDF documents (tender notices, circulars) are read as well as HTML pages;
+    |   - after the model picks its candidates, the cited pages that are still search snippets are fetched before the quote is verified.
+    | Never enable this in production without a separate approval.
+    */
+    'evidence_depth' => [
+        'enabled' => (bool) env('SIGNALS_EVIDENCE_DEPTH', false),
+        'cited_page_budget' => (int) env('SIGNALS_EVIDENCE_CITED_PAGES', 6),
+        'pdf_max_bytes' => (int) env('SIGNALS_EVIDENCE_PDF_MAX_BYTES', 3000000),
+        'max_hosts_in_diagnostics' => 40,
+    ],
+
+    // Second-source verification of candidates graded "verify" (named, in region, dated, trigger matched, evidence only a snippet): up to
+    // `max_candidates` of them are checked against independent pages (searches and page reads are totals per run, through the existing search provider
+    // and robots-respecting fetcher). Only the evidence_maturity / signal_grade annotations can change; claim_level, qualification, confidence,
+    // priority and fit never do. OFF by default; off changes nothing.
+    'verification' => [
+        'enabled' => (bool) env('SIGNALS_VERIFICATION', false),
+        'max_searches' => (int) env('SIGNALS_VERIFICATION_MAX_SEARCHES', 4),
+        'max_pages' => (int) env('SIGNALS_VERIFICATION_MAX_PAGES', 6),
+        'max_candidates' => 3,
+    ],
+
+    // Government source register (config/signals_gov_sources.php) for Government (B2G) runs of non-school products: each run reads the landing
+    // page of up to `per_run` `usable` sources through the robots-respecting fetcher. OFF by default; off changes nothing.
+    'gov_sources' => [
+        'enabled' => (bool) env('SIGNALS_GOV_SOURCES', false),
+        'per_run' => (int) env('SIGNALS_GOV_SOURCES_PER_RUN', 3),
+    ],
+
+    // QUALIFICATION. Off: the label is a lookup from claim_level (as before). On: it also needs a ready signal grade, corroborated or primary
+    // evidence (E2 or E3) and an ICP fit of at least `min_fit`, so it is no longer the same number as confidence. Confidence is unchanged either way.
+    // (Named `qualification_rule`, NOT `qualification`: the existing QualificationGate reads signals.qualification.min_fit / min_fit_for_hot.)
+    'qualification_rule' => [
+        'by_grade' => (bool) env('SIGNALS_QUALIFICATION_BY_GRADE', false),
+        'min_fit' => (int) env('SIGNALS_QUALIFICATION_MIN_FIT', 45),
+    ],
+
+    // SURFACE THE GRADE on the existing screens, with no UI change: when on, what a signal still lacks (from its grade) is added to the list the
+    // screens already show as "Not established" (assessment.unverified). Off: that list is exactly what it was.
+    'surface_grade' => (bool) env('SIGNALS_SURFACE_GRADE', false),
+
+    // DROP what the grade rejects: when on, a candidate graded `reject` is not stored (counted in the run's rejection detail as `graded_reject`).
+    'drop_rejected_grade' => (bool) env('SIGNALS_DROP_REJECTED_GRADE', false),
+
+    // MARKET BATCH TRANSFER (signals:market-batch). Import writes rows, so it is OFF unless this is true; turn it on only for the import, then off again.
+    'market_batch' => [
+        'enabled' => (bool) env('SIGNALS_MARKET_BATCH_ENABLED', false),
+    ],
+
+    // INDIA FIRST. With no region requested, a run is aimed at this country instead of "All Regions", and a candidate whose text names another
+    // country and never India (or an Indian state or city) is rejected as outside the region. It is a run-time filter only: a run still STORES the
+    // region that was requested (so signals already found are not found again as new ones), and a request that names a region always wins.
+    // Set SIGNALS_DEFAULT_REGION to an empty value or `none` to go back to All Regions.
+    'region' => [
+        'default' => env('SIGNALS_DEFAULT_REGION', 'India'),
+        'reject_named_foreign' => (bool) env('SIGNALS_REJECT_NAMED_FOREIGN', true),
+    ],
+
     'opportunities' => [
         // Default run time (HH:MM in `timezone`); a product profile may override it.
         'default_schedule_time' => env('SIGNALS_RESEARCH_TIME', '10:00'),
@@ -186,10 +261,14 @@ return [
     */
     'ingestion' => [
         'disk' => env('SIGNALS_INGESTION_DISK', 'local'),   // must be a PRIVATE disk
-        'max_upload_kb' => (int) env('SIGNALS_INGESTION_MAX_KB', 15360),
+        'max_upload_kb' => (int) env('SIGNALS_INGESTION_MAX_KB', 20480),
         'max_chars' => (int) env('SIGNALS_INGESTION_MAX_CHARS', 300000),
         'chunk_chars' => (int) env('SIGNALS_INGESTION_CHUNK_CHARS', 30000),
         'max_chunks' => (int) env('SIGNALS_INGESTION_MAX_CHUNKS', 4),
+        // One paid web (Tavily) search per document/page analysis for "related news" about the organisation it identifies. OFF by default to save search quota.
+        'related_news' => (bool) env('SIGNALS_INGESTION_RELATED_NEWS', false),
+        // One uploaded document is read in AI calls of this many ~5,000-character sections each (a long spreadsheet gives signals from every part, not just the first answer).
+        'lead_batch_blocks' => (int) env('SIGNALS_INGESTION_LEAD_BATCH_BLOCKS', 2),
         'url_max_bytes' => (int) env('SIGNALS_INGESTION_URL_MAX_BYTES', 2097152),
         'url_timeout' => (int) env('SIGNALS_INGESTION_URL_TIMEOUT', 12),
         // Total seconds for one website read (robots.txt + page + all their redirects). url_timeout bounds one fetch() call.
@@ -197,6 +276,9 @@ return [
         // Minimum gap between two page requests to the SAME host (ms). It only slows requests down: no request, page or retry is added. 0 = off.
         'min_host_interval_ms' => (int) env('SIGNALS_MIN_HOST_INTERVAL_MS', 300),
         'user_agent' => env('SIGNALS_FETCH_USER_AGENT', 'G2G-Signals-Bot/1.0'),
+        // A manual document/URL analysis stuck "running" past the stale window is re-queued this many times (through the same job) before it is
+        // closed as permanently failed. 2 = three attempts in all: enough to ride out a restarted worker, bounded so a poisonous source cannot loop.
+        'stuck_max_retries' => (int) env('SIGNALS_INGESTION_STUCK_MAX_RETRIES', 2),
     ],
 
     /*

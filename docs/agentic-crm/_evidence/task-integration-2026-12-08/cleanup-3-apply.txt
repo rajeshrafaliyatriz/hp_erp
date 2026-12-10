@@ -1,0 +1,12 @@
+g2g_event rows                              26
+access tokens                               3
+task ids: 4613,4614,4619,4621,4622,4623,4624,4625,4626,4627,4628,4629,4630,4631,4632,4594,4595,4596,4597,4615,4617,4620
+deleted.
+- SELECT type, entity_type, COUNT(*) n, MIN(entity_id) min_id, => []
+- SELECT id, title, status FROM task_management_calendar_event => [{"id":1,"title":"Meeting on Table","status":"Planned"},{"id":2,"title":"Find and add a contact for future varacity","status":"Planned"},{"id":3,"title":"Verify Laxmi International School budget alloc
+- SELECT id, task_title FROM task WHERE task_title LIKE 'ZZ-TI => []
+- SELECT id, ticket_no, title FROM crm_tickets WHERE title LIK => []
+- SELECT id, lead_no, first_name, last_name FROM crm_leads WHE => []
+- SELECT COUNT(*) AS n_links FROM task_links => [{"n_links":0}]
+- SELECT id, name, tokenable_id, created_at FROM personal_acce => []
+- SELECT id, content FROM task_management_comments WHERE conte => []

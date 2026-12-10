@@ -40,6 +40,57 @@ class CalendarFeedService
         return $entries;
     }
 
+    /**
+     * The ONGOING responsibilities this viewer may see (the organization owner's task): a list beside the calendar, never a day cell and never counted as scheduled.
+     * It has no date, so it takes no range. Same visibility as a task entry: the owner, their manager, a person who was shared the calendar, a privileged viewer; PRIVATE
+     * only for its owner and a privileged viewer. An ended one (completed by the mirror when nobody owns the organization) is not listed. Empty while linked tasks are off.
+     * CONTRACT C10.2.
+     *
+     * @return array<int, array{id: string, title: string, status: string, assignee_id: ?string, assignee_name: ?string, source: ?array}>
+     */
+    public function ongoing(int $viewerId, int $subInstituteId, string $syear): array
+    {
+        $work = LinkedTaskService::notOngoingSql('t');
+        if ($work === '1 = 1') {
+            return [];
+        }
+
+        $visibleOwners = $this->visibility->visibleOwnerIds($viewerId, $subInstituteId);
+
+        $query = DB::table('task as t')
+            ->leftJoin('tbluser as assignee', function ($join) {
+                $join->on('assignee.id', '=', 't.task_allocated_to')->on('assignee.sub_institute_id', '=', 't.sub_institute_id');
+            })
+            ->where('t.sub_institute_id', $subInstituteId)
+            ->where('t.syear', $syear)
+            ->whereNull('t.deleted_at')
+            ->whereRaw("NOT ({$work})")
+            ->whereRaw("UPPER(COALESCE(t.status, 'PENDING')) <> 'COMPLETED'")
+            ->orderBy('t.task_title')
+            ->orderBy('t.id')
+            ->select([
+                't.id', 't.task_title', 't.status', 't.task_allocated_to',
+                DB::raw("TRIM(CONCAT_WS(' ', assignee.first_name, assignee.middle_name, assignee.last_name)) as assignee_name"),
+            ]);
+
+        if ($visibleOwners !== null) {
+            $query->whereIn('t.task_allocated_to', $visibleOwners);
+            $query->where(fn ($q) => $q->whereNull('t.visibility')->orWhere('t.visibility', '!=', 'PRIVATE')->orWhere('t.task_allocated_to', $viewerId));
+        }
+
+        $rows = $query->get();
+        $sources = app(LinkedTaskService::class)->describeMany($subInstituteId, $rows->pluck('id')->map(fn ($id) => (int) $id)->all());
+
+        return $rows->map(fn ($row) => [
+            'id' => (string) $row->id,
+            'title' => (string) $row->task_title,
+            'status' => (string) ($row->status ?: 'PENDING'),
+            'assignee_id' => $row->task_allocated_to ? (string) $row->task_allocated_to : null,
+            'assignee_name' => $row->assignee_name !== null && $row->assignee_name !== '' ? (string) $row->assignee_name : null,
+            'source' => $sources[(int) $row->id] ?? null,
+        ])->all();
+    }
+
     /** @param array<int>|null $visibleOwners */
     private function tasks(string $from, string $to, int $subInstituteId, string $syear, ?array $visibleOwners, int $viewerId): array
     {
@@ -64,6 +115,9 @@ class CalendarFeedService
                 'department.id as department_id', 'department.department as department_name',
             ]);
 
+        // An ongoing responsibility has no day: never a cell on the grid and never counted as scheduled, even if a stray start date is on it (it is in ongoing() instead).
+        LinkedTaskService::whereNotOngoing($query, 't');
+
         if ($visibleOwners !== null) {
             $query->whereIn('t.task_allocated_to', $visibleOwners);
             // PRIVATE is invisible to everyone but its own assignee, even a
@@ -71,7 +125,11 @@ class CalendarFeedService
             $query->where(fn ($q) => $q->whereNull('t.visibility')->orWhere('t.visibility', '!=', 'PRIVATE')->orWhere('t.task_allocated_to', $viewerId));
         }
 
-        return $query->get()->map(function ($row) {
+        $rows = $query->get();
+        // Where each task came from (a ticket, a CRM record, a follow-up) in one query; null for a task made by hand.
+        $sources = app(LinkedTaskService::class)->describeMany($subInstituteId, $rows->pluck('id')->map(fn ($id) => (int) $id)->all());
+
+        return $rows->map(function ($row) use ($sources) {
             $date = $row->task_date ?? $row->planned_start_date;
 
             return [
@@ -87,6 +145,7 @@ class CalendarFeedService
                 'project_name' => $row->project_name,
                 'department_id' => $row->department_id ? (string) $row->department_id : null,
                 'department_name' => $row->department_name,
+                'source' => $sources[(int) $row->id] ?? null,
             ];
         })->all();
     }
@@ -117,6 +176,45 @@ class CalendarFeedService
         if ($visibleOwners !== null) {
             $query->whereIn('e.owner_id', $visibleOwners);
             $query->where(fn ($q) => $q->where('e.visibility', '!=', 'PRIVATE')->orWhere('e.owner_id', $viewerId));
+        }
+
+        /*
+         * AN EVENT THAT HAS A TASK IS DRAWN ONCE: AS THE TASK.
+         *
+         * A CRM follow-up, meeting or call is mirrored into its owner's My Tasks (CrmAssignmentMirror, one `task_links` row with source_type 'calendar_event'), and that task is
+         * drawn on this same calendar by tasks() above. Both would render, one on top of the other. So when linked tasks are switched on, an event is left out of THIS feed if its
+         * linked task would be drawn by this very request: the task is alive, is of this school year, falls in this date range and is one this viewer may see. If any of that is not
+         * so, the event stays, so it can never vanish from the calendar without its task appearing in its place.
+         *
+         * Only this feed changes. The event still shows on its CRM record's Schedule tab (CalendarController::index with linked_type), which does not read this class.
+         * Docs/task-integration/CONTRACT.md C2, "Calendar dedupe".
+         */
+        if (LinkedTaskService::enabled()) {
+            $query->whereNotExists(function ($exists) use ($from, $to, $subInstituteId, $syear, $visibleOwners, $viewerId) {
+                $exists->select(DB::raw(1))
+                    ->from('task_links as l')
+                    ->join('task as lt', 'lt.id', '=', 'l.task_id')
+                    ->whereColumn('l.source_id', 'e.id')
+                    ->where('l.source_type', LinkedTaskService::EVENT)
+                    ->where('l.sub_institute_id', $subInstituteId)
+                    ->where('lt.sub_institute_id', $subInstituteId)
+                    ->where('lt.syear', $syear)
+                    ->whereNull('lt.deleted_at')
+                    ->whereRaw('COALESCE(lt.task_date, lt.planned_start_date) between ? and ?', [$from, $to]);
+
+                if ($visibleOwners !== null) {
+                    $exists->whereIn('lt.task_allocated_to', $visibleOwners)
+                        ->where(fn ($q) => $q->whereNull('lt.visibility')->orWhere('lt.visibility', '!=', 'PRIVATE')->orWhere('lt.task_allocated_to', $viewerId));
+                }
+
+                // The Dashboard (which is where the grid draws its tasks from) hides a linked task from a person who is neither its assignee, its giver, the assignee's manager,
+                // on its project nor privileged, even when that person was shared the owner's calendar. For that person the task is NOT drawn, so the event must stay (AU2 R12).
+                // A null owner list is the privileged viewer.
+                $dashboardVisible = LinkedTaskService::visibleToSql('lt', $viewerId, $visibleOwners === null);
+                if ($dashboardVisible !== '1 = 1') {
+                    $exists->whereRaw($dashboardVisible);
+                }
+            });
         }
 
         return $query->get()->map(fn ($row) => [

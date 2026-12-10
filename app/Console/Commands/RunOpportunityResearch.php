@@ -84,7 +84,7 @@ class RunOpportunityResearch extends Command
             foreach ($tenants ?? $this->dueTenants($product) as $tenantId) {
                 for ($b = 0; $b < ($school ? 1 : $batches); $b++) {
                     config(['signals.icp.batch_shift' => $b]);
-                    $run = $researcher->run($tenantId, $trigger, null, $school, null, null, $product);
+                    $run = $researcher->run($tenantId, $trigger, null, $school, null, null, $product, null, null, 'b2b', false);
                     $this->line(sprintf('tenant %d %s%s: %s (%d qualified, %d new)%s', $tenantId, $product, $batches > 1 ? ' batch ' . ($b + 1) . "/{$batches}" : '', $run->status, $run->opportunities_qualified, $run->opportunities_new, $run->error_code ? " [{$run->error_code}]" : ''));
                     if ($run->error_code === 'already_running' || $run->error_code === 'product_not_configured') {
                         break;

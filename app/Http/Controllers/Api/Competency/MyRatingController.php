@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Http\Controllers\Controller;
 use App\Services\Competency\RatingWriter;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -154,7 +155,8 @@ class MyRatingController extends Controller
          * A row whose assessor_id is not the employee themselves is somebody
          * else's judgement and is left exactly as it is.
          */
-        $existing = DB::table('competency_kasba_rating')
+        // X1: a rating marked as test data is not an assessor's verdict, so it never blocks the person's own rating (RatingWriter then clears the mark).
+        $existing = UsableRatings::scope(DB::table('competency_kasba_rating'))
             ->where('sub_institute_id', $sid)
             ->where('user_id', $me)
             ->where('kasba_item_id', $itemId)
@@ -233,7 +235,7 @@ class MyRatingController extends Controller
         // Confirmed as this employee's OWN self-rating before clearing it -
         // RatingWriter::clearItem() has no notion of "whose row this is", so
         // the ownership check has to happen here, same as it always did.
-        $ownRow = DB::table('competency_kasba_rating')
+        $ownRow = UsableRatings::scope(DB::table('competency_kasba_rating'))
             ->where('sub_institute_id', $sid)
             ->where('user_id', $me)
             ->where('kasba_item_id', $itemId)

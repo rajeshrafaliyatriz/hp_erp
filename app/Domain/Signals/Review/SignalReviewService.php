@@ -32,8 +32,17 @@ final class SignalReviewService
 
     public const VIA_PROMOTE = 'promote';
 
+    /** `via` is VARCHAR(16) and `decision` VARCHAR(12): the history line "Converted to opportunity" is the decision `opportunity`, made via `convert`. */
+    public const VIA_CONVERT = 'convert';
+
     /** @var array<string, string> the decisions a person can make => the review_status each one stores */
     public const STATUS_OF = ['reviewed' => 'Reviewed', 'dismissed' => 'Dismissed', 'follow_up' => 'Follow-up', 'reopened' => 'New'];
+
+    /** How a contact was made (the optional `channel` of a "Contacted" decision). */
+    public const CHANNELS = ['call' => 'phone call', 'email' => 'email', 'whatsapp' => 'WhatsApp', 'meeting' => 'meeting', 'linkedin' => 'LinkedIn', 'other' => 'other means'];
+
+    /** A "Contacted" repeated exactly (same person, signal, contact, channel and note) inside this many seconds is one contact, not two. */
+    public const REPEAT_WINDOW_SECONDS = 60;
 
     /** What the screens call each stored status. */
     private const STATUS_LABEL = ['New' => 'New', 'Reviewed' => 'Reviewed', 'Follow-up' => 'Contacted', 'Dismissed' => 'Dismissed'];
@@ -106,6 +115,29 @@ final class SignalReviewService
     }
 
     /**
+     * The signal was converted straight into an opportunity (S20): keep that in its history, ONCE per signal (a second press adds no second line). The
+     * signal's own status is not a decision here, so it stays as it was. Call it inside the transaction that makes the opportunity, so both stand or neither does.
+     *
+     * @return array<string, mixed>|null the history entry just written, or null when this server has no history table yet
+     *
+     * @throws SignalReviewRefused
+     */
+    public function recordConvertedToOpportunity(int $tenantId, int $opportunityId, ?int $userId, int $crmOpportunityId): ?array
+    {
+        if (! $this->hasHistory()) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($tenantId, $opportunityId, $userId, $crmOpportunityId) {
+            $status = $this->statusOf($this->lockedSignal($tenantId, $opportunityId));
+            $reviewId = $this->insertHistory($tenantId, $opportunityId, 'opportunity', null, "Converted to opportunity #{$crmOpportunityId}", $status, $status, self::VIA_CONVERT, $userId, now());
+            $this->audit($tenantId, $opportunityId, $userId, $reviewId, 'opportunity', null, $status, $status);
+
+            return $this->entry($tenantId, $reviewId);
+        });
+    }
+
+    /**
      * Every decision made on a signal, newest first.
      *
      * @return list<array<string, mixed>>
@@ -152,8 +184,12 @@ final class SignalReviewService
                     $this->latest($tenantId, $opportunityId)
                 );
             }
-            // Nothing changes when the status stays and there is no note to record; reopening a signal nobody has decided on is never a change.
-            if ($from === $to && ($in['decision'] === 'reopened' || $in['note'] === null)) {
+            // The person contacted must be one of THIS organisation's people found for THIS signal's company (and still listed): anything else is refused, never recorded.
+            $contact = $in['contact_id'] === null ? null : $this->contactOf($tenantId, $signal, $in['contact_id']);
+            $activity = $in['decision'] === 'follow_up' ? $this->activityText($contact, $in['channel'], $in['note']) : null;
+
+            // Nothing changes when the status stays and there is nothing new to record (a note, a person or a channel); reopening a signal nobody has decided on is never a change.
+            if ($from === $to && ($in['decision'] === 'reopened' || ($in['note'] === null && $activity === null))) {
                 throw SignalReviewRefused::unchanged(
                     $in['decision'] === 'reopened'
                         ? 'This signal has not been decided on, so there is nothing to reopen.'
@@ -163,14 +199,57 @@ final class SignalReviewService
             }
 
             $now = now();
-            $reviewId = $this->insertHistory($tenantId, $opportunityId, $in['decision'], $in['reason'], $in['note'] ?? $in['fallbackNote'], $from, $to, $via, $userId, $now);
+            $historyNote = $activity ?? $in['note'] ?? $in['fallbackNote'];
+            // The same contact pressed twice in a row (a double click, a retry) is ONE contact: the line already written is the answer.
+            if ($from === $to && $in['decision'] === 'follow_up' && ($repeat = $this->recentRepeat($tenantId, $opportunityId, $userId, $historyNote, $now)) !== null) {
+                return $this->entry($tenantId, $repeat);
+            }
+            $reviewId = $this->insertHistory($tenantId, $opportunityId, $in['decision'], $in['reason'], $historyNote, $from, $to, $via, $userId, $now);
 
             $signal->forceFill($this->latestColumns($to, $userId, $now, $in['note']))->save();
 
-            $this->audit($tenantId, $opportunityId, $userId, $reviewId, $in['decision'], $in['reason'], $from, $to);
+            $this->audit($tenantId, $opportunityId, $userId, $reviewId, $in['decision'], $in['reason'], $from, $to,
+                $in['decision'] === 'follow_up' ? array_filter(['contact_id' => $contact?->id, 'channel' => $in['channel']], fn ($v) => $v !== null) : []);
 
             return $this->entry($tenantId, $reviewId);
         });
+    }
+
+    /** The person (this organisation's, this signal's company's, not removed) a contact was made with. @throws SignalReviewRefused */
+    private function contactOf(int $tenantId, CompanyOpportunity $signal, int $contactId): object
+    {
+        if (! \App\Domain\Signals\Opportunities\SignalContactStore::ready()) {
+            throw SignalReviewRefused::invalid(['contact_id' => ['That person is not listed for this signal\'s company.']]);
+        }
+        $q = DB::table('g2g_signal_contacts')->where('sub_institute_id', $tenantId)->where('company_id', (int) $signal->company_id)->where('id', $contactId);
+        if (Schema::hasColumn('g2g_signal_contacts', 'deleted_at')) {
+            $q->whereNull('deleted_at');
+        }
+
+        return $q->first() ?? throw SignalReviewRefused::invalid(['contact_id' => ['That person is not listed for this signal\'s company.']]);
+    }
+
+    /** What the history line says: who was contacted and how, then the person's own note. null when the decision names neither a person nor a channel. */
+    private function activityText(?object $contact, ?string $channel, ?string $note): ?string
+    {
+        if ($contact === null && $channel === null) {
+            return null;
+        }
+        $who = $contact === null ? null : trim(((string) $contact->full_name ?: 'A contact') . ($contact->designation ? " ({$contact->designation})" : ''));
+        $text = 'Contacted' . ($who !== null ? " {$who}" : '') . ($channel !== null ? ' by ' . self::CHANNELS[$channel] : '') . '.';
+
+        return $note === null ? $text : "{$text} {$note}";
+    }
+
+    private function recentRepeat(int $tenantId, int $opportunityId, ?int $userId, ?string $note, \DateTimeInterface $now): ?int
+    {
+        $q = DB::table('g2g_signal_reviews')->where('sub_institute_id', $tenantId)->where('opportunity_id', $opportunityId)->where('decision', 'follow_up')
+            ->where('decided_at', '>=', Carbon::instance($now)->subSeconds(self::REPEAT_WINDOW_SECONDS)->format('Y-m-d H:i:s'));
+        $userId === null ? $q->whereNull('decided_by') : $q->where('decided_by', $userId);
+        $note === null ? $q->whereNull('note') : $q->where('note', $note);
+        $id = $q->orderByDesc('id')->value('id');
+
+        return $id === null ? null : (int) $id;
     }
 
     /**
@@ -216,7 +295,7 @@ final class SignalReviewService
 
     /**
      * @param  array<string, mixed>  $input
-     * @return array{decision: string, reason: ?string, note: ?string, fallbackNote: ?string, expected: ?string}
+     * @return array{decision: string, reason: ?string, note: ?string, fallbackNote: ?string, expected: ?string, contact_id: ?int, channel: ?string}
      *
      * @throws SignalReviewRefused
      */
@@ -265,6 +344,27 @@ final class SignalReviewService
             }
         }
 
+        // Who was contacted and how: only a "Contacted" decision has them; sent with any other decision they are ignored, not stored.
+        $contactId = $channel = null;
+        if ($decision === 'follow_up') {
+            $sent = $input['contact_id'] ?? null;
+            if ($sent !== null && $sent !== '') {
+                if (is_int($sent) || (is_string($sent) && ctype_digit($sent) && (int) $sent > 0)) {
+                    $contactId = (int) $sent;
+                } else {
+                    $errors['contact_id'][] = 'Choose a person from the list.';
+                }
+            }
+            $sent = $input['channel'] ?? null;
+            if ($sent !== null && $sent !== '') {
+                if (is_string($sent) && array_key_exists(strtolower(trim($sent)), self::CHANNELS)) {
+                    $channel = strtolower(trim($sent));
+                } else {
+                    $errors['channel'][] = 'Choose how they were contacted: ' . implode(', ', array_keys(self::CHANNELS)) . '.';
+                }
+            }
+        }
+
         $expected = $input['expected_status'] ?? null;
         if ($expected !== null && ! is_string($expected)) {
             $errors['expected_status'][] = 'The expected status must be text.';
@@ -275,7 +375,7 @@ final class SignalReviewService
             throw SignalReviewRefused::invalid($errors);
         }
 
-        return ['decision' => $decision, 'reason' => $reason, 'note' => $note, 'fallbackNote' => $fallbackNote, 'expected' => $expected === '' ? null : $expected];
+        return ['decision' => $decision, 'reason' => $reason, 'note' => $note, 'fallbackNote' => $fallbackNote, 'expected' => $expected === '' ? null : $expected, 'contact_id' => $contactId, 'channel' => $channel];
     }
 
     private function requireSignal(int $tenantId, int $opportunityId): void
@@ -306,12 +406,13 @@ final class SignalReviewService
         ]);
     }
 
-    private function audit(int $tenantId, int $opportunityId, ?int $userId, int $reviewId, string $decision, ?string $reason, string $from, string $to): void
+    /** @param array<string, mixed> $extra */
+    private function audit(int $tenantId, int $opportunityId, ?int $userId, int $reviewId, string $decision, ?string $reason, string $from, string $to, array $extra = []): void
     {
         SignalAudit::record(SignalAudit::TYPES[$decision], $tenantId, $opportunityId, $userId, [
             'opportunity_id' => $opportunityId, 'review_id' => $reviewId, 'decision' => $decision,
             'reason_code' => $reason, 'from_status' => $from, 'to_status' => $to,
-        ], $reviewId);
+        ] + $extra, $reviewId);
     }
 
     /** @return array<string, mixed> */

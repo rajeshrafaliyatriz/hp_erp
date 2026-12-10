@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Crm;
 
+use App\Domain\ProductMaster\ProductUseCount;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use App\Support\MenuRight;
@@ -25,7 +26,7 @@ class CrmRecycleBinController extends Controller
     use ResolvesApiIdentity;
 
     /**
-     * @var array<string, array{table: string, menuId: int|null, link: string|null, typeFilter?: array{string, string}}>
+     * @var array<string, array{table: string, menuId: int|null, link: string|null, alsoLinks?: list<string>, typeFilter?: array{string, string}}>
      *
      * `typeFilter` scopes 'products'/'services' to the right half of the
      * unified crm_products table - both menu leaves share one physical
@@ -34,17 +35,15 @@ class CrmRecycleBinController extends Controller
      */
     private const TYPES = [
         'leads' => ['table' => 'crm_leads', 'menuId' => 201, 'link' => null],
-        'contacts' => ['table' => 'crm_contacts', 'menuId' => null, 'link' => '/module/crm/marketing/contacts'],
+        // S18: Contacts is cross-linked under Marketing AND Support (the routes accept either), so a person who can open Contacts through Support alone sees and restores its bin too.
+        'contacts' => ['table' => 'crm_contacts', 'menuId' => null, 'link' => '/module/crm/marketing/contacts', 'alsoLinks' => ['/module/crm/support/contacts']],
         'organizations' => ['table' => 'crm_organizations', 'menuId' => null, 'link' => '/module/crm/marketing/organizations'],
         'campaigns' => ['table' => 'crm_campaigns', 'menuId' => null, 'link' => '/module/crm/marketing/campaigns'],
         'opportunities' => ['table' => 'crm_opportunities', 'menuId' => null, 'link' => '/module/crm/sales/opportunities'],
         'quotes' => ['table' => 'crm_quotes', 'menuId' => null, 'link' => '/module/crm/sales/quotes'],
         'products' => ['table' => 'crm_products', 'menuId' => null, 'link' => '/module/crm/sales/products', 'typeFilter' => ['item_type', 'product']],
         'services' => ['table' => 'crm_products', 'menuId' => null, 'link' => '/module/crm/sales/services', 'typeFilter' => ['item_type', 'service']],
-        'price_books' => ['table' => 'crm_price_books', 'menuId' => null, 'link' => '/module/crm/sales/price-books'],
-        'vendors' => ['table' => 'crm_vendors', 'menuId' => null, 'link' => '/module/crm/sales/vendors'],
         'sales_orders' => ['table' => 'crm_sales_orders', 'menuId' => null, 'link' => '/module/crm/sales/sales-orders'],
-        'purchase_orders' => ['table' => 'crm_purchase_orders', 'menuId' => null, 'link' => '/module/crm/sales/purchase-orders'],
         'invoices' => ['table' => 'crm_invoices', 'menuId' => null, 'link' => '/module/crm/sales/invoices'],
         'tickets' => ['table' => 'crm_tickets', 'menuId' => null, 'link' => '/module/crm/support/tickets'],
         'faqs' => ['table' => 'crm_faqs', 'menuId' => null, 'link' => '/module/crm/support/faq'],
@@ -177,6 +176,19 @@ class CrmRecycleBinController extends Controller
             return response()->json(['status' => 0, 'message' => 'Record not found in Recycle Bin.'], 404);
         }
 
+        // A catalogue item that rows still point at is not deleted for good (slice 15, P2-E2a, audit finding G-1): 11 columns in 10 tables hold its id (the lines of quotes,
+        // orders and invoices, price-book items, bundles, tickets, assets, FAQs, campaigns), and the delete would cascade, null or strand them. It stays in the Bin.
+        if ($table === 'crm_products' && ($usedBy = ProductUseCount::atCatalogueItem($id)) !== []) {
+            $n = ProductUseCount::total($usedBy);
+
+            return response()->json([
+                'status' => 0,
+                'code' => 'product_in_use',
+                'message' => sprintf('This %s is used by %d %s (%s). Restore it instead, or ask for it to be merged.', $type === 'services' ? 'service' : 'product', $n, $n === 1 ? 'record' : 'records', ProductUseCount::words($usedBy)),
+                'used_by' => $usedBy,
+            ], 409);
+        }
+
         DB::transaction(function () use ($type, $table, $id) {
             // crm_campaign_targets is a polymorphic pivot with no real FK in
             // either direction - nothing cascades on its own. Clear it first
@@ -210,7 +222,19 @@ class CrmRecycleBinController extends Controller
         $meta = self::TYPES[$type];
         $menuId = $meta['menuId'] ?? MenuRight::idForAccessLink($meta['link']);
 
-        return $menuId !== null && MenuRight::can($profileId, $menuId, $tenantId, $action);
+        if ($menuId !== null && MenuRight::can($profileId, $menuId, $tenantId, $action)) {
+            return true;
+        }
+
+        // A type reachable through more than one menu row (Contacts, under Marketing and under Support) is allowed through any of them.
+        foreach ($meta['alsoLinks'] ?? [] as $link) {
+            $alsoId = MenuRight::idForAccessLink($link);
+            if ($alsoId !== null && MenuRight::can($profileId, $alsoId, $tenantId, $action)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -248,7 +272,7 @@ class CrmRecycleBinController extends Controller
     {
         $name = match ($type) {
             'leads', 'contacts' => trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? '')),
-            'quotes', 'sales_orders', 'purchase_orders', 'invoices', 'service_contracts' => $row->subject ?? '',
+            'quotes', 'sales_orders', 'invoices', 'service_contracts' => $row->subject ?? '',
             'tickets' => $row->title ?? '',
             'faqs' => \Illuminate\Support\Str::limit($row->question ?? '', 60),
             'assets' => $row->asset_name ?? '',
@@ -260,10 +284,7 @@ class CrmRecycleBinController extends Controller
             'opportunities' => $row->sales_stage ?? null,
             'quotes' => $row->quote_no ?? null,
             'products', 'services' => $row->product_no ?? null,
-            'price_books' => $row->price_book_no ?? null,
-            'vendors' => $row->vendor_no ?? null,
             'sales_orders' => $row->so_no ?? null,
-            'purchase_orders' => $row->po_no ?? null,
             'invoices' => $row->invoice_no ?? null,
             'tickets' => $row->ticket_no ?? null,
             'faqs' => $row->faq_no ?? null,

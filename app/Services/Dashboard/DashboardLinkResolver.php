@@ -82,11 +82,13 @@ class DashboardLinkResolver
         // resolves null here and the control renders disabled with a reason,
         // which is the whole point of asking for a key instead of a path.
         //
-        // There is deliberately NO 'my_capability' key: no tenant has a menu row
-        // for it. Capability Explorer is where an employee's own competency data
-        // is reachable, so that is what the capability widget links to rather
-        // than a key that would resolve to null everywhere.
+        // 'my_capability' is the employee's own capability page: menu row 404,
+        // /module/talent-management/my-capability, platform-wide and active on both
+        // databases (SELECT on dev and live, 5 Dec 2026). A comment that stood here
+        // said no tenant has that row and sent the capability widget to Capability
+        // Explorer, an HR-oriented screen an employee often cannot open.
         'my_tasks'           => ['my-tasks', null],
+        'my_capability'      => ['my-capability', null],
         'my_learning'        => ['my-learning', null],
         'my_assessment'      => ['my-assessment', null],
         'capability_explorer'=> ['capability-explorer', null],

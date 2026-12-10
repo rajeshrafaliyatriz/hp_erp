@@ -5,14 +5,28 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Http\Controllers\Controller;
+use App\Support\Competency\CompetencyNames;
+use App\Support\Competency\EmployeeCardFacts;
+use App\Support\OrgLocations;
+use App\Support\SubjectAuthority;
+use App\Services\Competency\GraphRagRetriever;
+use App\Services\DeepSeekService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
+use Throwable;
 
 class EmployeeCompetencyProfileController extends Controller
 {
     use ResolvesCompetencyContext;
     use ResolvesEmployeeJobRole;
+
+    public function __construct(
+        private readonly DeepSeekService $ai,
+        private readonly GraphRagRetriever $graph
+    ) {
+    }
 
     /**
      * GET /competency/employee-profiles — THE LIST THIS SCREEN NEVER HAD.
@@ -48,6 +62,11 @@ class EmployeeCompetencyProfileController extends Controller
                 ->whereNull('j.deleted_at');
             })
             ->where('u.sub_institute_id', $sid)
+            // QF7: ACTIVE PEOPLE ONLY - the same rule as WorkforceMetricsService::activeEmployeeQuery (status 1, not terminated, not deleted). The picker used to list
+            // every user row of the organisation: on tenant 6, 21 people of whom 10 are disabled (dev = live, 5 Dec).
+            ->where('u.status', 1)
+            ->whereNull('u.terminated_date')
+            ->whereNull('u.deleted_at')
             ->when($q !== '', function ($w) use ($q) {
                 $w->where(function ($x) use ($q) {
                     $x->where('u.first_name', 'like', "%{$q}%")
@@ -66,7 +85,7 @@ class EmployeeCompetencyProfileController extends Controller
                 'j.jobrole',
             ]);
 
-        $total = DB::table('tbluser')->where('sub_institute_id', $sid)->count();
+        $total = DB::table('tbluser')->where('sub_institute_id', $sid)->where('status', 1)->whereNull('terminated_date')->whereNull('deleted_at')->count();
 
         return response()->json([
             'status' => 1,
@@ -118,7 +137,11 @@ class EmployeeCompetencyProfileController extends Controller
                 'u.joined_date',
                 'u.supervisor_opt',
                 'u.total_experience',
-                'u.city'
+                'u.city',
+                // QF9: the Directory's own manager and Center. `supervisor_opt` above is the OLD manager field; it is no longer shown (it disagrees with the Directory for
+                // 4 of the 9 people with a manager on tenant 6) and is only kept selected so nothing else in this method changes.
+                'u.reporting_manager_id',
+                'u.location_id'
             )
             ->first();
 
@@ -161,17 +184,39 @@ class EmployeeCompetencyProfileController extends Controller
             $deptName = $dept ? $dept->department : 'N/A';
         }
 
-        // Resolve manager name from supervisor_opt
-        $reportsTo = 'N/A';
-        if ($user->supervisor_opt) {
+        // QF9 (owner point 21, decision DEC10): the card's facts come from the Employee Directory, and a fact nobody recorded is NULL - the screen says "Not recorded" -
+        // instead of "N/A", a hard-coded "Full Time" or a guess. The manager is the Directory's `reporting_manager_id`, looked up INSIDE this organisation (the old lookup by
+        // `supervisor_opt` had no organisation condition at all).
+        $managerId = $user->reporting_manager_id ? (int) $user->reporting_manager_id : null;
+        $managerName = null;
+        if ($managerId) {
             $manager = DB::table('tbluser')
-                ->where('id', $user->supervisor_opt)
-                ->select('first_name', 'last_name')
-                ->first();
-            if ($manager) {
-                $reportsTo = trim($manager->first_name . ' ' . $manager->last_name);
-            }
+                ->where('id', $managerId)
+                ->where('sub_institute_id', $sid)
+                ->first(['first_name', 'last_name']);
+            $managerName = $manager ? trim(($manager->first_name ?? '') . ' ' . ($manager->last_name ?? '')) : null;
         }
+
+        $centerName = null;
+        if ($user->location_id && OrgLocations::ready()) {
+            $centerName = DB::table('org_locations')
+                ->where('id', (int) $user->location_id)
+                ->where('sub_institute_id', $sid)
+                ->whereNull('deleted_at')
+                ->value('name');
+        }
+
+        // A new hire the Directory has no joining date for yet: the onboarding journey's (the hire path has not run on any real tenant yet, so this is for later).
+        $journeyJoined = Schema::hasTable('talent_onboarding_journeys')
+            ? DB::table('talent_onboarding_journeys')
+                ->where('sub_institute_id', $sid)
+                ->where('employee_id', $id)
+                ->whereNull('deleted_at')
+                ->orderByDesc('id')
+                ->value('joining_date')
+            : null;
+
+        $facts = EmployeeCardFacts::build($user, $managerName, $managerId, $centerName, $journeyJoined !== null ? (string) $journeyJoined : null, date('Y-m-d'));
 
         // 2. Fetch required skills for this job role
         $requiredSkills = collect();
@@ -275,14 +320,12 @@ class EmployeeCompetencyProfileController extends Controller
                 'id' => (string)$user->id,
                 'name' => trim($fname . ' ' . $lname),
                 'initials' => $initials,
-                'emp_id' => $user->employee_no ?: 'N/A',
                 'role' => $jobRoleName,
                 'department' => $deptName,
-                'location' => $user->city ?: 'N/A',
-                'joined' => $user->joined_date ? date('d M Y', strtotime($user->joined_date)) : 'N/A',
-                'reports_to' => $reportsTo,
-                'experience' => $user->total_experience ? $user->total_experience . ' Years' : 'N/A',
-                'type' => 'Full Time'
+                // The strings older screens read (emp_id, joined, reports_to, experience, location, type): the same facts, "N/A" only where nothing is recorded.
+                ...EmployeeCardFacts::legacy($facts),
+                // The structured facts the profile reads now: a value or null (the screen says "Not recorded").
+                'facts' => $facts,
             ],
             'metrics' => [
                 'latest_assessment' => $latestAssessment && $latestAssessment->completed_at ? date('d M Y', strtotime($latestAssessment->completed_at)) : 'N/A',
@@ -297,6 +340,139 @@ class EmployeeCompetencyProfileController extends Controller
             'message' => 'Employee competency profile fetched successfully',
             'data' => $data
         ]);
+    }
+
+    /**
+     * GET /competency/employee-profiles/{id}/explain
+     *
+     * Phase 9, item 8 - "Summarize this employee's capability profile."
+     * Grounded in show()'s own numbers PLUS graph context from
+     * `GraphRagRetriever` (reused, unmodified - the same class
+     * `CompetencyGapController::narrative()`/`SkillMatchingController::
+     * explainMatch()` already use). THE PROFILE ITSELF IS UNCHANGED - this
+     * calls show() for the numbers (so the two endpoints can never disagree)
+     * and the graph only grounds the WORDING, never a new figure.
+     */
+    public function explain(Request $request, $id)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+
+        $sid = (int) $context['sub_institute_id'];
+
+        $profileResponse = $this->show($request, $id);
+        $profilePayload = json_decode((string) $profileResponse->getContent(), true) ?: [];
+
+        if (($profilePayload['status'] ?? 0) !== 1) {
+            return $profileResponse; // same refusal/error show() already produced
+        }
+
+        $data = $profilePayload['data'];
+
+        if (!$this->ai->isConfigured()) {
+            return response()->json(['status' => 0, 'message' => 'No AI model is configured.'], 503);
+        }
+
+        // Re-resolve the subject/job role for the graph call - see
+        // CompetencyGapController::narrative()'s own docblock on why this is
+        // re-resolved rather than trusted from the JSON show() returned.
+        $subjectId = $this->competencySubject($context, $id);
+        $graphContext = null;
+        if (is_int($subjectId)) {
+            $user = DB::table('tbluser')->where('id', $subjectId)
+                ->where('sub_institute_id', $sid)
+                ->first(['id', 'jobtitle_id', 'allocated_standards']);
+            $jobRole = $user ? $this->jobRoleFromUserRow($sid, $user) : null;
+
+            if ($jobRole) {
+                try {
+                    $graphContext = $this->graph->contextFor($sid, $subjectId, (int) $jobRole->id);
+                } catch (Throwable $e) {
+                    $graphContext = null; // graph outage degrades to SQL-only, never fails the endpoint
+                }
+            }
+        }
+
+        try {
+            $summary = $this->ai->chat([
+                ['role' => 'system', 'content' => $this->profileSummarySystemPrompt()],
+                ['role' => 'user', 'content' => $this->profileSummaryUserPrompt($data, $graphContext)],
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['status' => 0, 'message' => 'The summary could not be generated.'], 502);
+        }
+
+        return response()->json([
+            'status' => 1,
+            'data'   => $data + ['summary' => trim($summary)],
+        ]);
+    }
+
+    private function profileSummarySystemPrompt(): string
+    {
+        return 'You are summarising one employee\'s capability profile for their manager or HR. Use only the '
+            . 'facts given in the message - never invent a competency name, level, or count that is not '
+            . 'present in the input. Call out the largest gaps (current level below required) first, since '
+            . 'those are the most consequential finding. If every competency is met or unmeasured, say so '
+            . 'plainly rather than inventing a problem. A "Graph context" section, if present, is for '
+            . 'explaining WHY - e.g. which KASBA items sit under a competency - never for a new number; the '
+            . 'figures above it remain the only source of truth. Keep the answer to 3-5 sentences of plain '
+            . 'language.';
+    }
+
+    /**
+     * @param array{employee:array,metrics:array,competencies:array} $data
+     * @param array{required_competencies:array,person_ratings:array}|null $graphContext
+     */
+    private function profileSummaryUserPrompt(array $data, ?array $graphContext): string
+    {
+        $lines = [];
+        $emp = $data['employee'] ?? [];
+        $metrics = $data['metrics'] ?? [];
+
+        $lines[] = sprintf(
+            '%s - role: %s, department: %s.',
+            $emp['name'] ?? 'This employee',
+            $emp['role'] ?? 'N/A',
+            $emp['department'] ?? 'N/A'
+        );
+        $lines[] = sprintf(
+            'Overall score: %s. Latest assessment: %s (%s).',
+            $metrics['overall_score'] ?? 'N/A',
+            $metrics['latest_assessment'] ?? 'N/A',
+            $metrics['latest_cycle'] ?? 'no cycle'
+        );
+
+        foreach ((array) ($data['competencies'] ?? []) as $category) {
+            foreach ((array) ($category['items'] ?? []) as $item) {
+                $lines[] = sprintf(
+                    '- %s: current %d, required %d, gap %d',
+                    $item['name'],
+                    $item['current'],
+                    $item['required'],
+                    $item['gap']
+                );
+            }
+        }
+
+        if ($graphContext !== null && $graphContext['required_competencies'] !== []) {
+            $lines[] = '';
+            $lines[] = 'Graph context (for grounding and explanation only, not for new numbers):';
+            foreach ($graphContext['required_competencies'] as $rc) {
+                $lines[] = sprintf(
+                    '- %s has %d KASBA item(s)',
+                    $rc['name'] ?: ('competency #' . $rc['competency_id']),
+                    count($rc['kasba_items'])
+                );
+            }
+            if ($graphContext['person_ratings'] !== []) {
+                $lines[] = sprintf('This person has %d rated KASBA item(s) on record in the graph.', count($graphContext['person_ratings']));
+            }
+        }
+
+        return implode("\n", $lines);
     }
 
     /**
@@ -731,6 +907,18 @@ class EmployeeCompetencyProfileController extends Controller
         if (!is_int($id)) {
             return $id;
         }
+
+        // P1 (GAP25, owner decision 2 of 7 Dec 2026): HR's private note about a person is not readable by that person. competencySubject lets anybody read their OWN record, so the
+        // subject is refused here unless they are in the writer tier (administrator, HR Manager, HR Executive: the people who may file a note about anybody). Everybody who passed the
+        // check above for SOMEBODY ELSE's record (the HR-elevated tier) reads as before.
+        if ($id === (int) ($context['user_id'] ?? 0)
+            && !SubjectAuthority::userSatisfies($id, SubjectAuthority::RECORD_OWNERS)) {
+            return response()->json([
+                'status'  => 0,
+                'message' => 'Private notes about a person are for HR and administrators only. You cannot read the note on your own profile.',
+            ], 403);
+        }
+
         $row = DB::table('s_competency_employee_notes')
             ->where('sub_institute_id', $context['sub_institute_id'])
             ->where('user_id', $id)
@@ -759,6 +947,16 @@ class EmployeeCompetencyProfileController extends Controller
         $id = $this->competencySubject($context, $id);
         if (!is_int($id)) {
             return $id;
+        }
+
+        // P1 (lead's follow-up to the read rule of notes()): the subject is not in the writer tier unless administrator / HR Manager / HR Executive, so a note ABOUT THEMSELVES is refused
+        // too. Without this a reporting manager (the route admits the manager profile for their reports) could replace the note HR filed about them, which they may not even read.
+        if ($id === (int) ($context['user_id'] ?? 0)
+            && !SubjectAuthority::userSatisfies($id, SubjectAuthority::RECORD_OWNERS)) {
+            return response()->json([
+                'status'  => 0,
+                'message' => 'Private notes about a person are for HR and administrators only. You cannot change the note on your own profile.',
+            ], 403);
         }
         $sid = $context['sub_institute_id'];
 
@@ -892,15 +1090,20 @@ class EmployeeCompetencyProfileController extends Controller
         if (!is_int($id)) {
             return $id;
         }
+        // QF3: the competency name used to be `s_users_skills.title` joined on the bare id (another organisation's skill for tenant-6 rows).
         $rows = DB::table('s_competency_evidence as e')
-            ->leftJoin('s_users_skills as s', 's.id', '=', 'e.competency_id')
             ->where('e.sub_institute_id', $context['sub_institute_id'])
             ->where('e.user_id', $id)
             ->whereNull('e.deleted_at')
             ->orderByDesc('e.id')
-            ->get(['e.id', 'e.title', 'e.evidence_type', 'e.description', 'e.link', 'e.status', 'e.competency_id', 's.title as competency_name', 'e.created_at']);
+            ->get(['e.id', 'e.title', 'e.evidence_type', 'e.description', 'e.link', 'e.status', 'e.competency_id', 'e.created_at']);
 
-        $data = $rows->map(fn ($r) => [
+        $competencyNames = CompetencyNames::resolveMany(
+            (int) $context['sub_institute_id'],
+            $rows->map(fn ($r) => ['id' => $r->competency_id, 'saved_at' => $r->created_at])->all()
+        );
+
+        $data = $rows->map(fn ($r, $i) => [
             'id'              => (int) $r->id,
             'title'           => $r->title,
             'evidence_type'   => $r->evidence_type,
@@ -908,7 +1111,7 @@ class EmployeeCompetencyProfileController extends Controller
             'link'            => $r->link,
             'status'          => $r->status,
             'competency_id'   => $r->competency_id ? (int) $r->competency_id : null,
-            'competency_name' => $r->competency_name,
+            'competency_name' => $competencyNames[$i] ?? null,
             'date'            => $r->created_at ? date('d M Y', strtotime($r->created_at)) : null,
         ])->all();
 

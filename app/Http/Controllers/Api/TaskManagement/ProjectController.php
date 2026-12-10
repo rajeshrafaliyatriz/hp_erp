@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Controller;
+use App\Services\TaskManagement\LinkedTaskService;
 use App\Services\TaskManagement\ProjectProgress;
 use App\Services\TaskManagement\WorkstreamRollup;
 use Illuminate\Database\Query\Builder;
@@ -11,7 +12,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use Laravel\Sanctum\PersonalAccessToken;
+use App\Support\PersonalAccessTokenResolver;
+use App\Support\TaskManagement\ApiTime;
 
 class ProjectController extends Controller
 {
@@ -143,6 +145,8 @@ class ProjectController extends Controller
             ->leftJoin('tbluser as assignee', 'assignee.id', '=', 't.task_allocated_to')
             ->where('t.sub_institute_id', $context['sub_institute_id'])
             ->where('t.syear', $context['syear'])->whereNull('t.deleted_at')
+            // A responsibility is not project work: it is never offered.
+            ->whereRaw(LinkedTaskService::notOngoingSql('t'))
             ->orderByDesc('t.id')->limit(200)
             ->select('t.id', 't.task_title as title', 't.status', 'assignee.department_id')->get();
         return response()->json(['status' => 1, 'message' => 'Project options retrieved successfully.', 'data' => [
@@ -249,6 +253,8 @@ class ProjectController extends Controller
             ->where('t.sub_institute_id', $context['sub_institute_id'])
             ->where('t.syear', $context['syear'])
             ->whereNull('t.deleted_at')
+            // A responsibility is not project work: it is never offered (and the link would be refused).
+            ->whereRaw(LinkedTaskService::notOngoingSql('t'))
             // Not already on THIS project — those are in the list above the picker.
             ->whereNotIn('t.id', function ($sub) use ($id) {
                 $sub->select('task_id')->from('task_management_project_tasks')->where('project_id', $id);
@@ -262,6 +268,9 @@ class ProjectController extends Controller
                 DB::raw("TRIM(CONCAT_WS(' ', assignee.first_name, assignee.middle_name, assignee.last_name)) as assignee"),
             ]);
 
+        // Where each task came from, in one query (CONTRACT C10.1): a lead's follow-up is not a hand-made task, and the picker should say so.
+        $sources = app(LinkedTaskService::class)->describeMany($context['sub_institute_id'], $rows->pluck('id')->map(fn ($i) => (int) $i)->all());
+
         return response()->json(['status' => 1, 'message' => 'Success', 'data' => [
             'tasks' => $rows->map(fn ($t) => [
                 'id' => (string) $t->id,
@@ -269,6 +278,7 @@ class ProjectController extends Controller
                 'status' => $t->status,
                 'due_date' => $t->due_date,
                 'assignee' => $t->assignee ?: null,
+                'source' => $sources[(int) $t->id] ?? null,
                 'already_linked_project_id' => $t->linked_project_id ? (string) $t->linked_project_id : null,
                 // The NAME, on its own. The code travels beside it rather than
                 // glued in front, so a screen can show "already in G2G" and keep
@@ -304,6 +314,11 @@ class ProjectController extends Controller
         if ($validator->fails()) return $this->validationError($validator);
         $valid = DB::table('task')->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])
             ->whereIn('id', $request->input('task_ids'))->pluck('id')->map(fn ($id) => (int) $id)->all();
+        // This REPLACES the whole list, so a refusal must come before its first act (the delete), never after.
+        foreach ($valid as $taskId) {
+            $refusal = app(LinkedTaskService::class)->ongoingRefusal($context['sub_institute_id'], $taskId, 'project');
+            if ($refusal !== null) return response()->json(['status' => 0, 'message' => $refusal], 422);
+        }
         DB::transaction(function () use ($id, $valid, $context) {
             // This replaces the whole list, so a task's workstream would be
             // lost on every save. Carry the existing placements over instead.
@@ -346,6 +361,10 @@ class ProjectController extends Controller
             ->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])
             ->whereNull('deleted_at')->exists();
         if (!$taskExists) return response()->json(['status' => 0, 'message' => 'Task not found.'], 404);
+
+        // An ongoing responsibility belongs to the customer, not to a project (it would hold the project below 100% for ever). Before anything is written.
+        $refusal = app(LinkedTaskService::class)->ongoingRefusal($context['sub_institute_id'], $taskId, 'project');
+        if ($refusal !== null) return response()->json(['status' => 0, 'message' => $refusal], 422);
 
         // A workstream only means anything inside its own project.
         $workstreamId = $request->filled('workstream_id') ? $request->integer('workstream_id') : null;
@@ -425,7 +444,7 @@ class ProjectController extends Controller
     private function context(Request $request)
     {
         $token = trim((string) ($request->bearerToken() ?: $request->input('token')));
-        $accessToken = $token ? PersonalAccessToken::findToken($token) : null;
+        $accessToken = $token ? PersonalAccessTokenResolver::findToken($token) : null;
         if (!$accessToken || !$accessToken->tokenable) return response()->json(['status' => 0, 'message' => $token ? 'Invalid token.' : 'Token not provided.'], 401);
         $user = $accessToken->tokenable;
         // G-SEC-28. The request fallback is GONE. It existed for accounts whose
@@ -675,8 +694,8 @@ class ProjectController extends Controller
                  * rows, so numerator and denominator finally describe the same
                  * set of tasks.
                  */
-                DB::raw('(SELECT COUNT(*) FROM task_management_project_tasks pt JOIN task t ON t.id = pt.task_id WHERE pt.project_id = p.id AND t.deleted_at IS NULL AND t.sub_institute_id = p.sub_institute_id AND t.syear = p.syear) as tasks_total'),
-                DB::raw("(SELECT COUNT(*) FROM task_management_project_tasks pt JOIN task t ON t.id = pt.task_id WHERE pt.project_id = p.id AND t.deleted_at IS NULL AND t.sub_institute_id = p.sub_institute_id AND t.syear = p.syear AND UPPER(COALESCE(t.status, '')) = 'COMPLETED') as tasks_completed"));
+                DB::raw('(SELECT COUNT(*) FROM task_management_project_tasks pt JOIN task t ON t.id = pt.task_id WHERE pt.project_id = p.id AND t.deleted_at IS NULL AND t.sub_institute_id = p.sub_institute_id AND t.syear = p.syear AND ' . LinkedTaskService::notOngoingSql('t') . ') as tasks_total'),
+                DB::raw("(SELECT COUNT(*) FROM task_management_project_tasks pt JOIN task t ON t.id = pt.task_id WHERE pt.project_id = p.id AND t.deleted_at IS NULL AND t.sub_institute_id = p.sub_institute_id AND t.syear = p.syear AND UPPER(COALESCE(t.status, '')) = 'COMPLETED' AND " . LinkedTaskService::notOngoingSql('t') . ") as tasks_completed"));
     }
 
     private function findProject(array $context, int $id, bool $details = false)
@@ -718,7 +737,7 @@ class ProjectController extends Controller
      */
     private function linkedTasks(array $context, int $projectId)
     {
-        return DB::table('task_management_project_tasks as pt')
+        $rows = DB::table('task_management_project_tasks as pt')
             ->join('task as t', 't.id', '=', 'pt.task_id')
             ->leftJoin('tbluser as assignee', 'assignee.id', '=', 't.task_allocated_to')
             ->leftJoin('task_management_workstreams as w', 'w.id', '=', 'pt.workstream_id')
@@ -726,19 +745,26 @@ class ProjectController extends Controller
             ->where('t.sub_institute_id', $context['sub_institute_id'])
             ->where('t.syear', $context['syear'])
             ->whereNull('t.deleted_at')
+            // The list shows what the card counts: a responsibility linked by old data is neither.
+            ->whereRaw(LinkedTaskService::notOngoingSql('t'))
             ->orderBy('w.sort_order')->orderByDesc('t.id')
             ->select(
                 't.id', 't.task_title as title', 't.status', 't.task_date as due_date',
                 'pt.workstream_id', 'w.name as workstream_name',
                 DB::raw("TRIM(CONCAT_WS(' ', assignee.first_name, assignee.middle_name, assignee.last_name)) as assignee")
             )
-            ->get()
+            ->get();
+
+        $sources = app(LinkedTaskService::class)->describeMany($context['sub_institute_id'], $rows->pluck('id')->map(fn ($i) => (int) $i)->all());
+
+        return $rows
             ->map(fn ($row) => [
                 'id' => (string) $row->id,
                 'title' => $row->title,
                 'status' => $row->status,
                 'due_date' => $row->due_date,
                 'assignee' => $row->assignee ?: null,
+                'source' => $sources[(int) $row->id] ?? null,
                 'workstream_id' => $row->workstream_id ? (string) $row->workstream_id : null,
                 'workstream_name' => $row->workstream_name,
             ])
@@ -786,7 +812,7 @@ class ProjectController extends Controller
             'tasks_completed' => $completed,
             'progress' => $progress['percent'] ?? ($total ? (int) round($completed * 100 / $total) : 0),
             'progress_basis' => $basis,
-            'archived_at' => $row->archived_at,
+            'archived_at' => ApiTime::iso($row->archived_at),
         ];
     }
 

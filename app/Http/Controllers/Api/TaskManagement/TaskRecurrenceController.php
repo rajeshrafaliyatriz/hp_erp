@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
 use App\Services\TaskManagement\CalendarRecurrenceService;
+use App\Services\TaskManagement\LinkedTaskService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -61,6 +62,12 @@ class TaskRecurrenceController extends Controller
 
         if ($validator->fails()) {
             return $this->fail($validator->errors()->first(), 422, $validator->errors()->toArray());
+        }
+
+        // A linked task does not repeat (its copies would be unlinked tasks nobody keeps in step); an ongoing one never does.
+        $refusal = app(LinkedTaskService::class)->recurrenceRefusal((int) $context['sub_institute_id'], $id);
+        if ($refusal !== null) {
+            return $this->fail($refusal, 422);
         }
 
         $result = $this->recurrence->materialize(

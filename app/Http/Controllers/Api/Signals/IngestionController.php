@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers\Api\Signals;
 
+use App\Domain\Signals\Context\MarketContext;
 use App\Domain\Signals\Ingestion\DocumentExtractor;
 use App\Domain\Signals\Ingestion\IngestionAnalysis;
 use App\Domain\Signals\Products\ProductCatalog;
+use App\Domain\Signals\Ingestion\IngestionAnalysisReaper;
 use App\Domain\Signals\Ingestion\IngestionAnalyzer;
 use App\Domain\Signals\Ingestion\IngestionFinding;
+use App\Domain\Signals\Ingestion\IngestionGeo;
 use App\Domain\Signals\Ingestion\IngestionService;
 use App\Domain\Signals\Ingestion\IngestionSource;
 use App\Domain\Signals\SignalRunner;
+use App\Domain\Signals\Support\RegionInvalid;
+use App\Domain\Signals\Support\RegionScope;
 use App\Domain\Signals\Support\UnsafeUrlException;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
@@ -54,17 +59,30 @@ class IngestionController extends Controller
         $this->closeStale($tenantId);
 
         $product = ProductCatalog::normalise((string) $request->query('product', ''), $tenantId);
-        $sources = IngestionSource::where('sub_institute_id', $tenantId)
+        $query = IngestionSource::where('sub_institute_id', $tenantId)
             ->when($product, fn ($q) => $q->where(fn ($w) => $product === 'scholarclone'
                 ? $w->whereNull('product_key')->orWhere('product_key', $product)
-                : $w->where('product_key', $product)))
-            ->orderByDesc('id')->limit(100)->get();
+                : $w->where('product_key', $product)));
+        // The Region > State > City filter (GEO-CONTRACT 2.2). A source has no place of its own: its place is that of the signals it produced (IngestionGeo), several possibly.
+        $geo = \App\Domain\Geo\GeoFilter::fromInput($request);
+        $geoFacets = null;
+        if ($request->boolean('geo_facets')) {
+            $every = (clone $query)->pluck('id')->all();
+            $byAll = IngestionGeo::placesBySource($tenantId, $every);
+            $geoFacets = IngestionGeo::can() ? IngestionGeo::facets(array_map(fn ($id) => $byAll[(int) $id] ?? [], $every), $geo) : \App\Domain\Geo\GeoFacets::unavailable();
+        }
+        if ($geo->isActive() && IngestionGeo::can()) {
+            IngestionGeo::narrow($query->getQuery(), 'g2g_ingestion_sources.id', $tenantId, $geo);
+        }
+        $sources = $query->orderByDesc('id')->limit(100)->get();
         $ids = $sources->pluck('id');
+        $places = IngestionGeo::placesBySource($tenantId, $ids->map(fn ($i) => (int) $i)->all());
         $latest = IngestionAnalysis::where('sub_institute_id', $tenantId)->whereIn('source_id', $ids)->orderByDesc('id')->get()->unique('source_id')->keyBy('source_id');
         $counts = IngestionFinding::where('sub_institute_id', $tenantId)->whereIn('source_id', $ids)
             ->whereIn('analysis_id', $latest->pluck('id'))->selectRaw('source_id, COUNT(*) as c')->groupBy('source_id')->pluck('c', 'source_id');
 
-        return response()->json(['status' => 1, 'data' => $sources->map(fn ($s) => $this->presentSource($s, $latest->get($s->id), (int) ($counts[$s->id] ?? 0)))->values()]);
+        return response()->json(['status' => 1, 'data' => $sources->map(fn ($s) => $this->presentSource($s, $latest->get($s->id), (int) ($counts[$s->id] ?? 0)) + IngestionGeo::keys($places[(int) $s->id] ?? []))->values()]
+            + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : []));
     }
 
     public function show(Request $request, int $id): JsonResponse
@@ -89,10 +107,15 @@ class IngestionController extends Controller
         // A bounded preview of the extracted text, so a user can see what was read.
         $preview = array_slice((array) json_decode((string) $source->segments, true), 0, 12);
 
+        // The Market Signals this source produced (already saved by the analysis through the one importer): shown under "Signals found" so the
+        // user sees what was persisted, with each signal's own generation time (created_at) apart from the source's event date.
+        $linkedOpportunities = app(OpportunityController::class)->forIngestionSource($tenantId, $id);
+
         return response()->json(['status' => 1, 'data' => $this->presentSource($source, $latest, $findings->count()) + [
             'preview' => array_map(fn ($s) => ['ref' => $s['ref'], 'text' => mb_substr($s['text'], 0, 600)], $preview),
             'analyses' => $analyses->map(fn ($a) => $this->presentAnalysis($a))->values(),
             'findings' => $findings->map(fn ($f) => $this->presentFinding($f))->values(),
+            'linked_opportunities' => $linkedOpportunities,
         ]]);
     }
 
@@ -127,7 +150,10 @@ class IngestionController extends Controller
             ->whereIn('f.analysis_id', $latestIds)
             ->select('f.*', 's.name as source_name', 's.type as source_type', 's.url as source_url');
 
-        $base = fn () => (clone $query)
+        $geo = \App\Domain\Geo\GeoFilter::fromInput($request);
+        $geoOn = $geo->isActive() && IngestionGeo::can();
+        // Every filter but the place, then the place on top (the options are counted without it).
+        $nonGeo = fn () => (clone $query)
             ->when($request->query('source_id'), fn ($q, $id) => $q->where('f.source_id', (int) $id))
             // Only the findings of this product's documents (a document added before products were recorded is ScholarClone's).
             ->when($request->query('product'), fn ($q, $p) => $q->where(fn ($w) => $p === 'scholarclone'
@@ -137,21 +163,35 @@ class IngestionController extends Controller
                 $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $request->query('search'))) . '%';
                 $q->where(fn ($w) => $w->where('f.title', 'like', $like)->orWhere('f.detail', 'like', $like));
             });
+        // A finding has no place of its own and no link to a signal (it records only its source): its place is that of the signals of its source (IngestionGeo).
+        $base = fn () => $geoOn ? tap($nonGeo(), fn ($q) => IngestionGeo::narrow($q, 's.id', $tenantId, $geo)) : $nonGeo();
 
         $page = $base()->when($request->query('kind'), fn ($q, $k) => $q->where('f.kind', $k))
             ->orderByDesc('f.id')->paginate((int) $request->query('per_page', 12));
 
         $kindCounts = $base()->selectRaw('f.kind, COUNT(*) as c')->groupBy('f.kind')->pluck('c', 'kind');
 
+        $geoFacets = null;
+        if ($request->boolean('geo_facets')) {
+            if (IngestionGeo::can()) {
+                $rows = $nonGeo()->when($request->query('kind'), fn ($q, $k) => $q->where('f.kind', $k))->get(['f.id', 'f.source_id']);
+                $bySource = IngestionGeo::placesBySource($tenantId, $rows->pluck('source_id')->map(fn ($i) => (int) $i)->unique()->all());
+                $geoFacets = IngestionGeo::facets($rows->map(fn ($r) => $bySource[(int) $r->source_id] ?? [])->all(), $geo);
+            } else {
+                $geoFacets = \App\Domain\Geo\GeoFacets::unavailable();
+            }
+        }
+        $pageSources = IngestionGeo::placesBySource($tenantId, collect($page->items())->pluck('source_id')->map(fn ($i) => (int) $i)->unique()->all());
+
         return response()->json([
             'status' => 1,
             'data' => collect($page->items())->map(fn ($f) => $this->presentFinding($f) + [
                 'source_id' => (int) $f->source_id, 'source_name' => $f->source_name, 'source_type' => $f->source_type, 'source_url' => $f->source_url,
                 'created_at' => \Illuminate\Support\Carbon::parse($f->created_at)->toIso8601String(),
-            ])->all(),
+            ] + IngestionGeo::keys($pageSources[(int) $f->source_id] ?? []))->all(),
             'meta' => ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()],
             'kind_counts' => $kindCounts,
-        ]);
+        ] + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : []));
     }
 
     public function upload(Request $request, SignalRunner $signals): JsonResponse
@@ -173,6 +213,10 @@ class IngestionController extends Controller
         if ($product instanceof JsonResponse) {
             return $product;
         }
+        $regions = $this->requestedRegions($request);
+        if ($regions instanceof JsonResponse) {
+            return $regions;
+        }
 
         $file = $request->file('file');
         $hash = hash_file('sha256', $file->getRealPath());
@@ -183,14 +227,16 @@ class IngestionController extends Controller
         }
 
         $source = $this->ingestion->ingestFile($tenantId, $identity['user_id'], $file);
-        $source->forceFill(['content_hash' => $hash, 'product_key' => $product])->save();
+        $context = $this->contextFor($request, $tenantId, $product);
+        // The context (main) carries customer_model / offer_id / region_scope; the region read by requestedRegions() fills region_scope only when the context did not.
+        $source->forceFill(['content_hash' => $hash, 'product_key' => $product] + $this->contextColumns($context) + $this->regionColumn($regions))->save();
 
         if ($source->status !== 'ready') {
             // Extraction failed: keep the record with its real reason; nothing is analysed.
             return $this->respond($source, 422, $source->error_message);
         }
 
-        return $this->afterIngest($source, $tenantId, $identity['user_id'], $signals);
+        return $this->afterIngest($source, $tenantId, $identity['user_id'], $signals, $context);
     }
 
     public function url(Request $request, SignalRunner $signals): JsonResponse
@@ -210,6 +256,10 @@ class IngestionController extends Controller
         if ($product instanceof JsonResponse) {
             return $product;
         }
+        $regions = $this->requestedRegions($request);
+        if ($regions instanceof JsonResponse) {
+            return $regions;
+        }
 
         $url = trim((string) $request->input('url'));
         $hash = hash('sha256', 'url:' . mb_strtolower($url));
@@ -223,9 +273,11 @@ class IngestionController extends Controller
         } catch (UnsafeUrlException $e) {
             return response()->json(['status' => 0, 'message' => $e->getMessage()], 422);
         }
-        $source->forceFill(['content_hash' => $hash, 'product_key' => $product])->save();
+        $context = $this->contextFor($request, $tenantId, $product);
+        // The context (main) carries customer_model / offer_id / region_scope; the region read by requestedRegions() fills region_scope only when the context did not.
+        $source->forceFill(['content_hash' => $hash, 'product_key' => $product] + $this->contextColumns($context) + $this->regionColumn($regions))->save();
 
-        return $this->afterIngest($source, $tenantId, $identity['user_id'], $signals);
+        return $this->afterIngest($source, $tenantId, $identity['user_id'], $signals, $context);
     }
 
     /** Retry: (re)start analysis for a source whose last analysis failed or never started. */
@@ -293,7 +345,7 @@ class IngestionController extends Controller
 
     // ── workflow ─────────────────────────────────────────────────────────────
 
-    private function afterIngest(IngestionSource $source, int $tenantId, ?int $userId, SignalRunner $signals): JsonResponse
+    private function afterIngest(IngestionSource $source, int $tenantId, ?int $userId, SignalRunner $signals, ?MarketContext $context = null): JsonResponse
     {
         [$started, $code, $message] = $this->startAnalysis($source, $tenantId, $userId, $signals);
 
@@ -301,7 +353,37 @@ class IngestionController extends Controller
             $source, 201,
             $started ? 'Source read. Generating signals automatically…' : "Source read, but analysis did not start: {$message} Use Retry once that is resolved.",
             ['analysis_started' => $started, 'analysis_code' => $code]
+            // The Market Context the source was submitted with. 'unassigned' = its signals will be saved Unassigned / Needs Classification.
+            + ($context === null ? [] : ['context' => ['status' => $context->valid() ? 'assigned' : 'unassigned', 'validation' => $context->status, 'problems' => $context->problems]])
         );
+    }
+
+    /**
+     * The Market Context a source was submitted with: a customer type (with optional sub-product and regions) validated against THIS organisation's
+     * catalogue. None sent = missing; something sent that does not validate = invalid. Either way the source is kept and its signals are Unassigned.
+     */
+    private function contextFor(Request $request, int $tenantId, ?string $product): MarketContext
+    {
+        $regions = $request->input('regions');
+        if (is_string($regions) && trim($regions) !== '') {
+            $decoded = json_decode($regions, true);
+            $regions = is_array($decoded) ? $decoded : $regions;
+        }
+        $given = array_filter([
+            'customer_model' => $request->input('customer_model') ?? $request->input('icp_type'),
+            'offer_id' => $request->input('offer_id'), 'regions' => $regions,
+        ], fn ($v) => $v !== null && $v !== '' && $v !== []);
+
+        return $given === [] ? MarketContext::missing() : MarketContext::fromInput($tenantId, $given + ['product' => $product]);
+    }
+
+    /** @return array<string, mixed> the source columns that carry a VALID context (nothing for an unassigned one) */
+    private function contextColumns(MarketContext $context): array
+    {
+        $scope = $context->scope();
+
+        // region_scope is an array-cast column on the source: it takes the list of places, not their JSON text.
+        return $scope === null ? [] : ['customer_model' => $scope['customer_model'], 'offer_id' => $scope['offer_id'], 'region_scope' => $scope['region_scope'] === null ? null : json_decode($scope['region_scope'], true)];
     }
 
     /**
@@ -312,7 +394,19 @@ class IngestionController extends Controller
     {
         $given = $request->input('product');
         if ($given === null || $given === '') {
-            return null;
+            // No product given (the Ingestion Engine always sends one). Never ScholarClone for an organisation that does not have it:
+            // 1. exactly one product and it is ready -> that is reliable, use it;
+            // 2. otherwise an organisation that has ScholarClone keeps the earlier behaviour (stored unassigned, read as ScholarClone's);
+            // 3. otherwise nothing is guessed: refused before anything is stored.
+            $catalog = new ProductCatalog();
+            if (($sole = $catalog->soleReadyProductFor($tenantId)) !== null) {
+                return $sole;
+            }
+            if (ProductCatalog::legacyProductFor($tenantId) !== null) {
+                return null;
+            }
+
+            return response()->json(['status' => 0, 'code' => 'product_required', 'message' => 'Choose a product for this document.'], 422);
         }
         $key = ProductCatalog::normalise((string) $given, $tenantId);
         if ($key === null) {
@@ -324,6 +418,37 @@ class IngestionController extends Controller
         }
 
         return $key;
+    }
+
+    /**
+     * The optional place scope of an uploaded document or a submitted link (GEO-CONTRACT part 7, item 3): the same `regions` a Generate Signals request takes (a country, a state,
+     * a city, or an India zone), checked the same way. Nothing sent, or All Regions, stores nothing. A scope narrows what the document may give (a source that does not name the
+     * place is left out, exactly as in a research run); it is never copied into a signal as its place - the place of each signal is what the document itself states.
+     *
+     * @return array<int, array<string, mixed>>|JsonResponse|null the places to store, null for none, or the 422 to answer
+     */
+    private function requestedRegions(Request $request): array|JsonResponse|null
+    {
+        if (! $request->has('regions')) {
+            return null;
+        }
+        $raw = $request->input('regions');
+        if (is_string($raw) && trim($raw) !== '' && trim($raw) !== 'all') {
+            // A multipart upload carries the list as JSON text.
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : $raw;
+        }
+        try {
+            return RegionScope::fromInput($raw)?->selections();
+        } catch (RegionInvalid $e) {
+            return response()->json(['status' => 0, 'code' => 'invalid_region', 'message' => $e->getMessage(), 'errors' => ['regions' => $e->problems]], 422);
+        }
+    }
+
+    /** The column that holds a source's place scope, only on a host that has it (an older host stores nothing and reads the source as before). @return array<string, mixed> */
+    private function regionColumn(?array $regions): array
+    {
+        return $regions !== null && \App\Support\ColumnExists::has('g2g_ingestion_sources', 'region_scope') ? ['region_scope' => $regions] : [];
     }
 
     /** @return array{0: bool, 1: ?string, 2: ?string} started, code, message */
@@ -339,8 +464,12 @@ class IngestionController extends Controller
             return [false, 'already_running', 'This source is already being analysed.'];
         }
         // The signals found in a document are the product's own: the product must be configured before any AI is spent.
-        // (A source added before products were recorded belongs to ScholarClone.)
-        $product = (new ProductCatalog())->describe($tenantId, $source->product_key ?: 'scholarclone');
+        // (A source added before products were recorded belongs to ScholarClone only for an organisation that has it; else its single ready product; else it must be chosen.)
+        $key = (new ProductCatalog())->effectiveKeyFor($tenantId, $source->product_key);
+        if ($key === null) {
+            return [false, 'product_required', 'Choose a product for this document before it is analysed.'];
+        }
+        $product = (new ProductCatalog())->describe($tenantId, $key);
         if (! $product['ready']) {
             return [false, 'product_not_configured', $product['label'] . ' is not ready for discovery: ' . implode('; ', $product['missing']) . '.'];
         }
@@ -364,15 +493,13 @@ class IngestionController extends Controller
             ->where('created_at', '>=', now()->subSeconds(self::DUPLICATE_WINDOW_SECONDS))->orderByDesc('id')->first();
     }
 
-    /** An analysis still "running" past the stale window lost its worker: say so, allow Retry. */
+    /**
+     * An analysis still "running" past the stale window lost its worker. Recovery (retry through the same job, bounded, then a final
+     * failure with the reason) lives in IngestionAnalysisReaper, which the scheduler also runs; viewing a source just triggers it too.
+     */
     private function closeStale(int $tenantId): void
     {
-        IngestionAnalysis::where('sub_institute_id', $tenantId)->where('status', 'running')
-            ->where('started_at', '<', now()->subMinutes((int) config('signals.stale_run_minutes', 15)))
-            ->update([
-                'status' => 'failed', 'error_code' => 'timed_out', 'completed_at' => now(),
-                'error_message' => 'The analysis did not finish. Make sure the queue worker is running (php artisan queue:work), then retry.',
-            ]);
+        IngestionAnalysisReaper::sweepSafely($tenantId);
     }
 
     // ── presenters ───────────────────────────────────────────────────────────
@@ -400,7 +527,9 @@ class IngestionController extends Controller
 
         return match ($a->status) {
             'running' => ['status' => 'generating', 'label' => 'Generating signals', 'message' => null],
-            'success' => ['status' => 'completed', 'label' => 'Completed', 'message' => null],
+            'success' => $a->error_code === IngestionAnalyzer::NO_SIGNALS
+                ? ['status' => 'completed_no_signals', 'label' => 'Completed with no qualified signals', 'message' => $a->error_message]
+                : ['status' => 'completed', 'label' => 'Completed', 'message' => null],
             'partial' => ['status' => 'completed_with_warnings', 'label' => 'Completed with warnings', 'message' => $a->error_message],
             default => ['status' => 'failed', 'label' => 'Failed', 'message' => $a->error_message],
         };

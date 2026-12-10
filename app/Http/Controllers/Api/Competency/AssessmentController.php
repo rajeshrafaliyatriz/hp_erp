@@ -32,6 +32,11 @@ class AssessmentController extends Controller
             ->where('sub_institute_id', $context['sub_institute_id'])
             ->whereNull('deleted_at');
 
+        // QF24: a person sees the assessments assigned to THEM; the readers see every one. The filters below are ANDed after this, so none can widen it.
+        if (!$this->competencyReadsEveryone($context)) {
+            $query->where('user_id', (int) ($context['user_id'] ?? 0));
+        }
+
         if ($status = $this->activeFilter($request->input('status'))) {
             $query->where('status', $status);
         }
@@ -167,6 +172,10 @@ class AssessmentController extends Controller
             $id,
             $request->input('title')
         );
+
+        // PL5 (7 Dec): tell the assessor, in the app, that a rating was requested. Never throws; records nothing without an assessor, twice for the same assessor, or before the
+        // notification template exists (the PL5 migration), so it is inert until the template is seeded.
+        \App\Support\Competency\RatingRequested::announce((int) $id, (int) $context['user_id']);
 
         return response()->json([
             'status'  => 1,

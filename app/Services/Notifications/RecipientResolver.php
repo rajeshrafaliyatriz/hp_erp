@@ -3,6 +3,11 @@
 namespace App\Services\Notifications;
 
 use App\Services\Leave\LeaveApprovalWorkflow;
+use App\Services\Lms\CourseAlerts;
+use App\Services\Lms\CourseAssessmentGate;
+use App\Support\Competency\CredentialExpired;
+use App\Support\Competency\PlanOverdue;
+use App\Support\Competency\RatingRequested;
 use App\Support\RoleKey;
 use Illuminate\Support\Facades\DB;
 
@@ -96,6 +101,16 @@ class RecipientResolver
             'crm.opportunity.overdue'       => $this->crmOwner('crm_opportunities', $event, $tenant, 'opportunity_owner'),
             'crm.invoice.overdue'           => $this->crmOwner('crm_invoices', $event, $tenant, 'invoice_owner'),
             'crm.ticket.created'            => $this->crmOwner('crm_tickets', $event, $tenant, 'ticket_assignee'),
+
+            // PL5. Both read the row again at delivery, so a notice that stopped being true between the sweep and the delivery (the scheduler can be off for days)
+            // reaches nobody and is recorded as skipped.
+            'certification.expired'         => $this->expiredCredentialHolder($event, $payload, $tenant),
+            'development_plan.overdue'      => $this->overduePlanPeople($event, $payload, $tenant),
+            'assessment.requested'          => $this->requestedAssessor($event, $payload, $tenant),
+
+            // EV-B (Scenario B). Both are read again at delivery: an alert that was resolved, or a learner who already passed, is told nothing.
+            'lms.assessment_missing'        => $this->missingAssessmentAdmins($event, $payload, $tenant),
+            'lms.assessment_ready'          => $this->assessmentReadyLearner($event, $payload, $tenant),
 
             default                     => [],
         };
@@ -392,6 +407,135 @@ class RecipientResolver
         $owner = (int) (DB::table($table)->where('id', (int) $event->entity_id)->where('sub_institute_id', $tenant)->whereNull('deleted_at')->value('assigned_to') ?? 0);
 
         return $owner > 0 ? [['user_id' => $owner, 'reason' => $reason]] : [];
+    }
+
+    // ── PL5: credential expired, development plan overdue ───────────────────
+
+    /**
+     * The holder of a credential that has lapsed - IF it still has. The row is read again: a valid-until date that HR moved forward, a credential revoked or rejected since the
+     * sweep, or one deleted, means the notice is no longer true, and telling nobody is the honest answer.
+     */
+    private function expiredCredentialHolder(object $event, array $payload, int $tenant): array
+    {
+        $id = (int) ($event->entity_id ?? $payload['certification_id'] ?? 0);
+        if ($id <= 0) {
+            return [];
+        }
+
+        $row = DB::table('s_competency_certifications')
+            ->where('id', $id)
+            ->where('sub_institute_id', $tenant)
+            ->whereNull('deleted_at')
+            ->first(['user_id', 'status', 'verification_status', 'expiry_date']);
+
+        if (! $row || (int) $row->user_id <= 0 || ! CredentialExpired::isExpired($row->expiry_date, $row->status, $row->verification_status, now()->toDateString())) {
+            return [];
+        }
+
+        return [['user_id' => (int) $row->user_id, 'reason' => CredentialExpired::REASON_HOLDER]];
+    }
+
+    /**
+     * The person a plan is for, and the named approver only while the plan is still waiting for approval (they are the one holding it up). The row is read again: a plan finished,
+     * rejected, put on hold or given a later due date since the sweep is no longer overdue, and nobody is told.
+     */
+    private function overduePlanPeople(object $event, array $payload, int $tenant): array
+    {
+        $planId = (int) ($event->entity_id ?? $payload['plan_id'] ?? 0);
+        if ($planId <= 0) {
+            return [];
+        }
+
+        $plan = DB::table(PlanOverdue::TABLE)
+            ->where('id', $planId)
+            ->where('sub_institute_id', $tenant)
+            ->whereNull('deleted_at')
+            ->first(['user_id', 'approver_id', 'approval_status', 'status', 'completed_at', 'due_date']);
+
+        if (! $plan || ! PlanOverdue::isOverdue($plan->status, $plan->approval_status, (string) $plan->due_date, $plan->completed_at, now()->toDateString())) {
+            return [];
+        }
+
+        return PlanOverdue::recipients((int) $plan->user_id, $plan->approver_id ? (int) $plan->approver_id : null, $plan->approval_status);
+    }
+
+    /**
+     * The assessor named on an assessment that is still waiting for its rating. The row is read again: an assessment finished, deleted or handed to another assessor since it was
+     * launched no longer asks THIS person for anything.
+     */
+    private function requestedAssessor(object $event, array $payload, int $tenant): array
+    {
+        $id = (int) ($event->entity_id ?? $payload['assessment_id'] ?? 0);
+        if ($id <= 0) {
+            return [];
+        }
+
+        $row = DB::table(RatingRequested::TABLE)
+            ->where('id', $id)
+            ->where('sub_institute_id', $tenant)
+            ->whereNull('deleted_at')
+            ->first(['assessor_id', 'status']);
+
+        if (! $row || (int) $row->assessor_id <= 0 || ! RatingRequested::isOpen($row->status) || (int) $row->assessor_id !== (int) ($payload['assessor_id'] ?? 0)) {
+            return [];
+        }
+
+        return [['user_id' => (int) $row->assessor_id, 'reason' => RatingRequested::REASON_ASSESSOR]];
+    }
+
+    // ── EV-B: a course with no valid assessment, and the assessment becoming ready ──────────────────────
+
+    /**
+     * The organisation's administrators and HR (capabilityAdmins, at most 5) - while the alert this event announced is still open and still the same raise. A digest stands for many alerts
+     * raised together on a first sweep and is addressed to the same people. An alert resolved, dismissed or reopened since the event was recorded is no longer the news.
+     */
+    private function missingAssessmentAdmins(object $event, array $payload, int $tenant): array
+    {
+        if (! empty($payload['digest'])) {
+            return $this->capabilityAdmins($tenant);
+        }
+
+        $id = (int) ($event->entity_id ?? $payload['alert_id'] ?? 0);
+        if ($id <= 0) {
+            return [];
+        }
+
+        $alert = DB::table(CourseAlerts::TABLE)->where('id', $id)->where('sub_institute_id', $tenant)->where('status', 'open')->whereNull('deleted_at')->first(['raise_count']);
+        if (! $alert || (int) $alert->raise_count !== (int) ($payload['raise_count'] ?? $alert->raise_count)) {
+            return [];
+        }
+
+        return $this->capabilityAdmins($tenant);
+    }
+
+    /**
+     * The learner whose enrolment carries the "waiting" marker - while it still does, the course's assessment is still valid and they hold no certificate for it. A learner who passed
+     * before the clock ran is not told to take an assessment they have already passed.
+     */
+    private function assessmentReadyLearner(object $event, array $payload, int $tenant): array
+    {
+        $enrolmentId = (int) ($event->entity_id ?? $payload['enrolment_id'] ?? 0);
+        if ($enrolmentId <= 0) {
+            return [];
+        }
+
+        $row = DB::table('lms_course_enroll')
+            ->where('id', $enrolmentId)
+            ->where(fn ($q) => $q->where('sub_institute_id', $tenant)->orWhereNull('sub_institute_id'))
+            ->whereNull('deleted_at')
+            ->whereNotNull('awaiting_assessment_since')
+            ->first(['user_id', 'course_id']);
+
+        if (! $row || (int) $row->user_id <= 0 || (int) $row->user_id !== (int) ($payload['user_id'] ?? 0)) {
+            return [];
+        }
+
+        $gate = new CourseAssessmentGate();
+        if (! $gate->assess($tenant, (int) $row->course_id)['valid'] || $gate->holdsCertificate($tenant, (int) $row->user_id, (int) $row->course_id)) {
+            return [];
+        }
+
+        return [['user_id' => (int) $row->user_id, 'reason' => CourseAlerts::REASON_LEARNER]];
     }
 
     // ── plumbing ────────────────────────────────────────────────────────────

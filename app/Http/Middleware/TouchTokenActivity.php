@@ -5,7 +5,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\PersonalAccessToken;
+use App\Support\PersonalAccessTokenResolver;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -83,7 +83,7 @@ class TouchTokenActivity
                 return;
             }
 
-            $token = PersonalAccessToken::findToken($raw);
+            $token = PersonalAccessTokenResolver::findToken($raw);
 
             if (!$token) {
                 return;
@@ -138,6 +138,14 @@ class TouchTokenActivity
              * model would also touch `updated_at` and fire events, and this is a
              * bookkeeping write on the hot path for every authenticated request.
              */
+            // A group delegate's token has a FIXED lifetime (GroupDelegates::TOKEN_HOURS from the moment of entry): using it must never extend it, or an
+            // impersonation session would never end for somebody who keeps working.
+            if ($token->name === \App\Services\Group\GroupDelegates::TOKEN_NAME) {
+                DB::table('personal_access_tokens')->where('id', $token->id)->update(['last_used_at' => $now]);
+
+                return;
+            }
+
             DB::table('personal_access_tokens')
                 ->where('id', $token->id)
                 ->update([

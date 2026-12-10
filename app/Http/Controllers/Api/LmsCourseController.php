@@ -8,6 +8,9 @@ use App\Models\school_setup\sub_std_mapModel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use App\Services\Competency\EvidenceSchema;
+use App\Services\Lms\CourseAssessmentGate;
+use App\Services\Lms\CourseVersions;
 use App\Services\Lms\EnrolmentWriter;
 
 /**
@@ -37,6 +40,17 @@ class LmsCourseController extends Controller
     // The population gap query lives beside the single-subject one it must
     // agree with - see the trait's header on what a second implementation cost.
     use \App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
+
+    /**
+     * EV-B (Scenario B, 7 Dec 2026): after a course is created, changed, activated, switched off or removed, look at its "needs an assessment" alert (a course with lessons and no valid
+     * assessment is raised; one that now has one, or that left service, is closed). Never fails the request: the save already happened.
+     */
+    private function syncAssessmentAlert(Request $request, $subInstituteId, int $courseId): void
+    {
+        if ($subInstituteId && $courseId > 0) {
+            app(CourseAssessmentGate::class)->syncQuietly((int) $subInstituteId, $courseId, $this->contextUserId($request));
+        }
+    }
 
     /**
      * Assigning a course has to create the enrolment too, or the learner never
@@ -170,6 +184,8 @@ class LmsCourseController extends Controller
             'settings.auto_apply_rating'    => 'nullable|boolean',
             'settings.issue_certificate'    => 'nullable|boolean',
             'settings.certificate_template' => 'nullable|string|max:50',
+            // D2 (S1, 9 Dec 2026): do sessions a learner is registered on count toward finishing this course? Omitted = unchanged (a new course starts with them counting).
+            'settings.sessions_count'       => 'nullable|boolean',
             'settings.recert_alerts'        => 'nullable|boolean',
             'settings.enrollment_rule'      => 'nullable|string|in:open,approval',
             'settings.restrict_departments' => 'nullable|array',
@@ -233,6 +249,12 @@ class LmsCourseController extends Controller
             'updated_by'           => $userId,
             'updated_at'           => now(),
         ];
+
+        // D2: written only when the request says it. Every other setting here is an all-or-nothing upsert, but this one defaults to ON in the column, so a builder that predates the toggle
+        // (and sends the rest of the block without it) must not silently switch sessions back on for a course that turned them off. Skipped on a database without the column.
+        if (array_key_exists('sessions_count', $settings) && $settings['sessions_count'] !== null && EvidenceSchema::hasColumn('lms_course_settings', 'sessions_count')) {
+            $payload['sessions_count'] = filter_var($settings['sessions_count'], FILTER_VALIDATE_BOOLEAN);
+        }
 
         $exists = DB::table('lms_course_settings')->where('course_id', $courseId)->exists();
 
@@ -303,6 +325,10 @@ class LmsCourseController extends Controller
             ] as $flag) {
                 $settings->$flag = (bool) $settings->$flag;
             }
+            // D2: a row from before the column existed counts sessions, as every course always did.
+            $settings->sessions_count = !property_exists($settings, 'sessions_count') || $settings->sessions_count === null
+                ? true
+                : (bool) $settings->sessions_count;
             foreach (['restrict_departments', 'restrict_roles'] as $list) {
                 $decoded = $settings->$list ? json_decode($settings->$list, true) : null;
                 $settings->$list = is_array($decoded) ? $decoded : null;
@@ -778,6 +804,11 @@ class LmsCourseController extends Controller
             ], 422);
         }
 
+        // LMS-001: a new course has no lesson yet, so it is created as a draft (a product card is the one exception)
+        if ((int) $request->status === 1 && ($why = app(CourseVersions::class)->goLiveRefusal(null, $request->subject_category))) {
+            return response()->json(['status' => false, 'message' => $why, 'errors' => ['lessons' => [$why]]], 422);
+        }
+
         $duplicate = sub_std_mapModel::where('sub_institute_id', $subInstituteId)
             ->where('display_name', $request->display_name)
             ->where('standard_id', $request->standard_id)
@@ -845,6 +876,7 @@ class LmsCourseController extends Controller
 
                 return $id;
             });
+            $this->syncAssessmentAlert($request, $subInstituteId, $courseId);
 
             return response()->json([
                 'status' => true,
@@ -914,6 +946,12 @@ class LmsCourseController extends Controller
                 'status' => false,
                 'message' => 'Course not found'
             ], 404);
+        }
+
+        // LMS-001: the move from draft to live needs a lesson, as on POST /lms/courses/{id}/publish. A course that is already live is not asked again, so saving it never starts to fail.
+        if ((int) $request->status === 1 && (int) $course->status !== 1
+            && ($why = app(CourseVersions::class)->goLiveRefusal((int) $course->id, $course->subject_category))) {
+            return response()->json(['status' => false, 'message' => $why, 'errors' => ['lessons' => [$why]]], 422);
         }
 
         // The department must belong to this tenant - same rule masterSetupController
@@ -996,6 +1034,7 @@ class LmsCourseController extends Controller
 
             $this->saveSettings($request, (int) $course->id, $subInstituteId);
             $this->savePrerequisites($request, (int) $course->id, $subInstituteId);
+            $this->syncAssessmentAlert($request, $subInstituteId, (int) $course->id);
 
             return response()->json([
                 'status' => true,
@@ -1050,6 +1089,7 @@ class LmsCourseController extends Controller
                 'updated_at' => now(),
             ]);
             $course->delete();
+            $this->syncAssessmentAlert($request, $subInstituteId, (int) $id);
 
             return response()->json([
                 'status' => true,
@@ -1118,6 +1158,7 @@ class LmsCourseController extends Controller
             }
 
             $action = $request->action;
+            $blocked = [];
 
             if ($action === 'delete') {
                 sub_std_mapModel::whereIn('id', $matchedIds)->update([
@@ -1127,6 +1168,26 @@ class LmsCourseController extends Controller
                 sub_std_mapModel::whereIn('id', $matchedIds)->delete();
                 $message = count($matchedIds) . ' course(s) deleted successfully';
             } else {
+                if ($action === 'activate') {
+                    // LMS-001: a course with no lesson is left as it is and named in the answer; the rest are activated
+                    $versions = app(CourseVersions::class);
+                    foreach ((clone $scoped)->get(['id', 'subject_category', 'status']) as $candidate) {
+                        if ((int) $candidate->status !== 1 && $versions->goLiveRefusal((int) $candidate->id, $candidate->subject_category)) {
+                            $blocked[] = (int) $candidate->id;
+                        }
+                    }
+                    $matchedIds = array_values(array_diff($matchedIds, $blocked));
+
+                    if ($matchedIds === []) {
+                        return response()->json([
+                            'status' => false,
+                            'message' => CourseVersions::NO_LESSON_MESSAGE,
+                            'errors' => ['lessons' => [CourseVersions::NO_LESSON_MESSAGE]],
+                            'data' => ['affected' => 0, 'ids' => [], 'blocked' => $blocked],
+                        ], 422);
+                    }
+                }
+
                 sub_std_mapModel::whereIn('id', $matchedIds)->update([
                     'status'     => $action === 'activate' ? 1 : 0,
                     'updated_by' => $this->contextUserId($request),
@@ -1134,7 +1195,13 @@ class LmsCourseController extends Controller
                 ]);
                 $message = count($matchedIds) . ' course(s) '
                     . ($action === 'activate' ? 'activated' : 'deactivated')
-                    . ' successfully';
+                    . ' successfully'
+                    . ($blocked === [] ? '' : '; ' . count($blocked) . ' left as a draft because it has no lesson');
+            }
+
+            // EV-B: activating (or switching off, or removing) a course changes whether it needs an assessment; look at each
+            foreach ($matchedIds as $matchedId) {
+                $this->syncAssessmentAlert($request, $subInstituteId, (int) $matchedId);
             }
 
             return response()->json([
@@ -1143,7 +1210,8 @@ class LmsCourseController extends Controller
                 'data' => [
                     'affected' => count($matchedIds),
                     'ids' => $matchedIds,
-                    'skipped' => count($request->ids) - count($matchedIds),
+                    'skipped' => count($request->ids) - count($matchedIds) - count($blocked),
+                    'blocked' => $blocked,
                 ],
             ]);
 
@@ -1311,6 +1379,8 @@ class LmsCourseController extends Controller
                 // Not a gap and not a pass. Offered separately so an admin can
                 // include people nobody has assessed as a deliberate act.
                 'unmeasured' => $result['unmeasured'],
+                // FO1d: while an engine switch is on, people whose reading is self-only or old are listed here instead of being dropped. The key is absent otherwise.
+                ...(isset($result['unreliable']) ? ['unreliable' => $result['unreliable']] : []),
                 'reason' => null,
             ],
         ]);
@@ -1328,9 +1398,30 @@ class LmsCourseController extends Controller
         if ($tokenError = $this->guardApiToken($request)) {
             return $tokenError;
         }
+        // LMS-221: this took any token, so an employee could pass user_ids,
+        // department_ids or jobrole_ids and read back the name, department and job role of any
+        // colleague. It is the Course Builder's audience step, the same people as suggestedAudience
+        // and assignAudience: administrator and HR. The role comes from the token's owner.
+        if ($denied = $this->guardLmsProfile($request, ['admin', 'hr'],
+            'Your profile is not permitted to preview course audiences.')) {
+            return $denied;
+        }
 
-        $tenant = $this->tenantId($request);
-        $userIds = $this->expandAudience($request, (int) $tenant);
+        $tenant = (int) $this->tenantId($request);
+
+        // A course of another organisation (or one that does not exist or was deleted) is 404, the
+        // same as suggestedAudience, so the enrolment counts below never describe somebody else's course.
+        $course = DB::table('sub_std_map')
+            ->where('id', $id)
+            ->where('sub_institute_id', $tenant)
+            ->whereNull('deleted_at')
+            ->exists();
+
+        if (! $course) {
+            return response()->json(['status' => false, 'message' => 'Course not found'], 404);
+        }
+
+        $userIds = $this->expandAudience($request, $tenant);
 
         $sample = empty($userIds) ? [] : DB::table('tbluser as u')
             ->leftJoin('hrms_departments as d', 'd.id', '=', 'u.department_id')

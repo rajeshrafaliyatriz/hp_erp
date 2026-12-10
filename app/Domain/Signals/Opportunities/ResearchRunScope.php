@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 /** Stable identity for one selector scope and the saved product/ICP data the researcher will read. */
 final class ResearchRunScope
 {
-    /** @param list<array{country:string,state:?string,city:?string}>|null $regions */
+    /** @param list<array{country:string,state:?string,city:?string,zone?:string}>|null $regions a zone place also carries `zone` (RegionScope); every other place is exactly {country, state, city} */
     public static function key(int $tenantId, string $product, ?string $offerId, string $customerModel, ?array $regions): string
     {
         if ($regions !== null) {
@@ -26,7 +26,7 @@ final class ResearchRunScope
      * The selected places as the text a run and an opportunity store (sorted, so the same places always read the same), or null for "no region".
      * This, with product, offer and customer model, is what says which selection a record belongs to: it does not change when an ICP is edited.
      *
-     * @param list<array{country:string,state:?string,city:?string}>|null $regions
+     * @param list<array{country:string,state:?string,city:?string,zone?:string}>|null $regions a zone place also carries `zone`; every other place is exactly {country, state, city}
      */
     public static function regionJson(?array $regions): ?string
     {

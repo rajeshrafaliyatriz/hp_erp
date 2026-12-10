@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Crm\Concerns;
 
+use App\Domain\Crm\Contacts\CompanyPeople;
 use App\Services\Events\EventRecorder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * land in `g2g_audit_log`, which already has `entity_type`/`entity_id`
  * indexed.
  *
- * Reusable across Campaign/Quote/Product/Vendor/SalesOrder/PurchaseOrder/
+ * Reusable across Campaign/Quote/Product/SalesOrder/
  * Invoice/Faq/ServiceContract/Asset/PriceBook (and, via a splice-spec, the 5
  * hot controllers this phase shares with sibling agents) without 11+
  * near-duplicate traits - the host supplies only `auditEntityType()`, plus
@@ -134,28 +135,62 @@ trait HasCrmAuditTrail
             return $identity;
         }
 
-        if (! $this->ownRow($identity['sub_institute_id'], $id)) {
+        $row = $this->ownRow($identity['sub_institute_id'], $id);
+
+        if (! $row) {
             return response()->json(['status' => 0, 'message' => 'Record not found.'], 404);
         }
 
-        $rows = DB::table('g2g_audit_log as a')
+        if (! $this->mayReadHistory($identity, $row)) {
+            return response()->json(['status' => 0, 'message' => 'You do not have permission to perform this action.'], 403);
+        }
+
+        // `include=people` (S18): hosts that opt in (the organisation) also get the history of the people of the company; null for everyone else.
+        $people = method_exists($this, 'companyPeopleFor') ? $this->companyPeopleFor($request, $identity['sub_institute_id'], $id) : null;
+
+        $query = DB::table('g2g_audit_log as a')
             ->leftJoin('tbluser as u', 'u.id', '=', 'a.actor_id')
-            ->where('a.entity_type', $this->auditEntityType())
-            ->where('a.entity_id', $id)
             ->where('a.sub_institute_id', $identity['sub_institute_id'])
             ->orderByDesc('a.occurred_at')
             ->orderByDesc('a.id')
             ->select(
-                'a.id', 'a.type', 'a.detail', 'a.actor_id', 'a.occurred_at',
+                'a.id', 'a.type', 'a.detail', 'a.actor_id', 'a.occurred_at', 'a.entity_type', 'a.entity_id',
                 DB::raw("TRIM(CONCAT(u.first_name, ' ', u.last_name)) as actor_name"),
-            )
-            ->get();
+            );
+
+        if ($people === null) {
+            $query->where('a.entity_type', $this->auditEntityType())->where('a.entity_id', $id);
+        } else {
+            $query->where(function ($q) use ($id, $people) {
+                $q->where(fn ($own) => $own->where('a.entity_type', $this->auditEntityType())->where('a.entity_id', $id));
+                if ($people !== []) {
+                    $q->orWhere(fn ($person) => $person->where('a.entity_type', 'crm_contacts')->whereIn('a.entity_id', array_keys($people)));
+                }
+            });
+        }
+
+        $rows = $query->get();
 
         return response()->json([
             'status' => 1,
             'message' => 'History.',
-            'data' => $rows->map(fn ($row) => $this->crmAuditEntryResource($row))->all(),
+            'data' => $rows->map(fn ($row) => $this->crmAuditEntryResource($row)
+                + ($people === null ? [] : ($row->entity_type === 'crm_contacts' && $this->auditEntityType() !== 'crm_contacts' ? CompanyPeople::tag($people, 'CONTACT', $row->entity_id) : ['personId' => null, 'personName' => null])))->all(),
         ]);
+    }
+
+    /**
+     * Whether this caller may read the history of this row (slice 15, P2-B1). Every host but one is already gated by its route
+     * (`platformright:<link>,view`), so the default is "yes" and a host that does not override this behaves exactly as it did. A host whose route cannot name
+     * the right in advance overrides it: CrmProductController, where which of the two menu rows applies (Products or Services) depends on the row's own
+     * item type. History carries the diff of every column, including ones the screen keeps from some people (a product's cost price and commission rate),
+     * so being able to open the screen is not enough there.
+     *
+     * @param  array{user: object, user_id: int, sub_institute_id: int}  $identity
+     */
+    protected function mayReadHistory(array $identity, object $row): bool
+    {
+        return true;
     }
 
     /**

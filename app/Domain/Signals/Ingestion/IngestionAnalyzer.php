@@ -29,12 +29,21 @@ use Illuminate\Support\Facades\Schema;
  * source's content is ever sent - never another source's or another tenant's.
  *
  * OUTCOMES: success | partial (some sections failed, findings were rejected for lacking
- * evidence, or the source was truncated - the reason is stored) | failed (nothing usable).
+ * evidence, or the source was truncated - the reason is stored) | failed (nothing usable, or the
+ * signal extraction failed after the source was read: error_code extraction_failed, retryable).
+ * A success with error_code no_signals is "completed with no qualified signals".
  */
 class IngestionAnalyzer
 {
-    public const KINDS = ['requirement', 'opportunity', 'risk', 'gap', 'recommendation', 'insight', 'company_info'];
+    /** Bump on any edit to the extraction prompt: it is part of the LLM cache key, so an old answer is never reused for a new prompt. */
+    public const PROMPT_VERSION = 'ingest-extract-v1';
+
+    public const KINDS =['requirement', 'opportunity', 'risk', 'gap', 'recommendation', 'insight', 'company_info'];
     private const LEVELS = ['High', 'Medium', 'Low'];
+    /** error_code of a `failed` analysis whose source was read but whose signal extraction failed (retryable). */
+    public const EXTRACTION_FAILED = 'extraction_failed';
+    /** error_code of a `success` analysis that found no qualified signals (a valid result, not a failure). */
+    public const NO_SIGNALS = 'no_signals';
 
     public function __construct(private readonly StructuredAi $ai)
     {
@@ -90,7 +99,7 @@ class IngestionAnalyzer
                     $heartbeat();
                 }
                 try {
-                    $result = $this->ai->json($tenantId, $this->messages($source, $segments, $i + 1, count($chunks)), (int) config('signals.max_output_tokens'), $heartbeat);
+                    $result = StructuredAi::scoped(StructuredAi::TASK_EXTRACT, self::PROMPT_VERSION, fn () => $this->ai->json($tenantId, $this->messages($source, $segments, $i + 1, count($chunks)), (int) config('signals.max_output_tokens'), $heartbeat));
                     $provider = $result['completion']->provider;
                     $model = $result['completion']->model;
 
@@ -145,7 +154,9 @@ class IngestionAnalyzer
             }
 
             $discoveredNews = [];
-            if ($searchTarget && ! app()->environment('testing')) {
+            // QUOTA: this is a paid web search per analysis, so it is OFF unless signals.ingestion.related_news is on (SIGNALS_INGESTION_RELATED_NEWS=true).
+            // Off: no search is made and discovered_news stays as it was (the screen shows that block only when it has items).
+            if ($searchTarget && (bool) config('signals.ingestion.related_news', false)) {
                 if ($heartbeat !== null) {
                     $heartbeat();
                 }
@@ -185,15 +196,43 @@ class IngestionAnalyzer
             });
 
             // Leads from the document itself: through the SAME gate and importer as web research (never written here).
+            // Fetching and reading the source is NOT the same as extracting its signals: if the lead extraction fails (a transient AI
+            // error, an unusable answer, AI switched off meanwhile) the analysis is closed `failed` with the reason, so it is neither shown
+            // as completed nor skipped as "unchanged" by a later sync, and a retry can run it again. Signals already imported are
+            // fingerprint-deduplicated by the importer, so a retry cannot duplicate them.
             $leads = null;
+            $leadsFailure = null;
             if ($heartbeat !== null) {
                 $heartbeat();   // the lead extraction below makes its own AI and search calls
             }
             try {
                 $leads = app(\App\Domain\Signals\Opportunities\OpportunityResearcher::class)->leadsFromDocument($source, $analysis->triggered_by);
-                $analysis->forceFill(['opportunities_created' => (int) ($leads['new'] ?? 0)])->save();
+                if (! empty($leads['ai_unavailable'])) {
+                    $leadsFailure = new AiNotConfiguredException('The AI provider is not configured for this organisation.');
+                    $leads = null;
+                } else {
+                    $analysis->forceFill(['opportunities_created' => (int) ($leads['new'] ?? 0)])->save();
+                }
+            } catch (SyncNoLongerActiveException $e) {
+                throw $e;   // the caller's sync was closed: stop (handled below), this is not an extraction failure
             } catch (\Throwable $e) {
+                $leadsFailure = $e;
                 Log::warning('signals.ingestion_leads_failed', ['tenant' => $tenantId, 'source' => $source->id, 'exception' => get_class($e)] + self::reason($e));
+            }
+
+            if ($leadsFailure !== null) {
+                $failure = $leadsFailure instanceof AiNotConfiguredException
+                    ? ['code' => 'ai_not_configured', 'message' => 'The AI provider is not configured for this organisation.']
+                    : ($leadsFailure instanceof AiQuotaExceededException
+                        ? ['code' => 'ai_quota_exceeded', 'message' => 'The AI usage quota has been reached.']
+                        : AiFailureClassifier::classify($leadsFailure));
+
+                return $this->close(
+                    $analysis, $started, 'failed',
+                    ['findings_count' => count($findings), 'findings_rejected' => $rejected, 'ai_provider' => $provider, 'ai_model' => $model],
+                    self::EXTRACTION_FAILED,
+                    mb_substr('The source was read, but extracting its signals failed (' . $failure['code'] . '): ' . $failure['message'] . ' Retry to run it again; nothing was lost.', 0, 480)
+                );
             }
 
             $warnings = array_filter([
@@ -202,10 +241,14 @@ class IngestionAnalyzer
                 ($truncated || $source->truncated) ? 'The source was very large; only the first part was analysed.' : null,
             ]);
 
+            // Read and analysed, and genuinely nothing qualified: a valid result, distinct from a failure (code NO_SIGNALS, status success).
+            $noSignals = $warnings === [] && $findings === [] && (int) ($leads['qualified'] ?? 0) === 0;
+
             return $this->close(
                 $analysis, $started, $warnings === [] ? 'success' : 'partial',
                 ['findings_count' => count($findings), 'findings_rejected' => $rejected, 'ai_provider' => $provider, 'ai_model' => $model],
-                null, $warnings === [] ? null : implode(' ', $warnings)
+                $noSignals ? self::NO_SIGNALS : null,
+                $noSignals ? 'The source was read and analysed, but no qualified signals were found in it.' : ($warnings === [] ? null : implode(' ', $warnings))
             );
         } catch (SyncNoLongerActiveException $stopped) {
             // The caller's sync was closed (its heartbeat said so). Close this item's row honestly instead of leaving it
@@ -240,6 +283,7 @@ class IngestionAnalyzer
         $current = [];
         $length = 0;
         $truncated = false;
+        $seenText = [];
 
         foreach ((array) json_decode((string) $source->segments, true) as $segment) {
             $text = (string) ($segment['text'] ?? '');
@@ -254,6 +298,15 @@ class IngestionAnalyzer
                     $truncated = true;
                     break;
                 }
+            }
+            // The same paragraph repeated (page headers/footers, copied sections) is read once: the first copy keeps its ref for citations.
+            $norm = StructuredAi::normalise($text);
+            if (mb_strlen($norm) >= 60) {
+                $h = hash('sha1', $norm);
+                if (isset($seenText[$h])) {
+                    continue;
+                }
+                $seenText[$h] = true;
             }
             $current[] = ['ref' => (string) $segment['ref'], 'text' => $text];
             $length += mb_strlen($text);
@@ -385,13 +438,21 @@ TXT;
 
     private function close(IngestionAnalysis $analysis, float $started, string $status, array $attributes = [], ?string $code = null, ?string $message = null): IngestionAnalysis
     {
-        $analysis->fill($attributes + [
+        $values = $attributes + [
             'status' => $status, 'error_code' => $code, 'error_message' => $message,
             'completed_at' => now(), 'duration_ms' => (int) round((microtime(true) - $started) * 1000),
-        ])->save();
+        ];
+        // Compare-and-set: a row already closed (recovered as stuck and retried, or finished elsewhere) is never overwritten by a late worker.
+        $closed = IngestionAnalysis::where('id', $analysis->id)->where('status', 'running')->update($values + ['updated_at' => now()]);
+        if ($closed === 1) {
+            $analysis->forceFill($values)->syncOriginal();
+        } else {
+            $analysis->refresh();
+        }
 
         return $analysis;
     }
+
     /**
      * A short reason for the log, for failures that are NOT an HTTP answer from the provider
      * (invalid JSON, timeouts, connection errors). Provider HTTP errors are excluded because

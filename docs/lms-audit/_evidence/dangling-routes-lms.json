@@ -1,0 +1,542 @@
+[
+ {
+  "uri": "lms/ajax_ChapterwiseLOmaster",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lomasterController@ajax_ChapterwiseLOmaster",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/ajax_LMS_SubjectWiseExam",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\reports\\examWiseProgressReportController@ajax_LMS_SubjectWiseExam",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/ajax_LoMasterwiseLoIndicator",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\loindicatorController@ajax_LoMasterwiseLoIndicator",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/ajax_SubjectwiseLoCategory",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\locategoryController@ajax_SubjectwiseLoCategory",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/bulk_chapter_upload/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\bulk_chapter_uploadController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/bulk_chapter_upload/{bulk_chapter_upload}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\bulk_chapter_uploadController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/bulk_chapter_upload/{bulk_chapter_upload}",
+  "method": "PUT|PATCH",
+  "action": "App\\Http\\Controllers\\lms\\bulk_chapter_uploadController@update",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/bulk_chapter_upload/{bulk_chapter_upload}",
+  "method": "DELETE",
+  "action": "App\\Http\\Controllers\\lms\\bulk_chapter_uploadController@destroy",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/bulk_chapter_upload/{bulk_chapter_upload}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\bulk_chapter_uploadController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/career_counselling",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\ONetOnlineDataController@career_counselling",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/career_counselling_education",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\ONetOnlineDataController@career_counselling_education",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/career_counselling_knowing-yourself",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\ONetOnlineDataController@career_counselling_ky",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/career_report",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\ONetOnlineDataController@career_report",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/content_master/{content_master}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\contentController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/course_master",
+  "method": "POST",
+  "action": "App\\Http\\Controllers\\lms\\courseController@store",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/course_master/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\courseController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/course_master/{course_master}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\courseController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/course_master/{course_master}",
+  "method": "PUT|PATCH",
+  "action": "App\\Http\\Controllers\\lms\\courseController@update",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/course_master/{course_master}",
+  "method": "DELETE",
+  "action": "App\\Http\\Controllers\\lms\\courseController@destroy",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/course_master/{course_master}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\courseController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/curriculum_lessonplan/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\curriculum\\curriculumLessonplanController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/curriculum_lessonplan/{curriculum_lessonplan}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\curriculum\\curriculumLessonplanController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/curriculum_lessonplan/{curriculum_lessonplan}",
+  "method": "PUT|PATCH",
+  "action": "App\\Http\\Controllers\\lms\\curriculum\\curriculumLessonplanController@update",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/curriculum_lessonplan/{curriculum_lessonplan}",
+  "method": "DELETE",
+  "action": "App\\Http\\Controllers\\lms\\curriculum\\curriculumLessonplanController@destroy",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/curriculum_lessonplan/{curriculum_lessonplan}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\curriculum\\curriculumLessonplanController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsActivityStream/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lmsActivityStreamController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsActivityStream/{lmsActivityStream}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lmsActivityStreamController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsActivityStream/{lmsActivityStream}",
+  "method": "PUT|PATCH",
+  "action": "App\\Http\\Controllers\\lms\\lmsActivityStreamController@update",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsActivityStream/{lmsActivityStream}",
+  "method": "DELETE",
+  "action": "App\\Http\\Controllers\\lms\\lmsActivityStreamController@destroy",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsActivityStream/{lmsActivityStream}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lmsActivityStreamController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsAnnotate_assignment/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\assignment\\annotateAssignmentController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsAnnotate_assignment/{lmsAnnotate_assignment}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\assignment\\annotateAssignmentController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsAssignment/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\assignment\\assignmentController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsAssignment/{lmsAssignment}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\assignment\\assignmentController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsAssignment/{lmsAssignment}",
+  "method": "PUT|PATCH",
+  "action": "App\\Http\\Controllers\\lms\\assignment\\assignmentController@update",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsAssignment/{lmsAssignment}",
+  "method": "DELETE",
+  "action": "App\\Http\\Controllers\\lms\\assignment\\assignmentController@destroy",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsAssignment/{lmsAssignment}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\assignment\\assignmentController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsAssignment_submission/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\assignment\\assignmentSubmissionController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsAssignment_submission/{lmsAssignment_submission}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\assignment\\assignmentSubmissionController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsCounsellingQuestion/{lmsCounsellingQuestion}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\counselling\\counselling_questionmasterController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsDoubt/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lmsDoubtController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsDoubt/{lmsDoubt}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lmsDoubtController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsDoubtConversation/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lmsDoubtConversationController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsDoubtConversation/{lmsDoubtConversation}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lmsDoubtConversationController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsExamwise_progress_report/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\reports\\examWiseProgressReportController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsExamwise_progress_report/{lmsExamwise_progress_report}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\reports\\examWiseProgressReportController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsMBTIPaper/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\counselling\\MBTIController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsMBTIPaper/{lmsMBTIPaper}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\counselling\\MBTIController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsMBTIPaper/{lmsMBTIPaper}",
+  "method": "PUT|PATCH",
+  "action": "App\\Http\\Controllers\\lms\\counselling\\MBTIController@update",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsMBTIPaper/{lmsMBTIPaper}",
+  "method": "DELETE",
+  "action": "App\\Http\\Controllers\\lms\\counselling\\MBTIController@destroy",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsMBTIPaper/{lmsMBTIPaper}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\counselling\\MBTIController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsStudent_report/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\reports\\studentReportController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsStudent_report/{lmsStudent_report}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\reports\\studentReportController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lms_curriculum/{lms_curriculum}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lmsCurriculumController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lms_flashcard/{lms_flashcard}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\flashcard\\flashcardController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lms_lessonplan/{lms_lessonplan}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lessonplan\\lms_lessonplanController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lms_lessonplan/{lms_lessonplan}",
+  "method": "PUT|PATCH",
+  "action": "App\\Http\\Controllers\\lms\\lessonplan\\lms_lessonplanController@update",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lms_lessonplan/{lms_lessonplan}",
+  "method": "DELETE",
+  "action": "App\\Http\\Controllers\\lms\\lessonplan\\lms_lessonplanController@destroy",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lms_lessonplan/{lms_lessonplan}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lessonplan\\lms_lessonplanController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lms_skill_library/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\library\\skillLibraryController1@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lms_skill_library/{lms_skill_library}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\library\\skillLibraryController1@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lms_syllabus/{lms_syllabu}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lmsSyllabusController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lms_teacherResource/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\teacher_resource\\lms_teacherResourceController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lms_teacherResource/{lms_teacherResource}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\teacher_resource\\lms_teacherResourceController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsdashboard",
+  "method": "POST",
+  "action": "App\\Http\\Controllers\\lms\\lmsDashboardController@store",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsdashboard/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lmsDashboardController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsdashboard/{lmsdashboard}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lmsDashboardController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsdashboard/{lmsdashboard}",
+  "method": "PUT|PATCH",
+  "action": "App\\Http\\Controllers\\lms\\lmsDashboardController@update",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsdashboard/{lmsdashboard}",
+  "method": "DELETE",
+  "action": "App\\Http\\Controllers\\lms\\lmsDashboardController@destroy",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsdashboard/{lmsdashboard}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lmsDashboardController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lmsdashboard_teacher",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lmsDashboardController@teacherIndex",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lo_category/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\locategoryController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lo_category/{lo_category}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\locategoryController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lo_indicator/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\loindicatorController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lo_indicator/{lo_indicator}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\loindicatorController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lo_master/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lomasterController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/lo_master/{lo_master}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\lomasterController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/o-net-data-category/show",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\ONetOnlineDataController@showCategoryWiseData",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/o-net-data-category/show-occupation-detail",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\ONetOnlineDataController@showCategoryWiseOccupationData",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/o-net-data-category/show-occupation-detail-list",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\ONetOnlineDataController@showCategoryWiseOccupationDataList",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/o-net-data-category/show-occupation-detail-list-summary",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\ONetOnlineDataController@showCategoryWiseOccupationDataListSummary",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/o-net-data-list",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\ONetOnlineDataController@ONetDataTable",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/o-net-data-list-details",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\ONetOnlineDataController@ONetDataTableListDetails",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/pal/create",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\pal\\palController@create",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/pal/{pal}/edit",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\pal\\palController@edit",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/question_master",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\questionmasterController@index",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/question_master/{question_master}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\questionmasterController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/subtopic_master/{subtopic_master}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\subtopicController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "lms/virtual_classroom_master/{virtual_classroom_master}",
+  "method": "GET|HEAD",
+  "action": "App\\Http\\Controllers\\lms\\virtualclassroomController@show",
+  "why": "method missing"
+ },
+ {
+  "uri": "set-book-session",
+  "method": "POST",
+  "action": "App\\Http\\Controllers\\lms\\contentController@setBookSession",
+  "why": "method missing"
+ }
+]
