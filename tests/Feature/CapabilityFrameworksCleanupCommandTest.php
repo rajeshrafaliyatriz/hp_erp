@@ -11,7 +11,8 @@ use Tests\TestCase;
  *
  * The real rows it was written for: tenant 7 had 4 original frameworks (no job role) and 660 copies, one per job role, all created in one second, none referred to by anything. Pinned HERE:
  *  - a DRY RUN is the default and writes nothing; it says what it would delete, what it keeps and what it holds back;
- *  - a copy is decided by the ROWS (bound to a role, older than today, an older role-less undeleted original of the same name in the SAME organisation), never by a typed list of ids;
+ *  - a copy is decided by the ROWS (live, bound to a role, UNTOUCHED - the same description, version and status as its original - more than a day old, with an older role-less undeleted original
+ *    of the same name in the SAME organisation), never by a typed list of ids; a copy somebody wrote into, versioned or switched on, a soft-deleted one and a recent one are left alone;
  *  - anything that refers to a copy holds it back, whichever table it is (items, competency membership, assessments, the approval queue for a framework, and a table nobody listed: found
  *    in the schema), and an approval of another subject type does not;
  *  - another organisation's rows are never touched, in either direction;
@@ -35,8 +36,11 @@ class CapabilityFrameworksCleanupCommandTest extends TestCase
             $t->bigIncrements('id');
             $t->unsignedBigInteger('sub_institute_id');
             $t->string('name', 191);
+            $t->text('description')->nullable();
+            $t->string('version', 20)->default('v1.0');
             $t->string('status', 20)->default('active');
             $t->unsignedBigInteger('jobrole_id')->nullable();
+            $t->unsignedBigInteger('created_by')->nullable();
             $t->timestamp('created_at')->nullable();
             $t->timestamp('deleted_at')->nullable();
         });
@@ -64,10 +68,12 @@ class CapabilityFrameworksCleanupCommandTest extends TestCase
         });
     }
 
-    private function fw(int $tenant, string $name, ?int $role, ?string $created = self::OLD, ?string $deletedAt = null): int
+    /** @param array{description?:string, version?:string, status?:string} $own what makes this row differ from a plain copy of its original */
+    private function fw(int $tenant, string $name, ?int $role, ?string $created = self::OLD, ?string $deletedAt = null, array $own = []): int
     {
         return (int) DB::table('s_competency_frameworks')->insertGetId([
-            'sub_institute_id' => $tenant, 'name' => $name, 'jobrole_id' => $role, 'created_at' => $created ?? now()->toDateTimeString(), 'deleted_at' => $deletedAt,
+            'sub_institute_id' => $tenant, 'name' => $name, 'jobrole_id' => $role, 'created_at' => $created ?? now()->toDateTimeString(), 'deleted_at' => $deletedAt, 'created_by' => 55,
+            'description' => $own['description'] ?? "About {$name}", 'version' => $own['version'] ?? 'v1.0', 'status' => $own['status'] ?? 'active',
         ]);
     }
 
@@ -99,6 +105,12 @@ class CapabilityFrameworksCleanupCommandTest extends TestCase
         $w['gamma'] = $this->fw(self::T, 'Gamma', 17);
         $w['deltaOriginal'] = $this->fw(self::T, 'Delta', null, '2026-09-30 09:47:02', '2026-10-02 00:00:00');
         $w['deltaCopy'] = $this->fw(self::T, 'Delta', 10);
+        // copies that are NOT untouched, or not old enough, or already soft-deleted: somebody's, so they stay
+        $w['customised'] = $this->fw(self::T, 'Alpha', 18, self::OLD, null, ['description' => 'Written by a person']);
+        $w['versioned'] = $this->fw(self::T, 'Alpha', 20, self::OLD, null, ['version' => 'v2.0']);
+        $w['switched'] = $this->fw(self::T, 'Beta', 19, self::OLD, null, ['status' => 'archived']);
+        $w['softCopy'] = $this->fw(self::T, 'Alpha', 21, self::OLD, '2026-10-05 00:00:00');
+        $w['recent'] = $this->fw(self::T, 'Beta', 22, now()->subHours(2)->toDateTimeString());
         // another organisation, with an original of its own and its own copies
         $w['oAlpha'] = $this->fw(self::OTHER, 'Alpha', null, '2026-09-30 09:47:03');
         $w['oCopy1'] = $this->fw(self::OTHER, 'Alpha', 10);
@@ -132,6 +144,7 @@ class CapabilityFrameworksCleanupCommandTest extends TestCase
             ->expectsOutputToContain('Copies that would be deleted: 4 (ids ' . $w['a10'] . ' to ' . $w['b11'] . ', contiguous)')
             ->expectsOutputToContain('2 x Alpha')
             ->expectsOutputToContain('2 x Beta')
+            ->expectsOutputToContain('Made between ' . self::OLD . ' and ' . self::OLD . ', in 1 distinct second, by 1 creator')
             ->expectsOutputToContain('Copies HELD BACK because something refers to them: 5')
             ->expectsOutputToContain('Originals kept (2): ids ' . $w['alpha'] . ', ' . $w['beta'] . '; competencies filed under them: 3')
             ->assertExitCode(0);
@@ -148,7 +161,7 @@ class CapabilityFrameworksCleanupCommandTest extends TestCase
 
         $deleted = [$w['a10'], $w['a11'], $w['b10'], $w['b11']];
         $this->assertSame(array_values(array_diff($before, $deleted)), $this->ids());
-        foreach (['alpha', 'beta', 'withItem', 'withCompetency', 'withAssessment', 'withApproval', 'withNote', 'today', 'named', 'gamma', 'deltaOriginal', 'deltaCopy', 'oAlpha', 'oCopy1', 'oCopy2'] as $keep) {
+        foreach (['alpha', 'beta', 'withItem', 'withCompetency', 'withAssessment', 'withApproval', 'withNote', 'today', 'named', 'gamma', 'deltaOriginal', 'deltaCopy', 'customised', 'versioned', 'switched', 'softCopy', 'recent', 'oAlpha', 'oCopy1', 'oCopy2'] as $keep) {
             $this->assertContains($w[$keep], $this->ids(), "{$keep} must survive");
         }
         $this->assertSame(3, DB::table('competency')->whereIn('framework_id', [$w['alpha'], $w['beta']])->count(), 'the competencies filed under the originals are untouched');

@@ -17,20 +17,24 @@ use Throwable;
  *   --connection=live                                                                 the database (without it only the dev host is used; any other host must be named)
  *
  * WHAT COUNTS AS A COPY (decided by the rows, never by a typed list of ids; the ids differ between hosts). A framework row F of the organisation is a copy when ALL of these hold:
- *   1. it is bound to a job role (`jobrole_id` is not NULL), and
+ *   1. it is bound to a job role (`jobrole_id` is not NULL) and is not soft-deleted, and
  *   2. another framework of the SAME organisation with the SAME name, that is older (lower id), is NOT bound to a role and is not deleted: its original, and
- *   3. it was created before today (a framework made today may be somebody's work in progress), and
- *   4. NOTHING refers to it: no row of any table that has a `framework_id` column (the competency membership, items, weights, assessments, cycles, plans, mapping reviews, ... found in
+ *   3. it is UNTOUCHED: the same description, version and status as that original (a copy somebody has written text into, versioned or switched on is theirs now), and
+ *   4. it was created more than a day ago (a framework made today may be somebody's work in progress), and
+ *   5. NOTHING refers to it: no row of any table that has a `framework_id` column (the competency membership, items, weights, assessments, cycles, plans, mapping reviews, ... found in
  *      information_schema, so a table added later is covered too), and no approval-queue row for a framework with its id.
- * A role-bound framework that fails rule 4 is HELD BACK and listed with the table that refers to it; one that fails rule 2 or 3 is not a copy and is only counted.
+ * A role-bound framework that fails rule 5 is HELD BACK and listed with the table that refers to it; one that fails any other rule is not a copy and is only counted. The dry run also prints
+ * WHEN and BY HOW MANY PEOPLE the copies were created (the tenant-7 copies were 660 rows made in one second by one user): a spread of dates or people is the sign that a real person made them,
+ * and is the cue to stop and look before --apply.
  *
  * WHY THE CHECKS ARE IN THE COMMAND. The database has no foreign key on any of these columns, so it would happily delete a framework that rows still refer to and leave them dangling. The
  * answer is a computed set, a transaction, the dependants checked again inside it, an exact row count asserted per batch, and an after-check (the originals are all still there, the
  * competencies filed under them are exactly as many as before, nothing refers to a removed id). Any mismatch rolls everything back.
  *
  * The delete is a HARD delete, on the owner's decision (the app's own "delete" only sets deleted_at). It skips the app's events; on a host with the graph tables the DELETE trigger on
- * s_competency_frameworks writes the graph outbox itself. No file is written: the rows are empty, so what was removed is fully described by the summary this prints (the rule, the names, the
- * counts, the id range), and an identical row can be recreated by the same rule.
+ * s_competency_frameworks writes the graph outbox itself. No file and no before-image is written (the owner ordered no backup files): the rows are empty, and what was removed is described by
+ * the summary this prints (the rule, the names, the counts, the id range, when and by whom they were made). That is a description, NOT a restore: the original ids, creators and timestamps
+ * of removed rows are not kept anywhere, so read the dry run carefully before --apply. The activity log's "created framework" lines for removed ids are history and are left in place.
  *
  * Live is MariaDB 10.1.48: nothing here uses JSON, a CTE or a window function, and table / column existence is read from information_schema (Schema::hasTable throws there).
  */
@@ -86,7 +90,7 @@ class CapabilityFrameworksCleanupCommand extends Command
             return self::FAILURE;
         }
 
-        $this->line('capability:frameworks-cleanup - ' . ($apply ? 'APPLY' : 'DRY RUN (nothing is written)') . ' - connection ' . $connection . ' - organisation ' . $sid);
+        $this->line('capability:frameworks-cleanup - ' . ($apply ? 'APPLY' : 'DRY RUN (nothing is written)') . ' - connection ' . $connection . ' (host ' . (string) DB::connection()->getConfig('host') . ', database ' . DB::connection()->getDatabaseName() . ') - organisation ' . $sid);
 
         $plan = $this->plan($sid);
         $this->report($plan);
@@ -120,30 +124,36 @@ class CapabilityFrameworksCleanupCommand extends Command
     // ------------------------------------------------------------------ the plan
 
     /**
-     * @return array{delete: list<int>, held: array<int,array{table:string, column:string, label:string, kind:string}>, keepers: list<int>, not_copies: int, by_name: array<string,int>, referencing: list<string>, keeper_members: int}
+     * @return array{delete: list<int>, held: array<int,array{table:string, column:string, label:string, kind:string}>, keepers: list<int>, not_copies: int, by_name: array<string,int>, referencing: list<string>, keeper_members: int, made: array{first:?string, last:?string, seconds:int, creators:int}}
      */
     private function plan(int $sid): array
     {
-        $today = Carbon::today()->toDateTimeString();
+        // more than a day old (the application clock is UTC: a calendar-day cut-off would let a row made in the first hours of the local day through)
+        $cutoff = Carbon::now()->subDay()->toDateTimeString();
 
-        // rules 1-3: a role-bound, older-than-today row that has an older, role-less, undeleted original of the same name in the same organisation
+        // rules 1-4: a live, role-bound, untouched, older-than-a-day row that has an older, role-less, undeleted original of the same name, description, version and status in the same organisation
         $candidates = DB::table(self::TABLE . ' as f')
             ->where('f.sub_institute_id', $sid)
             ->whereNotNull('f.jobrole_id')
-            ->where('f.created_at', '<', $today)
+            ->whereNull('f.deleted_at')
+            ->where('f.created_at', '<', $cutoff)
             ->whereExists(function ($q) {
                 $q->select(DB::raw(1))->from(self::TABLE . ' as o')
                     ->whereColumn('o.sub_institute_id', 'f.sub_institute_id')
                     ->whereColumn('o.id', '<', 'f.id')
                     ->whereNull('o.jobrole_id')
                     ->whereNull('o.deleted_at')
-                    ->whereColumn('o.name', 'f.name');
+                    ->whereColumn('o.name', 'f.name')
+                    ->whereColumn('o.status', 'f.status')
+                    ->whereRaw("COALESCE(o.version, '') = COALESCE(f.version, '')")
+                    ->whereRaw("COALESCE(o.description, '') = COALESCE(f.description, '')");
             })
             ->orderBy('f.id')
-            ->get(['f.id', 'f.name']);
+            ->get(['f.id', 'f.name', 'f.created_at', 'f.created_by']);
 
         $ids = $candidates->pluck('id')->map(fn ($v) => (int) $v)->all();
         $names = $candidates->pluck('name', 'id')->all();
+        $made = $candidates->keyBy('id');
 
         // rule 4: whatever refers to any of them keeps it
         $referencing = $this->referencingColumns();
@@ -179,6 +189,26 @@ class CapabilityFrameworksCleanupCommand extends Command
             'by_name'        => $byName,
             'referencing'    => array_map(fn (array $r) => $r['label'], $referencing),
             'keeper_members' => $this->membersOf($keepers),
+            'made'           => $this->burst(array_map(fn (int $id) => $made[$id], $delete)),
+        ];
+    }
+
+    /**
+     * When and by whom the copies that would be deleted were made: the first and last time, how many distinct seconds, how many distinct creators.
+     *
+     * @param  list<object>  $rows  objects with created_at and created_by
+     * @return array{first:?string, last:?string, seconds:int, creators:int}
+     */
+    private function burst(array $rows): array
+    {
+        $times = array_values(array_filter(array_map(fn ($r) => $r->created_at === null ? null : (string) $r->created_at, $rows)));
+        sort($times);
+
+        return [
+            'first'    => $times[0] ?? null,
+            'last'     => $times === [] ? null : $times[count($times) - 1],
+            'seconds'  => count(array_unique($times)),
+            'creators' => count(array_unique(array_map(fn ($r) => (string) ($r->created_by ?? ''), $rows))),
         ];
     }
 
@@ -189,6 +219,10 @@ class CapabilityFrameworksCleanupCommand extends Command
         $this->line('  Copies that would be deleted: ' . count($plan['delete']) . ($plan['delete'] === [] ? '' : ' (ids ' . min($plan['delete']) . ' to ' . max($plan['delete']) . ', ' . (max($plan['delete']) - min($plan['delete']) + 1 === count($plan['delete']) ? 'contiguous' : 'not contiguous') . ')'));
         foreach ($plan['by_name'] as $name => $n) {
             $this->line('    ' . $n . ' x ' . $name);
+        }
+        if ($plan['delete'] !== []) {
+            $m = $plan['made'];
+            $this->line('  Made between ' . ($m['first'] ?? '?') . ' and ' . ($m['last'] ?? '?') . ', in ' . $m['seconds'] . ' distinct ' . ($m['seconds'] === 1 ? 'second' : 'seconds') . ', by ' . $m['creators'] . ' ' . ($m['creators'] === 1 ? 'creator' : 'creators') . ' (one burst by one creator is a bulk load; a spread is a sign that people made them: stop and look)');
         }
         $this->line('  Copies HELD BACK because something refers to them: ' . count($plan['held']));
         foreach (array_slice($plan['held'], 0, 20, true) as $id => $ref) {
