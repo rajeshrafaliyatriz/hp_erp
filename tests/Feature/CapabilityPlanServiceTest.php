@@ -73,4 +73,43 @@ class CapabilityPlanServiceTest extends TestCase
         $this->assertSame('completed', DB::table('s_competency_development_plans')->value('status'));
         $this->assertNotNull(DB::table('s_competency_plan_actions')->where('action_type', 'milestone')->value('completed_at'));
     }
+
+    public function test_gap_relinks_an_open_assignment_left_on_a_completed_plan(): void
+    {
+        $oldPlan = DB::table('s_competency_development_plans')->insertGetId([
+            'sub_institute_id' => self::TENANT,
+            'title' => 'Old plan',
+            'objective' => 'Old',
+            'user_id' => self::USER,
+            'competency_id' => 902,
+            'status' => 'completed',
+            'progress' => 100,
+            'approval_status' => 'approved',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $assignment = DB::table('lms_assignments')->insertGetId([
+            'sub_institute_id' => self::TENANT,
+            'user_id' => self::USER,
+            'course_id' => self::COURSE,
+            'status' => 'Not Started',
+            'development_plan_id' => $oldPlan,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $created = app(CapabilityPlanService::class)->ensureGapPlan(
+            self::TENANT,
+            self::USER,
+            self::COMPETENCY,
+            'Quality',
+            3,
+            1.0,
+            self::COURSE,
+            7,
+        );
+
+        $this->assertNotSame($oldPlan, $created['plan_id']);
+        $this->assertSame($created['plan_id'], (int) DB::table('lms_assignments')->where('id', $assignment)->value('development_plan_id'));
+    }
 }

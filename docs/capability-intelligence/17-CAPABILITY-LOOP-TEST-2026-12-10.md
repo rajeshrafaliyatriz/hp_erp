@@ -514,13 +514,41 @@ Never use `php artisan events:react --consumer=capability_gap_responder` for thi
 - Manager-role implementation and testing remain explicitly deferred. No Manager permissions, screens or workflow were added, and no Manager account was used.
 - **Status:** deferred, not incomplete work.
 
-### P15 / full automatic live repeat [blocked before live execution]
+### P15 / full automatic live repeat [in progress: deployment and browser sign-in verified]
 
 - The local implementation is ready for the course-204 quiz and a new-gap end-to-end browser run, but the changed backend/frontend code has not been deployed. Deployment requires the owner's explicit push/deploy authorization and the two test-account passwords, which are intentionally not stored in the repository.
 - Before the live run, the disabled/deleted-token regression and the GET/POST login transition must remain green. The live run must use tenant 6 and only users 63 and 28, with no notifications or destructive operations.
 - A separate read-only DB3 check found a live-data discrepancy in the old-event cleanup instruction: 10 pending capability events are currently in tenant 6 and 4 in tenant 7 for `capability_gap_responder`, not the documented 12-event count. No `skipped` ledger rows were written because the exact old-event scope is not safely inferable; tenant 7 remains untouched.
 - Local exit checks passed: the focused backend regression set passed 72 tests and 1,611 assertions; all 63 changed/untracked PHP files passed `php -l`; the focused frontend set passed 77 tests; targeted ESLint passed. Full frontend `tsc` still reports only pre-existing `intelligence-center`/`signals` errors. Public `GET /login` and the API host answered HTTP 200, but these are not authenticated workflow evidence.
-- **Status:** blocked by missing deployment authority and live sign-in access for the authenticated workflow. No live rating, gap, event, enrolment or tenant-7 write was attempted. The two authorized additive schema migrations were applied separately and verified; next action is deployment, then the prescribed browser workflow and before/after DB evidence.
+- **Status:** deployment and authenticated browser access are now verified. The controlled new-gap execution is recorded below; final P15 acceptance remains pending until the complete evidence path and after-image are captured.
+
+### P15 live execution before-image — tenant 6, employee 63, before the browser self-rating
+
+This before-image was read from DB3 immediately before the planned UI write. The planned write is only the employee's own `Rate my own capability` action; no rating or gap value was edited directly in the database.
+
+- Target account: tenant 6, employee 63 (`milanbaldaniya29@gmail.com`). Admin 28 (`scholarclone@gmail.com`) is available for read-only/admin screen verification. No other tenant or user is in scope.
+- Target competency: `442`, displayed as **Back-End Design and Development**, required level `3` for this employee's role.
+- Target KASBA item: `704`, **Server-side architecture patterns and API design**, current row: rating `4`, source `self`, assessor `63`, rated `2026-08-25 13:18:14`. Planned browser action: change this self-rating to level `1`, creating a new, user-visible gap through the supported UI.
+- Existing related evidence: item `705` has assessor/manual rating `2`; the other competency-442 item ratings are self evidence. No verified assessment or task result is being edited.
+- Course mapping: `course_competency_map` row `93`, course `201` **Back-End Design and Development**, competency `442`, mapped target level `3`, primary `1`; the course is published/live in tenant 6.
+- Existing assignment: `lms_assignments` row `361`, user `63`, course `201`, source `competency`, status `Not Started`, progress `0`, due `2026-12-10`, with no deleted timestamp. This is the duplicate/idempotency baseline.
+- Existing enrolment: no non-deleted `lms_course_enroll` row for tenant `6`, user `63`, course `201`.
+- Existing plans: plan `2247` is completed for competency `443`; plan `2248` is completed for the prior manual test on competency `444`. There is no existing automatic plan for competency `442`.
+- Existing plan actions: rows `2672–2675` belong to plan `2247`; rows `2676–2677` belong to plan `2248`; none is linked to course `201` or competency `442`.
+
+Acceptance oracle for this controlled write: after the UI saves, the same tenant-6 employee record must show the changed self-rating and a gap; the backend must create or preserve exactly one course assignment/enrolment and an automatic linked plan without duplicate rows; no bare self-rating may raise proficiency; no rating-history evidence source other than `self` may be created; no tenant-7 rows may change. The after-image will be appended before declaring this sub-step complete.
+
+### P15 controlled browser write after-image — 11 Dec 2026
+
+- Browser evidence: employee `POST /api/competency/my-rating` returned HTTP `200` from `My Capability`; the page then refreshed `GET /api/competency/gap` and `GET /api/competency/my-capability` successfully. The employee screen showed **Back-End Design and Development — Gap 1.9 of 3**, with **3 specific items below**. The same journey showed **My Learning → Back-End Design and Development** at `0% IN PROGRESS`, and **Development & Career Paths → Close the Back-End Design and Development gap → 0% done**.
+- Rating after-image: row `competency_kasba_rating.id=572`, item `704`, is now rating `1`, source `self`, assessor `63`, rated `2026-12-11 09:25:46`. New history row `competency_rating_history.id=158` records `old_rating=4`, `new_rating=1`, source `self`; no verified-evidence history row was created and no proficiency was raised.
+- Automatic enrolment after-image: exactly one non-deleted `lms_course_enroll` row exists for tenant `6`, user `63`, course `201`: row `12626`, status `enrolled`, created `2026-12-11 09:25:46`. No duplicate enrolment was inserted.
+- Automatic plan after-image: plan `2249`, source `gap`, `auto_managed=1`, competency `442`, starting level `1.90`, target `3`, status `active`, progress `0`; actions `2678` (course `201`, pending, auto-managed) and `2679` (verified level `3` milestone, pending, auto-managed) exist exactly once.
+- Event after-image: `g2g_event.id=2835` recorded the item self-rating, `2836` recorded the competency change, `2837` the automatic plan creation and `2838` the automatic plan progress event. Delivery row `g2g_event_delivery.id=1965` shows `capability_gap_responder`, status `done`, one attempt. No new tenant-7 event was found in the write window.
+- Duplicate baseline preserved: existing assignment `lms_assignments.id=361` remained the only live assignment for user `63` and course `201`; it was not duplicated. It still has `competency_id=NULL` and `development_plan_id=2247` (the earlier completed plan), so the UI's `My Capability` remediation text incorrectly says the course is not assigned even though `My Learning` and the enrolment table show it. This is a newly discovered consistency defect, added to the gap list as **P15-L1: automatic re-use of a legacy assignment must reconcile its competency and plan link**.
+- **P15-L1 invariant:** when automatic gap handling reuses a non-completed existing assignment for the mapped course, all readers must identify it as the current competency's assignment and link it to the current automatic plan; the same course/user must remain one assignment and one enrolment. A completed assignment or an assignment belonging to another active competency must not be silently reassigned.
+- **P15-L1 implementation:** `CapabilityPlanService::ensureGapPlan()` now reconciles one exact tenant/user/course open assignment when its old plan is completed or absent, fills the current competency when the legacy column is null, and refuses completed assignments, unrelated competency assignments and unrelated assignment sources. This keeps the idempotent one-assignment/one-enrolment rule while repairing the plan lineage.
+- **P15-L1 test-first evidence:** the new `CapabilityPlanServiceTest::test_gap_relinks_an_open_assignment_left_on_a_completed_plan` failed before the implementation (`old plan id remained`), then passed after the implementation. The existing course-completion test also remains green and still proves that course completion does not close a proficiency plan without verified evidence. Local deployment verification is pending; the existing DB3 row has not been edited directly.
 
 ### DB3 schema pre-image before the authorized additive migrations [read-only, 11 Dec 2026]
 
