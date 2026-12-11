@@ -72,10 +72,18 @@ class AssessmentScoringService
      */
     public const AI_MARKED_FORMATS = ['short_answer', 'coding'];
 
+    private readonly DeepSeekService $ai;
+    private readonly RatingWriter $ratings;
+    private readonly EvidenceRecorder $evidence;
+
     public function __construct(
-        private readonly DeepSeekService $ai,
-        private readonly RatingWriter $ratings,
+        DeepSeekService $ai,
+        RatingWriter $ratings,
+        ?EvidenceRecorder $evidence = null,
     ) {
+        $this->ai = $ai;
+        $this->ratings = $ratings;
+        $this->evidence = $evidence ?? new EvidenceRecorder();
     }
 
     /**
@@ -402,14 +410,43 @@ class AssessmentScoringService
         $proposals = DB::table('competency_assessment_rating_proposal')
             ->where('sub_institute_id', $tenantId)
             ->where('attempt_id', $attemptId)
-            ->where('status', 'pending')
+            // Include already auto-applied rows so a deployment or a retry can
+            // reconcile the common evidence ledger without changing a rating a
+            // second time. The rating/proposal ledger is idempotent; evidence
+            // has the same source key and is idempotent through EvidenceRecorder.
+            ->whereIn('status', ['pending', 'auto_applied'])
             ->whereNotNull('proposed_rating')
             ->whereNotNull('kasba_item_id')
             ->where('questions', '>=', self::MIN_QUESTIONS_TO_PROPOSE)
             ->orderBy('id')
             ->get();
 
-        foreach ($proposals as $proposal) {
+        $evidenceByCompetency = $proposals
+            ->filter(fn ($proposal) => (int) ($proposal->competency_id ?? 0) > 0)
+            ->groupBy(fn ($proposal) => (int) $proposal->competency_id);
+
+        foreach ($evidenceByCompetency as $competencyId => $competencyProposals) {
+            $highestSuggested = $competencyProposals->max(fn ($proposal) => (int) $proposal->proposed_rating);
+            $this->evidence->record([
+                'tenant' => $tenantId,
+                'user_id' => (int) $attempt->user_id,
+                'competency_id' => (int) $competencyId,
+                'source_type' => 'assessment',
+                'source_id' => $attemptId,
+                'outcome' => 'assessment_passed',
+                'direction' => 'positive',
+                'verification' => 'system',
+                'level_allowed' => $highestSuggested,
+                'rule_key' => 'assessment_auto_apply',
+                'applied_note' => sprintf(
+                    'Passed with %.1f%% and at least %d scored questions per item; automatic assessment evidence recorded.',
+                    (float) $attempt->percent,
+                    self::MIN_QUESTIONS_TO_PROPOSE,
+                ),
+            ]);
+        }
+
+        foreach ($proposals->where('status', 'pending') as $proposal) {
             $current = $proposal->kasba_item_id
                 ? UsableRatings::scope(DB::table('competency_kasba_rating'))
                     ->where('sub_institute_id', $tenantId)
