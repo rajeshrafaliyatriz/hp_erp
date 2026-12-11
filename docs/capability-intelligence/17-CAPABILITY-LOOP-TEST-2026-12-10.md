@@ -573,6 +573,16 @@ Before the next supported UI action, DB3 read-only evidence showed: rating `comp
 - Browser read-back of the deployed `My Capability` screen continued to show the Back-End gap and its `Open course`/assignment path; the live My Learning course page loaded as `Course complete`. The backend/database lineage now agrees on the assignment's current plan and competency.
 - **P15-L1 status: built, merged, deployed and live-verified.** PR #640 merged as `af59550cd825ca7328937f2540b7e7b922d512c0`; live behavior proved the reconciler ran on the new event. No tenant-7 row was targeted or changed, and no notification/message was sent.
 
+### P15 course-201 quiz automatic evidence after-image - 11 Dec 2026
+
+- Real employee frontend journey: `My Learning` -> `Back-End Design and Development` -> `Assessments` -> `Take this assessment` -> `Start quiz`; all 10 answers were selected through the rendered quiz buttons and `Submit quiz` was used. The browser received `POST /api/lms/learning/courses/201/quiz/start` (`200`) and `POST /api/lms/learning/quiz/26/submit` (`200`). Result: `10/10`, `100%`, pass mark `70%`, passed.
+- DB3 attempt `lms_quiz_attempt.id=26` is `submitted`, `passed=1`, `percent=100.00`, `awaiting_review=0`. Rating rows `572`, `573`, `574` (items `704`, `705`, `706`) became level `3`, source `lms_quiz`; item `707` already held level `3`. History rows `160`, `161`, `162` record the old/new values and source reference `26`.
+- Proposal/evidence audit is correct: proposal rows `27-30` are `auto_applied` with the note that no approval click was required; evidence row `4` is system-verified `assessment_passed` for course `201`, capped at mapped level `3`; certificate evidence row `5` says certificate alone never moves a level.
+- The real automatic chain completed: enrolment `12626` is `completed`; plan `2249` is `completed` at `100%`; training action `2678` and verified-level milestone `2679` are completed; events `2842-2850` include rating changes, `development_plan.completed`, `assessment.completed` and `course.completed`.
+- `My Capability` then loaded without either former crash and showed Back-End Design and Development as `Met`, the completed plan, the overall score and `WHAT CHANGED` rows for the passed course quiz. This verifies the saved improvement is visible beyond the quiz page.
+- **Frontend defect found:** the live quiz result still displayed `3 rating changes are waiting for review` although all four proposal rows were `auto_applied`; the API exposed total proposal rows (`4`) and applied competencies (`1`) but not the count of rows still pending. This is a message/contract defect only; DB3 level, evidence, history and plan state were already correct.
+- **Repair status:** failing backend and frontend tests now cover the pending-count contract. Backend adds `ratings_pending` from actual `status=pending` proposal rows; frontend uses that field so auto-applied rows are not described as waiting. The local fix is tested; deployment and live re-check of this message are pending PR merge.
+
 ### DB3 schema pre-image before the authorized additive migrations [read-only, 11 Dec 2026]
 
 - `s_competency_development_plans` exists in DB3; tenant 6 has 2 rows. `s_competency_plan_actions` exists; tenant 6 has 6 rows.

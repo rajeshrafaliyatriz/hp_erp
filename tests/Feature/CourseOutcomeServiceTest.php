@@ -164,6 +164,22 @@ class CourseOutcomeServiceTest extends TestCase
         }
     }
 
+    public function test_the_quiz_outcome_reports_only_still_pending_rating_exceptions(): void
+    {
+        $this->automatic();
+        $items = $this->evCompetency(30, 'Four-item competency', [1, 1, 1, 1]);
+        [$course, $paper] = $this->readyCourse(300, [30 => 3]);
+        $attempt = $this->lmsAttempt(self::LEARNER, $course, $paper, 100.0);
+
+        $out = $this->outcomes()->onAttemptSubmitted($attempt, self::ET, self::LEARNER);
+
+        $this->assertSame(4, $out['proposed']);
+        $this->assertSame(1, $out['applied']);
+        $this->assertSame(0, $out['pending'], 'auto-applied proposal rows must not be reported as waiting for review');
+        $this->assertSame(0, DB::table('competency_assessment_rating_proposal')->where('status', 'pending')->count());
+        $this->assertSame(4, DB::table('competency_assessment_rating_proposal')->where('status', 'auto_applied')->count());
+    }
+
     public function test_a_pending_proposal_made_earlier_that_says_five_stays_pending_and_untouched_while_the_rule_writes_three(): void
     {
         $this->automatic();

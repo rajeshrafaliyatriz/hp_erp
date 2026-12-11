@@ -133,6 +133,7 @@ class CourseOutcomeControllersTest extends TestCase
         $this->assertSame(200, $response->getStatusCode());
         $this->assertTrue($body['data']['passed']);
         $this->assertEquals(100.0, $body["data"]["percent"]);
+        $this->assertSame(0, $body['data']['ratings_pending']);
         $this->assertTrue($body['data']['certificate_available']);
         $this->assertSame(1, DB::table('lms_certificates')->count());
         $this->assertSame(1, DB::table('competency_evidence')->where('source_type', 'lms_assessment')->where('source_id', $attemptId)->count());
