@@ -101,6 +101,15 @@ final class CapabilityPlanService
             $this->ensureMilestoneAction($tenant, $planId, $userId, $competencyId, $requiredLevel, $actorId);
         });
 
+        // A legacy assignment may already exist for this user/course while
+        // still pointing at a completed or unrelated plan. Reconcile that
+        // existing open assignment with the current automatic gap plan so the
+        // assignment list, My Learning and My Capability all name the same
+        // outcome. This is deliberately scoped to the exact tenant/user/course
+        // and never moves a completed assignment or one belonging to another
+        // active competency.
+        $this->reconcileOpenAssignment($tenant, $userId, $courseId, $competencyId, $planId);
+
         if ($created && $planId > 0) {
             $this->emit('development_plan.created', $tenant, $planId, $userId, ['plan_id' => $planId, 'user_id' => $userId, 'competency_id' => $competencyId, 'source' => 'gap']);
         }
@@ -252,6 +261,73 @@ final class CapabilityPlanService
         if (in_array('target_level', $columns, true)) $row['target_level'] = $requiredLevel;
         if (in_array('auto_managed', $columns, true)) $row['auto_managed'] = 1;
         DB::table(self::ACTION_TABLE)->insert(array_intersect_key($row, array_flip($columns)));
+    }
+
+    private function reconcileOpenAssignment(int $tenant, int $userId, int $courseId, int $competencyId, int $planId): void
+    {
+        if ($planId <= 0 || !$this->assignmentPlanLinkAvailable()) {
+            return;
+        }
+
+        $columns = $this->columns('lms_assignments');
+        if (!in_array('id', $columns, true) || !in_array('status', $columns, true)) {
+            return;
+        }
+
+        $select = array_values(array_intersect([
+            'id', 'status', 'source', 'competency_id', 'development_plan_id',
+        ], $columns));
+        $assignment = DB::table('lms_assignments')
+            ->where('sub_institute_id', $tenant)
+            ->where('user_id', $userId)
+            ->where('course_id', $courseId)
+            ->whereNull('deleted_at')
+            ->whereNotIn('status', ['Completed', 'completed'])
+            ->orderByDesc('id')
+            ->first($select);
+
+        if (!$assignment) {
+            return;
+        }
+
+        // An assignment explicitly tied to another competency is not ours to
+        // take over. A null legacy competency is safe to fill because the
+        // course map supplied this exact competency to the gap responder.
+        $assignmentCompetency = property_exists($assignment, 'competency_id') && $assignment->competency_id !== null
+            ? (int) $assignment->competency_id
+            : null;
+        if ($assignmentCompetency !== null && $assignmentCompetency !== $competencyId) {
+            return;
+        }
+
+        $source = property_exists($assignment, 'source') ? (string) ($assignment->source ?? '') : '';
+        if ($source !== '' && !in_array($source, ['competency', 'capability_gap'], true)) {
+            return;
+        }
+
+        $currentPlanId = property_exists($assignment, 'development_plan_id') && $assignment->development_plan_id !== null
+            ? (int) $assignment->development_plan_id
+            : null;
+        if ($currentPlanId === $planId && $assignmentCompetency === $competencyId) {
+            return;
+        }
+
+        if ($currentPlanId !== null && $currentPlanId !== $planId) {
+            $currentPlan = DB::table(self::PLAN_TABLE)
+                ->where('id', $currentPlanId)
+                ->where('sub_institute_id', $tenant)
+                ->whereNull('deleted_at')
+                ->first(['competency_id', 'status']);
+            if ($currentPlan && (string) $currentPlan->status !== 'completed' && (int) $currentPlan->competency_id !== $competencyId) {
+                return;
+            }
+        }
+
+        $update = ['development_plan_id' => $planId, 'updated_at' => now()];
+        if (in_array('competency_id', $columns, true)) {
+            $update['competency_id'] = $competencyId;
+        }
+        DB::table('lms_assignments')->where('id', (int) $assignment->id)->where('sub_institute_id', $tenant)->update($update);
     }
 
     private function completeAction(int $actionId, int $tenant): void
