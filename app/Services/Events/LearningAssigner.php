@@ -183,10 +183,12 @@ class LearningAssigner
                 ->where('course_id', $courseId)
                 ->where('sub_institute_id', $tenant)
                 ->whereNull('deleted_at')
-                ->whereIn('status', ['assigned', 'in-progress', 'pending'])
                 ->exists();
 
             if ($already) {
+                // Any non-deleted status is still the same person/course fact.
+                // Repair a missing learner enrolment without duplicating it.
+                $this->enrolments()->ensureEnrolment((int) $userId, (int) $courseId, (int) $tenant);
                 $skipped++;
                 continue;
             }

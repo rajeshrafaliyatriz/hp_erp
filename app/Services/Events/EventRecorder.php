@@ -54,7 +54,7 @@ class EventRecorder
 
         $now = now()->format('Y-m-d H:i:s.v');
 
-        return (int) DB::table('g2g_event')->insertGetId([
+        $eventId = (int) DB::table('g2g_event')->insertGetId([
             'event_uuid'       => (string) Str::uuid(),
             'type'             => $type,
             'sub_institute_id' => $subInstituteId,
@@ -73,5 +73,11 @@ class EventRecorder
             'occurred_at'      => $occurredAt ?? $now,
             'recorded_at'      => $now,
         ]);
+
+        if (in_array($type, ['competency.rating_changed', 'competency.course_mapped', 'course.completed', 'task.approved'], true)) {
+            app(CapabilityEventDispatcher::class)->afterRecorded($eventId);
+        }
+
+        return $eventId;
     }
 }

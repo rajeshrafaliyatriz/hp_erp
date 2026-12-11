@@ -80,55 +80,55 @@ class PlanClosingSettingsTest extends TestCase
         return DB::table('s_competency_settings')->where('scope', 'plans')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
     }
 
-    public function test_the_switch_is_off_for_everybody_until_somebody_turns_it_on(): void
+    public function test_the_switch_is_on_by_default_for_the_automatic_loop(): void
     {
         $answer = $this->read(self::ADMIN)['body']['data'];
 
-        $this->assertSame(['close_needs_gap_met' => false], $answer['settings']);
-        $this->assertSame(['close_needs_gap_met' => false], $answer['defaults']);
+        $this->assertSame(['close_needs_gap_met' => true], $answer['settings']);
+        $this->assertSame(['close_needs_gap_met' => true], $answer['defaults']);
         $this->assertSame('A plan closes only when the gap is met', $answer['labels']['close_needs_gap_met']);
         $this->assertTrue($answer['can_edit'], 'an administrator may change it');
         $this->assertFalse($this->read(self::MANAGER)['body']['data']['can_edit'], 'a reporting manager reads it and may not change it');
-        $this->assertFalse(PlanClosingSettings::isOn(self::TENANT));
-        $this->assertFalse(PlanClosingSettings::isOn(self::OTHER_TENANT));
+        $this->assertTrue(PlanClosingSettings::isOn(self::TENANT));
+        $this->assertTrue(PlanClosingSettings::isOn(self::OTHER_TENANT));
         $this->assertSame([], $this->storedRows(), 'reading writes nothing');
     }
 
     public function test_saving_it_on_reads_back_for_that_organisation_only_with_one_audit_row(): void
     {
-        $saved = $this->save(self::ADMIN, ['close_needs_gap_met' => true]);
+        $saved = $this->save(self::ADMIN, ['close_needs_gap_met' => false]);
 
         $this->assertSame(200, $saved['status'], json_encode($saved['body']));
-        $this->assertTrue($saved['body']['data']['settings']['close_needs_gap_met']);
+        $this->assertFalse($saved['body']['data']['settings']['close_needs_gap_met']);
         $this->assertSame(['close_needs_gap_met'], $saved['body']['data']['changed']);
 
         $rows = $this->storedRows();
         $this->assertCount(1, $rows);
         $this->assertSame(self::TENANT, (int) $rows[0]['sub_institute_id']);
         $this->assertSame('plans', $rows[0]['scope']);
-        $this->assertSame('1', $rows[0]['value']);
+        $this->assertSame('0', $rows[0]['value']);
         $this->assertSame(self::ADMIN, (int) $rows[0]['created_by']);
 
-        $this->assertTrue($this->read(self::MANAGER)['body']['data']['settings']['close_needs_gap_met'], 'read back through GET');
-        $this->assertTrue(PlanClosingSettings::isOn(self::TENANT));
-        $this->assertFalse(PlanClosingSettings::isOn(self::OTHER_TENANT), 'the other organisation is untouched');
-        $this->assertFalse($this->read(self::OUTSIDER, self::OTHER_TENANT)['body']['data']['settings']['close_needs_gap_met']);
+        $this->assertFalse($this->read(self::MANAGER)['body']['data']['settings']['close_needs_gap_met'], 'read back through GET');
+        $this->assertFalse(PlanClosingSettings::isOn(self::TENANT));
+        $this->assertTrue(PlanClosingSettings::isOn(self::OTHER_TENANT), 'the other organisation keeps the automatic default');
+        $this->assertTrue($this->read(self::OUTSIDER, self::OTHER_TENANT)['body']['data']['settings']['close_needs_gap_met']);
 
         $audit = DB::table('s_competency_activity_log')->where('action', 'updated_plan_settings')->get();
         $this->assertCount(1, $audit);
         $this->assertSame(self::ADMIN, (int) $audit[0]->user_id);
-        $this->assertStringContainsString('Switched on closing a development plan only when the gap is met', $audit[0]->description);
+        $this->assertStringContainsString('Switched off closing a development plan only when the gap is met', $audit[0]->description);
 
         // the same value again: nothing changes, nothing is logged
-        $again = $this->save(self::ADMIN, ['close_needs_gap_met' => true]);
+        $again = $this->save(self::ADMIN, ['close_needs_gap_met' => false]);
         $this->assertSame([], $again['body']['data']['changed']);
         $this->assertCount(1, $this->storedRows());
         $this->assertCount(1, DB::table('s_competency_activity_log')->where('action', 'updated_plan_settings')->get());
 
-        // and off again
-        $off = $this->save(self::ADMIN, ['close_needs_gap_met' => false]);
-        $this->assertFalse($off['body']['data']['settings']['close_needs_gap_met']);
-        $this->assertFalse(PlanClosingSettings::isOn(self::TENANT));
+        // and on again
+        $off = $this->save(self::ADMIN, ['close_needs_gap_met' => true]);
+        $this->assertTrue($off['body']['data']['settings']['close_needs_gap_met']);
+        $this->assertTrue(PlanClosingSettings::isOn(self::TENANT));
         $this->assertCount(1, $this->storedRows(), 'the same row is updated, not duplicated');
         $this->assertCount(2, DB::table('s_competency_activity_log')->where('action', 'updated_plan_settings')->get());
     }
@@ -150,14 +150,14 @@ class PlanClosingSettingsTest extends TestCase
         $this->assertSame(0, DB::table('s_competency_settings')->where('scope', 'approval')->count(), 'another scope\'s key sent here is ignored');
     }
 
-    public function test_a_switch_that_cannot_be_read_is_off(): void
+    public function test_a_switch_that_cannot_be_read_keeps_the_safe_automatic_default(): void
     {
         $this->closeOnlyWhenGapMet();
         $this->assertTrue(PlanClosingSettings::isOn(self::TENANT));
 
         \Illuminate\Support\Facades\Schema::drop('s_competency_settings');
 
-        $this->assertFalse(PlanClosingSettings::isOn(self::TENANT), 'no store: off, never an exception');
+        $this->assertTrue(PlanClosingSettings::isOn(self::TENANT), 'no store: automatic evidence gate remains on');
     }
 
     public function test_the_preview_says_how_many_completed_plans_did_not_actually_close_the_gap_and_reads_only(): void
@@ -199,7 +199,7 @@ class PlanClosingSettingsTest extends TestCase
         $this->assertStringContainsString('does not change any plan that is already completed', $data['sentence']);
         $this->assertStringContainsString('4 would not have closed by themselves', $data['sentence']);
 
-        $this->assertFalse(PlanClosingSettings::isOn(self::TENANT), 'the preview never touches the switch');
+        $this->assertTrue(PlanClosingSettings::isOn(self::TENANT), 'the preview never touches the switch');
         $this->assertSame([], $this->storedRows());
 
         $this->assertSame(422, $this->preview(self::MANAGER, ['limit' => 0])['status']);

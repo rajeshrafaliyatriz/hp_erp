@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
 use App\Http\Controllers\auth\authController;
 use App\Http\Controllers\api\NewLMS_ApiController;
 use App\Http\Controllers\api\NewLMS_StudentApiController;
@@ -64,7 +65,6 @@ use App\Http\Controllers\tourController;
 use App\Http\Controllers\used_storage_graphController;
 use App\Http\Controllers\UserFormbuilderController;
 use App\Models\general_dataModel;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Import\ImportController;
 use App\Http\Controllers\Import\questionExcelDownloadController;
 use App\Http\Controllers\leave\ApplyLeaveController;
@@ -106,7 +106,28 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::resource('login', authController::class);
+/*
+ * POST is the canonical login contract. During the backend/frontend rollout,
+ * keep the old GET client working only when it actually sends its legacy query
+ * parameters; the response is marked deprecated and this bridge is removed
+ * after the frontend is deployed. New clients must never put credentials in a
+ * URL because browser history and access logs can retain them.
+ */
+Route::post('/login', [authController::class, 'index'])->name('login.store');
+Route::get('/login', function (Request $request) {
+    if (! $request->has(['email', 'password'])) {
+        return response()->json([
+            'status' => false,
+            'message' => 'Login requires POST /login with a request body.',
+        ], 405, ['Allow' => 'POST']);
+    }
+
+    $response = app(authController::class)->index($request);
+    $response->headers->set('Deprecation', 'true');
+    $response->headers->set('Sunset', now()->addDays(14)->toRfc7231String());
+
+    return $response;
+})->name('login.legacy');
 
 /*
  * THE SIGN-OUT LINK THAT TWO VIEWS HAVE POINTED AT ALL ALONG.

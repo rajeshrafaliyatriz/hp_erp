@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\ApiFailure;
 use App\Services\Lms\CourseAssessmentGate;
 use App\Services\Lms\CourseQuizGenerator;
 use App\Http\Controllers\Api\Concerns\ResolvesLmsIdentity;
@@ -90,7 +91,8 @@ class LmsAssessmentController extends Controller
             'course_id'        => 'required|integer',
             'paper_name'       => 'required|string|max:191',
             'paper_desc'       => 'nullable|string',
-            'attempt_allowed'  => 'nullable|integer|min:1|max:100',
+            // 0 is the legacy question_paper sentinel for Unlimited.
+            'attempt_allowed'  => 'nullable|integer|min:0|max:100',
             'time_allowed'     => 'nullable|integer|min:1|max:1440',
             'timelimit_enable' => 'nullable|boolean',
             'open_date'        => 'nullable|date',
@@ -124,7 +126,11 @@ class LmsAssessmentController extends Controller
             'paper_desc'       => $request->input('paper_desc'),
             'subject_id'       => (int) $course->id,
             'standard_id'      => $course->standard_id,
-            'attempt_allowed'  => $request->input('attempt_allowed'),
+            // DB3's question_paper.attempt_allowed is non-nullable. Keep the
+            // established 0 sentinel for the UI's blank/Unlimited choice.
+            'attempt_allowed'  => $request->filled('attempt_allowed')
+                ? (int) $request->input('attempt_allowed')
+                : 0,
             'time_allowed'     => $request->input('time_allowed'),
             'timelimit_enable' => $request->boolean('timelimit_enable') ? 1 : 0,
             'open_date'        => $request->input('open_date'),
@@ -185,11 +191,7 @@ class LmsAssessmentController extends Controller
 
             return response()->json(['status' => true, 'data' => $papers]);
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to load assessments',
-                'error' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to load assessments');
         }
     }
 
@@ -231,11 +233,7 @@ class LmsAssessmentController extends Controller
 
             return response()->json(['status' => true, 'data' => $questions]);
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to load the question bank',
-                'error' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to load the question bank');
         }
     }
 
@@ -283,11 +281,7 @@ class LmsAssessmentController extends Controller
                 'data' => DB::table('question_paper')->find($id),
             ], 201);
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to create the assessment',
-                'error' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to create the assessment');
         }
     }
 
@@ -347,11 +341,7 @@ class LmsAssessmentController extends Controller
                 'data' => DB::table('question_paper')->find($id),
             ]);
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to update the assessment',
-                'error' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to update the assessment');
         }
     }
 
@@ -391,11 +381,7 @@ class LmsAssessmentController extends Controller
 
             return response()->json(['status' => true, 'message' => 'Assessment deleted']);
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to delete the assessment',
-                'error' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to delete the assessment');
         }
     }
 
@@ -639,11 +625,7 @@ class LmsAssessmentController extends Controller
                 'data' => ['id' => $questionId],
             ], 201);
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to add the question',
-                'error' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to add the question');
         }
     }
 
@@ -724,11 +706,7 @@ class LmsAssessmentController extends Controller
 
             return response()->json(['status' => true, 'message' => 'Question updated']);
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to update the question',
-                'error' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to update the question');
         }
     }
 
@@ -775,11 +753,7 @@ class LmsAssessmentController extends Controller
 
             return response()->json(['status' => true, 'message' => 'Question removed']);
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to remove the question',
-                'error' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to remove the question');
         }
     }
 
@@ -868,19 +842,12 @@ class LmsAssessmentController extends Controller
         try {
             $result = $generator->generate((int) $paper->subject_id, (int) $subInstituteId, $count, $formats);
         } catch (\RuntimeException $e) {
-            // The generator's own refusals are the caller's problem to fix -
-            // no content, no AI credit - so they are reported as such rather
-            // than as a server fault.
-            return response()->json([
-                'status' => false,
-                'message' => $e->getMessage(),
-            ], 422);
+            // The generator's own refusals are still a client error, but an
+            // exception can also carry a database or provider detail. Report
+            // it to the server log and keep the response safe.
+            return ApiFailure::response($e, 'The question generator rejected this request.', 422);
         } catch (\Throwable $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'The question generator could not be reached.',
-                'detail' => $e->getMessage(),
-            ], 502);
+            return ApiFailure::response($e, 'The question generator could not be reached.', 502);
         }
 
         if ($result['questions'] === []) {

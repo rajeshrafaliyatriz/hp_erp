@@ -68,6 +68,79 @@ final class CareerReadiness
     /** Said on every next-role answer: the label reads the evidence, it does not decide anything. */
     public const NOTE = 'This is a reading of the ratings on file. It is not a promotion decision.';
 
+    /** R4: weighted share of next-role requirements that are met at the required level. */
+    public const AUTOMATIC_READY = 'ready';
+
+    public const AUTOMATIC_ALMOST_READY = 'almost_ready';
+
+    public const AUTOMATIC_NOT_READY = 'not_ready';
+
+    public const AUTOMATIC_LABELS = [
+        self::AUTOMATIC_READY => 'Ready',
+        self::AUTOMATIC_ALMOST_READY => 'Almost ready',
+        self::AUTOMATIC_NOT_READY => 'Not ready',
+    ];
+
+    /**
+     * R4 automatic career readiness.
+     *
+     * The score is a weighted share of requirements met at the required level,
+     * not a partial proficiency average. A mandatory requirement more than one
+     * level short blocks Ready even when the weighted score reaches 80%.
+     * Unmeasured, stale and unverified rows are not met. A row may carry an
+     * explicit `weight`; otherwise the R3 fallback applies (mandatory 2,
+     * optional 1).
+     *
+     * @param list<array<string,mixed>> $rows
+     * @return array{key:string,label:string,score:float,requirement_count:int,met_count:int,mandatory_more_than_one_short:bool}
+     */
+    public static function automatic(array $rows): array
+    {
+        $totalWeight = 0.0;
+        $metWeight = 0.0;
+        $metCount = 0;
+        $mandatoryMoreThanOneShort = false;
+
+        foreach ($rows as $row) {
+            $required = (float) ($row['required_proficiency'] ?? $row['required_level'] ?? 0);
+            if ($required <= 0) {
+                continue;
+            }
+
+            $weight = isset($row['weight']) && is_numeric($row['weight'])
+                ? max(0.0, (float) $row['weight'])
+                : ((bool) ($row['is_mandatory'] ?? false) ? 2.0 : 1.0);
+            $totalWeight += $weight;
+
+            $level = isset($row['measured_level']) && is_numeric($row['measured_level'])
+                ? (float) $row['measured_level']
+                : 0.0;
+            $met = ($row['state'] ?? null) === 'met' && $level >= $required;
+            if ($met) {
+                $metWeight += $weight;
+                $metCount++;
+            }
+
+            if ((bool) ($row['is_mandatory'] ?? false) && ($required - $level) > 1.0) {
+                $mandatoryMoreThanOneShort = true;
+            }
+        }
+
+        $score = $totalWeight > 0.0 ? round(100.0 * $metWeight / $totalWeight, 2) : 0.0;
+        $key = $score >= 80.0
+            ? ($mandatoryMoreThanOneShort ? self::AUTOMATIC_NOT_READY : self::AUTOMATIC_READY)
+            : ($score >= 60.0 ? self::AUTOMATIC_ALMOST_READY : self::AUTOMATIC_NOT_READY);
+
+        return [
+            'key' => $key,
+            'label' => self::AUTOMATIC_LABELS[$key],
+            'score' => $score,
+            'requirement_count' => count(array_filter($rows, fn (array $row) => (float) ($row['required_proficiency'] ?? $row['required_level'] ?? 0) > 0)),
+            'met_count' => $metCount,
+            'mandatory_more_than_one_short' => $mandatoryMoreThanOneShort,
+        ];
+    }
+
     /**
      * The label key for a role's requirement counts.
      *

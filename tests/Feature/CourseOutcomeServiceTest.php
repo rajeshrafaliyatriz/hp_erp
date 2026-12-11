@@ -144,7 +144,7 @@ class CourseOutcomeServiceTest extends TestCase
         $this->assertSame($before[2], DB::table('competency_rating_history')->count());
     }
 
-    public function test_the_default_mode_leaves_a_pending_proposal_at_the_course_level_and_moves_no_level(): void
+    public function test_the_default_mode_applies_a_per_item_verified_quiz_result_automatically(): void
     {
         // the two live fixtures: 90 and 100 percent on a level-3 course used to propose 5
         foreach ([90.0, 100.0] as $i => $percent) {
@@ -158,9 +158,9 @@ class CourseOutcomeServiceTest extends TestCase
             $this->assertSame(1, $out['proposed']);
             $proposal = DB::table('competency_assessment_rating_proposal')->where('competency_id', $competency)->first();
             $this->assertSame(3, (int) $proposal->proposed_rating, $percent . ' percent proposes the course level 3, not 5');
-            $this->assertSame('pending', $proposal->status);
-            $this->assertNull($this->evRatingOf(self::LEARNER, $items[0]), 'proposal mode moves no level');
-            $this->assertNull(DB::table('competency_evidence')->where('source_type', 'lms_assessment')->where('competency_id', $competency)->value('level_allowed'));
+            $this->assertSame('auto_applied', $proposal->status);
+            $this->assertSame(3, (int) $this->evRatingOf(self::LEARNER, $items[0])->rating, 'automatic evidence moves the measured item');
+            $this->assertSame(3, (int) DB::table('competency_evidence')->where('source_type', 'lms_assessment')->where('competency_id', $competency)->value('level_allowed'));
         }
     }
 
@@ -183,7 +183,8 @@ class CourseOutcomeServiceTest extends TestCase
         $this->assertSame('pending', $row->status, 'the old proposal is a person\'s to decide');
         $this->assertSame(5, (int) $row->proposed_rating);
         $this->assertNull($row->decided_by);
-        $this->assertSame(1, DB::table('competency_assessment_rating_proposal')->count(), 'no second proposal for the same attempt and competency');
+        $this->assertSame(2, DB::table('competency_assessment_rating_proposal')->count(), 'the old competency-level row remains auditable while the new item row is created');
+        $this->assertSame('auto_applied', DB::table('competency_assessment_rating_proposal')->whereNotNull('kasba_item_id')->value('status'));
     }
 
     public function test_a_course_level_two_after_a_level_four_rating_changes_nothing_and_says_why(): void
@@ -197,7 +198,7 @@ class CourseOutcomeServiceTest extends TestCase
 
         $this->assertSame(4, (int) $this->evRatingOf(self::LEARNER, $items[0])->rating, 'an assessment never lowers a level');
         $row = DB::table('competency_evidence')->where('source_type', 'lms_assessment')->first();
-        $this->assertStringContainsString('never lowers', (string) $row->applied_note);
+        $this->assertStringContainsString('existing higher rating', (string) $row->applied_note);
         $this->assertSame('pending', DB::table('competency_assessment_rating_proposal')->value('status'), 'the proposal stays for a person');
     }
 

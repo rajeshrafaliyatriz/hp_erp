@@ -108,7 +108,10 @@ class AssessmentScoringService
             return null;
         }
 
-        return trim((string) $selectedOption) === trim((string) $question->correct_option)
+        $selected = AssessmentOptionNormalizer::answerText($selectedOption, $question->options ?? null);
+        $correct = AssessmentOptionNormalizer::answerText($question->correct_option, $question->options ?? null);
+
+        return $selected !== null && $correct !== null && $selected === $correct
             ? (float) $question->max_score
             : 0.0;
     }
@@ -359,6 +362,126 @@ class AssessmentScoringService
              */
             'cycles'    => $this->feedReviewCycles($attempt, $attributedPercent ?? $percent, $tenantId),
         ];
+    }
+
+    /**
+     * Apply a final, passed employee assessment without a human approval click.
+     *
+     * The proposal rows are deliberately the audit ledger: eligible rows become
+     * `auto_applied`; a lower result against a non-self rating stays pending for
+     * the exception queue. RatingWriter remains the only rating/history writer.
+     *
+     * @return array{applied:int, unchanged:int, exceptions:int, reason:?string}
+     */
+    public function autoApplyEligible(int $attemptId, int $tenantId): array
+    {
+        $attempt = DB::table('competency_assessment_attempt as a')
+            ->join('competency_assessment_test as t', 't.id', '=', 'a.test_id')
+            ->where('a.id', $attemptId)
+            ->where('a.sub_institute_id', $tenantId)
+            ->first(['a.*', 't.pass_percent']);
+
+        $out = ['applied' => 0, 'unchanged' => 0, 'exceptions' => 0, 'reason' => null];
+
+        if (!$attempt || ($attempt->subject_type ?? 'employee') !== 'employee') {
+            $out['reason'] = 'not_employee';
+
+            return $out;
+        }
+        if ($attempt->submitted_at === null || (int) ($attempt->awaiting_review ?? 0) > 0) {
+            $out['reason'] = 'awaiting_review';
+
+            return $out;
+        }
+        if ($attempt->pass_percent === null || $attempt->percent === null || (float) $attempt->percent < (float) $attempt->pass_percent) {
+            $out['reason'] = 'not_passed';
+
+            return $out;
+        }
+
+        $proposals = DB::table('competency_assessment_rating_proposal')
+            ->where('sub_institute_id', $tenantId)
+            ->where('attempt_id', $attemptId)
+            ->where('status', 'pending')
+            ->whereNotNull('proposed_rating')
+            ->whereNotNull('kasba_item_id')
+            ->where('questions', '>=', self::MIN_QUESTIONS_TO_PROPOSE)
+            ->orderBy('id')
+            ->get();
+
+        foreach ($proposals as $proposal) {
+            $current = $proposal->kasba_item_id
+                ? UsableRatings::scope(DB::table('competency_kasba_rating'))
+                    ->where('sub_institute_id', $tenantId)
+                    ->where('user_id', $proposal->user_id)
+                    ->where('kasba_item_id', $proposal->kasba_item_id)
+                    ->first(['rating', 'source'])
+                : null;
+
+            $target = (int) $proposal->proposed_rating;
+
+            // Equal evidence is not an exception, even when the current row is
+            // manual: it does not lower or replace that person's judgement.
+            if ($current && (int) $current->rating === $target) {
+                DB::table('competency_assessment_rating_proposal')->where('id', $proposal->id)->update([
+                    'status' => 'auto_applied',
+                    'decided_by' => null,
+                    'decided_at' => now(),
+                    'note' => 'Automatically evaluated: the verified assessment reached the existing level; no rating row was changed.',
+                    'updated_at' => now(),
+                ]);
+                $out['unchanged']++;
+
+                continue;
+            }
+
+            // Self ratings are unverified and may be corrected downward. Any
+            // other existing rating is protected from an automatic decrease.
+            $allowLower = !$current || ($current->source ?? null) === 'self';
+
+            $result = $this->ratings->writeAssessmentResult([
+                'tenant' => $tenantId,
+                'user_id' => (int) $proposal->user_id,
+                'kasba_item_id' => (int) $proposal->kasba_item_id,
+                'kasba_type' => $proposal->kasba_type,
+                'item_id' => $proposal->item_id,
+                'item_label' => $proposal->item_label,
+                'competency_id' => $proposal->competency_id,
+                'course_id' => null,
+                'rating' => $target,
+                'assessor_id' => null,
+                'source' => 'assessment',
+                'source_ref_id' => $attemptId,
+                'note' => sprintf('Automatically applied from a passed assessment at %.1f%%.', (float) $proposal->scored_percent),
+                'force' => false,
+                'allow_lower' => $allowLower,
+            ]);
+
+            if (in_array($result, [RatingWriter::WRITTEN, RatingWriter::UNCHANGED], true)) {
+                DB::table('competency_assessment_rating_proposal')->where('id', $proposal->id)->update([
+                    'status' => 'auto_applied',
+                    'decided_by' => null,
+                    'decided_at' => now(),
+                    'note' => $result === RatingWriter::WRITTEN
+                        ? 'Automatically applied from verified assessment evidence; no approval click was required.'
+                        : 'Automatically evaluated: the verified assessment did not require a new rating row.',
+                    'updated_at' => now(),
+                ]);
+                $result === RatingWriter::WRITTEN ? $out['applied']++ : $out['unchanged']++;
+
+                continue;
+            }
+
+            DB::table('competency_assessment_rating_proposal')->where('id', $proposal->id)->update([
+                'note' => $result === RatingWriter::SKIPPED_LOWER
+                    ? 'Exception: this result would lower an existing non-self verified rating, so a person must review it.'
+                    : 'Exception: an existing human rating is protected; the verified result remains in the review queue.',
+                'updated_at' => now(),
+            ]);
+            $out['exceptions']++;
+        }
+
+        return $out;
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Services\Events;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Services\Competency\RemediationDueDate;
+use App\Services\Competency\CapabilityPlanService;
 use App\Services\Events\Concerns\DrivesFromEventStore;
 use App\Services\Lms\EnrolmentWriter;
 use Illuminate\Support\Carbon;
@@ -71,6 +72,7 @@ class CapabilityGapResponder
         private readonly EventRecorder $events,
         private readonly RemediationDueDate $dueDates,
         private readonly EnrolmentWriter $enrolments,
+        private readonly CapabilityPlanService $plans,
     ) {
     }
 
@@ -301,10 +303,27 @@ class CapabilityGapResponder
             ->where('course_id', $courseId)
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
-            ->whereIn('status', ['assigned', 'in-progress', 'pending'])
             ->exists();
 
+        $plan = $this->plans->ensureGapPlan(
+            $tenant,
+            $userId,
+            $competencyId,
+            $competencyName,
+            $requiredProficiency,
+            $measuredLevel,
+            $courseId,
+            (int) ($event->actor_id ?: 0) ?: null
+        );
+
         if ($already) {
+            if ($plan['plan_id'] > 0 && $this->plans->assignmentPlanLinkAvailable()) {
+                DB::table('lms_assignments')
+                    ->where('user_id', $userId)->where('course_id', $courseId)
+                    ->where('sub_institute_id', $tenant)->whereNull('deleted_at')
+                    ->whereNull('development_plan_id')
+                    ->update(['development_plan_id' => $plan['plan_id'], 'updated_at' => now()]);
+            }
             $this->enrolments->ensureEnrolment($userId, $courseId, $tenant);
 
             return false;
@@ -312,7 +331,7 @@ class CapabilityGapResponder
 
         $due = $this->dueDates->resolveFor($tenant, $courseId, $jobroleId, $competencyId, $isMandatory);
 
-        $inserted = DB::table('lms_assignments')->insertOrIgnore([
+        $assignment = [
             'user_id' => $userId,
             'course_id' => $courseId,
             'assignment_type' => $isMandatory ? 'Mandatory' : 'Recommended',
@@ -331,7 +350,11 @@ class CapabilityGapResponder
             'assigned_on' => now(),
             'created_at' => now(),
             'updated_at' => now(),
-        ]);
+        ];
+        if ($plan['plan_id'] > 0 && $this->plans->assignmentPlanLinkAvailable()) {
+            $assignment['development_plan_id'] = $plan['plan_id'];
+        }
+        $inserted = DB::table('lms_assignments')->insertOrIgnore($assignment);
 
         $this->enrolments->ensureEnrolment($userId, $courseId, $tenant);
 

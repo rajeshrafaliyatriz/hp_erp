@@ -8,14 +8,15 @@ use Illuminate\Support\Facades\DB;
 /**
  * THE ONE SWITCH THAT MAKES A DEVELOPMENT PLAN CLOSE ONLY WHEN THE GAP IS MET (PL2b, 7 Dec 2026; decisions DEC15 and DEC20).
  *
- *   close_needs_gap_met   default FALSE   OFF: a plan whose last action is ticked completes by itself, exactly as it always has.
- *                                         ON : it does not. It stays active at 100 percent, says "All actions are done. Re-measure to close this plan.", and is closed by
+ *   close_needs_gap_met   default TRUE    ON : a plan whose last action is ticked does not complete by itself. It stays active at 100 percent, says "All actions are done. Re-measure to close this plan.", and is closed by
  *                                              POST /competency/development-plans/{id}/close - when the ONE capability engine says the gap is met, or when a people manager
  *                                              closes it with a reason.
  *
  * Stored in the module's EXISTING settings store (`s_competency_settings`, scope `plans`, no scope_id) - the same store and row shape as the engine switches (EngineSwitches, scope
  * `engine`) and the approval gate (ApprovalGate, scope `approval`). No new table. EVERY DEFAULT IS OFF, and a switch that cannot be read (no settings table, a database error) is
- * OFF: off is what a plan has always done, so a failure to read can never start holding plans open.
+ * ON is the owner-approved automatic capability-loop rule. A failure to read
+ * falls back to ON as a safety default: a plan must never claim a verified gap
+ * was closed merely because somebody ticked an action.
  *
  * Tests write the row the real store holds (like the engine switches' tests do), so the REAL reader is what the code asks.
  */
@@ -28,9 +29,9 @@ final class PlanClosingSettings
 
     public const CLOSE_NEEDS_GAP_MET = 'close_needs_gap_met';
 
-    /** The allowed key set, their types and their defaults. The default is today's behaviour. */
+    /** The allowed key set, their types and their owner-approved defaults. */
     public const DEFAULTS = [
-        self::CLOSE_NEEDS_GAP_MET => false,
+        self::CLOSE_NEEDS_GAP_MET => true,
     ];
 
     /** Owner-facing words for the switch (sentence case, no jargon). */

@@ -12,6 +12,7 @@ use App\Services\Competency\EngineSwitches;
 use App\Services\Competency\ProficiencyService;
 use App\Services\Competency\RatingWriter;
 use App\Services\Competency\TaskEvidenceRecorder;
+use App\Services\Competency\CapabilityScoreService;
 use App\Support\Competency\UsableCompetencies;
 use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
@@ -56,10 +57,14 @@ class CapabilityProgressController extends Controller
     use ResolvesCompetencyContext;
     use ResolvesEmployeeJobRole;
 
+    private readonly CapabilityScoreService $scores;
+
     public function __construct(
         private readonly RatingWriter $ratings,
         private readonly ProficiencyService $proficiency,
+        ?CapabilityScoreService $scores = null,
     ) {
+        $this->scores = $scores ?? app(CapabilityScoreService::class);
     }
 
     /**
@@ -192,6 +197,9 @@ class CapabilityProgressController extends Controller
         $strength = $competencies->isEmpty() ? [] : app(TaskEvidenceRecorder::class)->strengthFor($tenant, $subject, $competencies->pluck('competency_id')->all());
         $competencies = $competencies->map(fn ($row) => $row + ['task_evidence' => $strength[$row['competency_id']] ?? null])->values();
 
+        $overall = $this->scores->scoreFor($tenant, $subject);
+        $snapshotHistory = $this->scores->snapshots($tenant, $subject);
+
         return response()->json([
             'status' => 1,
             'data' => [
@@ -201,6 +209,9 @@ class CapabilityProgressController extends Controller
                 ],
                 'competencies' => $competencies,
                 'history' => $history,
+                'overall_score' => $overall['score'],
+                'overall_score_items' => $overall['items'],
+                'overall_score_history' => $snapshotHistory,
                 'is_self' => $subject === (int) $context['user_id'],
             ],
         ]);

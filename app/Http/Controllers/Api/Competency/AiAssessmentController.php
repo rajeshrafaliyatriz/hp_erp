@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Services\Competency\AssessmentScoringService;
+use App\Services\Competency\AssessmentOptionNormalizer;
 use App\Services\DeepSeekService;
 use App\Services\Talent\RecruitmentAssessmentGenerator;
 use App\Support\Competency\UsableCompetencies;
@@ -571,6 +572,18 @@ class AiAssessmentController extends Controller
             ]);
         }
 
+        $attempt = DB::table('competency_assessment_attempt')
+            ->where('sub_institute_id', $sid)
+            ->where('test_id', $test->id)
+            ->where('user_id', $me)
+            ->where('subject_type', 'employee')
+            ->first(['id', 'started_at', 'submitted_at', 'status']);
+
+        if ($attempt) {
+            $attempt->id = (int) $attempt->id;
+            $attempt->seconds_remaining = $this->secondsRemaining($attempt, $test);
+        }
+
         $questions = DB::table('competency_assessment_question as q')
             ->leftJoin('competency_assessment_response as r', function ($j) use ($me) {
                 $j->on('r.question_id', '=', 'q.id')->where('r.user_id', '=', $me);
@@ -588,14 +601,17 @@ class AiAssessmentController extends Controller
             'data'   => [
                 'test'      => $test,
                 'questions' => $questions->map(function ($q) {
-                    $q->options = $q->options ? json_decode($q->options, true) : null;
+                    $rawOptions = $q->options;
+                    $q->options = AssessmentOptionNormalizer::options($rawOptions);
+                    $q->selected_option = AssessmentOptionNormalizer::answerText($q->selected_option, $rawOptions);
                     return $q;
                 })->values(),
                 'total'      => $questions->count(),
                 'answered'   => $answered,
                 // UNANSWERED IS NOT ZERO. Reported as outstanding, never scored.
                 'unanswered' => $questions->count() - $answered,
-                'submitted'  => $questions->count() > 0 && $answered === $questions->count(),
+                'submitted'  => (bool) ($attempt && $attempt->submitted_at),
+                'attempt'    => $attempt,
             ],
             'empty_is_expected' => $questions->isEmpty(),
             'scope' => 'self',
@@ -619,6 +635,7 @@ class AiAssessmentController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
+            'test_id'                    => 'nullable|integer',
             'answers'                   => 'required|array|min:1',
             'answers.*.question_id'     => 'required|integer',
             /*
@@ -659,6 +676,41 @@ class AiAssessmentController extends Controller
 
         $ids = collect($request->input('answers'))->pluck('question_id')->map('intval')->all();
 
+        // Resolve the sitting from the questions before looking for expiry. A
+        // person's old attempt on another test must never block this test.
+        $questionTestIds = DB::table('competency_assessment_question')
+            ->where('sub_institute_id', $sid)
+            ->whereIn('id', $ids)
+            ->pluck('test_id')->map('intval')->unique()->values();
+        $requestedTestId = $request->filled('test_id') ? $request->integer('test_id') : null;
+        if ($questionTestIds->count() !== 1 || ($requestedTestId !== null && $requestedTestId !== (int) $questionTestIds->first())) {
+            return response()->json([
+                'status' => 0,
+                'reason' => 'test_mismatch',
+                'message' => 'These answers do not belong to one assessment. Please reopen the assessment and try again.',
+            ], 422);
+        }
+        $testId = (int) $questionTestIds->first();
+
+        $attempt = DB::table('competency_assessment_attempt')
+            ->where('sub_institute_id', $sid)->where('test_id', $testId)
+            ->where('user_id', $me)->where('subject_type', $subjectType)->first();
+        if (!$attempt || !$attempt->started_at) {
+            return response()->json([
+                'status' => 0,
+                'reason' => 'start_required',
+                'message' => 'Click Start assessment before saving or submitting answers.',
+            ], 422);
+        }
+        if ($attempt->submitted_at) {
+            return response()->json([
+                'status' => 0,
+                'reason' => 'already_submitted',
+                'message' => 'This assessment has already been submitted.',
+            ], 422);
+        }
+        $attemptId = (int) $attempt->id;
+
         /*
          * THE CLOCK HAS TO BITE, OR IT IS DECORATION.
          *
@@ -682,6 +734,7 @@ class AiAssessmentController extends Controller
         $lateAttempt = DB::table('competency_assessment_attempt as a')
             ->join('competency_assessment_test as t', 't.id', '=', 'a.test_id')
             ->where('a.sub_institute_id', $sid)->where('a.user_id', $me)
+            ->where('a.test_id', $testId)
             ->whereNull('a.submitted_at')
             ->whereNotNull('a.started_at')
             ->whereNotNull('t.time_limit_minutes')
@@ -705,11 +758,18 @@ class AiAssessmentController extends Controller
              * is moved to a server with yet another timezone, which SET
              * time_zone would not.
              */
-            ->whereRaw(
-                'DATE_ADD(a.started_at, INTERVAL (t.time_limit_minutes * 60) + 60 SECOND) < ?',
-                [now()]
-            )
-            ->first(['a.id', 'a.started_at', 't.title', 't.time_limit_minutes']);
+            ->get(['a.id', 'a.started_at', 't.title', 't.time_limit_minutes'])
+            ->first(function ($candidate) {
+                // Compare with the application clock in PHP. This keeps the
+                // decision identical to secondsRemaining(), avoids a database
+                // server timezone mismatch, and works on MariaDB 10.1 and the
+                // SQLite test database without DATE_ADD syntax.
+                return now()->greaterThan(
+                    Carbon::parse($candidate->started_at)
+                        ->addMinutes((int) $candidate->time_limit_minutes)
+                        ->addSeconds(60)
+                );
+            });
 
         if ($lateAttempt) {
             // Finalise what they DID answer in time, so a missed deadline still
@@ -798,7 +858,7 @@ class AiAssessmentController extends Controller
                     }
                 })
                 ->whereIn('q.id', $ids)
-                ->get(['q.id', 'q.test_id', 'q.format', 'q.correct_option', 'q.max_score'])
+                ->get(['q.id', 'q.test_id', 'q.format', 'q.options', 'q.correct_option', 'q.max_score'])
                 ->keyBy('id')
             : collect();
 
@@ -867,12 +927,13 @@ class AiAssessmentController extends Controller
          * partial save that produced a result would show someone a mark for a
          * test they had not finished.
          */
-        $testId = $allowed->first()->test_id ?? null;
         $result = null;
 
-        if ($request->boolean('final') && $testId) {
-            $attemptId = $this->attemptFor((int) $testId, $me, $sid);
+        if ($request->boolean('final')) {
             $totals    = $marker->finalise($attemptId, $sid);
+            $automatic = $totals['awaiting'] > 0
+                ? ['applied' => 0, 'unchanged' => 0, 'exceptions' => 0, 'reason' => 'awaiting_review']
+                : $marker->autoApplyEligible($attemptId, $sid);
 
             /*
              * MARKING IS NOT DONE HERE, AND THAT IS DELIBERATE.
@@ -895,6 +956,9 @@ class AiAssessmentController extends Controller
                 'percent'         => $totals['percent'],
                 'awaiting_review' => $totals['awaiting'],
                 'proposals'       => $totals['proposals'],
+                'auto_applied'    => $automatic['applied'],
+                'auto_unchanged'  => $automatic['unchanged'],
+                'exceptions'      => $automatic['exceptions'],
                 // The caller uses this to decide whether to ask for marking.
                 'marking_pending' => $totals['awaiting'] > 0,
             ];
@@ -910,9 +974,13 @@ class AiAssessmentController extends Controller
                 'result'          => $result,
             ],
             // Stated so nobody reads a submission as a proficiency change.
-            'proficiency_unchanged' => true,
+            'proficiency_unchanged' => $result ? (($result['auto_applied'] ?? 0) === 0) : true,
             'message' => $result
-                ? 'Assessment submitted and scored. Any rating it suggests is a proposal until someone approves it - your proficiency is not changed by submitting.'
+                ? (($result['auto_applied'] ?? 0) > 0
+                    ? 'Assessment submitted and eligible capability updates were applied automatically from verified evidence.'
+                    : (($result['exceptions'] ?? 0) > 0
+                        ? 'Assessment submitted. A protected rating exception remains in the review queue.'
+                        : 'Assessment submitted and scored. No eligible capability update was required.'))
                 : 'Answers saved. Nothing is scored until you submit.',
         ]);
     }
@@ -947,7 +1015,33 @@ class AiAssessmentController extends Controller
             ], 403);
         }
 
+        $test = DB::table('competency_assessment_test')->find($testId);
+
         $attemptId = $this->attemptFor($testId, $me, $sid);
+
+        $attempt = DB::table('competency_assessment_attempt')->find($attemptId);
+        if ($attempt && $attempt->submitted_at) {
+            return response()->json([
+                'status' => 0,
+                'reason' => 'already_submitted',
+                'message' => 'This assessment has already been submitted.',
+            ], 422);
+        }
+
+        if ($attempt && $attempt->started_at && $this->secondsRemaining($attempt, $test) === 0) {
+            DB::transaction(function () use ($attemptId): void {
+                DB::table('competency_assessment_attempt')->where('id', $attemptId)->update([
+                    'status' => 'expired', 'updated_at' => now(),
+                ]);
+            });
+
+            return response()->json([
+                'status' => 0,
+                'reason' => 'time_expired',
+                'message' => 'Time has expired for this assessment. Your saved answers remain recorded; ask HR for a new attempt.',
+                'data' => ['attempt_id' => $attemptId],
+            ], 422);
+        }
 
         // Only the FIRST open starts the clock. Re-opening a part-finished test
         // must not hand back time that has already run.
@@ -1009,6 +1103,18 @@ class AiAssessmentController extends Controller
             ]);
         }
 
+        // MariaDB returns DECIMAL columns as strings through PDO. Normalize
+        // numeric result fields at the API boundary so every client receives
+        // the documented numeric contract.
+        $attempt->id = (int) $attempt->id;
+        $attempt->test_id = (int) $attempt->test_id;
+        $attempt->total_score = $attempt->total_score === null ? null : (float) $attempt->total_score;
+        $attempt->max_score = $attempt->max_score === null ? null : (float) $attempt->max_score;
+        $attempt->percent = $attempt->percent === null ? null : (float) $attempt->percent;
+        $attempt->awaiting_review = (int) ($attempt->awaiting_review ?? 0);
+        $attempt->pass_percent = $attempt->pass_percent === null ? null : (float) $attempt->pass_percent;
+        $attempt->time_limit_minutes = $attempt->time_limit_minutes === null ? null : (int) $attempt->time_limit_minutes;
+
         $questions = DB::table('competency_assessment_question as q')
             ->leftJoin('competency_assessment_response as r', function ($j) use ($me) {
                 $j->on('r.question_id', '=', 'q.id')->where('r.user_id', '=', $me);
@@ -1017,13 +1123,26 @@ class AiAssessmentController extends Controller
             // correct_option and model_answer remain unselected.
             ->get(['q.id', 'q.question_text', 'q.format', 'q.max_score', 'q.cited_item_label',
                    'q.cited_kasba_type', 'q.cited_competency_name',
-                   'r.score', 'r.scored_by', 'r.answered_at']);
+                   'r.score', 'r.scored_by', 'r.answered_at'])
+            ->map(function ($question) {
+                $question->id = (int) $question->id;
+                $question->max_score = (float) $question->max_score;
+                $question->score = $question->score === null ? null : (float) $question->score;
+                return $question;
+            });
 
         $proposals = DB::table('competency_assessment_rating_proposal')
             ->where('attempt_id', $attempt->id)->where('sub_institute_id', $sid)
             ->orderByDesc('scored_percent')
             ->get(['item_label', 'kasba_type', 'questions', 'scored_percent',
-                   'proposed_rating', 'current_rating', 'status']);
+                   'proposed_rating', 'current_rating', 'status'])
+            ->map(function ($proposal) {
+                $proposal->questions = (int) $proposal->questions;
+                $proposal->scored_percent = $proposal->scored_percent === null ? null : (float) $proposal->scored_percent;
+                $proposal->proposed_rating = $proposal->proposed_rating === null ? null : (int) $proposal->proposed_rating;
+                $proposal->current_rating = $proposal->current_rating === null ? null : (int) $proposal->current_rating;
+                return $proposal;
+            });
 
         return response()->json([
             'status' => 1,
@@ -1085,6 +1204,9 @@ class AiAssessmentController extends Controller
 
         $marking = $marker->scoreShortAnswers($id, $sid);
         $totals  = $marker->finalise($id, $sid);
+        $automatic = $totals['awaiting'] > 0
+            ? ['applied' => 0, 'unchanged' => 0, 'exceptions' => 0, 'reason' => 'awaiting_review']
+            : $marker->autoApplyEligible($id, $sid);
 
         return response()->json([
             'status' => 1,
@@ -1097,11 +1219,16 @@ class AiAssessmentController extends Controller
                 'percent'         => $totals['percent'],
                 'awaiting_review' => $totals['awaiting'],
                 'proposals'       => $totals['proposals'],
+                'auto_applied'    => $automatic['applied'],
+                'auto_unchanged'  => $automatic['unchanged'],
+                'exceptions'      => $automatic['exceptions'],
             ],
             'message' => $marking['reason']
                 ? 'Your written answers could not be marked automatically, so they are waiting for a person to review them. Nothing was scored as zero.'
-                : sprintf('%d written answer(s) marked.', $marking['scored']),
-            'proficiency_unchanged' => true,
+                : (($automatic['applied'] ?? 0) > 0
+                    ? sprintf('%d written answer(s) marked; eligible capability updates were applied automatically.', $marking['scored'])
+                    : sprintf('%d written answer(s) marked.', $marking['scored'])),
+            'proficiency_unchanged' => ($automatic['applied'] ?? 0) === 0,
         ]);
     }
 
@@ -1135,7 +1262,7 @@ class AiAssessmentController extends Controller
             'test_id'          => $testId,
             'user_id'          => $userId,
             'subject_type'     => $subjectType,
-            'status'           => 'in_progress',
+            'status'           => 'assigned',
             'created_at'       => now(),
             'updated_at'       => now(),
         ]);

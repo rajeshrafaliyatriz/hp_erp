@@ -17,7 +17,7 @@ use Tests\TestCase;
  *   re-approval                   = one row
  *   reopened or sent back         = `withdrawn`, and re-completing makes it `recorded` again
  *   unlinked task                 = nothing
- *   rule off (the default)        = evidence only, no level
+ *   rule on (the owner-approved default) = three verified tasks write a level
  *   rule on, 3 verified tasks     = min(link level, 4), never lowers, never over a manual rating, never 5
  *
  * Which KIND of check: unit/feature tests against the in-memory database, the recorder called directly. The hooks in the status writer and the approve route are
@@ -181,17 +181,17 @@ class TaskEvidenceRecorderTest extends TestCase
         $this->assertNull($again[0]->verified_by);
     }
 
-    public function test_the_default_rule_is_off_so_three_verified_tasks_write_evidence_and_no_level(): void
+    public function test_the_default_rule_is_on_so_three_verified_tasks_write_evidence_and_level(): void
     {
         foreach ([101, 102, 103] as $id) {
             $this->doneTask($id, 3);
             $this->recorder()->recordApproved(self::ET, $id, self::MANAGER);
         }
 
-        $this->assertSame(0, DB::table('competency_kasba_rating')->count());
+        $this->assertSame(2, DB::table('competency_kasba_rating')->count());
         $last = $this->tkEvidence(self::ASSIGNEE)->last();
-        $this->assertNull($last->level_allowed);
-        $this->assertSame('task_rule_off', $last->rule_key);
+        $this->assertSame(3, (int) $last->level_allowed);
+        $this->assertSame('task_verified_level', $last->rule_key);
         $this->assertNotEmpty($last->applied_note);
     }
 

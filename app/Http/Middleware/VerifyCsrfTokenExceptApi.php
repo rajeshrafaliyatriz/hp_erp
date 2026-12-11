@@ -67,6 +67,15 @@ class VerifyCsrfTokenExceptApi extends Base
 
     private function isTokenAuthenticatedApiCall($request): bool
     {
+        // The unauthenticated API login has no token yet, so it cannot use the
+        // token-based exemption below. Its credentials are in a POST body and
+        // the endpoint issues the session/token; requiring a CSRF cookie here
+        // would make the cross-origin Next.js login impossible. All other web
+        // POSTs still require either a valid API token or a normal CSRF token.
+        if ($request->isMethod('post') && $request->is('login') && $request->input('type') === 'API') {
+            return true;
+        }
+
         if ($request->input('type') !== 'API') {
             return false;
         }

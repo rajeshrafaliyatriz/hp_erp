@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
 use App\Services\Competency\AssessmentScoringService;
+use App\Services\Competency\AssessmentOptionNormalizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -131,7 +132,10 @@ class AssessmentReviewController extends Controller
                    'max_score', 'sort_order', 'cited_item_label', 'cited_kasba_type',
                    'cited_competency_name', 'cited_required_proficiency'])
             ->map(function ($q) {
-                $q->options = $q->options ? json_decode($q->options, true) : null;
+                $rawOptions = $q->options;
+                $normalized = AssessmentOptionNormalizer::question($rawOptions, $q->correct_option);
+                $q->options = $normalized['options'];
+                $q->correct_option = $normalized['correct'];
                 return $q;
             });
 
@@ -314,7 +318,11 @@ class AssessmentReviewController extends Controller
                    'r.id as response_id', 'r.answer_text', 'r.selected_option', 'r.score',
                    'r.scored_by', 'r.answered_at'])
             ->map(function ($a) {
-                $a->options = $a->options ? json_decode($a->options, true) : null;
+                $rawOptions = $a->options;
+                $normalized = AssessmentOptionNormalizer::question($rawOptions, $a->correct_option);
+                $a->options = $normalized['options'];
+                $a->correct_option = $normalized['correct'];
+                $a->selected_option = AssessmentOptionNormalizer::answerText($a->selected_option, $rawOptions);
                 return $a;
             });
 
@@ -374,11 +382,16 @@ class AssessmentReviewController extends Controller
             ->where('test_id', $row->test_id)->where('user_id', $row->user_id)->value('id');
 
         $totals = $attemptId ? $scoring->finalise((int) $attemptId, $sid) : null;
+        $automatic = ($attemptId && $totals && (int) ($totals['awaiting'] ?? 0) === 0)
+            ? $scoring->autoApplyEligible((int) $attemptId, $sid)
+            : null;
 
         return response()->json([
             'status' => 1,
-            'data'   => ['score' => $score, 'totals' => $totals],
-            'message' => 'Answer marked. The result and any rating proposals have been recalculated.',
+            'data'   => ['score' => $score, 'totals' => $totals, 'automatic' => $automatic],
+            'message' => $automatic && ($automatic['applied'] ?? 0) > 0
+                ? 'Answer marked. The passed assessment was applied automatically under the evidence rules.'
+                : 'Answer marked. The result and any rating proposals have been recalculated.',
         ]);
     }
 

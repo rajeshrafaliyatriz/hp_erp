@@ -84,6 +84,8 @@ class ReactEvents extends Command
                             {--consumer= : Run one reactor by its CONSUMER name}
                             {--limit=200 : Maximum events per reactor per run}
                             {--database= : Connection to drain; omit for the default}
+                            {--tenant= : Restrict delivery to one tenant}
+                            {--event-ids= : Comma-separated event ids to deliver}
                             {--pending : Report the backlog and exit without dispatching}
                             {--email= : E-mail mode for this run: off, allowlist or on (default: NOTIFY_EMAIL_MODE, off unless set)}
                             {--max-age-days= : Notifiable events older than this many days are skipped: no notice, no e-mail (default: NOTIFY_MAX_EVENT_AGE_DAYS = 7; 0 = no cutoff)}
@@ -167,6 +169,21 @@ class ReactEvents extends Command
         $maxEmail   = $this->option('max-email') === null ? max(0, (int) config('notify.max_email_per_run', 25)) : (int) $this->option('max-email');
         $preview    = (bool) $this->option('dry-run');
         $consumerOnly = (string) ($this->option('consumer') ?? '');
+        $tenant = $this->option('tenant');
+        if ($tenant !== null && (!ctype_digit((string) $tenant) || (int) $tenant <= 0)) {
+            $this->error('--tenant must be a positive integer. Nothing was run.');
+
+            return self::FAILURE;
+        }
+        $eventIds = null;
+        if ($this->option('event-ids') !== null) {
+            $eventIds = array_values(array_filter(array_map('intval', explode(',', (string) $this->option('event-ids'))), static fn ($id) => $id > 0));
+            if ($eventIds === []) {
+                $this->error('--event-ids must contain one or more positive integers. Nothing was run.');
+
+                return self::FAILURE;
+            }
+        }
 
         if ($preview && $consumerOnly !== '' && $consumerOnly !== NotificationDispatcher::CONSUMER) {
             $this->error('--dry-run covers the notification dispatcher only (--consumer=' . NotificationDispatcher::CONSUMER . '). Nothing was run.');
@@ -208,6 +225,10 @@ class ReactEvents extends Command
 
             try {
                 $reactor = app($class);
+
+                if (method_exists($reactor, 'scopeTo')) {
+                    $reactor->scopeTo($tenant === null ? null : (int) $tenant, $eventIds);
+                }
 
                 if ($reactor instanceof NotificationDispatcher) {
                     $reactor->useMaxAgeDays($maxAgeDays)->useEmailBudget($maxEmail);

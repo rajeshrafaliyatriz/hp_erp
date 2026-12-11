@@ -226,6 +226,19 @@ class CompetencyDetailsTest extends TestCase
         $this->assertSame('active', (string) DB::table('competency')->where('id', (int) $made['body']['data']['id'])->value('status'));
     }
 
+    public function test_update_normalizes_legacy_numeric_active_status_to_the_lifecycle_word(): void
+    {
+        $this->withDetailsTable();
+
+        $made = $this->saveNew(['name' => 'Status Update Check']);
+        $id = (int) $made['body']['data']['id'];
+
+        $updated = $this->saveEdit($id, ['status' => 1]);
+
+        $this->assertSame(200, $updated['status']);
+        $this->assertSame('active', (string) DB::table('competency')->where('id', $id)->value('status'));
+    }
+
     public function test_a_competency_nobody_has_filled_in_still_carries_the_block_of_ten_empty_values(): void
     {
         // the situation of every competency that exists today, the moment the migration has run: there is no details row for it yet

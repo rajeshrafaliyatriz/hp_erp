@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\ApiFailure;
 use App\Http\Controllers\Api\Concerns\ResolvesLmsIdentity;
 use App\Models\school_setup\sub_std_mapModel;
 use Illuminate\Http\Request;
@@ -457,11 +458,7 @@ class LmsCourseController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to retrieve courses',
-                'error' => $e->getMessage()
-            ], 500);
+            return ApiFailure::response($e, 'Failed to retrieve courses');
         }
     }
 
@@ -523,11 +520,7 @@ class LmsCourseController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to retrieve catalog KPIs',
-                'error' => $e->getMessage()
-            ], 500);
+            return ApiFailure::response($e, 'Failed to retrieve catalog KPIs');
         }
     }
 
@@ -667,11 +660,7 @@ class LmsCourseController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to retrieve catalog filters',
-                'error' => $e->getMessage()
-            ], 500);
+            return ApiFailure::response($e, 'Failed to retrieve catalog filters');
         }
     }
 
@@ -735,11 +724,7 @@ class LmsCourseController extends Controller
             ] + $this->loadSettings((int) $course->id));
 
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to retrieve the course',
-                'error' => $e->getMessage()
-            ], 500);
+            return ApiFailure::response($e, 'Failed to retrieve the course');
         }
     }
 
@@ -886,11 +871,7 @@ class LmsCourseController extends Controller
             ] + $this->loadSettings($courseId), 201);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to create the course',
-                'error' => $e->getMessage()
-            ], 500);
+            return ApiFailure::response($e, 'Failed to create the course');
         }
     }
 
@@ -1043,11 +1024,7 @@ class LmsCourseController extends Controller
             ] + $this->loadSettings((int) $course->id));
 
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to update the course',
-                'error' => $e->getMessage()
-            ], 500);
+            return ApiFailure::response($e, 'Failed to update the course');
         }
     }
 
@@ -1098,11 +1075,7 @@ class LmsCourseController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to delete the course',
-                'error' => $e->getMessage()
-            ], 500);
+            return ApiFailure::response($e, 'Failed to delete the course');
         }
     }
 
@@ -1216,11 +1189,7 @@ class LmsCourseController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Failed to complete the bulk action',
-                'error' => $e->getMessage()
-            ], 500);
+            return ApiFailure::response($e, 'Failed to complete the bulk action');
         }
     }
 

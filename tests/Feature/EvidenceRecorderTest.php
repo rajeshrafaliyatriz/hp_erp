@@ -143,7 +143,7 @@ class EvidenceRecorderTest extends TestCase
     public function test_the_settings_are_saved_and_read_back_per_organisation_and_a_stored_five_reads_as_four(): void
     {
         $settings = new EvidenceSettings();
-        $this->assertSame('proposal', $settings->for(self::ET)['evidence_mode'], 'unsaved reads as the default');
+        $this->assertSame('automatic', $settings->for(self::ET)['evidence_mode'], 'unsaved reads as the owner-approved automatic default');
 
         $saved = $settings->save(self::ET, ['evidence_mode' => 'automatic', 'max_auto_level' => 5, 'task_moves_level' => true, 'task_min_verified' => 4, 'not_a_key' => 'x'], 28);
 
@@ -153,7 +153,7 @@ class EvidenceRecorderTest extends TestCase
         $this->assertSame(4, $saved['task_min_verified']);
         $this->assertSame(180, $saved['task_window_days'], 'a key that was not sent keeps its default');
         $this->assertSame($saved, (new EvidenceSettings())->for(self::ET), 'read back from the store');
-        $this->assertSame('proposal', (new EvidenceSettings())->for(self::EO)['evidence_mode'], 'another organisation is untouched');
+        $this->assertSame('automatic', (new EvidenceSettings())->for(self::EO)['evidence_mode'], 'another organisation is untouched and uses the automatic default');
         $this->assertSame(0, DB::table('s_competency_settings')->where('key', 'not_a_key')->count());
     }
 

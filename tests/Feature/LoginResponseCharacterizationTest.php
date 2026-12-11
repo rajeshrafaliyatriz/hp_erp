@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * CHARACTERIZATION of `GET /login?type=API` (authController::index) — written BEFORE the login context was extracted into App\Services\Auth\LoginContextBuilder,
+ * CHARACTERIZATION of `POST /login` (authController::index) — written BEFORE the login context was extracted into App\Services\Auth\LoginContextBuilder,
  * and kept afterwards as the guard that the extraction (and every later change) did not alter what the frontend receives.
  *
  * It does not assert what the login SHOULD do. It records what it DOES, including quirks, as golden files in tests/Feature/Golden/login/:
@@ -169,7 +169,7 @@ class LoginResponseCharacterizationTest extends TestCase
     {
         $name = array_search([$userId], self::scenarios(), true);
 
-        $response = $this->getJson('/login?' . http_build_query(['email' => "user{$userId}@example.test", 'password' => 'secret-pass', 'type' => 'API']));
+        $response = $this->postJson('/login', ['email' => "user{$userId}@example.test", 'password' => 'secret-pass', 'type' => 'API']);
         $response->assertOk();
 
         $body = $response->json();

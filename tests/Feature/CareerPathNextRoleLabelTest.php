@@ -57,6 +57,44 @@ class CareerPathNextRoleLabelTest extends TestCase
         $this->assertSame('This is a reading of the ratings on file. It is not a promotion decision.', CareerReadiness::NOTE);
     }
 
+    public function test_r4_automatic_readiness_uses_weighted_met_share_and_mandatory_guard(): void
+    {
+        $rows = [];
+        for ($id = 1; $id <= 5; $id++) {
+            $rows[] = [
+                'competency_id' => $id,
+                'required_proficiency' => 3,
+                'is_mandatory' => true,
+                'measured_level' => $id === 5 ? 1.0 : 3.0,
+                'state' => $id === 5 ? 'gap' : 'met',
+            ];
+        }
+        $blocked = CareerReadiness::automatic($rows);
+        $this->assertSame('not_ready', $blocked['key'], '80% is blocked by a mandatory requirement more than one level short');
+        $this->assertSame(80.0, $blocked['score']);
+        $this->assertTrue($blocked['mandatory_more_than_one_short']);
+
+        $rows[4]['measured_level'] = 2.0;
+        $ready = CareerReadiness::automatic($rows);
+        $this->assertSame(['ready', 'Ready', 80.0], [$ready['key'], $ready['label'], $ready['score']]);
+        $this->assertFalse($ready['mandatory_more_than_one_short']);
+
+        $almost = CareerReadiness::automatic(array_map(
+            fn (array $row, int $index): array => $index < 3 ? $row : array_merge($row, ['state' => 'gap', 'measured_level' => 1.0]),
+            $rows,
+            array_keys($rows)
+        ));
+        $this->assertSame(['almost_ready', 'Almost ready', 60.0], [$almost['key'], $almost['label'], $almost['score']]);
+
+        $notReady = CareerReadiness::automatic(array_map(
+            fn (array $row, int $index): array => $index < 2 ? $row : array_merge($row, ['state' => 'gap', 'measured_level' => 1.0]),
+            $rows,
+            array_keys($rows)
+        ));
+        $this->assertSame('not_ready', $notReady['key']);
+        $this->assertSame(40.0, $notReady['score']);
+    }
+
     public function test_next_role_counts_the_engine_rows_and_lists_what_is_not_met_worst_first(): void
     {
         $rows = [

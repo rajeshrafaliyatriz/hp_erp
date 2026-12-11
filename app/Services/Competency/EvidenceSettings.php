@@ -10,12 +10,12 @@ use Illuminate\Support\Facades\DB;
  * Stored in the module's EXISTING settings store (`s_competency_settings`, scope `evidence`, no scope_id, one row per key) - no new table. A key that was never saved reads as its
  * DEFAULT, and every default keeps today's behaviour: evidence rows are always written, but only these keys decide whether a fact may move a level.
  *
- *   evidence_mode             off | proposal | automatic      DEFAULT proposal = today: a passed assessment leaves a PENDING proposal for HR and moves nothing. `automatic` writes the level
- *                                                            itself (never lower, never over a manual rating, never above max_auto_level). `off` writes evidence only.
+ *   evidence_mode             off | proposal | automatic      DEFAULT automatic: the owner has delegated the capability loop to the system. An existing explicit tenant value is preserved;
+ *                                                            `automatic` writes the level itself (never lower a non-self verified rating, never over max_auto_level). `off` writes evidence only.
  *                                                            A course with auto_apply_rating = 1 stays automatic for that course unless the organisation says `off`.
  *   assessment_level_basis    course_level | score_capped     DEFAULT course_level = a pass certifies exactly the level the course is mapped to. score_capped = the score band, never above that level.
  *   max_auto_level            1..4                            DEFAULT 4 (Advanced). Level 5 (Expert, "can teach it") always needs a person: the code caps this at 4 whatever is stored.
- *   task_moves_level          bool                            DEFAULT off. Verified tasks record evidence and show strength; they raise nothing until switched on.
+ *   task_moves_level          bool                            DEFAULT on. Verified tasks follow the owner's automatic rule; an existing explicit tenant value is preserved.
  *   task_min_verified         1..50                           DEFAULT 3. When on: this many verified, not withdrawn tasks on the competency...
  *   task_window_days          1..3650                         DEFAULT 180. ...within this many days.
  *
@@ -42,10 +42,10 @@ final class EvidenceSettings
     public const HARD_CAP = 4;
 
     public const DEFAULTS = [
-        self::MODE => 'proposal',
+        self::MODE => 'automatic',
         self::LEVEL_BASIS => 'course_level',
         self::MAX_AUTO_LEVEL => 4,
-        self::TASK_MOVES_LEVEL => false,
+        self::TASK_MOVES_LEVEL => true,
         self::TASK_MIN_VERIFIED => 3,
         self::TASK_WINDOW_DAYS => 180,
     ];
@@ -75,7 +75,7 @@ final class EvidenceSettings
             self::MODE => in_array($mode, self::MODES, true) ? $mode : self::DEFAULTS[self::MODE],
             self::LEVEL_BASIS => in_array($basis, self::BASES, true) ? $basis : self::DEFAULTS[self::LEVEL_BASIS],
             self::MAX_AUTO_LEVEL => max(1, min(self::HARD_CAP, (int) ($values[self::MAX_AUTO_LEVEL] ?? self::DEFAULTS[self::MAX_AUTO_LEVEL]))),
-            self::TASK_MOVES_LEVEL => filter_var($values[self::TASK_MOVES_LEVEL] ?? false, FILTER_VALIDATE_BOOLEAN),
+            self::TASK_MOVES_LEVEL => filter_var($values[self::TASK_MOVES_LEVEL] ?? self::DEFAULTS[self::TASK_MOVES_LEVEL], FILTER_VALIDATE_BOOLEAN),
             self::TASK_MIN_VERIFIED => max(1, min(50, (int) ($values[self::TASK_MIN_VERIFIED] ?? self::DEFAULTS[self::TASK_MIN_VERIFIED]))),
             self::TASK_WINDOW_DAYS => max(1, min(3650, (int) ($values[self::TASK_WINDOW_DAYS] ?? self::DEFAULTS[self::TASK_WINDOW_DAYS]))),
         ];

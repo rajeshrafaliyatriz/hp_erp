@@ -202,10 +202,19 @@ class RatingWriter
     public function writeCompetency(array $c, array $perItem = []): array
     {
         return DB::transaction(function () use ($c, $perItem) {
-            $items = DB::table('competency_kasba_item')
+            $itemsQuery = DB::table('competency_kasba_item')
                 ->where('sub_institute_id', $c['tenant'])
-                ->where('competency_id', $c['competency_id'])
-                ->get(['id', 'kasba_type', 'item_id', 'item_label']);
+                ->where('competency_id', $c['competency_id']);
+
+            // When a quiz cites specific capability items, an item without the
+            // minimum number of scored questions is not silently treated as a
+            // pass on the whole competency. An empty map means the caller is
+            // intentionally applying the same untied score to every item.
+            if ($perItem !== []) {
+                $itemsQuery->whereIn('id', array_keys($perItem));
+            }
+
+            $items = $itemsQuery->get(['id', 'kasba_type', 'item_id', 'item_label']);
 
             $written = 0;
             $skipped = 0;
@@ -339,6 +348,12 @@ class RatingWriter
 
             if (!empty($c['kasba_item_id'])) {
                 $outcome = $this->writeItem($c);
+            }
+
+            // A protected item is one logical rating. Do not create a second,
+            // library-keyed row that bypasses the same lower/assessor policy.
+            if (in_array($outcome, [self::SKIPPED_ASSESSOR, self::SKIPPED_LOWER], true)) {
+                return $outcome;
             }
 
             if (!empty($c['kasba_type']) && !empty($c['item_id'])) {

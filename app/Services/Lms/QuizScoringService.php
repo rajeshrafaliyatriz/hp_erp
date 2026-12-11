@@ -9,6 +9,7 @@ use App\Services\Competency\ProficiencyService;
 use App\Services\Competency\RatingWriter;
 use App\Services\DeepSeekService;
 use App\Support\Competency\UsableCompetencies;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -515,6 +516,7 @@ TXT;
             $competencyId = (int) $mapping->competency_id;
             $competencies[] = $competencyId;
 
+            $requiredLevel = $this->requiredLevelFor($tenant, (int) $attempt->user_id, $competencyId);
             $decision = EvidenceRules::forAssessment($settings, [
                 'passed' => (bool) $attempt->passed,
                 'awaiting_review' => (int) $attempt->awaiting_review,
@@ -522,24 +524,62 @@ TXT;
                 'percent' => $percent,
                 'questions' => (int) $attempt->questions,
                 'course_level' => $mapping->proficiency_level !== null ? (int) $mapping->proficiency_level : null,
+                'required_level' => $requiredLevel,
                 'course_auto_apply' => $autoApply,
                 'competency_usable' => !isset($hidden[$competencyId]),
             ]);
 
-            $entry = ['decision' => $decision, 'proposal_id' => null, 'written' => 0, 'held' => '', 'items' => []];
+            $entry = ['decision' => $decision, 'proposal_id' => null, 'proposal_ids' => [], 'written' => 0, 'held' => '', 'items' => []];
+            $items = DB::table('competency_kasba_item')
+                ->where('sub_institute_id', $tenant)
+                ->where('competency_id', $competencyId)
+                ->get(['id', 'kasba_type', 'item_id', 'item_label']);
+            $citedRatings = $this->perItemRatings($attempt, $competencyId, $tenant);
+            $citedFacts = $this->perItemFacts($attempt, $competencyId, $tenant);
+            $targets = [];
 
-            if ($decision['proposal_level'] !== null) {
-                [$proposalId, $created] = $this->proposal($attempt, $tenant, $competencyId, $decision['proposal_level'], $percent);
-                $entry['proposal_id'] = $proposalId;
-                $proposed += $created ? 1 : 0;
-
-                if ($decision['level'] !== null) {
-                    $result = $this->applyRating($proposalId, $tenant, $attempt, $competencyId, $decision['level'], $percent, $actorId);
-                    $entry['written'] = $result['written'];
-                    $entry['items'] = $result['items'];
-                    $entry['held'] = EvidenceRules::heldNote($result['items']);
-                    $applied += $result['written'] > 0 ? 1 : 0;
+            foreach ($items as $item) {
+                $itemId = (int) $item->id;
+                // Cited quizzes apply only to items with the minimum number of
+                // scored questions. A quiz with no citations is the explicit
+                // legacy/hand-authored fallback: the same band applies to all
+                // mapped items.
+                if ($citedRatings !== [] && !array_key_exists($itemId, $citedRatings)) {
+                    continue;
                 }
+
+                $rawTarget = $citedRatings[$itemId] ?? $decision['proposal_level'];
+                if ($rawTarget === null) {
+                    continue;
+                }
+
+                $target = EvidenceRules::cap((int) $rawTarget, $settings);
+                $target = $target === null ? null : min($target, (int) ($mapping->proficiency_level ?: $requiredLevel ?: EvidenceSettings::HARD_CAP));
+                if ($target === null) {
+                    continue;
+                }
+
+                [$proposalId, $created] = $this->proposal(
+                    $attempt,
+                    $tenant,
+                    $competencyId,
+                    $item,
+                    $target,
+                    $citedFacts[$itemId]['percent'] ?? $percent,
+                    $citedFacts[$itemId]['questions'] ?? (int) $attempt->questions
+                );
+                $entry['proposal_id'] ??= $proposalId;
+                $entry['proposal_ids'][$itemId] = $proposalId;
+                $targets[$itemId] = $target;
+                $proposed += $created ? 1 : 0;
+            }
+
+            if ($decision['level'] !== null && $targets !== []) {
+                $result = $this->applyRating($entry['proposal_ids'], $tenant, $attempt, $competencyId, $percent, $actorId, $targets);
+                $entry['written'] = $result['written'];
+                $entry['items'] = $result['items'];
+                $entry['held'] = EvidenceRules::heldNote($result['items']);
+                $applied += $result['written'] > 0 ? 1 : 0;
             }
 
             $decisions[$competencyId] = $entry;
@@ -549,44 +589,29 @@ TXT;
     }
 
     /**
-     * The pending proposal for this attempt and competency: the existing one, or a new one.
+     * The pending proposal for this attempt and capability item: the existing one, or a new one.
      *
      * @return array{0:int, 1:bool} [proposal id, created now]
      */
-    private function proposal(object $attempt, int $tenant, int $competencyId, int $level, float $percent): array
+    private function proposal(object $attempt, int $tenant, int $competencyId, object $item, int $level, float $percent, int $questions): array
     {
         $existing = DB::table('competency_assessment_rating_proposal')
             ->where('sub_institute_id', $tenant)
             ->where('source', self::RATING_SOURCE)
             ->where('attempt_id', $attempt->id)
-            ->where('competency_id', $competencyId)
             ->where('user_id', $attempt->user_id)
+            ->where('kasba_item_id', (int) $item->id)
             ->value('id');
 
         if ($existing) {
             return [(int) $existing, false];
         }
 
-        // `competency`, the same table CourseCompetencyMapController joins
-        // to - `name`, not `competency_name`.
-        $item = DB::table('competency')
-            ->where('id', $competencyId)
-            ->first(['id', 'name']);
-
-        /*
-         * The level this person is actually at, for the proposal's
-         * "current" column.
-         *
-         * This used to read a rating row keyed (kasba_type='competency',
-         * item_id) - the same non-existent shape applyRating used to write,
-         * so `current_rating` was ALWAYS null and every proposal read as a
-         * first-ever measurement. The real current value is the weighted
-         * roll-up, which is what the gap and every screen show.
-         */
-        $rollUp = app(ProficiencyService::class)
-            ->rollUp($tenant, (int) $attempt->user_id, [$competencyId]);
-
-        $currentLevel = $rollUp[$competencyId]['level'] ?? null;
+        $currentLevel = UsableRatings::scope(DB::table('competency_kasba_rating'))
+            ->where('sub_institute_id', $tenant)
+            ->where('user_id', $attempt->user_id)
+            ->where('kasba_item_id', (int) $item->id)
+            ->value('rating');
 
         $id = (int) DB::table('competency_assessment_rating_proposal')->insertGetId([
             'sub_institute_id' => $tenant,
@@ -599,11 +624,12 @@ TXT;
             'user_id' => $attempt->user_id,
             'subject_type' => 'employee',
             'source' => self::RATING_SOURCE,
-            'kasba_type' => 'competency',
-            'item_id' => $competencyId,
-            'item_label' => $item->name ?? null,
+            'kasba_type' => $item->kasba_type ?? null,
+            'kasba_item_id' => (int) $item->id,
+            'item_id' => $item->item_id ?? null,
+            'item_label' => $item->item_label ?? null,
             'competency_id' => $competencyId,
-            'questions' => (int) $attempt->questions,
+            'questions' => $questions,
             'scored_percent' => $percent,
             'proposed_rating' => $level,
             // The roll-up is a weighted mean and can be fractional; the
@@ -650,25 +676,20 @@ TXT;
      * @return array{written:int, items:array<int,string>}
      */
     private function applyRating(
-        int $proposalId,
+        array $proposalIds,
         int $tenant,
         object $attempt,
         int $competencyId,
-        int $level,
         float $percent,
-        ?int $actorId
+        ?int $actorId,
+        array $targets
     ): array {
-        $perItem = array_map(
-            fn (int $itemRating) => min($itemRating, $level),
-            $this->perItemRatings($attempt, $competencyId, $tenant)
-        );
-
         $result = $this->ratings->writeCompetency([
             'tenant' => $tenant,
             'user_id' => (int) $attempt->user_id,
             'competency_id' => $competencyId,
             'course_id' => (int) $attempt->course_id,
-            'rating' => $level,
+            'rating' => max($targets),
             'source' => self::RATING_SOURCE,
             'assessor_id' => $actorId,
             'source_ref_id' => (int) $attempt->id,
@@ -680,32 +701,60 @@ TXT;
             // Auto-apply raises; a drop stays a proposal for a person to decide.
             // See RatingWriter's header for why.
             'allow_lower' => false,
-        ], $perItem);
+        ], $targets);
 
-        // A proposal that was made EARLIER and says a different level (the two pending live ones say 5 on level-3 courses) is a person's to decide: the level written here is the
-        // rule's, so that row is left exactly as it is rather than marked "approved" at a level it never proposed.
-        $proposedBefore = DB::table('competency_assessment_rating_proposal')->where('id', $proposalId)->value('proposed_rating');
-        if ($proposedBefore !== null && (int) $proposedBefore !== $level) {
-            return ['written' => (int) $result['written'], 'items' => $result['items']];
+        foreach ($proposalIds as $itemId => $proposalId) {
+            $outcome = $result['items'][$itemId] ?? RatingWriter::UNCHANGED;
+            DB::table('competency_assessment_rating_proposal')->where('id', $proposalId)->update([
+                'status' => in_array($outcome, [RatingWriter::WRITTEN, RatingWriter::UNCHANGED], true) ? 'auto_applied' : 'pending',
+                'decided_by' => null,
+                'decided_at' => now(),
+                'note' => in_array($outcome, [RatingWriter::WRITTEN, RatingWriter::UNCHANGED], true)
+                    ? 'Automatically applied/evaluated from a passed course quiz; no approval click was required.'
+                    : 'Exception: an existing protected rating prevented automatic application; a person must review it.',
+                'updated_at' => now(),
+            ]);
         }
 
-        DB::table('competency_assessment_rating_proposal')->where('id', $proposalId)->update([
-            // Only claim it was applied if something actually moved. A proposal
-            // marked approved when every item was skipped is a lie the review
-            // queue would then hide, because it filters to pending.
-            'status' => $result['written'] > 0 ? 'approved' : 'pending',
-            'decided_by' => $result['written'] > 0 ? $actorId : null,
-            'decided_at' => $result['written'] > 0 ? now() : null,
-            'note' => $result['written'] > 0
-                ? sprintf(
-                    'Applied automatically to %d capability item(s) by the evidence rules (the course level, never above Advanced).',
-                    $result['written']
-                )
-                : 'Not applied automatically - every capability item was either set by an assessor or already at or above this level.',
-            'updated_at' => now(),
-        ]);
-
         return ['written' => (int) $result['written'], 'items' => $result['items']];
+    }
+
+    /**
+     * A course mapping may intentionally omit its level. In that case the
+     * employee's current job-role requirement is the only defensible ceiling.
+     * The live schema is not identical to every SQLite test world, so an
+     * unavailable legacy table means "no role target", never an invented one.
+     */
+    private function requiredLevelFor(int $tenant, int $userId, int $competencyId): ?int
+    {
+        try {
+            $user = DB::table('tbluser')
+                ->where('id', $userId)
+                ->where('sub_institute_id', $tenant)
+                ->first(['jobtitle_id', 'allocated_standards']);
+
+            if (!$user) {
+                return null;
+            }
+
+            $roleId = (int) ($user->jobtitle_id ?? 0);
+            if ($roleId < 1 && preg_match('/\d+/', (string) ($user->allocated_standards ?? ''), $match)) {
+                $roleId = (int) $match[0];
+            }
+            if ($roleId < 1) {
+                return null;
+            }
+
+            $level = DB::table('jobrole_competency_map')
+                ->where('sub_institute_id', $tenant)
+                ->where('jobrole_id', $roleId)
+                ->where('competency_id', $competencyId)
+                ->value('required_proficiency');
+
+            return $level !== null && (int) $level > 0 ? (int) $level : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -720,6 +769,14 @@ TXT;
      * @return array<int,int>
      */
     private function perItemRatings(object $attempt, int $competencyId, $subInstituteId): array
+    {
+        $facts = $this->perItemFacts($attempt, $competencyId, $subInstituteId);
+
+        return array_map(fn (array $fact): int => $fact['rating'], $facts);
+    }
+
+    /** @return array<int,array{rating:int,percent:float,questions:int}> */
+    private function perItemFacts(object $attempt, int $competencyId, $subInstituteId): array
     {
         $rows = DB::table('lms_quiz_response as r')
             ->join('lms_question_master as q', 'q.id', '=', 'r.question_id')
@@ -749,9 +806,12 @@ TXT;
                 continue;
             }
 
-            $perItem[(int) $itemId] = $this->assessments->ratingFor(
-                round(((float) $responses->sum('score') / $max) * 100, 2)
-            );
+            $percent = round(((float) $responses->sum('score') / $max) * 100, 2);
+            $perItem[(int) $itemId] = [
+                'rating' => $this->assessments->ratingFor($percent),
+                'percent' => $percent,
+                'questions' => $responses->count(),
+            ];
         }
 
         return $perItem;
