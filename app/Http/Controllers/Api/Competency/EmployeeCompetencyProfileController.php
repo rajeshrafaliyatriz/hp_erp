@@ -10,6 +10,8 @@ use App\Support\Competency\EmployeeCardFacts;
 use App\Support\OrgLocations;
 use App\Support\SubjectAuthority;
 use App\Services\Competency\GraphRagRetriever;
+use App\Services\Competency\EvidenceSchema;
+use App\Services\Competency\CapabilityScoreService;
 use App\Services\DeepSeekService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,9 +26,13 @@ class EmployeeCompetencyProfileController extends Controller
 
     public function __construct(
         private readonly DeepSeekService $ai,
-        private readonly GraphRagRetriever $graph
+        private readonly GraphRagRetriever $graph,
+        ?CapabilityScoreService $scores = null
     ) {
+        $this->scores = $scores ?? app(CapabilityScoreService::class);
     }
+
+    private readonly CapabilityScoreService $scores;
 
     /**
      * GET /competency/employee-profiles — THE LIST THIS SCREEN NEVER HAD.
@@ -301,19 +307,45 @@ class EmployeeCompetencyProfileController extends Controller
 
         $overallScore = $totalSkills > 0 ? round($totalScore / $totalSkills, 1) : 0;
 
-        // 5. Fetch latest assessment date
-        $latestAssessment = DB::table('s_competency_assessments as a')
+        // 5. Fetch the latest assessment from the same current attempt ledger
+        // the Assessment screens use. Keep the legacy cycle row as a fallback
+        // for deployments that predate the attempt ledger.
+        $assessmentCandidates = [];
+        $legacyAssessment = DB::table('s_competency_assessments as a')
             ->leftJoin('s_competency_assessment_cycles as c', 'a.cycle_id', '=', 'c.id')
             ->where('a.user_id', $id)
             ->where('a.sub_institute_id', $sid)
+            ->whereNotNull('a.completed_at')
             ->orderByDesc('a.completed_at')
             ->select('a.completed_at', 'c.name as cycle_name')
             ->first();
+        if ($legacyAssessment) {
+            $assessmentCandidates[] = $legacyAssessment;
+        }
+        if (EvidenceSchema::hasTable('competency_assessment_attempt')
+            && EvidenceSchema::hasColumn('competency_assessment_attempt', 'submitted_at')) {
+            $attemptAssessment = DB::table('competency_assessment_attempt as a')
+                ->leftJoin('competency_assessment_test as t', 'a.test_id', '=', 't.id')
+                ->where('a.user_id', $id)
+                ->where('a.sub_institute_id', $sid)
+                ->whereNotNull('a.submitted_at')
+                ->orderByDesc('a.submitted_at')
+                ->select('a.submitted_at as completed_at', 't.title as cycle_name')
+                ->first();
+            if ($attemptAssessment) {
+                $assessmentCandidates[] = $attemptAssessment;
+            }
+        }
+        usort($assessmentCandidates, fn ($a, $b) => strcmp((string) $b->completed_at, (string) $a->completed_at));
+        $latestAssessment = $assessmentCandidates[0] ?? null;
 
         // Format data for frontend
         $fname = $user->first_name ?: 'Unknown';
         $lname = $user->last_name ?: '';
         $initials = strtoupper(substr($fname, 0, 1) . substr($lname, 0, 1));
+
+        $capabilityScore = $this->scores->scoreFor((int) $sid, $id);
+        $capabilityScoreHistory = $this->scores->snapshots((int) $sid, $id);
 
         $data = [
             'employee' => [
@@ -330,7 +362,10 @@ class EmployeeCompetencyProfileController extends Controller
             'metrics' => [
                 'latest_assessment' => $latestAssessment && $latestAssessment->completed_at ? date('d M Y', strtotime($latestAssessment->completed_at)) : 'N/A',
                 'latest_cycle' => $latestAssessment ? $latestAssessment->cycle_name : 'N/A',
-                'overall_score' => $overallScore
+                // This is the R3 role-requirement score. The old legacy skill
+                // average is not returned as a competing capability fact.
+                'overall_score' => $capabilityScore['score'],
+                'capability_score_history' => $capabilityScoreHistory,
             ],
             'competencies' => array_values($competencies)
         ];
@@ -1114,6 +1149,46 @@ class EmployeeCompetencyProfileController extends Controller
             'competency_name' => $competencyNames[$i] ?? null,
             'date'            => $r->created_at ? date('d M Y', strtotime($r->created_at)) : null,
         ])->all();
+
+        // Task evidence is system-created and lives in the shared evidence
+        // ledger, not in the manual profile-evidence table. Surface it here so
+        // a verified task cannot silently disappear from Employee Profiles.
+        if (EvidenceSchema::hasTable('competency_evidence')
+            && EvidenceSchema::hasColumn('competency_evidence', 'verification')
+            && EvidenceSchema::hasColumn('competency_evidence', 'source_type')
+            && EvidenceSchema::hasColumn('competency_evidence', 'source_id')) {
+            $taskColumns = ['id', 'source_id', 'competency_id', 'verification', 'created_at'];
+            if (EvidenceSchema::hasColumn('competency_evidence', 'applied_note')) {
+                $taskColumns[] = 'applied_note';
+            }
+            $taskRows = DB::table('competency_evidence')
+                ->where('sub_institute_id', $context['sub_institute_id'])
+                ->where('user_id', $id)
+                ->where('source_type', 'task')
+                ->where('verification', '!=', 'withdrawn')
+                ->orderByDesc('id')
+                ->get($taskColumns);
+
+            if ($taskRows->isNotEmpty()) {
+                $taskNames = CompetencyNames::resolveMany(
+                    (int) $context['sub_institute_id'],
+                    $taskRows->map(fn ($r) => ['id' => $r->competency_id, 'saved_at' => $r->created_at])->all()
+                );
+                foreach ($taskRows as $i => $task) {
+                    $data[] = [
+                        'id' => (int) $task->id,
+                        'title' => 'Task #' . (int) $task->source_id,
+                        'evidence_type' => 'task',
+                        'description' => $task->applied_note ?? null,
+                        'link' => null,
+                        'status' => $task->verification,
+                        'competency_id' => $task->competency_id ? (int) $task->competency_id : null,
+                        'competency_name' => $taskNames[$i] ?? null,
+                        'date' => $task->created_at ? date('d M Y', strtotime($task->created_at)) : null,
+                    ];
+                }
+            }
+        }
 
         return response()->json(['status' => 1, 'message' => 'Evidence fetched successfully', 'data' => $data]);
     }

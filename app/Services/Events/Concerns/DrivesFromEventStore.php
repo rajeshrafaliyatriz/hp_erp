@@ -48,6 +48,20 @@ use Illuminate\Support\Facades\Log;
  */
 trait DrivesFromEventStore
 {
+    private ?int $scopedTenant = null;
+
+    /** @var list<int>|null */
+    private ?array $scopedEventIds = null;
+
+    /** Restrict a catch-up instance without changing the global event store. */
+    public function scopeTo(?int $tenant = null, ?array $eventIds = null): self
+    {
+        $this->scopedTenant = $tenant;
+        $this->scopedEventIds = $eventIds === null ? null : array_values(array_unique(array_map('intval', $eventIds)));
+
+        return $this;
+    }
+
     /**
      * The event types this consumer will act on.
      *
@@ -91,6 +105,8 @@ trait DrivesFromEventStore
             })
             ->whereNull('d.id')
             ->whereIn('e.type', $types)
+            ->when($this->scopedTenant !== null, fn ($q) => $q->where('e.sub_institute_id', $this->scopedTenant))
+            ->when($this->scopedEventIds !== null, fn ($q) => $q->whereIn('e.id', $this->scopedEventIds ?: [0]))
             ->orderBy('e.occurred_at')
             ->orderBy('e.id')
             ->limit(max(1, $limit))
@@ -145,6 +161,8 @@ trait DrivesFromEventStore
             })
             ->whereNull('d.id')
             ->whereIn('e.type', $types)
+            ->when($this->scopedTenant !== null, fn ($q) => $q->where('e.sub_institute_id', $this->scopedTenant))
+            ->when($this->scopedEventIds !== null, fn ($q) => $q->whereIn('e.id', $this->scopedEventIds ?: [0]))
             ->count();
     }
 }

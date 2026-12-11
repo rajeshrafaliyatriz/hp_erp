@@ -174,7 +174,7 @@ class CandidateAssessmentResponseController extends Controller
             ->where('id', $request->integer('question_id'))
             ->where('test_id', $row->test_id)
             ->where('sub_institute_id', $sid)
-            ->first(['id', 'format', 'correct_option', 'max_score']);
+            ->first(['id', 'format', 'options', 'correct_option', 'max_score']);
 
         if (!$question) {
             return response()->json(['status' => 0, 'message' => 'That question is not part of this assessment.'], 404);
@@ -323,7 +323,7 @@ class CandidateAssessmentResponseController extends Controller
             ->where('r.subject_type', 'candidate')
             ->where('q.format', 'mcq')
             ->whereNull('r.score')
-            ->get(['r.id', 'r.selected_option', 'q.format', 'q.correct_option', 'q.max_score']);
+            ->get(['r.id', 'r.selected_option', 'q.format', 'q.options', 'q.correct_option', 'q.max_score']);
 
         foreach ($rows as $r) {
             $score = $this->scoring->scoreMultipleChoice($r, $r->selected_option);

@@ -180,6 +180,9 @@ class CourseAlertHooksTest extends TestCase
         $created = $this->papers()->store($this->req(28, 'POST', '/x', ['course_id' => $course, 'paper_name' => 'Final quiz']));
         $this->assertSame(201, $created->getStatusCode());
         $paperId = (int) $this->body($created)['data']['id'];
+        $storedAttempts = DB::table('question_paper')->where('id', $paperId)->value('attempt_allowed');
+        $this->assertNotNull($storedAttempts, 'blank attempts must be persisted, not passed as NULL');
+        $this->assertSame(0, (int) $storedAttempts, 'blank attempts use the existing Unlimited sentinel');
         $this->assertSame('no_questions', $this->alertOf($course)->reason, 'read back: the reason follows the work');
         $this->assertSame('open', $this->alertOf($course)->status);
 

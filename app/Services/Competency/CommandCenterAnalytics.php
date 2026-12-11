@@ -137,6 +137,30 @@ final class CommandCenterAnalytics
      */
     private function assessmentsByMonth(int $sid, array $scope, array $months): ?array
     {
+        if ($this->dashboard->tableExists('competency_assessment_attempt')) {
+            $month = "DATE_FORMAT(a.submitted_at, '%Y-%m')";
+            [$from, $until] = self::window($months);
+            $query = DB::table('competency_assessment_attempt as a')
+                ->where('a.sub_institute_id', $sid)
+                ->whereNotNull('a.submitted_at')
+                ->where('a.submitted_at', '>=', $from)
+                ->where('a.submitted_at', '<', $until);
+            if ($scope['user_scope'] !== null) {
+                $query->whereIn('a.user_id', $scope['user_scope']);
+            }
+            if ($scope['roles'] !== null) {
+                $roleIds = DB::table('s_user_jobrole')->where('sub_institute_id', $sid)->whereNull('deleted_at')
+                    ->whereIn('jobrole', empty($scope['roles']) ? ['\0__none__'] : $scope['roles'])->pluck('id')->all();
+                $query->whereIn('a.user_id', function ($users) use ($sid, $roleIds) {
+                    $users->from('tbluser')->where('sub_institute_id', $sid)->whereIn('jobtitle_id', $roleIds ?: [0])->select('id');
+                });
+            }
+            $rows = $query->selectRaw($month . ' as m, COUNT(*) as n')->groupBy(DB::raw($month))->get();
+            $byMonth = [];
+            foreach ($rows as $row) $byMonth[(string) $row->m] = (int) $row->n;
+            return array_map(fn (string $m) => ['month' => $m, 'completed' => $byMonth[$m] ?? 0], $months);
+        }
+
         if (! $this->dashboard->tableExists('s_competency_assessments')) {
             return null;
         }

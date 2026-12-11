@@ -77,6 +77,7 @@ class PlanClosingTest extends TestCase
 
     public function test_with_the_switch_off_the_last_tick_completes_the_plan_by_itself_exactly_as_today(): void
     {
+        $this->closeOnlyWhenGapMet(false);
         $plan = $this->planFor();
         $first = $this->actionOn($plan);
         $last = $this->actionOn($plan);
@@ -104,6 +105,7 @@ class PlanClosingTest extends TestCase
 
     public function test_with_the_switch_off_show_has_exactly_the_keys_it_had_and_close_is_unreachable(): void
     {
+        $this->closeOnlyWhenGapMet(false);
         $plan = $this->planFor();
 
         $keys = array_keys($this->show(self::MANAGER, $plan)['body']['data']);

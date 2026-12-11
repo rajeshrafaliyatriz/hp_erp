@@ -72,7 +72,7 @@ final class EvidenceRules
      * A passed assessment on a course, for ONE mapped competency.
      *
      * @param  array<string, mixed>  $settings  EvidenceSettings::for()
-     * @param  array{passed:bool, awaiting_review?:int, pass_mark?:?int, percent?:?float, questions?:int, course_level?:?int, course_auto_apply?:bool, competency_usable?:bool}  $fact
+     * @param  array{passed:bool, awaiting_review?:int, pass_mark?:?int, percent?:?float, questions?:int, course_level?:?int, required_level?:?int, course_auto_apply?:bool, competency_usable?:bool}  $fact
      * @return array{level:?int, proposal_level:?int, mode:string, rule_key:string, note:string}
      */
     public static function forAssessment(array $settings, array $fact): array
@@ -103,10 +103,15 @@ final class EvidenceRules
         $percent = (float) $fact['percent'];
         $courseLevel = isset($fact['course_level']) && (int) $fact['course_level'] > 0 ? (int) $fact['course_level'] : null;
         $band = self::scoreBand($percent);
-        $scoreCapped = ($settings[EvidenceSettings::LEVEL_BASIS] ?? 'course_level') === 'score_capped';
+        $requiredLevel = isset($fact['required_level']) && (int) $fact['required_level'] > 0
+            ? (int) $fact['required_level']
+            : null;
+        $capLevel = $courseLevel ?? $requiredLevel;
 
-        if ($courseLevel === null) {
-            // The course says no level: nothing is written automatically; HR may still be offered the score band, capped, to decide.
+        if ($capLevel === null) {
+            // Without either a course target or the employee role's target the
+            // evidence is valid but has no defensible ceiling. Keep it visible
+            // for a person rather than inventing a level.
             $suggest = self::cap($band, $settings);
 
             return [
@@ -114,12 +119,15 @@ final class EvidenceRules
                 'proposal_level' => $suggest,
                 'mode' => $effective,
                 'rule_key' => self::KEY_NO_COURSE_LEVEL,
-                'note' => self::fit(sprintf('Passed with %s%%, but the course is mapped with no level, so no level is written; %s.', self::pct($percent), 'a level ' . $suggest . ' suggestion is left for HR'))
+                'note' => self::fit(sprintf('Passed with %s%%, but no course or role target level is defined; a level %d suggestion is left for review.', self::pct($percent), (int) $suggest)),
             ];
         }
 
-        $basis = $scoreCapped ? min($band, $courseLevel) : $courseLevel;
+        // The score band is the measured level. A course/role mapping is only a
+        // ceiling; a 62% result on a level-4 course is level 3, not level 4.
+        $basis = min($band, $capLevel);
         $level = self::cap($basis, $settings);
+        $scoreCapped = $band < $capLevel;
 
         return [
             'level' => $effective === 'automatic' ? $level : null,
@@ -127,9 +135,10 @@ final class EvidenceRules
             'mode' => $effective,
             'rule_key' => $scoreCapped ? self::KEY_SCORE_CAPPED : self::KEY_COURSE_LEVEL,
             'note' => self::fit(sprintf(
-                'Passed with %s%%. The course certifies level %d; the most an assessment may set is %d, so level %d %s.',
+                'Passed with %s%%. The evidence band is level %d, the mapped target caps it at %d and the automatic cap is %d, so level %d %s.',
                 self::pct($percent),
-                $courseLevel,
+                $band,
+                $capLevel,
                 (int) self::cap(EvidenceSettings::HARD_CAP, $settings),
                 $level,
                 $effective === 'automatic' ? 'is written' : 'is suggested for HR to confirm'

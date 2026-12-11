@@ -698,10 +698,12 @@ class CommandCenterService
         // Role mapping completion: roles people actually hold that say what the job needs (see summary()).
         $rolePercent = $pct($roles['with_requirements'], $roles['in_use']);
 
-        // Assessment completion
-        $totalAssessments = (clone $this->baseCount('s_competency_assessments', $sid, $scopeRoles, $userScope))->count();
-        $completedAssessments = (clone $this->baseCount('s_competency_assessments', $sid, $scopeRoles, $userScope))
-            ->where('status', 'completed')->count();
+        // Assessment completion: the current employee assessment ledger is
+        // competency_assessment_attempt. Keep the cycle table as the fallback
+        // for older deployments, so the ring never reports "No data yet"
+        // after a submitted assessment merely because the legacy cycle row was
+        // not backfilled.
+        [$totalAssessments, $completedAssessments] = $this->assessmentCounts($sid, $scopeRoles, $userScope);
         $assessmentPercent = $pct($completedAssessments, $totalAssessments);
 
         // Certification compliance: valid certifications / all still-relevant
@@ -725,6 +727,45 @@ class CommandCenterService
             ['key' => 'certification', 'title' => 'Certification Compliance', 'percent' => $certPercent, 'current' => $validCerts, 'total' => $activeCerts, 'sub' => 'Valid Certifications', 'scope' => 'center'],
             ['key' => 'development', 'title' => 'Development Plan Completion', 'percent' => $planPercent, 'current' => $completedPlans, 'total' => $totalPlans, 'sub' => 'Completed Plans', 'scope' => 'center'],
         ];
+    }
+
+    /** @return array{0:int,1:int} total and completed assessment records */
+    private function assessmentCounts(int $sid, ?array $scopeRoles, ?Builder $userScope): array
+    {
+        if (! $this->tableExists('competency_assessment_attempt')) {
+            $legacy = $this->baseCount('s_competency_assessments', $sid, $scopeRoles, $userScope);
+            return [(clone $legacy)->count(), (clone $legacy)->where('status', 'completed')->count()];
+        }
+
+        $query = DB::table('competency_assessment_attempt as a')
+            ->where('a.sub_institute_id', $sid)
+            ->whereNotNull('a.submitted_at');
+        if ($userScope !== null) {
+            $query->whereIn('a.user_id', $userScope);
+        }
+        if ($scopeRoles !== null) {
+            $roleIds = DB::table('s_user_jobrole')->where('sub_institute_id', $sid)->whereNull('deleted_at')
+                ->whereIn('jobrole', empty($scopeRoles) ? ['\0__none__'] : $scopeRoles)->pluck('id')->all();
+            $query->whereIn('a.user_id', function ($users) use ($sid, $roleIds) {
+                $users->from('tbluser')->where('sub_institute_id', $sid)->where(function ($q) use ($roleIds) {
+                    $q->whereIn('jobtitle_id', $roleIds ?: [0]);
+                    if ($roleIds !== []) {
+                        $q->orWhereIn('allocated_standards', array_map('strval', $roleIds));
+                    }
+                })->select('id');
+            });
+        }
+
+        $total = (clone $query)->count();
+        $completed = (clone $query)->whereIn('a.status', ['submitted', 'completed', 'marked'])->count();
+        // Some historical attempts have a submitted timestamp while retaining
+        // an in_progress status; submitted_at is the authoritative completion
+        // fact for the current assessment flow.
+        if ($completed < $total) {
+            $completed = (clone $query)->count();
+        }
+
+        return [$total, $completed];
     }
 
     /* ----------------------------------------------------------------- *

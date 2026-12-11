@@ -238,11 +238,12 @@ class DevelopmentPlanController extends Controller
             ->where('sub_institute_id', $sid)->whereNull('deleted_at')
             ->where('status', '!=', 'archived')->count();
 
-        // 5. Learning assigned by this module (source='competency' keeps the
-        //    LMS module's own assignments out of the competency count).
+        // 5. Learning assigned by this module. Manual rows use source
+        //    'competency'; automatic gap remediation uses 'capability_gap'.
+        //    Both belong in this KPI, while LMS-owned rows stay out.
         $learningQuery = fn () => DB::table('lms_assignments')
             ->where('sub_institute_id', $sid)->whereNull('deleted_at')
-            ->where('source', 'competency')
+            ->whereIn('source', ['competency', 'capability_gap'])
             ->when($mine, fn ($q) => $q->where('user_id', $me));
         $learning = $learningQuery()->count();
         $learningCurrent = $learningQuery()->where('created_at', '>=', $monthStart)->count();
@@ -463,7 +464,10 @@ class DevelopmentPlanController extends Controller
         }
         // PL2b: what closing this plan means for THIS caller - only while the organisation has switched on "a plan closes only when the gap is met". The key is absent otherwise, so every
         // organisation that has not chosen it (all of them today) and every older reader sees exactly the answer they always did.
-        if (PlanClosingSettings::isOn((int) $sid)) {
+        // The automatic target-based close contract is deployed together with
+        // the plan-origin/link columns. Before that migration exists, preserve
+        // the old response shape even though the new default is ON.
+        if (PlanOrigin::available() && PlanClosingSettings::isOn((int) $sid)) {
             $data['closing'] = $this->closingView($context, $plan, $data['action_counts']['total']);
         }
 

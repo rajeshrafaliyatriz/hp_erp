@@ -24,18 +24,18 @@ class EvidenceRulesTest extends TestCase
         return array_merge(['passed' => true, 'awaiting_review' => 0, 'pass_mark' => 60, 'percent' => 82.0, 'questions' => 5, 'course_level' => 3, 'course_auto_apply' => false, 'competency_usable' => true], $over);
     }
 
-    public function test_the_defaults_keep_todays_behaviour_a_proposal_and_never_an_automatic_write(): void
+    public function test_the_defaults_are_automatic_and_tasks_are_eligible_by_default(): void
     {
         $s = $this->settings();
-        $this->assertSame('proposal', $s['evidence_mode']);
+        $this->assertSame('automatic', $s['evidence_mode']);
         $this->assertSame('course_level', $s['assessment_level_basis']);
         $this->assertSame(4, $s['max_auto_level']);
-        $this->assertFalse($s['task_moves_level']);
+        $this->assertTrue($s['task_moves_level']);
 
         $d = EvidenceRules::forAssessment($s, $this->pass());
-        $this->assertNull($d['level'], 'nothing is written automatically by default');
+        $this->assertSame(3, $d['level'], 'eligible evidence is applied automatically by default');
         $this->assertSame(3, $d['proposal_level']);
-        $this->assertSame('proposal', $d['mode']);
+        $this->assertSame('automatic', $d['mode']);
     }
 
     public function test_one_hundred_percent_on_a_level_three_course_allows_three_never_five(): void
@@ -117,7 +117,7 @@ class EvidenceRulesTest extends TestCase
     {
         $fact = ['verified_count' => 3, 'link_level' => 5];
 
-        $off = EvidenceRules::forTask($this->settings(), $fact);
+        $off = EvidenceRules::forTask($this->settings(['task_moves_level' => false]), $fact);
         $this->assertNull($off['level']);
         $this->assertSame(EvidenceRules::KEY_TASK_OFF, $off['rule_key']);
 
@@ -140,7 +140,7 @@ class EvidenceRulesTest extends TestCase
     public function test_settings_that_are_nonsense_fall_back_to_the_defaults(): void
     {
         $s = EvidenceSettings::fixed(['evidence_mode' => 'sometimes', 'assessment_level_basis' => 'vibes', 'task_min_verified' => 0, 'task_window_days' => 99999])->for(1);
-        $this->assertSame('proposal', $s['evidence_mode']);
+        $this->assertSame('automatic', $s['evidence_mode']);
         $this->assertSame('course_level', $s['assessment_level_basis']);
         $this->assertSame(1, $s['task_min_verified']);
         $this->assertSame(3650, $s['task_window_days']);

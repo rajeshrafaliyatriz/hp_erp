@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
 use App\Support\Competency\CompetencyNames;
 use App\Services\Events\EventRecorder;
+use App\Services\Lms\EnrolmentWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -20,8 +21,9 @@ use Illuminate\Support\Facades\Validator;
  * assigned_by, approval workflow). Courses come from `sub_std_map`, the same
  * catalog LmsCourseEnrollController joins against.
  *
- * Every row this controller writes is tagged source='competency', and every
- * read filters on it, so LMS-owned assignments and competency-owned ones stay
+ * Manual rows this controller writes are tagged source='competency'. Automatic
+ * gap rows use source='capability_gap'; both are competency-owned and must be
+ * visible in the same Learning assignments screen. LMS-owned assignments stay
  * separate even though they share a table. `lms_course_enroll` is deliberately
  * NOT used here - that table records a learner enrolling themselves, which is a
  * different action from a manager assigning learning to close a competency gap.
@@ -32,6 +34,7 @@ class LearningAssignmentController extends Controller
 
     private const TABLE = 'lms_assignments';
     private const SOURCE = 'competency';
+    private const SOURCES = ['competency', 'capability_gap'];
 
     private const STATUSES = ['Not Started', 'In Progress', 'Completed', 'Overdue'];
     private const TYPES = ['Mandatory', 'Optional', 'Recommended'];
@@ -51,7 +54,7 @@ class LearningAssignmentController extends Controller
         $query = DB::table(self::TABLE . ' as a')
             ->leftJoin('sub_std_map as c', 'c.id', '=', 'a.course_id')
             ->where('a.sub_institute_id', $sid)
-            ->where('a.source', self::SOURCE)
+            ->whereIn('a.source', self::SOURCES)
             ->whereNull('a.deleted_at');
 
         // QF22: a person sees the learning assigned to THEM; the readers see all. The filters below are ANDed after this, so `employee_id` cannot widen it.
@@ -236,6 +239,24 @@ class LearningAssignmentController extends Controller
         $rows = [];
         $createdIds = [];
         foreach ($targets as $userId) {
+            $existing = DB::table(self::TABLE)
+                ->where('sub_institute_id', $sid)
+                ->where('user_id', $userId)
+                ->where('course_id', (int) $request->input('course_id'))
+                ->whereNull('deleted_at')
+                ->first(['id']);
+
+            if ($existing) {
+                // Every non-deleted status is the same assignment fact. Repair
+                // a missing learner enrolment without creating a duplicate.
+                app(EnrolmentWriter::class)->ensureEnrolment(
+                    (int) $userId,
+                    (int) $request->input('course_id'),
+                    (int) $sid,
+                );
+                continue;
+            }
+
             $row = [
                 'sub_institute_id'    => $sid,
                 'user_id'             => $userId,
@@ -261,6 +282,11 @@ class LearningAssignmentController extends Controller
             // Neo4jProjector::projectLearningAssignment()'s own reasoning for
             // why that id cannot be substituted with a (user, course) lookup).
             $createdIds[$userId] = DB::table(self::TABLE)->insertGetId($row);
+            app(EnrolmentWriter::class)->ensureEnrolment(
+                (int) $userId,
+                (int) $request->input('course_id'),
+                (int) $sid,
+            );
         }
 
         if ($request->input('competency_id')) {
@@ -302,7 +328,9 @@ class LearningAssignmentController extends Controller
             'status'  => 1,
             'message' => count($rows) === 1
                 ? 'Learning assigned successfully'
-                : 'Learning assigned to ' . count($rows) . ' employees',
+                : (count($rows) > 1
+                    ? 'Learning assigned to ' . count($rows) . ' employees'
+                    : 'All selected employees already have this course'),
             'data'    => ['assigned' => count($rows)],
             // Ids that were asked for and are not in this organisation.
             'rejected' => $rejected,
@@ -507,7 +535,7 @@ class LearningAssignmentController extends Controller
         return DB::table(self::TABLE)
             ->where('id', $id)
             ->where('sub_institute_id', $sid)
-            ->where('source', self::SOURCE)
+            ->whereIn('source', self::SOURCES)
             ->whereNull('deleted_at')
             ->first();
     }

@@ -136,12 +136,12 @@ class GroupSwitchTest extends TestCase
 
         // Nobody knows the random password, but that alone is not the guarantee. Give it a KNOWN one and the status gate must still refuse the sign-in:
         // otherwise this test passes only because the guess is wrong.
-        $this->getJson('/login?' . http_build_query(['email' => $delegate->email, 'password' => 'anything', 'type' => 'API']))
+        $this->postJson('/login', ['email' => $delegate->email, 'password' => 'anything', 'type' => 'API'])
             ->assertJsonPath('message', 'Invalid User Id And Password');
 
         DB::table('tbluser')->where('id', $delegate->id)->update(['password' => \Illuminate\Support\Facades\Hash::make('known-password')]);
 
-        $this->getJson('/login?' . http_build_query(['email' => $delegate->email, 'password' => 'known-password', 'type' => 'API']))
+        $this->postJson('/login', ['email' => $delegate->email, 'password' => 'known-password', 'type' => 'API'])
             ->assertStatus(403)->assertJsonPath('status', 0);
         $this->assertSame(0, DB::table('personal_access_tokens')->where('tokenable_id', $delegate->id)->where('name', '!=', GroupDelegates::TOKEN_NAME)->count(), 'and no sign-in token was minted');
     }

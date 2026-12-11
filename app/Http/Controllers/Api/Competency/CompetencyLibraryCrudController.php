@@ -74,6 +74,8 @@ class CompetencyLibraryCrudController extends Controller
 {
     use ResolvesCompetencyContext;
 
+    private const LIFECYCLE_STATUSES = ['draft', 'active', 'published', 'archived'];
+
     private const SORTABLE = [
         'title'           => 'c.name',
         'category'        => 'f.name',
@@ -520,6 +522,27 @@ class CompetencyLibraryCrudController extends Controller
         return $candidate;
     }
 
+    /**
+     * Competency lifecycle status is a word, not the legacy boolean-shaped
+     * value that older clients sent. The migration deliberately repaired
+     * stored `1` values to `active`; keep this write path from recreating the
+     * illegal value when an older client edits an existing competency.
+     */
+    private function normalizeLifecycleStatus(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_int($value) || (is_string($value) && ctype_digit(trim($value)))) {
+            return (int) $value === 1 ? 'active' : null;
+        }
+
+        $status = strtolower(trim((string) $value));
+
+        return in_array($status, self::LIFECYCLE_STATUSES, true) ? $status : null;
+    }
+
     public function update(Request $request, $id)
     {
         $context = $this->competencyContext($request);
@@ -536,14 +559,30 @@ class CompetencyLibraryCrudController extends Controller
             return response()->json(['status' => false, 'message' => 'Competency not found.'], 404);
         }
 
-        $validator = Validator::make($request->all(), [
+        $normalizedStatus = $request->has('status')
+            ? $this->normalizeLifecycleStatus($request->input('status'))
+            : null;
+
+        if ($request->has('status') && $request->input('status') !== null && $normalizedStatus === null) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Status must be one of: draft, active, published, archived.',
+            ], 422);
+        }
+
+        $validationData = $request->all();
+        if ($request->has('status')) {
+            $validationData['status'] = $normalizedStatus;
+        }
+
+        $validator = Validator::make($validationData, [
             'name'            => 'sometimes|required|string|max:191',
             'code'            => 'nullable|string|max:64',
             'description'     => 'nullable|string',
             'competency_type' => 'nullable|string|max:64',
             'criticality'     => 'nullable|string|max:32',
             'framework_id'    => 'nullable|integer',
-            'status'          => 'nullable|integer',
+            'status'          => 'nullable|in:' . implode(',', self::LIFECYCLE_STATUSES),
             // THE COMPOSITION, EDITABLE AT LAST.
             //
             // store() has always accepted items; update() did not, so once a
@@ -587,7 +626,7 @@ class CompetencyLibraryCrudController extends Controller
             'description'     => $request->input('description'),
             'competency_type' => $request->input('competency_type'),
             'criticality'     => $request->input('criticality'),
-            'status'          => $request->input('status'),
+            'status'          => $normalizedStatus,
         ], fn ($v) => $v !== null);
 
         if ($request->has('framework_id')) {

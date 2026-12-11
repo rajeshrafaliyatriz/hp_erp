@@ -961,6 +961,8 @@ Route::get('/competency/engine-settings', [\App\Http\Controllers\Api\Competency\
 Route::put('/competency/engine-settings', [\App\Http\Controllers\Api\Competency\EngineSettingsController::class, 'update'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
 // FO1d (7 Dec): what turning each switch on WOULD change for the caller's organisation (SELECT only, nothing is stored); the panel on Competency Framework shows these numbers.
 Route::get('/competency/engine-settings/preview', [\App\Http\Controllers\Api\Competency\EngineSettingsController::class, 'preview'])->middleware('subject:record_readers');
+Route::get('/competency/evidence-settings', [\App\Http\Controllers\Api\Competency\EvidenceSettingsController::class, 'show'])->middleware('subject:record_readers');
+Route::put('/competency/evidence-settings', [\App\Http\Controllers\Api\Competency\EvidenceSettingsController::class, 'update'])->middleware('capgate:/module/capability-intelligence/competency-framework@edit');
 // PL2b (7 Dec): the organisation's "a plan closes only when the gap is met" switch (scope `plans`, OFF everywhere) and what turning it on would change. Same locks as the engine switches above.
 // FO8 (7 Dec): the weight of each Competency Taxonomy group and the organisation's `role_fit_uses_weights` switch (scope `group_weights`, OFF everywhere). Reads like the switches beside it; the write is on the same matrix lock.
 Route::get('/competency/group-weights', [\App\Http\Controllers\Api\Competency\GroupWeightsController::class, 'show'])->middleware('subject:record_readers');

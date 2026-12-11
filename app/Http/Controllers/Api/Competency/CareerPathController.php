@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Http\Controllers\Controller;
+use App\Services\Competency\CapabilityScoreService;
 use App\Support\Competency\CareerReadiness;
 use App\Support\Competency\UsableCompetencies;
 use Illuminate\Http\JsonResponse;
@@ -531,7 +532,46 @@ class CareerPathController extends Controller
                     if (($node['step_type'] ?? '') === 'next') {
                         $roleId = ($node['jobrole_id'] ?? null) ? (int) $node['jobrole_id'] : null;
                         $rows = $roleId ? $this->competencyGapFor($sid, (int) $employeeId, $roleId)['competencies'] : [];
+                        $requirementsSource = 'defined';
+                        $requirementsNote = null;
+
+                        // R4: when HR has not defined the next role, derive a
+                        // read-only target from the person's current role. The
+                        // derived rows never enter jobrole_competency_map.
+                        if ($rows === [] && $currentRoleId !== null) {
+                            $currentRows = $this->competencyGapFor($sid, (int) $employeeId, (int) $currentRoleId)['competencies'];
+                            if ($currentRows !== []) {
+                                $requirementsSource = 'derived';
+                                $requirementsNote = 'Derived, not defined by HR';
+                                $rows = array_values(array_filter(array_map(function (array $row): array {
+                                    $currentRequired = (int) ($row['required_proficiency'] ?? 0);
+                                    if ($currentRequired <= 0) {
+                                        return [];
+                                    }
+                                    $required = min(5, $currentRequired + 1);
+                                    $measured = $row['measured_level'] ?? null;
+                                    $state = $row['state'] ?? 'unmeasured';
+                                    $reliableState = in_array($state, ['met', 'gap'], true);
+                                    $met = $reliableState && $measured !== null && (float) $measured >= $required;
+
+                                    return array_merge($row, [
+                                        'required_proficiency' => $required,
+                                        'state' => $met ? 'met' : ($reliableState ? 'gap' : $state),
+                                        'gap' => $met || $measured === null ? null : round($required - (float) $measured, 2),
+                                    ]);
+                                }, $currentRows), fn (array $row): bool => $row !== []));
+                            }
+                        }
+                        $weights = app(CapabilityScoreService::class)->weightsForRequirements($sid, $rows);
+                        foreach ($rows as $index => $row) {
+                            if (isset($weights[(int) ($row['competency_id'] ?? 0)])) {
+                                $rows[$index]['weight'] = $weights[(int) $row['competency_id']];
+                            }
+                        }
                         $nextRole = CareerReadiness::nextRole($node, $rows, $source, $path ? (int) $path->id : null);
+                        $nextRole['automatic_readiness'] = CareerReadiness::automatic($rows);
+                        $nextRole['requirements_source'] = $requirementsSource;
+                        $nextRole['requirements_note'] = $requirementsNote;
                         break;
                     }
                 }
