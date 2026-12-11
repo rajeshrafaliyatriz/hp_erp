@@ -550,6 +550,29 @@ Acceptance oracle for this controlled write: after the UI saves, the same tenant
 - **P15-L1 implementation:** `CapabilityPlanService::ensureGapPlan()` now reconciles one exact tenant/user/course open assignment when its old plan is completed or absent, fills the current competency when the legacy column is null, and refuses completed assignments, unrelated competency assignments and unrelated assignment sources. This keeps the idempotent one-assignment/one-enrolment rule while repairing the plan lineage.
 - **P15-L1 test-first evidence:** the new `CapabilityPlanServiceTest::test_gap_relinks_an_open_assignment_left_on_a_completed_plan` failed before the implementation (`old plan id remained`), then passed after the implementation. The existing course-completion test also remains green and still proves that course completion does not close a proficiency plan without verified evidence. Local deployment verification is pending; the existing DB3 row has not been edited directly.
 
+### P15 course-201 quiz before-image — tenant 6, employee 63
+
+Before starting the next browser-only evidence action, DB3 showed: competency `442` item ratings `704=1 self`, `705=2 kasba_library/assessor 28`, `706=2 self`, `707=3 self`; assignment `361` for course `201` was `Not Started`, progress `0`, with legacy `development_plan_id=2247` and `competency_id=NULL`; enrolment `12626` was `enrolled`; automatic plan `2249` was active at `0%` with actions `2678` and `2679` both pending; and there was no `lms_quiz_attempt` for user `63`, course `201`. The course paper is published with 10 questions and pass mark handled by the live quiz rules. The planned action is only the employee using `My Learning` to complete the real course lesson and submit the published course quiz; no answer, rating, gap or quiz-attempt row will be written directly.
+
+### P15 course-201 bare completion checkpoint — 11 Dec 2026
+
+- Real browser path: employee `My Learning → Back-End Design and Development → Mark as complete`; the frontend sent `POST /api/lms/learning/progress` and opened the real course `Assessments` page showing **10 questions · pass mark 70% · 3 attempts** and **Start quiz**.
+- After the course-only action, assignment `361` became `In Progress`, progress `100`; enrolment `12626` became `in-progress`; no quiz attempt existed; ratings `704=1`, `705=2`, `706=2`, `707=3` were unchanged; plan `2249` remained `active`, progress `0`, with no completion timestamp. This is verified evidence that bare course completion did not raise proficiency or complete the automatic plan.
+
+### P15-L1 reconciliation trigger before-image - tenant 6, employee 63
+
+Before the next supported UI action, DB3 read-only evidence showed: rating `competency_kasba_rating.id=572`, item `704`, competency `442`, was `1`, source `self`, assessor `63`; assignment `361` was the only assignment for user `63` and course `201`, status `In Progress`, progress `100`, source `competency`, with legacy `development_plan_id=2247` and `competency_id=NULL`; enrolment `12626` was `in-progress`; automatic plan `2249` was `active` at `0%`; no course-201 quiz attempt existed. The planned browser action is employee `My Capability` changing the same self-rating from `1` to `2`. This is a legitimate user-level write intended to emit a new capability event and exercise the deployed reconciliation code; no rating, gap, assignment or plan row will be edited directly.
+
+### P15-L1 reconciliation after-image - 11 Dec 2026
+
+- The deployed backend was exercised through the real employee `My Capability` screen after PR #640 merged. The browser sent `POST /api/competency/my-rating` with the supported self-rating action and received HTTP `200`; no assignment, plan, enrolment or gap value was edited directly.
+- Rating `competency_kasba_rating.id=572` changed from self `1` to self `2`; DB3 wrote history row `159` with `old_rating=1`, `new_rating=2`, `source=self`, assessor `63`. This was a self-rating only and did not raise verified proficiency.
+- The new event pair was recorded: `g2g_event.id=2839` (`competency_kasba_rating.changed`) and `id=2840` (`competency.rating_changed`), both tenant `6`; delivery `g2g_event_delivery.id=1966` for `capability_gap_responder` is `done` with one attempt.
+- Reconciliation result: existing assignment `lms_assignments.id=361` stayed the single assignment for employee `63` and course `201`, but is now correctly linked to `development_plan_id=2249` and `competency_id=442`; status remains `In Progress`, progress `100`. No duplicate assignment or enrolment was created.
+- The single enrolment remains `lms_course_enroll.id=12626`, status `in-progress`; automatic plan `2249` remains active at `0%`, with course action `2678` and verified-level milestone `2679` both pending. This confirms the link repair does not mistake course completion for verified capability improvement.
+- Browser read-back of the deployed `My Capability` screen continued to show the Back-End gap and its `Open course`/assignment path; the live My Learning course page loaded as `Course complete`. The backend/database lineage now agrees on the assignment's current plan and competency.
+- **P15-L1 status: built, merged, deployed and live-verified.** PR #640 merged as `af59550cd825ca7328937f2540b7e7b922d512c0`; live behavior proved the reconciler ran on the new event. No tenant-7 row was targeted or changed, and no notification/message was sent.
+
 ### DB3 schema pre-image before the authorized additive migrations [read-only, 11 Dec 2026]
 
 - `s_competency_development_plans` exists in DB3; tenant 6 has 2 rows. `s_competency_plan_actions` exists; tenant 6 has 6 rows.
