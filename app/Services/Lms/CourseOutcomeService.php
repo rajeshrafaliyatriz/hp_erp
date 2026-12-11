@@ -49,12 +49,12 @@ final class CourseOutcomeService
     /**
      * A quiz attempt was submitted: act on it if it passed.
      *
-     * @return array{proposed:int, applied:int, evidence:int, certificate:?object, certificate_status:?string, certificate_reason:?string, completed:bool, awaiting_assessment:bool, certificate_available:bool, reason:?string}
+     * @return array{proposed:int, applied:int, pending:int, evidence:int, certificate:?object, certificate_status:?string, certificate_reason:?string, completed:bool, awaiting_assessment:bool, certificate_available:bool, reason:?string}
      */
     public function onAttemptSubmitted(object $attempt, int $tenant, ?int $actorId = null): array
     {
         $out = [
-            'proposed' => 0, 'applied' => 0, 'evidence' => 0, 'certificate' => null, 'certificate_status' => null, 'certificate_reason' => null,
+            'proposed' => 0, 'applied' => 0, 'pending' => 0, 'evidence' => 0, 'certificate' => null, 'certificate_status' => null, 'certificate_reason' => null,
             'completed' => false, 'awaiting_assessment' => false, 'certificate_available' => false, 'reason' => null,
         ];
 
@@ -88,6 +88,12 @@ final class CourseOutcomeService
                 $ratings = $this->quiz->proposeRatings($attempt, $tenant, $actorId);
                 $out['proposed'] = $ratings['proposed'];
                 $out['applied'] = $ratings['applied'];
+                $out['pending'] = (int) DB::table('competency_assessment_rating_proposal')
+                    ->where('sub_institute_id', $tenant)
+                    ->where('attempt_id', (int) $attempt->id)
+                    ->where('source', 'lms_quiz')
+                    ->where('status', 'pending')
+                    ->count();
 
                 foreach ($ratings['decisions'] as $competencyId => $entry) {
                     $note = trim($entry['decision']['note'] . ' ' . $entry['held']);

@@ -165,20 +165,20 @@ Common acceptance for every step: relevant automated tests pass; the fix is exer
 |---|---|---|
 | P0 | Preflight: read all documents, `git status` both repos, run the read-only DB checks of section 15, confirm live site answers, ask the owner for the two passwords only when a live sign-in is needed | **DONE and documented in 17 section 12**; read-only state verified, no live writes |
 | P1 | **Repair the 8 competency statuses** (decision 2; section 13) | **DATA REPAIR DONE and code half BUILT/TESTED locally** (8 rows now 'active'; `update()` normalises legacy numeric input; regression coverage passes). Live code deployment not yet done. |
-| P2 | **G1** fix the `toFixed` crash | **BUILT/TESTED locally**; frontend/backend numeric-contract tests pass; deployment and live/browser verification pending |
+| P2 | **G1** fix the `toFixed` crash | **BUILT/TESTED locally and live/browser result screens verified**; frontend/backend numeric-contract tests pass; the stored attempt was not modified |
 | P3 | **G2** make assessment option/answer data robust | **BUILT/TESTED locally; live dry-run verified** (`--tenant=6 --connection=live` found 0 remaining legacy questions); application deployment pending |
 | P4 | **G3** explicit Start, attempt-by-test lookup, expiry handling | **BUILT/TESTED locally**; frontend and backend lifecycle tests pass; deployment and live/browser verification pending |
 | P5 | **G12** security and safety items | **BUILT/TESTED locally** (POST login, safe API errors, stale notification call removed, explicit Observer); deployment and live/browser verification pending |
 | P6 | **G5** Course Builder level, attempts, tick | **BUILT/TESTED locally** (per-competency level/primary controls preserve full mappings; blank attempts use `0 = Unlimited`; fresh question drafts reset answer state); deployment and live/browser verification pending |
-| P7 | **G6** quiz to rating integration and automatic assessment application | **BUILT/TESTED locally** under owner decision 20: valid auto-scored quiz/assessment evidence applies per item automatically; exceptions remain in review queues; deployment and live verification pending |
-| P8 | **G4** enrolment automation, immediate event dispatch and duplicate fix | **BUILT/TESTED locally**; immediate dispatch removes the server-cron dependency for new events; scoped catch-up remains available; deployment/live verification pending |
-| P9 | **G7** task evidence rule, setting screen and visibility (automatic R2) | **BUILT/TESTED locally**; default three-task/180-day/second-person rule, settings UI and profile evidence visibility; deployment/live verification pending |
-| P10 | **G8** plan linkage and automatic progress (automatic R5) | **BUILT/TESTED locally**; reusable gap plans, linked training/milestone actions, outcome events and verified-target closure; migration/deployment/live verification pending |
-| P11 | **G9** history and overall score (after R3) | **BUILT/TESTED locally**; MariaDB-safe snapshot and shared score responses; deployment/live verification pending |
+| P7 | **G6** quiz to rating integration and automatic assessment application | **BUILT/TESTED locally; course-201 automatic quiz application live-verified**: item ratings, history, `auto_applied` evidence and no approval click; fresh automatic assessment path remains a separate live check |
+| P8 | **G4** enrolment automation, immediate event dispatch and duplicate fix | **BUILT/TESTED locally and live-verified for a new employee gap**; immediate event dispatch created one enrolment and prevented duplicates; scoped catch-up remains available |
+| P9 | **G7** task evidence rule, setting screen and visibility (automatic R2) | **BUILT/TESTED locally**; live defaults/evidence are read safely and the current task is below threshold; three-task threshold and profile browser read-back remain pending |
+| P10 | **G8** plan linkage and automatic progress (automatic R5) | **BUILT/TESTED locally and live-verified for course-201**; automatic plan linked course/milestone, progressed and completed from verified quiz evidence |
+| P11 | **G9** history and overall score (after R3) | **BUILT/TESTED locally and partially live-verified**; course-201 history rows and overall score are visible; monthly snapshot and every cross-screen consumer remain pending |
 | P12 | **G10** career readiness (after R4) | **BUILT/TESTED locally**; automatic thresholds and derived-role fallback; deployment/live verification pending |
 | P13 | **G11** stale tiles and labels | **BUILT/TESTED locally**; assignment-source and current-assessment count fixes; deployment/live verification pending |
 | P14 | **G13** manager role | **DEFERRED** (decision 3; no implementation or testing) |
-| P15 | Remaining test: course 204 quiz, then the **complete end-to-end repeat** through the front end (section 14) | **BLOCKED before live execution**: deployment authority and test-account passwords are required; no live write attempted |
+| P15 | Remaining test: course 204 quiz, then the **complete end-to-end repeat** through the front end (section 14) | **IN PROGRESS**: course-201 automatic loop is live-verified; task threshold, course-204/new-gap repeat, all cross-screen read-backs and final guide remain pending |
 | P16 | Update the Gujarati guide (17b, then the Claude Doc / a document the owner can read) | todo |
 | P17 | Final documents, commit by explicit file list, push (only when the owner says), report to the owner in simple Gujarati | todo |
 

@@ -162,6 +162,13 @@ State: todo · in progress · **done** · blocked ⛔. Check = the 2–3 minute 
 
 ## 6. Handoff log (newest first)
 
+### 2026-12-11 capability-loop verification update
+
+- Live course 201 evidence chain is verified in `17-CAPABILITY-LOOP-TEST-2026-12-10.md` section 12: passed quiz evidence auto-applied item ratings, wrote history, completed enrolment and automatic plan, and was visible in `My Capability`.
+- Task evidence local suites pass 53 tests / 212 assertions. Live task 4967 is correctly held below the automatic threshold: one verified task, no linked evidence level; tenant defaults are automatic, 3 tasks, 180 days, cap 4. A three-task live threshold run remains pending.
+- `UserOrganizationTest` passes 9 tests / 98 assertions, including disabled/deleted-token refusal.
+- Quiz-result pending-count repair is pushed but not merged: backend PR #641, frontend PR #442. Do not call the stale “waiting for review” sentence fixed on live until both are merged and deployed.
+
 | When | Step | Done | Not done | Resume here |
 |---|---|---|---|---|
 | 2026-12-08 (evening) | **Capability dashboard, second pass: six key figures on top and charts** (owner: 'still do not like it; put the KPI cards on top and add graphs and analytics') | New route `GET /competency/command-center/analytics` (4 sections, months and counts only, each fails alone); kit gained KpiCard, DonutChart, ColumnChart, HorizontalBars; screen rebuilt: six key figures, ring, ratings over time, By center and gaps as bar charts, to-do + progress beside calendar + coming due, rating levels, activity. Dark-safe tokens `--dash-orange`, `--dash-teal`. Back end 47 + 87 tests pass, front end 121 pass, real browser light 107/107 and dark 75/75, five browser-only bugs fixed. Record: `14-DASHBOARD-REDESIGN.md` section 9 | `assessments_by_month` is sent but not drawn; drawn By center and Coming due not seen on live data (dev has no Centers and nothing due); manager view tests only; other modules' dashboards and the Home dashboard | Owner merges the two new pull requests, back end first, then deploys back end then front end. Next rollout step if asked: the Home dashboard from the same kit (`g2gv0/docs/frontend/dashboard-kit.md`) |

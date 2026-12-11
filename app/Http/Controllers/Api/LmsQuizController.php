@@ -409,6 +409,7 @@ class LmsQuizController extends Controller
                 'awaiting_review' => $result['awaiting_review'],
                 'ratings_proposed' => $outcome['proposed'],
                 'ratings_applied' => $outcome['applied'],
+                'ratings_pending' => $outcome['pending'],
                 // So the learner is told their record changed, rather than
                 // discovering it later on a competency screen. True only when a
                 // certificate really exists: a pass with a session still outstanding
