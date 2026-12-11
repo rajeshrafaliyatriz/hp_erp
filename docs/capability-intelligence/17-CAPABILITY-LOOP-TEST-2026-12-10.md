@@ -215,7 +215,7 @@ The owner's Claude usage limit was reached, so the work continues in OpenAI Code
 
 - **Repair DONE and verified.** Competency rows 446-453 on DB3 (tenant 6) held `status = '1'`; they now hold `'active'` (the word the migration `2026_08_31_230000` defines for a stored '1' and that `store()` writes since 10 Dec). `updated_at` and `approve_status` ('Approved') unchanged; no `status '1'` remains in the table; dependants are untouched (23 items, no role or course mappings). One transaction with a row-count assertion. Live check: Competency Library, Status = Active, lists 8 of 8. Before-image, exact change and rollback: `18-CODEX-HANDOVER.md` section 13. The code that could write '1' again (`update()`) is still open (P1).
 - **Documents.** Secrets check run on 11 Dec (no password, token, API key or bearer string; only e-mail addresses of the two test accounts and public addresses). Commit and push of the documents: see the line below (filled in after the push).
-- Commit/push result: (to be filled in)
+- **Commit/push result: DONE 11 Dec 2026.** Commit `c3452da0` (documents only: 17, 17b, 18, 19, DAILY-TASKS-2026-12-10, RESTART-PROMPT-2026-12-10, PROGRESS.md) pushed to `origin/Milan-2` (fast-forward from `77568647`). No code files are in it. No pull request was opened or merged.
 
 ## 8. Where we stopped (safe stop, 10 Dec 2026, owner's order)
 
