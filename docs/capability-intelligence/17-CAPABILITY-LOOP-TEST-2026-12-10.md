@@ -521,3 +521,10 @@ Never use `php artisan events:react --consumer=capability_gap_responder` for thi
 - A separate read-only DB3 check found a live-data discrepancy in the old-event cleanup instruction: 10 pending capability events are currently in tenant 6 and 4 in tenant 7 for `capability_gap_responder`, not the documented 12-event count. No `skipped` ledger rows were written because the exact old-event scope is not safely inferable; tenant 7 remains untouched.
 - Local exit checks passed: the focused backend regression set passed 72 tests and 1,611 assertions; all 63 changed/untracked PHP files passed `php -l`; the focused frontend set passed 77 tests; targeted ESLint passed. Full frontend `tsc` still reports only pre-existing `intelligence-center`/`signals` errors. Public `GET /login` and the API host answered HTTP 200, but these are not authenticated workflow evidence.
 - **Status:** blocked by missing deployment authority and live sign-in access; no live write was attempted. Next action: owner supplies deployment permission/access and passwords, then run the prescribed browser workflow and record before/after DB evidence.
+
+### DB3 schema pre-image before the authorized additive migrations [read-only, 11 Dec 2026]
+
+- `s_competency_development_plans` exists in DB3; tenant 6 has 2 rows. `s_competency_plan_actions` exists; tenant 6 has 6 rows.
+- `competency_capability_score_snapshots` and `competency_capability_score_items` do not exist.
+- The plan table already has `target_level`; it does not have `auto_managed`. The action table does not have `course_id`, `task_id`, `target_level` or `auto_managed`.
+- No row data was changed by this check. The intended next DB3 operation is additive only: add the four plan/action link columns and create the two scalar monthly snapshot tables. No event-ledger rows are included in that operation.
