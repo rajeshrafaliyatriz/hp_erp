@@ -76,6 +76,16 @@ class AssessmentAutomaticApplicationTest extends TestCase
         $this->assertSame('assessment', $history->source);
         $this->assertSame(2, (int) $history->source_ref_id);
         $this->assertStringContainsString('Automatically applied', $history->note);
+        $evidence = DB::table('competency_evidence')
+            ->where('sub_institute_id', self::TENANT)
+            ->where('user_id', self::EMPLOYEE)
+            ->where('source_type', 'assessment')
+            ->where('source_id', 2)
+            ->where('competency_id', 5)
+            ->first();
+        $this->assertNotNull($evidence, 'a passed automatic assessment must remain in the common evidence ledger');
+        $this->assertSame('assessment_passed', $evidence->outcome);
+        $this->assertSame('system', $evidence->verification);
     }
 
     public function test_an_automatic_lowering_of_a_non_self_rating_stays_pending(): void
