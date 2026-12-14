@@ -1,0 +1,33 @@
+{
+    "connection": "live",
+    "host": "128.199.17.97",
+    "database": "hp_erp",
+    "checked_at_php": "2026-12-14T11:34:55+00:00",
+    "phase": "after",
+    "server": {
+        "version": "10.1.48-MariaDB",
+        "sql_mode": "NO_ENGINE_SUBSTITUTION",
+        "session_tz": "SYSTEM",
+        "system_tz": "IST",
+        "explicit_ts": 0
+    },
+    "migration_recorded": 1,
+    "newest_recorded_migrations": [
+        "2027_01_12_140000_create_g2g_automation_core_tables",
+        "2026_12_11_130000_create_capability_score_snapshots",
+        "2026_12_11_120000_add_automatic_capability_plan_links"
+    ],
+    "tables_present": [
+        "g2g_automation",
+        "g2g_automation_version",
+        "g2g_automation_schedule",
+        "g2g_automation_run",
+        "g2g_automation_run_step",
+        "g2g_automation_heartbeat"
+    ],
+    "probe_tables_left": [],
+    "saved": [
+        "show-create-live-20261214.sql",
+        "structure-live-20261214.json"
+    ]
+}

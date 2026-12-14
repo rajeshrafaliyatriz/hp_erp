@@ -1,0 +1,5 @@
+
+   INFO  Running migrations.  
+
+  2027_01_12_140000_create_g2g_automation_core_tables ........................................................ 1s DONE
+
