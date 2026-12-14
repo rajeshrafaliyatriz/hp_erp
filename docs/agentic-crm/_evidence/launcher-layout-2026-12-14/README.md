@@ -16,7 +16,8 @@ The Signals screen design is frozen (SESSION-RULES). Not touched: `lib/signals-n
 
 ## Decisions
 
-- AI and insights is 13 rows for an administrator (Agent Management + 12). One column of 13 was 629 px tall and scrolled on the owner's window (about 741 px high, read off his screenshot). It is now cut into columns of at most 7 rows (7 + 6), the height of the Platform services columns. Panel height 394 px.
+- The old panel scrolled because its sections stacked (Platform services, then AI and insights with the seven agent screens as a column of their own, then Signal engine wrapped under that) and the whole was taller than the box, which was capped at 85vh (the scrollbar is in the owner's screenshot; his window is about 741 px high, 125% scaling, inferred from it).
+- AI and insights is 13 rows for an administrator (Agent Management + 12). Kept as one column it would be about 629 px tall (arithmetic, not measured): barely inside that window and scrolling on any shorter one, e.g. a 768 px laptop. So it is cut into columns of at most 7 rows (7 + 6), the height of the Platform services columns. Panel height 394 px (measured), which fits any window taller than about 470 px.
 - Agent Management is the first row of AI and insights, so its list lands on the rows beneath it and stays inside the panel.
 - From `sm` (640 px) up the list is `position: fixed`, placed from the button's rectangle: an absolute list would be clipped by, or lengthen, the panel's scroll box. Below `sm` it opens in the flow (a floating list was squeezed to 10 px under a button near the bottom of a phone). Closes on outside click, Esc, resize, keyboard focus leaving the row, and (floating only) a scroll that moved the button.
 - Columns are 228 px: at 220 "Recommendation Engine" was cut by 4 px (measured).
@@ -38,7 +39,7 @@ The Signals screen design is frozen (SESSION-RULES). Not touched: `lib/signals-n
 
 | Window | Panel | Headings on one line | Scroll box (scrollHeight / clientHeight) | Cut labels | Dropdown |
 |---|---|---|---|---|---|
-| 1536 x 741 at 125% (the owner's) | 1238 x 394 | yes, y = 71 for all three | 392 / 392, no scroll | none | fixed, 228 x 274, 21 px above the panel's bottom, all 7 items reachable |
+| 1536 x 741 at 125% (inferred from the owner's screenshot) | 1238 x 394 | yes, y = 71 for all three | 392 / 392, no scroll | none | fixed, 228 x 274, 21 px above the panel's bottom, all 7 items reachable |
 | 1366 x 650 | same | yes | 392 / 392 | none | same |
 | 1280 x 600 | same, x = 26 to 1264 | yes | 392 / 392 | none | same |
 | 1920 x 950 | same | yes | 392 / 392 | none | same |
