@@ -1,0 +1,8 @@
+
+C:\Users\MILAN\Downloads\g2gv0\lib\automation\builder\builder-kit.ts
+  26:3  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-explicit-any')
+
+✖ 1 problem (0 errors, 1 warning)
+  0 errors and 1 warning potentially fixable with the `--fix` option.
+
+exit=0

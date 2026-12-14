@@ -1,0 +1,918 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (512 tests, 1937 assertions)",
+    "seconds": 33.5,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 54,
+    "CAUGHT-BY-FULL-SUITE": 1,
+    "SURVIVED": 3,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "SM-1",
+      "what": "a slot a few minutes late is no longer \"on time\"",
+      "file": "app/Domain/Automation/Engine/ScheduleMaterializer.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_a_slot_four_minutes_late_is_on_time_under_every_policy"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ScheduleMaterializerTest.php",
+        "tests/Feature/Automation/TickTest.php"
+      ],
+      "seconds": 6.1,
+      "restored_identical": true
+    },
+    {
+      "id": "SM-2",
+      "what": "a late slot is fired however late (the grace period is ignored)",
+      "file": "app/Domain/Automation/Engine/ScheduleMaterializer.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_fire_once_beyond_the_grace_period_records_a_missed_run_and_fires_nothing"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ScheduleMaterializerTest.php",
+        "tests/Feature/Automation/TickTest.php"
+      ],
+      "seconds": 9.2,
+      "restored_identical": true
+    },
+    {
+      "id": "SM-3",
+      "what": "a run still going no longer makes the next slot skip",
+      "file": "app/Domain/Automation/Engine/ScheduleMaterializer.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_overlap_skip_records_a_skipped_run_when_the_previous_one_is_still_going"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ScheduleMaterializerTest.php",
+        "tests/Feature/Automation/TickTest.php"
+      ],
+      "seconds": 10.9,
+      "restored_identical": true
+    },
+    {
+      "id": "SM-4",
+      "what": "the dedupe key of a slot is no longer the slot (a repeat tick doubles the run)",
+      "file": "app/Domain/Automation/Engine/ScheduleMaterializer.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_a_crash_between_the_run_and_the_schedule_advance_loses_nothing_and_doubles_nothing",
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_a_daily_time_that_happens_twice_fires_once_at_the_first",
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_a_slot_that_has_come_makes_one_run_and_the_schedule_moves_to_the_next_day",
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_catch_up_fires_every_missed_slot_up_to_five_a_tick",
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_overlap_queue_one_keeps_one_waiting_behind_the_running_one_and_skips_the_rest",
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_overlap_skip_records_a_skipped_run_when_the_previous_one_is_still_going"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ScheduleMaterializerTest.php",
+        "tests/Feature/Automation/TickTest.php"
+      ],
+      "seconds": 10.7,
+      "restored_identical": true
+    },
+    {
+      "id": "SM-5",
+      "what": "the schedule never moves on after firing",
+      "file": "app/Domain/Automation/Engine/ScheduleMaterializer.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_a_crash_between_the_run_and_the_schedule_advance_loses_nothing_and_doubles_nothing",
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_a_daily_time_that_does_not_exist_is_kept_and_fires_at_the_instant_before_the_gap",
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_a_once_schedule_fires_and_then_switches_itself_off",
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_a_slot_that_has_come_makes_one_run_and_the_schedule_moves_to_the_next_day",
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_a_stored_time_that_no_longer_matches_an_edited_rule_just_moves_on_quietly",
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_after_a_three_day_outage_the_latest_slot_fires_if_on_time_and_the_earlier_ones_are_recorded_as_missed"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ScheduleMaterializerTest.php",
+        "tests/Feature/Automation/TickTest.php"
+      ],
+      "seconds": 13.7,
+      "restored_identical": true
+    },
+    {
+      "id": "SM-6",
+      "what": "a catch-up burst is not limited per tick",
+      "file": "app/Domain/Automation/Engine/ScheduleMaterializer.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_catch_up_fires_every_missed_slot_up_to_five_a_tick"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ScheduleMaterializerTest.php",
+        "tests/Feature/Automation/TickTest.php"
+      ],
+      "seconds": 12.3,
+      "restored_identical": true
+    },
+    {
+      "id": "SM-7",
+      "what": "a finished once-schedule stays on the due list",
+      "file": "app/Domain/Automation/Engine/ScheduleMaterializer.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_a_once_schedule_fires_and_then_switches_itself_off"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ScheduleMaterializerTest.php",
+        "tests/Feature/Automation/TickTest.php"
+      ],
+      "seconds": 27.5,
+      "restored_identical": true
+    },
+    {
+      "id": "SM-8",
+      "what": "a workflow that was switched off keeps firing",
+      "file": "app/Domain/Automation/Engine/ScheduleMaterializer.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_a_paused_or_archived_workflow_never_fires_and_its_schedule_is_switched_off"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ScheduleMaterializerTest.php",
+        "tests/Feature/Automation/TickTest.php"
+      ],
+      "seconds": 13.1,
+      "restored_identical": true
+    },
+    {
+      "id": "SM-9",
+      "what": "a missed slot is no longer recorded as missed",
+      "file": "app/Domain/Automation/Engine/ScheduleMaterializer.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_after_a_three_day_outage_the_latest_slot_fires_if_on_time_and_the_earlier_ones_are_recorded_as_missed",
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_fire_once_beyond_the_grace_period_records_a_missed_run_and_fires_nothing",
+        "Tests\\Feature\\Automation\\ScheduleMaterializerTest::test_the_skip_policy_never_fires_a_late_slot"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ScheduleMaterializerTest.php",
+        "tests/Feature/Automation/TickTest.php"
+      ],
+      "seconds": 13.6,
+      "restored_identical": true
+    },
+    {
+      "id": "EI-1",
+      "what": "an event from before the workflow was switched on is acted on (back-fill)",
+      "file": "app/Domain/Automation/Engine/EventIntake.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\EventIntakeTest::test_a_workflow_switched_on_after_an_event_never_acts_on_it_even_when_an_older_workflow_was_already_listening"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/EventIntakeTest.php",
+        "tests/Feature/Automation/ModuleProvidersTest.php"
+      ],
+      "seconds": 9.2,
+      "restored_identical": true
+    },
+    {
+      "id": "EI-2",
+      "what": "one organisation's event starts another organisation's workflow",
+      "file": "app/Domain/Automation/Engine/EventIntake.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\EventIntakeTest::test_an_event_nobody_wants_is_ledgered_as_skipped_so_it_is_not_read_again",
+        "Tests\\Feature\\Automation\\EventIntakeTest::test_one_organisations_events_never_start_another_organisations_workflow",
+        "Tests\\Feature\\Automation\\ModuleProvidersTest::test_an_event_from_another_organisation_starts_nothing"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/EventIntakeTest.php",
+        "tests/Feature/Automation/ModuleProvidersTest.php"
+      ],
+      "seconds": 8.9,
+      "restored_identical": true
+    },
+    {
+      "id": "EI-3",
+      "what": "the delivery ledger is not written (the same event is read again for ever)",
+      "file": "app/Domain/Automation/Engine/EventIntake.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\EventIntakeTest::test_a_crash_between_the_run_and_the_ledger_row_loses_nothing_and_doubles_nothing",
+        "Tests\\Feature\\Automation\\EventIntakeTest::test_an_event_makes_one_run_with_only_the_facts_its_trigger_declares",
+        "Tests\\Feature\\Automation\\EventIntakeTest::test_an_event_nobody_wants_is_ledgered_as_skipped_so_it_is_not_read_again",
+        "Tests\\Feature\\Automation\\EventIntakeTest::test_events_are_taken_oldest_first_and_only_up_to_the_limit",
+        "Tests\\Feature\\Automation\\EventIntakeTest::test_reading_the_same_events_again_changes_nothing",
+        "Tests\\Feature\\Automation\\EventIntakeTest::test_two_workflows_listening_for_one_event_each_get_their_own_run"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/EventIntakeTest.php",
+        "tests/Feature/Automation/ModuleProvidersTest.php"
+      ],
+      "seconds": 6.2,
+      "restored_identical": true
+    },
+    {
+      "id": "EI-4",
+      "what": "a person named in an event need not belong to the organisation",
+      "file": "app/Domain/Automation/Engine/EventIntake.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\EventIntakeTest::test_a_person_from_another_organisation_named_in_a_payload_is_not_treated_as_the_subject"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/EventIntakeTest.php",
+        "tests/Feature/Automation/ModuleProvidersTest.php"
+      ],
+      "seconds": 5.3,
+      "restored_identical": true
+    },
+    {
+      "id": "EI-5",
+      "what": "a personal workflow hears events about anyone",
+      "file": "app/Domain/Automation/Engine/EventIntake.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\EventIntakeTest::test_a_personal_workflow_only_hears_events_about_its_owner"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/EventIntakeTest.php",
+        "tests/Feature/Automation/ModuleProvidersTest.php"
+      ],
+      "seconds": 6.4,
+      "restored_identical": true
+    },
+    {
+      "id": "EI-6",
+      "what": "a paused workflow still hears events",
+      "file": "app/Domain/Automation/Engine/EventIntake.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\EventIntakeTest::test_a_paused_or_archived_workflow_hears_nothing"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/EventIntakeTest.php",
+        "tests/Feature/Automation/ModuleProvidersTest.php"
+      ],
+      "seconds": 9.5,
+      "restored_identical": true
+    },
+    {
+      "id": "RE-1",
+      "what": "a run can be claimed by two workers (the compare-and-set result is ignored)",
+      "file": "app/Domain/Automation/Engine/RunExecutor.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_a_run_that_is_not_due_yet_is_not_claimed",
+        "Tests\\Feature\\Automation\\RunEngineTest::test_a_step_that_fails_for_a_passing_reason_is_retried_after_the_backoff",
+        "Tests\\Feature\\Automation\\RunEngineTest::test_a_wait_step_puts_the_run_to_sleep_and_it_wakes_on_time_without_repeating_the_first_step",
+        "Tests\\Feature\\Automation\\RunEngineTest::test_two_workers_cannot_both_claim_one_run"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 10.8,
+      "restored_identical": true
+    },
+    {
+      "id": "RE-2",
+      "what": "the owner's right is no longer checked when a run starts",
+      "file": "app/Domain/Automation/Engine/RunExecutor.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_a_personal_workflow_stops_when_its_owner_loses_the_personal_right_but_an_administrators_does_not",
+        "Tests\\Feature\\Automation\\RunEngineTest::test_a_run_whose_owner_lost_access_is_skipped_and_the_workflow_paused_and_the_administrators_told"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 11.7,
+      "restored_identical": true
+    },
+    {
+      "id": "RE-3",
+      "what": "a step that already succeeded runs again after a crash",
+      "file": "app/Domain/Automation/Engine/RunExecutor.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_a_wait_step_puts_the_run_to_sleep_and_it_wakes_on_time_without_repeating_the_first_step",
+        "Tests\\Feature\\Automation\\RunEngineTest::test_after_a_crash_the_reaper_requeues_the_run_and_the_finished_step_is_not_repeated"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 14.4,
+      "restored_identical": true
+    },
+    {
+      "id": "RE-4",
+      "what": "a run cancelled by a person keeps going",
+      "file": "app/Domain/Automation/Engine/RunExecutor.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_a_person_cancelling_the_run_between_steps_stops_it"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 15.4,
+      "restored_identical": true
+    },
+    {
+      "id": "RE-5",
+      "what": "a step's own condition is ignored",
+      "file": "app/Domain/Automation/Engine/RunExecutor.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_a_step_whose_condition_is_false_is_skipped_not_run"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 9.8,
+      "restored_identical": true
+    },
+    {
+      "id": "RE-6",
+      "what": "a waiting run is picked up before its wake-up time",
+      "file": "app/Domain/Automation/Engine/RunExecutor.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_a_step_that_fails_for_a_passing_reason_is_retried_after_the_backoff",
+        "Tests\\Feature\\Automation\\RunEngineTest::test_a_wait_step_puts_the_run_to_sleep_and_it_wakes_on_time_without_repeating_the_first_step"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 11.8,
+      "restored_identical": true
+    },
+    {
+      "id": "RE-7",
+      "what": "the {{words}} in a step are not filled in",
+      "file": "app/Domain/Automation/Engine/RunExecutor.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\CoreStepsTest::test_a_notice_reaches_each_person_in_the_bell_with_the_words_filled_in_and_names_the_event_that_caused_it",
+        "Tests\\Feature\\Automation\\CoreStepsTest::test_a_task_step_puts_a_real_task_in_each_persons_list_once",
+        "Tests\\Feature\\Automation\\RunEngineTest::test_text_params_get_their_words_filled_in_from_the_run"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 12.2,
+      "restored_identical": true
+    },
+    {
+      "id": "RF-1",
+      "what": "a repeated dedupe key makes a second run (plain insert, not insert-or-ignore)",
+      "file": "app/Domain/Automation/Engine/RunFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_the_same_dedupe_key_can_never_make_a_second_run"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php"
+      ],
+      "seconds": 14.3,
+      "restored_identical": true
+    },
+    {
+      "id": "RF-2",
+      "what": "the daily limit per workflow is gone",
+      "file": "app/Domain/Automation/Engine/RunFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_a_run_over_the_daily_limit_is_written_as_skipped_with_the_limit_named"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php"
+      ],
+      "seconds": 23.4,
+      "restored_identical": true
+    },
+    {
+      "id": "RP-1",
+      "what": "the reaper kills a long run whose worker is alive (the lease is ignored)",
+      "file": "app/Domain/Automation/Engine/Reaper.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_the_reaper_leaves_a_run_whose_worker_is_merely_slow"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php"
+      ],
+      "seconds": 25.5,
+      "restored_identical": true
+    },
+    {
+      "id": "RP-2",
+      "what": "a run whose worker keeps dying is requeued for ever",
+      "file": "app/Domain/Automation/Engine/Reaper.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_a_run_that_keeps_killing_its_worker_is_failed_not_retried_for_ever"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php"
+      ],
+      "seconds": 38.7,
+      "restored_identical": true
+    },
+    {
+      "id": "LC-1",
+      "what": "a workflow never pauses itself after repeated failures",
+      "file": "app/Domain/Automation/Engine/Lifecycle.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_three_failed_runs_in_a_row_pause_the_workflow_and_a_success_in_between_does_not_count_against_it"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php"
+      ],
+      "seconds": 25.0,
+      "restored_identical": true
+    },
+    {
+      "id": "LC-2",
+      "what": "a streak of SUCCESSES pauses a workflow",
+      "file": "app/Domain/Automation/Engine/Lifecycle.php",
+      "verdict": "SURVIVED",
+      "caught_by": [],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php"
+      ],
+      "seconds": 111.8,
+      "restored_identical": true
+    },
+    {
+      "id": "PR-1",
+      "what": "a run still waiting is deleted when it is old",
+      "file": "app/Domain/Automation/Engine/Pruner.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_the_pruner_removes_only_old_finished_runs_and_their_steps",
+        "Tests\\Feature\\Automation\\TickTest::test_old_finished_runs_are_pruned_once_an_hour_and_nothing_else_is"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TickTest.php",
+        "tests/Feature/Automation/RunEngineTest.php"
+      ],
+      "seconds": 15.6,
+      "restored_identical": true
+    },
+    {
+      "id": "TK-1",
+      "what": "pruning runs on every tick instead of once an hour",
+      "file": "app/Domain/Automation/Engine/Tick.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\TickTest::test_old_finished_runs_are_pruned_once_an_hour_and_nothing_else_is"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TickTest.php",
+        "tests/Feature/Automation/RunEngineTest.php"
+      ],
+      "seconds": 15.1,
+      "restored_identical": true
+    },
+    {
+      "id": "TK-2",
+      "what": "one broken phase stops the whole clock",
+      "file": "app/Domain/Automation/Engine/Tick.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\TickTest::test_a_phase_that_breaks_does_not_stop_the_ones_after_it_and_the_pulse_carries_the_error",
+        "Tests\\Feature\\Automation\\TickTest::test_the_command_exits_with_failure_when_a_phase_broke_and_names_it"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TickTest.php",
+        "tests/Feature/Automation/RunEngineTest.php"
+      ],
+      "seconds": 21.6,
+      "restored_identical": true
+    },
+    {
+      "id": "TK-3",
+      "what": "the clock never writes its pulse",
+      "file": "app/Domain/Automation/Engine/Tick.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\TickTest::test_a_phase_that_breaks_does_not_stop_the_ones_after_it_and_the_pulse_carries_the_error",
+        "Tests\\Feature\\Automation\\TickTest::test_a_tick_on_an_empty_database_writes_the_pulse_and_the_clock_says_it_is_running",
+        "Tests\\Feature\\Automation\\TickTest::test_any_server_ticking_keeps_the_clock_running_and_every_server_is_listed",
+        "Tests\\Feature\\Automation\\TickTest::test_one_tick_starts_what_is_due_and_runs_it_in_the_same_beat_and_the_next_tick_does_not_repeat_it",
+        "Tests\\Feature\\Automation\\TickTest::test_the_clock_is_running_late_or_stopped_by_how_long_ago_the_last_tick_was",
+        "Tests\\Feature\\Automation\\TickTest::test_the_command_ticks_and_exits_cleanly"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TickTest.php",
+        "tests/Feature/Automation/RunEngineTest.php"
+      ],
+      "seconds": 21.4,
+      "restored_identical": true
+    },
+    {
+      "id": "HB-1",
+      "what": "a stopped clock is reported as merely late",
+      "file": "app/Domain/Automation/Engine/Heartbeat.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_the_heartbeat_tells_the_screen_whether_the_clock_is_alive",
+        "Tests\\Feature\\Automation\\TickTest::test_the_clock_is_running_late_or_stopped_by_how_long_ago_the_last_tick_was"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TickTest.php",
+        "tests/Feature/Automation/RunEngineTest.php"
+      ],
+      "seconds": 15.3,
+      "restored_identical": true
+    },
+    {
+      "id": "TR-1",
+      "what": "a disabled person is told and given tasks",
+      "file": "app/Domain/Automation/Support/TargetResolver.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\CoreStepsTest::test_a_notice_is_never_written_for_a_person_who_has_left",
+        "Tests\\Feature\\Automation\\CoreStepsTest::test_a_task_is_never_given_to_a_person_who_has_left_or_belongs_to_another_organisation",
+        "Tests\\Feature\\Automation\\TargetsAndAuthorityTest::test_a_person_who_is_not_active_is_never_reached"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 9.7,
+      "restored_identical": true
+    },
+    {
+      "id": "TR-2",
+      "what": "a person of another organisation is reached",
+      "file": "app/Domain/Automation/Support/TargetResolver.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\TargetsAndAuthorityTest::test_another_organisations_person_cannot_be_named_even_in_a_whole_organisation_workflow"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 12.3,
+      "restored_identical": true
+    },
+    {
+      "id": "TR-3",
+      "what": "a scope may use any \"who\" word (a department head reaches another department)",
+      "file": "app/Domain/Automation/Support/TargetResolver.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\TargetsAndAuthorityTest::test_each_scope_may_only_use_its_own_words"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 14.1,
+      "restored_identical": true
+    },
+    {
+      "id": "DV-1",
+      "what": "\"catch up\" together with \"skip overlapping runs\" is accepted",
+      "file": "app/Domain/Automation/Definition/DefinitionValidator.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Unit\\Automation\\DefinitionValidatorTest::test_catching_up_on_missed_runs_is_refused_together_with_skipping_overlaps"
+      ],
+      "tests_run": [
+        "tests/Unit/Automation/DefinitionValidatorTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 12.2,
+      "restored_identical": true
+    },
+    {
+      "id": "DV-2",
+      "what": "a team workflow may change shared records",
+      "file": "app/Domain/Automation/Definition/DefinitionValidator.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Unit\\Automation\\DefinitionValidatorTest::test_a_step_that_changes_shared_records_needs_a_role_or_organisation_workflow"
+      ],
+      "tests_run": [
+        "tests/Unit/Automation/DefinitionValidatorTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 24.3,
+      "restored_identical": true
+    },
+    {
+      "id": "DV-3",
+      "what": "a {{word}} nobody can supply is accepted",
+      "file": "app/Domain/Automation/Definition/DefinitionValidator.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Unit\\Automation\\DefinitionValidatorTest::test_the_words_in_a_text_must_be_ones_the_workflow_can_supply"
+      ],
+      "tests_run": [
+        "tests/Unit/Automation/DefinitionValidatorTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 10.7,
+      "restored_identical": true
+    },
+    {
+      "id": "DV-4",
+      "what": "a personal workflow may use another module's step",
+      "file": "app/Domain/Automation/Definition/DefinitionValidator.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Unit\\Automation\\DefinitionValidatorTest::test_a_personal_workflow_may_only_use_the_core_steps"
+      ],
+      "tests_run": [
+        "tests/Unit/Automation/DefinitionValidatorTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 10.5,
+      "restored_identical": true
+    },
+    {
+      "id": "DV-5",
+      "what": "a wait can last for ever",
+      "file": "app/Domain/Automation/Definition/DefinitionValidator.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Unit\\Automation\\DefinitionValidatorTest::test_a_wait_needs_a_whole_number_and_at_most_thirty_days"
+      ],
+      "tests_run": [
+        "tests/Unit/Automation/DefinitionValidatorTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 13.1,
+      "restored_identical": true
+    },
+    {
+      "id": "DV-6",
+      "what": "an event about no one is offered to personal, team and department workflows",
+      "file": "app/Domain/Automation/Definition/DefinitionValidator.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Unit\\Automation\\DefinitionValidatorTest::test_an_event_that_is_not_about_a_person_cannot_start_a_workflow_about_people"
+      ],
+      "tests_run": [
+        "tests/Unit/Automation/DefinitionValidatorTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 11.9,
+      "restored_identical": true
+    },
+    {
+      "id": "IP-1",
+      "what": "a protocol-relative notice link (//elsewhere) is accepted",
+      "file": "app/Domain/Automation/Support/InternalPath.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\CoreStepsTest::test_a_stored_link_that_would_send_a_person_elsewhere_fails_the_run_with_a_plain_sentence_and_writes_nothing",
+        "Tests\\Unit\\Automation\\DefinitionValidatorTest::test_the_screen_a_notice_opens_must_be_inside_the_product"
+      ],
+      "tests_run": [
+        "tests/Unit/Automation/DefinitionValidatorTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 21.9,
+      "restored_identical": true
+    },
+    {
+      "id": "IP-2",
+      "what": "a backslash notice link (/\\elsewhere) is accepted",
+      "file": "app/Domain/Automation/Support/InternalPath.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\CoreStepsTest::test_a_stored_link_that_would_send_a_person_elsewhere_fails_the_run_with_a_plain_sentence_and_writes_nothing",
+        "Tests\\Unit\\Automation\\DefinitionValidatorTest::test_the_screen_a_notice_opens_must_be_inside_the_product"
+      ],
+      "tests_run": [
+        "tests/Unit/Automation/DefinitionValidatorTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 12.4,
+      "restored_identical": true
+    },
+    {
+      "id": "IP-3",
+      "what": "a notice link to another site is accepted",
+      "file": "app/Domain/Automation/Support/InternalPath.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Unit\\Automation\\DefinitionValidatorTest::test_the_screen_a_notice_opens_must_be_inside_the_product"
+      ],
+      "tests_run": [
+        "tests/Unit/Automation/DefinitionValidatorTest.php",
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 7.9,
+      "restored_identical": true
+    },
+    {
+      "id": "CP-1",
+      "what": "a retried notice is written twice (plain insert, not insert-or-ignore)",
+      "file": "app/Domain/Automation/Registry/Providers/CoreProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\CoreStepsTest::test_a_notice_step_that_runs_again_with_the_same_key_leaves_one_notice_per_person_and_one_event"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 9.3,
+      "restored_identical": true
+    },
+    {
+      "id": "CP-2",
+      "what": "everyone gets the same task key (only the first person gets a task)",
+      "file": "app/Domain/Automation/Registry/Providers/CoreProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\CoreStepsTest::test_a_task_step_puts_a_real_task_in_each_persons_list_once",
+        "Tests\\Feature\\Automation\\CoreStepsTest::test_a_task_step_that_runs_again_with_the_same_key_makes_no_second_task"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 5.9,
+      "restored_identical": true
+    },
+    {
+      "id": "CP-3",
+      "what": "a notice link that leaves the product is accepted at run time",
+      "file": "app/Domain/Automation/Registry/Providers/CoreProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\CoreStepsTest::test_a_stored_link_that_would_send_a_person_elsewhere_fails_the_run_with_a_plain_sentence_and_writes_nothing"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/CoreStepsTest.php"
+      ],
+      "seconds": 4.3,
+      "restored_identical": true
+    },
+    {
+      "id": "LP-1",
+      "what": "a course that does not exist is reported as done",
+      "file": "app/Domain/Automation/Registry/Providers/LmsProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ModuleProvidersTest::test_a_course_from_another_organisation_fails_in_plain_words_and_puts_nobody_on_it"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ModuleProvidersTest.php"
+      ],
+      "seconds": 4.3,
+      "restored_identical": true
+    },
+    {
+      "id": "VI-1",
+      "what": "another organisation's workflows are visible",
+      "file": "app/Domain/Automation/Policy/Visibility.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_another_organisations_workflow_is_not_found_never_forbidden"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 17.5,
+      "restored_identical": true
+    },
+    {
+      "id": "VI-2",
+      "what": "a colleague sees every personal workflow",
+      "file": "app/Domain/Automation/Policy/Visibility.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_a_department_workflow_is_visible_to_its_head_and_hr_and_not_to_another_departments_head",
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_a_personal_workflow_is_visible_to_its_owner_and_the_administrator_but_not_to_a_colleague",
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_a_run_is_visible_exactly_when_its_workflow_is"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 18.4,
+      "restored_identical": true
+    },
+    {
+      "id": "SA-1",
+      "what": "anyone may own a team workflow",
+      "file": "app/Domain/Automation/Policy/ScopeAuthority.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\TargetsAndAuthorityTest::test_a_team_workflow_belongs_to_a_manager_and_an_employee_cannot_own_one"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 36.5,
+      "restored_identical": true
+    },
+    {
+      "id": "AC-1",
+      "what": "a workflow you cannot see answers \"forbidden\" and so confirms it exists",
+      "file": "app/Http/Controllers/Platform/AutomationController.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_a_department_workflow_is_visible_to_its_head_and_hr_and_not_to_another_departments_head",
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_a_personal_workflow_is_visible_to_its_owner_and_the_administrator_but_not_to_a_colleague",
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_a_run_is_visible_exactly_when_its_workflow_is",
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_another_organisations_workflow_is_not_found_never_forbidden",
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_archiving_hides_the_workflow_and_cancels_what_was_waiting"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 28.9,
+      "restored_identical": true
+    },
+    {
+      "id": "RT-1",
+      "what": "editing, switching on, running and pausing need only the view right",
+      "file": "routes/platform.php",
+      "verdict": "SURVIVED",
+      "caught_by": [],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 184.8,
+      "restored_identical": true
+    },
+    {
+      "id": "RT-2",
+      "what": "archiving needs only the view right",
+      "file": "routes/platform.php",
+      "verdict": "SURVIVED",
+      "caught_by": [],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 314.7,
+      "restored_identical": true
+    },
+    {
+      "id": "RT-3",
+      "what": "creating needs only the view right",
+      "file": "routes/platform.php",
+      "verdict": "CAUGHT-BY-FULL-SUITE",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationRouteGateTest::test_every_route_asks_for_the_right_of_its_own_verb"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 319.9,
+      "restored_identical": true
+    },
+    {
+      "id": "AS-1",
+      "what": "a workflow that is not switched on can be run",
+      "file": "app/Domain/Automation/Service/AutomationService.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_pause_stops_manual_runs_and_resume_starts_them_again_and_wrong_states_are_conflicts"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 144.0,
+      "restored_identical": true
+    },
+    {
+      "id": "AS-2",
+      "what": "a double click on Run makes two runs (the idempotency key is ignored)",
+      "file": "app/Domain/Automation/Service/AutomationService.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_the_same_idempotency_key_is_the_same_run_so_a_double_click_starts_one"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 49.5,
+      "restored_identical": true
+    }
+  ]
+}
