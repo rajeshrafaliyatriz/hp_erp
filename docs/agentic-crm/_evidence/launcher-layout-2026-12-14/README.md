@@ -1,6 +1,6 @@
 # Launcher panel: one row, no scroll, Agent Management dropdown (14 Dec 2026)
 
-UI only. No database change, nothing sent. Code is in g2gv0 on branch `milan1`, **not committed, not pushed**.
+UI only. No database change, nothing sent. Code: g2gv0 branch `milan1`, commit 65137dd5, PR zeeltank/g2gv0#444. This folder and the log entry: PR rajeshrafaliyatriz/hp_erp#643. Both open (pushed 14 Dec on the owner's word); the owner merges; nothing is deployed.
 
 **Owner's ask (14 Dec, in Gujarati):** the panel behind the navbar's last (9-grid) button had to be scrolled. Make it wider with Platform services, AI and insights and Signal engine on one line, no scroll. In AI and insights, put one "Agent management" button that opens a dropdown holding Agent Dashboard, Agentic Library, Create Agent, Run Log, Analytics, Multi-Agent, Reflection.
 
@@ -63,4 +63,4 @@ Every window: Esc closes the dropdown first and leaves the panel open, a second 
 
 ## Next
 
-The owner looks at it in the real app. Commit and push only on his word, on the checked-out branch (`milan1`).
+The owner looks at it in the real app and merges the two PRs (they do not depend on each other). Deploying is a separate step.
