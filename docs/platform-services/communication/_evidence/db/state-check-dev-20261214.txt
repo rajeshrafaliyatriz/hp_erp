@@ -1,0 +1,13 @@
+connection=mysql database=hp_erp
+g2g_comm_message            exists=1 rows=0
+g2g_comm_event              exists=1 rows=0
+g2g_comm_heartbeat          exists=1 rows=0
+g2g_comm_template           exists=1 rows=0
+g2g_comm_account            exists=1 rows=0
+g2g_comm_account_health     exists=1 rows=0
+migrations table: 2027_01_14_100000_create_g2g_comm_ledger_tables batch 531
+migrations table: 2027_01_14_100100_create_g2g_comm_config_tables batch 532
+tenant_setting rows with key comm.*: 0
+school_setup rows with id 99301 or 99302 (sentinel organisations): 0
+done
+exit=0

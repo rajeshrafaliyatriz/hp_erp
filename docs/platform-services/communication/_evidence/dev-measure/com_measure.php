@@ -115,6 +115,8 @@ $TABLES = [
     'jobs', 'failed_jobs', 'g2g_event', 'g2g_event_delivery', 'g2g_platform_task_runs',
     'tblmenumaster_g2g', 'tblgroupwise_rights_g2g', 'tbluserprofilemaster',
     'g2g_automation', 'g2g_automation_run', 'g2g_automation_heartbeat',
+    // the six tables this work adds (CONTRACT.md section 3): absent on 14 Dec before the migrations, listed so the schema file shows them afterwards
+    'g2g_comm_message', 'g2g_comm_event', 'g2g_comm_heartbeat', 'g2g_comm_template', 'g2g_comm_account', 'g2g_comm_account_health',
 ];
 $out['tables_present'] = [];
 $schemaSql = "-- SHOW CREATE TABLE as host {$out['host']} / {$out['database']} really has it, measured " . date('c') . "\n\n";
