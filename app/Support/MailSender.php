@@ -59,7 +59,7 @@ final class MailSender
         // as a real tenant who simply hasn't configured one.
         $row = $tenantId === null ? null : self::resolveRow($tenantId, $moduleKey);
 
-        return $row === null ? Mail::mailer() : self::mailerForRow($row);
+        return $row === null ? Mail::mailer() : self::mailerForRow($row, $moduleKey);
     }
 
     /**
@@ -68,9 +68,12 @@ final class MailSender
      * own "Test" button, which must prove THIS exact row's credentials
      * work, not whichever one resolution would otherwise pick.
      */
-    public static function mailerForRow(object $row): Mailer
+    public static function mailerForRow(object $row, ?string $callerModule = null): Mailer
     {
         $mailer = Mail::build([
+            // Communication seam (Docs/platform-services/communication/CONTRACT.md section 7): `build()` hands this name to the Mailer, and Laravel puts it in
+            // every MessageSending / MessageSent event, so the listeners know WHOSE mail it is without a single call site changing.
+            'name' => self::stamp($row, $callerModule),
             'transport' => 'smtp',
             'host' => $row->server_address,
             'port' => (int) $row->port,
@@ -81,6 +84,17 @@ final class MailSender
         $mailer->alwaysFrom($row->gmail, $row->from_name ?: null);
 
         return $mailer;
+    }
+
+    /**
+     * `g2g|<organisation>|<module the caller asked for>|<profile id>`. The module is the CALLER's (a send site that fell back to the organisation default still
+     * says which module it is), reduced to letters, digits and underscore so it can never contain the separator.
+     */
+    private static function stamp(object $row, ?string $callerModule): string
+    {
+        $module = preg_replace('/[^A-Za-z0-9_]/', '', (string) ($callerModule ?? $row->module_key ?? '')) ?? '';
+
+        return 'g2g|' . (int) ($row->sub_institute_id ?? 0) . '|' . $module . '|' . (int) ($row->id ?? 0);
     }
 
     /** Whether this tenant has configured ANY profile (module-specific or default) - informational, not a gate. */

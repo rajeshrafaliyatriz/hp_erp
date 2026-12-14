@@ -2,6 +2,7 @@
 
 namespace App\Services\Sms;
 
+use App\Domain\Communication\Seam\GatewayGuard;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -15,7 +16,11 @@ use Illuminate\Support\Facades\Http;
  */
 class TenantSmsGateway
 {
-    /** @return array{url: string, pram: string, mobileVar: string, textVar: string, lastVar: string}|null */
+    /**
+     * `tenantId` rides along so `dispatch()` knows whose gateway this is without any caller changing (the Communication seam needs it: CONTRACT.md section 7).
+     *
+     * @return array{url: string, pram: string, mobileVar: string, textVar: string, lastVar: string, tenantId: int}|null
+     */
     public function resolve(int $tenantId): ?array
     {
         $vaultRow = DB::table('g2g_integration_credentials')
@@ -34,7 +39,7 @@ class TenantSmsGateway
                 return [
                     'url' => $config['url'], 'pram' => $config['pram'] ?? '',
                     'mobileVar' => $config['mobile_var'], 'textVar' => $config['text_var'],
-                    'lastVar' => $config['last_var'] ?? '',
+                    'lastVar' => $config['last_var'] ?? '', 'tenantId' => $tenantId,
                 ];
             }
         }
@@ -45,7 +50,7 @@ class TenantSmsGateway
             return [
                 'url' => $legacy->url, 'pram' => $legacy->pram ?? '',
                 'mobileVar' => $legacy->mobile_var, 'textVar' => $legacy->text_var,
-                'lastVar' => $legacy->last_var ?? '',
+                'lastVar' => $legacy->last_var ?? '', 'tenantId' => $tenantId,
             ];
         }
 
@@ -92,8 +97,31 @@ class TenantSmsGateway
         return null;
     }
 
-    /** @return array{0: string, 1: ?string} [status 'sent'|'failed', error reason] */
+    /**
+     * Sends one message, through the Communication seam: the safety floor and the organisation's mode may hold it BEFORE any request is made (answered as a
+     * failure carrying the plain reason, which every caller already logs), and what the gateway answered is recorded in the ledger either way.
+     *
+     * @return array{0: string, 1: ?string} [status 'sent'|'failed', error reason]
+     */
     public function dispatch(array $gateway, string $toNumber, string $message): array
+    {
+        $tenantId = (int) ($gateway['tenantId'] ?? 0);
+        $account = 'sms:' . $tenantId;
+        $guard = new GatewayGuard();
+        $ticket = $guard->before('sms', $tenantId, $toNumber, $account);
+
+        if ($ticket['held']) {
+            return ['failed', $ticket['sentence']];
+        }
+
+        $result = $this->deliver($gateway, $toNumber, $message);
+        $guard->after($ticket['row'], $tenantId, $account, $result[0] === 'sent', null, $result[1]);
+
+        return $result;
+    }
+
+    /** @return array{0: string, 1: ?string} the original dispatch(), unchanged */
+    private function deliver(array $gateway, string $toNumber, string $message): array
     {
         $url = $gateway['url'] . $gateway['pram'] . $gateway['mobileVar'] . $toNumber
             . $gateway['textVar'] . urlencode($message) . urlencode($gateway['lastVar']);
