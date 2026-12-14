@@ -199,7 +199,7 @@ Counts read at the safe stop: 7 workflows, 7 versions, 2 schedules, 114 runs, 11
 ## 11. Git
 
 ### 11.1 Today's commits by this session (hp_erp, `Milan-2`, **not pushed**)
-`323aee0b` engine, clock, API, tests, migration (72 files) · `fc3f8633` docs and evidence · `b6f21023` live rollout evidence and changelog row · `ec8d5f0a` HR, Competency and Learning providers and templates · `d6821add` gaps found by the mutation proof, the menu-row migration, empty problems as `{}` · plus one docs commit that contains this file. **g2gv0: no commits by this session today** (all front-end work is uncommitted).
+`323aee0b` engine, clock, API, tests, migration (72 files) · `fc3f8633` docs and evidence · `b6f21023` live rollout evidence and changelog row · `ec8d5f0a` HR, Competency and Learning providers and templates · `d6821add` gaps found by the mutation proof, the menu-row migration, empty problems as `{}` · plus the docs commit `e5ecc91e` (18:52; handover, resume prompt, CRM entries, evidence, changelog row 116) and one small correction commit after it (this file as last edited). Find both with `git log -- docs/platform-services/workflows-schedules/HANDOVER-workflows-schedules-2026-12-14.md`. When this file was last edited (about 18:55) `Milan-2` was 0 behind and 10 ahead of `origin/Milan-2`: 7 are mine (the five above plus these two) and 3 are the Communication session's (`9c9155b6`, `6078702c`, `15f6a3f6`); the count is higher if another session has committed since. Nothing is pushed. **g2gv0: no commits by this session today** (all front-end work is uncommitted).
 
 ### 11.2 Not mine (so not claimed here)
 Other commits today in hp_erp belong to other sessions (Capability, Group hierarchy, Roles and Permissions, launcher, Communication). In g2gv0 the commits `65137dd5`, `3c728541`, `27329839`, `78cb4bfe` are other sessions'. In both working trees many modified and untracked files belong to other sessions (Capability, Communication, Audit log, Roles and Permissions and rights enforcement, multi-institute). **Attribution method:** I used my own record of what I created, the agents' reported file lists, and `git diff` of each shared file; I did not attribute by author, because sessions share one git identity.
@@ -207,7 +207,7 @@ Other commits today in hp_erp belong to other sessions (Capability, Group hierar
 ### 11.3 Uncommitted changes of mine and why they were not committed
 - **T3's production code and tests (hp_erp):** complete and verified, but it changes behaviour (for example a stricter write gate on approval chains that could return a 403 to administrators whose rights rows are view-only). Because commits on `Milan-2` flow into the owner's merge, I kept this uncommitted until the owner or the next session has made the WS-025 decision (section 8.3) and run the read-only query on live.
 - **All g2gv0 front-end files:** not reviewed hunk by hunk by me, not wired, not rendered in a browser, and one changed file (`app/platform-services/scheduler/page.tsx`) alters an existing page. Per a memory note, the owner's VS Code Sync can push the checked-out branch, so I did not commit unreviewed UI to `milan1`.
-- `docs/agentic-crm/DB-CHANGELOG.md`: only **my** row 116 may be committed; rows 113 to 115 and a second row numbered 112 (a Future Varsity onboarding row) were added by other sessions and must not be committed by me.
+- `docs/agentic-crm/DB-CHANGELOG.md`: my rows are 112 (the six tables) and 116 (the menu row). Both are committed now; row 116 went in with the docs commit of the safe stop, staged alone (a blob made from HEAD plus my one row, so the other sessions' working-tree rows were not touched). At the final check (18:52) the rows still uncommitted in that working-tree file were 111, 111b, 113, 114, 115 and 117, all other sessions'; never commit them. (At 18:40 one of them was numbered 112 as well; its session renumbered it 111b since. Look at the file before you add a row.)
 
 ### 11.4 Backup of the uncommitted work
 Because the uncommitted work exists only in the working trees, a copy was made **outside both repositories** in `D:\dev\wf-safe-stop-2026-12-14\` (made at the safe stop and made again after the last agent stopped; the manifest says how many files it holds):
@@ -264,7 +264,7 @@ Surveyed in `_evidence/web-reports/02-design-skills-survey.md` (agent-read). Ins
 - The runs API has **no module filter** (the History tab filters on the client); the workflow list has **no "may create" flag**; History reads the whole registry only for the organisation's zone (T2a's list, section 18).
 - `can_retry` is true for a failed run of a workflow that is switched off; the server then answers 409 (the screen shows its sentence).
 - An employee who is given the personal right cannot yet see a launcher entry (the rights endpoint is in another session's files).
-- Two rows numbered 112 in `DB-CHANGELOG.md`.
+- `DB-CHANGELOG.md` is edited by several sessions at once; row numbers can collide (see section 11.3).
 - The front end is untested in a browser; the Gujarati text is unreviewed by a native reader.
 
 ---
