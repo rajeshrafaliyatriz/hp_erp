@@ -107,24 +107,28 @@ Route::get('/', function () {
 });
 
 /*
- * POST is the canonical login contract. During the backend/frontend rollout,
- * keep the old GET client working only when it actually sends its legacy query
- * parameters; the response is marked deprecated and this bridge is removed
- * after the frontend is deployed. New clients must never put credentials in a
- * URL because browser history and access logs can retain them.
+ * POST is the canonical login contract: credentials belong in a request body, never in a URL (browser history,
+ * access logs, proxy logs and Referer headers keep URLs). The deployed front end has signed in with POST since
+ * 11 Dec 2026, so the old GET client bridge is OFF by default (config auth.legacy_get_login, env
+ * AUTH_LEGACY_GET_LOGIN). Turning it on is an emergency switch for an old client; each use is logged
+ * (the e-mail address only, never the password) and the response is marked deprecated.
  */
 Route::post('/login', [authController::class, 'index'])->name('login.store');
 Route::get('/login', function (Request $request) {
-    if (! $request->has(['email', 'password'])) {
+    if (! config('auth.legacy_get_login') || ! $request->has(['email', 'password'])) {
         return response()->json([
             'status' => false,
             'message' => 'Login requires POST /login with a request body.',
         ], 405, ['Allow' => 'POST']);
     }
 
+    \Illuminate\Support\Facades\Log::warning('Legacy GET /login used (credentials in a URL); move this client to POST /login.', [
+        'email' => (string) $request->query('email'),
+        'ip' => $request->ip(),
+    ]);
+
     $response = app(authController::class)->index($request);
     $response->headers->set('Deprecation', 'true');
-    $response->headers->set('Sunset', now()->addDays(14)->toRfc7231String());
 
     return $response;
 })->name('login.legacy');

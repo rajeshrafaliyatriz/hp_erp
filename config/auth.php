@@ -112,4 +112,17 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Legacy GET /login (credentials in the web address)
+    |--------------------------------------------------------------------------
+    |
+    | OFF by default since 14 Dec 2026. The deployed front end signs in with POST /login; a URL such as
+    | /login?email=..&password=.. is copied into browser history, access logs, proxy logs and Referer headers.
+    | Set AUTH_LEGACY_GET_LOGIN=true only as an emergency switch for an old client that cannot be changed
+    | yet; every use is logged as a warning (without the password) so it can be found and retired.
+    |
+    */
+    'legacy_get_login' => (bool) env('AUTH_LEGACY_GET_LOGIN', false),
+
 ];

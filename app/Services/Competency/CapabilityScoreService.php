@@ -3,6 +3,7 @@
 namespace App\Services\Competency;
 
 use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -135,12 +136,14 @@ final class CapabilityScoreService
 
     private function ratingFacts(int $tenant, int $userId, array $ids, Carbon $at): array
     {
-        $rows = DB::table('competency_kasba_rating as r')->join('competency_kasba_item as i', 'i.id', '=', 'r.kasba_item_id')->where('r.sub_institute_id', $tenant)->where('r.user_id', $userId)->whereIn('i.competency_id', $ids)->get(['i.competency_id', 'r.assessor_id', 'r.source', 'r.rated_at']);
+        // UsableRatings: the one scope every reader of the rating table applies, so a rating marked as test data cannot make a competency look verified here while the engine ignores it.
+        $rows = UsableRatings::scope(DB::table('competency_kasba_rating as r'), 'r')->join('competency_kasba_item as i', 'i.id', '=', 'r.kasba_item_id')->where('r.sub_institute_id', $tenant)->where('r.user_id', $userId)->whereIn('i.competency_id', $ids)->get(['i.competency_id', 'r.assessor_id', 'r.source', 'r.rated_at']);
         $staleDays = (int) (app(EngineSwitches::class)->for($tenant)[EngineSwitches::STALE_DAYS] ?? 0);
         $out = [];
         foreach ($rows->groupBy('competency_id') as $cid => $group) {
             $newest = $group->max('rated_at');
-            $verified = $group->contains(fn ($r) => ((int) ($r->assessor_id ?? 0) > 0 && (int) $r->assessor_id !== $userId) || in_array((string) $r->source, ['assessment', 'task_verified', 'lms_assessment'], true));
+            // The engine's own rule (EngineRules::isSelfRating), so the score and the gap engine can never disagree: a quiz result (assessor = the learner) and a library or automatic rating (no assessor) are verified; only a person's own claim is not.
+            $verified = $group->contains(fn ($r) => !EngineRules::isSelfRating($r->source === null ? null : (string) $r->source, $r->assessor_id, $userId));
             $out[(int) $cid] = ['self_only' => !$verified, 'stale' => $staleDays > 0 && $newest !== null && Carbon::parse($newest)->addDays($staleDays)->lt($at), 'newest' => $newest];
         }
         return $out;
