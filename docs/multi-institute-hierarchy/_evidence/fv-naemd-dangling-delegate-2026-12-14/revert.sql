@@ -1,0 +1,1 @@
+INSERT INTO group_delegates (id, home_user_id, parent_sub_institute_id, child_sub_institute_id, delegate_user_id, revoked_at, created_at, updated_at) VALUES (1, 585, 17, 18, 607, '2026-12-14 09:50:15', '2026-11-30 11:05:51', '2026-12-14 09:50:15');
