@@ -94,8 +94,8 @@ class MariaDb101SafetyTest extends TestCase
         $files = glob(dirname(__DIR__, 2) . '/database/migrations/*.php') ?: [];
 
         return array_values(array_filter($files, fn (string $f) => (strcmp(basename($f), self::FIRST_MIGRATION_NOT_ON_LIVE) >= 0 && str_starts_with(basename($f), '2026_12_'))
-            // Workflows and Schedules (Docs/platform-services/workflows-schedules/CONTRACT.md): named 2027_01_12_14nnnn_ so they sort after every migration on both hosts.
-            || str_starts_with(basename($f), '2027_01_12_14')));
+            // Workflows and Schedules (Docs/platform-services/workflows-schedules/CONTRACT.md): named 2027_01_12_1nnnnn_ (the core tables, the My workflows menu row) so they sort after every migration on both hosts.
+            || str_starts_with(basename($f), '2027_01_12_1')));
     }
 
     /** @return list<string> */

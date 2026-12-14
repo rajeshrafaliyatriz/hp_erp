@@ -51,7 +51,7 @@ class AutomationController extends PlatformController
     protected function answer(Closure $work, string $message = 'OK', int $status = 200): JsonResponse
     {
         try {
-            return $this->success($message, $work(), $status);
+            return $this->success($message, $this->mapsAsObjects($work()), $status);
         } catch (AutomationInvalid $e) {
             return $this->failure($e->getMessage(), 422, $e->errors());
         } catch (AutomationForbidden $e) {
@@ -63,6 +63,22 @@ class AutomationController extends PlatformController
         } catch (Throwable $e) {
             return $this->handle($e);
         }
+    }
+
+    /**
+     * The fields whose empty value is a MAP (field => sentence) must leave as `{}`, not `[]`. PHP cannot tell an empty map from an empty list; JSON, and the
+     * screen's types, can. A client that reads `problems['steps']` is fine either way; one that checks the shape, or a typed one, is not.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function mapsAsObjects(array $data): array
+    {
+        if (array_key_exists('problems', $data) && $data['problems'] === []) {
+            $data['problems'] = new \stdClass();
+        }
+
+        return $data;
     }
 
     // ─── reads ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Automation;
 
 use App\Domain\Automation\Engine\Heartbeat;
+use App\Domain\Automation\Engine\Lifecycle;
 use App\Domain\Automation\Engine\Pruner;
 use App\Domain\Automation\Engine\Reaper;
 use App\Domain\Automation\Engine\RunExecutor;
@@ -371,6 +372,28 @@ class RunEngineTest extends TestCase
         DB::table('tblgroupwise_rights_g2g')->where('profile_id', $employee['profile'])->update(['can_view' => 0]);
         $this->assertSame('skipped', $this->go($this->queueRun($id)), 'without it, the second run is refused');
         $this->assertStringContainsString('personal workflows', (string) DB::table(Tables::RUN)->where('automation_id', $id)->where('status', 'skipped')->value('reason'));
+    }
+
+    public function test_the_pause_rule_itself_never_pauses_on_successes_or_on_a_streak_broken_by_the_newest_run(): void
+    {
+        // The only callers ask right after a failure, so a streak of successes never reaches the rule in practice: this asks the rule directly, so that the
+        // check which keeps it that way cannot be removed in a refactor without a test saying so.
+        $successes = $this->workflow(['steps' => [$this->step('s1')]]);
+        foreach (range(1, 5) as $n) {
+            $this->queueRun($successes, ['status' => Status::RUN_SUCCEEDED]);
+        }
+        $this->assertFalse(Lifecycle::pauseIfFailingRepeatedly(DB::table(Tables::AUTOMATION)->find($successes), 5), 'five successes in a row are not a reason to pause');
+        $this->assertSame(Status::ACTIVE, DB::table(Tables::AUTOMATION)->find($successes)->status);
+
+        $broken = $this->workflow(['steps' => [$this->step('s1')]]);
+        foreach (range(1, 4) as $n) {
+            $this->queueRun($broken, ['status' => Status::RUN_FAILED]);
+        }
+        $this->queueRun($broken, ['status' => Status::RUN_SUCCEEDED]);   // the newest run worked
+        $this->assertFalse(Lifecycle::pauseIfFailingRepeatedly(DB::table(Tables::AUTOMATION)->find($broken), 5), 'four failures and then a success are not five failures in a row');
+        $this->assertSame(Status::ACTIVE, DB::table(Tables::AUTOMATION)->find($broken)->status);
+
+        $this->assertFalse(Lifecycle::pauseIfFailingRepeatedly(DB::table(Tables::AUTOMATION)->find($broken), 0), 'a limit of 0 means never');
     }
 
     public function test_three_failed_runs_in_a_row_pause_the_workflow_and_a_success_in_between_does_not_count_against_it(): void

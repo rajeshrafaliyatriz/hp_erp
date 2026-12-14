@@ -108,6 +108,23 @@ class AutomationApiTest extends TestCase
 
     // ─── making and switching on ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
+    public function test_no_problems_is_an_empty_object_on_the_wire_not_an_empty_list(): void
+    {
+        $employee = $this->employee();
+
+        // The contract (and the screen's types) say `problems` is a map of field => sentence. An empty PHP array encodes as `[]`; it must reach the client as `{}`.
+        $created = $this->api('POST', '', $employee, ['name' => 'Good', 'scope_type' => 'personal', 'definition' => $this->manual()])->assertCreated();
+        $this->assertStringContainsString('"problems":{}', $created->getContent());
+        $id = $created->json('data.id');
+        $this->assertStringContainsString('"problems":{}', $this->api('GET', "/$id", $employee)->getContent());
+        $this->assertStringContainsString('"problems":{}', $this->api('PUT', "/$id", $employee, ['name' => 'Renamed'])->getContent());
+        $this->assertStringContainsString('"problems":{}', $this->api('POST', '/preview', $employee, ['scope_type' => 'personal', 'definition' => $this->manual()])->getContent());
+
+        // and a draft that is missing something still sends the map it always did
+        $half = $this->api('POST', '', $employee, ['name' => 'Half', 'scope_type' => 'personal', 'definition' => ['trigger' => ['kind' => 'manual']]])->assertCreated();
+        $this->assertStringContainsString('"problems":{"steps":"Add at least one step: what should happen?"}', $half->getContent());
+    }
+
     public function test_a_draft_can_be_saved_unfinished_and_says_what_is_missing(): void
     {
         $employee = $this->employee();

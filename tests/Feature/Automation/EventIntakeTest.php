@@ -124,6 +124,21 @@ class EventIntakeTest extends TestCase
         $this->assertSame(0, DB::table(Tables::DELIVERY)->where('event_id', $before)->count(), 'and the old event is not even ledgered');
     }
 
+    public function test_a_workflow_switched_on_after_an_event_never_acts_on_it_even_when_an_older_workflow_was_already_listening(): void
+    {
+        // The query reads events from the EARLIEST activation of any listener, so for the newer workflow only its own check stands between it and history.
+        $early = $this->listener();                                                         // switched on a day ago
+        $late = $this->listener(['activated_at' => Utc::ms($this->now->subMinute())]);      // switched on one minute ago
+        $person = $this->person('employee');
+        $this->happen(['user_id' => $person['id']], self::T, self::EVENT, $this->now->subMinutes(30)->format('Y-m-d H:i:s.v'));   // between the two
+
+        $stats = $this->intake();
+
+        $this->assertSame(['events' => 1, 'matched' => 1, 'runs' => 1], $stats);
+        $this->assertCount(1, $this->runsOf($early), 'it was already on when the event happened');
+        $this->assertCount(0, $this->runsOf($late), 'it was switched on thirty minutes AFTER the event happened: switching on never replays history');
+    }
+
     public function test_a_paused_or_archived_workflow_hears_nothing(): void
     {
         $paused = $this->listener(['status' => 'paused']);
