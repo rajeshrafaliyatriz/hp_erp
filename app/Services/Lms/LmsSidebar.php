@@ -143,6 +143,7 @@ final class LmsSidebar
 
         $root = $byLink[self::ROOT][0];
         $out['root_id'] = (int) $root['id'];
+        $capabilityRootId = isset($byLink['/module/capability-intelligence']) ? (int) $byLink['/module/capability-intelligence'][0]['id'] : null;
 
         /** @var array<string, array{id:int, new:bool, parent_link:string, name:string}> $nodes */
         $nodes = [];
@@ -151,6 +152,12 @@ final class LmsSidebar
             $parentKnown = $parentLink === self::ROOT || isset($nodes[$parentLink]);
             if (! $parentKnown) {
                 $out['skipped'][$link] = "its parent {$parentLink} is not on this connection";
+
+                continue;
+            }
+            // A screen that capability:group-sidebar has moved under Capability Intelligence is no longer part of the LMS: re-running this restructure must not pull it back (14 Dec 2026).
+            if (isset($byLink[$link]) && $capabilityRootId !== null && (int) $byLink[$link][0]['parent_id'] === $capabilityRootId) {
+                $out['skipped'][$link] = 'moved to Capability Intelligence';
 
                 continue;
             }
