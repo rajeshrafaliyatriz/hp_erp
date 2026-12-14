@@ -35,8 +35,11 @@ use Illuminate\Support\Facades\Route;
 | authenticated employee could rewrite any profile's rights, including their
 | own. Changing who can see what is an administrator action.
 |
-| The reads stay `api.token`: seeing the matrix is not changing it, and HR
-| legitimately needs to read it.
+| The reads stay `api.token` at the route, but the CONTROLLER now refuses anyone who
+| is neither an administrator nor holding View on the Role & Permissions screen,
+| and answers 404 for a profile of another organisation (RP-002, 14 Dec 2026).
+| Before that, "HR legitimately needs to read it" was true of every signed-in
+| employee of every organisation.
 */
 
 Route::prefix('user')->group(function () {
@@ -63,4 +66,13 @@ Route::prefix('user')->group(function () {
     Route::post('save_user_profile_g2g',
         [tblmenumasterG2gController::class, 'storeUserProfileG2g'])
         ->middleware('profile:admin')->name('save_user_profile_g2g');
+
+    // RP-013. Rename or describe a role, and delete one. Administrator only, like creating one: a role decides privilege.
+    Route::put('update_user_profile_g2g/{id}',
+        [tblmenumasterG2gController::class, 'updateUserProfileG2g'])
+        ->whereNumber('id')->middleware('profile:admin')->name('update_user_profile_g2g');
+
+    Route::delete('delete_user_profile_g2g/{id}',
+        [tblmenumasterG2gController::class, 'deleteUserProfileG2g'])
+        ->whereNumber('id')->middleware('profile:admin')->name('delete_user_profile_g2g');
 });

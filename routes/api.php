@@ -2800,9 +2800,18 @@ Route::post('/school-setup', [SchoolSetupController::class, 'store'])
 
 Route::post('/user-signup', [UserSignupController::class, 'store'])
     ->middleware(['api.token', 'platform.owner']);
-Route::get('/user-signup/{id}', [UserSignupController::class, 'show'])->middleware('api.token');
-Route::put('/user-signup/{id}', [UserSignupController::class, 'update'])->middleware('api.token');
-Route::delete('/user-signup/{id}', [UserSignupController::class, 'destroy'])->middleware('api.token');
+/*
+ * RP-001 (Roles and Permissions review, 14 Dec 2026). THE OTHER THREE VERBS OF /user-signup WERE LEFT OPEN.
+ *
+ * The create above was closed to platform owners, and these three were left behind with `api.token` alone. `update` finds the user by id with no organisation and no role
+ * check and writes `user_profile_id`, `is_admin`, `sub_institute_id`, `status`, e-mail and password straight from the request, so any signed-in employee could make
+ * themselves an administrator, move a person into another organisation, or reset the administrator's password and sign in as them; `destroy` deleted any user by id and
+ * then deleted the whole organisation's `academic_year` rows. Nothing in g2gv0 calls any of them. They are now the same `platform.owner` act as the create: the screens that
+ * change a person are /api/employees-management (profile:admin,hr, with the rank rules) and the account screen.
+ */
+Route::get('/user-signup/{id}', [UserSignupController::class, 'show'])->middleware(['api.token', 'platform.owner']);
+Route::put('/user-signup/{id}', [UserSignupController::class, 'update'])->middleware(['api.token', 'platform.owner']);
+Route::delete('/user-signup/{id}', [UserSignupController::class, 'destroy'])->middleware(['api.token', 'platform.owner']);
 
 Route::post('/update-fcm-token', [tbluserController::class, 'updateFcmToken'])->middleware('api.token');
 
@@ -2822,6 +2831,8 @@ Route::prefix('skill-heatmap')->middleware('api.token')->group(function () {
 
 });
 
+// RP-018: who may import people is decided inside the controller, after it has authenticated the caller itself: a route-level gate would have changed the answer a bad token
+// gets (pinned by tests/Security/DirectCallers/GroupYSitesTest).
 Route::post('/import-users', [UserImportController::class, 'importUsers']);
 // These 5 carried no route-level login check at all â€” tokenUser() only read the
 // token from the request body/query, never the standard Authorization header.
@@ -3599,6 +3610,8 @@ Route::post('/readiness/gates/acknowledge', [\App\Http\Controllers\Api\Readiness
 // own test, and NEITHER ENDPOINT ACCEPTS A user_id, so there is no subject to
 // authorise and nothing to tamper with.
 Route::post('/competency/ai-assessment/generate', [\App\Http\Controllers\Api\Competency\AiAssessmentController::class, 'generate'])->middleware('profile:admin,hr');
+// AUTHOR is the same coarse guard as GENERATE: a person writes the questions instead of the AI, nothing else about who may create a test changes.
+Route::post('/competency/ai-assessment/author', [\App\Http\Controllers\Api\Competency\AiAssessmentController::class, 'author'])->middleware('profile:admin,hr');
 Route::get('/competency/ai-assessment/mine', [\App\Http\Controllers\Api\Competency\AiAssessmentController::class, 'mine'])->middleware('api.token');
 Route::post('/competency/ai-assessment/submit', [\App\Http\Controllers\Api\Competency\AiAssessmentController::class, 'submit'])->middleware('api.token');
 // PUBLISH is admin/hr and deliberately separate from generate(): an LLM wrote the
@@ -3610,8 +3623,6 @@ Route::get('/competency/ai-assessment/jobroles', [\App\Http\Controllers\Api\Comp
 // What one role CONTAINS - its competencies and their KASBA items - so the
 // generator can offer a scope narrower than the whole role.
 Route::get('/competency/ai-assessment/scope-options', [\App\Http\Controllers\Api\Competency\AiAssessmentController::class, 'scopeOptions'])->middleware('profile:admin,hr');
-// AUTHOR is the same coarse guard as GENERATE: a person writes the questions instead of the AI, nothing else about who may create a test changes.
-Route::post('/competency/ai-assessment/author', [\App\Http\Controllers\Api\Competency\AiAssessmentController::class, 'author'])->middleware('profile:admin,hr');
 
 /*
  * TAKING one: START anchors the clock server-side, MY-RESULT is what the person

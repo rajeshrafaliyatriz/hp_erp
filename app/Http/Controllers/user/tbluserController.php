@@ -18,6 +18,9 @@ use App\Models\user\tbluserModel;
 use App\Models\user\tbluserprofilemasterModel;
 use App\Services\Competency\RoleSkillRequirementSource;
 use App\Services\Competency\SkillLevelSource;
+use App\Support\PersonalAccessTokenResolver;
+use App\Support\RolePolicy;
+use App\Support\UserOrganization;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -112,6 +115,59 @@ class tbluserController extends Controller
         // The center is set only through EmployeeDirectoryController (EmployeeCenterRules): this controller copies ANY request key that is a tbluser column.
         'location_id',
     ];
+
+    /**
+     * RP-001 / RP-005 (Roles and Permissions review, 14 Dec 2026). WHO IS CHANGING WHOM, FROM WHAT THE SERVER KNOWS.
+     *
+     * These write methods (create, update, delete a person) were reachable by anybody holding a token: `auth` accepts any valid token, `menu` hands a `type=API` request
+     * straight on, and the methods then read the organisation (`sub_institute_id`) and the acting user (`user_id`) from the REQUEST. So any employee could reset the
+     * administrator's password, hand themselves `user_profile_id` = the Administrator profile (it was never in NEVER_WRITABLE, in spite of the comment above), or
+     * deactivate any user of any organisation by id.
+     *
+     * Now, for a token caller (the Next.js app, the mobile app) and for an ordinary Blade session, the caller is the token's owner or the session's user, the organisation is
+     * the caller's OWN, and App\Support\RolePolicy decides: administrators and HR manage people, HR only people below their own rank, nobody changes their own role, and only
+     * a live role of the organisation may be handed out. A group or platform administrator who is working inside another organisation (a switched session) keeps the
+     * legacy behaviour, because the rules above are written for "my own organisation".
+     *
+     * @return array{caller:object,tenant:int}|\Illuminate\Http\JsonResponse|null  null = leave the legacy behaviour alone
+     */
+    private function writeGate(Request $request)
+    {
+        $token = trim((string) ($request->bearerToken() ?: $request->input('token')));
+
+        if ($token !== '') {
+            $identity = $this->resolveApiIdentity($request);
+
+            return is_array($identity) ? ['caller' => $identity['user'], 'tenant' => $identity['sub_institute_id']] : $identity;
+        }
+
+        $sessionUserId = $request->hasSession() ? $request->session()->get('user_id') : null;
+        $caller = is_numeric($sessionUserId) ? tbluserModel::find((int) $sessionUserId) : null;
+
+        if (! $caller) {
+            return response()->json(['status_code' => 0, 'message' => 'Unauthorized'], 401);
+        }
+
+        $own = UserOrganization::idOf($caller);
+
+        if ($own === null || $request->session()->has('new_sub_institute_id') || (int) $request->session()->get('sub_institute_id') !== $own) {
+            return null;
+        }
+
+        return ['caller' => $caller, 'tenant' => $own];
+    }
+
+    private function writeRefusal(string $message, int $status = 403): \Illuminate\Http\JsonResponse
+    {
+        return response()->json(['status_code' => 0, 'message' => $message], $status);
+    }
+
+    /** Remembers who is acting and for which organisation, so updateData()/saveData() never read either from the request. */
+    private function actAs(Request $request, array $gate): void
+    {
+        $request->attributes->set('rp_tenant', $gate['tenant']);
+        $request->attributes->set('rp_actor', (int) $gate['caller']->id);
+    }
 
     public function index(Request $request)
     {
@@ -540,6 +596,23 @@ class tbluserController extends Controller
         $sub_institute_id = $request->session()->get('sub_institute_id');
         $type = $request->input('type');
 
+        $gate = $this->writeGate($request);
+        if ($gate instanceof \Illuminate\Http\JsonResponse) {
+            return $gate;
+        }
+        if (is_array($gate)) {
+            if (! RolePolicy::mayManagePeople($gate['caller'])) {
+                return $this->writeRefusal('Only an administrator or HR can add a person.');
+            }
+
+            if ($reason = RolePolicy::refusalToAssign($gate['caller'], (int) $request->input('user_profile_id'))) {
+                return $this->writeRefusal($reason);
+            }
+
+            $this->actAs($request, $gate);
+            $sub_institute_id = $gate['tenant'];
+        }
+
         // Validate email format
         $email = $request->input('email');
         if ($email) {
@@ -598,7 +671,7 @@ class tbluserController extends Controller
     public function saveData(Request $request)
     {
         $newRequest = $request->all();
-        $sub_institute_id = $request->session()->get('sub_institute_id');
+        $sub_institute_id = $request->attributes->get('rp_tenant', $request->session()->get('sub_institute_id'));
         $finalArray['sub_institute_id'] = $sub_institute_id;
         $finalArray['status'] = 1;
         unset($newRequest['user_image']);
@@ -625,7 +698,7 @@ class tbluserController extends Controller
             }
         }
         $finalArray['created_at'] = now();
-        $finalArray['created_by'] = session()->get('user_id');
+        $finalArray['created_by'] = $request->attributes->get('rp_actor', session()->get('user_id'));
         tbluserModel::insert($finalArray);
         $id = DB::getPdo()->lastInsertId();
 
@@ -681,9 +754,10 @@ class tbluserController extends Controller
     public function updateData(Request $request, $id)
     {
         // return $request;exit;
-        $sub_institute_id = $request->session()->get('sub_institute_id');
-        $user_id = session()->get('user_id');
-        if ($request->type == 'API') {
+        $sub_institute_id = $request->attributes->get('rp_tenant', $request->session()->get('sub_institute_id'));
+        $user_id = $request->attributes->get('rp_actor', session()->get('user_id'));
+        // Only a switched group/platform session still gets here without rp_tenant (see writeGate); a token caller never reads the organisation from the request.
+        if ($request->type == 'API' && ! $request->attributes->has('rp_tenant')) {
             $sub_institute_id = $request->input('sub_institute_id');
             $user_id = $request->input('user_id');
         }
@@ -1278,6 +1352,37 @@ class tbluserController extends Controller
     {
         // return $request;exit;
 
+        $gate = $this->writeGate($request);
+        if ($gate instanceof \Illuminate\Http\JsonResponse) {
+            return $gate;
+        }
+        if (is_array($gate)) {
+            $target = tbluserModel::where('id', $id)->where('sub_institute_id', $gate['tenant'])->first();
+
+            if (! $target) {
+                return $this->writeRefusal('That person does not belong to this organisation.', 404);
+            }
+
+            // Anyone may edit their own account; only an administrator, or HR for a person below them, may edit someone else's (password included).
+            if ($reason = RolePolicy::refusalToTouchAccount($gate['caller'], $target, true)) {
+                return $this->writeRefusal($reason);
+            }
+
+            if ($request->has('user_profile_id')) {
+                $newProfile = (int) $request->input('user_profile_id');
+
+                if ($newProfile === (int) $target->user_profile_id) {
+                    $request->request->remove('user_profile_id');   // not a change: leave the column alone
+                } elseif ((int) $gate['caller']->id === (int) $target->id) {
+                    return $this->writeRefusal('You cannot change your own role. Ask another administrator.');
+                } elseif ($reason = RolePolicy::refusalToAssign($gate['caller'], $newProfile)) {
+                    return $this->writeRefusal($reason);
+                }
+            }
+
+            $this->actAs($request, $gate);
+        }
+
         if (! $request->monday) {
             $request->request->add(['monday' => 0]);
         }
@@ -1357,29 +1462,56 @@ class tbluserController extends Controller
 
     public function destroy(Request $request, $id)
     {
-        $user = [
-            'status' => '0',
-            'deleted_by' => session()->get('user_id'),
-            'deleted_at' => now(),
-        ];
-        $type = $request->input('type');
-        tbluserModel::where(['id' => $id])->update($user);
-
-        $res['status_code'] = '1';
-        $res['message'] = 'User deleted successfully';
-
-        return is_mobile($type, 'add_user.index', $res);
+        return $this->deactivate($request, $id);
     }
 
     public function deactiveUser(Request $request, $id)
     {
+        return $this->deactivate($request, $id);
+    }
+
+    /**
+     * Deactivates (soft deletes) a person. RP-001: it used to match the id alone, so any token holder could switch off any user of any organisation. A gated caller may do
+     * it only to someone of their own organisation whom they may manage (RolePolicy), and never to themselves.
+     */
+    private function deactivate(Request $request, $id)
+    {
+        $type = $request->input('type');
+        $actorId = session()->get('user_id');
+        $tenant = null;
+
+        $gate = $this->writeGate($request);
+        if ($gate instanceof \Illuminate\Http\JsonResponse) {
+            return $gate;
+        }
+        if (is_array($gate)) {
+            $target = tbluserModel::where('id', $id)->where('sub_institute_id', $gate['tenant'])->first();
+
+            if (! $target) {
+                return $this->writeRefusal('That person does not belong to this organisation.', 404);
+            }
+
+            if ((int) $gate['caller']->id === (int) $target->id) {
+                return $this->writeRefusal('You cannot deactivate your own account.');
+            }
+
+            if ($reason = RolePolicy::refusalToTouchAccount($gate['caller'], $target)) {
+                return $this->writeRefusal($reason);
+            }
+
+            $actorId = (int) $gate['caller']->id;
+            $tenant = $gate['tenant'];
+        }
+
         $user = [
             'status' => '0',
-            'deleted_by' => session()->get('user_id'),
+            'deleted_by' => $actorId,
             'deleted_at' => now(),
         ];
-        $type = $request->input('type');
-        tbluserModel::where(['id' => $id])->update($user);
+        tbluserModel::where(['id' => $id])
+            ->when($tenant !== null, fn ($query) => $query->where('sub_institute_id', $tenant))
+            ->update($user);
+
         $res['status_code'] = '1';
         $res['message'] = 'User deleted successfully';
 

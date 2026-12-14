@@ -399,8 +399,10 @@ class EmployeeDirectoryController extends Controller
             ->orderBy('jobrole')
             ->get(['id', 'jobrole as name', 'department_id', 'jobrole_category as category']);
 
+        // A deleted role (Role and Permissions can now delete a custom one, as a soft delete) is not offered: picking it only ends in "That role does not belong to this organisation".
         $userProfiles = DB::table('tbluserprofilemaster')
             ->where('sub_institute_id', $tenantId)
+            ->whereNull('deleted_at')
             ->orderBy('name')
             ->get(['id', 'name']);
 
@@ -487,6 +489,18 @@ class EmployeeDirectoryController extends Controller
 
         if ($error = $this->checkReferences($request, $tenantId)) {
             return $error;
+        }
+
+        /*
+         * RP-021 (Roles and Permissions review, 14 Dec 2026). THE ROLE OF A NEW PERSON IS A HAND-OUT OF A ROLE.
+         *
+         * update() has refused a role at or above the caller's own since the day it was written; store() only checked that the profile existed in this organisation. The route is
+         * `profile:admin,hr`, so HR could create a person whose role was Administrator (and, with that person's e-mail address set to one they read, sign in as them). The same
+         * rule as every other hand-out now applies at creation: an administrator may give any role of the organisation, HR only a role below their own.
+         */
+        if ($request->filled('user_profile_id')
+            && ($reason = \App\Support\RolePolicy::refusalToAssign($identity['user'], (int) $request->input('user_profile_id')))) {
+            return response()->json(['status' => 0, 'message' => $reason], 403);
         }
 
         // Centers (plan R7, R8): filled in from a centered department, refused when it clashes, required once the institute has centers.
@@ -656,7 +670,9 @@ class EmployeeDirectoryController extends Controller
             $callerRank = self::rankOf(\App\Support\RoleKey::forUserId((int) $actorId));
             $grantRank = self::rankOf(\App\Support\RoleKey::forProfileId((int) $request->input('user_profile_id')));
 
-            if ($grantRank >= $callerRank) {
+            // RP-022: "at or above your own" also stopped an ADMINISTRATOR from making a second administrator, so an organisation could not add one from this screen - while the
+            // LMS screen has always let an administrator hand out any role of the organisation, administrator included (LMS-235). The rank rule is for everybody below that.
+            if ($grantRank >= $callerRank && ! \App\Support\RolePolicy::isAdministratorUser($identity['user'])) {
                 return response()->json([
                     'status' => 0,
                     'message' => 'You cannot give somebody a role at or above your own.',
