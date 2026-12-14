@@ -372,7 +372,8 @@ class OrganizationSettingsController extends Controller
                     // Null when the actor's account has since been removed. The
                     // entry survives them, which is the point of a trail.
                     'actor_name' => $row->actor_name ?: null,
-                    'detail' => $row->detail,
+                    // A rights change is stored as a JSON payload; the screen printed it raw. Say it in words (the stored row is untouched, and any other event type is returned as it is).
+                    'detail' => $row->type === 'rights.changed' ? \App\Support\RightsChangeText::describe($row->detail) : $row->detail,
                     'occurred_at' => $row->occurred_at,
                 ])->values(),
                 'total' => $total,

@@ -242,6 +242,13 @@ class GroupYSitesTest extends GroupYTestCase
 
         // The other tenant's own token reaches the same gate. (The profile endpoint answers with ITS owner: see its dedicated test.)
         $overrides = str_contains($site['label'], 'UserProfile') ? ['json' => ['data.id' => 2, 'data.user_profile_name' => 'Employee', 'data.sub_institute_id' => 2]] : [];
+
+        // RP-018 (14 Dec 2026): importing people is for administrators and HR. An EMPLOYEE's token still authenticates (the bad-token answers above are untouched) and is then
+        // refused for what it is; this is the one site whose post-authentication outcome is deliberately not "the same for everyone".
+        if (str_contains($site['label'], 'UserImport')) {
+            $overrides = ['status' => 403, 'json' => ['status' => false, 'message' => 'Only an administrator or HR can import people.']];
+        }
+
         $this->assertPostAuthOutcome($site, $this->hit($site, $this->otherToken), 'tenant-2 employee token', $overrides);
     }
 

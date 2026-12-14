@@ -1,0 +1,84 @@
+{
+    "mode": "APPLY",
+    "connection": "db3",
+    "host": "128.199.17.97",
+    "at": "2026-12-14T10:53:13+00:00",
+    "inserts": [
+        {
+            "profile_id": 37,
+            "menu_id": 23,
+            "can_view": 1,
+            "can_add": 0,
+            "can_edit": 0,
+            "can_delete": 0,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "13"
+        },
+        {
+            "profile_id": 37,
+            "menu_id": 8,
+            "can_view": 1,
+            "can_add": 0,
+            "can_edit": 0,
+            "can_delete": 0,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "13"
+        },
+        {
+            "profile_id": 40,
+            "menu_id": 23,
+            "can_view": 1,
+            "can_add": 0,
+            "can_edit": 0,
+            "can_delete": 0,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "14"
+        },
+        {
+            "profile_id": 40,
+            "menu_id": 8,
+            "can_view": 1,
+            "can_add": 0,
+            "can_edit": 0,
+            "can_delete": 0,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "14"
+        }
+    ],
+    "updates": [
+        {
+            "table": "tbluser",
+            "id": 55,
+            "column": "user_profile_id",
+            "from": 19,
+            "to": 25,
+            "before_image": {
+                "id": 55,
+                "sub_institute_id": 9,
+                "user_profile_id": 19,
+                "status": 1,
+                "is_admin": 0
+            }
+        }
+    ],
+    "skipped": [],
+    "menu_chain_screen_to_root": [
+        23,
+        8,
+        1
+    ],
+    "inserted_rights_row_ids": [
+        14361,
+        14362,
+        14363,
+        14364
+    ],
+    "undo_sql": [
+        "DELETE FROM tblgroupwise_rights_g2g WHERE id IN (14361,14362,14363,14364);",
+        "UPDATE tbluser SET user_profile_id = 19 WHERE id = 55 AND user_profile_id = 25;"
+    ]
+}

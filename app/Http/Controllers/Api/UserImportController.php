@@ -54,6 +54,16 @@ class UserImportController extends Controller
             ], 403);
         }
 
+        // RP-018 (Roles and Permissions review, 14 Dec 2026): importing people is managing people. The tenant came from the token but nothing asked what the caller IS, so any
+        // employee could bulk-create accounts. Administrators and HR, as for every other write on people (`profile:admin,hr`); decided here, after the caller is authenticated,
+        // so the answer a bad token gets is exactly what it was.
+        if (! \App\Support\RoleKey::satisfies(\App\Support\RoleKey::forUser($accessToken->tokenable), ['admin', 'hr'])) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Only an administrator or HR can import people.',
+            ], 403);
+        }
+
         // ❌ Check file
         if (!$request->hasFile('file')) {
             return response()->json([

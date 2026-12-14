@@ -101,8 +101,15 @@ class RoleSettingsController extends Controller
          * `sub_institute_id` is inconsistently populated on older rows, so
          * filtering on it would silently under-count long-standing roles.
          */
+        /*
+         * COUNTED THE SAME WAY AS ROLE AND PERMISSIONS (RP-023, 14 Dec 2026). This used to count every row the role holds View on, hidden menus and rows with no place in the
+         * tree included, so the same role was "176 screens" here, "170" in the Role and Permissions list and "157 of 157" in its matrix. A screen is a menu row the matrix lists.
+         */
+        $listed = app(\App\Services\Rbac\RoleRightsService::class)->editableMenuIds($tenantId)->all();
+
         $rights = DB::table('tblgroupwise_rights_g2g')
             ->whereIn('profile_id', $profiles->pluck('id'))
+            ->whereIn('menu_id', $listed)
             ->where('can_view', 1)
             ->selectRaw('profile_id, COUNT(DISTINCT menu_id) as n')
             ->groupBy('profile_id')
