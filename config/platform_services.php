@@ -528,6 +528,16 @@ return [
             'tenant_scoped' => false,
             'estate_reason' => 'One pass covers every organisation together.',
         ],
+        'automations.tick' => [
+            'label' => 'Workflow clock',
+            'description' => 'Every minute: starts the scheduled workflows whose time has come, reacts to the events workflows listen for, runs what is waiting and records that the clock is alive. '
+                . 'It sends nothing outside the product: a workflow can only tell people in the app and give them tasks.',
+            'command' => 'automations:tick',
+            'module' => 'organization',
+            'component' => 'organization.departments',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation together; each workflow still runs inside its own organisation.',
+        ],
         'reports.send_scheduled' => [
             'label' => 'Send scheduled reports',
             'description' => 'Every 15 minutes: queues the e-mailed report runs whose time has come. It sends e-mail, behind the organisation switch, and the mail leaves only while a queue worker runs.',

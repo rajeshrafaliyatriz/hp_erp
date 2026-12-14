@@ -520,6 +520,26 @@ TaskRunLedger::track(
 );
 
 /*
+ * WORKFLOWS AND SCHEDULES - THE CLOCK (Docs/platform-services/workflows-schedules/CONTRACT.md section 7).
+ *
+ * Every minute: start the scheduled workflows whose time has come, react to the events workflows listen for, run what is waiting, and write the heartbeat the Workflows
+ * screen shows ("the clock is running / not running"). It needs no queue worker: it does its own work and ends well inside its minute (`--max-seconds` 50).
+ *
+ * IT IS NOT runInBackground(), ON PURPOSE. A background entry is closed by a second command (`schedule:finish`) that never reports on the Windows development
+ * machines: 25 of the 235 ledger rows on dev were left open for ever and their overlap lock held, so the next runs said "the previous run had not finished". The tick is
+ * short and bounded, so running it in the foreground costs nothing and cannot leave a row open. `withoutOverlapping(5)`: a lock left by a killed tick must not outlive five
+ * minutes (the engine's own leases and claims make a second tick harmless anyway; this only avoids wasted work). Skipped on a host that has not run the migration yet.
+ */
+TaskRunLedger::track(
+    Schedule::command('automations:tick')
+        ->everyMinute()
+        ->when(fn () => SchedulerGuards::tableIsThere('g2g_automation_run'))
+        ->withoutOverlapping(5)
+        ->onOneServer(),
+    'automations.tick'
+);
+
+/*
  * EVERY CRM RECORD GIVEN TO A PERSON GIVES THAT PERSON A TASK (Docs/task-integration/CONTRACT.md C3): the safety net.
  *
  * The middleware App\Http\Middleware\MirrorCrmAssignments makes the task the moment a CRM write succeeds. This catches what is not an HTTP request (imports, round-robin, workflows,
