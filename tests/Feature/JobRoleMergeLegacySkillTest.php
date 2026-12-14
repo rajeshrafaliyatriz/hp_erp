@@ -43,7 +43,8 @@ class JobRoleMergeLegacySkillTest extends TestCase
             $t->unsignedBigInteger('jobtitle_id')->nullable();
             $t->string('allocated_standards')->nullable();
         });
-        (require base_path('Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php'))->up();
+        $real = database_path('migrations/2027_01_10_092000_create_legacy_skill_map_tables.php');
+        (require (is_file($real) ? $real : base_path('Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/2027_01_10_092000_create_legacy_skill_map_tables.php')))->up();
 
         DB::table('s_user_jobrole')->insert([
             ['id' => 1, 'jobrole' => 'Auditor', 'department_id' => 1, 'status' => 'Active', 'sub_institute_id' => self::T],

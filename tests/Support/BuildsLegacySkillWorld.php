@@ -80,7 +80,9 @@ trait BuildsLegacySkillWorld
 
     private function newTables(): void
     {
-        (require base_path('Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/' . LegacySkillMap::MIGRATION . '.php'))->up();
+        // The migration has been promoted to database/migrations; the draft folder is only the fallback (as the other migration tests do).
+        $real = database_path('migrations/' . LegacySkillMap::MIGRATION . '.php');
+        (require (is_file($real) ? $real : base_path('Docs/capability-intelligence/tracks/2026-12-05/L1A-legacy-map/migration-draft/' . LegacySkillMap::MIGRATION . '.php')))->up();
     }
 
     /** The catalogue, two organisations' skills and roles, and the old role-skill rows (13 of organisation T, 4 of organisation O). */

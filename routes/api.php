@@ -3610,6 +3610,8 @@ Route::get('/competency/ai-assessment/jobroles', [\App\Http\Controllers\Api\Comp
 // What one role CONTAINS - its competencies and their KASBA items - so the
 // generator can offer a scope narrower than the whole role.
 Route::get('/competency/ai-assessment/scope-options', [\App\Http\Controllers\Api\Competency\AiAssessmentController::class, 'scopeOptions'])->middleware('profile:admin,hr');
+// AUTHOR is the same coarse guard as GENERATE: a person writes the questions instead of the AI, nothing else about who may create a test changes.
+Route::post('/competency/ai-assessment/author', [\App\Http\Controllers\Api\Competency\AiAssessmentController::class, 'author'])->middleware('profile:admin,hr');
 
 /*
  * TAKING one: START anchors the clock server-side, MY-RESULT is what the person

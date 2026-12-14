@@ -150,7 +150,8 @@ class BackfillEvidenceCommandsTest extends TestCase
         $this->assertSame(0, $code);
         $this->assertStringContainsString('1 task.approved (1 tasks)', $out);
         $this->assertStringContainsString('not linked: 1 - those write nothing until somebody links them', $out);
-        $this->assertStringContainsString('writes no level either way', $out);
+        // Whether the task-level rule is on or off for the organisation, the command says it writes no level.
+        $this->assertMatchesRegularExpression('/writes no level/i', $out);
         $this->assertSame(0, DB::table('competency_evidence')->count());
     }
 

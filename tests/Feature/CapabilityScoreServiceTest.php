@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\Competency\CapabilityScoreService;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -29,6 +30,50 @@ class CapabilityScoreServiceTest extends TestCase
         DB::table('competency')->insert([['id' => 1, 'sub_institute_id' => self::TENANT, 'name' => 'Testing'], ['id' => 2, 'sub_institute_id' => self::TENANT, 'name' => 'Delivery']]);
         DB::table('jobrole_competency_map')->insert([['sub_institute_id' => self::TENANT, 'jobrole_id' => self::ROLE, 'competency_id' => 1, 'required_proficiency' => 4, 'is_mandatory' => 1], ['sub_institute_id' => self::TENANT, 'jobrole_id' => self::ROLE, 'competency_id' => 2, 'required_proficiency' => 2, 'is_mandatory' => 0]]);
         DB::table('competency_kasba_item')->insert([['id' => 11, 'sub_institute_id' => self::TENANT, 'competency_id' => 1, 'item_label' => 'Testing', 'weight' => 1], ['id' => 12, 'sub_institute_id' => self::TENANT, 'competency_id' => 2, 'item_label' => 'Delivery', 'weight' => 1]]);
+    }
+
+    /**
+     * A quiz result (source lms_quiz) stores the learner as its assessor, and a library or automatic rating may store nobody.
+     * The gap engine calls both verified (EngineRules::isSelfRating), so the score must not halve them: on 14 Dec 2026 the live
+     * score read 90 / 100 for an employee with 5 of 5 requirements met because a quiz-verified competency counted as 0.5.
+     */
+    public function test_score_counts_quiz_and_library_evidence_as_verified_like_the_engine(): void
+    {
+        DB::table('competency_kasba_rating')->insert([
+            ['sub_institute_id' => self::TENANT, 'user_id' => self::USER, 'kasba_item_id' => 11, 'rating' => 5, 'assessor_id' => self::USER, 'source' => 'lms_quiz', 'rated_at' => '2026-12-01 10:00:00'],
+            ['sub_institute_id' => self::TENANT, 'user_id' => self::USER, 'kasba_item_id' => 12, 'rating' => 5, 'assessor_id' => null, 'source' => 'kasba_library', 'rated_at' => '2026-12-01 10:00:00'],
+        ]);
+
+        $score = app(CapabilityScoreService::class)->scoreFor(self::TENANT, self::USER);
+
+        $this->assertSame(1.0, $score['items'][0]['confidence_factor']);
+        $this->assertSame(1.0, $score['items'][1]['confidence_factor']);
+        $this->assertNotSame('unverified', $score['items'][0]['state']);
+        $this->assertNotSame('unverified', $score['items'][1]['state']);
+    }
+
+    /**
+     * A rating the owner marked as test data is hidden by every other reader of the rating table (UsableRatings, the one path: TestRatingsOnePathTest).
+     * The score read the table without that scope. The LEVEL still came from the engine, which is scoped, but the confidence factor asks 'is any rating here verified?'
+     * of the unscoped rows, so a test-marked rating from somebody else made a self-rated competency look verified and the score read higher than the engine's own state.
+     */
+    public function test_score_ignores_ratings_marked_as_test_data_like_the_engine(): void
+    {
+        Schema::table('competency_kasba_rating', function ($t) { $t->boolean('is_test_data')->default(false); });
+        UsableRatings::forget();
+        DB::table('competency_kasba_rating')->insert([
+            // the person's own rating, which is all the engine may see
+            ['sub_institute_id' => self::TENANT, 'user_id' => self::USER, 'kasba_item_id' => 11, 'rating' => 2, 'assessor_id' => self::USER, 'source' => 'self', 'rated_at' => '2026-12-01 10:00:00', 'is_test_data' => 0],
+            // an older rating by somebody else that the owner marked as test data
+            ['sub_institute_id' => self::TENANT, 'user_id' => self::USER, 'kasba_item_id' => 11, 'rating' => 5, 'assessor_id' => 7, 'source' => 'assessment', 'rated_at' => '2026-11-01 10:00:00', 'is_test_data' => 1],
+        ]);
+
+        $score = app(CapabilityScoreService::class)->scoreFor(self::TENANT, self::USER);
+
+        $this->assertSame(0.5, $score['items'][0]['confidence_factor'], 'only the self rating counts, so nothing here is verified');
+        $this->assertSame('unverified', $score['items'][0]['state']);
+
+        UsableRatings::forget();
     }
 
     public function test_score_applies_confidence_and_monthly_snapshot_is_updated_not_duplicated(): void
