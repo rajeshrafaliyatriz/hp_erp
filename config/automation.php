@@ -12,7 +12,10 @@ return [
      */
     'providers' => [
         \App\Domain\Automation\Registry\Providers\CoreProvider::class,
-        // Module providers are added here one at a time, each with its own tests (HRMS, Competency, LMS, CRM): a class is listed only once it exists.
+        \App\Domain\Automation\Registry\Providers\HrmsProvider::class,
+        \App\Domain\Automation\Registry\Providers\CompetencyProvider::class,
+        \App\Domain\Automation\Registry\Providers\LmsProvider::class,
+        // A module joins by adding ONE class here, with its own tests: a class is listed only once it exists (CRM's catalogue is the next).
     ],
 
     /*

@@ -62,6 +62,45 @@ final class Templates
                     ],
                 ],
             ],
+            [
+                'key' => 'hr.new_hire_welcome',
+                'title' => 'Welcome a new joiner',
+                'for' => 'HR',
+                'about' => 'When someone joins, gives HR a task to prepare their first week and tells their manager.',
+                'scope_type' => 'tenant', 'module' => 'hrms', 'name' => 'Welcome a new joiner',
+                'definition' => [
+                    'trigger' => ['kind' => 'event', 'event' => 'employee.hired', 'subject' => 'any'],
+                    'conditions' => [],
+                    'steps' => [
+                        ['key' => 'hr_task', 'type' => 'create_task', 'when' => [], 'params' => ['to' => 'role:hr_manager', 'title' => 'Prepare the first week for {{subject_name}}', 'description' => 'A new person has joined. Check their account, equipment and induction.', 'due_in_days' => 2, 'priority' => 'Medium']],
+                        ['key' => 'tell_manager', 'type' => 'notify', 'when' => [], 'params' => ['to' => 'subject_manager', 'title' => '{{subject_name}} is joining your team', 'body' => 'Please plan their first week.']],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'capability.gap_review',
+                'title' => 'Find a course for a skill gap',
+                'for' => 'HR and learning leads',
+                'about' => 'When a skill gap has no course to close it, gives HR a task to find or create one.',
+                'scope_type' => 'tenant', 'module' => 'competency', 'name' => 'Find a course for a skill gap',
+                'definition' => [
+                    'trigger' => ['kind' => 'event', 'event' => 'capability.course_gap_flagged', 'subject' => 'any'],
+                    'conditions' => [],
+                    'steps' => [['key' => 'find_course', 'type' => 'create_task', 'when' => [], 'params' => ['to' => 'role:hr_manager', 'title' => 'Find a course for {{competency_name}}', 'description' => '{{affected_count}} people need this skill and no course covers it yet.', 'due_in_days' => 7, 'priority' => 'Medium']]],
+                ],
+            ],
+            [
+                'key' => 'lms.manager_course_due',
+                'title' => 'Tell managers when a course is due',
+                'for' => 'Anyone who runs learning',
+                'about' => 'When a person\'s course is due soon, tells their manager, who is not told by the system today.',
+                'scope_type' => 'tenant', 'module' => 'lms', 'name' => 'Tell managers when a course is due',
+                'definition' => [
+                    'trigger' => ['kind' => 'event', 'event' => 'learning.assignment_due_soon', 'subject' => 'any'],
+                    'conditions' => [],
+                    'steps' => [['key' => 'tell_manager', 'type' => 'notify', 'when' => [], 'params' => ['to' => 'subject_manager', 'title' => '{{subject_name}}: {{course_name}} is due in {{days_remaining}} days', 'body' => 'It is due on {{due_date}}.']]],
+                ],
+            ],
         ];
 
         return array_values(array_filter($all, fn (array $t) => $this->usable($t['definition'])));
