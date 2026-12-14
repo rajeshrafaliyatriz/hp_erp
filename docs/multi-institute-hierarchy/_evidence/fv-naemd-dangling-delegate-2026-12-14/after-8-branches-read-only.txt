@@ -1,0 +1,11 @@
+GroupAccess::resolve(585): OK parent=17
+
+id   branch   term_open  admin_prof delegate(row->user)    revoked  verdict
+24   GAPA     yes        144        no row yet             -        would create a delegate: OK
+22   IMSR     yes        126        no row yet             -        would create a delegate: OK
+23   LG       yes        135        no row yet             -        would create a delegate: OK
+20   LSI      yes        108        609->exists            -        reuse: OK
+18   NAEMD    yes        90         no row yet             -        would create a delegate: OK
+21   NAFDI    yes        117        615->exists            -        reuse: OK
+25   NAMG     yes        153        no row yet             -        would create a delegate: OK
+19   NASM     yes        99         608->exists            -        reuse: OK

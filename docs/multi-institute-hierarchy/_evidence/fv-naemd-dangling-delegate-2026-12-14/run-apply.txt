@@ -1,0 +1,15 @@
+database: db3 (128.199.17.97) hp_erp / MariaDB 10.1.48-MariaDB | mode: APPLY | 2026-12-14 10:19:10 (PC clock)
+row counts BEFORE: {"group_delegates":4,"group_admins":1,"group_switch_audit":19,"tbluser":436,"personal_access_tokens":5287}
+preflight: row id=1 is exactly home 585 / parent 17 / branch 18 / delegate 607 .......... yes
+preflight: revoked_at on that row ........................................................ 2026-12-14 09:50:15
+preflight: tbluser id 607 is absent ....................................................... yes
+preflight: tokens still held by user 607 ................................................ 0
+preflight: open (un-ended) audit entries for delegate 607 ............................... 0
+before-image + revert.sql saved.
+DELETE committed: 1 row.
+row counts AFTER:  {"group_delegates":3,"group_admins":1,"group_switch_audit":19,"tbluser":436,"personal_access_tokens":5287}
+delta: {"group_delegates":-1,"group_admins":0,"group_switch_audit":0,"tbluser":0,"personal_access_tokens":0}  (expected: group_delegates -1, everything else 0)
+NAEMD pointer row now: gone
+  remaining: {"id":2,"c":19,"d":608,"revoked_at":null}
+  remaining: {"id":3,"c":20,"d":609,"revoked_at":null}
+  remaining: {"id":4,"c":21,"d":615,"revoked_at":null}

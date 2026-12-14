@@ -320,6 +320,52 @@ class GroupSwitchTest extends TestCase
         $this->getJson('/api/zz-who', $this->bearer($inA))->assertStatus(401);
     }
 
+    public function test_a_branch_whose_delegate_user_was_hard_deleted_can_still_be_entered_after_the_reaper_has_run(): void
+    {
+        // The Future Varsity case on db3: the delegate's tbluser row vanished, the hourly reaper marked the pointer row revoked, and the next click used to be refused
+        // with "inconsistent; run group:reap" - a repair group:reap cannot make.
+        $first = $this->postSwitch($this->homeToken(self::GROUP_ADMIN), self::BRANCH_A)->assertOk();
+        $oldDelegateId = (int) DB::table('group_delegates')->value('delegate_user_id');
+        $back = $this->postReturn($first->json('sessionData.token'))->assertOk();
+
+        DB::table('tbluser')->where('id', $oldDelegateId)->delete();
+        GroupDelegates::reap();
+        $this->assertNotNull(DB::table('group_delegates')->value('revoked_at'), 'precondition: the reaper revoked the dangling row');
+
+        $again = $this->postSwitch($back->json('sessionData.token'), self::BRANCH_A)->assertOk();
+
+        $this->assertSame(self::BRANCH_A, $again->json('sessionData.sub_institute_id'));
+        $this->assertSame(1, DB::table('group_delegates')->count(), 'one pointer row, not two');
+        $row = DB::table('group_delegates')->first();
+        $this->assertNotSame($oldDelegateId, (int) $row->delegate_user_id, 'a fresh delegate was built');
+        $this->assertNull($row->revoked_at);
+        $this->assertSame(1, tbluserModel::query()->whereNotNull('group_home_user_id')->count());
+        $delegate = DB::table('tbluser')->where('id', $row->delegate_user_id)->first();
+        $this->assertSame(self::GROUP_ADMIN, (int) $delegate->group_home_user_id);
+        $this->assertSame(self::BRANCH_A, (int) $delegate->sub_institute_id);
+        $this->assertSame(0, (int) $delegate->status);
+        $this->getJson('/api/zz-who', $this->bearer($again->json('sessionData.token')))->assertOk()->assertJsonPath('sub_institute_id', self::BRANCH_A);
+    }
+
+    public function test_a_pointer_row_aimed_at_a_live_user_who_is_not_the_delegate_is_refused_and_nothing_is_touched(): void
+    {
+        $first = $this->postSwitch($this->homeToken(self::GROUP_ADMIN), self::BRANCH_A)->assertOk();
+        $back = $this->postReturn($first->json('sessionData.token'))->assertOk();
+
+        // Never adopt, overwrite or delete somebody else's real account: aim the pointer at the branch's own administrator.
+        DB::table('group_delegates')->update(['delegate_user_id' => self::BRANCH_A_ADMIN]);
+        $before = (array) DB::table('tbluser')->where('id', self::BRANCH_A_ADMIN)->first();
+        $users = DB::table('tbluser')->count();
+
+        $this->postSwitch($back->json('sessionData.token'), self::BRANCH_A)
+            ->assertStatus(409)
+            ->assertJsonPath('status', 0);
+
+        $this->assertSame($before, (array) DB::table('tbluser')->where('id', self::BRANCH_A_ADMIN)->first());
+        $this->assertSame($users, DB::table('tbluser')->count());
+        $this->assertSame(self::BRANCH_A_ADMIN, (int) DB::table('group_delegates')->value('delegate_user_id'));
+    }
+
     public function test_detaching_a_branch_deletes_the_tokens_that_could_enter_it(): void
     {
         $inA = $this->postSwitch($this->homeToken(self::GROUP_ADMIN), self::BRANCH_A)->assertOk()->json('sessionData.token');

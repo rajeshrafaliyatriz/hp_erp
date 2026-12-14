@@ -1,0 +1,9 @@
+database: db3 (128.199.17.97) hp_erp / MariaDB 10.1.48-MariaDB | mode: DRY RUN | 2026-12-14 10:18:58 (PC clock)
+row counts BEFORE: {"group_delegates":4,"group_admins":1,"group_switch_audit":19,"tbluser":436,"personal_access_tokens":5287}
+preflight: row id=1 is exactly home 585 / parent 17 / branch 18 / delegate 607 .......... yes
+preflight: revoked_at on that row ........................................................ 2026-12-14 09:50:15
+preflight: tbluser id 607 is absent ....................................................... yes
+preflight: tokens still held by user 607 ................................................ 0
+preflight: open (un-ended) audit entries for delegate 607 ............................... 0
+before-image + revert.sql saved.
+DRY RUN: nothing was changed. Re-run with --apply.
