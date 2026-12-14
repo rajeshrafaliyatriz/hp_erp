@@ -1,0 +1,153 @@
+{
+    "connection": "db3",
+    "host": "128.199.17.97",
+    "at": "2026-12-14T10:51:19+00:00",
+    "menu_chain": [
+        {
+            "id": 1,
+            "menu_name": "Organizational Management",
+            "parent_id": 0,
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 8,
+            "menu_name": "User Management",
+            "parent_id": 1,
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 23,
+            "menu_name": "Role & Permissions",
+            "parent_id": 8,
+            "status": 1,
+            "sub_institute_id": null
+        }
+    ],
+    "profile_37": {
+        "profile": {
+            "id": 37,
+            "sub_institute_id": 13,
+            "role_key": "administrator",
+            "is_system": null,
+            "status": 1,
+            "deleted_at": null
+        },
+        "rights_rows_total": 107,
+        "rights_on_the_chain": [
+            {
+                "id": 6765,
+                "menu_id": 1,
+                "can_view": 1,
+                "can_add": 0,
+                "can_edit": 0,
+                "can_delete": 0,
+                "sub_institute_id": "13"
+            }
+        ],
+        "active_people_on_it": 2
+    },
+    "profile_40": {
+        "profile": {
+            "id": 40,
+            "sub_institute_id": 14,
+            "role_key": "administrator",
+            "is_system": null,
+            "status": 1,
+            "deleted_at": null
+        },
+        "rights_rows_total": 94,
+        "rights_on_the_chain": [
+            {
+                "id": 6767,
+                "menu_id": 1,
+                "can_view": 1,
+                "can_add": 0,
+                "can_edit": 0,
+                "can_delete": 0,
+                "sub_institute_id": "14"
+            }
+        ],
+        "active_people_on_it": 1
+    },
+    "administrator_profiles_hold_on_menu_23": [
+        {
+            "v": 1,
+            "a": 0,
+            "e": 0,
+            "d": 0,
+            "n": 9
+        },
+        {
+            "v": 1,
+            "a": 1,
+            "e": 1,
+            "d": 1,
+            "n": 12
+        }
+    ],
+    "administrator_profiles_hold_on_menu_8": [
+        {
+            "v": 1,
+            "a": 0,
+            "e": 0,
+            "d": 0,
+            "n": 21
+        }
+    ],
+    "administrator_profiles_hold_on_menu_1": [
+        {
+            "v": 1,
+            "a": 0,
+            "e": 0,
+            "d": 0,
+            "n": 23
+        }
+    ],
+    "administrator_profiles_total": 23,
+    "stamp_shape_on_the_chain_for_administrators": [
+        {
+            "s": "null",
+            "n": 21
+        },
+        {
+            "s": "own tenant id",
+            "n": 44
+        }
+    ],
+    "tenant_9": {
+        "administrator_profiles": [
+            25
+        ],
+        "rights_rows_of_those": 238,
+        "user_55": {
+            "id": 55,
+            "sub_institute_id": 9,
+            "user_profile_id": 19,
+            "status": 1,
+            "is_admin": 0
+        },
+        "rights_rows_of_profile_19": 239,
+        "people_on_profile_19_by_tenant": [
+            {
+                "t": 7,
+                "s": 1,
+                "n": 1
+            },
+            {
+                "t": 9,
+                "s": 1,
+                "n": 1
+            }
+        ]
+    },
+    "events": {
+        "g2g_event_latest": "2026-12-14 10:33:35.252",
+        "g2g_audit_log_latest": "2026-11-18 13:12:32.862",
+        "events_total": 2568,
+        "audit_rows_total": 1748,
+        "events_without_an_audit_row": 820,
+        "platform_owners_rows": 2
+    }
+}

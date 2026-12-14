@@ -1,0 +1,485 @@
+{
+ "at": "2026-12-14T10:08:50.191Z",
+ "results": [
+  {
+   "id": "T01a",
+   "name": "administrator of A sees exactly the five roles of A (and none of B)",
+   "ok": true,
+   "detail": "Admin | HR | Employee | RP Custom Role | RP In Use Role"
+  },
+  {
+   "id": "T01b",
+   "name": "Add and the save button (reads \"Saved\" while there is nothing to save) are offered to the administrator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T01c",
+   "name": "the role list came from the real back end with 200",
+   "ok": true,
+   "detail": "{\"method\":\"GET\",\"path\":\"/user/ajax_user_profiles_g2g\",\"status\":200}"
+  },
+  {
+   "id": "T01d",
+   "name": "for the Administrator role the list (\"N screens\") and the matrix header (\"N of M screens granted\") give the same N, and N = M",
+   "ok": true,
+   "detail": "list 161, header 161 of 161"
+  },
+  {
+   "id": "T02a",
+   "name": "an empty role that nobody holds shows no \"empty menu\" warning (nobody is affected)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T02b",
+   "name": "the custom role is NOT marked built-in and Edit/Delete are enabled",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T02c",
+   "name": "an empty role that a person holds warns that the person will see an empty menu",
+   "ok": true,
+   "detail": "No screens are granted to this role, and 1 person holds it: they will see an empty menu."
+  },
+  {
+   "id": "T03a",
+   "name": "the built-in Administrator role is marked \"Built-in role\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T03b",
+   "name": "Delete is disabled for a built-in role and says why",
+   "ok": true,
+   "detail": "This is a built-in role and cannot be deleted."
+  },
+  {
+   "id": "T04a",
+   "name": "before: HR of A holds nothing on the Role & Permissions screen",
+   "ok": true,
+   "detail": "{\"8\":[],\"23\":[]}"
+  },
+  {
+   "id": "T04b",
+   "name": "the View box of the screen starts unchecked for HR",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T04c",
+   "name": "clicking it checks the box (nothing is sent until Save)",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "id": "T04d",
+   "name": "Save answers 200 with a revision",
+   "ok": true,
+   "detail": "status 200 saved=8"
+  },
+  {
+   "id": "T04e",
+   "name": "in the database HR now has View on the screen AND on its parent (the ancestor rule)",
+   "ok": true,
+   "detail": "{\"8\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}],\"23\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}]}"
+  },
+  {
+   "id": "T04f",
+   "name": "the save was recorded as exactly one rights.changed event",
+   "ok": true,
+   "detail": "5 -> 6"
+  },
+  {
+   "id": "T05a",
+   "name": "before: Employee of A holds View on the hidden \"Reports\" menu",
+   "ok": true,
+   "detail": "[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}]"
+  },
+  {
+   "id": "T05b",
+   "name": "saving an unrelated change answers 200",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T05c",
+   "name": "AFTER the save the hidden menu right is still there (it used to be wiped)",
+   "ok": true,
+   "detail": "[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}]"
+  },
+  {
+   "id": "T05d",
+   "name": "and the change itself (Add on LMS) was stored",
+   "ok": true,
+   "detail": "[{\"can_view\":1,\"can_add\":1,\"can_edit\":0,\"can_delete\":0}]"
+  },
+  {
+   "id": "T05e",
+   "name": "putting it back works and leaves the hidden right alone",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T06a",
+   "name": "moving to another role with unsaved edits asks first",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T06b",
+   "name": "Keep editing stays on the same role with the edit intact (box still ticked, save still offered)",
+   "ok": false,
+   "detail": "heading true, search \"Role & Permissions\", box present true, save button \"Save Changes\""
+  },
+  {
+   "id": "T06c",
+   "name": "Discard moves on and nothing was written for the custom role",
+   "ok": true,
+   "detail": "rows 0"
+  },
+  {
+   "id": "T07a",
+   "name": "the name \"Administrator\" is refused inside the dialog, in the server's words",
+   "ok": true,
+   "detail": "\"Administrator\" is a reserved role name: a role with that name would carry administrator or HR rights."
+  },
+  {
+   "id": "T07b",
+   "name": "an existing name is refused as a duplicate",
+   "ok": true,
+   "detail": "A role with that name already exists."
+  },
+  {
+   "id": "T07c",
+   "name": "a good name is created (200)",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T07d",
+   "name": "extra spaces were collapsed and the new role is listed and selected",
+   "ok": true,
+   "detail": "Admin | HR | Employee | RP Custom Role | RP In Use Role | RP Browser Role"
+  },
+  {
+   "id": "T07e",
+   "name": "in the database it is a live, non-system, key-less role of organisation A",
+   "ok": true,
+   "detail": "{\"id\":140,\"name\":\"RP Browser Role\",\"description\":\"made by the browser pass\",\"status\":1,\"deleted_at\":null}"
+  },
+  {
+   "id": "T08a",
+   "name": "renaming a custom role answers 200",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T08b",
+   "name": "the new name and description are in the database",
+   "ok": true,
+   "detail": "{\"id\":140,\"name\":\"RP Browser Role Two\",\"description\":\"renamed by the browser pass\",\"status\":1,\"deleted_at\":null}"
+  },
+  {
+   "id": "T08c",
+   "name": "the name of a built-in role is locked in the Edit dialog, with the reason",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T09a",
+   "name": "a role that still has people cannot be deleted (button disabled, reason shown)",
+   "ok": true,
+   "detail": "1 person still holds this role. Move them to another role first."
+  },
+  {
+   "id": "T09b",
+   "name": "deleting asks for confirmation naming the role",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T09c",
+   "name": "confirming deletes it (200)",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T09d",
+   "name": "it left the list and is soft-deleted in the database",
+   "ok": true,
+   "detail": "{\"id\":140,\"name\":\"RP Browser Role Two\",\"description\":\"renamed by the browser pass\",\"status\":0,\"deleted_at\":\"2026-12-14 10:00:21\"}"
+  },
+  {
+   "id": "T10a",
+   "name": "the first editor saves (200)",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T10b",
+   "name": "the second editor, who opened the role earlier, is refused with 409",
+   "ok": true,
+   "detail": "status 409 code=stale_revision"
+  },
+  {
+   "id": "T10c",
+   "name": "the screen says the role changed and offers \"Reload this role\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T10d",
+   "name": "nothing of the second editor was written, the first editor's grant is intact",
+   "ok": true,
+   "detail": "{\"3\":[],\"23\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}]}"
+  },
+  {
+   "id": "T10e",
+   "name": "after Reload the second editor sees the first editor's grant",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "id": "T10f",
+   "name": "and the edit they were making (Talent Management) is gone, not silently kept",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T10g",
+   "name": "the module checkbox clears its whole branch and the role is empty again",
+   "ok": true,
+   "detail": "status 200, rows 0"
+  },
+  {
+   "id": "T11a",
+   "name": "removing the screen from the Administrator role is refused (422)",
+   "ok": true,
+   "detail": "status 422 code=administrator_access"
+  },
+  {
+   "id": "T11b",
+   "name": "the screen shows the refusal in plain words",
+   "ok": true,
+   "detail": "The Administrator role must keep View on Role & Permissions and on the menus above it. Without it nobody in this organisation could open this screen again."
+  },
+  {
+   "id": "T11c",
+   "name": "the administrator's rights on the screen are unchanged in the database",
+   "ok": true,
+   "detail": "[{\"can_view\":1,\"can_add\":1,\"can_edit\":1,\"can_delete\":1}]"
+  },
+  {
+   "id": "T12a",
+   "name": "HR can open the screen and sees the roles of A",
+   "ok": true,
+   "detail": "Admin | HR | Employee | RP Custom Role | RP In Use Role"
+  },
+  {
+   "id": "T12b",
+   "name": "HR sees the read-only notice",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T12c",
+   "name": "HR is offered no Add, no Save Changes, no Edit role, no Delete role",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T12d",
+   "name": "every checkbox of the matrix is disabled for HR",
+   "ok": true,
+   "detail": "0 enabled"
+  },
+  {
+   "id": "T12e",
+   "name": "calling the save API directly with HR's own token is refused (403)",
+   "ok": true,
+   "detail": "status 403"
+  },
+  {
+   "id": "T13a",
+   "name": "an employee who types the address does NOT get the screen",
+   "ok": true,
+   "detail": "url http://localhost:3000/module/organizational-management/user-management/role-and-permissions  text: G2G Agent ER EmployeeA RPTest employee ORGANISATION Workflows Schedules Integrations Communication AI Stack Add process Field settings Knowledge Graph Organisat"
+  },
+  {
+   "id": "T13b",
+   "name": "the same employee calling the APIs directly is refused (403 on the list and on a matrix)",
+   "ok": true,
+   "detail": "list 403, matrix 403"
+  },
+  {
+   "id": "T13c",
+   "name": "no matrix of the Administrator role leaked in the refusal body",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T14a",
+   "name": "the administrator of B sees only the two roles of B",
+   "ok": true,
+   "detail": "Admin | Employee"
+  },
+  {
+   "id": "T14b",
+   "name": "B cannot read, rename, delete or write a role of A (404 each, nothing changes)",
+   "ok": true,
+   "detail": "404/404/404/404"
+  },
+  {
+   "id": "T14c",
+   "name": "A's custom role is exactly as it was before B's attempts (name, live, every right)",
+   "ok": true,
+   "detail": "[{\"1\":[],\"3\":[],\"8\":[],\"23\":[]},{\"id\":135,\"name\":\"RP Custom Role\",\"description\":\"RP test role\",\"status\":1,\"deleted_at\":null}]"
+  },
+  {
+   "id": "T15a",
+   "name": "HR's token can list roles while HR holds View on the screen",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T15b",
+   "name": "the administrator sees HR's View box checked",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "id": "T15c",
+   "name": "the administrator removes it and saves (200)",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T15d",
+   "name": "in the database HR no longer holds the screen",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "id": "T15e",
+   "name": "HR's token - issued BEFORE the change and still valid - is now refused at once (403)",
+   "ok": true,
+   "detail": "status 403"
+  },
+  {
+   "id": "T15f",
+   "name": "reloading the page, HR gets NO roles and is told why in words (not \"Loading roles\" for ever)",
+   "ok": true,
+   "detail": "roles shown 0; text: G2G Agent HR HrA RPTest hr_manager ORGANISATION Workflows Schedules Integrations Communication AI Stack Add process Field settings Knowledge Graph Organisation Management Intelligence Browse every mod"
+  },
+  {
+   "id": "T16a",
+   "name": "role search narrows the list",
+   "ok": true,
+   "detail": "RP Custom Role"
+  },
+  {
+   "id": "T16b",
+   "name": "role search with no match says \"No roles found.\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T16c",
+   "name": "screen search with no match says \"No screen matches\" and offers Clear search",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T17a",
+   "name": "the audit screen opens for the administrator and mentions rights changes",
+   "ok": true,
+   "detail": "projected {\"projected_events\":14,\"audit_rows\":14}; G2G AR AdminA RPTest administrator PLATFORM SERVICES Workflows Schedules Integrations Communication AI Stack Add process Field settings Knowledge Graph Intelligence Browse every module → Home > Settin"
+  },
+  {
+   "id": "T18-1024x768",
+   "name": "screen at 1024x768 (informational): page-level horizontal overflow, and whether the permissions pane is visible",
+   "ok": true,
+   "detail": "overflow 0px; role picked; permissions pane visible: true"
+  },
+  {
+   "id": "T18-390x844",
+   "name": "screen at 390x844 (informational): page-level horizontal overflow, and whether the permissions pane is visible",
+   "ok": true,
+   "detail": "overflow 0px; role picked; permissions pane visible: false"
+  },
+  {
+   "id": "T19a",
+   "name": "a fourth-level screen (Ingestion Engine) is on the matrix",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T19b",
+   "name": "and it shows the right the Administrator role holds on it",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "id": "T19c",
+   "name": "saving the Administrator role for an unrelated change answers 200",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T19d",
+   "name": "and the four fourth-level rights are exactly as they were (a save used to wipe them)",
+   "ok": true,
+   "detail": "{\"477\":[{\"can_view\":1,\"can_add\":1,\"can_edit\":1,\"can_delete\":1}],\"478\":[{\"can_view\":1,\"can_add\":1,\"can_edit\":1,\"can_delete\":1}],\"479\":[{\"can_view\":1,\"can_add\":1,\"can_edit\":1,\"can_delete\":1}],\"501\":[{\"can_view\":1,\"can_add\":1,\"can_edit\":1,\"can"
+  },
+  {
+   "id": "T19e",
+   "name": "ticking Sales Kit grants it AND every menu above it (Market Signals, GTM, Sales & Marketing Intelligence)",
+   "ok": true,
+   "detail": "{\"199\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}],\"438\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}],\"476\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}],\"501\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can"
+  },
+  {
+   "id": "T19f",
+   "name": "unticking the module clears the whole branch down to the fourth level, and the role is empty again",
+   "ok": true,
+   "detail": "status 200, rows 0"
+  },
+  {
+   "id": "T20a",
+   "name": "switching \"Email people in HR by default\" saves at once (200)",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T20b",
+   "name": "and the new value is still there after a reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T20c",
+   "name": "switching it back saves too (the test record is back as it was)",
+   "ok": false,
+   "detail": "status 200"
+  },
+  {
+   "id": "T20d",
+   "name": "Settings and the Role and Permissions list give the Administrator role the same number of screens",
+   "ok": false,
+   "detail": "settings undefined, list 161"
+  }
+ ],
+ "console_errors": [
+  "C2: console: Failed to load resource: the server responded with a status of 409 (Conflict)",
+  "H: console: Failed to load resource: the server responded with a status of 403 (Forbidden)"
+ ],
+ "responses_4xx_5xx_seen_by_the_screens": {
+  "C2 POST /user/save_groupwiserights_g2g 409": 1,
+  "H GET /user/ajax_user_profiles_g2g 403": 1
+ },
+ "rights_changed_events": {
+  "before": 5,
+  "after": 18
+ }
+}

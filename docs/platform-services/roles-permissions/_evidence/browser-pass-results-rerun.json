@@ -1,0 +1,239 @@
+{
+ "at": "2026-12-14T10:17:00.857Z",
+ "results": [
+  {
+   "id": "T04a",
+   "name": "before: HR of A holds nothing on the Role & Permissions screen",
+   "ok": true,
+   "detail": "{\"8\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}],\"23\":[]}"
+  },
+  {
+   "id": "T04b",
+   "name": "the View box of the screen starts unchecked for HR",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T04c",
+   "name": "clicking it checks the box (nothing is sent until Save)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T04d",
+   "name": "Save answers 200 with a revision",
+   "ok": true,
+   "detail": "status 200 saved=8"
+  },
+  {
+   "id": "T04e",
+   "name": "in the database HR now has View on the screen AND on its parent (the ancestor rule)",
+   "ok": true,
+   "detail": "{\"8\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}],\"23\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}]}"
+  },
+  {
+   "id": "T04f",
+   "name": "the save was recorded as exactly one rights.changed event",
+   "ok": true,
+   "detail": "18 -> 19"
+  },
+  {
+   "id": "T06a",
+   "name": "moving to another role with unsaved edits asks first",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T06b",
+   "name": "Keep editing stays on the same role with the edit intact (box still ticked, save still offered)",
+   "ok": true,
+   "detail": "heading true, search \"Role & Permissions\", box present true, save button \"Save Changes\""
+  },
+  {
+   "id": "T06c",
+   "name": "Discard moves on and nothing was written for the custom role",
+   "ok": true,
+   "detail": "rows 0"
+  },
+  {
+   "id": "T10a",
+   "name": "the first editor saves (200)",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T10b",
+   "name": "the second editor, who opened the role earlier, is refused with 409",
+   "ok": true,
+   "detail": "status 409 code=stale_revision"
+  },
+  {
+   "id": "T10c",
+   "name": "the screen says the role changed and offers \"Reload this role\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T10d",
+   "name": "nothing of the second editor was written, the first editor's grant is intact",
+   "ok": true,
+   "detail": "{\"3\":[],\"23\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}]}"
+  },
+  {
+   "id": "T10e",
+   "name": "after Reload the second editor sees the first editor's grant",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T10f",
+   "name": "and the edit they were making (Talent Management) is gone, not silently kept",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T10g",
+   "name": "the module checkbox clears its whole branch and the role is empty again",
+   "ok": true,
+   "detail": "status 200, rows 0"
+  },
+  {
+   "id": "T12a",
+   "name": "HR can open the screen and sees the roles of A",
+   "ok": true,
+   "detail": "Admin | HR | Employee | RP Custom Role | RP In Use Role"
+  },
+  {
+   "id": "T12b",
+   "name": "HR sees the read-only notice",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T12c",
+   "name": "HR is offered no Add, no Save Changes, no Edit role, no Delete role",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T12d",
+   "name": "every checkbox of the matrix is disabled for HR (and there are checkboxes on screen to prove it)",
+   "ok": true,
+   "detail": "0 enabled of 24"
+  },
+  {
+   "id": "T12e",
+   "name": "calling the save API directly with HR's own token is refused (403)",
+   "ok": true,
+   "detail": "status 403"
+  },
+  {
+   "id": "T15a",
+   "name": "HR's token can list roles while HR holds View on the screen",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T15b",
+   "name": "the administrator sees HR's View box checked",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T15c",
+   "name": "the administrator removes it and saves (200)",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T15d",
+   "name": "in the database HR no longer holds the screen",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "id": "T15e",
+   "name": "HR's token - issued BEFORE the change and still valid - is now refused at once (403)",
+   "ok": true,
+   "detail": "status 403"
+  },
+  {
+   "id": "T15f",
+   "name": "reloading the page, HR gets NO roles and is told why in words (not \"Loading roles\" for ever)",
+   "ok": true,
+   "detail": "roles shown 0; text: G2G Agent HR HrA RPTest hr_manager ORGANISATION Workflows Schedules Integrations Communication AI Stack Add process Field settings Knowledge Graph Organisation Management Intelligence Browse every mod"
+  },
+  {
+   "id": "T19a",
+   "name": "a fourth-level screen (Ingestion Engine) is on the matrix",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T19b",
+   "name": "and it shows the right the Administrator role holds on it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T19c",
+   "name": "saving the Administrator role for an unrelated change answers 200",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T19d",
+   "name": "and the four fourth-level rights are exactly as they were (a save used to wipe them)",
+   "ok": true,
+   "detail": "{\"477\":[{\"can_view\":1,\"can_add\":1,\"can_edit\":1,\"can_delete\":1}],\"478\":[{\"can_view\":1,\"can_add\":1,\"can_edit\":1,\"can_delete\":1}],\"479\":[{\"can_view\":1,\"can_add\":1,\"can_edit\":1,\"can_delete\":1}],\"501\":[{\"can_view\":1,\"can_add\":1,\"can_edit\":1,\"can"
+  },
+  {
+   "id": "T19e",
+   "name": "ticking Sales Kit grants it AND every menu above it (Market Signals, GTM, Sales & Marketing Intelligence)",
+   "ok": true,
+   "detail": "{\"199\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}],\"438\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}],\"476\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can_delete\":0}],\"501\":[{\"can_view\":1,\"can_add\":0,\"can_edit\":0,\"can"
+  },
+  {
+   "id": "T19f",
+   "name": "unticking the module clears the whole branch down to the fourth level, and the role is empty again",
+   "ok": true,
+   "detail": "status 200, rows 0"
+  },
+  {
+   "id": "T20a",
+   "name": "switching \"Email people in HR by default\" saves at once (200)",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T20b",
+   "name": "and the new value is still there after a reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "T20c",
+   "name": "switching it back saves too (the test record is back as it was)",
+   "ok": true,
+   "detail": "status 200"
+  },
+  {
+   "id": "T20d",
+   "name": "Settings and the Role and Permissions list give the Administrator role the same number of screens",
+   "ok": true,
+   "detail": "settings 161, list 161"
+  }
+ ],
+ "console_errors": [
+  "C2: console: Failed to load resource: the server responded with a status of 409 (Conflict)",
+  "H: console: Failed to load resource: the server responded with a status of 403 (Forbidden)"
+ ],
+ "responses_4xx_5xx_seen_by_the_screens": {
+  "C2 POST /user/save_groupwiserights_g2g 409": 1,
+  "H GET /user/ajax_user_profiles_g2g 403": 1
+ },
+ "rights_changed_events": {
+  "before": 18,
+  "after": 26
+ }
+}

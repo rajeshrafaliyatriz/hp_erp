@@ -1,0 +1,349 @@
+{
+  "at": "2026-12-14T09:49:29.582Z",
+  "base": "http://127.0.0.1:8000",
+  "results": [
+    {
+      "name": "employee A cannot list roles",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "employee A cannot read the matrix of A's Administrator role",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "HR A (no right on the screen yet) cannot list roles",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "admin A cannot read B's Administrator role (404, not 403)",
+      "expected": 404,
+      "got": 404,
+      "ok": true
+    },
+    {
+      "name": "admin B cannot read A's Employee role",
+      "expected": 404,
+      "got": 404,
+      "ok": true
+    },
+    {
+      "name": "employee A cannot save a role",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "HR A cannot save a role",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "admin A cannot save B's role",
+      "expected": 404,
+      "got": 404,
+      "ok": true
+    },
+    {
+      "name": "employee A cannot create a role",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "employee A: PUT /api/user-signup/<A admin> is not found",
+      "expected": 404,
+      "got": 404,
+      "ok": true
+    },
+    {
+      "name": "employee A: PUT /api/user-signup/<self> (promote) is not found",
+      "expected": 404,
+      "got": 404,
+      "ok": true
+    },
+    {
+      "name": "employee A: DELETE /api/user-signup/<B admin> is not found",
+      "expected": 404,
+      "got": 404,
+      "ok": true
+    },
+    {
+      "name": "employee A: legacy DELETE of a role is refused",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "employee A: legacy rename of a role is refused",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "employee A: legacy password reset of the administrator is refused",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "employee A: legacy self-promotion is refused",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "employee A: legacy deactivation of someone is refused",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "HR A: legacy promotion of someone to Administrator is refused",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "admin A: legacy edit of B's administrator is not found",
+      "expected": 404,
+      "got": 404,
+      "ok": true
+    },
+    {
+      "name": "employee A: bulk import is refused",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "admin A lists roles, can_manage, only A's roles",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "admin A reads the Employee matrix with a revision",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "the hidden menu is NOT listed in the matrix",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "admin A saves the Employee role (one screen fewer); the hidden right is kept",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "a save made on a stale revision is refused (409)",
+      "expected": 409,
+      "got": 409,
+      "ok": true
+    },
+    {
+      "name": "the same change on the fresh revision is accepted",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "the Administrator role cannot be saved without the Role & Permissions screen",
+      "expected": 422,
+      "got": 422,
+      "ok": true
+    },
+    {
+      "name": "the Administrator role cannot be emptied",
+      "expected": 422,
+      "got": 422,
+      "ok": true
+    },
+    {
+      "name": "a reserved name is refused",
+      "expected": 422,
+      "got": 422,
+      "ok": true
+    },
+    {
+      "name": "a duplicate name is refused",
+      "expected": 422,
+      "got": 422,
+      "ok": true
+    },
+    {
+      "name": "a role is created (name cleaned)",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "the new role is renamed",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "a built-in role cannot be renamed",
+      "expected": 409,
+      "got": 409,
+      "ok": true
+    },
+    {
+      "name": "a built-in role cannot be deleted",
+      "expected": 409,
+      "got": 409,
+      "ok": true
+    },
+    {
+      "name": "a role people hold cannot be deleted",
+      "expected": 409,
+      "got": 409,
+      "ok": true
+    },
+    {
+      "name": "B's role cannot be deleted by A's administrator",
+      "expected": 404,
+      "got": 404,
+      "ok": true
+    },
+    {
+      "name": "the probe role is deleted",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "the employee form's role list no longer offers the deleted role (and still offers the others)",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "employee A cannot use the directory to change a role",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "HR A cannot make anyone an Administrator",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "HR A cannot give a role as high as HR's own",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "admin A cannot change their own role",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "admin A cannot give a role of ANOTHER organisation",
+      "expected": [
+        403,
+        404,
+        422
+      ],
+      "got": 422,
+      "ok": true
+    },
+    {
+      "name": "admin A gives A's person the Employee role",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "and puts the person back on their own role",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "admin B cannot change a person of organisation A",
+      "expected": [
+        403,
+        404
+      ],
+      "got": 404,
+      "ok": true
+    },
+    {
+      "name": "employee A cannot read the Settings roles list",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "employee A cannot change a role setting",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "HR A cannot change a role setting",
+      "expected": 403,
+      "got": 403,
+      "ok": true
+    },
+    {
+      "name": "admin B cannot change a role of organisation A (404)",
+      "expected": 404,
+      "got": 404,
+      "ok": true
+    },
+    {
+      "name": "admin A: Settings lists only A's roles, and \"screens\" is the same number as in the Role and Permissions list",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "admin A changes the Employee role's landing page",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "and puts it back",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "a data scope outside the list is refused",
+      "expected": 422,
+      "got": 422,
+      "ok": true
+    },
+    {
+      "name": "employee A asking for the Administrator menu gets the Employee menu",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    },
+    {
+      "name": "a person on a role with NO rights rows gets an EMPTY sidebar (fail closed, not \"everything\")",
+      "expected": 200,
+      "got": 200,
+      "ok": true
+    }
+  ]
+}
