@@ -1,0 +1,134 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (567 tests, 2342 assertions)",
+    "seconds": 54.1,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 7,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-43",
+      "what": "a chain whose steps cannot be read passes the record through ungated again",
+      "file": "app/Services/Platform/ApprovalEngine.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_a_chain_with_no_readable_steps_is_abandoned_the_same_way"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws021ChainVoidedTest.php",
+        "tests/Feature/Platform/OfferedEscalationActionsTest.php"
+      ],
+      "seconds": 6.1,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-44",
+      "what": "a chain with no steps passes the record through ungated again",
+      "file": "app/Services/Platform/ApprovalEngine.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_a_chain_with_no_readable_steps_is_abandoned_the_same_way"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws021ChainVoidedTest.php",
+        "tests/Feature/Platform/OfferedEscalationActionsTest.php"
+      ],
+      "seconds": 6.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-45",
+      "what": "a chain with a step nobody can honour passes the record through ungated again",
+      "file": "app/Services/Platform/ApprovalEngine.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_a_missing_event_table_changes_no_outcome_either",
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_an_event_store_that_is_down_changes_no_outcome",
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_one_step_that_cannot_be_honoured_voids_the_whole_chain_and_an_administrator_is_asked_instead",
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_only_an_administrator_may_decide_it_and_deciding_it_finishes_the_approval",
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_the_administrator_check_is_one_ordinary_pending_step_that_says_why_it_exists",
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_the_check_made_before_a_record_exists_is_audited_too_and_names_the_chain_instead_of_a_record"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws021ChainVoidedTest.php",
+        "tests/Feature/Platform/OfferedEscalationActionsTest.php"
+      ],
+      "seconds": 5.3,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-46",
+      "what": "the stand-in step is asked of an HR manager instead of an administrator",
+      "file": "app/Services/Platform/ApprovalEngine.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_a_chain_with_no_readable_steps_is_abandoned_the_same_way",
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_a_missing_event_table_changes_no_outcome_either",
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_an_event_store_that_is_down_changes_no_outcome",
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_one_step_that_cannot_be_honoured_voids_the_whole_chain_and_an_administrator_is_asked_instead",
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_only_an_administrator_may_decide_it_and_deciding_it_finishes_the_approval",
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_the_administrator_check_is_one_ordinary_pending_step_that_says_why_it_exists"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws021ChainVoidedTest.php",
+        "tests/Feature/Platform/OfferedEscalationActionsTest.php"
+      ],
+      "seconds": 7.5,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-47",
+      "what": "the stand-in step carries a clock (it would be reminded or escalated like an ordinary step)",
+      "file": "app/Services/Platform/ApprovalEngine.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws021ChainVoidedTest::test_the_administrator_check_is_one_ordinary_pending_step_that_says_why_it_exists"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws021ChainVoidedTest.php",
+        "tests/Feature/Platform/OfferedEscalationActionsTest.php"
+      ],
+      "seconds": 4.6,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-48",
+      "what": "the screen offers the automatic approve and reject again while their switch is off",
+      "file": "app/Services/Platform/PlatformRegistry.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\OfferedEscalationActionsTest::test_validation_still_knows_the_automatic_ones_so_the_refusal_sentence_does_not_change",
+        "Tests\\Feature\\Platform\\OfferedEscalationActionsTest::test_with_the_switch_off_the_screen_offers_only_what_works"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws021ChainVoidedTest.php",
+        "tests/Feature/Platform/OfferedEscalationActionsTest.php"
+      ],
+      "seconds": 5.1,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-49",
+      "what": "the screen hides the automatic approve and reject even when an operator has switched them on",
+      "file": "app/Services/Platform/PlatformRegistry.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\OfferedEscalationActionsTest::test_when_an_operator_deliberately_turns_the_switch_on_the_automatic_ones_appear_again"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws021ChainVoidedTest.php",
+        "tests/Feature/Platform/OfferedEscalationActionsTest.php"
+      ],
+      "seconds": 4.9,
+      "restored_identical": true
+    }
+  ]
+}

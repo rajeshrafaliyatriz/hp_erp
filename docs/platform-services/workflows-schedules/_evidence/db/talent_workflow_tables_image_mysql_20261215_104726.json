@@ -1,0 +1,218 @@
+{
+    "connection": "mysql",
+    "host": "202.47.117.220",
+    "taken_at_utc": "2026-12-15T10:47:26+00:00",
+    "tables": {
+        "talent_workflows": {
+            "create": "CREATE TABLE `talent_workflows` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `name` varchar(191) NOT NULL,\n  `module` varchar(50) NOT NULL,\n  `status` varchar(20) NOT NULL DEFAULT 'Draft',\n  `version` varchar(20) NOT NULL DEFAULT '1.0',\n  `description` text DEFAULT NULL,\n  `created_by` bigint(20) unsigned DEFAULT NULL,\n  `updated_by` bigint(20) unsigned DEFAULT NULL,\n  `deleted_by` bigint(20) unsigned DEFAULT NULL,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  `deleted_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `talent_workflows_sub_institute_id_index` (`sub_institute_id`),\n  KEY `talent_workflows_module_index` (`module`),\n  KEY `talent_workflows_status_index` (`status`)\n) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            "rows": [
+                {
+                    "id": 1,
+                    "sub_institute_id": 1,
+                    "name": "Job Requisition Approval",
+                    "module": "Recruitment",
+                    "status": "Active",
+                    "version": "1.3",
+                    "description": "Workflow for raising, routing and approving job requisitions.",
+                    "created_by": 3,
+                    "updated_by": 3,
+                    "deleted_by": null,
+                    "created_at": "2026-05-13 13:45:44",
+                    "updated_at": "2026-05-13 13:45:44",
+                    "deleted_at": null
+                },
+                {
+                    "id": 2,
+                    "sub_institute_id": 1,
+                    "name": "Interview Scheduling",
+                    "module": "Recruitment",
+                    "status": "Active",
+                    "version": "2.1",
+                    "description": "Interview scheduling and coordination",
+                    "created_by": 3,
+                    "updated_by": 3,
+                    "deleted_by": null,
+                    "created_at": "2026-05-09 13:45:44",
+                    "updated_at": "2026-05-09 13:45:44",
+                    "deleted_at": null
+                },
+                {
+                    "id": 3,
+                    "sub_institute_id": 1,
+                    "name": "Offer Approval",
+                    "module": "Recruitment",
+                    "status": "Active",
+                    "version": "1.2",
+                    "description": "Offer letter approval workflow",
+                    "created_by": 3,
+                    "updated_by": 3,
+                    "deleted_by": null,
+                    "created_at": "2026-05-03 13:45:44",
+                    "updated_at": "2026-05-03 13:45:44",
+                    "deleted_at": null
+                },
+                {
+                    "id": 4,
+                    "sub_institute_id": 1,
+                    "name": "Onboarding Checklist",
+                    "module": "Onboarding",
+                    "status": "Active",
+                    "version": "1.5",
+                    "description": "New hire onboarding workflow",
+                    "created_by": 3,
+                    "updated_by": 3,
+                    "deleted_by": null,
+                    "created_at": "2026-05-01 13:45:44",
+                    "updated_at": "2026-05-01 13:45:44",
+                    "deleted_at": null
+                },
+                {
+                    "id": 5,
+                    "sub_institute_id": 1,
+                    "name": "Probation Confirmation",
+                    "module": "Onboarding",
+                    "status": "Active",
+                    "version": "1.1",
+                    "description": "Probation tracking and confirmation",
+                    "created_by": 3,
+                    "updated_by": 3,
+                    "deleted_by": null,
+                    "created_at": "2026-04-26 13:45:44",
+                    "updated_at": "2026-04-26 13:45:44",
+                    "deleted_at": null
+                },
+                {
+                    "id": 6,
+                    "sub_institute_id": 1,
+                    "name": "Performance Review Cycle",
+                    "module": "Performance",
+                    "status": "Draft",
+                    "version": "1.0",
+                    "description": "Performance review process workflow",
+                    "created_by": 3,
+                    "updated_by": 3,
+                    "deleted_by": null,
+                    "created_at": "2026-05-16 13:45:44",
+                    "updated_at": "2026-05-16 13:45:44",
+                    "deleted_at": null
+                },
+                {
+                    "id": 7,
+                    "sub_institute_id": 1,
+                    "name": "Exit Clearance",
+                    "module": "Offboarding",
+                    "status": "Active",
+                    "version": "1.4",
+                    "description": "Employee exit clearance workflow",
+                    "created_by": 3,
+                    "updated_by": 3,
+                    "deleted_by": null,
+                    "created_at": "2026-05-11 13:45:44",
+                    "updated_at": "2026-05-11 13:45:44",
+                    "deleted_at": null
+                },
+                {
+                    "id": 8,
+                    "sub_institute_id": 1,
+                    "name": "Promotion Approval",
+                    "module": "Mobility",
+                    "status": "Active",
+                    "version": "1.0",
+                    "description": "Promotion approval workflow",
+                    "created_by": 3,
+                    "updated_by": 3,
+                    "deleted_by": null,
+                    "created_at": "2026-04-29 13:45:44",
+                    "updated_at": "2026-04-29 13:45:44",
+                    "deleted_at": null
+                }
+            ],
+            "checksum": "e17276cb0ee753ccd55c9f40f180d994"
+        },
+        "talent_workflow_stages": {
+            "create": "CREATE TABLE `talent_workflow_stages` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `workflow_id` bigint(20) unsigned NOT NULL,\n  `step` int(10) unsigned NOT NULL,\n  `label` varchar(191) NOT NULL,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `talent_workflow_stages_workflow_id_index` (`workflow_id`)\n) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            "rows": [
+                {
+                    "id": 1,
+                    "workflow_id": 1,
+                    "step": 1,
+                    "label": "Requisition\nRaised",
+                    "created_at": null,
+                    "updated_at": null
+                },
+                {
+                    "id": 2,
+                    "workflow_id": 1,
+                    "step": 2,
+                    "label": "Manager\nApproval",
+                    "created_at": null,
+                    "updated_at": null
+                },
+                {
+                    "id": 3,
+                    "workflow_id": 1,
+                    "step": 3,
+                    "label": "HR\nReview",
+                    "created_at": null,
+                    "updated_at": null
+                },
+                {
+                    "id": 4,
+                    "workflow_id": 1,
+                    "step": 4,
+                    "label": "Finance\nApproval",
+                    "created_at": null,
+                    "updated_at": null
+                },
+                {
+                    "id": 5,
+                    "workflow_id": 1,
+                    "step": 5,
+                    "label": "Approved",
+                    "created_at": null,
+                    "updated_at": null
+                }
+            ],
+            "checksum": "8ff58a9a28f499d7a4cda445ea0b70a4"
+        },
+        "talent_workflow_approvers": {
+            "create": "CREATE TABLE `talent_workflow_approvers` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `workflow_id` bigint(20) unsigned NOT NULL,\n  `role` varchar(191) NOT NULL,\n  `title` varchar(191) DEFAULT NULL,\n  `approval_type` varchar(50) NOT NULL DEFAULT 'Mandatory',\n  `escalation` varchar(50) DEFAULT NULL,\n  `sort_order` int(10) unsigned NOT NULL DEFAULT 0,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `talent_workflow_approvers_workflow_id_index` (`workflow_id`)\n) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            "rows": [
+                {
+                    "id": 1,
+                    "workflow_id": 1,
+                    "role": "Manager",
+                    "title": "Immediate Manager",
+                    "approval_type": "Mandatory",
+                    "escalation": "After 2 Days",
+                    "sort_order": 1,
+                    "created_at": null,
+                    "updated_at": null
+                },
+                {
+                    "id": 2,
+                    "workflow_id": 1,
+                    "role": "HR",
+                    "title": "HR Manager",
+                    "approval_type": "Mandatory",
+                    "escalation": "After 1 Day",
+                    "sort_order": 2,
+                    "created_at": null,
+                    "updated_at": null
+                },
+                {
+                    "id": 3,
+                    "workflow_id": 1,
+                    "role": "Finance",
+                    "title": "Finance Controller",
+                    "approval_type": "Mandatory",
+                    "escalation": "After 1 Day",
+                    "sort_order": 3,
+                    "created_at": null,
+                    "updated_at": null
+                }
+            ],
+            "checksum": "06ac0111f630595ccc55c7d50b42ab6b"
+        }
+    }
+}

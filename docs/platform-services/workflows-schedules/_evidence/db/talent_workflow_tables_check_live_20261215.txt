@@ -1,0 +1,8 @@
+== live (128.199.17.97) mode=check 2026-12-15 10:45:56 UTC
+  talent_workflows             exists=yes rows=8 engine=InnoDB
+  talent_workflow_stages       exists=yes rows=5 engine=InnoDB
+  talent_workflow_approvers    exists=yes rows=3 engine=InnoDB
+  foreign keys from or to these tables: 0
+  views that mention them: 0
+  triggers on or mentioning them: 0
+  migrations table: ["2026_07_30_111143_create_talent_workflows_tables"]
