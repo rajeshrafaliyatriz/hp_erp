@@ -1,0 +1,346 @@
+{
+  "phase": "build",
+  "at": "2026-12-15T11:39:48.987811",
+  "checks": [
+    {
+      "check": "registry answers an administrator",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "registry: the five module events are offered",
+      "expected": [
+        "assessment.completed",
+        "capability.course_gap_flagged",
+        "certification.expiring",
+        "employee.hired",
+        "learning.assignment_due_soon"
+      ],
+      "actual": [
+        "assessment.completed",
+        "capability.course_gap_flagged",
+        "certification.expiring",
+        "employee.hired",
+        "learning.assignment_due_soon"
+      ],
+      "pass": true
+    },
+    {
+      "check": "registry: the Learning step is offered",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "check": "registry: six ready-made workflows",
+      "expected": 6,
+      "actual": 6,
+      "pass": true
+    },
+    {
+      "check": "registry: the organisation's own zone comes first",
+      "expected": [
+        "Asia/Kolkata"
+      ],
+      "actual": [
+        "Asia/Kolkata"
+      ],
+      "pass": true
+    },
+    {
+      "check": "no token is 401",
+      "expected": 401,
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "check": "a person with no right at all is 403",
+      "expected": 403,
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "check": "the personal right alone may read the list",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "the personal right alone may NOT make an organisation-wide workflow",
+      "expected": 403,
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "check": "a person with no right cannot make even a personal one",
+      "expected": 403,
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "check": "preview of the reminder has no problems",
+      "expected": {},
+      "actual": {},
+      "pass": true
+    },
+    {
+      "check": "preview names the one time it will run, in the organisation's zone",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "check": "preview says the step reaches one person",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "check": "the reminder is saved as a draft",
+      "expected": [
+        201,
+        {}
+      ],
+      "actual": [
+        201,
+        {}
+      ],
+      "pass": true
+    },
+    {
+      "check": "the reminder is switched on",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "its next run is the minute chosen",
+      "expected": "2026-12-15T06:10:00Z",
+      "actual": "2026-12-15T06:10:00Z",
+      "pass": true
+    },
+    {
+      "check": "a colleague cannot see it: not found, not forbidden",
+      "expected": 404,
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "check": "an administrator can see it",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "but an administrator may not run someone else's personal workflow",
+      "expected": 403,
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "check": "the head saves the weekly review for their own department",
+      "expected": 201,
+      "actual": 201,
+      "pass": true
+    },
+    {
+      "check": "and switches it on",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "the head may not make one for another department",
+      "expected": 403,
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "check": "an employee of the department cannot see the head's workflow",
+      "expected": 404,
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "check": "HR can see every department's workflow",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "Run now answers 202 (queued, not done)",
+      "expected": [
+        202,
+        202
+      ],
+      "actual": [
+        202,
+        202
+      ],
+      "pass": true
+    },
+    {
+      "check": "a double click on Run now makes ONE run",
+      "expected": [
+        118,
+        true,
+        false
+      ],
+      "actual": [
+        118,
+        true,
+        false
+      ],
+      "pass": true
+    },
+    {
+      "check": "the administrator saves \"Welcome a new joiner\"",
+      "expected": 201,
+      "actual": 201,
+      "pass": true
+    },
+    {
+      "check": "and switches it on",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "a real \"employee.hired\" event is recorded",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "check": "another organisation's administrator sees none of these workflows",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "check": "...cannot open one by its number",
+      "expected": 404,
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "check": "...cannot pause it",
+      "expected": 404,
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "check": "...sees none of its runs",
+      "expected": [],
+      "actual": [],
+      "pass": true
+    },
+    {
+      "check": "the clock command exits cleanly",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "check": "the weekly review ran once and succeeded",
+      "expected": [
+        "succeeded"
+      ],
+      "actual": [
+        "succeeded"
+      ],
+      "pass": true
+    },
+    {
+      "check": "it gave a task to the department's people and nobody else (head, two employees; not the other department, not the disabled one)",
+      "expected": [
+        777,
+        780,
+        781
+      ],
+      "actual": [
+        777,
+        780,
+        781
+      ],
+      "pass": true
+    },
+    {
+      "check": "and told the head it was done",
+      "expected": [
+        "Weekly review tasks created"
+      ],
+      "actual": [
+        "Weekly review tasks created"
+      ],
+      "pass": true
+    },
+    {
+      "check": "the hire event started one run and it succeeded",
+      "expected": [
+        "succeeded"
+      ],
+      "actual": [
+        "succeeded"
+      ],
+      "pass": true
+    },
+    {
+      "check": "...which gave HR a task naming the new person",
+      "expected": [
+        "Prepare the first week for Emp1A WFTest"
+      ],
+      "actual": [
+        "Prepare the first week for Emp1A WFTest"
+      ],
+      "pass": true
+    },
+    {
+      "check": "...and told the new person's manager",
+      "expected": [
+        "Emp1A WFTest is joining your team"
+      ],
+      "actual": [
+        "Emp1A WFTest is joining your team"
+      ],
+      "pass": true
+    },
+    {
+      "check": "a second tick does the same work zero times",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "check": "the personal reminder has NOT run yet (its minute has not come)",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "check": "the clock says it is running, because it just ticked",
+      "expected": "running",
+      "actual": "running",
+      "pass": true
+    },
+    {
+      "check": "the head pauses the review",
+      "expected": "paused",
+      "actual": "paused",
+      "pass": true
+    },
+    {
+      "check": "a paused workflow cannot be run",
+      "expected": 409,
+      "actual": 409,
+      "pass": true
+    },
+    {
+      "check": "the head starts it again",
+      "expected": "active",
+      "actual": "active",
+      "pass": true
+    }
+  ]
+}

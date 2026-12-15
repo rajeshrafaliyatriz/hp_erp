@@ -1,0 +1,8 @@
+running 9 files without Ws025ChainWriteGateTest
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+Time: 03:50.208, Memory: 122.00 MB
+OK (92 tests, 667 assertions)
+exit 0
+restored byte for byte: True

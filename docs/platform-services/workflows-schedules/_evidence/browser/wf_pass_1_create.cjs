@@ -1,0 +1,31 @@
+// Pass 1 (real Chromium, sentinel administrator A): the list, then the builder: open it, start from a template, read the preview, fill it in, save and switch on.
+const L = require('./wf_browser_lib.cjs')
+const log = (k, v) => console.log(k.padEnd(34), typeof v === 'string' ? v : JSON.stringify(v))
+;(async () => {
+  const browser = await L.launch()
+  const { page, problems } = await L.signedIn(browser, 'a_admin', 1440)
+  await L.open(page, '/platform-services/workflow', '[role="tablist"]')
+  // S1: wait for the list to leave its loading state
+  await page.waitForFunction(() => !document.querySelector('[role="status"][aria-label*="Reading"]') && (document.querySelector('[data-automation]') || /No workflows|nothing|Start your first|no workflow/i.test(document.body.innerText)), null, { timeout: 60000 }).catch(() => log('S1 list did not settle', 'timeout'))
+  await L.sleep(1000)
+  log('S1 rows', await page.evaluate(() => [...document.querySelectorAll('[data-automation]')].map((r) => r.innerText.replace(/\s+/g, ' ').slice(0, 110))))
+  log('S1 clock strip', await page.evaluate(() => (document.body.innerText.match(/The clock[^\n]*/) || ['(none)'])[0]))
+  log('S1 shot', await L.shot(page, 'p1-list', 1440))
+  // S2: open the builder
+  await page.getByRole('button', { name: /New workflow/ }).first().click()
+  await page.waitForSelector('[role="dialog"]', { timeout: 20000 })
+  await L.sleep(800)
+  log('S2 dialog title', await page.evaluate(() => (document.querySelector('[role="dialog"] h2') || {}).textContent))
+  log('S2 starting choices', await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] button')].map((b) => (b.innerText || '').replace(/\s+/g, ' ').slice(0, 70)).filter(Boolean)))
+  log('S2 shot', await L.shot(page, 'p1-builder-start', 1440))
+  // S3: a template
+  const card = page.locator('[role="dialog"] button', { hasText: /reminder for me/i }).first()
+  await card.click()
+  await L.sleep(1500)
+  log('S3 sections', await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] h3, [role="dialog"] legend, [role="dialog"] h2')].map((h) => h.textContent.trim())))
+  log('S3 labels', await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] label')].map((l) => l.textContent.trim().slice(0, 40)).slice(0, 30)))
+  log('S3 shot', await L.shot(page, 'p1-builder-form', 1440))
+  log('S3 try-it text', await page.evaluate(() => (document.querySelector('[role="dialog"]').innerText.match(/This will run at[\s\S]{0,320}/) || ['(not shown)'])[0].replace(/\s+/g, ' ')))
+  log('PROBLEMS so far', problems)
+  await browser.close()
+})().catch((e) => { console.error('FAILED', e.message.split('\n')[0]); process.exit(1) })

@@ -1,0 +1,62 @@
+{
+  "phase": "later",
+  "at": "2026-12-15T11:41:16.088070",
+  "checks": [
+    {
+      "check": "the clock command exits cleanly",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "check": "the reminder ran once, on its own, and succeeded",
+      "expected": [
+        "succeeded"
+      ],
+      "actual": [
+        "succeeded"
+      ],
+      "pass": true
+    },
+    {
+      "check": "...and says why it ran",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "check": "the person holds the notice",
+      "expected": [
+        "E2E reminder"
+      ],
+      "actual": [
+        "E2E reminder"
+      ],
+      "pass": true
+    },
+    {
+      "check": "a once-only schedule is finished and off the due list",
+      "expected": [
+        0,
+        null
+      ],
+      "actual": [
+        0,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "check": "the head archives the review",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "an archived workflow is gone from view",
+      "expected": 404,
+      "actual": 404,
+      "pass": true
+    }
+  ]
+}
