@@ -1,0 +1,127 @@
+{
+    "database": "202.47.117.220/hp_erp",
+    "checks": {
+        "S1 three school_setup rows exist and are live": {
+            "result": "PASS",
+            "detail": [
+                99604,
+                99605,
+                99606
+            ]
+        },
+        "S2 the parent is top-level, both branches point at it": {
+            "result": "PASS"
+        },
+        "S3 GroupAccess::children(parent) is exactly the two branches": {
+            "result": "PASS",
+            "detail": [
+                99605,
+                99606
+            ]
+        },
+        "S4 childOf: a branch of the parent yes; the parent itself, the other branch as a parent, no": {
+            "result": "PASS"
+        },
+        "S5 the depth rule refuses a branch under a branch (nothing written)": {
+            "result": "PASS",
+            "detail": "refused: Institute 99605 is itself a branch; a group is one parent and its branches, no deeper."
+        },
+        "S6 every tenant runs school year 2025 and its term is open today": {
+            "result": "PASS"
+        },
+        "G1 exactly one live group_admins grant for the parent, held by d_ga": {
+            "result": "PASS"
+        },
+        "G2 one live delegate row per branch, home = d_ga, parent = the group": {
+            "result": "PASS"
+        },
+        "G3 each delegate user lives IN its branch, status 0, marked with the home user, on that branch's administrator profile": {
+            "result": "PASS"
+        },
+        "G4 two \"enter\" rows in group_switch_audit, none ended": {
+            "result": "PASS"
+        },
+        "T1 the session file holds 16 personas and every token resolves to its own user and tenant": {
+            "result": "PASS"
+        },
+        "T2 GroupAccess::resolve: d_ga is the group admin of the parent (not inside a branch)": {
+            "result": "PASS"
+        },
+        "T3 GroupAccess::resolve: each delegate token resolves to the same group admin, inside its branch": {
+            "result": "PASS"
+        },
+        "T4 GroupAccess::resolve is null for everybody else, including the parent's own administrator and each branch's administrator": {
+            "result": "PASS"
+        },
+        "D1 three tasks and one project in each tenant (the world)": {
+            "result": "PASS",
+            "detail": {
+                "tasks": {
+                    "99604": 3,
+                    "99605": 3,
+                    "99606": 3
+                },
+                "projects": {
+                    "99604": 1,
+                    "99605": 1,
+                    "99606": 1
+                }
+            }
+        },
+        "D2 the departments of the two branches have different names (and the parent's differ from both)": {
+            "result": "PASS"
+        },
+        "D3 no task is filed under a project of another tenant": {
+            "result": "PASS"
+        },
+        "D4 CRM: two organisations and two tickets in each branch, one of each in the parent": {
+            "result": "PASS",
+            "detail": {
+                "tickets": {
+                    "99604": 1,
+                    "99605": 2,
+                    "99606": 2
+                },
+                "orgs": {
+                    "99604": 1,
+                    "99605": 2,
+                    "99606": 2
+                }
+            }
+        },
+        "D5 every ticket points at an organisation of its own tenant": {
+            "result": "PASS"
+        },
+        "R1 admin profiles carry a copy of the real Admin rights, employee and head profiles a copy of the Employee rights, the plain profiles none": {
+            "result": "PASS",
+            "detail": {
+                "source_admin": 185,
+                "source_employee": 152
+            }
+        },
+        "O1 the graph outbox holds nothing for the sentinel tenants (the session switch worked)": {
+            "result": "FAIL",
+            "detail": 24
+        },
+        "O2 only tables of the expected family hold sentinel rows (no stray writer)": {
+            "result": "FAIL",
+            "detail": [
+                "academic_year",
+                "crm_organizations",
+                "crm_tickets",
+                "g2g_event",
+                "g2g_graph_outbox",
+                "hrms_departments",
+                "task",
+                "task_management_projects",
+                "tblgroupwise_rights_g2g",
+                "tbluser",
+                "tbluserprofilemaster"
+            ]
+        }
+    },
+    "summary": {
+        "checks": 22,
+        "failed": 2
+    }
+}

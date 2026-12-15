@@ -1,0 +1,45 @@
+{
+  "what": "Where does the EXISTING Task Calendar put a dragged event while its save is slow, and after the save succeeded? A product observation made with the C3 helpers on 15 Dec 2026 (Asia/Kolkata, tenant 99605, persona d1_agent1, a due-only task dragged 18 -> 22 Dec; front end 3050 -> my back end 8072 -> the remote dev database). Not a helper assertion.",
+  "tags": "verified (the samples below were printed by scratch probes D:/dev/sp-scratch/C2/calendar_screen_probe*.cjs; the third row is in c3_proof_results-calendar.json); the CAUSE is unverified",
+  "runs": [
+    {
+      "name": "slow save, busy single-threaded back end, the lead's own drag() helper, no Fast Refresh logged, no GET sent after the PUT (run 1)",
+      "samples_ms_after_start_of_drag": [
+        { "at_ms": 1925, "screen_day": "2026-12-22", "put": "pending" },
+        { "at_ms": 2195, "screen_day": "2026-12-22", "put": "pending" },
+        { "at_ms": 3511, "screen_day": "2026-12-22", "put": "pending" },
+        { "at_ms": 6007, "screen_day": "2026-12-18", "put": "pending" },
+        { "at_ms": 9001, "screen_day": "2026-12-18", "put": "pending" },
+        { "at_ms": 13007, "screen_day": "2026-12-18", "put": 200 }
+      ],
+      "database_afterwards": "2026-12-22"
+    },
+    {
+      "name": "the same again (run 2)",
+      "samples_ms_after_start_of_drag": [
+        { "at_ms": 1215, "screen_day": null, "put": "pending" },
+        { "at_ms": 1512, "screen_day": "2026-12-22", "put": "pending" },
+        { "at_ms": 3507, "screen_day": "2026-12-22", "put": "pending" },
+        { "at_ms": 6010, "screen_day": "2026-12-18", "put": "pending" },
+        { "at_ms": 9004, "screen_day": "2026-12-18", "put": 200 },
+        { "at_ms": 13002, "screen_day": "2026-12-18", "put": 200 }
+      ],
+      "database_afterwards": "2026-12-22"
+    },
+    {
+      "name": "QUIET server (the helpers wait for net.idle() before the drag), PUT answered in about 1 s: the screen keeps the new day",
+      "put_ms": 1013,
+      "screen_day_right_after_drop": "2026-12-22",
+      "screen_day_right_after_answer": "2026-12-22",
+      "screen_day_3s_later": "2026-12-22",
+      "database": "2026-12-22",
+      "source": "c3_proof_results-calendar.json, check 1, observations.screen_after_save"
+    }
+  ],
+  "reading": [
+    "With a save that takes 7-13 s the event went back to its OLD day between 3.5 and 6.0 s after the drag, while the PUT was still pending, and STAYED on the old day after the PUT answered 200 although the database holds the new date (the screen is right only after a reload). With a save of about 1 s the screen is right. This is the SP-29 hazard reproduced and bounded: it depends on how long the save takes.",
+    "The saved date is correct in every run (pollDb read 22 Dec). What is wrong is the picture, not the data.",
+    "Ruled out in runs 1-2: a Fast Refresh remount (0 logged) and a refetch (0 GET requests after the PUT). A DIFFERENT cause that is real: the shared `next dev` on 3050 hot-reloads whenever another session edits g2gv0 (43 '[Fast Refresh]' lines in one 8-minute proof run on 15 Dec), which remounts the page and can produce the same picture: the helpers' withoutReload() detects it and retries.",
+    "The cause of the revert at 4-6 s is UNVERIFIED (task-calendar-view.tsx patches `tasks` optimistically and returns true; nothing in that handler reverts before the answer). For the Gantt: CONTRACT D10's pending-moves map exists for exactly this, and a test with a 7 s save at +15 s is the regression test (the C3 helpers can run it: dragBetween, networkLog.idle, pollDb, the screen cell read)."
+  ]
+}

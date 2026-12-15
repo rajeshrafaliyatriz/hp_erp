@@ -1,0 +1,50 @@
+[
+  {
+    "id": "dates.ts: Date for a day built in local time",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 68
+  },
+  {
+    "id": "dates.ts: words through a local zone",
+    "result": "KILLED",
+    "failed": 11,
+    "passed": 58
+  },
+  {
+    "id": "dates.ts: wall-clock day read through UTC",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 67
+  },
+  {
+    "id": "dates.ts: narrow weekday through a local zone",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 68
+  },
+  {
+    "id": "dates.ts: the words are remembered",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 68
+  },
+  {
+    "id": "scale.ts: half rounding",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 36
+  },
+  {
+    "id": "schedule.ts: the 409 code",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  },
+  {
+    "id": "schedule.ts: the 409 current",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 38
+  }
+]

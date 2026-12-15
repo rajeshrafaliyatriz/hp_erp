@@ -1,0 +1,8 @@
+[
+  {
+    "id": "schedule.ts: the 409 current",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 46
+  }
+]

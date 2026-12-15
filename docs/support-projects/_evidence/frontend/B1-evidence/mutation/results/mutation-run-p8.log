@@ -1,0 +1,12 @@
+[1/8] KILLED    keyboard.ts: the year in a spoken date  (1s)
+[2/8] KILLED    keyboard.ts: no reference year, no year  (3s)
+[3/8] KILLED    keyboard.ts: the same year is short  (4s)
+[4/8] KILLED    deps.ts: the batch sends a start only for a task that has one  (6s)
+[5/8] SURVIVED  deps.ts: the batch sends a due date only for a task that has one  (7s)
+[6/8] KILLED    deps.ts: the batch says what the screen last saw  (9s)
+[7/8] KILLED    deps.ts: the batch says where it comes from  (10s)
+[8/8] KILLED    deps.ts: the batch keeps the moves it was given  (12s)
+
+DONE: 8 mutations; killed 7; survived 1; invalid 0
+  SURVIVED: deps.ts: the batch sends a due date only for a task that has one
+finished

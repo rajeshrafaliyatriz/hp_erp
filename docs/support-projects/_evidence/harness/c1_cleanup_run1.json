@@ -1,0 +1,35 @@
+{
+    "dry_run": false,
+    "tenants": [
+        99604,
+        99605,
+        99606
+    ],
+    "removed": {
+        "personal_access_tokens": 16,
+        "tblgroupwise_rights_g2g (profiles)": 1315,
+        "group_switch_audit": 2,
+        "group_delegates": 2,
+        "group_admins": 1,
+        "task_management_project_tasks": 9,
+        "task_management_project_members": 7,
+        "task_management_project_departments": 3,
+        "task_management_workstreams": 3,
+        "academic_year": 3,
+        "crm_organizations": 5,
+        "crm_tickets": 5,
+        "hrms_departments": 6,
+        "task": 9,
+        "task_management_projects": 3,
+        "tbluser": 16,
+        "tbluserprofilemaster": 10,
+        "school_setup": 3
+    },
+    "retained_sealed": [],
+    "leftover": [],
+    "sealed_up_to_event": 0,
+    "database": "202.47.117.220/hp_erp",
+    "seconds": 3,
+    "session_file_deleted": true,
+    "manifest_deleted": true
+}

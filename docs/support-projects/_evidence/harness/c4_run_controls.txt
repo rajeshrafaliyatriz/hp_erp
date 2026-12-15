@@ -1,0 +1,23 @@
+FAIL     CTL-01    d2_admin     expected 200      got 404   | Project not found.
+FAIL     CTL-02    d_pa         expected 200      got 404   | Task not found.
+{
+ "rows": 2,
+ "PASS": 0,
+ "FAIL": 2,
+ "SKIPPED": 0,
+ "controls_run": [
+  "CTL-01",
+  "CTL-02"
+ ],
+ "controls_failed_as_intended": [
+  "CTL-01",
+  "CTL-02"
+ ],
+ "skipped_reasons": {},
+ "base": "http://127.0.0.1:8072",
+ "spec": "matrix_spec.json",
+ "tokens_from": [
+  "c2_session.json"
+ ]
+}
+exit=1

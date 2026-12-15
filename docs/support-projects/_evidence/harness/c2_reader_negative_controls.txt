@@ -1,0 +1,6 @@
+baseline:               [] failed=0
+tamper start_after_due: ['shape: multi-day (8%)', 'a task whose start is after its due date'] failed=2
+tamper reverse_edge: ['dependencies', 'dependencies by type (FF, FS, SF, SS)', 'a dependency from a task to itself, or a reverse duplicate', 'a cycle in the dependency graph (nodes left after a topolo'] failed=4
+tamper second_home: ['tasks filed per project (main, sp1, sp2, sp3, s1..s4)', 'rows in task_management_project_tasks', 'a task filed in two projects', "tasks assigned to somebody outside their project's team"] failed=4
+tamper extra_overdue: ['tasks overdue as of the base date 2026-12-14 (not complete'] failed=1
+after restoring all:    [] failed=0

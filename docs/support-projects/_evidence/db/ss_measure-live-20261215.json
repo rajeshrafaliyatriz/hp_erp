@@ -1,0 +1,4277 @@
+{
+    "connection": "live",
+    "host": "128.199.17.97",
+    "database": "hp_erp",
+    "measured_at_php": "2026-12-15T11:00:27+00:00",
+    "task_links_enabled_config": false,
+    "tables_present": {
+        "task": true,
+        "task_management_projects": true,
+        "task_management_project_members": true,
+        "task_management_project_departments": true,
+        "task_management_workstreams": true,
+        "task_management_project_tasks": true,
+        "task_management_dependencies": true,
+        "task_management_milestones": true,
+        "task_management_backlog_items": true,
+        "task_management_idempotency_keys": true,
+        "task_management_calendar_events": true,
+        "task_links": true,
+        "crm_tickets": true,
+        "crm_organizations": true,
+        "crm_sla_policies": true,
+        "hrms_departments": true,
+        "tblmenumaster_g2g": true,
+        "tblgroupwise_rights_g2g": true,
+        "school_setup": true,
+        "academic_year": true
+    },
+    "server": {
+        "version": "10.1.48-MariaDB",
+        "sql_mode": "NO_ENGINE_SUBSTITUTION",
+        "explicit_defaults_for_timestamp": 0,
+        "time_zone": "SYSTEM",
+        "system_time_zone": "IST",
+        "now_db": "2026-12-15 16:29:19"
+    },
+    "migrations_relevant": [
+        {
+            "migration": "2025_06_10_123051_create_hrms_departments_table",
+            "batch": 1
+        },
+        {
+            "migration": "2025_09_11_053431_hrms_departments_mapping",
+            "batch": 30
+        },
+        {
+            "migration": "2026_07_28_000000_create_task_management_project_tables",
+            "batch": 99
+        },
+        {
+            "migration": "2026_07_29_000000_create_task_management_dependency_tables",
+            "batch": 100
+        },
+        {
+            "migration": "2026_08_04_140000_create_task_management_support_tables",
+            "batch": 177
+        },
+        {
+            "migration": "2026_08_20_090000_create_task_management_project_departments",
+            "batch": 105
+        },
+        {
+            "migration": "2026_08_20_100000_add_project_to_task_management_dependencies",
+            "batch": 106
+        },
+        {
+            "migration": "2026_09_01_100000_extend_task_management_workstreams",
+            "batch": 137
+        },
+        {
+            "migration": "2026_09_01_101000_create_task_management_workstream_lifecycle_tables",
+            "batch": 138
+        },
+        {
+            "migration": "2026_09_02_120000_create_task_management_backlog_items",
+            "batch": 140
+        },
+        {
+            "migration": "2026_10_10_090000_create_task_management_calendar_events_table",
+            "batch": 280
+        },
+        {
+            "migration": "2026_10_14_090000_create_task_management_calendar_recurrence_tables",
+            "batch": 281
+        },
+        {
+            "migration": "2026_10_20_090000_create_task_management_calendar_reminder_tables",
+            "batch": 282
+        },
+        {
+            "migration": "2026_10_26_090000_create_task_management_calendar_shares_table",
+            "batch": 283
+        },
+        {
+            "migration": "2026_11_02_090000_create_task_management_calendar_attendee_tables",
+            "batch": 284
+        },
+        {
+            "migration": "2026_11_09_090000_add_color_to_task_management_priorities",
+            "batch": 278
+        },
+        {
+            "migration": "2026_11_16_091500_add_color_to_task_management_calendar_shares",
+            "batch": 285
+        },
+        {
+            "migration": "2026_11_24_083400_create_crm_tickets_table",
+            "batch": 334
+        },
+        {
+            "migration": "2026_11_24_083500_create_crm_ticket_comments_table",
+            "batch": 334
+        },
+        {
+            "migration": "2026_11_24_083600_create_crm_ticket_status_history_table",
+            "batch": 334
+        },
+        {
+            "migration": "2026_11_24_084600_add_crm_links_to_task_management_projects_table",
+            "batch": 343
+        },
+        {
+            "migration": "2026_11_30_110000_create_crm_sla_policies_and_ticket_response",
+            "batch": 373
+        },
+        {
+            "migration": "2026_12_01_080000_add_sla_escalation_to_crm_sla_policies_and_tickets",
+            "batch": 375
+        },
+        {
+            "migration": "2026_12_02_130000_seed_crm_ticket_created_notification_templates",
+            "batch": 387
+        },
+        {
+            "migration": "2027_01_10_090100_add_location_id_to_hrms_departments",
+            "batch": 495
+        },
+        {
+            "migration": "2027_01_10_091900_create_task_competency_link_table",
+            "batch": 513
+        },
+        {
+            "migration": "2027_01_10_094000_create_task_links_table",
+            "batch": 515
+        },
+        {
+            "migration": "2027_01_10_094100_add_source_completed_at_to_task_links",
+            "batch": 516
+        }
+    ],
+    "migrations_2027_recorded": [
+        {
+            "migration": "2027_01_01_090000_create_geo_reference_tables",
+            "batch": 485
+        },
+        {
+            "migration": "2027_01_01_100000_add_geo_columns_to_g2g_company_opportunities",
+            "batch": 486
+        },
+        {
+            "migration": "2027_01_01_110000_add_geo_columns_to_g2g_companies",
+            "batch": 487
+        },
+        {
+            "migration": "2027_01_01_120000_add_geo_columns_to_g2g_signal_contacts",
+            "batch": 488
+        },
+        {
+            "migration": "2027_01_01_130000_add_geo_columns_to_gtm_accounts",
+            "batch": 489
+        },
+        {
+            "migration": "2027_01_01_140000_add_geo_columns_to_crm_leads",
+            "batch": 490
+        },
+        {
+            "migration": "2027_01_01_150000_add_geo_columns_to_crm_organizations",
+            "batch": 491
+        },
+        {
+            "migration": "2027_01_01_160000_add_geo_columns_to_crm_contacts",
+            "batch": 492
+        },
+        {
+            "migration": "2027_01_01_170000_add_geo_columns_to_crm_opportunities",
+            "batch": 493
+        },
+        {
+            "migration": "2027_01_02_090000_create_g2g_signal_outreach_outcomes_table",
+            "batch": 503
+        },
+        {
+            "migration": "2027_01_10_090000_create_org_locations_table",
+            "batch": 494
+        },
+        {
+            "migration": "2027_01_10_090100_add_location_id_to_hrms_departments",
+            "batch": 495
+        },
+        {
+            "migration": "2027_01_10_090200_add_location_id_to_tbluser",
+            "batch": 496
+        },
+        {
+            "migration": "2027_01_10_090300_add_location_columns_to_s_mobility_transfers",
+            "batch": 497
+        },
+        {
+            "migration": "2027_01_10_090400_add_centers_menu_row",
+            "batch": 498
+        },
+        {
+            "migration": "2027_01_10_090500_create_competency_detail_table",
+            "batch": 499
+        },
+        {
+            "migration": "2027_01_10_090600_add_origin_columns_to_development_plans",
+            "batch": 500
+        },
+        {
+            "migration": "2027_01_10_090700_create_competency_taxonomy_tables",
+            "batch": 505
+        },
+        {
+            "migration": "2027_01_10_090800_widen_competency_activity_log_changes_to_text",
+            "batch": 501
+        },
+        {
+            "migration": "2027_01_10_090900_add_decision_columns_to_development_plans",
+            "batch": 506
+        },
+        {
+            "migration": "2027_01_10_091300_add_pl5_notification_templates",
+            "batch": 507
+        },
+        {
+            "migration": "2027_01_10_091500_extend_competency_evidence",
+            "batch": 509
+        },
+        {
+            "migration": "2027_01_10_091600_add_origin_key_to_lms_certificates",
+            "batch": 510
+        },
+        {
+            "migration": "2027_01_10_091700_add_awaiting_columns_to_lms_course_enroll",
+            "batch": 511
+        },
+        {
+            "migration": "2027_01_10_091800_create_lms_course_alerts_table",
+            "batch": 512
+        },
+        {
+            "migration": "2027_01_10_091900_create_task_competency_link_table",
+            "batch": 513
+        },
+        {
+            "migration": "2027_01_10_092000_create_legacy_skill_map_tables",
+            "batch": 508
+        },
+        {
+            "migration": "2027_01_10_093000_add_test_data_flag_to_competency_kasba_rating",
+            "batch": 514
+        },
+        {
+            "migration": "2027_01_10_094000_create_task_links_table",
+            "batch": 515
+        },
+        {
+            "migration": "2027_01_10_094100_add_source_completed_at_to_task_links",
+            "batch": 516
+        },
+        {
+            "migration": "2027_01_10_095000_add_sessions_count_to_lms_course_settings",
+            "batch": 517
+        },
+        {
+            "migration": "2027_01_10_095100_add_completed_at_to_lms_course_enroll",
+            "batch": 518
+        },
+        {
+            "migration": "2027_01_10_095200_create_lms_course_completion_history_table",
+            "batch": 519
+        },
+        {
+            "migration": "2027_01_10_100000_add_content_version_to_sub_std_map",
+            "batch": 520
+        },
+        {
+            "migration": "2027_01_10_100100_create_lms_course_versions_table",
+            "batch": 521
+        },
+        {
+            "migration": "2027_01_10_100200_add_completed_version_to_lms_course_enroll",
+            "batch": 522
+        },
+        {
+            "migration": "2027_01_10_100300_add_course_version_to_lms_certificates",
+            "batch": 523
+        },
+        {
+            "migration": "2027_01_12_140000_create_g2g_automation_core_tables",
+            "batch": 526
+        },
+        {
+            "migration": "2027_01_12_150000_add_my_workflows_menu_row",
+            "batch": 540
+        },
+        {
+            "migration": "2027_01_13_090000_create_menu_right_shadow_log_table",
+            "batch": 527
+        },
+        {
+            "migration": "2027_01_14_100000_create_g2g_comm_ledger_tables",
+            "batch": 528
+        },
+        {
+            "migration": "2027_01_14_100100_create_g2g_comm_config_tables",
+            "batch": 529
+        },
+        {
+            "migration": "2027_01_14_110000_add_communication_menu_row",
+            "batch": 530
+        },
+        {
+            "migration": "2027_01_15_090000_extend_g2g_event_for_audit",
+            "batch": 531
+        },
+        {
+            "migration": "2027_01_15_091000_create_g2g_audit_seal",
+            "batch": 532
+        },
+        {
+            "migration": "2027_01_15_092000_create_g2g_audit_legacy",
+            "batch": 533
+        },
+        {
+            "migration": "2027_01_16_090000_add_scope_and_help_to_tblcustom_fields",
+            "batch": 534
+        },
+        {
+            "migration": "2027_01_16_091000_create_g2g_field_meta",
+            "batch": 535
+        },
+        {
+            "migration": "2027_01_16_092000_create_g2g_field_org_state",
+            "batch": 536
+        },
+        {
+            "migration": "2027_01_16_093000_add_active_flag_to_tblfields_data",
+            "batch": 537
+        },
+        {
+            "migration": "2027_01_16_094000_add_field_settings_menu_row",
+            "batch": 538
+        },
+        {
+            "migration": "2027_01_16_095000_add_preset_to_g2g_field_meta",
+            "batch": 539
+        },
+        {
+            "migration": "2027_01_16_110000_add_my_approvals_menu_row",
+            "batch": 541
+        },
+        {
+            "migration": "2027_01_16_120000_drop_dead_talent_workflow_tables",
+            "batch": 542
+        }
+    ],
+    "projects_per_tenant": [
+        {
+            "tenant": 3,
+            "projects": 5,
+            "archived": "0",
+            "with_customer_org": "0",
+            "with_manager": "5",
+            "with_window": "5",
+            "syears": "2025",
+            "statuses": "COMPLETED,PLANNING"
+        },
+        {
+            "tenant": 6,
+            "projects": 5,
+            "archived": "0",
+            "with_customer_org": "0",
+            "with_manager": "5",
+            "with_window": "5",
+            "syears": "2025",
+            "statuses": "IN PROGRESS,PLANNING"
+        },
+        {
+            "tenant": 7,
+            "projects": 3,
+            "archived": "0",
+            "with_customer_org": "0",
+            "with_manager": "3",
+            "with_window": "0",
+            "syears": "2025",
+            "statuses": "Active"
+        }
+    ],
+    "task_dates_tenants_with_projects": [
+        {
+            "tenant": 3,
+            "tasks": 945,
+            "both_dates": "0",
+            "due_only": "945",
+            "start_only": "0",
+            "no_dates": "0",
+            "start_after_due": "0",
+            "one_day_span": "0",
+            "completed": "8"
+        },
+        {
+            "tenant": 6,
+            "tasks": 2081,
+            "both_dates": "278",
+            "due_only": "1803",
+            "start_only": "0",
+            "no_dates": "0",
+            "start_after_due": "5",
+            "one_day_span": "261",
+            "completed": "1323"
+        },
+        {
+            "tenant": 7,
+            "tasks": 1023,
+            "both_dates": "0",
+            "due_only": "1023",
+            "start_only": "0",
+            "no_dates": "0",
+            "start_after_due": "0",
+            "one_day_span": "0",
+            "completed": "0"
+        }
+    ],
+    "task_dates_project_linked": [
+        {
+            "tenant": 3,
+            "tasks": 12,
+            "both_dates": "0",
+            "due_only": "12",
+            "start_only": "0",
+            "no_dates": "0",
+            "start_after_due": "0",
+            "one_day_span": "0",
+            "completed": "1"
+        },
+        {
+            "tenant": 6,
+            "tasks": 139,
+            "both_dates": "5",
+            "due_only": "134",
+            "start_only": "0",
+            "no_dates": "0",
+            "start_after_due": "0",
+            "one_day_span": "5",
+            "completed": "91"
+        },
+        {
+            "tenant": 7,
+            "tasks": 18,
+            "both_dates": "0",
+            "due_only": "18",
+            "start_only": "0",
+            "no_dates": "0",
+            "start_after_due": "0",
+            "one_day_span": "0",
+            "completed": "0"
+        }
+    ],
+    "task_dates_all_tasks_global": {
+        "tasks": 4322,
+        "both_dates": "278",
+        "due_only": "4043",
+        "start_only": "0",
+        "no_dates": "1",
+        "start_after_due": "5",
+        "one_day_span": "261",
+        "completed": "1347"
+    },
+    "project_task_links": [
+        {
+            "tenant": 3,
+            "links": 12,
+            "distinct_tasks": 12,
+            "placed_in_workstream": "0"
+        },
+        {
+            "tenant": 6,
+            "links": 144,
+            "distinct_tasks": 143,
+            "placed_in_workstream": "70"
+        },
+        {
+            "tenant": 7,
+            "links": 18,
+            "distinct_tasks": 18,
+            "placed_in_workstream": "18"
+        }
+    ],
+    "tasks_in_two_or_more_projects": [
+        {
+            "tenant": 6,
+            "tasks_in_multiple_projects": 1
+        }
+    ],
+    "task_syear_vs_project_syear": [
+        {
+            "tenant": 3,
+            "linked_tasks": 12,
+            "task_year_differs_from_project_year": "0"
+        },
+        {
+            "tenant": 6,
+            "linked_tasks": 139,
+            "task_year_differs_from_project_year": "0"
+        },
+        {
+            "tenant": 7,
+            "linked_tasks": 18,
+            "task_year_differs_from_project_year": "0"
+        }
+    ],
+    "task_syear_spread_tenants_with_projects": [
+        {
+            "tenant": 3,
+            "syear": "2025",
+            "tasks": 469
+        },
+        {
+            "tenant": 3,
+            "syear": "2026",
+            "tasks": 476
+        },
+        {
+            "tenant": 6,
+            "syear": "2025",
+            "tasks": 2076
+        },
+        {
+            "tenant": 6,
+            "syear": "2026",
+            "tasks": 5
+        },
+        {
+            "tenant": 7,
+            "syear": "2025",
+            "tasks": 1023
+        }
+    ],
+    "academic_year_rows_for_those_tenants": [
+        {
+            "id": 3,
+            "syear": "2025",
+            "sub_institute_id": 3,
+            "title": "Academic Year 2025-2026",
+            "short_name": "AY 25-26",
+            "sort_order": 1,
+            "start_date": "2025-04-01",
+            "end_date": "2027-03-31",
+            "post_start_date": "2025-04-01",
+            "post_end_date": "2026-03-31",
+            "deleted_at": null,
+            "created_at": "2025-06-18 10:36:41",
+            "updated_at": null
+        },
+        {
+            "id": 6,
+            "syear": "2025",
+            "sub_institute_id": 6,
+            "title": "Academic Year 2025-2026",
+            "short_name": "AY 25-26",
+            "sort_order": 1,
+            "start_date": "2025-04-01",
+            "end_date": "2027-03-31",
+            "post_start_date": "2025-04-01",
+            "post_end_date": "2026-03-31",
+            "deleted_at": null,
+            "created_at": "2025-06-18 10:36:41",
+            "updated_at": null
+        },
+        {
+            "id": 7,
+            "syear": "2025",
+            "sub_institute_id": 7,
+            "title": "Academic Year 2025-2026",
+            "short_name": "AY 25-26",
+            "sort_order": 1,
+            "start_date": "2025-04-01",
+            "end_date": "2027-03-31",
+            "post_start_date": "2025-04-01",
+            "post_end_date": "2026-03-31",
+            "deleted_at": null,
+            "created_at": "2025-06-18 10:36:41",
+            "updated_at": null
+        }
+    ],
+    "workstreams_per_tenant": [
+        {
+            "tenant": 3,
+            "workstreams": 2,
+            "window_identical_to_project": "2"
+        },
+        {
+            "tenant": 6,
+            "workstreams": 9,
+            "window_identical_to_project": "5"
+        },
+        {
+            "tenant": 7,
+            "workstreams": 6,
+            "window_identical_to_project": "6"
+        }
+    ],
+    "workstream_kinds": [
+        {
+            "tenant": 3,
+            "kind": "DELIVERY",
+            "n": 2
+        },
+        {
+            "tenant": 6,
+            "kind": "DELIVERY",
+            "n": 7
+        },
+        {
+            "tenant": 6,
+            "kind": "GOVERNANCE",
+            "n": 2
+        },
+        {
+            "tenant": 7,
+            "kind": "DELIVERY",
+            "n": 6
+        }
+    ],
+    "project_departments_per_tenant": [
+        {
+            "tenant": 3,
+            "with_two_or_more_departments": "0",
+            "with_one_department": "5",
+            "with_no_department_row": "0"
+        },
+        {
+            "tenant": 6,
+            "with_two_or_more_departments": "2",
+            "with_one_department": "2",
+            "with_no_department_row": "1"
+        },
+        {
+            "tenant": 7,
+            "with_two_or_more_departments": "0",
+            "with_one_department": "0",
+            "with_no_department_row": "3"
+        }
+    ],
+    "project_member_roles": [
+        {
+            "tenant": 3,
+            "role": "MEMBER",
+            "n": 26
+        },
+        {
+            "tenant": 6,
+            "role": "MEMBER",
+            "n": 22
+        }
+    ],
+    "dependencies_per_tenant": [
+        {
+            "tenant": 3,
+            "dependency_type": "FS",
+            "n": 1,
+            "with_lag": "0",
+            "without_project": "1"
+        },
+        {
+            "tenant": 3,
+            "dependency_type": "SS",
+            "n": 1,
+            "with_lag": "1",
+            "without_project": "0"
+        },
+        {
+            "tenant": 6,
+            "dependency_type": "FS",
+            "n": 21,
+            "with_lag": "0",
+            "without_project": "0"
+        }
+    ],
+    "milestones_per_tenant": [
+        {
+            "tenant": 3,
+            "status": "UPCOMING",
+            "n": 1
+        }
+    ],
+    "tickets_per_tenant": [
+        {
+            "tenant": 6,
+            "tickets": 1,
+            "open_tickets": "1",
+            "open_unassigned": "0",
+            "assigned": "1",
+            "with_customer_org": "0",
+            "with_linked_task": "0"
+        }
+    ],
+    "task_links_by_type": [],
+    "ticket_linked_tasks_dates": [],
+    "customer_organisations_per_tenant": [
+        {
+            "tenant": 1,
+            "organisations": 1
+        },
+        {
+            "tenant": 6,
+            "organisations": 22
+        }
+    ],
+    "sla_policies": [],
+    "hrms_departments_columns": [
+        "id",
+        "department",
+        "parent_id",
+        "tasks",
+        "roles_responsibility",
+        "status",
+        "is_calculated",
+        "sub_institute_id",
+        "created_by",
+        "updated_by",
+        "deleted_by",
+        "created_at",
+        "updated_at",
+        "deleted_at",
+        "head_user_id",
+        "code",
+        "description",
+        "sort_order",
+        "location_id"
+    ],
+    "departments_of_tenants_with_projects_or_tickets": [
+        {
+            "id": 5,
+            "sub_institute_id": 3,
+            "department": "Admin & Maintenance Department",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 6,
+            "sub_institute_id": 3,
+            "department": "product management",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 19,
+            "sub_institute_id": 3,
+            "department": "product supervisor",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 27,
+            "sub_institute_id": 3,
+            "department": "Marketing and Sales",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 28,
+            "sub_institute_id": 3,
+            "department": "Marketing and Sales",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 29,
+            "sub_institute_id": 3,
+            "department": "Workplace Safety and Health",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 30,
+            "sub_institute_id": 3,
+            "department": "System Audit",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 31,
+            "sub_institute_id": 3,
+            "department": "Operational Control",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 32,
+            "sub_institute_id": 3,
+            "department": "General Management",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 33,
+            "sub_institute_id": 3,
+            "department": "General Management",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 34,
+            "sub_institute_id": 3,
+            "department": "Administrative Management",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 35,
+            "sub_institute_id": 3,
+            "department": "Administrative Support",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 36,
+            "sub_institute_id": 3,
+            "department": "Operations Management",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 37,
+            "sub_institute_id": 3,
+            "department": "Operations Management",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 38,
+            "sub_institute_id": 3,
+            "department": "Human Resource Management",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 39,
+            "sub_institute_id": 3,
+            "department": "Human Resources Management",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 40,
+            "sub_institute_id": 3,
+            "department": "Talent Management / Learning and Organisation Development",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 41,
+            "sub_institute_id": 3,
+            "department": "Talent Management",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 42,
+            "sub_institute_id": 3,
+            "department": "Talent Attraction / Employee Experience and Relations",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 43,
+            "sub_institute_id": 3,
+            "department": "Talent Attraction",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 44,
+            "sub_institute_id": 3,
+            "department": "Performance and Rewards",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 45,
+            "sub_institute_id": 3,
+            "department": "Operations and Technology / Performance and Rewards / HR Business Partner / Talent Attraction / Employee Experience and Relations / Talent Management / Learning and Organisation Development",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 46,
+            "sub_institute_id": 3,
+            "department": "Operations and Technology",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 47,
+            "sub_institute_id": 3,
+            "department": "Learning and Organisation Development",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 48,
+            "sub_institute_id": 3,
+            "department": "HR Business Partner",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 49,
+            "sub_institute_id": 3,
+            "department": "Employee Experience and Relations",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 50,
+            "sub_institute_id": 3,
+            "department": "Information Technology",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 51,
+            "sub_institute_id": 3,
+            "department": "Information Technology",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 52,
+            "sub_institute_id": 3,
+            "department": "Financial Accounting",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 53,
+            "sub_institute_id": 3,
+            "department": "Financial Accounting",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 54,
+            "sub_institute_id": 3,
+            "department": "Health Informatics",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 55,
+            "sub_institute_id": 3,
+            "department": "Health Informatics",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 56,
+            "sub_institute_id": 3,
+            "department": "Support Services",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 57,
+            "sub_institute_id": 3,
+            "department": "Support Services",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 58,
+            "sub_institute_id": 3,
+            "department": "Diagnostic Services",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 59,
+            "sub_institute_id": 3,
+            "department": "Diagnostic Services",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 60,
+            "sub_institute_id": 3,
+            "department": "Biotechnology Research and Development",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 61,
+            "sub_institute_id": 3,
+            "department": "Biotechnology Research and Development",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 62,
+            "sub_institute_id": 3,
+            "department": "Therapeutic Services",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 63,
+            "sub_institute_id": 3,
+            "department": "Therapeutic Services",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 64,
+            "sub_institute_id": 3,
+            "department": "Therapy Support",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 65,
+            "sub_institute_id": 3,
+            "department": "Therapy Support",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 66,
+            "sub_institute_id": 3,
+            "department": "Speech Therapy",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 67,
+            "sub_institute_id": 3,
+            "department": "Speech Therapy",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 68,
+            "sub_institute_id": 3,
+            "department": "Prehospital Emergency Care",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 69,
+            "sub_institute_id": 3,
+            "department": "Prehospital Emergency Care",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 70,
+            "sub_institute_id": 3,
+            "department": "Physiotherapy",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 71,
+            "sub_institute_id": 3,
+            "department": "Physiotherapy",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 72,
+            "sub_institute_id": 3,
+            "department": "Pharmacy Support",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 73,
+            "sub_institute_id": 3,
+            "department": "Pharmacy Support",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 74,
+            "sub_institute_id": 3,
+            "department": "Oral Health Therapy",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 75,
+            "sub_institute_id": 3,
+            "department": "Oral Health Therapy",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 76,
+            "sub_institute_id": 3,
+            "department": "Operations",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 77,
+            "sub_institute_id": 3,
+            "department": "Operations",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 78,
+            "sub_institute_id": 3,
+            "department": "Occupational Therapy",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 79,
+            "sub_institute_id": 3,
+            "department": "Occupational Therapy",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 80,
+            "sub_institute_id": 3,
+            "department": "Nursing",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 81,
+            "sub_institute_id": 3,
+            "department": "Nursing",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 82,
+            "sub_institute_id": 3,
+            "department": "Genetic Counselling",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 83,
+            "sub_institute_id": 3,
+            "department": "Genetic Counselling",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 84,
+            "sub_institute_id": 3,
+            "department": "Community Care",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 85,
+            "sub_institute_id": 3,
+            "department": "Community Care",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 314,
+            "sub_institute_id": 3,
+            "department": "Engineering and Technology",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 315,
+            "sub_institute_id": 3,
+            "department": "Network Systems",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 316,
+            "sub_institute_id": 3,
+            "department": "Programming and Software Development",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 317,
+            "sub_institute_id": 3,
+            "department": "Science and Mathematics",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 318,
+            "sub_institute_id": 3,
+            "department": "Manufacturing Production Process Development",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 1346,
+            "sub_institute_id": 3,
+            "department": "Operation Department Hub",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 1347,
+            "sub_institute_id": 3,
+            "department": "Operation Department hub",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 1868,
+            "sub_institute_id": 3,
+            "department": "testing",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 1869,
+            "sub_institute_id": 3,
+            "department": "testing from mobile",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 1870,
+            "sub_institute_id": 3,
+            "department": "testing sub department edit",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 1871,
+            "sub_institute_id": 3,
+            "department": "subdepartment add from mobileedit",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 1872,
+            "sub_institute_id": 3,
+            "department": "testing for after bug solve on mobile app",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 1873,
+            "sub_institute_id": 3,
+            "department": "testing sub Department",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 1874,
+            "sub_institute_id": 3,
+            "department": "sub department new after bug",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2199,
+            "sub_institute_id": 3,
+            "department": "tret",
+            "status": 0,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2200,
+            "sub_institute_id": 3,
+            "department": "tret",
+            "status": 0,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2201,
+            "sub_institute_id": 3,
+            "department": "ewer",
+            "status": 0,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 117,
+            "sub_institute_id": 6,
+            "department": "Development",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 123,
+            "sub_institute_id": 6,
+            "department": "Customer Support",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 125,
+            "sub_institute_id": 6,
+            "department": "DevOps",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 131,
+            "sub_institute_id": 6,
+            "department": "Sales and Marketing",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2196,
+            "sub_institute_id": 6,
+            "department": "Finance & Accounting",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2198,
+            "sub_institute_id": 6,
+            "department": "Administration Support",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2203,
+            "sub_institute_id": 6,
+            "department": "Human Resources",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2204,
+            "sub_institute_id": 7,
+            "department": "Accounts & Finance",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2205,
+            "sub_institute_id": 7,
+            "department": "Admin & Front Office",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2206,
+            "sub_institute_id": 7,
+            "department": "Counseling",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2207,
+            "sub_institute_id": 7,
+            "department": "Examination Cell",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2208,
+            "sub_institute_id": 7,
+            "department": "Health & Nurse",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2209,
+            "sub_institute_id": 7,
+            "department": "Housekeeping, Maintenance & Security",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2210,
+            "sub_institute_id": 7,
+            "department": "IT & Computers",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2211,
+            "sub_institute_id": 7,
+            "department": "Library",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2212,
+            "sub_institute_id": 7,
+            "department": "Management / Trustee Office",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2213,
+            "sub_institute_id": 7,
+            "department": "Pre-Primary / Early Years",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2214,
+            "sub_institute_id": 7,
+            "department": "Primary Teaching",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2215,
+            "sub_institute_id": 7,
+            "department": "Principal's Office",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2216,
+            "sub_institute_id": 7,
+            "department": "Science Labs",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2217,
+            "sub_institute_id": 7,
+            "department": "Secondary Teaching",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2218,
+            "sub_institute_id": 7,
+            "department": "Senior Secondary Teaching",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2219,
+            "sub_institute_id": 7,
+            "department": "Sports & Co-curricular",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2220,
+            "sub_institute_id": 7,
+            "department": "Transport",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        },
+        {
+            "id": 2221,
+            "sub_institute_id": 7,
+            "department": "Vice Principal",
+            "status": 1,
+            "deleted_at": null,
+            "location_id": null
+        }
+    ],
+    "departments_per_tenant_count": [
+        {
+            "tenant": 1,
+            "departments": 602
+        },
+        {
+            "tenant": 2,
+            "departments": 35
+        },
+        {
+            "tenant": 3,
+            "departments": 79
+        },
+        {
+            "tenant": 4,
+            "departments": 35
+        },
+        {
+            "tenant": 5,
+            "departments": 28
+        },
+        {
+            "tenant": 6,
+            "departments": 9
+        },
+        {
+            "tenant": 7,
+            "departments": 37
+        },
+        {
+            "tenant": 8,
+            "departments": 19
+        },
+        {
+            "tenant": 9,
+            "departments": 185
+        },
+        {
+            "tenant": 10,
+            "departments": 76
+        },
+        {
+            "tenant": 13,
+            "departments": 51
+        },
+        {
+            "tenant": 14,
+            "departments": 98
+        },
+        {
+            "tenant": 16,
+            "departments": 1
+        },
+        {
+            "tenant": 17,
+            "departments": 30
+        },
+        {
+            "tenant": 18,
+            "departments": 14
+        },
+        {
+            "tenant": 19,
+            "departments": 4
+        },
+        {
+            "tenant": 20,
+            "departments": 14
+        },
+        {
+            "tenant": 21,
+            "departments": 9
+        },
+        {
+            "tenant": 22,
+            "departments": 8
+        },
+        {
+            "tenant": 24,
+            "departments": 5
+        },
+        {
+            "tenant": 25,
+            "departments": 4
+        }
+    ],
+    "active_users_and_missing_department": [
+        {
+            "tenant": 3,
+            "active_users": 108,
+            "without_department": "0"
+        },
+        {
+            "tenant": 6,
+            "active_users": 11,
+            "without_department": "0"
+        },
+        {
+            "tenant": 7,
+            "active_users": 94,
+            "without_department": "0"
+        }
+    ],
+    "menu_rows_support_and_task": [
+        {
+            "id": 204,
+            "menu_name": "Task Management",
+            "parent_id": 0,
+            "level": 1,
+            "access_link": "/module/task-management",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 456,
+            "menu_name": "Support",
+            "parent_id": 0,
+            "level": 1,
+            "access_link": "/module/crm/support",
+            "status": 1,
+            "sub_institute_id": "6"
+        },
+        {
+            "id": 159,
+            "menu_name": "Task Analysis Report",
+            "parent_id": 6,
+            "level": 2,
+            "access_link": "/module/reports/task-analysis-report",
+            "status": 0,
+            "sub_institute_id": null
+        },
+        {
+            "id": 18,
+            "menu_name": "Task Assignment & Progress",
+            "parent_id": 7,
+            "level": 3,
+            "access_link": "/module/organizational-management/organization-setup/task-assignment-and-progress",
+            "status": 0,
+            "sub_institute_id": null
+        },
+        {
+            "id": 44,
+            "menu_name": "Peer-to-peer skill endorsements and project-based skill tracking.",
+            "parent_id": 35,
+            "level": 3,
+            "access_link": "/module/competency-management/collaboration-tools/peer-to-peer-skill-endorsements-and-project-based-skill-tracking",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 160,
+            "menu_name": "Task Analysis Report",
+            "parent_id": 122,
+            "level": 3,
+            "access_link": "/module/reports/organization-management-report/task-analysis-report",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 210,
+            "menu_name": "Task Management Dashboard",
+            "parent_id": 204,
+            "level": 2,
+            "access_link": "/module/task-management/task-management-dashboard",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 211,
+            "menu_name": "My Tasks",
+            "parent_id": 204,
+            "level": 2,
+            "access_link": "/module/task-management/my-tasks",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 212,
+            "menu_name": "Projects & Workstreams",
+            "parent_id": 204,
+            "level": 2,
+            "access_link": "/module/task-management/projects-and-workstreams",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 213,
+            "menu_name": "Dependencies & Workstreams",
+            "parent_id": 204,
+            "level": 2,
+            "access_link": "/module/task-management/dependencies-and-workstreams",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 214,
+            "menu_name": "Task Calendar",
+            "parent_id": 204,
+            "level": 2,
+            "access_link": "/module/task-management/task-calendar",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 215,
+            "menu_name": "Reports & Analysis",
+            "parent_id": 204,
+            "level": 2,
+            "access_link": "/module/task-management/reports-and-analysis",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 217,
+            "menu_name": "Status Management",
+            "parent_id": 222,
+            "level": 3,
+            "access_link": "/module/task-management/task-status",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 218,
+            "menu_name": "Priority Management",
+            "parent_id": 222,
+            "level": 3,
+            "access_link": "/module/task-management/task-priority",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 219,
+            "menu_name": "Permision",
+            "parent_id": 222,
+            "level": 3,
+            "access_link": "/module/task-management/task-permission",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 220,
+            "menu_name": "Integration",
+            "parent_id": 222,
+            "level": 3,
+            "access_link": "/module/task-management/task-integrations",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 221,
+            "menu_name": "Audit Log",
+            "parent_id": 222,
+            "level": 3,
+            "access_link": "/module/task-management/task-audit-logs",
+            "status": 1,
+            "sub_institute_id": null
+        },
+        {
+            "id": 457,
+            "menu_name": "Tickets",
+            "parent_id": 456,
+            "level": 2,
+            "access_link": "/module/crm/support/tickets",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 458,
+            "menu_name": "FAQ",
+            "parent_id": 456,
+            "level": 2,
+            "access_link": "/module/crm/support/faq",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 459,
+            "menu_name": "Service Contracts",
+            "parent_id": 456,
+            "level": 2,
+            "access_link": "/module/crm/support/service-contracts",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 460,
+            "menu_name": "Assets",
+            "parent_id": 456,
+            "level": 2,
+            "access_link": "/module/crm/support/assets",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 461,
+            "menu_name": "SMS Notifier",
+            "parent_id": 456,
+            "level": 2,
+            "access_link": "/module/crm/support/sms-notifier",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 462,
+            "menu_name": "Contacts",
+            "parent_id": 456,
+            "level": 2,
+            "access_link": "/module/crm/support/contacts",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 463,
+            "menu_name": "Organizations",
+            "parent_id": 456,
+            "level": 2,
+            "access_link": "/module/crm/support/organizations",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 470,
+            "menu_name": "Email Templates",
+            "parent_id": 456,
+            "level": 2,
+            "access_link": "/module/crm/support/email-templates",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 471,
+            "menu_name": "Reports",
+            "parent_id": 456,
+            "level": 2,
+            "access_link": "/module/crm/support/reports",
+            "status": 1,
+            "sub_institute_id": ""
+        }
+    ],
+    "rights_table_columns": [
+        "id",
+        "menu_id",
+        "profile_id",
+        "can_view",
+        "can_add",
+        "can_edit",
+        "can_delete",
+        "dashboard_right",
+        "is_mobile",
+        "sub_institute_id",
+        "created_at",
+        "right_view",
+        "right_add",
+        "right_edit",
+        "right_delete",
+        "right_dashboard"
+    ],
+    "rights_rows_for_support_menu_rows": [
+        {
+            "id": 9374,
+            "menu_id": 456,
+            "profile_id": 1,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "1",
+            "created_at": "2026-10-12 10:01:05",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9375,
+            "menu_id": 456,
+            "profile_id": 4,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "2",
+            "created_at": "2026-10-12 10:01:05",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9376,
+            "menu_id": 456,
+            "profile_id": 7,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "3",
+            "created_at": "2026-10-12 10:01:05",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9377,
+            "menu_id": 456,
+            "profile_id": 10,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "4",
+            "created_at": "2026-10-12 10:01:05",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9378,
+            "menu_id": 456,
+            "profile_id": 13,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "5",
+            "created_at": "2026-10-12 10:01:05",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9380,
+            "menu_id": 456,
+            "profile_id": 19,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "7",
+            "created_at": "2026-10-12 10:01:06",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9381,
+            "menu_id": 456,
+            "profile_id": 22,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "8",
+            "created_at": "2026-10-12 10:01:06",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9382,
+            "menu_id": 456,
+            "profile_id": 25,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "9",
+            "created_at": "2026-10-12 10:01:06",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9383,
+            "menu_id": 456,
+            "profile_id": 28,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "10",
+            "created_at": "2026-10-12 10:01:06",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9384,
+            "menu_id": 456,
+            "profile_id": 37,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "13",
+            "created_at": "2026-10-12 10:01:06",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9385,
+            "menu_id": 456,
+            "profile_id": 40,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "14",
+            "created_at": "2026-10-12 10:01:06",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13512,
+            "menu_id": 456,
+            "profile_id": 17,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 1,
+            "is_mobile": 1,
+            "sub_institute_id": "6",
+            "created_at": "2026-11-27 12:26:47",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13934,
+            "menu_id": 456,
+            "profile_id": 16,
+            "can_view": 1,
+            "can_add": 0,
+            "can_edit": 0,
+            "can_delete": 0,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "6",
+            "created_at": "2026-12-03 07:34:52",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9386,
+            "menu_id": 457,
+            "profile_id": 1,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "1",
+            "created_at": "2026-10-12 10:01:06",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9387,
+            "menu_id": 457,
+            "profile_id": 4,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "2",
+            "created_at": "2026-10-12 10:01:06",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9388,
+            "menu_id": 457,
+            "profile_id": 7,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "3",
+            "created_at": "2026-10-12 10:01:06",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9389,
+            "menu_id": 457,
+            "profile_id": 10,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "4",
+            "created_at": "2026-10-12 10:01:06",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9390,
+            "menu_id": 457,
+            "profile_id": 13,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "5",
+            "created_at": "2026-10-12 10:01:07",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9392,
+            "menu_id": 457,
+            "profile_id": 19,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "7",
+            "created_at": "2026-10-12 10:01:07",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9393,
+            "menu_id": 457,
+            "profile_id": 22,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "8",
+            "created_at": "2026-10-12 10:01:07",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9394,
+            "menu_id": 457,
+            "profile_id": 25,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "9",
+            "created_at": "2026-10-12 10:01:07",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9395,
+            "menu_id": 457,
+            "profile_id": 28,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "10",
+            "created_at": "2026-10-12 10:01:07",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9396,
+            "menu_id": 457,
+            "profile_id": 37,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "13",
+            "created_at": "2026-10-12 10:01:07",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9397,
+            "menu_id": 457,
+            "profile_id": 40,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "14",
+            "created_at": "2026-10-12 10:01:07",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13513,
+            "menu_id": 457,
+            "profile_id": 17,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 1,
+            "is_mobile": 1,
+            "sub_institute_id": "6",
+            "created_at": "2026-11-27 12:26:47",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13935,
+            "menu_id": 457,
+            "profile_id": 16,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "6",
+            "created_at": "2026-12-03 07:34:52",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9398,
+            "menu_id": 458,
+            "profile_id": 1,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "1",
+            "created_at": "2026-10-12 10:01:07",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9399,
+            "menu_id": 458,
+            "profile_id": 4,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "2",
+            "created_at": "2026-10-12 10:01:07",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9400,
+            "menu_id": 458,
+            "profile_id": 7,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "3",
+            "created_at": "2026-10-12 10:01:07",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9401,
+            "menu_id": 458,
+            "profile_id": 10,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "4",
+            "created_at": "2026-10-12 10:01:08",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9402,
+            "menu_id": 458,
+            "profile_id": 13,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "5",
+            "created_at": "2026-10-12 10:01:08",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9404,
+            "menu_id": 458,
+            "profile_id": 19,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "7",
+            "created_at": "2026-10-12 10:01:08",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9405,
+            "menu_id": 458,
+            "profile_id": 22,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "8",
+            "created_at": "2026-10-12 10:01:08",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9406,
+            "menu_id": 458,
+            "profile_id": 25,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "9",
+            "created_at": "2026-10-12 10:01:08",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9407,
+            "menu_id": 458,
+            "profile_id": 28,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "10",
+            "created_at": "2026-10-12 10:01:08",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9408,
+            "menu_id": 458,
+            "profile_id": 37,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "13",
+            "created_at": "2026-10-12 10:01:08",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9409,
+            "menu_id": 458,
+            "profile_id": 40,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "14",
+            "created_at": "2026-10-12 10:01:08",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13514,
+            "menu_id": 458,
+            "profile_id": 17,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 1,
+            "is_mobile": 1,
+            "sub_institute_id": "6",
+            "created_at": "2026-11-27 12:26:47",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13936,
+            "menu_id": 458,
+            "profile_id": 16,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "6",
+            "created_at": "2026-12-03 07:34:52",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9410,
+            "menu_id": 459,
+            "profile_id": 1,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "1",
+            "created_at": "2026-10-12 10:01:08",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9411,
+            "menu_id": 459,
+            "profile_id": 4,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "2",
+            "created_at": "2026-10-12 10:01:08",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9412,
+            "menu_id": 459,
+            "profile_id": 7,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "3",
+            "created_at": "2026-10-12 10:01:08",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9413,
+            "menu_id": 459,
+            "profile_id": 10,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "4",
+            "created_at": "2026-10-12 10:01:09",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9414,
+            "menu_id": 459,
+            "profile_id": 13,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "5",
+            "created_at": "2026-10-12 10:01:09",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9416,
+            "menu_id": 459,
+            "profile_id": 19,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "7",
+            "created_at": "2026-10-12 10:01:09",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9417,
+            "menu_id": 459,
+            "profile_id": 22,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "8",
+            "created_at": "2026-10-12 10:01:09",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9418,
+            "menu_id": 459,
+            "profile_id": 25,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "9",
+            "created_at": "2026-10-12 10:01:09",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9419,
+            "menu_id": 459,
+            "profile_id": 28,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "10",
+            "created_at": "2026-10-12 10:01:09",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9420,
+            "menu_id": 459,
+            "profile_id": 37,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "13",
+            "created_at": "2026-10-12 10:01:09",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9421,
+            "menu_id": 459,
+            "profile_id": 40,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "14",
+            "created_at": "2026-10-12 10:01:09",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13515,
+            "menu_id": 459,
+            "profile_id": 17,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 1,
+            "is_mobile": 1,
+            "sub_institute_id": "6",
+            "created_at": "2026-11-27 12:26:47",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13937,
+            "menu_id": 459,
+            "profile_id": 16,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "6",
+            "created_at": "2026-12-03 07:34:52",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9422,
+            "menu_id": 460,
+            "profile_id": 1,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "1",
+            "created_at": "2026-10-12 10:01:09",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9423,
+            "menu_id": 460,
+            "profile_id": 4,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "2",
+            "created_at": "2026-10-12 10:01:09",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9424,
+            "menu_id": 460,
+            "profile_id": 7,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "3",
+            "created_at": "2026-10-12 10:01:10",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9425,
+            "menu_id": 460,
+            "profile_id": 10,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "4",
+            "created_at": "2026-10-12 10:01:10",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9426,
+            "menu_id": 460,
+            "profile_id": 13,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "5",
+            "created_at": "2026-10-12 10:01:10",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9428,
+            "menu_id": 460,
+            "profile_id": 19,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "7",
+            "created_at": "2026-10-12 10:01:10",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9429,
+            "menu_id": 460,
+            "profile_id": 22,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "8",
+            "created_at": "2026-10-12 10:01:10",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9430,
+            "menu_id": 460,
+            "profile_id": 25,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "9",
+            "created_at": "2026-10-12 10:01:10",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9431,
+            "menu_id": 460,
+            "profile_id": 28,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "10",
+            "created_at": "2026-10-12 10:01:10",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9432,
+            "menu_id": 460,
+            "profile_id": 37,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "13",
+            "created_at": "2026-10-12 10:01:10",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9433,
+            "menu_id": 460,
+            "profile_id": 40,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "14",
+            "created_at": "2026-10-12 10:01:10",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13516,
+            "menu_id": 460,
+            "profile_id": 17,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 1,
+            "is_mobile": 1,
+            "sub_institute_id": "6",
+            "created_at": "2026-11-27 12:26:47",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13938,
+            "menu_id": 460,
+            "profile_id": 16,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "6",
+            "created_at": "2026-12-03 07:34:52",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9434,
+            "menu_id": 461,
+            "profile_id": 1,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "1",
+            "created_at": "2026-10-12 10:01:10",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9435,
+            "menu_id": 461,
+            "profile_id": 4,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "2",
+            "created_at": "2026-10-12 10:01:11",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9436,
+            "menu_id": 461,
+            "profile_id": 7,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "3",
+            "created_at": "2026-10-12 10:01:11",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9437,
+            "menu_id": 461,
+            "profile_id": 10,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "4",
+            "created_at": "2026-10-12 10:01:11",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9438,
+            "menu_id": 461,
+            "profile_id": 13,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "5",
+            "created_at": "2026-10-12 10:01:11",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9440,
+            "menu_id": 461,
+            "profile_id": 19,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "7",
+            "created_at": "2026-10-12 10:01:11",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9441,
+            "menu_id": 461,
+            "profile_id": 22,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "8",
+            "created_at": "2026-10-12 10:01:11",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9442,
+            "menu_id": 461,
+            "profile_id": 25,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "9",
+            "created_at": "2026-10-12 10:01:11",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9443,
+            "menu_id": 461,
+            "profile_id": 28,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "10",
+            "created_at": "2026-10-12 10:01:11",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9444,
+            "menu_id": 461,
+            "profile_id": 37,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "13",
+            "created_at": "2026-10-12 10:01:11",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9445,
+            "menu_id": 461,
+            "profile_id": 40,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "14",
+            "created_at": "2026-10-12 10:01:11",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13517,
+            "menu_id": 461,
+            "profile_id": 17,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 1,
+            "is_mobile": 1,
+            "sub_institute_id": "6",
+            "created_at": "2026-11-27 12:26:47",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13939,
+            "menu_id": 461,
+            "profile_id": 16,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "6",
+            "created_at": "2026-12-03 07:34:52",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9446,
+            "menu_id": 462,
+            "profile_id": 1,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "1",
+            "created_at": "2026-10-12 10:01:11",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9447,
+            "menu_id": 462,
+            "profile_id": 4,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "2",
+            "created_at": "2026-10-12 10:01:12",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9448,
+            "menu_id": 462,
+            "profile_id": 7,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "3",
+            "created_at": "2026-10-12 10:01:12",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9449,
+            "menu_id": 462,
+            "profile_id": 10,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "4",
+            "created_at": "2026-10-12 10:01:12",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9450,
+            "menu_id": 462,
+            "profile_id": 13,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "5",
+            "created_at": "2026-10-12 10:01:12",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9452,
+            "menu_id": 462,
+            "profile_id": 19,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "7",
+            "created_at": "2026-10-12 10:01:12",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9453,
+            "menu_id": 462,
+            "profile_id": 22,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "8",
+            "created_at": "2026-10-12 10:01:12",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9454,
+            "menu_id": 462,
+            "profile_id": 25,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "9",
+            "created_at": "2026-10-12 10:01:12",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9455,
+            "menu_id": 462,
+            "profile_id": 28,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "10",
+            "created_at": "2026-10-12 10:01:12",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9456,
+            "menu_id": 462,
+            "profile_id": 37,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "13",
+            "created_at": "2026-10-12 10:01:12",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9457,
+            "menu_id": 462,
+            "profile_id": 40,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "14",
+            "created_at": "2026-10-12 10:01:12",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13518,
+            "menu_id": 462,
+            "profile_id": 17,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 1,
+            "is_mobile": 1,
+            "sub_institute_id": "6",
+            "created_at": "2026-11-27 12:26:47",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13940,
+            "menu_id": 462,
+            "profile_id": 16,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "6",
+            "created_at": "2026-12-03 07:34:52",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9458,
+            "menu_id": 463,
+            "profile_id": 1,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "1",
+            "created_at": "2026-10-12 10:01:13",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9459,
+            "menu_id": 463,
+            "profile_id": 4,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "2",
+            "created_at": "2026-10-12 10:01:13",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9460,
+            "menu_id": 463,
+            "profile_id": 7,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "3",
+            "created_at": "2026-10-12 10:01:13",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9461,
+            "menu_id": 463,
+            "profile_id": 10,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "4",
+            "created_at": "2026-10-12 10:01:13",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9462,
+            "menu_id": 463,
+            "profile_id": 13,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "5",
+            "created_at": "2026-10-12 10:01:13",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9464,
+            "menu_id": 463,
+            "profile_id": 19,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "7",
+            "created_at": "2026-10-12 10:01:13",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9465,
+            "menu_id": 463,
+            "profile_id": 22,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "8",
+            "created_at": "2026-10-12 10:01:13",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9466,
+            "menu_id": 463,
+            "profile_id": 25,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "9",
+            "created_at": "2026-10-12 10:01:13",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9467,
+            "menu_id": 463,
+            "profile_id": 28,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "10",
+            "created_at": "2026-10-12 10:01:13",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9468,
+            "menu_id": 463,
+            "profile_id": 37,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "13",
+            "created_at": "2026-10-12 10:01:13",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9469,
+            "menu_id": 463,
+            "profile_id": 40,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "14",
+            "created_at": "2026-10-12 10:01:13",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13519,
+            "menu_id": 463,
+            "profile_id": 17,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 1,
+            "is_mobile": 1,
+            "sub_institute_id": "6",
+            "created_at": "2026-11-27 12:26:47",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13941,
+            "menu_id": 463,
+            "profile_id": 16,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "6",
+            "created_at": "2026-12-03 07:34:52",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9554,
+            "menu_id": 470,
+            "profile_id": 1,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "1",
+            "created_at": "2026-10-13 05:46:24",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9555,
+            "menu_id": 470,
+            "profile_id": 4,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "2",
+            "created_at": "2026-10-13 05:46:25",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9556,
+            "menu_id": 470,
+            "profile_id": 7,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "3",
+            "created_at": "2026-10-13 05:46:25",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9557,
+            "menu_id": 470,
+            "profile_id": 10,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "4",
+            "created_at": "2026-10-13 05:46:25",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9558,
+            "menu_id": 470,
+            "profile_id": 13,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "5",
+            "created_at": "2026-10-13 05:46:26",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9560,
+            "menu_id": 470,
+            "profile_id": 19,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "7",
+            "created_at": "2026-10-13 05:46:27",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9561,
+            "menu_id": 470,
+            "profile_id": 22,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "8",
+            "created_at": "2026-10-13 05:46:27",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9562,
+            "menu_id": 470,
+            "profile_id": 25,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "9",
+            "created_at": "2026-10-13 05:46:28",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9563,
+            "menu_id": 470,
+            "profile_id": 28,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "10",
+            "created_at": "2026-10-13 05:46:28",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9564,
+            "menu_id": 470,
+            "profile_id": 37,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "13",
+            "created_at": "2026-10-13 05:46:28",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9565,
+            "menu_id": 470,
+            "profile_id": 40,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "14",
+            "created_at": "2026-10-13 05:46:29",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13520,
+            "menu_id": 470,
+            "profile_id": 17,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 1,
+            "is_mobile": 1,
+            "sub_institute_id": "6",
+            "created_at": "2026-11-27 12:26:47",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13942,
+            "menu_id": 470,
+            "profile_id": 16,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "6",
+            "created_at": "2026-12-03 07:34:52",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9566,
+            "menu_id": 471,
+            "profile_id": 1,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "1",
+            "created_at": "2026-10-13 05:46:36",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9567,
+            "menu_id": 471,
+            "profile_id": 4,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "2",
+            "created_at": "2026-10-13 05:46:37",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9568,
+            "menu_id": 471,
+            "profile_id": 7,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "3",
+            "created_at": "2026-10-13 05:46:37",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9569,
+            "menu_id": 471,
+            "profile_id": 10,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "4",
+            "created_at": "2026-10-13 05:46:37",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9570,
+            "menu_id": 471,
+            "profile_id": 13,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "5",
+            "created_at": "2026-10-13 05:46:38",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9572,
+            "menu_id": 471,
+            "profile_id": 19,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "7",
+            "created_at": "2026-10-13 05:46:39",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9573,
+            "menu_id": 471,
+            "profile_id": 22,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "8",
+            "created_at": "2026-10-13 05:46:39",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9574,
+            "menu_id": 471,
+            "profile_id": 25,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "9",
+            "created_at": "2026-10-13 05:46:39",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9575,
+            "menu_id": 471,
+            "profile_id": 28,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "10",
+            "created_at": "2026-10-13 05:46:40",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9576,
+            "menu_id": 471,
+            "profile_id": 37,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "13",
+            "created_at": "2026-10-13 05:46:40",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 9577,
+            "menu_id": 471,
+            "profile_id": 40,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "14",
+            "created_at": "2026-10-13 05:46:41",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13521,
+            "menu_id": 471,
+            "profile_id": 17,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 1,
+            "is_mobile": 1,
+            "sub_institute_id": "6",
+            "created_at": "2026-11-27 12:26:47",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        },
+        {
+            "id": 13943,
+            "menu_id": 471,
+            "profile_id": 16,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "6",
+            "created_at": "2026-12-03 07:34:52",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        }
+    ]
+}

@@ -1,0 +1,78 @@
+{
+    "organisations": [
+        99601,
+        99602,
+        99603
+    ],
+    "profiles": [
+        310,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316,
+        317,
+        318
+    ],
+    "users": {
+        "a_admin": 890,
+        "a_lead": 891,
+        "a_agent1": 892,
+        "a_agent2": 893,
+        "a_sales": 894,
+        "a_dev": 895,
+        "a_plain": 896,
+        "b_admin": 897,
+        "b_lead": 898,
+        "b_agent": 899,
+        "b_eng": 900,
+        "c_admin": 901,
+        "c_emp1": 902,
+        "c_emp2": 903
+    },
+    "departments": {
+        "99601:Customer Support": 2355,
+        "99601:Sales": 2356,
+        "99601:Development": 2357,
+        "99602:Customer Success": 2358,
+        "99602:Engineering": 2359
+    },
+    "world": {
+        "project": 16,
+        "workstream": 24,
+        "tasks": {
+            "due_only": 4898,
+            "start_and_due": 4899,
+            "timed": 4900
+        }
+    },
+    "created_at": "2026-12-15T11:40:46+00:00",
+    "profile_ids": {
+        "A_admin": 310,
+        "A_head": 311,
+        "A_emp": 312,
+        "A_plain": 313,
+        "B_admin": 314,
+        "B_head": 315,
+        "B_emp": 316,
+        "C_admin": 317,
+        "C_emp": 318
+    },
+    "crm": {
+        "organisations": {
+            "A": 184,
+            "B": 185,
+            "B1": 186,
+            "C1": 187
+        },
+        "tickets": {
+            "A1": 51,
+            "A2": 52,
+            "A3": 53,
+            "A4": 54,
+            "B1": 55,
+            "C1": 56
+        }
+    }
+}

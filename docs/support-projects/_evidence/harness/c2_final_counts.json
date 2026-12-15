@@ -1,0 +1,356 @@
+{
+    "database": "202.47.117.220/hp_erp",
+    "tenant": 99610,
+    "base": "2026-12-14",
+    "rows": [
+        {
+            "check": "school year of the tenant",
+            "expected": "2025",
+            "actual": "2025",
+            "result": "PASS"
+        },
+        {
+            "check": "people (tbluser)",
+            "expected": 40,
+            "actual": 40,
+            "result": "PASS"
+        },
+        {
+            "check": "departments with people / people in each",
+            "expected": [
+                5,
+                8
+            ],
+            "actual": [
+                5,
+                8
+            ],
+            "result": "PASS"
+        },
+        {
+            "check": "projects",
+            "expected": 8,
+            "actual": 8,
+            "result": "PASS"
+        },
+        {
+            "check": "projects: SUPPORT / STANDARD",
+            "expected": [
+                3,
+                5
+            ],
+            "actual": "project_kind column not on this database yet",
+            "result": "SKIPPED"
+        },
+        {
+            "check": "every project has a customer-less or tenant-owned customer (no cross-tenant organisation)",
+            "expected": 0,
+            "actual": 0,
+            "result": "PASS"
+        },
+        {
+            "check": "projects with a customer organisation (the three that become Support Projects)",
+            "expected": 3,
+            "actual": 3,
+            "result": "PASS"
+        },
+        {
+            "check": "tasks",
+            "expected": 600,
+            "actual": 600,
+            "result": "PASS"
+        },
+        {
+            "check": "shape: due only (70%)",
+            "expected": 420,
+            "actual": 420,
+            "result": "PASS"
+        },
+        {
+            "check": "shape: one-day span (20%)",
+            "expected": 120,
+            "actual": 120,
+            "result": "PASS"
+        },
+        {
+            "check": "shape: multi-day (8%)",
+            "expected": 48,
+            "actual": 48,
+            "result": "PASS"
+        },
+        {
+            "check": "shape: undated (2%)",
+            "expected": 12,
+            "actual": 12,
+            "result": "PASS"
+        },
+        {
+            "check": "a task with a start date but no due date",
+            "expected": 0,
+            "actual": 0,
+            "result": "PASS"
+        },
+        {
+            "check": "a task whose start is after its due date",
+            "expected": 0,
+            "actual": 0,
+            "result": "PASS"
+        },
+        {
+            "check": "tasks with a time of day",
+            "expected": 36,
+            "actual": 36,
+            "result": "PASS"
+        },
+        {
+            "check": "tasks COMPLETED",
+            "expected": 30,
+            "actual": 30,
+            "result": "PASS"
+        },
+        {
+            "check": "tasks overdue as of the base date 2026-12-14 (not completed, due before it)",
+            "expected": 5,
+            "actual": 5,
+            "result": "PASS"
+        },
+        {
+            "check": "(information) tasks overdue as of 2026-12-15",
+            "expected": "rises with the days",
+            "actual": 5,
+            "result": "INFO"
+        },
+        {
+            "check": "tasks in a school year other than 2025 (a wrong syear hides a task in My Tasks)",
+            "expected": 0,
+            "actual": 0,
+            "result": "PASS"
+        },
+        {
+            "check": "tasks filed per project (main, sp1, sp2, sp3, s1..s4)",
+            "expected": [
+                100,
+                126,
+                110,
+                90,
+                60,
+                50,
+                40,
+                20
+            ],
+            "actual": [
+                100,
+                126,
+                110,
+                90,
+                60,
+                50,
+                40,
+                20
+            ],
+            "result": "PASS"
+        },
+        {
+            "check": "rows in task_management_project_tasks",
+            "expected": 596,
+            "actual": 596,
+            "result": "PASS"
+        },
+        {
+            "check": "a task filed in two projects",
+            "expected": 0,
+            "actual": 0,
+            "result": "PASS"
+        },
+        {
+            "check": "a filed task of another tenant (or a link to a missing task)",
+            "expected": 0,
+            "actual": 0,
+            "result": "PASS"
+        },
+        {
+            "check": "tasks assigned to somebody outside their project's team",
+            "expected": 0,
+            "actual": 0,
+            "result": "PASS"
+        },
+        {
+            "check": "task_links of kind ticket",
+            "expected": 4,
+            "actual": 4,
+            "result": "PASS"
+        },
+        {
+            "check": "a ticket task that is ALSO filed in a project (CONTRACT D3: it must not be)",
+            "expected": 0,
+            "actual": 0,
+            "result": "PASS"
+        },
+        {
+            "check": "dependencies",
+            "expected": 60,
+            "actual": 60,
+            "result": "PASS"
+        },
+        {
+            "check": "dependencies by type (FF, FS, SF, SS)",
+            "expected": {
+                "FF": 5,
+                "FS": 44,
+                "SF": 5,
+                "SS": 6
+            },
+            "actual": {
+                "FF": 5,
+                "FS": 44,
+                "SF": 5,
+                "SS": 6
+            },
+            "result": "PASS"
+        },
+        {
+            "check": "dependencies between tasks that are not both filed in the edge's project",
+            "expected": 0,
+            "actual": 0,
+            "result": "PASS"
+        },
+        {
+            "check": "a dependency from a task to itself, or a reverse duplicate",
+            "expected": 0,
+            "actual": 0,
+            "result": "PASS"
+        },
+        {
+            "check": "a cycle in the dependency graph (nodes left after a topological sort)",
+            "expected": 0,
+            "actual": 0,
+            "result": "PASS"
+        },
+        {
+            "check": "dependencies between two due-only tasks (a few)",
+            "expected": 8,
+            "actual": 8,
+            "result": "PASS"
+        },
+        {
+            "check": "... of them on the same due date (as 19 of the 22 real edges are)",
+            "expected": 3,
+            "actual": 3,
+            "result": "PASS"
+        },
+        {
+            "check": "... of them with the successor due BEFORE the predecessor",
+            "expected": 2,
+            "actual": 2,
+            "result": "PASS"
+        },
+        {
+            "check": "dependencies with an undated end",
+            "expected": 0,
+            "actual": 0,
+            "result": "PASS"
+        },
+        {
+            "check": "lags used lie in -1..5",
+            "expected": true,
+            "actual": true,
+            "result": "PASS"
+        },
+        {
+            "check": "milestones",
+            "expected": 12,
+            "actual": 12,
+            "result": "PASS"
+        },
+        {
+            "check": "milestones per project (main, sp1, sp2, sp3, s1..s4)",
+            "expected": [
+                2,
+                2,
+                2,
+                2,
+                1,
+                1,
+                1,
+                1
+            ],
+            "actual": [
+                2,
+                2,
+                2,
+                2,
+                1,
+                1,
+                1,
+                1
+            ],
+            "result": "PASS"
+        },
+        {
+            "check": "customer organisations",
+            "expected": 5,
+            "actual": 5,
+            "result": "PASS"
+        },
+        {
+            "check": "tickets",
+            "expected": 30,
+            "actual": 30,
+            "result": "PASS"
+        },
+        {
+            "check": "tickets with no customer organisation",
+            "expected": 4,
+            "actual": 4,
+            "result": "PASS"
+        },
+        {
+            "check": "tickets linked to a project",
+            "expected": 10,
+            "actual": "task_management_project_tickets not on this database yet",
+            "result": "SKIPPED"
+        },
+        {
+            "check": "(information) content digest, sha256 of 660 lines (same plan + same base date = same digest)",
+            "expected": "-",
+            "actual": "642c04d14b9274d03eb4d317c8e8589877acaa1ef569f83e436570997cfba033",
+            "result": "INFO"
+        },
+        {
+            "check": "live tokens",
+            "expected": 4,
+            "actual": 4,
+            "result": "PASS"
+        },
+        {
+            "check": "graph outbox rows (the session switch kept it quiet)",
+            "expected": 0,
+            "actual": 0,
+            "result": "PASS"
+        },
+        {
+            "check": "(information) tables holding rows of this tenant",
+            "expected": "-",
+            "actual": [
+                "academic_year",
+                "crm_organizations",
+                "crm_tickets",
+                "hrms_departments",
+                "task",
+                "task_links",
+                "task_management_dependencies",
+                "task_management_milestones",
+                "task_management_projects",
+                "tblgroupwise_rights_g2g",
+                "tbluser",
+                "tbluserprofilemaster"
+            ],
+            "result": "INFO"
+        }
+    ],
+    "summary": {
+        "checks": 43,
+        "failed": 0,
+        "skipped": 2
+    }
+}
