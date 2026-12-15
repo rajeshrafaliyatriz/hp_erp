@@ -155,8 +155,8 @@ final class LmsSidebar
 
                 continue;
             }
-            // A screen that capability:group-sidebar has moved under Capability Intelligence is no longer part of the LMS: re-running this restructure must not pull it back (14 Dec 2026).
-            if (isset($byLink[$link]) && $capabilityRootId !== null && (int) $byLink[$link][0]['parent_id'] === $capabilityRootId) {
+            // A screen that capability:group-sidebar has moved under Capability Intelligence (directly or inside one of its folders) is no longer part of the LMS: re-running this restructure must not pull it back (14 Dec 2026).
+            if (isset($byLink[$link]) && $capabilityRootId !== null && in_array($capabilityRootId, self::ancestors($rows, (int) $byLink[$link][0]['id']), true)) {
                 $out['skipped'][$link] = 'moved to Capability Intelligence';
 
                 continue;
