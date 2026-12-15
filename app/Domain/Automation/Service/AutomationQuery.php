@@ -67,7 +67,7 @@ final class AutomationQuery
         $rows = $q->orderByRaw("CASE a.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END")->orderByDesc('a.id')
             ->forPage($page, $limit)->get(['a.*']);
 
-        return ['rows' => $this->rows($rows->all(), $by), 'total' => $total, 'page' => $page, 'per_page' => $limit, 'has_more' => $page * $limit < $total];
+        return ['rows' => $this->rows($rows->all(), $by), 'total' => $total, 'page' => $page, 'per_page' => $limit, 'has_more' => $page * $limit < $total, 'now' => $this->serverNow()];
     }
 
     /** @return array<string, mixed> */
@@ -119,7 +119,7 @@ final class AutomationQuery
     // ─── runs ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /**
-     * @param  array<string, mixed>  $filters  automation_id, status, from, to, page, limit
+     * @param  array<string, mixed>  $filters  automation_id, module, status, from, to, page, limit
      * @return array{rows: list<array<string, mixed>>, total: int, page: int, per_page: int, has_more: bool}
      */
     public function runs(Caller $by, array $filters = []): array
@@ -130,6 +130,10 @@ final class AutomationQuery
 
         if (! empty($filters['automation_id'])) {
             $q->where('r.automation_id', (int) $filters['automation_id']);
+        }
+        if (isset($filters['module']) && $filters['module'] !== '') {
+            // The workflow's own module, the same word the workflow list filters on (`platform` is the "several modules" filing).
+            $q->where('a.module', (string) $filters['module']);
         }
         if (! empty($filters['status'])) {
             $q->where('r.status', (string) $filters['status']);
@@ -144,17 +148,21 @@ final class AutomationQuery
         $page = max(1, (int) ($filters['page'] ?? 1));
         $limit = max(1, min(100, (int) ($filters['limit'] ?? 25)));
         $total = (clone $q)->count();
-        $runs = $q->orderByDesc('r.id')->forPage($page, $limit)->get(['r.*', 'a.name as a_name', 'a.module as a_module', 'a.trigger_event as a_event']);
+        $runs = $q->orderByDesc('r.id')->forPage($page, $limit)->get(array_merge(['r.*'], self::RUN_JOIN_COLUMNS));
 
         $presenter = new RunPresenter($this->registry);
         $zone = $presenter->zone($by->tenantId);
-        $rows = $runs->map(function ($run) use ($presenter, $zone) {
+        $memo = [];
+        $perWorkflow = [];
+        $rows = $runs->map(function ($run) use ($presenter, $zone, $by, &$memo, &$perWorkflow) {
             $automation = (object) ['id' => $run->automation_id, 'name' => $run->a_name, 'module' => $run->a_module, 'trigger_event' => $run->a_event];
+            $may = $perWorkflow[$run->automation_id] ??= $this->service->runAbilities($by, $this->workflowOf($run), null, $memo);
 
-            return $presenter->present($run, $automation, $zone);
+            return $this->withRunRights($presenter->present($run, $automation, $zone), $may);
         })->all();
 
-        return ['rows' => $rows, 'total' => $total, 'page' => $page, 'per_page' => $limit, 'has_more' => $page * $limit < $total];
+        // `zone`: the organisation's own, so a screen that lists runs need not fetch the whole catalogue just to learn it.
+        return ['rows' => $rows, 'total' => $total, 'page' => $page, 'per_page' => $limit, 'has_more' => $page * $limit < $total, 'zone' => $zone, 'now' => $this->serverNow()];
     }
 
     /** @return array<string, mixed> */
@@ -162,14 +170,45 @@ final class AutomationQuery
     {
         $q = DB::table(Tables::RUN . ' as r')->join(Tables::AUTOMATION . ' as a', 'a.id', '=', 'r.automation_id')->where('r.id', $runId)->where('r.sub_institute_id', $by->tenantId);
         $this->visible($q, $by, 'a', false);
-        $run = $q->first(['r.*', 'a.name as a_name', 'a.module as a_module', 'a.trigger_event as a_event']);
+        $run = $q->first(array_merge(['r.*'], self::RUN_JOIN_COLUMNS));
         if ($run === null) {
             throw new AutomationNotFound('There is no such run.');
         }
 
         $presenter = new RunPresenter($this->registry);
+        $presented = $presenter->present($run, (object) ['id' => $run->automation_id, 'name' => $run->a_name, 'module' => $run->a_module, 'trigger_event' => $run->a_event], $presenter->zone($by->tenantId), true);
 
-        return $presenter->present($run, (object) ['id' => $run->automation_id, 'name' => $run->a_name, 'module' => $run->a_module, 'trigger_event' => $run->a_event], $presenter->zone($by->tenantId), true);
+        return $this->withRunRights($presented, $this->service->runAbilities($by, $this->workflowOf($run)));
+    }
+
+    /** What a run row needs of its workflow: to be shown (name, module, event) and to ask who may do what to it (scope, owner, state, version). */
+    private const RUN_JOIN_COLUMNS = [
+        'a.name as a_name', 'a.module as a_module', 'a.trigger_event as a_event',
+        'a.scope_type as a_scope_type', 'a.scope_ref as a_scope_ref', 'a.owner_user_id as a_owner', 'a.status as a_status', 'a.current_version_id as a_version', 'a.draft_definition as a_draft',
+    ];
+
+    /** The workflow of a run row, shaped as `AutomationService` reads a workflow when it decides what a person may do to it. */
+    private function workflowOf(object $run): object
+    {
+        return (object) [
+            'scope_type' => $run->a_scope_type, 'scope_ref' => $run->a_scope_ref, 'owner_user_id' => $run->a_owner, 'status' => $run->a_status,
+            'current_version_id' => $run->a_version, 'draft_definition' => $run->a_draft,
+        ];
+    }
+
+    /**
+     * A run offers "Cancel" and "Try again" only to a person who may use them (the server refuses them otherwise), on top of what the run's own state allows.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  array{cancel: bool, retry: bool}  $may
+     * @return array<string, mixed>
+     */
+    private function withRunRights(array $row, array $may): array
+    {
+        $row['can_cancel'] = $row['can_cancel'] && $may['cancel'];
+        $row['can_retry'] = $row['can_retry'] && $may['retry'];
+
+        return $row;
     }
 
     // ─── clock and catalogue ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -186,7 +225,24 @@ final class AutomationQuery
             default => 'The clock has never run on this system, so no scheduled workflow has started yet. Ask the person who looks after the server.',
         };
 
+        // The servers' own names and the text of what went wrong (it can name tables and queries) are for the person who looks after the servers; everyone else who may open the
+        // screen hears that a server reported a problem, and how many servers there are.
+        if (! $by->isAdministrator()) {
+            $status['hosts'] = array_map(static fn (array $host, int $i) => [
+                'host' => 'Server ' . ($i + 1),
+                'last_tick_at' => $host['last_tick_at'], 'last_ok_at' => $host['last_ok_at'], 'ticks' => $host['ticks'], 'last_duration_ms' => $host['last_duration_ms'],
+                'last_error' => $host['last_error'] === null ? null : 'It reported a problem.',
+            ], $status['hosts'], array_keys($status['hosts']));
+        }
+        $status['now'] = $this->serverNow();
+
         return $status;
+    }
+
+    /** The server's own clock, as the UTC text the rest of the answers use: a screen measures "how long ago" and "is it late" against THIS, never against the visitor's computer. */
+    private function serverNow(): string
+    {
+        return Utc::now()->format('Y-m-d\TH:i:s\Z');
     }
 
     /** What the builder offers. @return array<string, mixed> */
@@ -265,6 +321,8 @@ final class AutomationQuery
                 'module' => (string) $a->module,
                 'modules' => $modules,
                 'scope_type' => (string) $a->scope_type,
+                // Who or what the scope points at (the department, the role, the manager, the person), so a screen can ask "what would this do?" for a workflow it is editing.
+                'scope_ref' => (int) $a->scope_ref,
                 'scope_label' => $this->scopeLabel($a, $owners, $departments, $profiles),
                 'owner' => ['id' => (int) $a->owner_user_id, 'name' => $owners[(int) $a->owner_user_id] ?? null],
                 'status' => (string) $a->status,

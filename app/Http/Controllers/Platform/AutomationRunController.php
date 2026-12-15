@@ -13,7 +13,7 @@ class AutomationRunController extends AutomationController
 {
     public function index(Request $request): JsonResponse
     {
-        return $this->answer(fn () => $this->query()->runs($this->caller($request), $request->only(['automation_id', 'status', 'from', 'to', 'page', 'limit'])));
+        return $this->answer(fn () => $this->query()->runs($this->caller($request), $request->only(['automation_id', 'module', 'status', 'from', 'to', 'page', 'limit'])));
     }
 
     public function show(Request $request, int $id): JsonResponse

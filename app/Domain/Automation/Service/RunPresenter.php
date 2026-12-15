@@ -102,7 +102,7 @@ final class RunPresenter
             return 'It will carry on at ' . $this->label($run->wake_at, $zone) . '.';
         }
         if ($run->status === Status::RUN_QUEUED) {
-            return $run->not_before ? 'It will start at ' . $this->label($run->not_before, $zone) . '.' : 'It will start at the next clock tick.';
+            return $run->not_before ? 'It will start at ' . $this->label($run->not_before, $zone) . '.' : 'It will start within a minute.';
         }
 
         return null;
@@ -124,12 +124,16 @@ final class RunPresenter
         foreach ($rows as $row) {
             $seen[$row->step_key] = true;
             $step = $byKey[$row->step_key] ?? ['type' => $row->step_type, 'params' => []];
+            // A step that is asleep says when it wakes in the organisation's own zone: the stored text names UTC, which is for the engine, not for a person.
+            $result = $row->status === Status::STEP_WAITING && $row->next_attempt_at
+                ? 'Waiting until ' . $this->label($row->next_attempt_at, $zone) . '.'
+                : $row->result;
             $out[] = [
                 'key' => $row->step_key,
                 'sentence' => ucfirst($this->sentence($step)),
                 'status' => $row->status,
                 'status_label' => self::STEP_LABEL[$row->status] ?? ucfirst((string) $row->status),
-                'result' => $row->result,
+                'result' => $result,
                 'error' => $row->error,
                 'records_affected' => (int) $row->records_affected,
                 'next_attempt_at' => $this->time($row->next_attempt_at, $zone),
