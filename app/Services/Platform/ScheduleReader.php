@@ -128,7 +128,7 @@ class ScheduleReader
      */
     public function tasks(?int $tenantId = null): array
     {
-        $runs = $this->lastRuns();
+        $runs = $this->lastRuns($tenantId);
         $hasLedger = \App\Services\Platform\SchedulerGuards::tableExists(self::RUNS) === true;
         $overrides = $tenantId === null ? [] : $this->overridesFor($tenantId);
 
@@ -151,6 +151,15 @@ class ScheduleReader
             $taskKey = $declared['key'] ?? null;
             $tenantScoped = $taskKey !== null && $this->registry->taskIsTenantScoped($taskKey);
             $override = $taskKey === null ? null : ($overrides[$taskKey] ?? null);
+
+            /*
+             * WS-011. Whether an organisation can give this task another TIME: only where it runs at least hourly (see
+             * `TenantTaskSchedule::canBeRetimed()`). Where it cannot, the time shown (and the next run) is the shipped one
+             * whatever an older screen saved: the saved row is still reported (`overridden`) and says it is not used
+             * (`override_time_ignored`), and the organisation's switch still counts.
+             */
+            $retimable = $tenantScoped && TenantTaskSchedule::canBeRetimed($event->expression);
+            $effective = ($override !== null && $retimable) ? $this->expressionOf($override) : $event->expression;
 
             $tasks[] = [
                 'key' => $key,
@@ -178,6 +187,10 @@ class ScheduleReader
                 'estate_reason' => $tenantScoped
                     ? null
                     : ($declared['task']['estate_reason'] ?? 'This task is not configurable per organisation.'),
+                // WS-011: may this organisation give the task another time, and when not, the sentence that says so. A task that is not per organisation has `estate_reason` instead.
+                'retimable' => $retimable,
+                'retime_note' => ($tenantScoped && ! $retimable) ? TenantTaskSchedule::FIXED_TIME : null,
+                'override_time_ignored' => $override !== null && $tenantScoped && ! $retimable && $this->expressionOf($override) !== $event->expression,
                 'overridden' => $override !== null,
                 'disabled_here' => (bool) ($override->disabled ?? false),
                 'override_updated_by' => $override->updated_by ?? null,
@@ -191,16 +204,10 @@ class ScheduleReader
                  * leave somebody unable to tell whether they had drifted from the
                  * default or were still on it.
                  */
-                'expression' => $override !== null
-                    ? $this->expressionOf($override)
-                    : $event->expression,
+                'expression' => $effective,
                 'shipped_expression' => $event->expression,
-                'schedule' => $this->fields(
-                    $override !== null ? $this->expressionOf($override) : $event->expression
-                ),
-                'describes' => $this->describe(
-                    $override !== null ? $this->expressionOf($override) : $event->expression
-                ),
+                'schedule' => $this->fields($effective),
+                'describes' => $this->describe($effective),
                 'timezone' => $this->timezoneFor($event),
                 /*
                  * Computed from the EFFECTIVE expression, and null when this
@@ -212,10 +219,7 @@ class ScheduleReader
                  */
                 'next_run_at' => ($override !== null && $override->disabled)
                     ? null
-                    : $this->nextRun(
-                        $override !== null ? $this->expressionOf($override) : $event->expression,
-                        $this->timezoneFor($event)
-                    ),
+                    : $this->nextRun($effective, $this->timezoneFor($event)),
                 // These three are what make a stalled task diagnosable: a task that
                 // cannot overlap and is stuck reports differently from one that is
                 // simply due.
@@ -255,6 +259,49 @@ class ScheduleReader
     }
 
     /**
+     * The five fields of the SHIPPED schedule of the task that runs this artisan command, or null when the live schedule does not carry one.
+     *
+     * Asked of the live schedule, never of the catalogue: the catalogue declares what an organisation may change, `routes/console.php` declares when the task runs (WS-011).
+     *
+     * @return array<string, string>|null
+     */
+    public function shippedFields(string $command): ?array
+    {
+        foreach ($this->schedule()->events() as $event) {
+            if ($this->commandFor($event) === $command) {
+                return $this->fields($event->expression);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the SCHEDULED run of this command is going right now, by the scheduler's own overlap lock (WS-012).
+     *
+     * Only a task registered `withoutOverlapping()` has such a lock, and every entry in `routes/console.php` does. A lock that cannot be read answers "no": a button must
+     * not be refused over a question that could not be asked (the same rule as `SchedulerGuards::tableExists()`).
+     */
+    public function isRunning(string $command): bool
+    {
+        foreach ($this->schedule()->events() as $event) {
+            if ($this->commandFor($event) !== $command || ! $event->withoutOverlapping) {
+                continue;
+            }
+
+            try {
+                if ($event->mutex->exists($event)) {
+                    return true;
+                }
+            } catch (Throwable) {
+                // see above
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The queue, which is adjacent and estate-wide.
      *
      * `QUEUE_CONNECTION` defaults to `database` here, so `jobs` and `failed_jobs` are
@@ -282,11 +329,15 @@ class ScheduleReader
     }
 
     /**
-     * The most recent run of each task.
+     * The most recent run of each task, as the given organisation may read it.
+     *
+     * A scheduled pass belongs to nobody in particular (`sub_institute_id` NULL), so it is everybody's last run. A run somebody started by hand with "Run now" belongs to the
+     * organisation it was run for: since WS-012 it is written under the same key as a scheduled run, and without this filter organisation A pressing the button would have
+     * made "ran a minute ago, ok" appear on organisation B's screen for a task that never touched B. Asked for no organisation (the central, unscoped read), every row counts.
      *
      * @return array<string, object>
      */
-    private function lastRuns(): array
+    private function lastRuns(?int $tenantId = null): array
     {
         if (\App\Services\Platform\SchedulerGuards::tableExists(self::RUNS) !== true) {
             return [];
@@ -294,6 +345,9 @@ class ScheduleReader
 
         $rows = DB::table(self::RUNS)
             ->select('task_key', 'status', 'finished_at', 'duration_ms')
+            ->when($tenantId !== null, fn ($query) => $query->where(function ($own) use ($tenantId) {
+                $own->whereNull('sub_institute_id')->orWhere('sub_institute_id', $tenantId);
+            }))
             ->orderByDesc('started_at')
             ->get();
 

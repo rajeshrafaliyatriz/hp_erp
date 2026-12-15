@@ -403,6 +403,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Automatic decisions
+    |--------------------------------------------------------------------------
+    |
+    | The one switch behind `auto_approve` / `auto_reject` above. OFF, and nothing in this
+    | repository turns it on: a step whose SLA passes then waits (or escalates) instead of
+    | deciding for somebody (`ApprovalEngine::autoDecisionsEnabled()`), and saving a chain
+    | that asks for an automatic decision is refused in a sentence
+    | (`WorkflowController::deadOptionProblem()`). It used to be read here without being
+    | defined anywhere, so the answer was "off" by accident; it is now defined, so an
+    | operator can read it and, deliberately, switch it on in the environment file.
+    |
+    */
+    'auto_decisions_enabled' => (bool) env('G2G_PLATFORM_AUTO_DECIDE', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Scheduled tasks
     |--------------------------------------------------------------------------
     |

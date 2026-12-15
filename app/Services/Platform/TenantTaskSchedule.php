@@ -32,17 +32,93 @@ use Throwable;
  *
  * That works because the console offers no granularity finer than the shipped
  * frequency: an hourly command can honour any per-tenant expression down to the
- * hour, and nothing lets a tenant ask for less than that. If a shipped frequency
- * is ever made coarser than what the console allows, this becomes a lie — which
- * is why `isDue()` compares against the command's own cadence rather than
- * assuming a minute.
+ * hour, and nothing lets a tenant ask for less than that.
+ *
+ * ── IT ASSUMES THE COMMAND RUNS AT LEAST HOURLY (WS-011) ────────────────────
+ *
+ * This used to say that `isDue()` "compares against the command's own cadence". It does
+ * not: it looks back ONE HOUR, always. For a command that runs once a day an
+ * organisation's own time is therefore never reachable: a tenant that moved it to
+ * 04:30 is skipped by every 02:00 pass for ever (pinned by `Ws011ReadinessOverrideTest`),
+ * which is worse than ignoring the choice. A once-a-day pass cannot be moved for one
+ * organisation at all, short of running it more often, and `readiness:recompute` must
+ * not run more often (its "sustained periods" count whole days).
+ *
+ * So there are two honest uses of an override, and each command takes the one it can:
+ *
+ *   - `dueTenants()`: switched off OR not due this pass. For a command that runs at least
+ *     hourly (`leave:escalate`).
+ *   - `enabledTenants()`: switched off or not, whatever the time. For a command whose
+ *     shipped schedule is coarser than that (`readiness:recompute`).
+ *
+ * `canBeRetimed()` is how the Scheduler screen's save and its data tell the two apart,
+ * from the LIVE schedule, so that an organisation is never offered a time the task cannot
+ * keep.
  */
 class TenantTaskSchedule
 {
     private const OVERRIDES = 'g2g_platform_scheduled_tasks';
 
+    /** The sentence for a task whose time an organisation cannot change, shared by the refusal on save and the note in the screen's data so the two never differ. */
+    public const FIXED_TIME = 'This task runs at a fixed time for the whole installation, so its time cannot be changed for one organisation. You can switch it off or on for yours.';
+
     public function __construct(private readonly PlatformRegistry $registry)
     {
+    }
+
+    /**
+     * Whether a task whose SHIPPED schedule is this expression can be given another time by one organisation.
+     *
+     * Only if it runs at least every hour, always: that is the finest a pass can serve (`dueTenants()` looks back an hour), and a task that runs less often has no pass at
+     * the time the organisation would choose. Judged on the gaps between its next few runs rather than on the shape of the expression, so a job that runs every two hours
+     * (an odd hour is never reached) or on weekdays at nine is refused and one that runs every five minutes is not. Unreadable means "no": a time that cannot be shown to be
+     * honoured is not offered.
+     */
+    public static function canBeRetimed(string $shippedExpression): bool
+    {
+        try {
+            $runs = (new CronExpression($shippedExpression))->getMultipleRunDates(6, 'now', false, false, 'UTC');
+        } catch (Throwable) {
+            return false;
+        }
+
+        if (count($runs) < 2) {
+            return false;
+        }
+
+        for ($i = 1; $i < count($runs); $i++) {
+            if ($runs[$i]->getTimestamp() - $runs[$i - 1]->getTimestamp() > 3600) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Filter a list of tenant ids to those that have NOT switched this task off, whatever the time.
+     *
+     * For a command that sweeps in one pass and runs less often than hourly, where an organisation's own time cannot be honoured (see the class note) but its "off" can.
+     * A task that is not per-organisation, a missing table and an unreadable table all answer "everybody": nothing that cannot be shown to be switched off is left out.
+     *
+     * @param  array<int, int>  $tenantIds
+     * @return array<int, int>
+     */
+    public function enabledTenants(string $taskKey, array $tenantIds): array
+    {
+        if ($tenantIds === [] || SchedulerGuards::tableExists(self::OVERRIDES) !== true || ! $this->registry->taskIsTenantScoped($taskKey)) {
+            return $tenantIds;
+        }
+
+        $off = DB::table(self::OVERRIDES)
+            ->where('task_key', $taskKey)
+            ->where('disabled', true)
+            ->whereIn('sub_institute_id', $tenantIds)
+            ->pluck('sub_institute_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        return array_values(array_filter($tenantIds, fn ($id) => ! in_array((int) $id, $off, true)));
     }
 
     /**

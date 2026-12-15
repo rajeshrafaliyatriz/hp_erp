@@ -23,9 +23,16 @@ use Throwable;
  * side effect: it makes sure the command's output goes to a file, so the ledger can keep the first part of what the command printed.
  *
  * ── `start()` / `finish()` ──────────────────────────────────────────────────
- * Used by "Run now" (SchedulerController::runNow), which has no framework events to listen to. A manual run is its own ledger row under the catalogue key, with the organisation it
- * was run for. Neither method can fail the caller: a ledger problem must never be the reason a task, or a button, fails. They ask `information_schema` whether the table exists,
- * not `Schema::hasTable()` (see SchedulerGuards).
+ * Used by "Run now" (SchedulerController::runNow), which has no framework events to listen to. A manual run is its own ledger row under the ARTISAN COMMAND NAME (`readiness:recompute`),
+ * the same key a scheduled run is written under, with the organisation it was run for. It was once written under the catalogue key (`readiness.recompute`), which nothing reads: the
+ * Scheduler screen's "last run" never showed a manual run (WS-012). `start()` hands back the id of its row and `finish()` closes THAT row, because the key is now shared with
+ * scheduled runs: the newest open row of the key could be a scheduled run's. Neither method can fail the caller: a ledger problem must never be the reason a task, or a button,
+ * fails. They ask `information_schema` whether the table exists, not `Schema::hasTable()` (see SchedulerGuards).
+ *
+ * ── WHAT A ROW'S `status` CAN BE ───────────────────────────────────────────────
+ * `ok` or `failed`: the run finished (a scheduled run: written by the listener; a manual run: by `finish()`). `skipped`: a scheduled run that did not start, because the task is held,
+ * a guard stopped it, or the previous run was still going (listener only; it has no exit code and no duration). NULL: still running, or it never reported (the next run of the task
+ * closes it as `failed` and says so). The table's own migration comment lists only `ok | failed`; it predates `skipped`.
  */
 class TaskRunLedger
 {
@@ -58,15 +65,17 @@ class TaskRunLedger
 
     /**
      * A run started by a person. `$tenantId` is the organisation the run was for (the scheduled passes have none: they are estate-wide).
+     *
+     * @return int|null the id of the row written, to hand back to `finish()`; null when nothing could be written (no table, or a ledger problem)
      */
-    public static function start(string $taskKey, ?int $tenantId = null): void
+    public static function start(string $taskKey, ?int $tenantId = null): ?int
     {
         try {
             if (SchedulerGuards::tableExists(self::TABLE) !== true) {
-                return;
+                return null;
             }
 
-            DB::table(self::TABLE)->insert([
+            return (int) DB::table(self::TABLE)->insertGetId([
                 'task_key' => $taskKey,
                 'sub_institute_id' => $tenantId,
                 // Explicit millisecond formatting, not a bare `now()` - the column is DATETIME(3), but Carbon's default __toString() is 'Y-m-d H:i:s' with no fractional part, which
@@ -76,22 +85,31 @@ class TaskRunLedger
             ]);
         } catch (Throwable) {
             // See class note: a ledger write must never be why a task or a button fails.
+            return null;
         }
     }
 
-    public static function finish(string $taskKey, int $exitCode, string $output = ''): void
+    /**
+     * Close a run started by a person. With the `$rowId` `start()` returned, THAT row is closed; without one (a caller that kept none) the newest open row of the key is,
+     * which is the old behaviour and is only safe where no scheduled run of the same key can be open.
+     */
+    public static function finish(string $taskKey, int $exitCode, string $output = '', ?int $rowId = null): void
     {
         try {
             if (SchedulerGuards::tableExists(self::TABLE) !== true) {
                 return;
             }
 
-            $row = DB::table(self::TABLE)
-                ->where('task_key', $taskKey)
-                ->whereNull('status')
-                ->orderByDesc('started_at')
-                ->orderByDesc('id')
-                ->first(['id', 'started_at']);
+            $row = $rowId !== null
+                // The row is this call's own, so it is closed whatever its status says: the listener closes every open row of a key as `failed` when a scheduled run of the same
+                // task starts, and this run's true outcome is better than that guess.
+                ? DB::table(self::TABLE)->where('id', $rowId)->where('task_key', $taskKey)->first(['id', 'started_at'])
+                : DB::table(self::TABLE)
+                    ->where('task_key', $taskKey)
+                    ->whereNull('status')
+                    ->orderByDesc('started_at')
+                    ->orderByDesc('id')
+                    ->first(['id', 'started_at']);
 
             // No matching "started" row is a real possibility - e.g. the table was created after this run's start() had already returned without writing one. Nothing to close out,
             // so nothing is written rather than guessing a start time this run never had.

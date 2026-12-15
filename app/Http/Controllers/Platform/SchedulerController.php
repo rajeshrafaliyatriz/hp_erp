@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Platform;
 use App\Services\Events\EventRecorder;
 use App\Services\Platform\PlatformRegistry;
 use App\Services\Platform\ScheduleReader;
+use App\Services\Platform\SchedulerGuards;
 use App\Services\Platform\TaskRunLedger;
+use App\Services\Platform\TenantTaskSchedule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -124,10 +126,44 @@ class SchedulerController extends PlatformController
                 return $this->success('Reset to the shipped schedule.', ['reset' => $deleted > 0]);
             }
 
-            $fields = $this->cronFields($request, $taskKey, $scope->selectedInstituteId);
+            /*
+             * WS-011. A TASK THAT RUNS LESS OFTEN THAN HOURLY HAS NO PASS AT AN ORGANISATION'S OWN TIME.
+             *
+             * `readiness:recompute` runs once a day, at 02:00. Saving "04:30" for one organisation
+             * would store a time that no pass can serve, and `TenantTaskSchedule` could only ever
+             * skip that organisation (see its class note). So for such a task the only things an
+             * organisation can change are its switch and nothing else: a time other than the
+             * shipped one is refused in a sentence, naming the fields that differ, and the stored
+             * time is always the shipped one (an older save may have left another; it is not
+             * carried forward). Sending the shipped time back is not a change.
+             *
+             * "Shipped" is read from the LIVE schedule, so this follows `routes/console.php` and
+             * a task made hourly there becomes movable here with no edit.
+             */
+            $shipped = $this->shippedFields($taskKey);
 
-            if (is_string($fields)) {
-                return $this->failure($fields, 422, ['schedule' => [$fields]]);
+            if ($shipped !== null && ! TenantTaskSchedule::canBeRetimed(implode(' ', $shipped))) {
+                $changed = [];
+
+                foreach ($shipped as $field => $value) {
+                    $given = $request->input("schedule.$field");
+
+                    if ($given !== null && (! is_scalar($given) || trim((string) $given) !== $value)) {
+                        $changed[$field] = [TenantTaskSchedule::FIXED_TIME];
+                    }
+                }
+
+                if ($changed !== []) {
+                    return $this->failure(TenantTaskSchedule::FIXED_TIME, 422, $changed);
+                }
+
+                $fields = $shipped;
+            } else {
+                $fields = $this->cronFields($request, $taskKey, $scope->selectedInstituteId);
+
+                if (is_string($fields)) {
+                    return $this->failure($fields, 422, ['schedule' => [$fields]]);
+                }
             }
 
             DB::table(self::TABLE)->updateOrInsert(
@@ -174,6 +210,25 @@ class SchedulerController extends PlatformController
      * the scheduled hooks in `routes/console.php`, which have none — it is worth emitting
      * `platform.scheduler.task_run_failed` so the failure lands in this organisation's
      * own audit log, not just the estate-wide ledger.
+     *
+     * ── WHAT IT REFUSES, AND WHAT IT RECORDS (WS-012) ───────────────────────────
+     *
+     * It used to run whatever it was asked to, whenever. Now, before anything starts:
+     *
+     *   - A HELD task (`SCHEDULER_HOLD`) is refused with the reason it is held. A hold
+     *     exists because a first start would act for good on a backlog; the button must
+     *     not be a way round it. Releasing it is the person who looks after the server's
+     *     decision, so the sentence says it cannot be done from here.
+     *   - A task whose SCHEDULED run is going right now (the scheduler's own overlap
+     *     lock) is refused: two passes at once is exactly what the lock exists to stop.
+     *     (Two people pressing the button at the same moment are not stopped: no lock
+     *     covers manual runs.)
+     *
+     * The ledger row is written under the ARTISAN COMMAND NAME, the key a scheduled run is
+     * written under and the one the Scheduler screen's "last run" reads. It was written
+     * under the catalogue key, which nothing reads, so a manual run never showed. The row
+     * carries the organisation it was run for, and the screen shows it only to that
+     * organisation (`ScheduleReader::lastRuns()`).
      */
     public function runNow(Request $request): JsonResponse
     {
@@ -200,15 +255,34 @@ class SchedulerController extends PlatformController
                 );
             }
 
+            if (SchedulerGuards::isHeld($taskKey)) {
+                return $this->failure(
+                    'This task is on hold, so it was not run. ' . ucfirst(SchedulerGuards::heldReason($taskKey))
+                    . '. Whoever looks after the server has to release the hold; it cannot be released from this screen.',
+                    422,
+                    ['task_key' => ['On hold.']]
+                );
+            }
+
             $command = $this->registry->scheduledTasks()[$taskKey]['command'] ?? null;
 
             if (! is_string($command) || $command === '') {
                 return $this->failure('This task has no command declared to run.', 422);
             }
 
-            $tenantId = $scope->selectedInstituteId;
+            if ($this->reader->isRunning($command)) {
+                return $this->failure(
+                    'This task is already running, started by the schedule, so it was not run again. Try again in a few minutes.',
+                    422,
+                    ['task_key' => ['Already running.']]
+                );
+            }
 
-            TaskRunLedger::start($taskKey, $tenantId);
+            $tenantId = $scope->selectedInstituteId;
+            $label = (string) ($this->registry->scheduledTasks()[$taskKey]['label'] ?? $taskKey);
+
+            // The command name, not the catalogue key: see the note above. The id keeps `finish()` on THIS run's row now that the key is shared with scheduled runs.
+            $ledgerId = TaskRunLedger::start($command, $tenantId);
 
             try {
                 $exitCode = Artisan::call($command, ['--tenant' => $tenantId]);
@@ -220,7 +294,7 @@ class SchedulerController extends PlatformController
                 $output = $runFailure->getMessage();
             }
 
-            TaskRunLedger::finish($taskKey, $exitCode, $output);
+            TaskRunLedger::finish($command, $exitCode, $output, $ledgerId);
 
             if ($exitCode !== 0) {
                 $this->events->record(
@@ -238,10 +312,17 @@ class SchedulerController extends PlatformController
                 );
             }
 
+            // Says WHAT ran and for whom, not just that something did (WS-012). `command`, `label`
+            // and `sub_institute_id` are new; the rest is what the screen already reads.
             return $this->success(
-                $exitCode === 0 ? 'Run complete.' : 'The task ran and reported a failure.',
+                $exitCode === 0
+                    ? "{$label} ran for your organisation."
+                    : "{$label} ran for your organisation and reported a failure.",
                 [
                     'task_key' => $taskKey,
+                    'command' => $command,
+                    'label' => $label,
+                    'sub_institute_id' => $tenantId,
                     'exit_code' => $exitCode,
                     'ok' => $exitCode === 0,
                     'output' => mb_substr(trim($output), 0, 4000),
@@ -296,6 +377,19 @@ class SchedulerController extends PlatformController
         }
 
         return $out;
+    }
+
+    /**
+     * The five fields of a task's SHIPPED schedule, read from the live schedule by the artisan command the catalogue binds the task to. Null when the task has no command
+     * or the schedule does not carry it.
+     *
+     * @return array<string, string>|null
+     */
+    private function shippedFields(string $taskKey): ?array
+    {
+        $command = $this->registry->scheduledTasks()[$taskKey]['command'] ?? null;
+
+        return is_string($command) && $command !== '' ? $this->reader->shippedFields($command) : null;
     }
 
     private function actor(\App\Services\Ai\AiRequestScope $scope): string

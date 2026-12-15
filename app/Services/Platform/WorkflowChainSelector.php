@@ -234,36 +234,58 @@ class WorkflowChainSelector
      */
     public function translateSteps(array $steps, int $tenantId, int $workflowId): ?array
     {
+        return $this->translateStepsWithReason($steps, $tenantId, $workflowId)['steps'];
+    }
+
+    /**
+     * `translateSteps()`, and when it gives up, WHY — as one sentence (WS-021).
+     *
+     * The same decision, made once: `translateSteps()` is this method's `steps`. The reason
+     * exists because "the chain was thrown away" is only useful in the audit log if it says
+     * which step and what was wrong with it ("Step 2 ("HR") cannot be used: it names the role
+     * "hr_manger", which this system does not have."). Nothing about WHAT is honoured changes.
+     *
+     * @param  array<int, mixed>  $steps
+     * @return array{steps: ?array<int, array<string, mixed>>, reason: ?string}
+     */
+    public function translateStepsWithReason(array $steps, int $tenantId, int $workflowId): array
+    {
         $out = [];
 
-        foreach ($steps as $step) {
+        foreach (array_values($steps) as $index => $step) {
             $translated = is_array($step)
                 ? $this->translateOneStep($step, $tenantId, $workflowId)
-                : null;
+                : 'it is not a step';
 
-            if ($translated === null) {
+            if (is_string($translated)) {
+                $rawName = is_array($step) ? ($step['name'] ?? '') : '';
+                $name = is_scalar($rawName) ? trim((string) $rawName) : '';
+                $reason = 'Step ' . ($index + 1) . ($name !== '' ? " (\"{$name}\")" : '') . " cannot be used: {$translated}.";
+
                 Log::warning('platform_chain.untranslatable', [
                     'sub_institute_id' => $tenantId,
                     'workflow_id' => $workflowId,
                     'step' => is_array($step) ? ($step['name'] ?? null) : null,
                     'approver_type' => is_array($step) ? ($step['approver_type'] ?? null) : null,
+                    'reason' => $reason,
                 ]);
 
-                return null;
+                return ['steps' => null, 'reason' => $reason];
             }
 
             $out[] = $translated;
         }
 
-        return $out;
+        return ['steps' => $out, 'reason' => null];
     }
 
     /**
-     * One platform step as a chain step, or null if it cannot be honoured.
+     * One platform step as a chain step, or WHY IT CANNOT BE HONOURED as the end of a
+     * sentence ("it names the role ..."): an array is a step, a string is the reason.
      *
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>|string
      */
-    private function translateOneStep(array $step, int $tenantId, int $workflowId): ?array
+    private function translateOneStep(array $step, int $tenantId, int $workflowId): array|string
     {
         $type = (string) ($step['approver_type'] ?? '');
 
@@ -287,8 +309,12 @@ class WorkflowChainSelector
         if ($type === 'role') {
             $roleKey = strtolower(trim((string) ($step['approver'] ?? '')));
 
-            if ($roleKey === '' || ! in_array($roleKey, RoleKey::ALL, true)) {
-                return null;
+            if ($roleKey === '') {
+                return 'it is set to a role but names none';
+            }
+
+            if (! in_array($roleKey, RoleKey::ALL, true)) {
+                return "it names the role \"{$roleKey}\", which this system does not have";
             }
 
             return $common + [
@@ -299,10 +325,14 @@ class WorkflowChainSelector
         }
 
         if ($type === 'user') {
+            // The decision is the one it always was: the value as a whole number, which must be positive. What follows only chooses the words.
             $userId = (int) ($step['approver'] ?? 0);
 
             if ($userId <= 0) {
-                return null;
+                $given = $step['approver'] ?? '';
+                $named = is_scalar($given) ? trim((string) $given) : '';
+
+                return $named === '' ? 'it is set to a named person but names none' : "it names a person that is not a user number (\"{$named}\")";
             }
 
             $user = DB::table('tbluser')
@@ -312,7 +342,7 @@ class WorkflowChainSelector
                 ->first(['id', 'first_name', 'middle_name', 'last_name']);
 
             if ($user === null) {
-                return null;
+                return "it names user {$userId}, who is not an active person of this organisation";
             }
 
             $name = trim(implode(' ', array_filter([
@@ -328,6 +358,6 @@ class WorkflowChainSelector
             ];
         }
 
-        return null;
+        return $type === '' ? 'it has no approver type' : "its approver type \"{$type}\" is not one this system offers";
     }
 }

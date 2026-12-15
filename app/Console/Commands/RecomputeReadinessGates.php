@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Platform\TenantTaskSchedule;
 use App\Services\Readiness\ReadinessGateRecomputer;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +48,22 @@ use Illuminate\Support\Facades\DB;
  * organisations it skipped were the ones that had never been measured, and they
  * stayed skipped forever. See the comment in handle() and
  * ReadinessGateRecomputer::tenantsToRecompute().
+ *
+ * ═══════════════════════════════════════════════════════════════════════════
+ * AN ORGANISATION THAT SWITCHED IT OFF IS LEFT OUT (WS-011)
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * The Scheduler screen lets an organisation switch this task off, and saved the choice
+ * for a year while nothing here read it. An automatic pass now leaves such an
+ * organisation out and says so. `--tenant=N` (what "Run now" passes) is somebody doing it
+ * deliberately and runs regardless, exactly as `leave:escalate --tenant` does.
+ *
+ * Only the SWITCH is honoured, not an organisation's own time, and that is deliberate.
+ * `leave:escalate` honours both by running every hour and letting each organisation's
+ * expression pick its pass. This runs once a day at 02:00 (its sustained-period counters
+ * count whole days), so no pass exists at any other time, and asking it the leave way
+ * would skip an organisation that moved it to 04:30 on every pass for ever. The screen
+ * therefore refuses a time for this task. See `TenantTaskSchedule`'s class note.
  */
 class RecomputeReadinessGates extends Command
 {
@@ -56,7 +73,7 @@ class RecomputeReadinessGates extends Command
 
     protected $description = 'Recompute readiness gates for every tenant (or one), advancing sustained-period counters';
 
-    public function handle(ReadinessGateRecomputer $recomputer): int
+    public function handle(ReadinessGateRecomputer $recomputer, TenantTaskSchedule $schedule): int
     {
         $only = $this->option('tenant');
 
@@ -76,6 +93,22 @@ class RecomputeReadinessGates extends Command
         $tenants = $only !== null
             ? [(int) $only]
             : $recomputer->tenantsToRecompute();
+
+        // WS-011. Not applied to a named tenant: `--tenant=6` is somebody running this
+        // deliberately, and refusing because the organisation's automatic schedule says
+        // otherwise would make the flag useless exactly when it is wanted.
+        $switchedOff = [];
+
+        if ($only === null && $tenants !== []) {
+            $enabled = $schedule->enabledTenants('readiness.recompute', $tenants);
+            $switchedOff = array_values(array_diff($tenants, $enabled));
+            $tenants = $enabled;
+
+            if ($tenants === [] && $switchedOff !== []) {
+                $this->warn(sprintf('All %d organisation(s) have switched this off in the Scheduler. Nothing to recompute.', count($switchedOff)));
+                return self::SUCCESS;
+            }
+        }
 
         if (!$tenants) {
             $this->warn('No tenants found. Nothing to recompute.');
@@ -128,6 +161,10 @@ class RecomputeReadinessGates extends Command
         }
 
         if (!$this->option('quiet-summary')) {
+            foreach ($switchedOff as $tenant) {
+                $this->info(sprintf('  tenant %d · skipped · switched off in the Scheduler', $tenant));
+            }
+
             foreach ($firstRun as $line) {
                 $this->info('  ' . $line);
             }
@@ -141,10 +178,17 @@ class RecomputeReadinessGates extends Command
             }
         }
 
-        $this->info(sprintf(
+        $totals = sprintf(
             'readiness:recompute - %d tenant(s) ok, %d failed, %d first computation(s), %d gate state change(s)',
             $ok, $failed, count($firstRun), count($changed)
-        ));
+        );
+
+        // Only when somebody was left out, so the line a quiet pass has always printed is unchanged for everyone else.
+        if ($switchedOff !== []) {
+            $totals .= sprintf(', %d switched off', count($switchedOff));
+        }
+
+        $this->info($totals);
 
         // A failure in any tenant is a non-zero exit, so a scheduler or CI notices.
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
