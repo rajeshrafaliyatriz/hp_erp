@@ -154,7 +154,10 @@ return [
             'api/audit/*', 'api/login', 'api/logout', 'api/*/login', 'api/*/logout', 'api/auth/*', '*otp*', '*password*', '*two-factor*', '*2fa*', '*/token*', '*refresh-token*',
             '*heartbeat*', '*telemetry*', '*analytics*', '*/track*', '*search*', '*autocomplete*', '*preview*', '*export*', '*download*', '*dry-run*', '*validate*',
         ],
-        'read_verbs' => ['get', 'list', 'index', 'show', 'search', 'fetch', 'find', 'filter', 'preview', 'export', 'download', 'validate', 'query', 'lookup', 'suggest', 'autocomplete', 'calculate', 'compute', 'dry', 'ping', 'read', 'view', 'count', 'options', 'resolve'],
+        'read_verbs' => ['get', 'list', 'index', 'show', 'search', 'fetch', 'find', 'filter', 'preview', 'export', 'download', 'validate', 'query', 'lookup', 'suggest', 'autocomplete', 'calculate', 'compute', 'dry', 'ping', 'read', 'view', 'count', 'options', 'resolve', 'check', 'test', 'preview', 'simulate', 'drilldown'],
+        // Any word of the action's name from this list makes it a read (a report, a print, a download), unless the name STARTS with a write verb (`confirmPreview` imports a file).
+        'read_words' => ['report', 'print', 'pdf', 'excel', 'csv', 'download', 'export', 'preview'],
+        'write_verbs' => ['store', 'create', 'add', 'save', 'update', 'edit', 'delete', 'destroy', 'remove', 'set', 'assign', 'approve', 'reject', 'submit', 'send', 'import', 'restore', 'regenerate', 'confirm', 'cancel', 'toggle', 'change', 'move', 'reorder', 'publish', 'archive', 'activate', 'deactivate', 'upload', 'sync', 'run', 'start', 'stop', 'mark', 'bulk'],
     ],
 
     /** Sealing and verification (docs/platform-services/audit-log/CONTRACT.md section 7). The key lives in the environment, never in the database. */

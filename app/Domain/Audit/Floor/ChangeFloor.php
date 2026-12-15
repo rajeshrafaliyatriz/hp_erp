@@ -116,7 +116,12 @@ final class ChangeFloor
         return false;
     }
 
-    /** A POST that only reads (a filter, a search, a preview): by the action's NAME, whatever the HTTP verb says. */
+    /**
+     * A POST that only reads (a filter, a search, a preview, a report, a connection test): by the action's NAME, whatever the HTTP verb says. The name is cut into words
+     * (camelCase and snake_case): a first word that is a WRITE verb (store, update, confirm, cancel...) always means a change (`confirmPreview` imports a file); otherwise a first
+     * word from `read_verbs` (`list`, `check`, `test`, `preview`...) or any word from `read_words` (`form16Report`, `monthlyPayrollReport`) means a read. `checkIn` and `checkOut`
+     * are changes. Found on the first real day on live: "made a change in Payroll: Form16 report" was a report, not a change.
+     */
     public static function readsOnly(string $action): bool
     {
         $method = Str::contains($action, '@') ? Str::afterLast($action, '@') : '';
@@ -125,9 +130,19 @@ final class ChangeFloor
             return false;
         }
 
-        $first = strtolower((string) (preg_split('/(?=[A-Z])/', $method)[0] ?? $method));
+        $words = array_values(array_filter(array_map('strtolower', preg_split('/(?<=[a-z0-9])(?=[A-Z])|[_\-\s]+/', $method) ?: [])));
+        $first = $words[0] ?? '';
 
-        return in_array($first, (array) config('audit.floor.read_verbs', []), true);
+        if ($first === '' || in_array($first, (array) config('audit.floor.write_verbs', []), true)) {
+            return false;
+        }
+
+        if ($first === 'check' && in_array($words[1] ?? '', ['in', 'out'], true)) {
+            return false;
+        }
+
+        return in_array($first, (array) config('audit.floor.read_verbs', []), true)
+            || array_intersect($words, (array) config('audit.floor.read_words', [])) !== [];
     }
 
     /** The module KEY: the first configured fragment the controller class contains, else the first path segment after `api/`. */

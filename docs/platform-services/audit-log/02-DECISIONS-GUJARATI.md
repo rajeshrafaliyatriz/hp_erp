@@ -6,7 +6,7 @@ Tag: **verified** = mein chalavi ne joyu. **read in source** = fakat code vanchy
 
 ## Ek line ma halat
 
-Backend ane screens taiyar chhe ane test karyu (niche). **Update (15 Dec raat): tame "commit, PR ane db3 karo" kidhu, etle: commit + PR thayu, ane db3 par 3 migration thai gaya (pehla scratch tables par rehearsal, g2g_event no backup, pachhi ek-ek karine; badhu verify).** **Live no code haji deploy nathi.** Db3 par haji nathi karyu (tame kidhu nathi): juni nodh nu copy ane triggers.
+Backend ane screens taiyar chhe ane test karyu (niche). **Update (15 Dec raat): badhu thai gayu.** Commit + PR + merge (tame), db3 par 3 migration, key, server par code, seal (tame), pachhi tamari "kri nakh" pachhi **juni nodh nu copy (2,558) ane 6 triggers** db3 par (pehla dry-run / scratch rehearsal, pachhi asli, pachhi verify). Niche je "tamare karvu" chhe te have fakt 3 vastu chhe.
 
 ## Je mein nakki kari (tame badli shako)
 
@@ -26,7 +26,7 @@ Backend ane screens taiyar chhe ane test karyu (niche). **Update (15 Dec raat): 
 
 ## Haji tamare nakki karvanu (mein jate nathi kari shakto)
 
-1. **PR merge ane deploy (tame):** commit ane PR taiyar (faqt mari files). Merge pachhi deploy: **pehla backend, pachi front end**. db3 par 3 migration **thai gaya** (tamari ijazat thi).
+1. **PR merge ane deploy: thai gayu** (tame). Hu db3 par seal verify kari ane badhu barabar chhe.
 2. **Server par (fakt tame):** (a) har minute `schedule:run` (tame chalavyu: te 3 kaam chalaavyu; audit na 3 kaam have schedule ma umerya chhe, `AUDIT_HMAC_KEY` hoy to j chalshe); (b) database mate restricted user (UPDATE/DELETE nahi) athva faqt triggers; (c) `AUDIT_HMAC_KEY` live `.env` ma (key mein banavi ne aapi) ane tenu copy surakshit; (d) db3 vaanchvani ijazat: **aapi didhi, vaanchyu ane migration karya**.
 3. **5 sacha prashno** ("Aa karmchari no role koni e badalyo?"): aapo, hu te mujab filters ane test banavish. (Aaj sudhi kai aapya nathi.)
 4. **Biji modules ma 3 bhul (mein banavi nathi, mane maltaa mali). Mein jate nakki kari:** (AU-018) import-users ma bagdeli CSV line thi 500 error: **mein sudhari didhu** (te line skip thay ane ganay). (AU-019) leave bulk decision ma employee ne notice nathi jati: **mein nathi sudharyu**, kem ke sudharu to system asli employees ne message mokle, je tamari "ha" vagar na thavu joiye; Leave na malik ne kaho. (AU-020) `DELETE /api/user-signup/{id}` organisation na academic years pan delete kare chhe: **mein vanchyu: te jaanibujhi lakhyu chhe** (signup user + academic year banave, aa tene pacho kare), fakt platform-owner mate; **nathi badlyu**, pan jaano ke organisation ma bija users hoy to pan academic years jase.
@@ -51,4 +51,4 @@ Nota: "pagar chukvani koni e reverse kari?" jeva prashno nodh lakhe chhe pan fak
 
 ## Haji baaki (sachche)
 
-MariaDB **10.1.48** par pote nathi chalavyu (10.4.32 par 27/27 pass); append-only triggers kyay install nathi (dev ma biji sessions na tests nodh delete kare); load/p95 maap nathi; module screens ma history tab faqt 2 jagya e (employee, Roles): Capability, LMS, Development Plans, Workflows, Schedules, Communication, Process Builder ma haji nathi; floor ma ~625 route ne value nathi; Blade pages (session login) ane anonymous forms floor ma nathi.
+MariaDB **10.1.48** par DDL ane triggers chalavya (scratch par pass, pachhi asli); poori app tyare 10.1 par chale chhe te asli manas na upyog thi j jaanvu; append-only triggers db3 par **chalu** chhe, dev par nathi (dev ma biji sessions na tests nodh delete kare); restricted database user baaki (tamaro kaam); load/p95 maap nathi; module screens ma history tab faqt 2 jagya e (employee, Roles): Capability, LMS, Development Plans, Workflows, Schedules, Communication, Process Builder ma haji nathi; floor ma ~625 route ne value nathi; Blade pages (session login) ane anonymous forms floor ma nathi.

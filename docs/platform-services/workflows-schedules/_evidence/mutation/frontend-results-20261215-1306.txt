@@ -1,0 +1,137 @@
+FRONT-END MUTATION PROOF 20261215-1306   baseline: 996 tests, 0 fail
+
+FM-01   CAUGHT-BY-UNIT       the server clock offset is ignored (a computer ten minutes fast again changes what is said)
+        by: is positive when the visitor computer is slow and negative when it is fast
+FM-02   CAUGHT-BY-UNIT       a kept Run-now key lives for ever (swallows a later deliberate run)
+        by: has a life of two minutes: long enough to press again after reading the error, short enough that the next day's press is a new run
+FM-03   CAUGHT-BY-UNIT       a duplicate run keeps the OLDEST copy instead of the freshest
+        by: shows the copy that was read LAST when two sources both hold a run: it moved from waiting to running between the two reads
+FM-04   CAUGHT-BY-UNIT       a healthy workflow is called late at once (the on-time allowance is 0)
+        by: says "Due now" for a time that has just passed, and "Was due" with the time for one that is well past: that is what a stopped clock looks like
+FM-05   CAUGHT-BY-UNIT       the link to Run history names a tab that does not exist
+        by: goes to the History tab with the one workflow picked
+FM-06   CAUGHT-BY-UNIT       the Run history link keeps the Workflows tab filters in the address
+        by: drops the filters of the tab it came from, which mean nothing on History
+FM-07   CAUGHT-BY-UNIT       a refusal shows the short field label instead of the server explanation, even when asked for the explanation
+        by: shows the explanation, not the label, when the person asks for it: on hold
+FM-08   CAUGHT-BY-UNIT       a module view shows System jobs
+        by: shows Workflows, Approvals and Run history for organization, and opens Workflows
+FM-09   CAUGHT-BY-UNIT       the central view loses System jobs
+        by: shows the six tabs in the central view and opens Workflows
+FM-10   CAUGHT-BY-UNIT       a plain address opens Approvals instead of Workflows
+        by: shows the six tabs in the central view and opens Workflows
+FM-11   CAUGHT-BY-UNIT       a draft is blocked by every problem, not only by name, description and scope
+        by: saves a Wait with no amount, says one thing is still to do, and does not switch it on
+FM-12   CAUGHT-BY-UNIT       a draft is never blocked (a draft without a name is sent)
+        by: still asks for a name first, in the server's words, before anything is sent
+FM-13   CAUGHT-BY-UNIT       an existing department workflow is blocked from saving when its department is unknown
+        by: saves a change to a workflow whose department the server no longer knows (`scope_ref` 0, the department was removed): the server ignores the scope on a change, so nothing stops it
+FM-14   CAUGHT-BY-UNIT       the stored department is forgotten when a workflow is opened for editing
+        by: asks the server what the workflow does with the department the server sent, and saves a change with one PUT (the real shape: `scope_ref` is there)
+FM-15   CAUGHT-BY-UNIT       the department is not sent to the preview
+        by: names the department once it is chosen
+FM-16   CAUGHT-BY-UNIT       the update sends a scope the server ignores (name only)
+        by: changes a workflow with a name, a description and a definition, and never sends its scope
+OP-001  SURVIVED             server-clock.ts:14  || -> &&   if (typeof serverNow !== 'string' || serverNow === '') return 0
+OP-002  CAUGHT-BY-UNIT       draft.ts:405  > -> >=   if (name === '' || name.length > MAX_NAME_LENGTH) out[keys.name] = `Gi
+        by: asks for a name
+OP-003  SURVIVED             errors.ts:133  && -> ||   if (second === 'rule' && parts.length === 3 && third) {
+OP-004  CAUGHT-BY-UNIT       draft.ts:266  >= -> >   if (index < 0 || to < 0 || index >= draft.steps.length || to >= draft.
+        by: moves a step one place and not off either end
+OP-005  CAUGHT-BY-UNIT       jobs.ts:134  !== -> ===   if (task.held !== true) return null
+        by: says plainly that it will not start by itself, why, and who to ask, and none of the instructions for the person who edits the environment file
+OP-006  CAUGHT-BY-UNIT       sign-in.ts:21  === -> !==   return error instanceof PlatformApiError && error.status === 401
+        by: is true for a 401 whatever word the server used for it
+OP-007  CAUGHT-BY-UNIT       draft.ts:96  === -> !==   return defaults?.scope_type === scope && typeof defaults.scope_ref ===
+        by: takes what the host screen has decided: the scope, the department and the module
+OP-008  CAUGHT-BY-UNIT       schedule.ts:187  === -> !==   return WEEKDAYS.filter((d) => (d === day ? !has : days.includes(d)))
+        by: ticks a weekday on and off and keeps the order of the week
+OP-009  CAUGHT-BY-UNIT       server-clock.ts:14  === -> !==   if (typeof serverNow !== 'string' || serverNow === '') return 0
+        by: is positive when the visitor computer is slow and negative when it is fast
+OP-010  CAUGHT-BY-UNIT       schedule.ts:224  === -> !==   const interval = f.interval ? (rule.interval.trim() === '' ? 1 : (whol
+        by: sends a daily rule with no weekdays even when weekdays are still ticked in the form
+OP-011  CAUGHT-BY-UNIT       cron-words.ts:201  === -> !==   if (minutes.length === 1) return plain(minutes[0] === 0 ? 'Runs every 
+        by: says every hour, at what minute
+OP-012  CAUGHT-BY-SCREEN     draft.ts:302  === -> !==   return raw === '' ? undefined : raw === 'true'
+        by: draws a switch for a yes or no detail and sends true or false (the server has no such step yet: this is the SYNTHETIC one of the fixtures)
+OP-013  SURVIVED             draft.ts:370  <= -> <   if (scopeNeedsRef(draft.scopeType) && (draft.scopeRef === null || draf
+OP-014  CAUGHT-BY-UNIT       cron-words.ts:156  >= -> >   if (months.length >= 3 && contiguous(months)) return `${MONTH_NAMES[mo
+        by: names the months
+OP-015  CAUGHT-BY-UNIT       runs.ts:49  === -> !==   return step.status === 'retry_wait' && step.next_attempt_at?.label ? `
+        by: says when a step that failed will try again
+OP-016  CAUGHT-BY-UNIT       conditions.ts:105  || -> &&   const single = Array.isArray(raw) || raw === null || raw === undefined
+        by: reads a lone value under "is one of" as a list of one, and a list under another operator as its first value
+OP-017  CAUGHT-BY-UNIT       filters.ts:129  !== -> ===   return filters.q.trim() !== '' || filters.status !== 'all' || filters.
+        by: is not for the defaults, and is for each filter on its own
+OP-018  CAUGHT-BY-UNIT       clock-words.ts:49  !== -> ===   else if (host.last_ok_at !== host.last_tick_at) parts.push(`last finis
+        by: says when it last ran, how long that took and how often it has run
+OP-019  CAUGHT-BY-UNIT       targets.ts:71  && -> ||   if (word === 'user' && !options.canPickPerson) return false
+        by: offers a department workflow about people the whole ladder, with the department in place of the team
+OP-020  CAUGHT-BY-UNIT       time.ts:157  === -> !==   const text = options.time === false ? date : `${date}, ${clock}`
+        by: writes an instant in the zone it is given and names the zone, as the server labels do
+OP-021  SURVIVED             errors.ts:269  > -> >=   return (index) => (index === removed ? null : index > removed ? index 
+OP-022  CAUGHT-BY-UNIT       cron-words.ts:112  && -> ||   if (lastTwo >= 11 && lastTwo <= 13) return `${n}th`
+        by: says the day of the month with the right ending: 1st, 2nd, 3rd, 11th, 21st
+OP-023  CAUGHT-BY-UNIT       schedule.ts:287  && -> ||   const time = typeof d.time === 'string' && TIME.test(d.time.trim()) ? 
+        by: turns a time or a date that cannot be shown into an empty choice and falls back to the organisation's zone
+OP-024  CAUGHT-BY-UNIT       draft.ts:320  !== -> ===   if (value !== undefined) params[def.key] = value
+        by: sends a schedule with its rule, its steps typed from the registry, and every setting
+OP-025  CAUGHT-BY-UNIT       jobs.ts:161  === -> !==   return payload.summary.held ?? payload.tasks.filter((task) => task.hel
+        by: counts held jobs from the rows when the summary has no count, as it does when the list is narrowed to one module
+OP-026  CAUGHT-BY-UNIT       jobs.ts:179  && -> ||   if (task.tenant_scoped && task.override_time_ignored === true) return 
+        by: says a saved schedule that the job does not use is kept but not used, and what the system ships when this organisation has its own
+OP-027  CAUGHT-BY-UNIT       time.ts:93  === -> !==   return typeof zone === 'string' && zone.trim() !== '' && formatterFor(
+        by: falls back to Universal time, never to the browser, for a missing or unknown zone
+OP-028  SURVIVED             cron-words.ts:131  > -> >=   if (minutes.length * hours.length > 6) return null
+OP-029  CAUGHT-BY-UNIT       settings.ts:97  === -> !==   if (kind === 'schedule' && s.misfire === 'catch_up' && s.overlap === '
+        by: says what the server says when "run every missed one" is chosen with "skip the new run"
+OP-030  CAUGHT-BY-UNIT       schedule.ts:301  !== -> ===   yearDay: freq === 'yearly' && monthDays[0] !== undefined ? String(mont
+        by: reads a yearly rule as a month and a day
+OP-031  CAUGHT-BY-UNIT       offers.ts:143  !== -> ===   if (scope === 'personal' && action.module !== 'platform') return 'A pe
+        by: explains why a step that is on the form no longer fits
+OP-032  CAUGHT-BY-UNIT       draft.ts:120  || -> &&   return value === null || value === undefined ? '' : String(value)
+        by: keeps a step's own conditions and its details of every kind as text
+OP-033  CAUGHT-BY-UNIT       schedule.ts:295  === -> !==   byweekday: freq === 'weekly' ? days : [],
+        by: reads the weekly rule a template carries, which has no month-day, position, month, end or count fields
+OP-034  CAUGHT-BY-UNIT       grouping.ts:51  === -> !==   .map(([key, list]) => ({ key, heading: key === 'unknown' ? 'Unknown da
+        by: puts the runs of one organisation day under one heading, in the order they arrived, newest day first
+OP-035  CAUGHT-BY-UNIT       time.ts:280  < -> <=   if (ms === null || ms === undefined || !Number.isFinite(ms) || ms < 0)
+        by: says how long in whole units, and "under a second" below one second
+OP-036  CAUGHT-BY-UNIT       time.ts:288  < -> <=   if (minutes < 60) return seconds === 0 ? plural(minutes, 'minute', 'mi
+        by: says how long in whole units, and "under a second" below one second
+OP-037  CAUGHT-BY-UNIT       targets.ts:108  === -> !==   return word === 'user' || word === 'role' ? `${word}:${param}` : word
+        by: writes a plain word as it is and a person or a role with its value
+OP-038  CAUGHT-BY-UNIT       schedule.ts:303  !== -> ===   tz: typeof d.tz === 'string' && d.tz.trim() !== '' ? d.tz.trim() : def
+        by: turns a time or a date that cannot be shown into an empty choice and falls back to the organisation's zone
+OP-039  CAUGHT-BY-UNIT       time.ts:232  < -> <=   if (diff < MINUTE) return 'just now'
+        by: counts minutes and hours, rounding down so it never overstates
+OP-040  CAUGHT-BY-UNIT       filters.ts:107  !== -> ===   return { ...(change.q !== undefined ? { q: change.q } : {}), ...(Objec
+        by: writes a changed filter and keeps the page's own parameters (module, tab) exactly as they were
+OP-041  CAUGHT-BY-UNIT       labels.ts:150  === -> !==   return op === 'is_empty' || op === 'is_not_empty'
+        by: knows which ones take no value and which take a list
+OP-042  CAUGHT-BY-UNIT       settings.ts:48  === -> !==   const text = (v: unknown, fallback: string) => (v === null || v === un
+        by: reads what is stored, including a zero, which is a choice and not a gap
+OP-043  SURVIVED             cron-words.ts:166  >= -> >   if (days.length >= 3 && contiguous(days)) return `from the ${ordinal(d
+OP-044  CAUGHT-BY-UNIT       time.ts:207  === -> !==   const sameYear = todayKey !== null && dayParts(todayKey)[0] === y
+        by: heads a day "Today", "Yesterday", or by date (with the year only when it is not this year)
+OP-045  CAUGHT-BY-UNIT       draft.ts:266  || -> &&   if (index < 0 || to < 0 || index >= draft.steps.length || to >= draft.
+        by: moves a step one place and not off either end
+OP-046  CAUGHT-BY-UNIT       offers.ts:135  !== -> ===   if (a.affects === 'records' && scope !== 'role' && scope !== 'tenant')
+        by: keeps a step that changes shared records for a role or the whole organisation
+OP-047  CAUGHT-BY-UNIT       cron-words.ts:128  || -> &&   if ((minute.shape !== 'single' && minute.shape !== 'list') || (hour.sh
+        by: says "Custom schedule" for a shape it cannot put into one plain sentence, without guessing
+OP-048  CAUGHT-BY-UNIT       cron-words.ts:223  !== -> ===   if (weekdays !== null) return plain(`Runs at ${times} ${weekdays}${mon
+        by: names one day, two days and several days
+OP-049  CAUGHT-BY-UNIT       labels.ts:162  <= -> <   if (!Number.isFinite(total) || total <= 0) return 'no time'
+        by: says minutes as days, hours and minutes
+OP-050  SURVIVED             cron-words.ts:98  <= -> <   for (let n = rule.min; n <= rule.max; n += every) values.push(n)
+
+TOTAL: CAUGHT-BY-SCREEN 1, CAUGHT-BY-UNIT 58, SURVIVED 7
+SURVIVORS (a missing test or an equivalent change; a person decides which):
+  OP-001 server-clock.ts:14  || -> &&   if (typeof serverNow !== 'string' || serverNow === '') return 0
+  OP-003 errors.ts:133  && -> ||   if (second === 'rule' && parts.length === 3 && third) {
+  OP-013 draft.ts:370  <= -> <   if (scopeNeedsRef(draft.scopeType) && (draft.scopeRef === null || draf
+  OP-021 errors.ts:269  > -> >=   return (index) => (index === removed ? null : index > removed ? index 
+  OP-028 cron-words.ts:131  > -> >=   if (minutes.length * hours.length > 6) return null
+  OP-043 cron-words.ts:166  >= -> >   if (days.length >= 3 && contiguous(days)) return `from the ${ordinal(d
+  OP-050 cron-words.ts:98  <= -> <   for (let n = rule.min; n <= rule.max; n += every) values.push(n)

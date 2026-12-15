@@ -1,0 +1,15 @@
+FRONT-END MUTATION PROOF 20261215-1311   baseline: 1001 tests, 0 fail
+
+OP-003  CAUGHT-BY-UNIT       errors.ts:133  && -> ||   if (second === 'rule' && parts.length === 3 && third) {
+        by: files only the schedule rule fields under the schedule: a three-part key of another trigger part is general
+OP-013  CAUGHT-BY-UNIT       draft.ts:370  <= -> <   if (scopeNeedsRef(draft.scopeType) && (draft.scopeRef === null || draf
+        by: treats a department of 0 as not chosen (the server sends 0 for a department that was removed), and a real one as chosen
+OP-028  CAUGHT-BY-UNIT       cron-words.ts:131  > -> >=   if (minutes.length * hours.length > 6) return null
+        by: says six times of day one by one, and gives up from seven or eight
+OP-043  CAUGHT-BY-UNIT       cron-words.ts:166  >= -> >   if (days.length >= 3 && contiguous(days)) return `from the ${ordinal(d
+        by: says three contiguous days of the month as a range, and two as a pair
+OP-050  CAUGHT-BY-UNIT       cron-words.ts:98  <= -> <   for (let n = rule.min; n <= rule.max; n += every) values.push(n)
+        by: includes the last value a step reaches: every 11th month from January is January and December
+
+TOTAL: CAUGHT-BY-UNIT 5
+SURVIVORS (a missing test or an equivalent change; a person decides which):

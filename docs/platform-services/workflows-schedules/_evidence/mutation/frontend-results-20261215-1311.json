@@ -1,0 +1,68 @@
+{
+  "at": "20261215-1311",
+  "seed": 20261215,
+  "operator_pool": 779,
+  "baseline": {
+    "code": 0,
+    "tests": 1001,
+    "fail": 0,
+    "broken": false,
+    "failing": [],
+    "seconds": 61.0
+  },
+  "results": [
+    {
+      "id": "OP-003",
+      "what": "errors.ts:133  && -> ||   if (second === 'rule' && parts.length === 3 && third) {",
+      "file": "lib/automation/builder/errors.ts",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "files only the schedule rule fields under the schedule: a three-part key of another trigger part is general"
+      ],
+      "note": ""
+    },
+    {
+      "id": "OP-013",
+      "what": "draft.ts:370  <= -> <   if (scopeNeedsRef(draft.scopeType) && (draft.scopeRef === null || draf",
+      "file": "lib/automation/builder/draft.ts",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "treats a department of 0 as not chosen (the server sends 0 for a department that was removed), and a real one as chosen"
+      ],
+      "note": ""
+    },
+    {
+      "id": "OP-028",
+      "what": "cron-words.ts:131  > -> >=   if (minutes.length * hours.length > 6) return null",
+      "file": "lib/automation/cron-words.ts",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "says six times of day one by one, and gives up from seven or eight"
+      ],
+      "note": ""
+    },
+    {
+      "id": "OP-043",
+      "what": "cron-words.ts:166  >= -> >   if (days.length >= 3 && contiguous(days)) return `from the ${ordinal(d",
+      "file": "lib/automation/cron-words.ts",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "says three contiguous days of the month as a range, and two as a pair"
+      ],
+      "note": ""
+    },
+    {
+      "id": "OP-050",
+      "what": "cron-words.ts:98  <= -> <   for (let n = rule.min; n <= rule.max; n += every) values.push(n)",
+      "file": "lib/automation/cron-words.ts",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "includes the last value a step reaches: every 11th month from January is January and December"
+      ],
+      "note": ""
+    }
+  ],
+  "tally": {
+    "CAUGHT-BY-UNIT": 5
+  }
+}
