@@ -60,3 +60,7 @@ Read `00-PROGRESS.md` section 14 first (it is the current truth; sections 2, 3, 
 - **Proofs to repeat** (dev, throwaway organisations 99201/99202): `_evidence/e2e/e2e_approval.py` (44 checks), `_evidence/browser/wf_pass_11_my_approvals.cjs`, `wf_pass_11b_my_approvals_scoped.cjs`, `wf_pass_12b_builder_approval.cjs`, the mutation scripts QR-50 to QR-68 and FM-26 to FM-31. For the browser pass you need `older_items_fixture.php seed`; **at the end run `older_items_fixture.php clean` BEFORE `sentinel_cleanup.php`** (the general cleanup does not know the leave tables and the database refuses it). Next 16 allows one dev server per folder: if another session runs one (it did, port 3050), point `WF_WEB` at it and keep your own Laravel on 8010.
 - **Read only on both hosts:** `_evidence/db/older_items_probe.php <mysql|live>`.
 - **Still open for the owner:** a deadline for an approval question (not built); what to do with the 38 old pending leave steps; the live clock (a server person); push and deploy; the rest of Stage B (S2 to S5, `STAGE-B-PLAN.md`), each after his word.
+
+## Update, 15 Dec evening, safe stop (read this first)
+
+The safe-stop handover with the exact resume point, the verified state of both repositories, both databases and the processes, the owner's instructions and the working style is **`HANDOVER-SAFE-STOP-workflows-schedules-2026-12-15.md`**. It supersedes the "still open" lists above.
