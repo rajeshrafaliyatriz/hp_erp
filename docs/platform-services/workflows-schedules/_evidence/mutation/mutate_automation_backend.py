@@ -141,6 +141,8 @@ MUTATIONS = [
     ('QR-11', 'a queued run says "clock tick" again', D + 'Service/RunPresenter.php', [("'It will start within a minute.'", "'It will start at the next clock tick.'")], T_API),
     ('QR-13', 'the list of system jobs no longer carries the server time', 'app/Http/Controllers/Platform/SchedulerController.php', [("$payload['now'] = gmdate(", "$payload['now_removed'] = gmdate(")], ['tests/Feature/Platform/Ws012RunNowTest.php']),
     ('QR-14', 'the clock health no longer names the zone of the organisation', AQ, [("$status['zone'] = (new RunPresenter", "$status['zone_removed'] = (new RunPresenter")], T_API),
+    ('QR-15', 'a role is said with the wrong article again ("a employee", "a HR manager")', D + 'Definition/Summary.php', [("return (preg_match('/^(HR|[aeiou])/', $words) === 1 ? 'an ' : 'a ') . $words;", "return 'a ' . $words;")], ['tests/Unit/Automation/SummaryWordsTest.php']),
+    ('QR-16', 'HR is written in lower case again ("an hr manager")', D + 'Definition/Summary.php', [("'HR', str_replace('_', ' ', $roleKey)", "'hr', str_replace('_', ' ', $roleKey)")], ['tests/Unit/Automation/SummaryWordsTest.php']),
     ('QR-12', 'the page of runs no longer carries the server time', AQ, [("'zone' => $zone, 'now' => $this->serverNow()]", "'zone' => $zone]")], T_API),
 ]
 
