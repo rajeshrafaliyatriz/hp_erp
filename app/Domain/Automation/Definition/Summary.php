@@ -76,6 +76,7 @@ final class Summary
         $core = match ($type) {
             'notify' => 'tell ' . ($to ?? 'someone'),
             'create_task' => 'give ' . ($to ?? 'someone') . ' a task',
+            'approval' => 'ask ' . (isset($p['to']) ? self::deciderLabel((string) $p['to']) : 'someone') . ' to approve',
             default => null,
         };
         if ($core !== null) {
@@ -103,6 +104,19 @@ final class Summary
             'role' => 'everyone who is ' . self::roleLabel((string) $param),
             default => 'someone',
         };
+    }
+
+    /**
+     * Who is ASKED to decide, as a person says it. One of a role decides, so it is "an HR manager", not "everyone who is an HR manager" (which is who a notice
+     * reaches).
+     */
+    public static function deciderLabel(string $to): string
+    {
+        if (str_starts_with($to, 'role:')) {
+            return self::roleLabel(substr($to, 5));
+        }
+
+        return self::who($to);
     }
 
     private static function roleLabel(string $roleKey): string

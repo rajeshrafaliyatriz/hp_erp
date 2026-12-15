@@ -2,6 +2,7 @@
 
 namespace App\Domain\Automation\Service;
 
+use App\Domain\Automation\Approval\ApprovalSteps;
 use App\Domain\Automation\Definition\DefinitionValidator;
 use App\Domain\Automation\Definition\Summary;
 use App\Domain\Automation\Engine\Lifecycle;
@@ -285,7 +286,8 @@ final class AutomationService
         $now = Utc::now();
         DB::table(Tables::AUTOMATION)->where('id', $id)->update(['status' => Status::ARCHIVED, 'deleted_at' => Utc::str($now), 'updated_by' => $by->userId, 'updated_at' => Utc::str($now)]);
         DB::table(Tables::SCHEDULE)->where('automation_id', $id)->update(['active' => 0, 'updated_at' => Utc::str($now)]);
-        // Anything still waiting for the clock is cancelled: an archived workflow must not run again.
+        // Anything still waiting for the clock is cancelled: an archived workflow must not run again. A question one of those runs put to a person is withdrawn with it.
+        ApprovalSteps::withdrawForRuns(DB::table(Tables::RUN)->where('automation_id', $id)->whereIn('status', [Status::RUN_QUEUED, Status::RUN_WAITING])->pluck('id')->map(fn ($i) => (int) $i)->all());
         DB::table(Tables::RUN)->where('automation_id', $id)->whereIn('status', [Status::RUN_QUEUED, Status::RUN_WAITING])
             ->update(['status' => Status::RUN_CANCELLED, 'reason' => 'The workflow was archived.', 'finished_at' => Utc::ms($now), 'updated_at' => Utc::str($now)]);
 
@@ -342,6 +344,7 @@ final class AutomationService
         }
         DB::table(Tables::STEP)->where('run_id', $runId)->whereIn('status', [Status::STEP_PENDING, Status::STEP_WAITING, Status::STEP_RETRY_WAIT, Status::STEP_RUNNING])
             ->update(['status' => Status::STEP_CANCELLED, 'finished_at' => Utc::ms($now)]);
+        ApprovalSteps::withdrawForRuns([(int) $runId]);
 
         return ['run_id' => (int) $run->id, 'status' => Status::RUN_CANCELLED];
     }

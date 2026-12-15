@@ -15,6 +15,11 @@ class AutomationRouteGateTest extends TestCase
 {
     private const PERSONAL = '/platform-services/my-workflows';
 
+    /** Stage B, S1: the two routes of the approvals inbox have their OWN door, the right to open "My approvals"; which questions are the caller's is decided per question. */
+    private const INBOX = '/platform-services/my-approvals';
+
+    private const INBOX_ROUTES = ['GET automations/inbox', 'POST automations/approvals/{id}/decide'];
+
     /** @return array<string, string> "METHOD uri" => the verb the route's gate asks for, for every workflow route */
     private function gates(): array
     {
@@ -41,11 +46,13 @@ class AutomationRouteGateTest extends TestCase
             'DELETE automations/{id}' => 'delete',
             'GET automations' => 'view',
             'GET automations/health' => 'view',
+            'GET automations/inbox' => 'view',
             'GET automations/registry' => 'view',
             'GET automations/runs' => 'view',
             'GET automations/runs/{id}' => 'view',
             'GET automations/{id}' => 'view',
             'POST automations' => 'add',
+            'POST automations/approvals/{id}/decide' => 'edit',
             'POST automations/preview' => 'add',
             'POST automations/runs/{id}/cancel' => 'edit',
             'POST automations/runs/{id}/retry' => 'edit',
@@ -64,13 +71,23 @@ class AutomationRouteGateTest extends TestCase
     public function test_every_gate_accepts_the_module_row_or_the_personal_row_and_nothing_else(): void
     {
         foreach ($this->gates() as $route => $gate) {
+            if (in_array($route, self::INBOX_ROUTES, true)) {
+                continue;
+            }
             $this->assertStringStartsWith('platformright:/platform-services/workflow?module={module}|' . self::PERSONAL . ',', $gate, $route);
         }
     }
 
+    public function test_the_two_inbox_routes_are_gated_by_the_my_approvals_row_alone(): void
+    {
+        $gates = $this->gates();
+        $this->assertSame('platformright:' . self::INBOX . ',view', $gates['GET automations/inbox']);
+        $this->assertSame('platformright:' . self::INBOX . ',edit', $gates['POST automations/approvals/{id}/decide'], 'answering is a write: it must not be reachable with the view right');
+    }
+
     public function test_no_workflow_route_is_left_open(): void
     {
-        $this->assertCount(16, $this->gates());
+        $this->assertCount(18, $this->gates());
         $this->assertNotContains('NO GATE', $this->gates());
     }
 }

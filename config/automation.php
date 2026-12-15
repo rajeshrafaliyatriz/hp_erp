@@ -49,6 +49,14 @@ return [
     ],
 
     /*
+     * The `approval` step: the run sleeps while a person decides. A decision wakes it at once; this is how often it looks again on its own (to send a reminder
+     * the old `approvals:escalate` sweep has stamped, and to notice a question somebody withdrew).
+     */
+    'approval' => [
+        'poll_minutes' => 10,
+    ],
+
+    /*
      * A failed step is tried again after these many minutes (attempt 1 failed: wait the first number, and so on). Four attempts in all.
      */
     'retry_backoff_minutes' => [2, 10, 60],
