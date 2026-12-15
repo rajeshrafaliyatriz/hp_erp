@@ -10,7 +10,7 @@ Read `00-PROGRESS.md` section 14 first (it is the current truth; sections 2, 3, 
 - **The live My workflows menu row is applied** (db3 row 511, 25 Administrator grants, migration batch 540).
 - **System jobs writes stay on the view right** (the owner said no).
 - **Stage B is approved in principle**: three read-only inventory agents were started (SB-A, SB-B, SB-C); write the plan from their reports (check two claims each first), with a golden master per engine, BEFORE any code. Department Process is being changed by the Process Builder session; GTM has its own rules (`docs/agentic-crm/SESSION-RULES.md`).
-- **Still open for the owner:** `auto_decisions_enabled`, WS-021, the live clock (a server person), push and deploy.
+- **Still open for the owner:** `auto_decisions_enabled`, WS-021 (only the 7 `ApprovalEngine` points are affected; leave falls back to its settings chain), the live clock (a server person), push and deploy.
 - **In this shared checkout never run a plain `git commit`** (it swept in another session's staged line once): use a private index, see 14.10 point 7.
 
 ## Where things are (read from git and the databases on 15 Dec, evening)

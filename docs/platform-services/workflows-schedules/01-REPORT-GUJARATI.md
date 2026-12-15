@@ -166,7 +166,7 @@
 
 **હજુ તમારા નિર્ણય માટે બાકી:**
 1. `auto_decisions_enabled` (મેં બનાવેલી, ડિફોલ્ટ બંધ): રાખવી, નામ બદલવું કે કાઢવી? (ભલામણ: બંધ રાખવી.)
-2. WS-021: જે approval chain સમજાય નહીં તેમાં request ને શું થવું જોઈએ? (ભલામણ: request ને અટકાવો અને Administrator ને જણાવો, approval વગર પસાર ન થવા દો.)
+2. WS-021: જે approval chain સમજાય નહીં તેમાં request ને શું થવું જોઈએ? **આ ફક્ત ૭ જગ્યાએ લાગુ પડે છે** (ભરતી-ઑફર, ભરતી-માંગ, હાજરી સુધારણા, exit clearance, transfer, mapping review, task પૂર્ણ કરવું). **રજામાં આવું થતું નથી:** રજાની chain ન વંચાય તો તે રજાની પોતાની settings ની chain પર પાછી જાય છે (કોડમાં ચકાસ્યું). (ભલામણ: request ને અટકાવો અને Administrator ને જણાવો, approval વગર પસાર ન થવા દો.)
 3. live સર્વરના માણસને runbook (`04-LIVE-CLOCK-RUNBOOK.md`) આપો અને `crontab -l` વગેરે પાછું મેળવો.
 4. push અને deploy: hp_erp ની શાખા પર મારા commit push વગર છે (બીજા સત્રો જ્યારે શાખા push કરે ત્યારે સાથે જાય છે); g2gv0 નું `941a0194` (આખું ફ્રન્ટ-એન્ડ) **push થયું નથી**. મેં કશું push કર્યું નથી.
 5. `03-USER-GUIDE-GUJARATI.md` ને શબ્દશઃ અનુસરી એક વાર જાતે ચલાવો.
