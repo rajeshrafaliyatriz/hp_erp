@@ -4,7 +4,7 @@
 
 Tag: **verified** = mein chalavi ne joyu. **read in source** = fakat code vanchyu. **agent-read** = agent e vanchyu, mein pachi be vaat tapasi. **inferred** = anumaan. **unverified** = joi nathi shakyo.
 
-**Commit, push, deploy no sthiti:** badhu `Milan-2` (hp_erp) ane `milan1` (g2gv0) par commit chhe. **Kai push nathi karyu. Kai deploy nathi karyu.** Live (db3) par fakat be khali migration (6 navi table) chadhi chhe (section 8).
+**Commit, push, deploy no sthiti:** badhu `Milan-2` (hp_erp) ane `milan1` (g2gv0) par commit chhe. **15 Dec e tamari ha pachi push karyu: hp_erp PR #649 ane g2gv0 PR #449 (khuli, mergeable). Merge ane deploy tame karo: haju nathi thayu.** Live (db3) par fakat be khali migration (6 navi table) chadhi chhe (section 8).
 
 ## 1. Ek line ma
 
