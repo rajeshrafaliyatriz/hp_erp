@@ -1,0 +1,11 @@
+PASS "Add a step" offers "Ask someone to approve" among the steps, with its one-line help | Ask someone to approve Asks a person (or anyone holding a role) to approve or reject. The workflow waits for the answer, with no time limit, and carries on when they approve; a rejection stops it ther
+PASS choosing it draws its fields in plain words | all five fields are there
+PASS for a workflow about nobody, "Who decides" offers a person and a role, and never Me, the person it is about, or a department | ["A specific person","Everyone with a role"]
+PASS the controls are what they are: a multi-line box, a one-line box, a number box, and an on/off switch | {"details":"textarea:textarea","title":"input:text","hours":"input:number","reason":"input:checkbox:switch"}
+PASS a role can be chosen, and the sentence under "What should happen?" says it in words | When someone presses Run, ask an HR manager to approve.
+PASS for a workflow about a person who joins, "Who decides" ALSO offers their manager and their department head, and still nothing else | {"event":"A new person joins Someone was added to the organisation as a new employee. The workflow is about that person.","options":["Their manager","Their department head","A specific person","Everyone with a role"]}
+PASS filling it (their manager, a title, details, a reminder, a reason needed): the sentence says it in words | When a new person joins, ask their manager to approve.
+PASS Save and switch on makes it, and the list shows it on | listed and on
+PASS the server stored an approval step with exactly the words chosen | {"to":"subject_manager","title":"Approve the new joiner","body":"Please look at the plan for {{subject_name}}.","remind_after_hours":24,"require_comment":true}
+RESULTS 9 pass, 0 fail
+PROBLEMS {"console":[],"page":[],"requests":[]}

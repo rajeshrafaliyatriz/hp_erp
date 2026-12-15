@@ -63,6 +63,10 @@ T_WS21 = ['tests/Feature/Platform/Ws021ChainVoidedTest.php', 'tests/Feature/Plat
 T_APPROVAL = ['tests/Feature/Automation/ApprovalStepTest.php', 'tests/Feature/Automation/ApprovalInboxApiTest.php', 'tests/Unit/Automation/ApprovalValidatorTest.php', 'tests/Feature/Automation/AutomationRouteGateTest.php']
 
 # (id, what is put back to its dangerous state, file, [(exact text, replacement)], targeted tests)
+DA, LA, DP = D + 'Approval/DomainApprovals.php', D + 'Approval/LeaveDecisionAuthority.php', D + 'Approval/DomainApprovalPoints.php'   # Stage B, S6: the older engines' items in the inbox
+T_OLDER = ['tests/Feature/Automation/ApprovalInboxOlderItemsTest.php', 'tests/Feature/Automation/ApprovalInboxApiTest.php']
+T_GATE = ['tests/Feature/Automation/DomainApprovalsTest.php']
+
 MUTATIONS = [
     # ── the schedule clock ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
     ('SM-1', 'a slot a few minutes late is no longer "on time"', SM, [("private const ON_TIME_SECONDS = 300;", "private const ON_TIME_SECONDS = 0;")], T_SM),
@@ -188,6 +192,28 @@ MUTATIONS = [
     ('QR-47', 'the stand-in step carries a clock (it would be reminded or escalated like an ordinary step)', AE, [("'sla_hours' => 0,\n            'on_breach' => 'none',\n            'require_comment' => false,\n            'source' => 'platform',\n            'workflow_id' => (int) $chain->id,", "'sla_hours' => 24,\n            'on_breach' => 'escalate',\n            'require_comment' => false,\n            'source' => 'platform',\n            'workflow_id' => (int) $chain->id,")], T_WS21),
     ('QR-48', 'the screen offers the automatic approve and reject again while their switch is off', REG, [("return ApprovalEngine::autoDecisionsEnabled() ? $all : array_diff_key($all, array_flip(['auto_approve', 'auto_reject']));", "return $all;")], T_WS21),
     ('QR-49', 'the screen hides the automatic approve and reject even when an operator has switched them on', REG, [("return ApprovalEngine::autoDecisionsEnabled() ? $all : array_diff_key(", "return false ? $all : array_diff_key(")], T_WS21),
+    # Stage B, S6: the older engines' pending items in "My approvals" (read only), and the leave module's gate on the two points decided through it.
+    ('QR-50', 'the older items are no longer limited to the places the questions left: the page can hold more than 200', AI, [("self::LIMIT - count($items)", "self::LIMIT")], T_OLDER),
+    ('QR-51', 'the page is cut oldest-first over BOTH sources, so a pile of old leave steps pushes the workflow question off', AI,
+     [("self::LIMIT - count($items)", "self::LIMIT"), (r"return ['items' => $items, 'total' => count($items), 'zone' => $zone, 'now' => gmdate('Y-m-d\TH:i:s\Z'), 'older_unavailable' => $olderUnavailable];",
+                                                       r"$items = array_slice($items, 0, self::LIMIT); return ['items' => $items, 'total' => count($items), 'zone' => $zone, 'now' => gmdate('Y-m-d\TH:i:s\Z'), 'older_unavailable' => $olderUnavailable];")], T_OLDER),
+    ('QR-52', 'the two sources are not put in one order: oldest-waiting first is gone', AI, [("[$a['asked_at']['utc'] ?? '9999', $a['key']] <=> [$b['asked_at']['utc'] ?? '9999', $b['key']]", "0")], T_OLDER),
+    ('QR-53', 'a failure of the older engines takes the whole inbox down (the questions that can be answered are lost too)', AI, [("return [[], true];", "throw $e;")], T_OLDER),
+    ('QR-54', 'when the older engines cannot be read the page does not say so (a partial list looks complete)', AI, [("return [[], true];", "return [[], false];")], T_OLDER),
+    ('QR-55', 'the failure to read the older engines is not logged', AI, [("Log::warning('automation.inbox_older_unavailable', ['tenant' => $by->tenantId, 'error' => mb_substr($e->getMessage(), 0, 200)]);", "")], T_OLDER),
+    ('QR-56', 'a workflow question no longer says it can be answered here (no Approve and Reject on the screen)', AI, [("'can_answer' => true,", "'can_answer' => false,")], T_OLDER),
+    ('QR-57', 'a workflow question\'s key is no longer its own: it can be mistaken for an older item with the same number', AI, [("'key' => 'wf:' . (int) $row->id,", "'key' => 'point:' . (int) $row->id,")], T_OLDER),
+    ('QR-58', 'a role without approve_leave is shown leave and attendance requests the leave screen would refuse', DA, [("if (! $authority->mayDecide() || ($person !== null && ! $authority->covers($person))) {", "if ($person !== null && ! $authority->covers($person)) {")], T_GATE),
+    ('QR-59', 'a Team or Department role is shown requests of people outside its scope', DA, [("if (! $authority->mayDecide() || ($person !== null && ! $authority->covers($person))) {", "if (! $authority->mayDecide()) {")], T_GATE),
+    ('QR-60', 'a request whose person cannot be read vanishes (scope is judged on a person nobody could name)', DA, [("($person !== null && ! $authority->covers($person))", "(! $authority->covers((int) $person))")], T_GATE),
+    ('QR-61', 'a person is shown their own leave or attendance request, which the screen refuses', DA, [("if ($person === $by->userId) {", "if (false) {")], T_GATE),
+    ('QR-62', 'the leave gate is asked of every point, so an offer or a task is hidden by the leave matrix', DA, [("if (DomainApprovalPoints::usesLeaveGate($flow)) {", "if (true) {")], T_GATE),
+    ('QR-63', 'attendance corrections are no longer decided through the leave gate', DP, [("private const LEAVE_GATE = [self::LEAVE, 'hrms.attendance.regularisation'];", "private const LEAVE_GATE = [self::LEAVE];")], T_GATE),
+    ('QR-64', 'the scope of a role means nothing: every person is covered', LA, [("return $this->covered === null || in_array($subjectUserId, $this->covered, true);", "return true;")], T_GATE),
+    ('QR-65', 'the right to decide means nothing: every role may', LA, [("return $this->leaveCan($this->context(), 'approve_leave');", "return true;")], T_GATE),
+    ('QR-66', 'the wrong right is asked of the leave matrix', LA, [("return $this->leaveCan($this->context(), 'approve_leave');", "return $this->leaveCan($this->context(), 'view_reports');")], T_GATE),
+    ('QR-67', 'the builder is not told which words may decide, so its picker offers choices the server refuses', CP, [("new ParamDef('to', 'Who decides', 'target', true, ApprovalSteps::DECIDER_WORDS,", "new ParamDef('to', 'Who decides', 'target', true, [],")], T_APPROVAL),
+    ('QR-68', 'the validator accepts a word the registry never offered to decide (a group or the owner)', AP, [("return in_array($word, self::DECIDER_WORDS, true);", "return true;")], T_APPROVAL),
 ]
 
 

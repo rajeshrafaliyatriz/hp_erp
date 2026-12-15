@@ -1,0 +1,17 @@
+FRONT-END MUTATION PROOF 20261215-1718   baseline: 1023 tests, 0 fail
+
+FM-26   CAUGHT-BY-UNIT       the page never says the older requests could not be listed (a partial list looks complete)
+        by: says so when the older requests could not be listed, so a partial list never looks complete, and says nothing when they could
+FM-27   CAUGHT-BY-UNIT       an empty list next to a failed read of the older requests still claims "Nothing is waiting for you"
+        by: does not say "Nothing is waiting for you" when the older requests are the part that failed: it says only what is known
+FM-28   CAUGHT-BY-UNIT       an older request that is decided elsewhere is drawn with Approve and Reject, which would answer nothing
+        by: lib\\platform\\my-approvals-screen.test.tsx
+FM-29   CAUGHT-BY-UNIT       an older request with no screen to open is drawn with a link that goes nowhere
+        by: an item with no screen to send the person to says so instead of drawing a dead link
+FM-30   CAUGHT-BY-UNIT       items of different kinds with the same number are told apart by number only (answering one removes the other)
+        by: two items of different kinds with the same number are two items, and answering one leaves the other
+FM-31   CAUGHT-BY-UNIT       an older request is headed "From ...", as if a workflow had asked
+        by: an item that belongs to an older part of the product is LISTED with a link to where it is decided, and has no answer buttons
+
+TOTAL: CAUGHT-BY-UNIT 6
+SURVIVORS (a missing test or an equivalent change; a person decides which):

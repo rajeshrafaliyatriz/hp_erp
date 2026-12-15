@@ -1,0 +1,44 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-15 17:17
+baseline (no mutation): OK (598 tests, 2665 assertions)
+
+QR-50 CAUGHT               the older items are no longer limited to the places the questions left: the page can hold more than 200
+        by: test_a_pile_of_older_items_never_pushes_a_workflow_question_off_the_page
+QR-51 CAUGHT               the page is cut oldest-first over BOTH sources, so a pile of old leave steps pushes the workflow question off
+        by: test_a_pile_of_older_items_never_pushes_a_workflow_question_off_the_page
+QR-52 CAUGHT               the two sources are not put in one order: oldest-waiting first is gone
+        by: test_a_pile_of_older_items_never_pushes_a_workflow_question_off_the_page; test_an_older_item_that_is_older_than_the_question_comes_first_and_one_that_is_newer_comes_after; test_one_list_holds_the_workflows_question_and_what_waits_in_the_older_engines_oldest_first_each_saying_what_it_is
+QR-53 CAUGHT               a failure of the older engines takes the whole inbox down (the questions that can be answered are lost too)
+        by: test_a_question_whose_run_is_no_longer_waiting_cannot_be_answered; test_an_administrator_sees_every_question_of_their_organisation; test_approving_records_who_and_why_wakes_the_run_and_takes_the_question_off_the_list
+QR-54 CAUGHT               when the older engines cannot be read the page does not say so (a partial list looks complete)
+        by: test_when_the_older_engines_cannot_be_read_the_questions_that_can_be_answered_are_still_shown_and_the_page_says_so
+QR-55 CAUGHT               the failure to read the older engines is not logged
+        by: test_when_the_older_engines_cannot_be_read_the_questions_that_can_be_answered_are_still_shown_and_the_page_says_so
+QR-56 CAUGHT               a workflow question no longer says it can be answered here (no Approve and Reject on the screen)
+        by: test_the_inbox_lists_exactly_the_questions_put_to_the_caller_and_says_what_each_is; test_one_list_holds_the_workflows_question_and_what_waits_in_the_older_engines_oldest_first_each_saying_what_it_is
+QR-57 CAUGHT               a workflow question's key is no longer its own: it can be mistaken for an older item with the same number
+        by: test_the_inbox_lists_exactly_the_questions_put_to_the_caller_and_says_what_each_is; test_a_pile_of_older_items_never_pushes_a_workflow_question_off_the_page; test_an_older_item_that_is_older_than_the_question_comes_first_and_one_that_is_newer_comes_after
+QR-58 CAUGHT               a role without approve_leave is shown leave and attendance requests the leave screen would refuse
+        by: test_a_role_without_the_right_to_decide_leave_is_shown_no_leave_or_attendance_item_but_still_the_others
+QR-59 CAUGHT               a Team or Department role is shown requests of people outside its scope
+        by: test_a_team_role_is_shown_only_its_own_peoples_requests_and_a_department_role_only_its_departments; test_the_scope_does_not_hide_the_other_points_and_an_unreadable_subject_is_not_hidden_by_it
+QR-60 CAUGHT               a request whose person cannot be read vanishes (scope is judged on a person nobody could name)
+        by: test_the_scope_does_not_hide_the_other_points_and_an_unreadable_subject_is_not_hidden_by_it
+QR-61 CAUGHT               a person is shown their own leave or attendance request, which the screen refuses
+        by: test_the_decision_screens_refuse_your_own_request_so_it_is_not_listed_for_you
+QR-62 CAUGHT               the leave gate is asked of every point, so an offer or a task is hidden by the leave matrix
+        by: test_a_role_without_the_right_to_decide_leave_is_shown_no_leave_or_attendance_item_but_still_the_others
+QR-63 CAUGHT               attendance corrections are no longer decided through the leave gate
+        by: test_a_role_without_the_right_to_decide_leave_is_shown_no_leave_or_attendance_item_but_still_the_others; test_a_team_role_is_shown_only_its_own_peoples_requests_and_a_department_role_only_its_departments; test_the_decision_screens_refuse_your_own_request_so_it_is_not_listed_for_you
+QR-64 CAUGHT               the scope of a role means nothing: every person is covered
+        by: test_a_team_role_is_shown_only_its_own_peoples_requests_and_a_department_role_only_its_departments; test_the_scope_does_not_hide_the_other_points_and_an_unreadable_subject_is_not_hidden_by_it
+QR-65 CAUGHT               the right to decide means nothing: every role may
+        by: test_a_role_without_the_right_to_decide_leave_is_shown_no_leave_or_attendance_item_but_still_the_others
+QR-66 CAUGHT               the wrong right is asked of the leave matrix
+        by: test_a_closed_or_deleted_leave_request_is_not_listed_even_if_a_step_was_left_pending; test_a_leave_span_reads_as_a_person_would_say_it; test_a_leave_step_is_listed_by_the_leave_modules_own_rule_for_every_role
+QR-67 CAUGHT               the builder is not told which words may decide, so its picker offers choices the server refuses
+        by: test_the_registry_tells_the_builder_which_words_may_decide_so_it_never_offers_one_the_server_refuses
+QR-68 CAUGHT               the validator accepts a word the registry never offered to decide (a group or the owner)
+        by: test_a_group_or_the_workflows_own_owner_cannot_be_the_decider; test_the_decider_words_are_exactly_these_four
+
+TOTAL: CAUGHT 19, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

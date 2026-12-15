@@ -364,5 +364,89 @@
   "tests": [
    "lib/platform/my-approvals-screen.test.tsx"
   ]
+ },
+ {
+  "id": "FM-26",
+  "what": "the page never says the older requests could not be listed (a partial list looks complete)",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{state === 'ready' && olderUnavailable ? (",
+    "{state === 'ready' && false ? ("
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-27",
+  "what": "an empty list next to a failed read of the older requests still claims \"Nothing is waiting for you\"",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{olderUnavailable ? 'No workflow question is waiting for you.' : 'Nothing is waiting for you.'}",
+    "{'Nothing is waiting for you.'}"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-28",
+  "what": "an older request that is decided elsewhere is drawn with Approve and Reject, which would answer nothing",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{item.can_answer ? (\n                <>",
+    "{true ? (\n                <>"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-29",
+  "what": "an older request with no screen to open is drawn with a link that goes nowhere",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{item.open_url ? (\n                    <Link",
+    "{true ? (\n                    <Link"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-30",
+  "what": "items of different kinds with the same number are told apart by number only (answering one removes the other)",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "setItems((previous) => previous.filter((row) => row.key !== item.key))",
+    "setItems((previous) => previous.filter((row) => row.id !== item.id))"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-31",
+  "what": "an older request is headed \"From ...\", as if a workflow had asked",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "item.kind === 'workflow' ? `From “${item.workflow.name}”` : item.workflow.name",
+    "`From “${item.workflow.name}”`"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
  }
 ]

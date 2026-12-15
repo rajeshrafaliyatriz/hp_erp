@@ -1,0 +1,22 @@
+
+  [41;1m Illuminate\Database\QueryException [49;22m
+
+[39;1m  SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a parent row: a foreign key constraint fails (`hp_erp`.`hrms_emp_leaves`, CONSTRAINT `hrms_emp_leaves_leave_type_id_foreign` FOREIGN KEY (`leave_type_id`) REFERENCES `hrms_leave_types` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION) (Connection: mysql, Host: 202.47.117.220, Port: 3306, Database: hp_erp, SQL: delete from `hrms_leave_types` where `id` in (27, 28) and `sub_institute_id` in (99201, 99202))[39;22m
+
+  at [32mC:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php[39m:[32m838[39m
+    834▕             $exceptionType = $this->isUniqueConstraintError($e)
+    835▕                 ? UniqueConstraintViolationException::class
+    836▕                 : QueryException::class;
+    837▕ 
+  ➜ 838▕             throw new $exceptionType(
+    839▕                 $this->getNameWithReadWriteType(),
+    840▕                 $query,
+    841▕                 $this->prepareBindings($bindings),
+    842▕                 $e,
+
+  [33m1   [39m[39;1mC:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php[39;22m:[39;1m609[39;22m
+  [90m    PDOException::("SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a parent row: a foreign key constraint fails (`hp_erp`.`hrms_emp_leaves`, CONSTRAINT `hrms_emp_leaves_leave_type_id_foreign` FOREIGN KEY (`leave_type_id`) REFERENCES `hrms_leave_types` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION)")[39m
+
+  [33m2   [39m[39;1mC:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Database\Connection.php[39;22m:[39;1m609[39;22m
+  [90m    PDOStatement::execute()[39m
+

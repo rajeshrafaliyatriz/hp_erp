@@ -1,6 +1,12 @@
 # Stage B plan: moving the old engines onto the new one (written 15 Dec 2026 night)
 
-**Status: PLAN ONLY. No old engine, table or screen has been changed.** The owner said "haa" to Stage B on 15 Dec; the rule he set is "plan first". This plan waits for his word on section 6 before any code.
+**Status at the end of 15 Dec (late night) [updated; the first version of this line said "PLAN ONLY"]:**
+- **DONE, additions only (no old engine's behaviour changed):** S0 (golden masters / characterisation tests of both old approval engines), S1 (the `approval` step and the inbox), and **S6-lite**: the inbox also LISTS what waits in the older engines (leave, offers, requisitions, attendance corrections ...), read only, each with a link to the screen that decides it, behind the leave module's own gate for leave and attendance (`00-PROGRESS.md` 14.11 to 14.13).
+- **DONE on the owner's explicit word:** the dead Talent workflow tables were dropped (dev and db3, 14.12); WS-021 and the automatic-decision switch were decided and built (14.12), which removes the "WS-021 policy first" blocker of S3.
+- **NOT started, each needs the owner's word or a decision (section 6):** S2 (Talent onboarding launcher), S3 (the 7 `ApprovalEngine` points behind switches), S4 (Agentic), S5 (Competency), S6 proper (leave's 38 stuck steps: no decision yet; nothing about them was changed), G1 to G3 (GTM), P (Process Builder session).
+- The rest of this file is the ORIGINAL plan of the night and is kept as written.
+
+**Original status line:** PLAN ONLY. The owner said "haa" to Stage B on 15 Dec; the rule he set is "plan first". This plan waits for his word on section 6 before any code.
 
 **Where the facts come from:** three read-only inventory agents (SB-A, SB-B, SB-C). Their reports are agent-read. I checked eight of their claims myself in source (section 7); the rest keep the tag `agent-read`. File references are theirs unless marked [checked].
 
