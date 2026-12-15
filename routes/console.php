@@ -540,6 +540,26 @@ TaskRunLedger::track(
 );
 
 /*
+ * COMMUNICATION - THE DELIVERY CLOCK (Docs/platform-services/communication/CONTRACT.md section 8).
+ *
+ * Every minute: send the Communication messages whose time has come (quiet hours ended, a retry after a temporary error), sweep what nobody will finish (a message that waited past
+ * its seven days, a send whose sender died), and write the heartbeat the Communication screen shows ("the delivery clock is running / has stopped"). No queue worker is proven to
+ * run on any host, so this does its own bounded work (`--max-seconds` 50, at most 25 messages) and ends inside its minute. It sends only what Communicator wrote as `waiting`: no
+ * existing path writes such a row, and an organisation in the default watch-only mode never has one.
+ *
+ * NOT runInBackground(), for the reason given at the Workflows clock above. `withoutOverlapping(5)`: a lock left by a killed run must not outlive five minutes (each message is also
+ * claimed by a compare-and-set, so two overlapping runs cannot send one twice). Skipped on a host that has not run the migration.
+ */
+TaskRunLedger::track(
+    Schedule::command('communications:dispatch')
+        ->everyMinute()
+        ->when(fn () => SchedulerGuards::tableIsThere('g2g_comm_message'))
+        ->withoutOverlapping(5)
+        ->onOneServer(),
+    'communications.dispatch'
+);
+
+/*
  * EVERY CRM RECORD GIVEN TO A PERSON GIVES THAT PERSON A TASK (Docs/task-integration/CONTRACT.md C3): the safety net.
  *
  * The middleware App\Http\Middleware\MirrorCrmAssignments makes the task the moment a CRM write succeeds. This catches what is not an HTTP request (imports, round-robin, workflows,

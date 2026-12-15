@@ -68,6 +68,8 @@ class SchedulerHardeningTest extends TestCase
             'ai:sync-modules' => 120, 'group:reap' => 60, 'tasks:sync-crm-assignments' => 30,
             // Workflows and Schedules (CONTRACT.md section 7): the clock job runs inside its own minute, so a lock left behind by a killed tick must not outlive five.
             'automations:tick' => 5,
+            // Communication (CONTRACT.md section 8): the delivery clock, also one bounded pass inside its own minute.
+            'communications:dispatch' => 5,
             // Added on 8 Dec (b3dd0bde) without being recorded here, which left this test red at HEAD: hourly, so its lock expires after an hour like the other hourly jobs.
             'g2g:eb-crossref-sync' => 60,
         ];
@@ -95,7 +97,7 @@ class SchedulerHardeningTest extends TestCase
             $held = in_array($name, ['leave:escalate', 'documents:purge-trash'], true);
 
             // the table guards are tested on their own; this loop is about the hold
-            if (in_array($name, ['g2g:graph-drain', 'opportunities:forecast-snapshot', 'product-master:check', 'g2g:eb-crossref-sync', 'automations:tick'], true)) {
+            if (in_array($name, ['g2g:graph-drain', 'opportunities:forecast-snapshot', 'product-master:check', 'g2g:eb-crossref-sync', 'automations:tick', 'communications:dispatch'], true)) {
                 continue;
             }
             $this->assertSame(! $held, $event->filtersPass(app()), "{$name}: " . ($held ? 'held, so it must be skipped' : 'not held, so it must be allowed to start'));

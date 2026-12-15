@@ -538,6 +538,16 @@ return [
             'tenant_scoped' => false,
             'estate_reason' => 'One pass covers every organisation together; each workflow still runs inside its own organisation.',
         ],
+        'communications.dispatch' => [
+            'label' => 'Message delivery clock',
+            'description' => 'Every minute: sends the Communication messages whose time has come (after quiet hours, or a retry after a temporary error), marks the ones nobody will finish, and records that the clock is alive. '
+                . 'It sends only messages the Communication system itself wrote as waiting; an organisation in watch-only mode never has any.',
+            'command' => 'communications:dispatch',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation together; each message still goes out through its own organisation\'s account.',
+        ],
         'reports.send_scheduled' => [
             'label' => 'Send scheduled reports',
             'description' => 'Every 15 minutes: queues the e-mailed report runs whose time has come. It sends e-mail, behind the organisation switch, and the mail leaves only while a queue worker runs.',
