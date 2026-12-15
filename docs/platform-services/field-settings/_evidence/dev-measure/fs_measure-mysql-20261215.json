@@ -1,0 +1,1411 @@
+{
+    "connection": "mysql",
+    "host": "202.47.117.220",
+    "database": "hp_erp",
+    "measured_at_php": "2026-12-15T08:14:23+00:00",
+    "session_read_only": true,
+    "server": {
+        "version": "10.11.9-MariaDB-log",
+        "sql_mode": "STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+        "charset": "utf8mb4",
+        "collation": "utf8mb4_unicode_ci"
+    },
+    "server_innodb": {
+        "innodb_large_prefix": "not a variable on this server",
+        "innodb_default_row_format": "dynamic",
+        "innodb_file_format": "not a variable on this server",
+        "innodb_file_per_table": 1
+    },
+    "tables": {
+        "tblcustom_fields": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Dynamic",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 3,
+            "columns": [
+                {
+                    "c": "id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "table_name",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "crud_table",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "table_alias",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "tab_sort_order",
+                    "t": "int(11)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "field_name",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "column_header",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "field_label",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "user_type",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "status",
+                    "t": "int(11)",
+                    "n": "NO",
+                    "d": "1"
+                },
+                {
+                    "c": "sort_order",
+                    "t": "int(11)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "field_type",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "field_message",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "file_size_max",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "min_value",
+                    "t": "varchar(32)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "max_value",
+                    "t": "varchar(32)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "validation_pattern",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "required",
+                    "t": "int(11)",
+                    "n": "NO",
+                    "d": "0"
+                },
+                {
+                    "c": "is_deleted",
+                    "t": "char(1)",
+                    "n": "NO",
+                    "d": "'N'"
+                },
+                {
+                    "c": "common_to_all",
+                    "t": "int(11)",
+                    "n": "NO",
+                    "d": "0"
+                },
+                {
+                    "c": "sub_institute_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "created_by",
+                    "t": "bigint(20) unsigned",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "updated_by",
+                    "t": "bigint(20) unsigned",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "deleted_by",
+                    "t": "bigint(20) unsigned",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "created_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "updated_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "deleted_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                }
+            ],
+            "indexes": [
+                {
+                    "i": "PRIMARY",
+                    "nu": 0,
+                    "cols": "id"
+                },
+                {
+                    "i": "tblcustom_fields_created_by_index",
+                    "nu": 1,
+                    "cols": "created_by"
+                },
+                {
+                    "i": "tblcustom_fields_deleted_by_index",
+                    "nu": 1,
+                    "cols": "deleted_by"
+                },
+                {
+                    "i": "tblcustom_fields_sub_institute_id_index",
+                    "nu": 1,
+                    "cols": "sub_institute_id"
+                },
+                {
+                    "i": "tblcustom_fields_updated_by_index",
+                    "nu": 1,
+                    "cols": "updated_by"
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "n": "tblcustom_fields_created_by_foreign",
+                    "c": "created_by",
+                    "r": "tbluser",
+                    "rc": "id"
+                },
+                {
+                    "n": "tblcustom_fields_deleted_by_foreign",
+                    "c": "deleted_by",
+                    "r": "tbluser",
+                    "rc": "id"
+                },
+                {
+                    "n": "tblcustom_fields_sub_institute_id_foreign",
+                    "c": "sub_institute_id",
+                    "r": "school_setup",
+                    "rc": "id"
+                },
+                {
+                    "n": "tblcustom_fields_updated_by_foreign",
+                    "c": "updated_by",
+                    "r": "tbluser",
+                    "rc": "id"
+                }
+            ]
+        },
+        "tblfields_data": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Dynamic",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 4,
+            "columns": [
+                {
+                    "c": "id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "field_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "display_text",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "display_value",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "created_on",
+                    "t": "timestamp",
+                    "n": "NO",
+                    "d": "current_timestamp()"
+                }
+            ],
+            "indexes": [
+                {
+                    "i": "PRIMARY",
+                    "nu": 0,
+                    "cols": "id"
+                },
+                {
+                    "i": "tblfields_data_field_id_index",
+                    "nu": 1,
+                    "cols": "field_id"
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "n": "tblfields_data_field_id_foreign",
+                    "c": "field_id",
+                    "r": "tblcustom_fields",
+                    "rc": "id"
+                }
+            ]
+        },
+        "g2g_custom_field_values": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Dynamic",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 0,
+            "columns": [
+                {
+                    "c": "id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "sub_institute_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "field_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "record_table",
+                    "t": "varchar(64)",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "record_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "value",
+                    "t": "text",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "updated_by",
+                    "t": "bigint(20) unsigned",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "created_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "updated_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                }
+            ],
+            "indexes": [
+                {
+                    "i": "g2g_cfv_record_field_unique",
+                    "nu": 0,
+                    "cols": "record_table,record_id,field_id"
+                },
+                {
+                    "i": "g2g_cfv_record_idx",
+                    "nu": 1,
+                    "cols": "record_table,record_id"
+                },
+                {
+                    "i": "g2g_cfv_tenant_field_idx",
+                    "nu": 1,
+                    "cols": "sub_institute_id,field_id"
+                },
+                {
+                    "i": "PRIMARY",
+                    "nu": 0,
+                    "cols": "id"
+                }
+            ],
+            "foreign_keys": []
+        },
+        "g2g_field_meta": {
+            "exists": false
+        },
+        "g2g_field_org_state": {
+            "exists": false
+        },
+        "crm_picklist_values": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Dynamic",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 230,
+            "columns": [
+                {
+                    "c": "id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "module",
+                    "t": "varchar(30)",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "field_key",
+                    "t": "varchar(50)",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "value",
+                    "t": "varchar(100)",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "label",
+                    "t": "varchar(100)",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "sort_order",
+                    "t": "int(10) unsigned",
+                    "n": "NO",
+                    "d": "0"
+                },
+                {
+                    "c": "color",
+                    "t": "varchar(20)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "is_default",
+                    "t": "tinyint(1)",
+                    "n": "NO",
+                    "d": "0"
+                },
+                {
+                    "c": "status",
+                    "t": "tinyint(1)",
+                    "n": "NO",
+                    "d": "1"
+                },
+                {
+                    "c": "legacy_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "created_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "updated_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                }
+            ],
+            "indexes": [
+                {
+                    "i": "crm_picklist_unique",
+                    "nu": 0,
+                    "cols": "module,field_key,value"
+                },
+                {
+                    "i": "PRIMARY",
+                    "nu": 0,
+                    "cols": "id"
+                }
+            ],
+            "foreign_keys": []
+        },
+        "school_setup": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Dynamic",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 24,
+            "columns": [
+                {
+                    "c": "id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "SchoolName",
+                    "t": "varchar(191)",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "ShortCode",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "ContactPerson",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "Mobile",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "Email",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "ReceiptHeader",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "ReceiptAddress",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "FeeEmail",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "ReceiptContact",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "SortOrder",
+                    "t": "int(11)",
+                    "n": "YES",
+                    "d": "0"
+                },
+                {
+                    "c": "Logo",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "client_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "is_lms",
+                    "t": "char(1)",
+                    "n": "YES",
+                    "d": "'N'"
+                },
+                {
+                    "c": "cheque_return_charges",
+                    "t": "int(11)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "syear",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "expire_date",
+                    "t": "date",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "outbound_email_enabled",
+                    "t": "tinyint(1)",
+                    "n": "NO",
+                    "d": "0"
+                },
+                {
+                    "c": "given_space_mb",
+                    "t": "int(11)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "institute_type",
+                    "t": "text",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "created_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "updated_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "deleted_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "parent_sub_institute_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "YES",
+                    "d": "NULL"
+                }
+            ],
+            "indexes": [
+                {
+                    "i": "PRIMARY",
+                    "nu": 0,
+                    "cols": "id"
+                },
+                {
+                    "i": "school_setup_client_id_index",
+                    "nu": 1,
+                    "cols": "client_id"
+                },
+                {
+                    "i": "school_setup_email_index",
+                    "nu": 1,
+                    "cols": "Email"
+                },
+                {
+                    "i": "school_setup_expire_date_index",
+                    "nu": 1,
+                    "cols": "expire_date"
+                },
+                {
+                    "i": "school_setup_is_lms_index",
+                    "nu": 1,
+                    "cols": "is_lms"
+                },
+                {
+                    "i": "school_setup_mobile_index",
+                    "nu": 1,
+                    "cols": "Mobile"
+                },
+                {
+                    "i": "school_setup_parent_sub_institute_idx",
+                    "nu": 1,
+                    "cols": "parent_sub_institute_id"
+                },
+                {
+                    "i": "school_setup_shortcode_index",
+                    "nu": 1,
+                    "cols": "ShortCode"
+                },
+                {
+                    "i": "school_setup_sortorder_index",
+                    "nu": 1,
+                    "cols": "SortOrder"
+                },
+                {
+                    "i": "school_setup_syear_index",
+                    "nu": 1,
+                    "cols": "syear"
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "n": "school_setup_client_id_foreign",
+                    "c": "client_id",
+                    "r": "tblclient",
+                    "rc": "id"
+                }
+            ]
+        },
+        "group_admins": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Dynamic",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 1,
+            "columns": [
+                {
+                    "c": "id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "user_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "parent_sub_institute_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "note",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "granted_by",
+                    "t": "bigint(20) unsigned",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "granted_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "revoked_by",
+                    "t": "bigint(20) unsigned",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "revoked_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "created_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "updated_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                }
+            ],
+            "indexes": [
+                {
+                    "i": "group_admins_user_parent_unique",
+                    "nu": 0,
+                    "cols": "user_id,parent_sub_institute_id"
+                },
+                {
+                    "i": "PRIMARY",
+                    "nu": 0,
+                    "cols": "id"
+                }
+            ],
+            "foreign_keys": []
+        },
+        "group_delegates": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Dynamic",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 2,
+            "columns": [
+                {
+                    "c": "id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "home_user_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "parent_sub_institute_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "child_sub_institute_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "delegate_user_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "revoked_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "created_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "updated_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                }
+            ],
+            "indexes": [
+                {
+                    "i": "group_delegates_delegate_idx",
+                    "nu": 1,
+                    "cols": "delegate_user_id"
+                },
+                {
+                    "i": "group_delegates_home_child_unique",
+                    "nu": 0,
+                    "cols": "home_user_id,child_sub_institute_id"
+                },
+                {
+                    "i": "group_delegates_parent_child_idx",
+                    "nu": 1,
+                    "cols": "parent_sub_institute_id,child_sub_institute_id"
+                },
+                {
+                    "i": "PRIMARY",
+                    "nu": 0,
+                    "cols": "id"
+                }
+            ],
+            "foreign_keys": []
+        },
+        "platform_owners": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Dynamic",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 2,
+            "columns": [
+                {
+                    "c": "id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "user_id",
+                    "t": "bigint(20) unsigned",
+                    "n": "NO",
+                    "d": null
+                },
+                {
+                    "c": "note",
+                    "t": "varchar(191)",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "granted_by",
+                    "t": "bigint(20) unsigned",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "granted_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "revoked_by",
+                    "t": "bigint(20) unsigned",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "revoked_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "created_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                },
+                {
+                    "c": "updated_at",
+                    "t": "timestamp",
+                    "n": "YES",
+                    "d": "NULL"
+                }
+            ],
+            "indexes": [
+                {
+                    "i": "platform_owners_user_id_unique",
+                    "nu": 0,
+                    "cols": "user_id"
+                },
+                {
+                    "i": "PRIMARY",
+                    "nu": 0,
+                    "cols": "id"
+                }
+            ],
+            "foreign_keys": []
+        }
+    },
+    "definitions": {
+        "by_group": [
+            {
+                "org": 6,
+                "table_name": "hrms_emp_leaves",
+                "field_type": "text",
+                "platform_wide": 0,
+                "status": 1,
+                "is_deleted": "N",
+                "user_type": null,
+                "n": 1
+            },
+            {
+                "org": 6,
+                "table_name": "tbluser",
+                "field_type": "dropdown",
+                "platform_wide": 0,
+                "status": 1,
+                "is_deleted": "N",
+                "user_type": null,
+                "n": 1
+            },
+            {
+                "org": 6,
+                "table_name": "tbluser",
+                "field_type": "text",
+                "platform_wide": 0,
+                "status": 1,
+                "is_deleted": "N",
+                "user_type": null,
+                "n": 1
+            }
+        ],
+        "rows": [
+            {
+                "id": 1,
+                "org": 6,
+                "table_name": "tbluser",
+                "field_name": "tshirt_size",
+                "field_label": "T-Shirt Size",
+                "field_type": "dropdown",
+                "required": 0,
+                "status": 1,
+                "is_deleted": "N",
+                "common_to_all": 0,
+                "user_type": null,
+                "sort_order": 0,
+                "created_at": "2026-09-28 10:30:08",
+                "has_crud_table": 0,
+                "has_min": 0,
+                "has_max": 0,
+                "has_pattern": 0
+            },
+            {
+                "id": 2,
+                "org": 6,
+                "table_name": "hrms_emp_leaves",
+                "field_name": "cost_center",
+                "field_label": "Cost Center",
+                "field_type": "text",
+                "required": 0,
+                "status": 1,
+                "is_deleted": "N",
+                "common_to_all": 0,
+                "user_type": null,
+                "sort_order": 0,
+                "created_at": "2026-09-28 10:30:09",
+                "has_crud_table": 0,
+                "has_min": 0,
+                "has_max": 0,
+                "has_pattern": 0
+            },
+            {
+                "id": 3,
+                "org": 6,
+                "table_name": "tbluser",
+                "field_name": "emergency_contact",
+                "field_label": "Emergency Contact Number",
+                "field_type": "text",
+                "required": 0,
+                "status": 1,
+                "is_deleted": "N",
+                "common_to_all": 0,
+                "user_type": null,
+                "sort_order": 0,
+                "created_at": "2026-09-28 10:30:09",
+                "has_crud_table": 0,
+                "has_min": 0,
+                "has_max": 0,
+                "has_pattern": 1
+            }
+        ],
+        "duplicate_keys_among_live_rows": [],
+        "distinct_orgs_with_a_definition": 1
+    },
+    "answers": {
+        "total": 0,
+        "by_table_and_org": [],
+        "max_value_length": 0,
+        "orphans_no_definition_row": 0,
+        "on_a_removed_or_hidden_definition": 0,
+        "answer_org_differs_from_definition_org": 0,
+        "answer_org_differs_from_record_org": {
+            "tbluser": 0,
+            "hrms_emp_leaves": 0,
+            "crm_leads": 0,
+            "crm_contacts": 0,
+            "crm_organizations": 0,
+            "crm_campaigns": 0,
+            "crm_opportunities": 0,
+            "crm_quotes": 0,
+            "crm_products": 0,
+            "crm_sales_orders": 0,
+            "crm_invoices": 0,
+            "crm_tickets": 0,
+            "crm_faqs": 0,
+            "crm_service_contracts": 0,
+            "crm_assets": 0
+        }
+    },
+    "options": {
+        "total": 4,
+        "per_field": [
+            {
+                "field_id": 1,
+                "n": 4
+            }
+        ],
+        "orphans": 0
+    },
+    "legacy_real_columns": [
+        {
+            "id": 1,
+            "table": "tbluser",
+            "field_name": "tshirt_size",
+            "real_column_exists": false
+        },
+        {
+            "id": 2,
+            "table": "hrms_emp_leaves",
+            "field_name": "cost_center",
+            "real_column_exists": false
+        },
+        {
+            "id": 3,
+            "table": "tbluser",
+            "field_name": "emergency_contact",
+            "real_column_exists": false
+        }
+    ],
+    "platform_services_rights": {
+        "menus": [
+            {
+                "id": 312,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=organization",
+                "status": 0,
+                "parent_id": 1,
+                "sub_institute_id": null,
+                "by_role_key": {
+                    "administrator": {
+                        "profiles": 18,
+                        "view": 18,
+                        "add": 4,
+                        "edit": 4,
+                        "delete": 4
+                    }
+                }
+            },
+            {
+                "id": 317,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=hrms",
+                "status": 0,
+                "parent_id": 5,
+                "sub_institute_id": null,
+                "by_role_key": {
+                    "administrator": {
+                        "profiles": 18,
+                        "view": 18,
+                        "add": 4,
+                        "edit": 4,
+                        "delete": 4
+                    },
+                    "hr_manager": {
+                        "profiles": 2,
+                        "view": 2,
+                        "add": 2,
+                        "edit": 2,
+                        "delete": 0
+                    }
+                }
+            },
+            {
+                "id": 322,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=talent",
+                "status": 0,
+                "parent_id": 3,
+                "sub_institute_id": null,
+                "by_role_key": {
+                    "administrator": {
+                        "profiles": 18,
+                        "view": 18,
+                        "add": 4,
+                        "edit": 4,
+                        "delete": 4
+                    }
+                }
+            },
+            {
+                "id": 327,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=lms",
+                "status": 0,
+                "parent_id": 4,
+                "sub_institute_id": null,
+                "by_role_key": {
+                    "administrator": {
+                        "profiles": 18,
+                        "view": 18,
+                        "add": 4,
+                        "edit": 4,
+                        "delete": 4
+                    },
+                    "hr_manager": {
+                        "profiles": 1,
+                        "view": 1,
+                        "add": 1,
+                        "edit": 1,
+                        "delete": 0
+                    }
+                }
+            },
+            {
+                "id": 332,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=competency",
+                "status": 0,
+                "parent_id": 2,
+                "sub_institute_id": null,
+                "by_role_key": {
+                    "administrator": {
+                        "profiles": 18,
+                        "view": 18,
+                        "add": 4,
+                        "edit": 4,
+                        "delete": 4
+                    },
+                    "hr_manager": {
+                        "profiles": 1,
+                        "view": 1,
+                        "add": 1,
+                        "edit": 1,
+                        "delete": 0
+                    }
+                }
+            },
+            {
+                "id": 337,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=task",
+                "status": 0,
+                "parent_id": 204,
+                "sub_institute_id": null,
+                "by_role_key": {
+                    "administrator": {
+                        "profiles": 18,
+                        "view": 18,
+                        "add": 4,
+                        "edit": 4,
+                        "delete": 4
+                    }
+                }
+            },
+            {
+                "id": 402,
+                "menu_name": "Event Bus",
+                "access_link": "/platform-services/event-bus",
+                "status": 0,
+                "parent_id": 1,
+                "sub_institute_id": null,
+                "by_role_key": {
+                    "administrator": {
+                        "profiles": 18,
+                        "view": 18,
+                        "add": 0,
+                        "edit": 0,
+                        "delete": 0
+                    }
+                }
+            },
+            {
+                "id": 406,
+                "menu_name": "What's Coming",
+                "access_link": "/platform-services/whats-coming",
+                "status": 0,
+                "parent_id": 1,
+                "sub_institute_id": null,
+                "by_role_key": {
+                    "administrator": {
+                        "profiles": 18,
+                        "view": 18,
+                        "add": 0,
+                        "edit": 0,
+                        "delete": 0
+                    }
+                }
+            },
+            {
+                "id": 441,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=crm",
+                "status": 0,
+                "parent_id": 199,
+                "sub_institute_id": null,
+                "by_role_key": {
+                    "administrator": {
+                        "profiles": 18,
+                        "view": 18,
+                        "add": 18,
+                        "edit": 18,
+                        "delete": 18
+                    }
+                }
+            },
+            {
+                "id": 511,
+                "menu_name": "My workflows",
+                "access_link": "/platform-services/my-workflows",
+                "status": 0,
+                "parent_id": 1,
+                "sub_institute_id": null,
+                "by_role_key": {
+                    "administrator": {
+                        "profiles": 22,
+                        "view": 22,
+                        "add": 22,
+                        "edit": 22,
+                        "delete": 22
+                    },
+                    "unknown": {
+                        "profiles": 2,
+                        "view": 2,
+                        "add": 2,
+                        "edit": 2,
+                        "delete": 2
+                    },
+                    "department_head": {
+                        "profiles": 1,
+                        "view": 1,
+                        "add": 1,
+                        "edit": 1,
+                        "delete": 1
+                    },
+                    "employee": {
+                        "profiles": 2,
+                        "view": 2,
+                        "add": 2,
+                        "edit": 2,
+                        "delete": 2
+                    }
+                }
+            },
+            {
+                "id": 513,
+                "menu_name": "Communication",
+                "access_link": "/platform-services/communication",
+                "status": 0,
+                "parent_id": 1,
+                "sub_institute_id": null,
+                "by_role_key": {
+                    "administrator": {
+                        "profiles": 22,
+                        "view": 22,
+                        "add": 22,
+                        "edit": 22,
+                        "delete": 22
+                    },
+                    "unknown": {
+                        "profiles": 2,
+                        "view": 2,
+                        "add": 2,
+                        "edit": 2,
+                        "delete": 2
+                    }
+                }
+            },
+            {
+                "id": 515,
+                "menu_name": "Process builder",
+                "access_link": "/platform-services/add-process",
+                "status": 0,
+                "parent_id": 1,
+                "sub_institute_id": null,
+                "by_role_key": {
+                    "administrator": {
+                        "profiles": 22,
+                        "view": 22,
+                        "add": 22,
+                        "edit": 22,
+                        "delete": 22
+                    },
+                    "unknown": {
+                        "profiles": 2,
+                        "view": 2,
+                        "add": 2,
+                        "edit": 2,
+                        "delete": 2
+                    },
+                    "employee": {
+                        "profiles": 1,
+                        "view": 1,
+                        "add": 0,
+                        "edit": 0,
+                        "delete": 0
+                    }
+                }
+            }
+        ]
+    },
+    "fields_menu_rows": [],
+    "hierarchy": {
+        "school_setup_rows": 24,
+        "branches": 3,
+        "distinct_parents": 1,
+        "largest_group_size": 3,
+        "group_admins_active": 1,
+        "platform_owners_active": 2
+    },
+    "sizes": {
+        "employees_largest_org": [
+            {
+                "org": 7,
+                "n": 196
+            },
+            {
+                "org": 3,
+                "n": 108
+            },
+            {
+                "org": 2,
+                "n": 45
+            }
+        ],
+        "crm_leads_largest_org": [
+            {
+                "org": 6,
+                "n": 99
+            }
+        ],
+        "crm_contacts_largest_org": [
+            {
+                "org": 6,
+                "n": 109
+            }
+        ],
+        "crm_organizations_largest_org": [
+            {
+                "org": 6,
+                "n": 26
+            }
+        ],
+        "crm_opportunities_largest_org": [
+            {
+                "org": 6,
+                "n": 21
+            }
+        ]
+    }
+}

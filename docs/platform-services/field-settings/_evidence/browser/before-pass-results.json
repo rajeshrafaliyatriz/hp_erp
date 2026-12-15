@@ -1,0 +1,164 @@
+{
+  "started": "2026-12-15T08:20:11.712Z",
+  "web": "http://localhost:3050",
+  "steps": [
+    {
+      "step": "1 fields page 1440",
+      "shot": "D:\\dev\\fs-browser-2026-12-15\\01-field-settings-before-1440.png",
+      "words": 538,
+      "mentions": {
+        "Record": false,
+        "FieldName": false,
+        "StoredValue": false,
+        "Pattern": false,
+        "SortOrder": false
+      }
+    },
+    {
+      "step": "1b axe",
+      "violations": [
+        {
+          "id": "empty-table-header",
+          "impact": "minor",
+          "help": "Table header text should not be empty",
+          "nodes": 1,
+          "first": "th:nth-child(6)"
+        },
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "header"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ]
+    },
+    {
+      "step": "1c measure",
+      "smallTargets24": [
+        "159x20 a \"Browse every module→\"",
+        "118x16 a \"Platform services\""
+      ],
+      "smallCount": 2,
+      "horizontalScroll": false
+    },
+    {
+      "step": "2a form open",
+      "shot": "D:\\dev\\fs-browser-2026-12-15\\02-add-field-form-before-1440.png"
+    },
+    {
+      "step": "2b saved",
+      "shot": "D:\\dev\\fs-browser-2026-12-15\\03-field-created-before-1440.png",
+      "rowShown": false
+    },
+    {
+      "step": "3a directory",
+      "route": "/module/organizational-management/user-management/employee-directory",
+      "shot": "D:\\dev\\fs-browser-2026-12-15\\04-directory-before-1440.png"
+    },
+    {
+      "step": "3b add step 1",
+      "shot": "D:\\dev\\fs-browser-2026-12-15\\05-add-employee-step1-before-1440.png"
+    },
+    {
+      "step": "3d add steps",
+      "seen": [
+        {
+          "step": 1,
+          "emergency": false,
+          "additional": false
+        },
+        {
+          "step": 2,
+          "emergency": false,
+          "additional": false
+        },
+        {
+          "step": 3,
+          "emergency": false,
+          "additional": false
+        },
+        {
+          "step": 4,
+          "emergency": false,
+          "additional": false
+        },
+        {
+          "step": 5,
+          "emergency": false,
+          "additional": false
+        },
+        {
+          "step": 6,
+          "emergency": false,
+          "additional": false
+        }
+      ],
+      "shotReview": "D:\\dev\\fs-browser-2026-12-15\\06-add-employee-review-before-1440.png",
+      "reachedReview": true
+    },
+    {
+      "step": "4a edit employee",
+      "hasAdditionalDetails": true,
+      "shot": "D:\\dev\\fs-browser-2026-12-15\\07-edit-employee-before-1440.png"
+    },
+    {
+      "step": "4b additional details",
+      "fieldShown": true,
+      "shot": "D:\\dev\\fs-browser-2026-12-15\\08-additional-details-before-1440.png"
+    },
+    {
+      "step": "5 fields page 390",
+      "shot": "D:\\dev\\fs-browser-2026-12-15\\09-field-settings-before-390.png",
+      "measure": {
+        "smallTargets24": [
+          "159x20 a \"Browse every module→\"",
+          "118x16 a \"Platform services\"",
+          "22x22 button \"Edit Emergency Contact Number\"",
+          "22x22 button \"Remove Emergency Contact Number\""
+        ],
+        "smallCount": 4,
+        "horizontalScroll": false
+      }
+    },
+    {
+      "step": "6 removed",
+      "shot": "D:\\dev\\fs-browser-2026-12-15\\10-field-removed-before-1440.png"
+    }
+  ],
+  "problems": {
+    "mobile": {
+      "page": [],
+      "console": []
+    },
+    "desktop": {
+      "page": [],
+      "console": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "requests": []
+    }
+  },
+  "api_calls": [
+    "GET /api/account/me?type=api&token=***&device_id=01M9WCKKYPXM4MMJCEEV1YS0B5",
+    "GET /api/notifications/unread-count?token=***&sub_institute_id=99501&syear=2026&financial_year=2026&user_id=840&organization_id=99501&org_type=&profile_id=275&type=",
+    "GET /api/group/me",
+    "GET /api/platform/fields",
+    "GET /api/platform/me?type=api&token=***",
+    "POST /api/platform/fields",
+    "GET /api/employees-management/reference-data?sub_institute_id=99501&type=api&token=***",
+    "GET /api/employees-management?sub_institute_id=99501&type=api&token=***",
+    "GET /api/employees-management/{id}?sub_institute_id=99501&type=api&token=***",
+    "GET /api/platform/fields/values/tbluser/{id}",
+    "DELETE /api/platform/fields/{id}"
+  ],
+  "finished": "2026-12-15T08:21:34.405Z"
+}
