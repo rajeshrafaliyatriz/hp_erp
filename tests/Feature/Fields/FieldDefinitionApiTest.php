@@ -424,6 +424,10 @@ class FieldDefinitionApiTest extends TestCase
         $id = $this->makeField($a);
         $this->fapi('POST', "/fields/{$id}/offer", $a)->assertOk();
 
+        // Taking an offer back is the platform owner's alone: the administrator of an organisation that is not one (here C, which has the field offered to it) is refused, and nothing changes.
+        $this->fapi('POST', "/fields/{$id}/withdraw", $c)->assertStatus(403);
+        $this->assertSame('platform', DB::table('tblcustom_fields')->where('id', $id)->value('scope'));
+
         DB::table('g2g_custom_field_values')->insert(['sub_institute_id' => self::C, 'field_id' => $id, 'record_table' => 'tbluser', 'record_id' => 5, 'value' => 'theirs', 'created_at' => now(), 'updated_at' => now()]);
         $this->fapi('POST', "/fields/{$id}/withdraw", $a)->assertStatus(422);
         $this->assertSame('platform', DB::table('tblcustom_fields')->where('id', $id)->value('scope'));

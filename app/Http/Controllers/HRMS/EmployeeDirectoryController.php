@@ -237,6 +237,15 @@ class EmployeeDirectoryController extends Controller
             $query->where('u.status', (int) $request->input('status'));
         }
 
+        // Custom-field filters, `?cf[<field id>]=<value>`: only a field this person may filter by, its value bound, and a refusal that says so rather than an ignored filter (App\Services\Fields\ListFilter).
+        if ($request->has(\App\Services\Fields\ListFilter::PARAM)) {
+            try {
+                app(\App\Services\Fields\ListFilter::class)->apply($query, 'tbluser', $identity['user'], $request, 'u.id');
+            } catch (\App\Services\Fields\FieldRefusal $refusal) {
+                return response()->json(['status' => 0, 'message' => $refusal->getMessage(), 'errors' => $refusal->errors], $refusal->status);
+            }
+        }
+
         /*
          * F-145. This returned EVERY employee in the organisation - no
          * pagination, no LIMIT, no cap. At the largest organisation on the

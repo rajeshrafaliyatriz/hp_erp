@@ -123,7 +123,11 @@ return [
             ],
             'sections' => ['details' => 'Additional details'],
             'default_section' => 'details',
-            'guard' => [],
+            // Only a create: a leave request is not edited after it is made (an approver decides on it), so there is no update route. The applicant fills the fields; the guard lets the person who
+            // just made the request save them without the right to approve it (`ValueStore::persistForRecord`, `$created`).
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/leave/requests', 'surface' => 'create', 'id_from' => 'data.id'],
+            ],
             'built_in' => [],
         ],
 
@@ -134,42 +138,60 @@ return [
             'table' => 'crm_leads', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
             'policy' => ['type' => 'menu_right', 'menu_ids' => [201]],
             'surfaces' => ['create' => 'Add lead', 'edit' => 'Edit lead', 'detail' => 'Lead page'],
-            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [], 'built_in' => [],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/leads', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/leads/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
         ],
         'crm_contacts' => [
             'label' => 'Contact', 'plural' => 'Contacts', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Sales > Organizations',
             'table' => 'crm_contacts', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
             'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/marketing/contacts', '/module/crm/support/contacts']],
             'surfaces' => ['create' => 'Add contact', 'edit' => 'Edit contact', 'detail' => 'Contact page'],
-            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [], 'built_in' => [],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/contacts', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/contacts/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
         ],
         'crm_organizations' => [
             'label' => 'Organization', 'plural' => 'Organizations', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Sales > Organizations',
             'table' => 'crm_organizations', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
             'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/marketing/organizations', '/module/crm/support/organizations']],
             'surfaces' => ['create' => 'Add organization', 'edit' => 'Edit organization', 'detail' => 'Organization page'],
-            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [], 'built_in' => [],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/organizations', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/organizations/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
         ],
         'crm_campaigns' => [
             'label' => 'Campaign', 'plural' => 'Campaigns', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Marketing > Campaigns',
             'table' => 'crm_campaigns', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
             'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/marketing/campaigns']],
             'surfaces' => ['create' => 'Add campaign', 'edit' => 'Edit campaign', 'detail' => 'Campaign page'],
-            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [], 'built_in' => [],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/campaigns', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/campaigns/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
         ],
         'crm_opportunities' => [
             'label' => 'Opportunity', 'plural' => 'Opportunities', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Sales > Opportunities & Deals',
             'table' => 'crm_opportunities', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
             'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/sales/opportunities']],
             'surfaces' => ['create' => 'Add opportunity', 'edit' => 'Edit opportunity', 'detail' => 'Opportunity page'],
-            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [], 'built_in' => [],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/opportunities', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/opportunities/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
         ],
         'crm_quotes' => [
             'label' => 'Quote', 'plural' => 'Quotes', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Sales > Quotes',
             'table' => 'crm_quotes', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
             'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/sales/quotes']],
             'surfaces' => ['create' => 'Add quote', 'edit' => 'Edit quote', 'detail' => 'Quote page'],
-            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [], 'built_in' => [],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/quotes', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/quotes/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
         ],
         // Products and services share one table; the catalogue rights are two menu rows (CrmProductController::TYPE_LINKS).
         'crm_products' => [
@@ -184,42 +206,60 @@ return [
             'table' => 'crm_sales_orders', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
             'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/sales/sales-orders']],
             'surfaces' => ['create' => 'Add sales order', 'edit' => 'Edit sales order', 'detail' => 'Sales order page'],
-            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [], 'built_in' => [],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/sales-orders', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/sales-orders/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
         ],
         'crm_invoices' => [
             'label' => 'Invoice', 'plural' => 'Invoices', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Sales > Invoices',
             'table' => 'crm_invoices', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
             'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/sales/invoices']],
             'surfaces' => ['create' => 'Add invoice', 'edit' => 'Edit invoice', 'detail' => 'Invoice page'],
-            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [], 'built_in' => [],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/invoices', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/invoices/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
         ],
         'crm_tickets' => [
             'label' => 'Ticket', 'plural' => 'Tickets', 'module' => 'crm', 'module_label' => 'Support', 'sub_module' => 'Tickets',
             'table' => 'crm_tickets', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
             'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/support/tickets']],
             'surfaces' => ['create' => 'Add ticket', 'edit' => 'Edit ticket', 'detail' => 'Ticket page'],
-            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [], 'built_in' => [],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/tickets', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/tickets/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
         ],
         'crm_faqs' => [
             'label' => 'FAQ', 'plural' => 'FAQs', 'module' => 'crm', 'module_label' => 'Support', 'sub_module' => 'FAQ',
             'table' => 'crm_faqs', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
             'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/support/faq']],
             'surfaces' => ['create' => 'Add FAQ', 'edit' => 'Edit FAQ', 'detail' => 'FAQ page'],
-            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [], 'built_in' => [],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/faqs', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/faqs/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
         ],
         'crm_service_contracts' => [
             'label' => 'Service Contract', 'plural' => 'Service contracts', 'module' => 'crm', 'module_label' => 'Support', 'sub_module' => 'Service Contracts',
             'table' => 'crm_service_contracts', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
             'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/support/service-contracts']],
             'surfaces' => ['create' => 'Add service contract', 'edit' => 'Edit service contract', 'detail' => 'Service contract page'],
-            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [], 'built_in' => [],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/service-contracts', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/service-contracts/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
         ],
         'crm_assets' => [
             'label' => 'Asset', 'plural' => 'Assets', 'module' => 'crm', 'module_label' => 'Support', 'sub_module' => 'Assets',
             'table' => 'crm_assets', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
             'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/support/assets']],
             'surfaces' => ['create' => 'Add asset', 'edit' => 'Edit asset', 'detail' => 'Asset page'],
-            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [], 'built_in' => [],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/assets', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/assets/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
         ],
     ],
 

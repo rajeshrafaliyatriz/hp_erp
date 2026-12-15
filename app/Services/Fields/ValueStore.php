@@ -49,6 +49,13 @@ final class ValueStore
             return [];
         }
 
+        // A filter narrows a LIST by what is in other people's answers, so it is offered only to somebody who may see the records of this kind in general: a person who may see only their own
+        // record would otherwise read their colleagues' answers by asking who matches. Record 0 asks the policy that general question; a rule that can only answer for one real record
+        // refuses it, which is the safe side.
+        if ($surface === Surface::FILTER && ! $this->policies->for($entity)->canView($actor, $actor->orgId, 0)) {
+            return [];
+        }
+
         $parent = $this->actors->parentOf($actor->orgId);
 
         return FieldResolver::resolve(
@@ -83,6 +90,9 @@ final class ValueStore
             // May this person change the fields of this kind of record (Field settings)? A form uses it to offer "Add or change custom fields" only to somebody who can, without a second
             // request that would be refused (and logged as an error) for everybody else.
             'can_manage' => $this->rights->allows($actor, 'edit', $entity),
+            // May this person see the records of this kind in general, not only their own? A list shows custom columns and filters only to somebody who may: for anybody else a column would be empty
+            // for everybody but themself, and a filter would be refused. Record 0 asks the policy that general question (see ListFilter and `RecordPolicy`).
+            'can_view_all' => $this->policies->for($entity)->canView($actor, (int) $actor->orgId, 0),
             'fields' => array_map(static fn (ResolvedField $r): array => FieldPresenter::resolved($r, $values[$r->definition->id] ?? null, $withRecord), $resolved),
         ];
     }
@@ -110,13 +120,22 @@ final class ValueStore
      * `GET /values/{entity}?ids=1,2,3`: the answers of a LIST of records in one call (a Directory page). Only records that are real and the person may see are answered for; the rest are
      * simply absent from the reply.
      *
+     * `$only` narrows the answer to those fields (a screen that shows three columns asks for three, not for all forty): it can only ever take away from what the person may see, never add to it,
+     * and an empty list means "every field".
+     *
      * @param  list<int>  $ids
+     * @param  list<int>  $only
      * @return array<string, mixed>
      */
-    public function batch(Entity $entity, Actor $actor, array $ids): array
+    public function batch(Entity $entity, Actor $actor, array $ids, array $only = []): array
     {
         $org = $this->requireOrg($actor);
         $resolved = $this->resolve($entity, $actor, Surface::LIST);
+
+        if ($only !== []) {
+            $resolved = array_values(array_filter($resolved, static fn (ResolvedField $r): bool => in_array($r->definition->id, $only, true)));
+        }
+
         $policy = $this->policies->for($entity);
         $visible = array_values(array_filter(
             $this->records->idsInOrg($entity, $org, array_slice($ids, 0, self::MAX_IDS)),
@@ -201,10 +220,23 @@ final class ValueStore
     /**
      * The guard's second half, after the host answered 2xx: proves the record is the actor's organisation's and that the person may change it, then writes `$clean`.
      *
+     * `$created` is true when the host has just MADE the record in this very request (a create route): the host has already decided that this person may make it, and a person who
+     * applied for leave, or who may add a lead but not edit one, must still be able to fill in the fields of what they just made. So the right to EDIT is not asked again; what is asked is
+     * that the record is in the person's organisation and that it has no answers yet (a record that has some is not new, and is judged as an edit, so a create route that answered with an
+     * old record cannot be used to write into it).
+     *
      * @param  array<int, ?string>  $clean
      */
-    public function persistForRecord(Entity $entity, Actor $actor, int $recordId, array $clean): int
+    public function persistForRecord(Entity $entity, Actor $actor, int $recordId, array $clean, bool $created = false): int
     {
+        if ($created) {
+            $org = $this->requireOrg($actor);
+
+            if ($this->records->orgOf($entity, $recordId) === $org && ! $this->records->hasAnswers($entity, $recordId, $org)) {
+                return $this->persist($entity, $actor, $org, $recordId, $clean);
+            }
+        }
+
         $org = $this->requireRecord($entity, $actor, $recordId, 'edit');
 
         return $this->persist($entity, $actor, $org, $recordId, $clean);

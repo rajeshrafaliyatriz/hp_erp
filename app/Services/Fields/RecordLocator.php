@@ -43,6 +43,16 @@ final class RecordLocator
         return array_values(array_intersect($ids, $found));
     }
 
+    /** True when this record already has an answer saved for any custom field: a record that does is not "just made", whatever a request says. */
+    public function hasAnswers(Entity $entity, int $recordId, int $orgId): bool
+    {
+        if (! FieldSchema::hasTable(FieldRepository::VALUES)) {
+            return false;
+        }
+
+        return DB::table(FieldRepository::VALUES)->where('record_table', $entity->table)->where('record_id', $recordId)->where('sub_institute_id', $orgId)->exists();
+    }
+
     /** @return \Illuminate\Database\Query\Builder */
     private function query(Entity $entity)
     {

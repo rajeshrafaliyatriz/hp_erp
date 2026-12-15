@@ -1,0 +1,156 @@
+{
+  "started": "2026-12-15T11:57:36.784Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "the four fields exist",
+      "ok": true,
+      "detail": "{\"badge\":5,\"blood\":8,\"vehicle\":10,\"passport\":11}"
+    },
+    {
+      "name": "the blood group field has at least three choices to tell people apart",
+      "ok": true,
+      "detail": "[{\"value\":\"a_positive\",\"label\":\"A positive\"},{\"value\":\"b_positive\",\"label\":\"B positive\"},{\"value\":\"o_positive\",\"label\":\"O positive\"}]"
+    },
+    {
+      "name": "answers saved for a_admin, none refused",
+      "ok": true,
+      "detail": "{\"success\":true,\"message\":\"Nothing to save.\",\"data\":{\"saved\":0,\"ignored\":[],\"invalid\":{},\"warnings\":[]},\"errors\":null}"
+    },
+    {
+      "name": "answers saved for a_hr, none refused",
+      "ok": true,
+      "detail": "{\"success\":true,\"message\":\"Nothing to save.\",\"data\":{\"saved\":0,\"ignored\":[],\"invalid\":{},\"warnings\":[]},\"errors\":null}"
+    },
+    {
+      "name": "answers saved for a_emp, none refused",
+      "ok": true,
+      "detail": "{\"success\":true,\"message\":\"Nothing to save.\",\"data\":{\"saved\":0,\"ignored\":[],\"invalid\":{},\"warnings\":[]},\"errors\":null}"
+    },
+    {
+      "name": "HR is told it may see everybody (can_view_all)",
+      "ok": true,
+      "detail": "[\"entity\",\"surface\",\"can_manage\",\"can_view_all\",\"fields\"]"
+    },
+    {
+      "name": "the Directory opened",
+      "ok": true
+    },
+    {
+      "name": "a column for \"Employee Identification\"",
+      "ok": true,
+      "detail": "[\"employee\",\"center\",\"department\",\"job role\",\"employee identification\",\"emergency contact number\",\"blood group\",\"status\",\"action\"]"
+    },
+    {
+      "name": "a column for \"Emergency Contact Number\"",
+      "ok": true,
+      "detail": "[\"employee\",\"center\",\"department\",\"job role\",\"employee identification\",\"emergency contact number\",\"blood group\",\"status\",\"action\"]"
+    },
+    {
+      "name": "a column for \"Blood group\"",
+      "ok": true,
+      "detail": "[\"employee\",\"center\",\"department\",\"job role\",\"employee identification\",\"emergency contact number\",\"blood group\",\"status\",\"action\"]"
+    },
+    {
+      "name": "no column for \"Group staff code\" (only the first three are columns)",
+      "ok": true,
+      "detail": "[\"employee\",\"center\",\"department\",\"job role\",\"employee identification\",\"emergency contact number\",\"blood group\",\"status\",\"action\"]"
+    },
+    {
+      "name": "no column for \"Has a vehicle\" (only the first three are columns)",
+      "ok": true,
+      "detail": "[\"employee\",\"center\",\"department\",\"job role\",\"employee identification\",\"emergency contact number\",\"blood group\",\"status\",\"action\"]"
+    },
+    {
+      "name": "no column for \"Passport expiry\" (only the first three are columns)",
+      "ok": true,
+      "detail": "[\"employee\",\"center\",\"department\",\"job role\",\"employee identification\",\"emergency contact number\",\"blood group\",\"status\",\"action\"]"
+    },
+    {
+      "name": "the built-in columns are still there",
+      "ok": true,
+      "detail": "[\"employee\",\"center\",\"department\",\"job role\",\"employee identification\",\"emergency contact number\",\"blood group\",\"status\",\"action\"]"
+    },
+    {
+      "name": "the answer is in the row",
+      "ok": true,
+      "detail": " AF AdminA FSTest fs_e2e_a_admin@fs-test.invalid No center Unassigned No role EMP-0044 — A positive Active "
+    },
+    {
+      "name": "a choice reads as its label",
+      "ok": true,
+      "detail": "A positive in:  AF AdminA FSTest fs_e2e_a_admin@fs-test.invalid No center Unassigned No role EMP-0044 — A positive Active "
+    },
+    {
+      "name": "no failed API call on the Directory",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the custom filter row is there",
+      "ok": true
+    },
+    {
+      "name": "one request for the whole word, not one per letter",
+      "ok": true,
+      "detail": "[\"http://127.0.0.1:8000/api/employees-management?sub_institute_id=99501&type=api&token=***&cf[5]=EMP-01\"]"
+    },
+    {
+      "name": "the request names the field by its id and carries the value",
+      "ok": true,
+      "detail": "http://127.0.0.1:8000/api/employees-management?sub_institute_id=99501&type=api&token=***&cf[5]=EMP-01"
+    },
+    {
+      "name": "only the two people whose number starts EMP-01 are listed",
+      "ok": true,
+      "detail": "2 rows:  EF EmployeeA FSTest fs_e2e_a_emp@fs-test.invalid No center Unassigned No role EMP-0101 — O positive Active | HF HrA FSTest fs_e2e_a_hr@fs-test.invalid No center Unassigned No role EMP-0100 — B positi"
+    },
+    {
+      "name": "the heading says how many match",
+      "ok": true,
+      "detail": "2 matching members"
+    },
+    {
+      "name": "both together: the one person who is EMP-01.. and has the third blood group",
+      "ok": true,
+      "detail": " EF EmployeeA FSTest fs_e2e_a_emp@fs-test.invalid No center Unassigned No role EMP-0101 — O positive Active "
+    },
+    {
+      "name": "Clear offers to clear both filters",
+      "ok": true,
+      "detail": "Clear these 2 filters"
+    },
+    {
+      "name": "everybody is back",
+      "ok": true,
+      "detail": "6 of 6"
+    },
+    {
+      "name": "the typed box is empty again",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no failed API call while filtering",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "steps": [
+    "1. Set-up through the real API: three fields and answers for three people of organisation A",
+    "2. HR of A opens the Directory: the first three custom fields are columns",
+    "3. The filters narrow the list, one request after a pause, and Clear brings everybody back"
+  ],
+  "problems": {
+    "step2": {
+      "console": [],
+      "requests": []
+    },
+    "step3": {
+      "console": [],
+      "requests": []
+    }
+  },
+  "finished": "2026-12-15T11:59:07.721Z",
+  "failed": 0
+}

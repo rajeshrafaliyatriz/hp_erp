@@ -38,13 +38,15 @@ class FieldValueController extends FieldsController
         }
     }
 
-    /** `GET /values/{entity}?ids=1,2,3`: the answers of a list of records. */
+    /** `GET /values/{entity}?ids=1,2,3[&fields=11,12]`: the answers of a list of records, for every field the person may see in a list or only for the ones named. */
     public function batch(Request $request, string $entity): JsonResponse
     {
         try {
-            $ids = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('ids', ''))), static fn (int $id): bool => $id > 0));
+            $positive = static fn (string $csv): array => array_values(array_filter(array_map('intval', explode(',', $csv)), static fn (int $id): bool => $id > 0));
+            $ids = $positive((string) $request->query('ids', ''));
+            $only = array_slice($positive((string) $request->query('fields', '')), 0, 100);
 
-            return $this->success('Custom field answers.', $this->values->batch($this->entity($entity), $this->actor($request), $ids));
+            return $this->success('Custom field answers.', $this->values->batch($this->entity($entity), $this->actor($request), $ids, $only));
         } catch (Throwable $exception) {
             return $this->handle($exception);
         }

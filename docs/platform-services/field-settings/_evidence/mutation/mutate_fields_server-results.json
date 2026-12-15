@@ -1,0 +1,37 @@
+{
+  "restored": true,
+  "results": [
+    {
+      "mutation": "S6 [EQUIVALENT while `manageable` holds: the first layer refuses a non-owner before this check is reached; S24 mutates the first layer] anybody can take an offered field back",
+      "verdict": "EQUIVALENT (documented)",
+      "tests_run": [
+        "tests/Feature/Fields/FieldDefinitionApiTest.php"
+      ],
+      "failing": [],
+      "seconds": 9.2
+    },
+    {
+      "mutation": "S24 an organisation can change a field offered by the platform (its owner check is the only thing between them)",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/FieldDefinitionApiTest.php"
+      ],
+      "failing": [
+        "FieldDefinitionApiTest::test_offering_is_for_platform_owners_only_and_moves_no_answer"
+      ],
+      "seconds": 11.9
+    },
+    {
+      "mutation": "S25 an organisation can change a field made by another organisation (the same-organisation check is dropped)",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/FieldDefinitionApiTest.php",
+        "tests/Feature/Fields/FieldRouteMatrixTest.php"
+      ],
+      "failing": [
+        "FieldDefinitionApiTest::test_a_group_field_reaches_the_branch_and_nobody_else_and_only_the_group_can_change_it"
+      ],
+      "seconds": 13.9
+    }
+  ]
+}

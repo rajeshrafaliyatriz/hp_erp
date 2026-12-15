@@ -304,4 +304,47 @@ class FieldValuesApiTest extends TestCase
         $this->assertSame('+91 98200 22222', $data['values'][(string) $two][(string) $id]);
         $this->assertSame([], $this->fapi('GET', '/values/tbluser', $hr)->assertOk()->json('data.values'), 'no ids, no answers');
     }
+
+    public function test_an_answer_row_that_claims_another_organisation_is_never_read_as_this_ones(): void
+    {
+        $admin = $this->fieldsAdmin(self::A);
+        $hr = $this->person('hr_manager', [], self::A);
+        $id = $this->makeField($admin);
+        $employee = $this->employee(self::A);
+        $row = ['field_id' => $id, 'record_table' => 'tbluser', 'record_id' => $employee, 'created_at' => now(), 'updated_at' => now()];
+        // Whatever put it there (an old import, a hand edit): a row of this record and this field that says it is B's. It is not A's answer, and A's screens must not show it as one.
+        DB::table('g2g_custom_field_values')->insert($row + ['sub_institute_id' => self::B, 'value' => 'the secret of B']);
+
+        $this->assertNull($this->fapi('GET', "/values/tbluser/{$employee}", $hr)->assertOk()->json("data.values.{$id}"));
+        $this->assertNull($this->fapi('GET', "/values/tbluser?ids={$employee}", $hr)->assertOk()->json("data.values.{$employee}.{$id}"));
+        $this->assertNull($this->fapi('GET', "/resolve/tbluser/edit?record={$employee}", $hr)->assertOk()->json('data.fields.0.value'));
+        $this->assertStringNotContainsString('secret', (string) $this->fapi('GET', "/values/tbluser?ids={$employee}", $hr)->getContent());
+    }
+
+    public function test_a_list_may_ask_for_only_some_of_the_fields_and_never_for_one_it_may_not_see(): void
+    {
+        $adminA = $this->fieldsAdmin(self::A);
+        $adminB = $this->fieldsAdmin(self::B);
+        $hr = $this->person('hr_manager', [], self::A);
+        $phone = $this->makeField($adminA);
+        $badge = $this->makeField($adminA, ['label' => 'Employee Identification', 'type' => 'text']);
+        $secret = $this->makeField($adminA, ['label' => 'Only for admins', 'type' => 'text', 'view_roles' => ['administrator']]);
+        $theirs = $this->makeField($adminB, ['label' => 'Professional Registration Number', 'type' => 'text']);
+        $one = $this->employee(self::A);
+        $this->save($adminA, $one, [(string) $phone => '+91 98200 11111', (string) $badge => 'EMP-1', (string) $secret => 'classified'])->assertOk();
+
+        $all = $this->fapi('GET', "/values/tbluser?ids={$one}", $hr)->assertOk()->json('data');
+        $this->assertSame([$phone, $badge], array_column($all['fields'], 'id'), 'with no field named: every field this person may see in a list, and not the one limited to administrators');
+
+        $some = $this->fapi('GET', "/values/tbluser?ids={$one}&fields={$badge}", $hr)->assertOk()->json('data');
+        $this->assertSame([$badge], array_column($some['fields'], 'id'));
+        $this->assertSame([(string) $badge => 'EMP-1'], $some['values'][(string) $one], 'only the named field travels');
+
+        $named = $this->fapi('GET', "/values/tbluser?ids={$one}&fields={$secret},{$theirs}", $hr)->assertOk()->json('data');
+        $this->assertSame([], $named['fields'], 'naming a field this person may not see, or a field of another organisation, adds nothing');
+        $this->assertStringNotContainsString('classified', json_encode($named));
+
+        $junk = $this->fapi('GET', "/values/tbluser?ids={$one}&fields=abc,0,-4", $hr)->assertOk()->json('data');
+        $this->assertSame([$phone, $badge], array_column($junk['fields'], 'id'), 'a list with no usable id is no list');
+    }
 }

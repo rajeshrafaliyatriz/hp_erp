@@ -66,6 +66,43 @@ final class FieldResolver
     }
 
     /**
+     * The fields an organisation may put in a REPORT: the ones it has on its screens (rule R2, the same clash rule), in order, minus every field a report cannot judge for the person reading it.
+     *
+     * A report is built once and read by whoever may open it, so it cannot ask "who is looking". A field limited to some roles, or marked sensitive, is therefore left out of every report
+     * rather than shown to somebody the field was never meant for; the way to put such a field in a report is to read it where the role is known (a screen, a download).
+     *
+     * @param  list<FieldDefinition>  $candidates  the definitions of one entity
+     * @param  array<int, bool>  $orgStates  field id => switched on, for THIS organisation
+     * @return list<FieldDefinition>
+     */
+    public static function forReport(array $candidates, ?int $orgId, ?int $parentOrgId, array $orgStates): array
+    {
+        if ($orgId === null) {
+            return [];
+        }
+
+        $ownKeys = self::ownKeys($candidates, $orgId);
+        $picked = [];
+        $seen = [];
+
+        foreach ($candidates as $definition) {
+            if (! $definition instanceof FieldDefinition || isset($seen[$definition->id])) {
+                continue;
+            }
+
+            $seen[$definition->id] = true;
+
+            if (self::visibility($definition, $orgId, $parentOrgId, $orgStates, $ownKeys, false) !== null && ! $definition->sensitive && $definition->viewRoles === []) {
+                $picked[] = $definition;
+            }
+        }
+
+        usort($picked, static fn (FieldDefinition $a, FieldDefinition $b): int => [$a->sortOrder, $a->id] <=> [$b->sortOrder, $b->id]);
+
+        return $picked;
+    }
+
+    /**
      * @param  list<FieldDefinition>  $candidates
      * @param  array<int, bool>  $orgStates
      * @return list<ResolvedField>

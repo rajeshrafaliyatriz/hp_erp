@@ -154,7 +154,7 @@ class CustomFieldsGuard
                 throw new FieldRefusal('The save worked, but the new record\'s number could not be read, so its custom fields were not saved.', 500);
             }
 
-            $saved = $this->values->persistForRecord($entity, $actor, $recordId, $check['clean']);
+            $saved = $this->values->persistForRecord($entity, $actor, $recordId, $check['clean'], ($entry['surface'] ?? '') === 'create');
             $decoded->{self::INPUT} = ['saved' => $saved, 'ignored' => $check['ignored'], 'invalid' => new \stdClass()];
         } catch (FieldRefusal $e) {
             $decoded->{self::INPUT} = ['error' => $e->getMessage() . ' Send the custom field answers again from the record\'s page.'];
