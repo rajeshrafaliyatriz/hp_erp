@@ -1,0 +1,335 @@
+{
+  "workflow_id": 19,
+  "run_ids": [
+    130,
+    131,
+    132,
+    133,
+    134
+  ],
+  "checks": [
+    {
+      "check": "the workflow is saved (a missing course is only found when it runs)",
+      "expected": 201,
+      "actual": 201,
+      "pass": true
+    },
+    {
+      "check": "it is switched on",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "attempt 1: Run now answers 202",
+      "expected": 202,
+      "actual": 202,
+      "pass": true
+    },
+    {
+      "check": "attempt 1: the run ends FAILED, not done",
+      "expected": "failed",
+      "actual": "failed",
+      "pass": true
+    },
+    {
+      "check": "the story says the course does not exist, in plain words",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "check": "and offers Try again (the person has the right)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "check": "the list marks it \"needs attention\" after the very first failed run",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "check": "attempt 2: Run now answers 202",
+      "expected": 202,
+      "actual": 202,
+      "pass": true
+    },
+    {
+      "check": "attempt 2: the run ends FAILED, not done",
+      "expected": "failed",
+      "actual": "failed",
+      "pass": true
+    },
+    {
+      "check": "Try again on the first failed run answers 202/200",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "check": "after Try again the same run ends FAILED again for the same reason (nothing was done twice)",
+      "expected": "failed",
+      "actual": "failed",
+      "pass": true
+    },
+    {
+      "check": "attempt 3: Run now answers 202",
+      "expected": 202,
+      "actual": 202,
+      "pass": true
+    },
+    {
+      "check": "attempt 3: the run ends FAILED, not done",
+      "expected": "failed",
+      "actual": "failed",
+      "pass": true
+    },
+    {
+      "check": "attempt 4: Run now answers 202",
+      "expected": 202,
+      "actual": 202,
+      "pass": true
+    },
+    {
+      "check": "attempt 4: the run ends FAILED, not done",
+      "expected": "failed",
+      "actual": "failed",
+      "pass": true
+    },
+    {
+      "check": "attempt 5: Run now answers 202",
+      "expected": 202,
+      "actual": 202,
+      "pass": true
+    },
+    {
+      "check": "attempt 5: the run ends FAILED, not done",
+      "expected": "failed",
+      "actual": "failed",
+      "pass": true
+    },
+    {
+      "check": "after 5 failures in a row the engine pauses the workflow by itself",
+      "expected": "paused",
+      "actual": "paused",
+      "pass": true
+    },
+    {
+      "check": "an employee with only the personal right cannot see the administrator's run, so Try again says \"not found\"",
+      "expected": 404,
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "check": "another organisation's administrator gets \"not found\" too",
+      "expected": 404,
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "check": "the definition can be corrected while paused",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "Start again works",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "Run now is accepted again",
+      "expected": 202,
+      "actual": 202,
+      "pass": true
+    },
+    {
+      "check": "the corrected workflow succeeds",
+      "expected": "succeeded",
+      "actual": "succeeded",
+      "pass": true
+    }
+  ],
+  "shown": {
+    "first_run": {
+      "id": 130,
+      "automation": {
+        "id": 19,
+        "name": "E2E failing enrolment",
+        "module": "lms"
+      },
+      "status": "failed",
+      "status_label": "Failed",
+      "trigger_kind": "manual",
+      "why": "AdminA WFTest pressed Run.",
+      "subject": null,
+      "created_at": {
+        "utc": "2026-12-15T08:05:45Z",
+        "local": "2026-12-15T13:35:45+05:30",
+        "label": "Tue 15 Dec 2026, 1:35 PM (Asia/Kolkata)"
+      },
+      "scheduled_for": null,
+      "started_at": {
+        "utc": "2026-12-15T08:05:47Z",
+        "local": "2026-12-15T13:35:47+05:30",
+        "label": "Tue 15 Dec 2026, 1:35 PM (Asia/Kolkata)"
+      },
+      "finished_at": {
+        "utc": "2026-12-15T08:05:47Z",
+        "local": "2026-12-15T13:35:47+05:30",
+        "label": "Tue 15 Dec 2026, 1:35 PM (Asia/Kolkata)"
+      },
+      "duration_seconds": 0,
+      "summary": null,
+      "reason": "That course does not exist in this organisation, so nobody was put on it.",
+      "records_affected": 0,
+      "next": null,
+      "can_cancel": false,
+      "can_retry": true,
+      "steps": [
+        {
+          "key": "enrol",
+          "sentence": "Put people on a course for you",
+          "status": "failed",
+          "status_label": "Failed",
+          "result": null,
+          "error": "That course does not exist in this organisation, so nobody was put on it.",
+          "records_affected": 0,
+          "next_attempt_at": null,
+          "started_at": {
+            "utc": "2026-12-15T08:05:47Z",
+            "local": "2026-12-15T13:35:47+05:30",
+            "label": "Tue 15 Dec 2026, 1:35 PM (Asia/Kolkata)"
+          },
+          "finished_at": {
+            "utc": "2026-12-15T08:05:47Z",
+            "local": "2026-12-15T13:35:47+05:30",
+            "label": "Tue 15 Dec 2026, 1:35 PM (Asia/Kolkata)"
+          }
+        }
+      ]
+    },
+    "list_row_after_first_failure": {
+      "status": "active",
+      "needs_attention": true,
+      "paused_reason": null,
+      "last_run": {
+        "id": 130,
+        "status": "failed",
+        "status_label": "Failed",
+        "at": "2026-12-15T08:05:47Z"
+      },
+      "summary": null
+    },
+    "retry_answer": {
+      "success": true,
+      "message": "The run was queued to try again.",
+      "data": {
+        "run_id": 130,
+        "status": "queued"
+      },
+      "errors": null
+    },
+    "first_run_after_retry": {
+      "id": 130,
+      "automation": {
+        "id": 19,
+        "name": "E2E failing enrolment",
+        "module": "lms"
+      },
+      "status": "failed",
+      "status_label": "Failed",
+      "trigger_kind": "manual",
+      "why": "AdminA WFTest pressed Run.",
+      "subject": null,
+      "created_at": {
+        "utc": "2026-12-15T08:05:45Z",
+        "local": "2026-12-15T13:35:45+05:30",
+        "label": "Tue 15 Dec 2026, 1:35 PM (Asia/Kolkata)"
+      },
+      "scheduled_for": null,
+      "started_at": {
+        "utc": "2026-12-15T08:05:47Z",
+        "local": "2026-12-15T13:35:47+05:30",
+        "label": "Tue 15 Dec 2026, 1:35 PM (Asia/Kolkata)"
+      },
+      "finished_at": {
+        "utc": "2026-12-15T08:05:57Z",
+        "local": "2026-12-15T13:35:57+05:30",
+        "label": "Tue 15 Dec 2026, 1:35 PM (Asia/Kolkata)"
+      },
+      "duration_seconds": 10,
+      "summary": null,
+      "reason": "That course does not exist in this organisation, so nobody was put on it.",
+      "records_affected": 0,
+      "next": null,
+      "can_cancel": false,
+      "can_retry": true,
+      "steps": [
+        {
+          "key": "enrol",
+          "sentence": "Put people on a course for you",
+          "status": "failed",
+          "status_label": "Failed",
+          "result": null,
+          "error": "That course does not exist in this organisation, so nobody was put on it.",
+          "records_affected": 0,
+          "next_attempt_at": null,
+          "started_at": {
+            "utc": "2026-12-15T08:05:47Z",
+            "local": "2026-12-15T13:35:47+05:30",
+            "label": "Tue 15 Dec 2026, 1:35 PM (Asia/Kolkata)"
+          },
+          "finished_at": {
+            "utc": "2026-12-15T08:05:57Z",
+            "local": "2026-12-15T13:35:57+05:30",
+            "label": "Tue 15 Dec 2026, 1:35 PM (Asia/Kolkata)"
+          }
+        }
+      ]
+    },
+    "workflow_after_five": {
+      "status": "paused",
+      "paused_reason": "Paused after 5 failed runs in a row.",
+      "needs_attention": true
+    },
+    "health": {
+      "status": "running",
+      "last_tick_at": "2026-12-15T08:06:08Z",
+      "seconds_since": 5,
+      "hosts": [
+        {
+          "host": "LAPTOP-M6T4LHH9",
+          "last_tick_at": "2026-12-15T08:06:08Z",
+          "last_ok_at": "2026-12-15T08:06:08Z",
+          "ticks": 17,
+          "last_duration_ms": 669,
+          "last_error": null
+        }
+      ],
+      "due_now": 0,
+      "stuck_runs": 0,
+      "message": "The clock is running.",
+      "now": "2026-12-15T08:06:13Z",
+      "zone": "Asia/Kolkata"
+    },
+    "run_when_paused": {
+      "status": 409,
+      "body": {
+        "success": false,
+        "message": "Switch the workflow on before running it.",
+        "data": null,
+        "errors": null
+      }
+    },
+    "workflow_after_fix": {
+      "status": "active",
+      "paused_reason": null,
+      "needs_attention": false
+    }
+  },
+  "failed": 0
+}
