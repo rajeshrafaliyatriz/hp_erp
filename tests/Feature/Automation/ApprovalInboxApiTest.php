@@ -104,7 +104,7 @@ class ApprovalInboxApiTest extends TestCase
         $hr = $this->approver('hr_manager');
         $head = $this->approver('department_head');
         $employee = $this->person('employee', [], self::T, ['first_name' => 'Meena', 'last_name' => 'Iyer']);
-        $this->question('role:hr_manager', self::T, 'Approve the purchase', [], $employee['id']);
+        $questionId = $this->question('role:hr_manager', self::T, 'Approve the purchase', [], $employee['id']);
         $this->question('user:' . $head['id'], self::T, 'Sign the offer');
 
         $mine = $this->api('GET', '/inbox', $hr)->assertOk();
@@ -117,7 +117,8 @@ class ApprovalInboxApiTest extends TestCase
         $this->assertFalse($item['require_comment']);
         $this->assertArrayHasKey('workflow', $item);
         $this->assertStringContainsString('Asia/Kolkata', $item['asked_at']['label']);
-
+        // A workflow's question is answered HERE: the screen draws the two buttons for it, and its key cannot be mistaken for an older engine's item with the same number.
+        $this->assertSame(['key' => 'wf:' . $questionId, 'kind' => 'workflow', 'can_answer' => true, 'open_url' => null], array_intersect_key($item, array_flip(['key', 'kind', 'can_answer', 'open_url'])));
         $this->assertSame(['Sign the offer'], array_column($this->api('GET', '/inbox', $head)->json('data.items'), 'title'), 'a question put to one named person is that person\'s alone');
     }
 

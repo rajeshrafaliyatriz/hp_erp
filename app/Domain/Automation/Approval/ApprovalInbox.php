@@ -15,6 +15,7 @@ use App\Domain\Automation\Support\Template;
 use App\Domain\Automation\Support\Utc;
 use App\Services\Platform\ApprovalEngine;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -42,8 +43,19 @@ final class ApprovalInbox
         return $this->engine ?? app(ApprovalEngine::class);
     }
 
+    /** The most a person is shown: the page is a worklist, and a person with more has a worklist that no inbox page serves. */
+    private const LIMIT = 200;
+
     /**
-     * @return array{items: list<array<string, mixed>>, total: int, zone: string, now: string}
+     * Everything that waits for the caller, oldest first: the workflows' questions (answered HERE) and, read-only, what waits in the older engines (leave, offers,
+     * requisitions ...: answered on the screen each item links to). Each item says which with `kind` and `can_answer`, and carries a `key` that is unique on the page
+     * (ids of different kinds can be the same number).
+     *
+     * The workflows' questions come first in the page's 200 places: they are the ones answered here, so a pile of old leave steps must never push one off the page.
+     * The older engines fill what is left. If they cannot be read (a table that is missing on one host, a database error), the page still shows the questions it can and
+     * SAYS so with `older_unavailable`, because a list that is quietly missing rows looks exactly like a list with nothing to do.
+     *
+     * @return array{items: list<array<string, mixed>>, total: int, zone: string, now: string, older_unavailable: bool}
      */
     public function for(Caller $by): array
     {
@@ -70,12 +82,38 @@ final class ApprovalInbox
                 continue;
             }
             $items[] = $this->present($row, $zone);
-            if (count($items) >= 200) {
+            if (count($items) >= self::LIMIT) {
                 break;
             }
         }
 
-        return ['items' => $items, 'total' => count($items), 'zone' => $zone, 'now' => gmdate('Y-m-d\TH:i:s\Z')];
+        [$older, $olderUnavailable] = $this->older($by, self::LIMIT - count($items));
+        $items = array_merge($items, $older);
+        // Oldest-waiting first, like each source on its own; one with no known time goes last; a tie is settled by the key, so the order never changes between two reads.
+        usort($items, fn (array $a, array $b) => [$a['asked_at']['utc'] ?? '9999', $a['key']] <=> [$b['asked_at']['utc'] ?? '9999', $b['key']]);
+
+        return ['items' => $items, 'total' => count($items), 'zone' => $zone, 'now' => gmdate('Y-m-d\TH:i:s\Z'), 'older_unavailable' => $olderUnavailable];
+    }
+
+    /**
+     * What waits in the older engines, at most `$room` of it (the longest-waiting first), and whether it could be read at all.
+     *
+     * @return array{0: list<array<string, mixed>>, 1: bool}
+     */
+    private function older(Caller $by, int $room): array
+    {
+        if ($room <= 0) {
+            return [[], false];
+        }
+
+        try {
+            return [array_slice((new DomainApprovals($this->engine))->for($by), 0, $room), false];
+        } catch (Throwable $e) {
+            // A read-only add-on must not take down the questions that CAN be answered; the failure is logged and the page is told.
+            Log::warning('automation.inbox_older_unavailable', ['tenant' => $by->tenantId, 'error' => mb_substr($e->getMessage(), 0, 200)]);
+
+            return [[], true];
+        }
     }
 
     /**
@@ -139,6 +177,8 @@ final class ApprovalInbox
         $since = Utc::parse((string) $row->pending_since);
 
         return [
+            'key' => 'wf:' . (int) $row->id,
+            'kind' => 'workflow',
             'id' => (int) $row->id,
             'title' => $this->say((string) ($step['title'] ?? $row->step_name), $facts),
             'body' => $this->say((string) ($step['body'] ?? ''), $facts),
@@ -149,6 +189,9 @@ final class ApprovalInbox
             'escalated' => $row->escalated_at !== null,
             'require_comment' => ! empty($row->require_comment),
             'about' => $facts['subject_name'] !== '' ? $facts['subject_name'] : null,
+            // Answered HERE: the two buttons are drawn, and the answer goes to decide().
+            'can_answer' => true,
+            'open_url' => null,
         ];
     }
 
