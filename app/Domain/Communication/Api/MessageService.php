@@ -272,6 +272,11 @@ final class MessageService
             return [false, 'This message cannot be sent again from here.'];
         }
 
+        // an in-app notice has no provider: it is written straight into the person's inbox
+        if ((string) ($r->channel ?? '') === 'inapp' && in_array($state, [MessageState::ACCEPTED, MessageState::DELIVERED, MessageState::READ], true)) {
+            return [false, "It is already in the person's inbox, so it cannot be sent again from here."];
+        }
+
         return [false, match ($state) {
             MessageState::WAITING, MessageState::SENDING => 'It is still on its way.',
             MessageState::ACCEPTED, MessageState::DELIVERED, MessageState::READ => 'The provider already has this message, so it cannot be sent again from here.',

@@ -34,6 +34,12 @@ final class Resolver
     /** @var array<string, string> */
     private const WORDS = ['email' => 'e-mail', 'sms' => 'text message', 'whatsapp' => 'WhatsApp message', 'push' => 'push notification', 'inapp' => 'in-app notice'];
 
+    /** "a text message", "an e-mail", "an in-app notice": the right article for the way of sending named in a sentence. */
+    private static function withArticle(string $word): string
+    {
+        return (preg_match('/^[aeiou]/i', $word) === 1 ? 'an ' : 'a ') . $word;
+    }
+
     public function resolve(World $w, ResolveRequest $r): Decision
     {
         $floor = in_array($w->floor, ['enforce', 'shadow', 'off'], true) ? $w->floor : 'enforce';
@@ -51,12 +57,12 @@ final class Resolver
         }
 
         if (! $type->allowsChannel($r->channel)) {
-            $trace[] = Reason::fail('type', 'type_channel_not_allowed', "This message is never sent as a {$word}.");
+            $trace[] = Reason::fail('type', 'type_channel_not_allowed', 'This message is never sent as ' . self::withArticle($word) . '.');
 
             return new Decision(Decision::REFUSE, null, null, $trace, $floor, $mode);
         }
 
-        $trace[] = Reason::pass('type', 'type_ok', "This message may be sent as a {$word}.");
+        $trace[] = Reason::pass('type', 'type_ok', 'This message may be sent as ' . self::withArticle($word) . '.');
 
         // 2. the address is one the channel can use
         $address = trim($r->recipientAddress);

@@ -50,6 +50,20 @@ class MessagesApiTest extends TestCase
         ];
     }
 
+    public function test_an_in_app_notice_that_is_delivered_says_it_is_in_the_inbox_and_not_that_a_provider_has_it(): void
+    {
+        $editor = $this->editor();
+        $this->mode(self::T, 'live');
+        $this->mailbox(self::T);
+        $id = $this->message(self::T, ['channel' => 'inapp', 'state' => 'delivered']);
+
+        $this->assertSame(
+            "It is already in the person's inbox, so it cannot be sent again from here.",
+            $this->comm('POST', '/messages/' . $id . '/retry', $editor)->assertStatus(409)->json('message'),
+        );
+        $this->assertSame([], $this->sent, 'nothing reached a driver');
+    }
+
     public function test_the_list_shows_this_organisations_messages_with_honest_states_and_masked_people(): void
     {
         $p = $this->editor();
