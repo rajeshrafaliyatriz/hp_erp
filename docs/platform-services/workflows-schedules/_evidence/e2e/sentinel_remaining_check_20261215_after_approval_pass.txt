@@ -1,0 +1,5 @@
+db=hp_erp host=202.47.117.220
+tables with a sub_institute_id column checked: 490
+rows still belonging to 99201/99202: []
+tokens of users 777..786: 0
+automations (all orgs) now: 0, runs: 0, heartbeat rows: 0

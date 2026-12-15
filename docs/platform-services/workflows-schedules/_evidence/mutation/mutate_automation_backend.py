@@ -42,6 +42,8 @@ AS = D + 'Service/AutomationService.php'
 AC = 'app/Http/Controllers/Platform/AutomationController.php'
 AQ = D + 'Service/AutomationQuery.php'
 WC = 'app/Http/Controllers/Platform/WorkflowController.php'   # the OLD approval chains' controller (WS-025)
+AP, AI = D + 'Approval/ApprovalSteps.php', D + 'Approval/ApprovalInbox.php'   # Stage B, S1: the approval step (run side) and the inbox (person side)
+ROUTES = 'routes/platform.php'
 ARC = 'app/Http/Controllers/Platform/AutomationRunController.php'
 RT = 'routes/platform.php'
 
@@ -56,6 +58,7 @@ T_CS = ['tests/Feature/Automation/CoreStepsTest.php']
 T_MP = ['tests/Feature/Automation/ModuleProvidersTest.php']
 T_API = ['tests/Feature/Automation/AutomationApiTest.php', 'tests/Feature/Automation/TargetsAndAuthorityTest.php']
 T_WS25 = ['tests/Feature/Platform/Ws025ChainWriteGateTest.php']
+T_APPROVAL = ['tests/Feature/Automation/ApprovalStepTest.php', 'tests/Feature/Automation/ApprovalInboxApiTest.php', 'tests/Unit/Automation/ApprovalValidatorTest.php', 'tests/Feature/Automation/AutomationRouteGateTest.php']
 
 # (id, what is put back to its dangerous state, file, [(exact text, replacement)], targeted tests)
 MUTATIONS = [
@@ -153,6 +156,28 @@ MUTATIONS = [
     ('QR-20', 'the module the person says they are in is no longer compared with the approval point\'s own', WC, [("if ($actingIn !== '' && $actingIn !== $module) {", "if (false) {")], T_WS25),
     ('QR-21', 'the right is read from another module\'s row (Sales & Marketing, which every administrator holds in full) instead of the point\'s own', WC, [("MenuRight::idForAccessLink('/platform-services/workflow?module=' . $module)", "MenuRight::idForAccessLink('/platform-services/workflow?module=crm')")], T_WS25),
     ('QR-22', 'a refused write answers 200 instead of 403', WC, [("right on Platform Services for {$label}.\", 403);", "right on Platform Services for {$label}.\", 200);")], T_WS25),
+    # Stage B, S1: the approval step and the inbox. Where two layers protect the same thing (the organisation filter on the question AND on its run, the status check AND
+    # the engine's compare-and-set), BOTH are broken in one mutant: one alone would be hidden by the other (the lesson of WS-025 and of RT-1).
+    ('QR-23', 'two approval steps of one run collide: the question is filed under the RUN, not under its own step', AP, [("'subject_id' => (int) $step->id,", "'subject_id' => $c->runId,")], T_APPROVAL),
+    ('QR-24', 'a rejection lets the workflow carry on', AP, [("return ['state' => 'stopped', 'text' => ($row->status === 'sent_back'", "return ['state' => 'approved', 'text' => ($row->status === 'sent_back'")], T_APPROVAL),
+    ('QR-25', 'a question nobody has answered yet counts as approved', AP, [("                return $this->waiting($c, $row);\n            case 'approved':", "                return ['state' => 'approved', 'text' => 'x', 'wake' => null];\n            case 'approved':")], T_APPROVAL),
+    ('QR-26', 'every look at the question tells the people asked again', AP, [("$key = 'automation:approval:' . $kind . ':' . $c->idempotencyKey;", "$key = 'automation:approval:' . $kind . ':' . $c->idempotencyKey . uniqid();")], T_APPROVAL),
+    ('QR-27', 'the notice goes to the wrong role, not the people asked', AP, [("$c->people('role:' . $row->approver_role)", "$c->people('role:employee')")], T_APPROVAL),
+    ('QR-28', 'cancelling or archiving no longer withdraws the open question', AP, [("->where('step_type', 'approval')->pluck('id')->all();", "->where('step_type', 'approval_x')->pluck('id')->all();")], T_APPROVAL),
+    ('QR-29', 'a reminder the old sweep stamped is never turned into a notice', AP, [("if ($row->reminded_at !== null) {", "if (false) {")], T_APPROVAL),
+    ('QR-30', 'a question asked without a reminder still gets a clock', AP, [("'on_breach' => $hours > 0 ? 'remind' : 'none',", "'on_breach' => 'remind',")], T_APPROVAL),
+    ('QR-31', 'anybody of the organisation may answer: the per-question authority is gone', AI, [("if ($row === null || $run === null || ! $this->engine()->roleMayDecide((array) $row, $by->role, $by->userId)) {", "if ($row === null || $run === null) {")], T_APPROVAL),
+    ('QR-32', 'another organisation\'s administrator may answer: the organisation filter is gone on the question AND on its run', AI, [("DB::table(ApprovalSteps::TABLE)->where('id', $id)->where('sub_institute_id', $by->tenantId)", "DB::table(ApprovalSteps::TABLE)->where('id', $id)"), ("->where('id', $step->run_id)->where('sub_institute_id', $by->tenantId)->first();", "->where('id', $step->run_id)->first();")], T_APPROVAL),
+    ('QR-33', 'the inbox shows another organisation\'s questions (the filter is gone on both tables)', AI, [("            ->where('a.sub_institute_id', $by->tenantId)\n            ->where('r.sub_institute_id', $by->tenantId)\n", "")], T_APPROVAL),
+    ('QR-34', 'the inbox keeps showing questions that were already answered', AI, [("            ->where('a.status', 'pending')\n", "")], T_APPROVAL),
+    ('QR-35', 'the inbox shows the questions of runs that are no longer waiting', AI, [("            ->where('r.status', Status::RUN_WAITING)\n            ->orderBy", "            ->orderBy")], T_APPROVAL),
+    ('QR-36', 'an answer does not wake the run: it waits for its next look', AI, [("->update(['wake_at' => $now, 'updated_at' => $now]);", "->update(['updated_at' => $now]);")], T_APPROVAL),
+    ('QR-37', 'a second answer overwrites the first: the status check AND the engine\'s conflict answer are both gone', AI, [("if ($row->status !== 'pending' || $run->status !== Status::RUN_WAITING) {", "if ($run->status !== Status::RUN_WAITING) {"), ("if (! empty($result['conflict'])) {", "if (false) {")], T_APPROVAL),
+    ('QR-38', 'a rejection never needs the reason the question asked for', AI, [("if ($decision === 'rejected' && ! empty($row->require_comment)", "if (false && ! empty($row->require_comment)")], T_APPROVAL),
+    ('QR-39', 'any word is accepted as an answer', AI, [("if (! in_array($decision, ['approved', 'rejected'], true)) {", "if (false) {")], T_APPROVAL),
+    ('QR-40', 'a "no" is run as a failure, so five rejections would pause the workflow', RE, [("if ($outcome === 'stopped') {", "if (false) {")], T_APPROVAL),
+    ('QR-41', 'a group or the owner can be named as the one who decides', DV, [("! ApprovalSteps::deciderAllowed($params['to'])", "false")], T_APPROVAL),
+    ('QR-42', 'answering needs only the view right (the door is weakened to the old WS-025 hole)', ROUTES, [("platformright:/platform-services/my-approvals,edit", "platformright:/platform-services/my-approvals,view")], T_APPROVAL),
 ]
 
 

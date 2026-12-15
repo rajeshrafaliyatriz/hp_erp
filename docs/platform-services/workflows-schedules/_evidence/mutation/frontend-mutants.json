@@ -230,5 +230,139 @@
   "tests": [
    "lib/automation/builder/draft.test.ts"
   ]
+ },
+ {
+  "id": "FM-17",
+  "what": "a double press reaches the server twice: the in-flight guard AND the disabled buttons are both gone",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "    if (inFlight.current.has(item.id)) return\n",
+    "\n"
+   ],
+   [
+    "disabled={working} onClick={() => void answer(item, 'approved')}",
+    "onClick={() => void answer(item, 'approved')}"
+   ],
+   [
+    "disabled={working} onClick={() => void answer(item, 'rejected')}",
+    "onClick={() => void answer(item, 'rejected')}"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-18",
+  "what": "a rejection the workflow wants a reason for is sent without one",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "if (decision === 'rejected' && item.require_comment && reason === '') {",
+    "if (decision === 'rejected' && false && reason === '') {"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-19",
+  "what": "a conflict (somebody else answered first) is not treated as the question having moved on: the list is not read again",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "(cause.status === 404 || cause.status === 409)",
+    "(cause.status === 404)"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-20",
+  "what": "the reason is sent with its spaces: the screen AND the client both stop trimming",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "const reason = (reasons[item.id] ?? '').trim()",
+    "const reason = (reasons[item.id] ?? '')"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-21",
+  "what": "an answered question stays on the page",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "      setItems((previous) => previous.filter((row) => row.id !== item.id))\n",
+    "      void previous0\n"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-22",
+  "what": "a refusal about one question is shown on the page and not on the question it is about",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "note(item.id, { tone: 'error', text: info.message, signedOut: info.signedOut })",
+    "setPage({ tone: 'error', text: info.message })"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-23",
+  "what": "a refused inbox read looks like an empty inbox (\"Nothing is waiting\")",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{state === 'ready' && items.length === 0 ?",
+    "{items.length === 0 ?"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-24",
+  "what": "an answer with no reason sends an empty comment",
+  "file": "lib/platform/approvals.ts",
+  "edits": [
+   [
+    "body: text === '' ? { decision } : { decision, comment: text },",
+    "body: { decision, comment: text },"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-25",
+  "what": "the inbox is read from the wrong address",
+  "file": "lib/platform/approvals.ts",
+  "edits": [
+   [
+    "`${BASE}/inbox`",
+    "`${BASE}/inbox-list`"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
  }
 ]

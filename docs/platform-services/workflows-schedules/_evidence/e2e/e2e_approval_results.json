@@ -1,0 +1,333 @@
+{
+  "workflow_id": 21,
+  "runs": [
+    137,
+    138,
+    139
+  ],
+  "checks": [
+    {
+      "check": "preview of a workflow with an approval step has no problems",
+      "expected": {},
+      "actual": {},
+      "pass": true
+    },
+    {
+      "check": "preview says it in words",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "check": "the workflow is saved",
+      "expected": 201,
+      "actual": 201,
+      "pass": true
+    },
+    {
+      "check": "it is switched on",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "Run now answers 202",
+      "expected": 202,
+      "actual": 202,
+      "pass": true
+    },
+    {
+      "check": "the run is WAITING, not done",
+      "expected": "waiting",
+      "actual": "waiting",
+      "pass": true
+    },
+    {
+      "check": "its story says who it waits for, in words",
+      "expected": "Waiting for an HR manager to decide.",
+      "actual": "Waiting for an HR manager to decide.",
+      "pass": true
+    },
+    {
+      "check": "and what happens next, without a clock time",
+      "expected": "It is waiting for a decision. It carries on as soon as someone answers.",
+      "actual": "It is waiting for a decision. It carries on as soon as someone answers.",
+      "pass": true
+    },
+    {
+      "check": "the step after the question has not run",
+      "expected": "pending",
+      "actual": "pending",
+      "pass": true
+    },
+    {
+      "check": "exactly one question was opened, filed as an automation step",
+      "expected": [
+        [
+          "automation.approval",
+          "automation_step",
+          "pending",
+          "hr_manager"
+        ]
+      ],
+      "actual": [
+        [
+          "automation.approval",
+          "automation_step",
+          "pending",
+          "hr_manager"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "check": "the HR manager was told in the app, once, with the link to the inbox",
+      "expected": [
+        [
+          "Waiting for your decision: Approve the purchase",
+          "/platform-services/my-approvals"
+        ]
+      ],
+      "actual": [
+        [
+          "Waiting for your decision: Approve the purchase",
+          "/platform-services/my-approvals"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "check": "an HR manager without the right to open My approvals gets 403",
+      "expected": 403,
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "check": "with the door open, the HR manager sees the question",
+      "expected": [
+        200,
+        [
+          "Approve the purchase"
+        ]
+      ],
+      "actual": [
+        200,
+        [
+          "Approve the purchase"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "check": "and its details have the {{word}} filled in",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "check": "a department head with the door open but not asked sees nothing",
+      "expected": [
+        200,
+        0
+      ],
+      "actual": [
+        200,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "check": "an administrator sees every question of the organisation",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "check": "an employee without the door gets 403",
+      "expected": 403,
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "check": "another organisation's administrator sees none of it",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "check": "and cannot answer it: \"not found\"",
+      "expected": 404,
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "check": "a person who is not asked cannot answer it: \"not found\"",
+      "expected": 404,
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "check": "before the old sweep runs, nobody else's question is in the table (it sweeps every organisation)",
+      "expected": "0",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "check": "a dry run of the old sweep changes nothing",
+      "expected": null,
+      "actual": null,
+      "pass": true
+    },
+    {
+      "check": "the real old sweep stamped the reminder on the late question",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "check": "the workflow looked again, still waits, and sent ONE reminder notice",
+      "expected": [
+        "waiting",
+        1
+      ],
+      "actual": [
+        "waiting",
+        1
+      ],
+      "pass": true
+    },
+    {
+      "check": "looking again does not send it a second time",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "check": "the inbox says the person was reminded",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "check": "a rejection without the reason that was asked for is refused",
+      "expected": [
+        422,
+        "Say why, so the person who started this knows."
+      ],
+      "actual": [
+        422,
+        "Say why, so the person who started this knows."
+      ],
+      "pass": true
+    },
+    {
+      "check": "a made-up answer is refused",
+      "expected": 422,
+      "actual": 422,
+      "pass": true
+    },
+    {
+      "check": "an approval is recorded",
+      "expected": [
+        200,
+        "Approved. The workflow carries on."
+      ],
+      "actual": [
+        200,
+        "Approved. The workflow carries on."
+      ],
+      "pass": true
+    },
+    {
+      "check": "a second answer is a conflict",
+      "expected": 409,
+      "actual": 409,
+      "pass": true
+    },
+    {
+      "check": "the workflow carried on and finished",
+      "expected": "succeeded",
+      "actual": "succeeded",
+      "pass": true
+    },
+    {
+      "check": "the step says who approved and why",
+      "expected": "Approved by HrA WFTest: \"Fine, go ahead.\"",
+      "actual": "Approved by HrA WFTest: \"Fine, go ahead.\"",
+      "pass": true
+    },
+    {
+      "check": "the step after it ran, exactly once",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "check": "the inbox is empty again",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "check": "a second run opens a second question",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "check": "the rejection is recorded",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "a rejection ends the workflow there, as done (an answer, not an error)",
+      "expected": "succeeded",
+      "actual": "succeeded",
+      "pass": true
+    },
+    {
+      "check": "and says who said no and why",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "check": "nothing after the rejected question ran",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "check": "the workflow is still switched on: a \"no\" is not a failure",
+      "expected": "active",
+      "actual": "active",
+      "pass": true
+    },
+    {
+      "check": "a third run waits",
+      "expected": "waiting",
+      "actual": "waiting",
+      "pass": true
+    },
+    {
+      "check": "cancelling it works",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "check": "its question was withdrawn",
+      "expected": [],
+      "actual": [],
+      "pass": true
+    },
+    {
+      "check": "and it is gone from the inbox",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    }
+  ],
+  "failed": 0
+}
