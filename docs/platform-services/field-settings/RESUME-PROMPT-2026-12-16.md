@@ -15,7 +15,7 @@ You are continuing a half-finished piece of work for the owner (Milan). Do not a
 Do **not** start CRM planning: the owner will use a separate fresh session for a consolidated CRM report.
 
 ## 3. Repositories (one worktree each, no new branches, never push or deploy)
-- hp_erp: `C:\Users\MILAN\Downloads\hp_erp`, branch **Milan-2** (my last code commit `461802e5`, then the handover documents `4b3934f5`; all my back-end work is committed; nothing pushed).
+- hp_erp: `C:\Users\MILAN\Downloads\hp_erp`, branch **Milan-2** (my last code commit `461802e5`; the handover documents are committed after it; all my back-end work is committed; nothing pushed).
 - g2gv0: `C:\Users\MILAN\Downloads\g2gv0`, branch **milan1** (HEAD at the stop `74a14ae7`; nothing of mine uncommitted; nothing pushed).
 Other sessions work on the same repos, the same dev database and the same PHPUnit lock: stage only your own paths by explicit path (read `git diff --cached --name-only` before every commit; for a tracked modified file under `Docs/` use the lowercase `docs/...` path), never edit their uncommitted files, never stop their processes.
 
