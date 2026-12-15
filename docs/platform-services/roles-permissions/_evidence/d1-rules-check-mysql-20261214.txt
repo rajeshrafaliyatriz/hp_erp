@@ -1,0 +1,48 @@
+connection=mysql host=202.47.117.220 rules=23
+
+employee-directory         menu rows live=1 of 1 screen(s) ids=22 status=1
+                           roles holding any of Add/Edit/Delete: 14; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+payroll-types              menu rows live=1 of 1 screen(s) ids=105 status=1
+                           roles holding any of Add/Edit/Delete: 4; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+salary-structure           menu rows live=1 of 1 screen(s) ids=106 status=1
+                           roles holding any of Add/Edit/Delete: 4; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+payroll-deductions         menu rows live=1 of 1 screen(s) ids=108 status=1
+                           roles holding any of Add/Edit/Delete: 4; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+monthly-payroll            menu rows live=1 of 1 screen(s) ids=140 status=1
+                           roles holding any of Add/Edit/Delete: 4; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+employee-ledger            menu rows live=1 of 1 screen(s) ids=498 status=1
+                           roles holding any of Add/Edit/Delete: 32; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, recruiter: 1/1, reporting_manager: 1/1
+performance-compensation   menu rows live=2 of 2 screen(s) ids=50,49 status=0
+                           roles holding any of Add/Edit/Delete: 0; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+performance                menu rows live=1 of 1 screen(s) ids=49 status=0
+                           roles holding any of Add/Edit/Delete: 0; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+leave-configuration        menu rows live=1 of 1 screen(s) ids=165 status=1
+                           roles holding any of Add/Edit/Delete: 4; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+expense-categories         menu rows live=1 of 1 screen(s) ids=493 status=1
+                           roles holding any of Add/Edit/Delete: 32; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, recruiter: 1/1, reporting_manager: 1/1
+expense-claim-payment      menu rows live=2 of 2 screen(s) ids=492,497 status=1
+                           roles holding any of Add/Edit/Delete: 40; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, employee: 13/227, executive: 2/7, recruiter: 1/1
+expense-advance-payment    menu rows live=1 of 1 screen(s) ids=495 status=1
+                           roles holding any of Add/Edit/Delete: 58; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, employee: 3/18, executive: 2/7
+attendance-admin           menu rows live=1 of 1 screen(s) ids=433 status=1
+                           roles holding any of Add/Edit/Delete: 29; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, recruiter: 1/1, reporting_manager: 1/1
+department-management      menu rows live=1 of 1 screen(s) ids=13 status=1
+                           roles holding any of Add/Edit/Delete: 14; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+shift-master               menu rows live=1 of 1 screen(s) ids=489 status=1
+                           roles holding any of Add/Edit/Delete: 3; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+centers                    menu rows live=1 of 1 screen(s) ids=502 status=1
+                           roles holding any of Add/Edit/Delete: 48; people on roles with NONE (role key: roles/people): (no key): 3/22, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, recruiter: 1/1, reporting_manager: 1/1
+organization-profile       menu rows live=1 of 1 screen(s) ids=12 status=1
+                           roles holding any of Add/Edit/Delete: 15; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+disciplinary-library       menu rows live=1 of 1 screen(s) ids=207 status=1
+                           roles holding any of Add/Edit/Delete: 4; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+recruitment                menu rows live=1 of 1 screen(s) ids=47 status=1
+                           roles holding any of Add/Edit/Delete: 4; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+hiring-team                menu rows live=1 of 1 screen(s) ids=178 status=1
+                           roles holding any of Add/Edit/Delete: 4; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+onboarding                 menu rows live=1 of 1 screen(s) ids=48 status=1
+                           roles holding any of Add/Edit/Delete: 4; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+offboarding                menu rows live=1 of 1 screen(s) ids=171 status=1
+                           roles holding any of Add/Edit/Delete: 4; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1
+mobility                   menu rows live=1 of 1 screen(s) ids=52 status=1
+                           roles holding any of Add/Edit/Delete: 4; people on roles with NONE (role key: roles/people): (no key): 6/25, auditor: 1/1, department_head: 2/14, employee: 13/227, executive: 2/7, hr_executive: 1/1, hr_manager: 3/14, recruiter: 1/1, reporting_manager: 1/1

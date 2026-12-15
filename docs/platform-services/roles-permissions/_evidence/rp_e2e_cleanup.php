@@ -52,6 +52,10 @@ DB::transaction(function () use (&$deleted) {
     if (Schema::hasTable('tenant_setting')) {
         $step('tenant_setting', DB::table('tenant_setting')->whereIn('sub_institute_id', SENTINELS));
     }
+    // what the menu-rights shadow log (D1) counted for the test organisations
+    if (Schema::hasTable('menu_right_shadow_log')) {
+        $step('menu_right_shadow_log', DB::table('menu_right_shadow_log')->whereIn('sub_institute_id', SENTINELS));
+    }
     $step('tbluser', DB::table('tbluser')->whereIn('sub_institute_id', SENTINELS));
     $step('tbluserprofilemaster', DB::table('tbluserprofilemaster')->whereIn('sub_institute_id', SENTINELS));
     $step('academic_year', DB::table('academic_year')->whereIn('sub_institute_id', SENTINELS));

@@ -10,7 +10,8 @@ import subprocess
 import sys
 
 ROOT = r'C:\Users\MILAN\Downloads\hp_erp'
-TESTS = ['tests/Feature/RolePermissionsApiTest.php', 'tests/Feature/UserRoleEscalationTest.php', 'tests/Feature/EmployeeRoleAssignmentTest.php']
+TESTS = ['tests/Feature/RolePermissionsApiTest.php', 'tests/Feature/UserRoleEscalationTest.php', 'tests/Feature/EmployeeRoleAssignmentTest.php', 'tests/Feature/ScreenAccessApiTest.php']
+MENURIGHT = 'app/Support/MenuRight.php'
 
 IMPORT = 'app/Http/Controllers/Api/UserImportController.php'
 DIRECTORY = 'app/Http/Controllers/HRMS/EmployeeDirectoryController.php'
@@ -82,6 +83,20 @@ MUTATIONS = [
      "            ->whereIn('menu_id', $listed)\n            ->where('can_view', 1)", "            ->where('can_view', 1)"),
     ('M25 the audit screen gets the raw JSON of a rights change again', AUDIT,
      "'detail' => $row->type === 'rights.changed' ? \\App\\Support\\RightsChangeText::describe($row->detail) : $row->detail,", "'detail' => $row->detail,"),
+    ('M27 D10: an administrator can be refused a screen by a missing row again', CTRL,
+     "if (RolePolicy::isAdministratorUser($user)) {\n            return response()->json(['status_code' => 1, 'message' => 'Success', 'data' => ['administrator' => true, 'denied_links' => []]]);",
+     "if (false) {\n            return response()->json(['status_code' => 1, 'message' => 'Success', 'data' => ['administrator' => true, 'denied_links' => []]]);"),
+    ('M28 D10: the landing page and other non-module addresses are judged again', CTRL,
+     "            ->where('access_link', 'like', '/module/%')\n            ->get(['id', 'access_link']);", "            ->get(['id', 'access_link']);"),
+    ('M29 D10: an individual deny is ignored when the screens are judged', MENURIGHT,
+     "if (self::permits($row, 'view')) {", "if ((int) ($row->can_view ?? 0) === 1) {"),
+    ('M30 D10: a legacy row wins over the organisation\'s own row when the screens are judged', MENURIGHT,
+     "->groupBy('menu_id') as $menuId => $rows) {\n            $row = $rows->first(fn ($candidate) => (string) $candidate->sub_institute_id === (string) $tenant) ?? $rows->first();",
+     "->groupBy('menu_id') as $menuId => $rows) {\n            $row = $rows->last();"),
+    ('M31 D10: hidden rows are judged as screens again', CTRL,
+     "$screens = tblmenumaster_g2gModel::where('status', 1)\n            ->visibleToTenant($tenant)", "$screens = tblmenumaster_g2gModel::query()\n            ->visibleToTenant($tenant)"),
+    ('M32 D10: another organisation\'s screens are judged for this one', CTRL,
+     "->visibleToTenant($tenant)\n            ->where('access_link', 'like', '/module/%')", "->where('access_link', 'like', '/module/%')"),
     ('M26 a deleted role is offered in the employee form again', DIRECTORY,
      "->whereNull('deleted_at')\n            ->orderBy('name')\n            ->get(['id', 'name']);", "->orderBy('name')\n            ->get(['id', 'name']);"),
 ]
