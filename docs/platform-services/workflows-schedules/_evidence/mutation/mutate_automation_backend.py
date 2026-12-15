@@ -44,6 +44,7 @@ AQ = D + 'Service/AutomationQuery.php'
 WC = 'app/Http/Controllers/Platform/WorkflowController.php'   # the OLD approval chains' controller (WS-025)
 AP, AI = D + 'Approval/ApprovalSteps.php', D + 'Approval/ApprovalInbox.php'   # Stage B, S1: the approval step (run side) and the inbox (person side)
 ROUTES = 'routes/platform.php'
+AE, REG = 'app/Services/Platform/ApprovalEngine.php', 'app/Services/Platform/PlatformRegistry.php'   # the OLD approval engine and its registry (WS-021, automatic decisions)
 ARC = 'app/Http/Controllers/Platform/AutomationRunController.php'
 RT = 'routes/platform.php'
 
@@ -58,6 +59,7 @@ T_CS = ['tests/Feature/Automation/CoreStepsTest.php']
 T_MP = ['tests/Feature/Automation/ModuleProvidersTest.php']
 T_API = ['tests/Feature/Automation/AutomationApiTest.php', 'tests/Feature/Automation/TargetsAndAuthorityTest.php']
 T_WS25 = ['tests/Feature/Platform/Ws025ChainWriteGateTest.php']
+T_WS21 = ['tests/Feature/Platform/Ws021ChainVoidedTest.php', 'tests/Feature/Platform/OfferedEscalationActionsTest.php']
 T_APPROVAL = ['tests/Feature/Automation/ApprovalStepTest.php', 'tests/Feature/Automation/ApprovalInboxApiTest.php', 'tests/Unit/Automation/ApprovalValidatorTest.php', 'tests/Feature/Automation/AutomationRouteGateTest.php']
 
 # (id, what is put back to its dangerous state, file, [(exact text, replacement)], targeted tests)
@@ -178,6 +180,14 @@ MUTATIONS = [
     ('QR-40', 'a "no" is run as a failure, so five rejections would pause the workflow', RE, [("if ($outcome === 'stopped') {", "if (false) {")], T_APPROVAL),
     ('QR-41', 'a group or the owner can be named as the one who decides', DV, [("! ApprovalSteps::deciderAllowed($params['to'])", "false")], T_APPROVAL),
     ('QR-42', 'answering needs only the view right (the door is weakened to the old WS-025 hole)', ROUTES, [("platformright:/platform-services/my-approvals,edit", "platformright:/platform-services/my-approvals,view")], T_APPROVAL),
+    # WS-021 (the owner left the decision to the engineer, 15 Dec 2026): an unreadable chain is gated by ONE administrator step, never passed through. One mutant per way out.
+    ('QR-43', 'a chain whose steps cannot be read passes the record through ungated again', AE, [("'The chain\\'s steps could not be read.');\n\n            return $this->administratorCheck($chain);", "'The chain\\'s steps could not be read.');\n\n            return [];")], T_WS21),
+    ('QR-44', 'a chain with no steps passes the record through ungated again', AE, [("'The chain has no steps.');\n\n            return $this->administratorCheck($chain);", "'The chain has no steps.');\n\n            return [];")], T_WS21),
+    ('QR-45', 'a chain with a step nobody can honour passes the record through ungated again', AE, [("(string) $translated['reason']);\n\n            return $this->administratorCheck($chain);", "(string) $translated['reason']);\n\n            return [];")], T_WS21),
+    ('QR-46', 'the stand-in step is asked of an HR manager instead of an administrator', AE, [("'workflow_id' => (int) $chain->id,\n            'approver_role' => 'administrator',", "'workflow_id' => (int) $chain->id,\n            'approver_role' => 'hr_manager',")], T_WS21),
+    ('QR-47', 'the stand-in step carries a clock (it would be reminded or escalated like an ordinary step)', AE, [("'sla_hours' => 0,\n            'on_breach' => 'none',\n            'require_comment' => false,\n            'source' => 'platform',\n            'workflow_id' => (int) $chain->id,", "'sla_hours' => 24,\n            'on_breach' => 'escalate',\n            'require_comment' => false,\n            'source' => 'platform',\n            'workflow_id' => (int) $chain->id,")], T_WS21),
+    ('QR-48', 'the screen offers the automatic approve and reject again while their switch is off', REG, [("return ApprovalEngine::autoDecisionsEnabled() ? $all : array_diff_key($all, array_flip(['auto_approve', 'auto_reject']));", "return $all;")], T_WS21),
+    ('QR-49', 'the screen hides the automatic approve and reject even when an operator has switched them on', REG, [("return ApprovalEngine::autoDecisionsEnabled() ? $all : array_diff_key(", "return false ? $all : array_diff_key(")], T_WS21),
 ]
 
 

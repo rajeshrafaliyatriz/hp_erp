@@ -570,7 +570,7 @@ final class TalentSources extends SourceGroup
                 'action' => null,
             ],
             '/module/talent-management/administration' => [
-                'sources' => ['talent.workflows', 'talent.admin_audit_log'],
+                'sources' => ['talent.admin_audit_log'],
                 'purpose' => 'Configure the hiring and talent workflows and review the audit trail of changes.',
                 'action' => null,
             ],

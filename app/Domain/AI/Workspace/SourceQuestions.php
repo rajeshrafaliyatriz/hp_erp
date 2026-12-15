@@ -56,9 +56,6 @@ final class SourceQuestions
             'Which job postings are open?',
             'How many people applied to each job posting?',
         ],
-        'talent.workflows' => [
-            'Which hiring workflows are configured, and how many stages does each have?',
-        ],
         // Task
         'tasks.my_tasks' => [
             'How many tasks are recorded?',
