@@ -1,0 +1,66 @@
+{
+    "organisations": [
+        99201,
+        99202
+    ],
+    "profiles": [
+        180,
+        181,
+        182,
+        183,
+        184,
+        185,
+        186
+    ],
+    "users": {
+        "a_head": 727,
+        "a_admin": 728,
+        "a_hr": 729,
+        "a_emp1": 730,
+        "a_emp2": 731,
+        "a_emp3": 732,
+        "a_off": 733,
+        "a_plain": 734,
+        "b_admin": 735,
+        "b_emp": 736
+    },
+    "departments": {
+        "WF Dept A1": 2330,
+        "WF Dept A2": 2331,
+        "WF Dept B1": 2332
+    },
+    "counts_before": {
+        "school_setup": 22,
+        "tbluser": 467,
+        "tbluserprofilemaster": 118,
+        "tblgroupwise_rights_g2g": 7300,
+        "personal_access_tokens": 69,
+        "academic_year": 17,
+        "hrms_departments": 1282,
+        "tenant_setting": 0,
+        "g2g_event": 7482,
+        "g2g_event_delivery": 5748,
+        "g2g_notification": 7,
+        "task": 3920,
+        "task_management_idempotency_keys": 280,
+        "g2g_automation": 0,
+        "g2g_automation_version": 0,
+        "g2g_automation_schedule": 0,
+        "g2g_automation_run": 0,
+        "g2g_automation_run_step": 0,
+        "g2g_automation_heartbeat": 0,
+        "lms_course_enroll": 1496,
+        "sub_std_map": 98
+    },
+    "created_at": "2026-12-14T12:42:38+00:00",
+    "my_workflows_menu_id": 511,
+    "profile_ids": {
+        "A_admin": 180,
+        "A_hr": 181,
+        "A_head": 182,
+        "A_emp": 183,
+        "A_plain": 184,
+        "B_admin": 185,
+        "B_emp": 186
+    }
+}

@@ -1,0 +1,26 @@
+PASS P0a HR has a non-empty sidebar (screens under two modules, none of them Role and Permissions)
+PASS P0b the employee has a non-empty sidebar
+PASS P0c the role with no rights row at all has an EMPTY sidebar
+PASS T1a the Administrator opens Role and Permissions (the roles list and the matrix show)
+PASS T1b ... and the screen asked for its own data
+PASS T2a HR who types the address of Role and Permissions is told: You don't have access to this screen
+PASS T2b ... with the way back ("Back to my screens") and the sentence naming Role & Permissions
+PASS T2c ... no grey placeholder blocks are left on the page
+PASS T2d ... the sidebar of the role was read (it is still there)
+PASS T2e ... and the screen was never mounted: it made no call of its own
+PASS T3a an employee who types the address of Role and Permissions is told: You don't have access to this screen
+PASS T3b ... with the way back ("Back to my screens") and the sentence naming Role & Permissions
+PASS T3c ... no grey placeholder blocks are left on the page
+PASS T3d ... the sidebar of the role was read (it is still there)
+PASS T3e ... and the screen was never mounted: it made no call of its own
+PASS T4a HR opens Organization Profile, a screen the role holds: the answer came and it is not refused
+PASS T4b an employee opens Organization Profile, a screen the role holds: the answer came and it is not refused
+PASS T5 the dashboard (not a /module/ screen) is never judged: no "no access" screen for HR
+PASS T6a a person whose role has no screen is told: Your role has no screens yet
+PASS T6b ... no grey placeholder blocks for ever, and no button that leads nowhere
+PASS T7a when the screen-access call answers 404 the shell does NOT block the screen (fail open)
+PASS T7b ... the screen mounted and asked its own API, which is the real gate
+PASS T8 once the role holds View on Role and Permissions the same address opens the screen (no stale refusal)
+
+23 passed, 0 failed
+exit code: 0

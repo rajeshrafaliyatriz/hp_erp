@@ -59,6 +59,11 @@ Route::prefix('user')->group(function () {
         [tblmenumasterG2gController::class, 'displayPlatformServicesRightsG2g'])
         ->middleware('api.token')->name('ajax_platform_services_rights_g2g');
 
+    // D10. The screens of the content map the caller's role does not hold View on, for the shell's "no access" screen. The caller's own identity only.
+    Route::get('ajax_screen_access_g2g',
+        [tblmenumasterG2gController::class, 'displayScreenAccessG2g'])
+        ->middleware('api.token')->name('ajax_screen_access_g2g');
+
     Route::post('save_groupwiserights_g2g',
         [tblmenumasterG2gController::class, 'storeGroupwiseRightsG2g'])
         ->middleware('profile:admin')->name('save_groupwiserights_g2g');

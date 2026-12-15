@@ -46,7 +46,7 @@ function put(string $table, array $row): int
 }
 
 $before = [];
-foreach (['school_setup', 'tbluser', 'tbluserprofilemaster', 'tblgroupwise_rights_g2g', 'personal_access_tokens', 'academic_year', 'g2g_event', 'g2g_event_delivery', 'g2g_audit_log', 'tenant_setting'] as $t) {
+foreach (['school_setup', 'tbluser', 'tbluserprofilemaster', 'tblgroupwise_rights_g2g', 'personal_access_tokens', 'academic_year', 'g2g_event', 'g2g_event_delivery', 'g2g_audit_log', 'tenant_setting', 'menu_right_shadow_log'] as $t) {
     if (Schema::hasTable($t)) {
         $before[$t] = DB::table($t)->count();
     }

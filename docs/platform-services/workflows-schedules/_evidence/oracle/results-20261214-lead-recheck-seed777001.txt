@@ -1,0 +1,63 @@
+SCHEDULE ORACLE - App\Domain\Automation\Time (Workflows and Schedules, track T1)
+run: 2026-12-14T11:29:01Z   seed: 777001   random rules requested: 2500 (+ hand-built edge rules)
+window compared: 2026-01-01T00:00:00Z .. 2028-12-31T23:59:59Z   cap per rule: 400 occurrences   next() instants per rule: 20
+PHP 8.2.12: time-zone database (timezone_version_get) 2023.3; default zone for this run: America/Los_Angeles (the code must not depend on it)
+Python 3.13.1: tzdata 2026.6, python-dateutil 2.9.0.post0; oracle = dateutil.rrule (wkst=MO) + zoneinfo fold=0
+
+== rules
+generated 2646 valid rules: dst 1120, edge 138, never-matches 8, random 1380
+by frequency: once 181, hourly 329, daily 551, weekly 623, monthly 652, yearly 310
+by zone: Asia/Kolkata 303, America/New_York 602, Europe/London 567, Australia/Lord_Howe 572, Asia/Kathmandu 298, UTC 304
+rules whose local time is 01:30, 02:00, 02:30 or 03:00: 680 (26%)
+with until: 666, with count: 526, with both: 146
+daylight-saving change dates aimed at (2026 and 2027, local, found by scanning zoneinfo): America/New_York: 2026-03-08, 2026-11-01, 2027-03-14, 2027-11-07; Europe/London: 2026-03-29, 2026-10-25, 2027-03-28, 2027-10-31; Australia/Lord_Howe: 2026-04-05, 2026-10-04, 2027-04-04, 2027-10-03
+
+dateutil + zoneinfo expectations computed for 2646 rules in 3 s
+PHP answered 2646 rules in 6 calls, 6 s (classes loaded from app/Domain/Automation/Time/ScheduleCalculator.php)
+
+== comparison, instant by instant
+rules compared: 2646 of 2646
+occurrences compared: 229991   (of which the local time did not exist: 410; the local time happened twice: 341)
+next() queries compared: 52920
+upcoming() lists compared (the next five from one instant per rule, each found the way next() finds it from the one before): 2646
+localToUtc compared on its own (no rule around it): 30000 local times in 6 zones, 2000 to 2100, 3945 of them missing and 3789 doubled on their day
+checks on each rule: written as ScheduleRule::toArray() writes it, it came back unchanged 2646/2646; it survives its own JSON 2646/2646; every result is a UTC CarbonImmutable 2646/2646
+DISAGREEMENTS: 0   (LOGIC 0, TZDATA-DRIFT 0)   <- must be 0
+
+== time-zone databases on the zones the rules use (2025-01-01 .. 2029-01-01, probed every 15 minutes)
+PHP's database 2023.3 against Python's tzdata 2026.6: PHP's offset changes (getTransitions) vs zoneinfo's offset at each probe
+  Asia/Kolkata           0 offset changes, 140256 probes, 0 probes where the two databases give different offsets
+  America/New_York       8 offset changes, 140256 probes, 0 probes where the two databases give different offsets
+  Europe/London          8 offset changes, 140256 probes, 0 probes where the two databases give different offsets
+  Australia/Lord_Howe    8 offset changes, 140256 probes, 0 probes where the two databases give different offsets
+  Asia/Kathmandu         0 offset changes, 140256 probes, 0 probes where the two databases give different offsets
+  UTC                    0 offset changes, 140256 probes, 0 probes where the two databases give different offsets
+  (a disagreement above would be reported as TZDATA-DRIFT, not LOGIC, when a rule met it)
+
+== drift probe (informational; not counted in the disagreements above)
+zones whose rules changed after tz database 2023.3. A daily 09:00 rule from 2026-01-01, 730 runs, PHP against dateutil + zoneinfo:
+  America/Asuncion       385 of 730 runs differ (TZDATA-DRIFT); offsets differ at 73936 of 140256 15-minute probes; first: python 2026-03-22T12:00:00Z, php 2026-03-22T13:00:00Z
+  Asia/Almaty            730 of 730 runs differ (TZDATA-DRIFT); offsets differ at 140256 of 140256 15-minute probes; first: python 2026-01-01T04:00:00Z, php 2026-01-01T03:00:00Z
+  Asia/Qostanay          730 of 730 runs differ (TZDATA-DRIFT); offsets differ at 140256 of 140256 15-minute probes; first: python 2026-01-01T04:00:00Z, php 2026-01-01T03:00:00Z
+  America/Scoresbysund   730 of 730 runs differ (TZDATA-DRIFT); offsets differ at 140256 of 140256 15-minute probes; first: python 2026-01-01T11:00:00Z, php 2026-01-01T10:00:00Z
+  Antarctica/Vostok      730 of 730 runs differ (TZDATA-DRIFT); offsets differ at 140256 of 140256 15-minute probes; first: python 2026-01-01T04:00:00Z, php 2026-01-01T03:00:00Z
+  Asia/Gaza                0 of 730 runs differ (no difference); offsets differ at 672 of 140256 15-minute probes
+  Asia/Hebron              0 of 730 runs differ (no difference); offsets differ at 672 of 140256 15-minute probes
+  America/Coyhaique      PHP refuses the rule: {'tz': 'Choose a time zone from the list, for example Asia/Kolkata.'}
+
+== simulated year: a clock stepped minute by minute through 2026, next() called once per fire to chain the occurrences (what the engine will do)
+  equal     daily 09:00 Kolkata: 365 fires, 366 next() calls, 525600 minute ticks
+  equal     daily 02:30 New York (does not exist on 8 Mar): 365 fires, 366 next() calls, 525600 minute ticks
+  equal     daily 01:30 New York (happens twice on 1 Nov): 365 fires, 366 next() calls, 525600 minute ticks
+  equal     weekly Sunday 01:30 London (both changes are Sundays): 52 fires, 53 next() calls, 525600 minute ticks
+  equal     daily 02:15 Lord Howe (30-minute gap on 4 Oct): 365 fires, 366 next() calls, 525600 minute ticks
+  equal     daily 01:45 Lord Howe (30-minute overlap on 5 Apr): 365 fires, 366 next() calls, 525600 minute ticks
+  equal     monthly 31st UTC (short months skipped): 7 fires, 8 next() calls, 525600 minute ticks
+  equal     monthly last day 23:59 Kathmandu (+05:45): 12 fires, 13 next() calls, 525600 minute ticks
+  equal     monthly first Monday 03:00 New York: 12 fires, 13 next() calls, 525600 minute ticks
+  equal     monthly last Friday 18:00 London: 12 fires, 13 next() calls, 525600 minute ticks
+  equal     yearly 8 March 02:30 New York (the gap day): 1 fires, 2 next() calls, 525600 minute ticks
+  equal     hourly elapsed hours from 00:30 New York: 8760 fires, 8761 next() calls, 525600 minute ticks
+simulated year: 12 rules, 10681 fires, chains all equal the oracle
+
+RESULT: PASS   (2646 rules, 229991 occurrences, 52920 next() queries, 2646 upcoming() lists, 30000 localToUtc, 0 disagreements, simulated year equal, mutation check skipped; elapsed 16 s)

@@ -4,6 +4,8 @@
 
 **Update 14 Dec (tamari ha pachi):** commit, push ane PR thayu (PR numbers niche section 11 ma), ane **db3 par audit + ek nano change** thayo (section 11). Test mate dev database ma be nakli organisation (99001 ane 99002) banavi, test kari ane kadhi nakhi chhe (section 9).
 
+**Update 14 Dec (sanje):** tame "d4 haa", "haa aa krvu che" ane "haa kri de proper" kahyu. **Trane kaam thayu (section 12). Commit / push / PR hajee nathi karyu: tame kaho etle karu.** PR #647 ane #447 tame pehla j merge kari didha, etle aa nava kaam mate nava PR banse.
+
 Tag: **verified** = mein chalavi ne joyu. **read in source** = fakat code vanchyu. **unverified** = joi nathi shakyo.
 
 ## 1. Ek line ma
@@ -128,3 +130,46 @@ Skill nu pehlu pagalu "screen no sacho audit" chhe, pachi nakki karvu ke ketlu b
 **PR ane commit:** **hp_erp PR #647** (https://github.com/rajeshrafaliyatriz/hp_erp/pull/647, commit `1d1f3dd9`, 19 files) ane **g2gv0 PR #447** (https://github.com/zeeltank/g2gv0/pull/447, commit `78cb4bfe`, 16 files). Banne **existing branch** (`Milan-2` / `milan1`) par, navi branch nathi banavi. Commit ma fakat mara paths j. Commits: `1d1f3dd9` (back end), `85b66f75` (docs), `70b20a2c` (bhool sudhari: docs commit ma bija session nu `workflows-schedules` folder pan chadhi gayu hatu, te branch mathi kadhi nakhyu; e files e session na working tree ma salamat chhe). **Merge no kram: pehla hp_erp, pachi g2gv0.**
 
 **Yaad rakhjo: push etle deploy nathi.** PR merge karo (pehla hp_erp, pachi g2gv0), ane production server par backend update karo. Tya sudhi aa badhu live ma nathi.
+
+## 12. Aaje sanje (14 Dec): D4, D1, D10
+
+| Kaam | Sthiti | Ek line ma |
+|---|---|---|
+| **D4** data sudhaaro | **thayu, db3 ane dev banne par** | user 23 potani organisation ni Administrator par; Executive role (organisation 18, 4 manas) ne "Main Dashboard" nu View; dev par pan 37 / 40 ane user 55 |
+| **D1** menu rights API par | **shadow mode banavyo: kai block nathi thatu** | 24 rule, 205 write route; kon roki sakat te ek table ma gane chhe; 2 hafta pachi report joi ne rule-by-rule enforce |
+| **D10** "no access" screen | **banavyu, khara browser ma 23 mathi 23** | role pase screen nu View na hoy to "You don't have access to this screen"; role pase ek pan screen na hoy to "Your role has no screens yet" |
+
+### db3 par aaje shu badlyu (traan vastu, badhi undo sathe)
+
+1. **User 23** (tenant 1, inactive) tenant 6 ni Administrator par hato; have tenant 1 ni potani Administrator profile (1) par. Undo: `UPDATE tbluser SET user_profile_id = 16 WHERE id = 23 AND user_profile_id = 1;`
+2. **1 row** (id 14391): organisation 18 ni Executive role ne "Main Dashboard" nu View (e j sauthi nichlu baseline chhe je tema Employee role pase pan chhe). Jethi e 4 manas khali sidebar ma na aave. **Aa mari potani samjan chhe**: konu su aapvu e tamaro nirnay chhe, etle fakat sauthi nichlu aapyu. Undo: `DELETE FROM tblgroupwise_rights_g2g WHERE id = 14391;`
+3. **Navi khali table** `menu_right_shadow_log` (D1 no hisaab rakhva). Pehla scratch table par rehearsal karyu. Kai data nathi, code deploy thaya vagar kai asar nathi. Undo: table drop.
+
+Dev par: 4 View row (37 / 40), user 55, user 23 ane e j navi table. Badhu before-image ane undo sathe: `_evidence/d4-change-*.json`.
+
+### Tamare mate (nirnay / yaad)
+
+1. **Commit + push + PR kari dau?** (haa kaho). Dhyan: `Milan-2` branch par bija session na 4 commit (Workflows and Schedules) pan chhe, push karu to e pan sathe jase.
+2. **2 hafta pachi mane kaho "report joi lo".** Hu `php artisan rights:shadow-report --days=14 --connection=live` chalavi ne kai rule enforce thay te kahis. Code deploy thaya pachi j ganatri chalu thase.
+3. **Performance / Compensation rule ne enforce na karvo:** e screen hidden chhe ane **koi pan role pase tena par Add / Edit / Delete nathi** (dev ane db3 banne par 0). Enforce karta HR pan band thai jaay.
+4. **HR manager (3 role, 14 manas), HR executive, department head, reporting manager, recruiter** ne ghani HR screens par write right nathi, jyare route atyare tene jave chhe. 2 hafta na report par tame nakki karsho: right aapvo ke block karvu.
+5. **User 3** (tenant 1): `is_admin = 1` pan Employee profile. Tame kaho e manas administrator chhe ke employee, pachi flag ke role sudharu.
+6. **Navi organisation = 6 khali role** (RP-030): aaje 26 ane 27 navi organisation bani (bija e), darek ne 6 role malya jema koi screen nathi. Tame kaho to banavti vakhate Employee jeva baseline View aapi dau.
+7. **Juna write routes jena par gate nathi** (RP-029): `hrms/update_user_att`, `hrms-in-time/store`, `hrms-out-time/store`, `hrms-general-setting/store` (executive / auditor pan lakhi shake), ane 4 orphan library routes. Koi screen e vaparta nathi. Tame kaho to gate lagavi dau ke kadhi nakhu.
+8. **db3 par audit projector** (D13) haju chalto nathi: nava `rights.changed` events Settings > Audit ma nahi dekhay.
+
+### Kya joi shako
+
+- **No access screen:** HR ke employee login thai ne `/module/organizational-management/user-management/role-and-permissions` nakhe. Screenshots: `_evidence/screens/d10-*.png`.
+- **Shadow report:** `php artisan rights:shadow-report --days=14` (dev par atyare khali, kemke kai chalyu nathi).
+- **Dastavej:** `03-D1-ENFORCEMENT-RULES.md` (24 rule, shu judge thay ane shu nahi, enforce kem karvu), `00-PROGRESS.md` section 5c ane 9.
+
+### Saabiti (badhu mein chalavi ne joyu)
+
+- **D1:** 31 test (24 + 7), **30 mutation badhi pakadai**, khara server par **20 mathi 20** (shadow 10, ek rule enforce 7, kill switch 3).
+- **D10:** back end 8 test + 6 mutation; front end **125 test**, **173 test (juna, kai tutyu nathi)**, 12 mutation (sub-agent) + 6 (mari) + 4 (mari vadhaaru) badhi pakadai, eslint ane tsc saaf; **khara browser ma 23 mathi 23**. Pehla be run mara test set-up ni bhul thi fail thaya (server dhimo + HR ne khali sidebar), product ni nahi: section 9b ma lakhyu chhe.
+- **Test records:** dev par 2 nakli organisation (99001 / 99002) banavi, kadhi nakhi (kai baki nathi). Dev par bija session ni potani nakli organisation (99201 / 99202) pan chhe, e meri nathi.
+
+### Haju verify nathi thayu (saachu)
+
+Dark mode, phone width, asli login flow (token inject karyo), `next/link` thi screen badalvu, ane front end ni 14 mutation (test chhe pan mutation thi sidhdh nathi). D1 ne asli production ma nathi chalavyu (deploy baki).

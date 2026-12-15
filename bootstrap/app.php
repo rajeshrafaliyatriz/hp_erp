@@ -120,6 +120,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // TASK_LINKS_ENABLED is off). Docs/task-integration/CONTRACT.md C3.
         $middleware->appendToGroup('api', [\App\Http\Middleware\MirrorCrmAssignments::class]);
 
+        // D1 (14 Dec 2026): the Add / Edit / Delete menu rights on the write routes of the modules named in config/menu_rights_enforcement.php, in SHADOW (count what would be refused,
+        // refuse nothing: the default) or ENFORCE. GLOBAL rather than a group, for the reason given above (167 routes carry no group); it decides from the path, and a request no rule
+        // names costs a method test and a few pattern tests. MENU_RIGHTS_MODE=off switches it off entirely. App\Support\MenuRightsEnforcement says what it never judges.
+        $middleware->append(\App\Http\Middleware\EnforceMenuRights::class);
+
         $middleware->alias([
             'menu' => \App\Http\Middleware\MenuMiddleware::class,
             'session' => \App\Http\Middleware\SessionMiddleware::class,

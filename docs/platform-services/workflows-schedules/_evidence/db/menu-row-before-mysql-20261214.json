@@ -1,0 +1,28 @@
+{
+    "connection": "mysql",
+    "host": "202.47.117.220",
+    "phase": "before",
+    "at_php": "2026-12-14T12:00:10+00:00",
+    "version": "10.11.9-MariaDB-log",
+    "migration_recorded": 0,
+    "root": {
+        "id": 1,
+        "menu_name": "Organizational Management",
+        "level": 1,
+        "status": 1,
+        "access_link": "/module/organizational-management"
+    },
+    "row": null,
+    "next_sort_order_if_created": 24,
+    "administrator_profiles": 22,
+    "administrator_profiles_with_null_role_key": 2,
+    "would_insert": {
+        "menu_name": "My workflows",
+        "parent_id": 1,
+        "level": 2,
+        "access_link": "/platform-services/my-workflows",
+        "status": 0,
+        "sort_order": 24
+    },
+    "would_grant_administrator_profiles": 22
+}

@@ -66,6 +66,10 @@ class SchedulerHardeningTest extends TestCase
             'leave:escalate' => 60, 'approvals:escalate' => 60, 'crm:tickets-escalate-sla' => 60, 'signals:connectors:sync-scheduled' => 2, 'documents:purge-trash' => 120,
             'idms:purge-trash' => 120, 'gtm:tick' => 10, 'reports:send-scheduled' => 30, 'opportunities:forecast-snapshot' => 120, 'product-master:check' => 120,
             'ai:sync-modules' => 120, 'group:reap' => 60, 'tasks:sync-crm-assignments' => 30,
+            // Workflows and Schedules (CONTRACT.md section 7): the clock job runs inside its own minute, so a lock left behind by a killed tick must not outlive five.
+            'automations:tick' => 5,
+            // Added on 8 Dec (b3dd0bde) without being recorded here, which left this test red at HEAD: hourly, so its lock expires after an hour like the other hourly jobs.
+            'g2g:eb-crossref-sync' => 60,
         ];
         $seen = [];
 
@@ -91,7 +95,7 @@ class SchedulerHardeningTest extends TestCase
             $held = in_array($name, ['leave:escalate', 'documents:purge-trash'], true);
 
             // the table guards are tested on their own; this loop is about the hold
-            if (in_array($name, ['g2g:graph-drain', 'opportunities:forecast-snapshot', 'product-master:check'], true)) {
+            if (in_array($name, ['g2g:graph-drain', 'opportunities:forecast-snapshot', 'product-master:check', 'g2g:eb-crossref-sync', 'automations:tick'], true)) {
                 continue;
             }
             $this->assertSame(! $held, $event->filtersPass(app()), "{$name}: " . ($held ? 'held, so it must be skipped' : 'not held, so it must be allowed to start'));
@@ -159,6 +163,24 @@ class SchedulerHardeningTest extends TestCase
         $this->assertFalse($event->filtersPass(app()), 'no outbox table on this database: skipped, not failed every minute');
 
         Schema::create('g2g_graph_outbox', function ($t) {
+            $t->bigIncrements('id');
+        });
+        $this->assertTrue($event->filtersPass(app()));
+    }
+
+    public function test_the_workflow_clock_runs_every_minute_in_the_foreground_and_waits_for_its_table(): void
+    {
+        $event = $this->eventFor('automations:tick');
+
+        $this->assertSame('* * * * *', $event->expression);
+        $this->assertFalse($event->runInBackground, 'a background entry is closed by schedule:finish, which never reports on the Windows machines: its ledger row would stay open for ever');
+        $this->assertTrue($event->onOneServer);
+        $this->assertSame('automations.tick', collect(config('platform_services.tasks'))->search(fn ($t) => ($t['command'] ?? null) === 'automations:tick'), 'catalogued, so the System jobs screen can name it');
+
+        $this->assertFalse(Schema::hasTable('g2g_automation_run'));
+        $this->assertFalse($event->filtersPass(app()), 'a host that has not run the migration yet skips the clock instead of failing every minute');
+
+        Schema::create('g2g_automation_run', function ($t) {
             $t->bigIncrements('id');
         });
         $this->assertTrue($event->filtersPass(app()));

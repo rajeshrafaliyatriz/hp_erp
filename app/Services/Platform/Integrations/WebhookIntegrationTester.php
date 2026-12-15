@@ -2,6 +2,8 @@
 
 namespace App\Services\Platform\Integrations;
 
+use App\Support\Net\OutboundTargetGuard;
+use DomainException;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -20,12 +22,24 @@ class WebhookIntegrationTester implements IntegrationTester
 {
     private const TIMEOUT_SECONDS = 8;
 
+    public function __construct(private readonly ?OutboundTargetGuard $guard = null) {}
+
     public function test(array $config): array
     {
         $url = trim((string) ($config['url'] ?? ''));
 
         if ($url === '' || filter_var($url, FILTER_VALIDATE_URL) === false) {
             return ['ok' => false, 'message' => 'A valid URL is required.'];
+        }
+
+        // BEFORE ANY REQUEST (COM-010): the endpoint is whatever the organisation typed, and this call is a POST that carries a signature made with their secret. A
+        // refusal is an ordinary failed test, not an error.
+        $guard = $this->guard ?? app(OutboundTargetGuard::class);
+
+        try {
+            $guard->assertPublicUrl($url);
+        } catch (DomainException $refused) {
+            return ['ok' => false, 'message' => $refused->getMessage()];
         }
 
         $payload = json_encode([
@@ -44,6 +58,8 @@ class WebhookIntegrationTester implements IntegrationTester
         try {
             $response = Http::withHeaders($headers)
                 ->timeout(self::TIMEOUT_SECONDS)
+                // a redirect is followed only while every hop is a public address: a public URL that answers "moved to http://169.254.169.254/" is refused
+                ->withOptions(['allow_redirects' => ['max' => 3, 'on_redirect' => $guard->onRedirect()]])
                 ->withBody((string) $payload, 'application/json')
                 ->post($url);
 
@@ -55,6 +71,8 @@ class WebhookIntegrationTester implements IntegrationTester
                 'ok' => false,
                 'message' => 'The endpoint responded with ' . $response->status() . '.',
             ];
+        } catch (DomainException $refused) {
+            return ['ok' => false, 'message' => $refused->getMessage()];
         } catch (Throwable $exception) {
             // A connection failure, DNS failure or timeout — Laravel's HTTP client
             // wraps these in a ConnectionException whose message already names which.

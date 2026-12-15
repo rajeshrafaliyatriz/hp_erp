@@ -6,7 +6,17 @@ Je mein joyu ane saabit karyu chhe te "verified" chhe. Je mein fakat code ma van
 
 ---
 
-## D1. Menu rights badhi API par lagu nathi (RP-007) - sauthi mota nirnay
+## D1. Menu rights badhi API par lagu nathi (RP-007) - sauthi mota nirnay - **phase 1 (shadow mode) banavyo, tame "haa aa krvu che" kahyu (14 Dec)**
+
+**Aaje shu thayu:** 24 rule, jena 205 write route (employees, payroll, performance / compensation, leave configuration, expenses, attendance admin, departments, recruitment, onboarding, offboarding, mobility, disciplinary...) ne hve "role ma Add / Edit / Delete chhe?" e pucchay chhe. **Shuruaat ma kai block nathi thatu (shadow mode)**: fakat kon roki sakat te ek table (`menu_right_shadow_log`) ma gane chhe. 2 hafta pachi `php artisan rights:shadow-report` report aapse; tyar pachi j rule-by-rule enforce karishu. Kill switch: `MENU_RIGHTS_MODE=off`. Badhu dev par saabit karyu (24 + 7 test, 30 mutation, ane khara server par 20 check). **db3 par fakat navi khali table banavi** (code deploy nathi thayo, etle atyare kai asar nathi). Puro hisaab: `03-D1-ENFORCEMENT-RULES.md`.
+
+**Be vaat tamara dhyan mate:** (1) **Performance / Compensation** na rule ne atyare enforce na karvo: e screen hidden chhe ane **koi pan role pase tena par Add / Edit / Delete nathi** (dev ane db3 banne par 0), etle enforce karta HR pan band thai jaay. Pehla rights aapva padse. (2) Bija ghana rule ma **HR manager (3 role, 14 manas), HR executive, department head, reporting manager, recruiter** ne e screen par write right nathi, jyare route atyare tene jave chhe (`profile:admin,hr`). Etle 2 hafta na report par tame nakki karsho: ae role ne right aapvo ke block karvu.
+
+**Tamare shu karvanu (baki):** 2 hafta pachi mane "report joi lo" kaho (mane yaad apavjo). Tyare hu report vanchi ne kai rule enforce thay tem kahis.
+
+---
+
+(Mool salah, jema thi nirnay lidho:)
 
 **Shu chhe:** Role and Permissions ma je View / Add / Edit / Delete tick karo chho, te sidebar ma screen dekhadvama to lagu padey chhe. Pan backend ni ghani API tene tapaselti nathi. 1,460 write route ma thi 398 ma fakat "login thayelu hovu" j joiye. (verified: route list)
 
@@ -38,21 +48,23 @@ Je mein joyu ane saabit karyu chhe te "verified" chhe. Je mein fakat code ma van
 
 ---
 
-## D4. Data sudhaarva - **db3 par thodu karyu (tamari ha thi), baki tamari ha pachi**
+## D4. Data sudhaarva - **karyu (db3 ane dev banne par), tame "d4 haa" kahyu pachi (14 Dec)**
 
-14 Dec e tamari ha pachi mein **db3 par pan audit karyo: dev jevu j chitra**. Pachi db3 par fakat nichhe "karyu" lakhelu badlyu (before-image ane undo sathe: `_evidence/db3-change-20261214.json`). Dev par kai badlyu nathi.
+14 Dec e tamari ha pachi mein **db3 par pan audit karyo: dev jevu j chitra**. Pachi tame "d4 haa" kahyu, etle bakina sudhaara pan db3 ane dev banne par karya (before-image ane undo sathe: `_evidence/db3-change-20261214.json`, `d4-change-db3-20261214.json`, `d4-change-mysql-20261214.json`). Je kai nathi karyu te tamari pasand mate chhodyu chhe: niche juo.
 
 | Shu | Kem problem chhe | db3 par | Mari salah (baki mate) |
 |---|---|---|---|
 | Administrator profile 37 (tenant 13) ane 40 (tenant 14) ne Role and Permissions nu View nathi | Aa administrators (3 active manas) screen kholi nathi sakta, ane navo niyam em ne Save pan nathi karva deto | **Karyu:** 4 View row (menu 8 ane 23) umeri, fakat View, potani organisation ni stamp sathe | - |
 | User 55 (tenant 9, active) tenant 7 ni Administrator profile par | Ek organisation no manas bija organisation ni role thi chale chhe | **Karyu:** tenant 9 ni potani Administrator profile (25) par move karyo. Banne profile sarkhi rights aape chhe, fakat menu 481 (Simulation Learning, tenant 7 ni) jatu rahyu. Tenant 9 ma e ek j manas chhe, ane e kyare login thayo nathi | Undo: `UPDATE tbluser SET user_profile_id = 19 WHERE id = 55 AND user_profile_id = 25;` |
-| User 23 (tenant 1, **inactive**) tenant 6 ni Administrator par | Inactive etle login nathi thai shakto, atyare harmless | Nathi karyu | Tame kaho: sahi profile ma move karvo ke role kadhi nakhvi |
-| User 3 (tenant 1): `is_admin = 1` pan profile Employee | Flag ane role ek bija sathe mel nathi khata | Nathi karyu | Tame kaho shu sachu chhe, pachi e mujab |
-| 42 profile jena par koi screen nathi (4 active manas) | Teo ne sidebar khali dekhay chhe ane badhi screen par grey placeholder aave chhe (D10) | Nathi karyu (konu su aapvu e business nirnay chhe) | Tame role pramane View aapo. Role ni screen ma have lal-pili chetavani dekhay chhe |
+| User 23 (tenant 1, **inactive**) tenant 6 ni Administrator par | Inactive etle login nathi thai shakto, atyare harmless | **Karyu (db3 ane dev):** tenant 1 ni potani Administrator profile (1) par move karyo (role e j rahi, fakat potani organisation ma) | Undo: `UPDATE tbluser SET user_profile_id = 16 WHERE id = 23 AND user_profile_id = 1;` |
+| User 3 (tenant 1): `is_admin = 1` pan profile Employee | Flag ane role ek bija sathe mel nathi khata. 60 administrator ma thi 46 par e flag nathi, etle aadhunik code e flag vaparto j nathi | **Nathi karyu** (tame "haa" kahyu, pan "shu sachu chhe" e kahyu nathi) | Tame kaho: e manas administrator chhe ke Employee? Pachi e mujab flag ya role sudharu |
+| Profile jena par koi screen nathi (db3: 4 active manas, badhi tenant 18 ni "Executive" role par; dev: tenant 22 ni 3 role, 22 manas, `role_key` vagar) | Teo ne sidebar khali dekhay chhe ane badhi screen par grey placeholder aave chhe (D10) | **Aanshik karyu (db3):** Executive role (profile 91) ne fakat "Main Dashboard" nu View aapyu: e j sauthi nichlu baseline chhe je tenant 18 ni Employee role pase pan chhe (1 row, id 14391). Dev par kai nathi karyu: e 3 role ne `role_key` nathi, etle e tamara hath ma chhe | Baki screen tame role pramane View aapo. Undo: `DELETE FROM tblgroupwise_rights_g2g WHERE id = 14391;` |
 | 11 duplicate (profile, menu) jodi ane 432 jooni menu ni row | Kaun si row jite te random, gandagi | Nathi karyu | Duplicate: role ni agali Save aapo-aap saaf kari de chhe. 432 jooni row (menu j nathi): Save ene haath nathi lagadti, etle alag cleanup |
 | 58 active menu row jena parent hidden chhe (1,061 grant, 26 role) | Matrix ma dekhata nathi, grant/revoke nathi thai shakta | Nathi karyu | Parent ne unhide karvo ke e rows nu cleanup: tame batavo. Have save ene kharab nathi karti (fix thayu) |
 
-Dev par aa be fix (37 / 40 ane user 55) hajee nathi karya: kaho to e j script (`rp_db3_apply.php`) dev mate chalavi dau.
+Dev par pan have aa badhu thai gayu chhe (37 / 40 ni 4 View row, user 55, user 23): `rp_d4_apply.php` baki banne database par ek j transaction ma chalyu; biju vakhat chalavo to kai karto nathi.
+
+**Navi vaat (mari bhul nathi, tamara dhyan mate):** db3 par aaje 11:22 ane 11:23 UTC e **be navi organisation (26 ane 27) bijaa koi e banavi** ane darek ne 6 standard role (reporting manager, department head, HR executive, executive, auditor, recruiter) malya jema **koi screen nathi**. Etle 53 khali profile thaya (jena par atyare koi manas nathi). Navi organisation banavo tyare darek vakhat 6 khali role ume rahe chhe. Jyare e role par koi manas muko tyare te manas ne "Your role has no screens yet" dekhase (D10). Tame kaho to organisation banavatiye e 6 role ne Employee jeva baseline View aapi dau.
 
 ---
 
@@ -94,7 +106,19 @@ Hu kai commit ke push nathi karto. Tame kaho tyare. **Kram: pehla hp_erp (backen
 
 ---
 
-## D10. Jene right nathi te URL nakhe to "no access" screen (RP-026)
+## D10. Jene right nathi te URL nakhe to "no access" screen (RP-026) - **banavyu ane khara browser ma joyu, tame "haa kri de proper" kahyu (14 Dec)**
+
+**Aaje shu thayu:** shell have server ne puche chhe "aa role ne kai screens kholvani chhoot nathi" (`/user/ajax_screen_access_g2g`). **Jo role pase e screen nu View nathi** to grey dabba ne badle lakhelu aave chhe: **"You don't have access to this screen"** (sathe "Back to my screens" button). **Jo role pase ek pan screen nathi** to: **"Your role has no screens yet"** (kayam grey dabba nahi). Administrator ne kyare pan roke nahi. **Jo server no jawab na aave (juno server, error) to screen pehla jevi j khule** (e fakat salah chhe, taalu nathi; asli taalu screen ni potani API j chhe). Role ni Save pachi jawab fari vanchay chhe.
+
+**Saabiti:** real Chromium ma 23 mathi 23 check pass (admin screen khole chhe; HR ane employee Role and Permissions no address nakhe to "no access" juve chhe ane screen ni API bilkul nathi bolavati; je screen role pase chhe te khule chhe; dashboard kyare roke nahi; role vagar nu manas "no screens yet" juve chhe; server 404 aape to screen khule chhe; View aapya pachi fari khule chhe). 125 + 173 test, 12 + 6 + 4 mutation pakadaya, eslint ane tsc saaf.
+
+**Ek vadhaaru mein karyu:** sidebar no nakal browser ma 5 minute rakhay chhe. **Khali menu** e nakal ma na rakhvi, nahi to "no screens yet" juta manas ne administrator e screens aapya pachi pan e j dekhaat. 5 test ane 4 mutation sathe.
+
+**Baki (nirnay nathi, jaaneva mate):** je pages potani content aape chhe (dashboard, documents, my learning, signals) te gate ma nathi (jaanbujhine). Dark mode ane phone width joya nathi. Hajee commit nathi thayu.
+
+---
+
+(Mool salah, jema thi nirnay lidho:)
 
 **Shu chhe (verified):**
 1. Employee ke HR (right kadhya pachi) screen no address direct nakhe to API tene 403 aape chhe (data surakshit chhe). Pan page par fakat grey placeholder dekhay chhe, koi sentence nathi.

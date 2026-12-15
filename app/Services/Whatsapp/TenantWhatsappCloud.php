@@ -2,6 +2,7 @@
 
 namespace App\Services\Whatsapp;
 
+use App\Domain\Communication\Seam\GatewayGuard;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -55,6 +56,8 @@ class TenantWhatsappCloud
             'token' => $token,
             'phone_number_id' => $phone,
             'version' => preg_match('/^v\d+\.\d+$/', $version) ? $version : self::DEFAULT_VERSION,
+            // rides along so send() knows whose account this is (the Communication seam: CONTRACT.md section 7)
+            'tenantId' => $tenantId,
         ];
     }
 
@@ -63,6 +66,26 @@ class TenantWhatsappCloud
      * @return array{status: string, id: ?string, error: ?string, http: ?int}  'sent' = accepted by Meta, or 'failed'
      */
     public function send(array $account, string $to, string $message): array
+    {
+        // Through the Communication seam: the safety floor and the organisation's mode may hold the message BEFORE any request is made (answered as a failure
+        // carrying the plain reason, which every caller already records), and Meta's answer is recorded in the ledger either way.
+        $tenantId = (int) ($account['tenantId'] ?? 0);
+        $key = 'whatsapp:' . $tenantId;
+        $guard = new GatewayGuard();
+        $ticket = $guard->before('whatsapp', $tenantId, $to, $key);
+
+        if ($ticket['held']) {
+            return ['status' => 'failed', 'id' => null, 'error' => $ticket['sentence'], 'http' => null];
+        }
+
+        $result = $this->deliver($account, $to, $message);
+        $guard->after($ticket['row'], $tenantId, $key, ($result['status'] ?? '') === 'sent', $result['id'] ?? null, $result['error'] ?? null);
+
+        return $result;
+    }
+
+    /** @return array{status: string, id: ?string, error: ?string, http: ?int} the original send(), unchanged */
+    private function deliver(array $account, string $to, string $message): array
     {
         $url = "https://graph.facebook.com/{$account['version']}/{$account['phone_number_id']}/messages";
         $last = ['status' => 'failed', 'id' => null, 'error' => 'WhatsApp Cloud API request failed', 'http' => null];

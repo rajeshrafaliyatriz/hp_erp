@@ -1,0 +1,123 @@
+{
+  "run": 6,
+  "before_recovery": {
+    "run": {
+      "status": "running",
+      "attempt": 1,
+      "reaped": 0,
+      "reason": null,
+      "claimed_by": "LAPTOP-M6T4LHH9:23880:ggzovi",
+      "lease_expires_at": "2026-12-14 12:44:57"
+    },
+    "steps": [
+      {
+        "step_key": "slow",
+        "status": "running",
+        "attempt": 1,
+        "idempotency_key": "6c7d799956cf8847d0a5b3b4b2d05d9691294176",
+        "result": null,
+        "error": null
+      }
+    ],
+    "side_effect_rows": 1,
+    "side_effect_keys": [
+      "6c7d799956cf8847d0a5b3b4b2d05d9691294176"
+    ]
+  },
+  "after_recovery": {
+    "run": {
+      "status": "succeeded",
+      "attempt": 2,
+      "reaped": 1,
+      "reason": null,
+      "claimed_by": null,
+      "lease_expires_at": null
+    },
+    "steps": [
+      {
+        "step_key": "slow",
+        "status": "succeeded",
+        "attempt": 2,
+        "idempotency_key": "6c7d799956cf8847d0a5b3b4b2d05d9691294176",
+        "result": "Probe done.",
+        "error": null
+      }
+    ],
+    "side_effect_rows": 1,
+    "side_effect_keys": [
+      "6c7d799956cf8847d0a5b3b4b2d05d9691294176"
+    ]
+  },
+  "checks": [
+    {
+      "check": "the worker wrote its side effect and went to sleep",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "check": "after the kill the run is still \"running\", claimed once",
+      "expected": [
+        "running",
+        1,
+        0
+      ],
+      "actual": [
+        "running",
+        1,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "check": "...its step is stuck \"running\" (nobody closed it)",
+      "expected": [
+        "running"
+      ],
+      "actual": [
+        "running"
+      ],
+      "pass": true
+    },
+    {
+      "check": "...and the side effect exists once",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "check": "the next beat's reaper found the dead run and put it back",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    },
+    {
+      "check": "the run finished and succeeded",
+      "expected": "succeeded",
+      "actual": "succeeded",
+      "pass": true
+    },
+    {
+      "check": "it was claimed twice (the dead worker, then the recovery)",
+      "expected": 2,
+      "actual": 2,
+      "pass": true
+    },
+    {
+      "check": "its step finished",
+      "expected": [
+        "succeeded"
+      ],
+      "actual": [
+        "succeeded"
+      ],
+      "pass": true
+    },
+    {
+      "check": "THE SIDE EFFECT EXISTS EXACTLY ONCE: the same key, found already done",
+      "expected": 1,
+      "actual": 1,
+      "pass": true
+    }
+  ]
+}

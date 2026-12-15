@@ -32,6 +32,8 @@ class MariaDb101SafetyTest extends TestCase
     private const DOMAINS = [
         'app/Domain/Facts', 'app/Domain/OrgAccounts', 'app/Domain/AgentGateway', 'app/Domain/Ask', 'app/Domain/Campaigns', 'app/Domain/OutreachGate',
         'app/Domain/Numbering', 'app/Domain/ProductMaster', 'app/Http/Controllers/Api/Agent', 'app/Http/Controllers/Api/Facts', 'app/Http/Controllers/Api/Outreach',
+        // Workflows and Schedules (Docs/platform-services/workflows-schedules/CONTRACT.md): the whole domain runs against live's MariaDB 10.1.
+        'app/Domain/Automation',
     ];
 
     private const OUR_FILES = [
@@ -39,6 +41,8 @@ class MariaDb101SafetyTest extends TestCase
         'app/Domain/Crm/Leads/LeadFacts.php', 'app/Domain/Crm/Leads/LeadConsentFilter.php', 'app/Domain/Crm/Leads/LeadLinkBackfill.php', 'app/Domain/Crm/Leads/LeadDescription.php',
         'app/Domain/Crm/Sales/GtmSyncGuard.php', 'app/Domain/Crm/Sales/GtmResync.php', 'app/Domain/Crm/Sales/OpportunityStageHistory.php', 'app/Domain/Crm/Sales/OpportunityRules.php',
         'app/Domain/Crm/Sales/OpportunityLinkBackfill.php', 'app/Domain/Crm/Sales/ForecastSnapshots.php',
+        // Workflows and Schedules: the HTTP layer and the clock command (the domain itself is a DOMAINS entry above).
+        'app/Http/Controllers/Platform/AutomationController.php', 'app/Http/Controllers/Platform/AutomationRunController.php', 'app/Console/Commands/AutomationsTick.php',
     ];
 
     /** @var array<string, string> the migration constructs 10.1 refuses: label => regex (run on code with comments removed) */
@@ -89,7 +93,9 @@ class MariaDb101SafetyTest extends TestCase
     {
         $files = glob(dirname(__DIR__, 2) . '/database/migrations/*.php') ?: [];
 
-        return array_values(array_filter($files, fn (string $f) => strcmp(basename($f), self::FIRST_MIGRATION_NOT_ON_LIVE) >= 0 && str_starts_with(basename($f), '2026_12_')));
+        return array_values(array_filter($files, fn (string $f) => (strcmp(basename($f), self::FIRST_MIGRATION_NOT_ON_LIVE) >= 0 && str_starts_with(basename($f), '2026_12_'))
+            // Workflows and Schedules (Docs/platform-services/workflows-schedules/CONTRACT.md): named 2027_01_12_1nnnnn_ (the core tables, the My workflows menu row) so they sort after every migration on both hosts.
+            || str_starts_with(basename($f), '2027_01_12_1')));
     }
 
     /** @return list<string> */

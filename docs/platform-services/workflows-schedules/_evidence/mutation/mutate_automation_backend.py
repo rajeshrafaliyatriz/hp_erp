@@ -1,0 +1,269 @@
+"""Mutation proof for the Workflows and Schedules back end.
+
+A test suite that is green proves nothing until it is shown to go RED when a safeguard is taken away. This puts each safeguard of the engine back to the
+dangerous state it exists to prevent, one at a time, and requires the tests to fail. It always restores every file byte for byte, and proves it.
+
+    python Docs/platform-services/workflows-schedules/_evidence/mutation/mutate_automation_backend.py [ID ID ...]      (no ids: all of them)
+
+How it stays safe in a tree other people are working in:
+  - it holds the SAME lock directory the PHPUnit wrapper uses (D:\\g2g-wpa1-work\\phpunit.lock) for the whole of "break the file, run the tests, put the file
+    back", so nobody else's test run can ever see a deliberately broken file;
+  - the original bytes of every file are kept in memory and written back in a `finally`, and again at exit; each restore is checked against the SHA-256 taken
+    before the first change;
+  - it refuses to start if the baseline (no mutation) is not green, so a red run always means "the mutation was caught".
+
+Verdicts:  CAUGHT (the targeted tests failed),  CAUGHT-BY-FULL-SUITE (only the whole automation suite noticed: the targeted list is too short),  SURVIVED
+(nothing noticed: a test is missing or the mutant is equivalent, and the report says which it believes),  INVALID (the mutation did not apply or did not
+parse: it proves nothing and is fixed, never counted).
+"""
+import atexit
+import datetime
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+ROOT = r'C:\Users\MILAN\Downloads\hp_erp'
+PHP = r'C:\xampp\php\php.exe'
+LOCK = r'D:\g2g-wpa1-work\phpunit.lock'
+OUT = os.path.join(ROOT, 'Docs', 'platform-services', 'workflows-schedules', '_evidence', 'mutation')
+FULL = ['tests/Unit/Automation', 'tests/Feature/Automation']
+
+D = 'app/Domain/Automation/'
+SM, EI, RE, RF, RP, LC, PR, TK, HB = (D + 'Engine/' + n + '.php' for n in ('ScheduleMaterializer', 'EventIntake', 'RunExecutor', 'RunFactory', 'Reaper', 'Lifecycle', 'Pruner', 'Tick', 'Heartbeat'))
+TR, IP = D + 'Support/TargetResolver.php', D + 'Support/InternalPath.php'
+DV = D + 'Definition/DefinitionValidator.php'
+CP, LP = D + 'Registry/Providers/CoreProvider.php', D + 'Registry/Providers/LmsProvider.php'
+VI, SA = D + 'Policy/Visibility.php', D + 'Policy/ScopeAuthority.php'
+AS = D + 'Service/AutomationService.php'
+AC = 'app/Http/Controllers/Platform/AutomationController.php'
+RT = 'routes/platform.php'
+
+T_SM = ['tests/Feature/Automation/ScheduleMaterializerTest.php', 'tests/Feature/Automation/TickTest.php']
+T_EI = ['tests/Feature/Automation/EventIntakeTest.php', 'tests/Feature/Automation/ModuleProvidersTest.php']
+T_RE = ['tests/Feature/Automation/RunEngineTest.php', 'tests/Feature/Automation/CoreStepsTest.php']
+T_RUN = ['tests/Feature/Automation/RunEngineTest.php']
+T_TICK = ['tests/Feature/Automation/TickTest.php', 'tests/Feature/Automation/RunEngineTest.php']
+T_TR = ['tests/Feature/Automation/TargetsAndAuthorityTest.php', 'tests/Feature/Automation/CoreStepsTest.php']
+T_DV = ['tests/Unit/Automation/DefinitionValidatorTest.php', 'tests/Feature/Automation/CoreStepsTest.php']
+T_CS = ['tests/Feature/Automation/CoreStepsTest.php']
+T_MP = ['tests/Feature/Automation/ModuleProvidersTest.php']
+T_API = ['tests/Feature/Automation/AutomationApiTest.php', 'tests/Feature/Automation/TargetsAndAuthorityTest.php']
+
+# (id, what is put back to its dangerous state, file, [(exact text, replacement)], targeted tests)
+MUTATIONS = [
+    # ── the schedule clock ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    ('SM-1', 'a slot a few minutes late is no longer "on time"', SM, [("private const ON_TIME_SECONDS = 300;", "private const ON_TIME_SECONDS = 0;")], T_SM),
+    ('SM-2', 'a late slot is fired however late (the grace period is ignored)', SM, [("} elseif ($policy === 'fire_once' && $lateSeconds <= $graceSeconds) {", "} elseif ($policy === 'fire_once') {")], T_SM),
+    ('SM-3', 'a run still going no longer makes the next slot skip', SM, [("if ($overlap === 'skip' && (clone $open)->exists()) {", "if (false) {")], T_SM),
+    ('SM-4', 'the dedupe key of a slot is no longer the slot (a repeat tick doubles the run)', SM, [("$key = 's:' . $slot->format('YmdHis');", "$key = 's:' . uniqid();")], T_SM),
+    ('SM-5', 'the schedule never moves on after firing', SM, [("DB::table(Tables::SCHEDULE)->where('id', $schedule->id)->where('next_fire_at', $schedule->next_fire_at)->update($update);", "DB::table(Tables::SCHEDULE)->where('id', -1)->update($update);")], T_SM),
+    ('SM-6', 'a catch-up burst is not limited per tick', SM, [("$toFire = array_slice($slots, 0, $perTick);", "$toFire = $slots;")], T_SM),
+    ('SM-7', 'a finished once-schedule stays on the due list', SM, [("$update['active'] = 0;", "$update['active'] = 1;")], T_SM),
+    ('SM-8', 'a workflow that was switched off keeps firing', SM, [("if ($automation === null || $automation->status !== Status::ACTIVE || $automation->deleted_at !== null || empty($automation->current_version_id)) {", "if ($automation === null) {")], T_SM),
+    ('SM-9', 'a missed slot is no longer recorded as missed', SM, [("$this->recordMissed($automation, $schedule, $missed, $count >= 1000 ? null : $count);", "// not recorded")], T_SM),
+    # ── events becoming runs ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    ('EI-1', 'an event from before the workflow was switched on is acted on (back-fill)', EI, [("if ((string) $automation->activated_at > (string) $event->occurred_at) {", "if (false) {")], T_EI),
+    ('EI-2', 'one organisation\'s event starts another organisation\'s workflow', EI, [("if ($automation->trigger_event !== $event->type || (int) $automation->sub_institute_id !== (int) $event->sub_institute_id) {", "if ($automation->trigger_event !== $event->type) {")], T_EI),
+    ('EI-3', 'the delivery ledger is not written (the same event is read again for ever)', EI, [("DB::table(Tables::DELIVERY)->insertOrIgnore([", "$notWritten = ([")], T_EI),
+    ('EI-4', 'a person named in an event need not belong to the organisation', EI, [("return DB::table('tbluser')->where('id', (int) $id)->where('sub_institute_id', (int) $event->sub_institute_id)->exists() ? (int) $id : null;", "return (int) $id;")], T_EI),
+    ('EI-5', 'a personal workflow hears events about anyone', EI, [("Status::SCOPE_PERSONAL => $subject !== null && $subject === $ref,", "Status::SCOPE_PERSONAL => true,")], T_EI),
+    ('EI-6', 'a paused workflow still hears events', EI, [("$automations = DB::table(Tables::AUTOMATION)->where('status', Status::ACTIVE)->where('trigger_kind', Status::TRIGGER_EVENT)", "$automations = DB::table(Tables::AUTOMATION)->where('trigger_kind', Status::TRIGGER_EVENT)")], T_EI),
+    # ── running ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    ('RE-1', 'a run can be claimed by two workers (the compare-and-set result is ignored)', RE, [("return $claimed === 1 ? DB::table(Tables::RUN)->where('id', $runId)->first() : null;", "return DB::table(Tables::RUN)->where('id', $runId)->first();")], T_RE),
+    ('RE-2', 'the owner\'s right is no longer checked when a run starts', RE, [("$refusal = $this->guard->refusal($automation, (int) $run->version_id);", "$refusal = null;")], T_RE),
+    ('RE-3', 'a step that already succeeded runs again after a crash', RE, [("if (in_array($row->status, [Status::STEP_SUCCEEDED, Status::STEP_SKIPPED], true)) {", "if (false) {")], T_RE),
+    ('RE-4', 'a run cancelled by a person keeps going', RE, [("if (! $this->stillMine($run)) {", "if (false) {")], T_RE),
+    ('RE-5', 'a step\'s own condition is ignored', RE, [("if (! $this->conditions->passes((array) ($step['when'] ?? []), $facts)) {", "if (false) {")], T_RE),
+    ('RE-6', 'a waiting run is picked up before its wake-up time', RE, [("                ->orWhere(fn ($q) => $q->where('status', Status::RUN_WAITING)->where('wake_at', '<=', $nowStr));\n        })->update([", "                ->orWhere(fn ($q) => $q->where('status', Status::RUN_WAITING));\n        })->update([")], T_RE),
+    ('RE-7', 'the {{words}} in a step are not filled in', RE, [("$params[$key] = Template::render($value, $facts);", "$params[$key] = $value;")], T_RE),
+    ('RF-1', 'a repeated dedupe key makes a second run (plain insert, not insert-or-ignore)', RF, [("$inserted = DB::table(Tables::RUN)->insertOrIgnore([", "$inserted = DB::table(Tables::RUN)->insert([")], T_RUN),
+    ('RF-2', 'the daily limit per workflow is gone', RF, [("$limit = $this->limitReached((int) $automation->sub_institute_id, (int) $automation->id, $now);", "$limit = null;")], T_RUN),
+    ('RP-1', 'the reaper kills a long run whose worker is alive (the lease is ignored)', RP, [
+        ("$expired = DB::table(Tables::RUN)->where('status', Status::RUN_RUNNING)->where('lease_expires_at', '<', $nowStr)->orderBy('id')", "$expired = DB::table(Tables::RUN)->where('status', Status::RUN_RUNNING)->orderBy('id')"),
+        ("$still = fn () => DB::table(Tables::RUN)->where('id', $run->id)->where('status', Status::RUN_RUNNING)->where('lease_expires_at', '<', $nowStr);", "$still = fn () => DB::table(Tables::RUN)->where('id', $run->id)->where('status', Status::RUN_RUNNING);"),
+    ], T_RUN),
+    ('RP-2', 'a run whose worker keeps dying is requeued for ever', RP, [("if ((int) $run->reaped + 1 >= $max) {", "if (false) {")], T_RUN),
+    ('LC-1', 'a workflow never pauses itself after repeated failures', LC, [("if (count($last) < $limit || count(array_unique($last)) !== 1 || $last[0] !== Status::RUN_FAILED) {", "if (true) {")], T_RUN),
+    ('LC-2', 'a streak of SUCCESSES pauses a workflow', LC, [("if (count($last) < $limit || count(array_unique($last)) !== 1 || $last[0] !== Status::RUN_FAILED) {", "if (count($last) < $limit || count(array_unique($last)) !== 1) {")], T_RUN),
+    # ── the clock's own housekeeping ────────────────────────────────────────────────────────────────────────────────────────────────────
+    ('PR-1', 'a run still waiting is deleted when it is old', PR, [("$ids = DB::table(Tables::RUN)->whereIn('status', Status::RUN_TERMINAL)->where('created_at', '<', $cutoff)", "$ids = DB::table(Tables::RUN)->where('created_at', '<', $cutoff)")], T_TICK),
+    ('TK-1', 'pruning runs on every tick instead of once an hour', TK, [("if (Cache::add('automation:pruned:' . $started->format('YmdH'), 1, 3600)) {", "if (true) {")], T_TICK),
+    ('TK-2', 'one broken phase stops the whole clock', TK, [("$errors[] = $name . ': ' . mb_substr($e->getMessage(), 0, 160);", "throw $e;")], T_TICK),
+    ('TK-3', 'the clock never writes its pulse', TK, [("Heartbeat::record($started, $summary['ms'], $summary, $errors === [] ? null : implode('; ', $errors));", "// no pulse")], T_TICK),
+    ('HB-1', 'a stopped clock is reported as merely late', HB, [(": ($seconds <= (int) config('automation.health.late_seconds', 300) ? 'late' : 'stopped');", ": 'late';")], T_TICK),
+    # ── who a step reaches ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    ('TR-1', 'a disabled person is told and given tasks', TR, [("->where('sub_institute_id', $tenant)->where('status', 1)->whereNull('deleted_at')->whereIn('id', $ids)", "->where('sub_institute_id', $tenant)->whereNull('deleted_at')->whereIn('id', $ids)")], T_TR),
+    ('TR-2', 'a person of another organisation is reached', TR, [("->where('sub_institute_id', $tenant)->where('status', 1)->whereNull('deleted_at')->whereIn('id', $ids)", "->where('status', 1)->whereNull('deleted_at')->whereIn('id', $ids)")], T_TR),
+    ('TR-3', 'a scope may use any "who" word (a department head reaches another department)', TR, [("return $word !== null && in_array($word, self::SHAPE[$scopeType] ?? [], true) && self::paramValid($to);", "return $word !== null && self::paramValid($to);")], T_TR),
+    # ── what may be saved ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    ('DV-1', '"catch up" together with "skip overlapping runs" is accepted', DV, [("if ($misfire === 'catch_up' && $overlap === 'skip') {", "if (false) {")], T_DV),
+    ('DV-2', 'a team workflow may change shared records', DV, [("if ($action->affects === 'records' && $scopeType !== Status::SCOPE_ROLE && $scopeType !== Status::SCOPE_TENANT) {", "if (false) {")], T_DV),
+    ('DV-3', 'a {{word}} nobody can supply is accepted', DV, [("if (! in_array($key, $placeholders, true)) {", "if (false) {")], T_DV),
+    ('DV-4', 'a personal workflow may use another module\'s step', DV, [("if ($scopeType === Status::SCOPE_PERSONAL && $action->module !== 'platform') {", "if (false) {")], T_DV),
+    ('DV-5', 'a wait can last for ever', DV, [("if ((int) $amount * self::WAIT_UNITS[$unit] > self::WAIT_MAX_MINUTES) {", "if (false) {")], T_DV),
+    ('DV-6', 'an event about no one is offered to personal, team and department workflows', DV, [("if ($aboutAPerson && $def->subjectPath === null) {", "if (false) {")], T_DV),
+    ('IP-1', 'a protocol-relative notice link (//elsewhere) is accepted', IP, [("&& ! str_starts_with($path, '//')", "&& true")], T_DV),
+    ('IP-2', 'a backslash notice link (/\\elsewhere) is accepted', IP, [(r"&& ! str_contains($path, '\\')", "&& true")], T_DV),
+    ('IP-3', 'a notice link to another site is accepted', IP, [("&& ! str_contains($path, '://')", "&& true")], T_DV),
+    # ── what the steps do ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    ('CP-1', 'a retried notice is written twice (plain insert, not insert-or-ignore)', CP, [("DB::table('g2g_notification')->insertOrIgnore([", "DB::table('g2g_notification')->insert([")], T_CS),
+    ('CP-2', 'everyone gets the same task key (only the first person gets a task)', CP, [("idempotencyKey: sha1($c->idempotencyKey . ':' . $userId),", "idempotencyKey: sha1($c->idempotencyKey),")], T_CS),
+    ('CP-3', 'a notice link that leaves the product is accepted at run time', CP, [("if ($link !== '' && ! InternalPath::valid($link)) {", "if (false) {")], T_CS),
+    ('LP-1', 'a course that does not exist is reported as done', LP, [("if ($on === 0) {", "if (false) {")], T_MP),
+    # ── who may see and do what ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+    ('VI-1', 'another organisation\'s workflows are visible', VI, [('$q->where("$alias.sub_institute_id", $by->tenantId);', '// tenant filter removed')], T_API),
+    ('VI-2', 'a colleague sees every personal workflow', VI, [('$w->where("$alias.owner_user_id", $by->userId)', "$w->whereRaw('1 = 1')")], T_API),
+    ('SA-1', 'anyone may own a team workflow', SA, [("return in_array($role, self::MANAGER_ROLES, true) ? null : 'Only a manager, an HR role or an administrator may own a team workflow.';", "return null;")], T_API),
+    ('AC-1', 'a workflow you cannot see answers "forbidden" and so confirms it exists', AC, [("return $this->failure($e->getMessage(), 404);", "return $this->failure($e->getMessage(), 403);")], T_API),
+    ('RT-1', 'editing, switching on, running and pausing need only the view right', RT, [("Route::middleware($workflowGate('edit'))->group(function () {", "Route::middleware($workflowGate('view'))->group(function () {")], T_API),
+    ('RT-2', 'archiving needs only the view right', RT, [("Route::middleware($workflowGate('delete'))->group(function () {", "Route::middleware($workflowGate('view'))->group(function () {")], T_API),
+    ('RT-3', 'creating needs only the view right', RT, [("Route::middleware($workflowGate('add'))->group(function () {", "Route::middleware($workflowGate('view'))->group(function () {")], T_API),
+    ('AS-1', 'a workflow that is not switched on can be run', AS, [("throw new AutomationConflict('Switch the workflow on before running it.');", "// allowed")], T_API),
+    ('AS-2', 'a double click on Run makes two runs (the idempotency key is ignored)', AS, [("$key = 'm:' . ($clean !== '' ? mb_substr($clean, 0, 64) : (string) Str::uuid());", "$key = 'm:' . (string) Str::uuid();")], T_API),
+]
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def read(path):
+    with open(os.path.join(ROOT, path), 'rb') as f:
+        return f.read()
+
+
+def write(path, data):
+    with open(os.path.join(ROOT, path), 'wb') as f:
+        f.write(data)
+
+
+ORIGINAL = {}   # path -> (bytes, sha256), taken before the first change
+
+
+def restore_all():
+    for path, (data, digest) in ORIGINAL.items():
+        if sha(read(path)) != digest:
+            write(path, data)
+
+
+atexit.register(restore_all)
+
+
+class Lock:
+    """The directory lock the PHPUnit wrapper (D:/g2g-wpa1-work/phpunit-lock.sh) uses: whoever holds it is the only one running PHPUnit in this tree."""
+
+    def __enter__(self):
+        for _ in range(720):
+            try:
+                os.mkdir(LOCK)
+                return self
+            except FileExistsError:
+                try:
+                    if time.time() - os.path.getmtime(LOCK) > 1200:   # a stale lock, as the wrapper treats it
+                        os.rmdir(LOCK)
+                except OSError:
+                    pass
+                time.sleep(5)
+        raise RuntimeError('could not get the PHPUnit lock in an hour')
+
+    def __exit__(self, *exc):
+        try:
+            os.rmdir(LOCK)
+        except OSError:
+            pass
+
+
+def phpunit(tests, timeout=900):
+    started = time.time()
+    try:
+        done = subprocess.run([PHP, 'vendor/phpunit/phpunit/phpunit', '--colors=never', '--no-progress', *tests], cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+        code, out = done.returncode, (done.stdout or '') + (done.stderr or '')
+    except subprocess.TimeoutExpired as e:
+        code, out = 'timeout', (e.stdout.decode() if isinstance(e.stdout, bytes) else (e.stdout or ''))
+    failed = re.findall(r'^\d+\) (\S+::\S+)', out, flags=re.M)
+    summary = re.findall(r'^(OK \(.*\)|Tests: .*)$', out, flags=re.M)
+    return {'code': code, 'failed': sorted(set(failed)), 'summary': summary[-1] if summary else '', 'seconds': round(time.time() - started, 1), 'broken_php': bool(re.search(r'Parse error|syntax error|Fatal error', out))}
+
+
+def apply(path, edits):
+    original = ORIGINAL[path][0].decode('utf-8')
+    text = original
+    for old, new in edits:
+        n = text.count(old)
+        if n != 1:
+            return None, 'the text to break was found %d times (needs exactly 1): %r' % (n, old[:90])
+        text = text.replace(old, new)
+    return text.encode('utf-8'), None
+
+
+def main():
+    wanted = set(sys.argv[1:])
+    chosen = [m for m in MUTATIONS if not wanted or m[0] in wanted]
+    for _, _, path, _, _ in chosen:
+        if path not in ORIGINAL:
+            data = read(path)
+            ORIGINAL[path] = (data, sha(data))
+    results = []
+    with Lock():
+        base = phpunit(FULL)
+        print('BASELINE (no mutation): code=%s  %s  (%ss)' % (base['code'], base['summary'], base['seconds']), flush=True)
+        if base['code'] != 0:
+            print('The baseline is not green: nothing below would mean anything. Stopping.')
+            return 2
+    for mid, what, path, edits, tests in chosen:
+        data, problem = apply(path, edits)
+        if problem:
+            results.append({'id': mid, 'what': what, 'file': path, 'verdict': 'INVALID', 'detail': problem})
+            print('%-5s INVALID   %s: %s' % (mid, what, problem), flush=True)
+            continue
+        with Lock():
+            try:
+                write(path, data)
+                first = phpunit(tests)
+                verdict, caught_by, seconds = None, first['failed'], first['seconds']
+                if first['broken_php'] and not first['failed']:
+                    verdict = 'INVALID'
+                elif first['code'] != 0:
+                    verdict = 'CAUGHT'
+                else:
+                    second = phpunit(FULL)
+                    seconds += second['seconds']
+                    if second['broken_php'] and not second['failed']:
+                        verdict = 'INVALID'
+                    elif second['code'] != 0:
+                        verdict, caught_by = 'CAUGHT-BY-FULL-SUITE', second['failed']
+                    else:
+                        verdict, caught_by = 'SURVIVED', []
+            finally:
+                write(path, ORIGINAL[path][0])
+            back = sha(read(path)) == ORIGINAL[path][1]
+        results.append({'id': mid, 'what': what, 'file': path, 'verdict': verdict, 'caught_by': caught_by[:6], 'tests_run': tests, 'seconds': round(seconds, 1), 'restored_identical': back})
+        print('%-5s %-20s %-70s %s%s' % (mid, verdict, what[:70], (', '.join(c.split('::')[-1][:48] for c in caught_by[:2])), '' if back else '   !!! FILE NOT RESTORED'), flush=True)
+
+    # the proof that nothing was left behind
+    still_changed = [p for p, (d, h) in ORIGINAL.items() if sha(read(p)) != h]
+    summary = {v: sum(1 for r in results if r['verdict'] == v) for v in ('CAUGHT', 'CAUGHT-BY-FULL-SUITE', 'SURVIVED', 'INVALID')}
+    stamp = datetime.date.today().strftime('%Y%m%d')
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, 'results-%s.json' % stamp), 'w', encoding='utf-8') as f:
+        json.dump({'baseline': base, 'summary': summary, 'files_changed_after_run': still_changed, 'results': results}, f, indent=2)
+    lines = ['MUTATION PROOF - Workflows and Schedules back end   %s' % datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'baseline (no mutation): %s' % base['summary'], '']
+    for r in results:
+        lines.append('%-5s %-20s %s' % (r['id'], r['verdict'], r['what']))
+        if r['verdict'] in ('CAUGHT', 'CAUGHT-BY-FULL-SUITE'):
+            lines.append('        by: ' + '; '.join(c.split('::')[-1] for c in r['caught_by'][:3]))
+        elif r['verdict'] == 'INVALID':
+            lines.append('        ' + r['detail'])
+    lines += ['', 'TOTAL: %s' % ', '.join('%s %d' % (k, v) for k, v in summary.items()), 'files still different from before the run: %s' % (still_changed or 'none (every file restored byte for byte)')]
+    with open(os.path.join(OUT, 'results-%s.txt' % stamp), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines) + '\n')
+    print('\n' + '\n'.join(lines[-3:]))
+    return 0 if not still_changed and summary['SURVIVED'] == 0 and summary['INVALID'] == 0 else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

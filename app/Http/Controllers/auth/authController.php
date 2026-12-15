@@ -537,6 +537,12 @@ class authController extends Controller
             $response['status'] = '0';
             $response['message'] = $validator->messages();
         } else {
+            // FIRST, BEFORE ANYTHING IS LOOKED UP OR BUILT: every code request costs one priced SMS, so it is counted (and refused with how long to wait once a
+            // number has asked five times in ten minutes) before the account is read and before any text is made or sent (COM-008). See OtpThrottle.
+            if ($refusal = \App\Support\Auth\OtpThrottle::refuseCodeRequest($request)) {
+                return $refusal;
+            }
+
             // Fetch user by email
             $user = tbluserModel::with(['organization', 'client', 'yearData', 'userProfile'])
                 ->where('mobile', $request->mobile)
@@ -675,6 +681,11 @@ class authController extends Controller
             $response['status'] = '0';
             $response['message'] = $validator->messages();
         } else {
+            // FIRST, BEFORE THE CODE IS LOOKED AT: five tries per number in ten minutes, however many addresses they come from (COM-008). See OtpThrottle.
+            if ($refusal = \App\Support\Auth\OtpThrottle::refuseCodeCheck($request)) {
+                return $refusal;
+            }
+
             $data = DB::table('tbluser as u')
                 ->join('tbluserprofilemaster as p', function ($join) {
                     $join->whereRaw("p.sub_institute_id = u.sub_institute_id and u.user_profile_id = p.id");

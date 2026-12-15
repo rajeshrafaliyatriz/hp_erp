@@ -92,6 +92,32 @@ final class MenuRight
         return $group;                                        // 4. group ALLOW
     }
 
+    /**
+     * Of these menu ids, the ones the profile may VIEW: exactly the decision `can()` makes for each of them (the stamped row wins over a legacy one, then the precedence in
+     * `permits()`), taken from ONE query instead of one per screen. Used where a whole list of screens is judged at once (D10: which screens the shell must refuse to open).
+     *
+     * @param  array<int,int|string>  $menuIds
+     * @return array<int,int>  the viewable ids
+     */
+    public static function viewable(int $profileId, ?int $tenant, array $menuIds): array
+    {
+        if ($menuIds === []) {
+            return [];
+        }
+
+        $viewable = [];
+
+        foreach (DB::table('tblgroupwise_rights_g2g')->where('profile_id', $profileId)->whereIn('menu_id', $menuIds)->get()->groupBy('menu_id') as $menuId => $rows) {
+            $row = $rows->first(fn ($candidate) => (string) $candidate->sub_institute_id === (string) $tenant) ?? $rows->first();
+
+            if (self::permits($row, 'view')) {
+                $viewable[] = (int) $menuId;
+            }
+        }
+
+        return $viewable;
+    }
+
     /** The tblmenumaster_g2g id for a real access_link, or null. Cached — this table changes rarely. */
     public static function idForAccessLink(string $accessLink): ?int
     {

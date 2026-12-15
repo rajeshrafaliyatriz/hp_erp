@@ -1,0 +1,53 @@
+{
+    "mode": "APPLY",
+    "connection": "db3",
+    "host": "128.199.17.97",
+    "at": "2026-12-14T11:23:26+00:00",
+    "inserts": [
+        {
+            "step": "D",
+            "profile_id": 91,
+            "menu_id": 300,
+            "can_view": 1,
+            "can_add": 0,
+            "can_edit": 0,
+            "can_delete": 0,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "18",
+            "baseline_from_profile": 85
+        }
+    ],
+    "updates": [
+        {
+            "step": "C",
+            "table": "tbluser",
+            "id": 23,
+            "column": "user_profile_id",
+            "from": 16,
+            "to": 1,
+            "tenant": 1,
+            "before_image": {
+                "id": 23,
+                "sub_institute_id": 1,
+                "user_profile_id": 16,
+                "status": 0,
+                "is_admin": 0
+            }
+        }
+    ],
+    "skipped": [
+        {
+            "step": "B",
+            "user": 55,
+            "why": "already corrected, or a guard does not hold (person, organisation, profile, inactive where required, exactly one own Administrator profile)"
+        }
+    ],
+    "inserted_rights_row_ids": [
+        14391
+    ],
+    "undo_sql": [
+        "DELETE FROM tblgroupwise_rights_g2g WHERE id IN (14391);",
+        "UPDATE tbluser SET user_profile_id = 16 WHERE id = 23 AND user_profile_id = 1;"
+    ]
+}

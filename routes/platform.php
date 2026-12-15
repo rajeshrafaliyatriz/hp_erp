@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Platform\AutomationController;
+use App\Http\Controllers\Platform\AutomationRunController;
 use App\Http\Controllers\Platform\CustomFieldValueController;
 use App\Http\Controllers\Platform\EventBusController;
 use App\Http\Controllers\Platform\FieldConfigController;
@@ -109,6 +111,46 @@ Route::prefix('api/platform')
             Route::get('/events/catalogue', [EventBusController::class, 'catalogue']);
             Route::get('/events/options', [EventBusController::class, 'options']);
             Route::post('/events/replay', [EventBusController::class, 'replay']);
+        });
+
+        /*
+        | Workflows and Schedules (Docs/platform-services/workflows-schedules/CONTRACT.md, section 10).
+        |
+        | ONE RIGHT PER VERB, not `view` for everything like the older Workflow routes below (WS-025: a view-only holder could write). View reads, add creates (and
+        | previews, because a preview resolves who a step would reach), edit changes, publishes, runs, pauses and cancels, delete archives. Each gate has two
+        | alternatives joined by `|`: the module's Platform Services row (`?module=` picks it; blank means any of the seven) or the personal row
+        | `/platform-services/my-workflows`, which is all an ordinary employee is ever given. What a person may do to WHICH workflow is then decided inside the
+        | service by scope (AutomationService, ScopeAuthority), never here, and another organisation's id is always "not found".
+        |
+        | Static paths (`registry`, `health`, `runs`, `preview`) are declared before the `{id}` ones, so they are never captured as an id.
+        */
+        $workflowGate = static fn (string $action): string => 'platformright:/platform-services/workflow?module={module}|/platform-services/my-workflows,' . $action;
+
+        Route::prefix('automations')->group(function () use ($workflowGate) {
+            Route::middleware($workflowGate('view'))->group(function () {
+                Route::get('/', [AutomationController::class, 'index']);
+                Route::get('/registry', [AutomationController::class, 'registry']);
+                Route::get('/health', [AutomationController::class, 'health']);
+                Route::get('/runs', [AutomationRunController::class, 'index']);
+                Route::get('/runs/{id}', [AutomationRunController::class, 'show'])->whereNumber('id');
+                Route::get('/{id}', [AutomationController::class, 'show'])->whereNumber('id');
+            });
+            Route::middleware($workflowGate('add'))->group(function () {
+                Route::post('/', [AutomationController::class, 'store']);
+                Route::post('/preview', [AutomationController::class, 'preview']);
+            });
+            Route::middleware($workflowGate('edit'))->group(function () {
+                Route::put('/{id}', [AutomationController::class, 'update'])->whereNumber('id');
+                Route::post('/{id}/activate', [AutomationController::class, 'activate'])->whereNumber('id');
+                Route::post('/{id}/pause', [AutomationController::class, 'pause'])->whereNumber('id');
+                Route::post('/{id}/resume', [AutomationController::class, 'resume'])->whereNumber('id');
+                Route::post('/{id}/run', [AutomationController::class, 'run'])->whereNumber('id');
+                Route::post('/runs/{id}/cancel', [AutomationRunController::class, 'cancel'])->whereNumber('id');
+                Route::post('/runs/{id}/retry', [AutomationRunController::class, 'retry'])->whereNumber('id');
+            });
+            Route::middleware($workflowGate('delete'))->group(function () {
+                Route::delete('/{id}', [AutomationController::class, 'archive'])->whereNumber('id');
+            });
         });
 
         /*
