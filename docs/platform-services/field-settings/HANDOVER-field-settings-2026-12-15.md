@@ -69,9 +69,9 @@ The owner's words are verbatim in `_original/TASK-AS-PASTED.md` (his 4-question 
 3. **Reports (new today):** the report builder asks `ReportFields` (the same rules as screens; role-limited and sensitive fields are left out because a report cannot ask who is reading).
 4. **Create-time save (new today):** the person who just made a record (Leave applicant, a CRM user with `add` but not `edit`) saves its fields without the right to edit (`ValueStore::persistForRecord(..., created: true)`: the record must be in the organisation and have no answers yet).
 5. **Guard entries (new today):** 12 CRM records (`POST api/crm/<x>` with `data.id`, `PUT api/crm/<x>/{id}`) and Leave (`POST api/leave/requests`). Proven on the real Contacts route; contract-checked for all.
-6. **CRM create modals (new today, uncommitted at the stop):** the 12 modals (lead, organisation, opportunity, campaign, quote, sales order, invoice, ticket, asset, FAQ, service contract, contact) now use `useCustomFields` + `CustomFieldsSection`, send `custom_fields` in the same request, and the contact modal's old second request is gone. Done by three agents, verified by me (two claims each re-checked; test files re-run).
-7. **Hook fixes (new today, uncommitted):** `useCustomFields` forgets answers and sentences when a form closes, and typing clears only that field's sentence.
-8. **Design polish (new today, uncommitted):** panel button says Cancel until a field is saved, then Done; type tiles equal height; built-in rows solid with a "Built in" line and the same height as field rows (the dashed outline is now only for "Add field"); Directory custom columns follow the window width.
+6. **CRM create modals (new today, committed as g2gv0 `74a14ae7`):** the 12 modals (lead, organisation, opportunity, campaign, quote, sales order, invoice, ticket, asset, FAQ, service contract, contact) now use `useCustomFields` + `CustomFieldsSection`, send `custom_fields` in the same request, and the contact modal's old second request is gone. Done by three agents, verified by me (two claims each re-checked; test files re-run).
+7. **Hook fixes (new today, committed as g2gv0 `74a14ae7`):** `useCustomFields` forgets answers and sentences when a form closes, and typing clears only that field's sentence.
+8. **Design polish (new today, committed as g2gv0 `74a14ae7`):** panel button says Cancel until a field is saved, then Done; type tiles equal height; built-in rows solid with a "Built in" line and the same height as field rows (the dashed outline is now only for "Add field"); Directory custom columns follow the window width.
 9. **Proofs:** 100,000-answer scale check (dev 10.11 and db3 10.1.48: interactive queries well under the 300 ms budget; the page-load answer read asks for the 3 shown fields only; the all-fields download call 191 ms and 181 ms), a generated route matrix, three mutation harnesses (section 10).
 
 ---
@@ -205,7 +205,7 @@ hp_erp new and mine: `Docs/platform-services/field-settings/{HANDOVER-field-sett
 ## 12. Remaining tasks in dependency order
 
 1. **Step 0** (section 11), then the two reviews (section 8.4): confirm the six PRIORITY items of the design review in the source and fix the real ones (the editor panel's silent server errors and the CSV formula injection first), each with a test that fails without the fix.
-2. Commit or finish the uncommitted g2gv0 work (section 9) once the regression result in section 13 is green; add the CRM modal files to `Docs/agentic-crm/00-PROGRESS.md` (done today) and keep it current.
+2. ~~Commit the uncommitted g2gv0 work~~ **done at the stop** (g2gv0 `74a14ae7`, after the broad regression went green). Keep `Docs/agentic-crm/00-PROGRESS.md` current for any further CRM file.
 3. **Design:** write `_evidence/design/UNSLOP-LEDGER.md`; apply the justified findings of the Vercel review; second pass on the Add Employee "Additional details" step and the "Offered by the platform" strip; before / after at 1440 / 1024 / 390.
 4. Owner decisions (section 7 pending 1-6) in simple Gujarati; implement what he approves.
 5. **Leave end to end:** the Apply for leave form gets the section; prove through the real leave controller (sentinel employee in organisation A: leave type and allocation made through the real API); keep the policy tests.
