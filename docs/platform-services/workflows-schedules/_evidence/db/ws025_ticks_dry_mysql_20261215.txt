@@ -1,0 +1,6 @@
+== mysql (202.47.117.220) mode=dry 2026-12-15 09:21:00 UTC
+administrator profiles: 20 (left out as other sessions' test organisations: 6)
+administrator rights rows on the six module rows: 84 (already hold all three: 0; hold no View, left alone: 0; duplicate pairs skipped: 0)
+rows to change: 84 {"/platform-services/workflow?module=organization":14,"/platform-services/workflow?module=hrms":14,"/platform-services/workflow?module=talent":14,"/platform-services/workflow?module=lms":14,"/platform-services/workflow?module=competency":14,"/platform-services/workflow?module=task":14}
+administrator profiles with NO row on a module row (nothing is inserted for them): 36
+table engine: InnoDB
