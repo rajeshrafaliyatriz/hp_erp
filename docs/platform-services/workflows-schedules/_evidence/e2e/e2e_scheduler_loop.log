@@ -1,0 +1,38 @@
+[2026-12-15 08:11:13 UTC] loop started, 6 minute(s), pid 23680
+[08:12:00 UTC] schedule:run exit=0
+   [08:12:03] scheduler has 29 events registered, 1 kept (automations:tick)
+   
+     2026-12-15 08:12:03 Running ["artisan" automations:tick] ................................................... 2s DONE
+     ⇂ "C:\xampp\php\php.exe" "artisan" automations:tick > "C:\Users\MILAN\Downloads\hp_erp\storage\logs/schedule-9f30e210d0673d0fa949e5fd356fea80ac4a3d26.log" 2>&1
+   
+[08:13:00 UTC] schedule:run exit=0
+   [08:13:02] scheduler has 29 events registered, 1 kept (automations:tick)
+   
+     2026-12-15 08:13:02 Running ["artisan" automations:tick] ................................................... 1s DONE
+     ⇂ "C:\xampp\php\php.exe" "artisan" automations:tick > "C:\Users\MILAN\Downloads\hp_erp\storage\logs/schedule-9f30e210d0673d0fa949e5fd356fea80ac4a3d26.log" 2>&1
+   
+[08:14:00 UTC] schedule:run exit=0
+   [08:14:02] scheduler has 29 events registered, 1 kept (automations:tick)
+   
+     2026-12-15 08:14:03 Running ["artisan" automations:tick] ................................................... 4s DONE
+     ⇂ "C:\xampp\php\php.exe" "artisan" automations:tick > "C:\Users\MILAN\Downloads\hp_erp\storage\logs/schedule-9f30e210d0673d0fa949e5fd356fea80ac4a3d26.log" 2>&1
+   
+[08:15:00 UTC] schedule:run exit=0
+   [08:15:02] scheduler has 29 events registered, 1 kept (automations:tick)
+   
+     2026-12-15 08:15:02 Running ["artisan" automations:tick] ................................................... 1s DONE
+     ⇂ "C:\xampp\php\php.exe" "artisan" automations:tick > "C:\Users\MILAN\Downloads\hp_erp\storage\logs/schedule-9f30e210d0673d0fa949e5fd356fea80ac4a3d26.log" 2>&1
+   
+[08:16:00 UTC] schedule:run exit=0
+   [08:16:03] scheduler has 29 events registered, 1 kept (automations:tick)
+   
+     2026-12-15 08:16:04 Running ["artisan" automations:tick] ................................................... 3s DONE
+     ⇂ "C:\xampp\php\php.exe" "artisan" automations:tick > "C:\Users\MILAN\Downloads\hp_erp\storage\logs/schedule-9f30e210d0673d0fa949e5fd356fea80ac4a3d26.log" 2>&1
+   
+[08:17:00 UTC] schedule:run exit=0
+   [08:17:03] scheduler has 29 events registered, 1 kept (automations:tick)
+   
+     2026-12-15 08:17:03 Running ["artisan" automations:tick] ................................................... 3s DONE
+     ⇂ "C:\xampp\php\php.exe" "artisan" automations:tick > "C:\Users\MILAN\Downloads\hp_erp\storage\logs/schedule-9f30e210d0673d0fa949e5fd356fea80ac4a3d26.log" 2>&1
+   
+[2026-12-15 08:17:07 UTC] loop finished

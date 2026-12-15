@@ -4,45 +4,45 @@
         99202
     ],
     "profiles": [
-        223,
-        224,
-        225,
-        226,
-        227,
-        228,
-        229
+        259,
+        260,
+        261,
+        262,
+        263,
+        264,
+        265
     ],
     "users": {
-        "a_head": 777,
-        "a_admin": 778,
-        "a_hr": 779,
-        "a_emp1": 780,
-        "a_emp2": 781,
-        "a_emp3": 782,
-        "a_off": 783,
-        "a_plain": 784,
-        "b_admin": 785,
-        "b_emp": 786
+        "a_head": 819,
+        "a_admin": 820,
+        "a_hr": 821,
+        "a_emp1": 822,
+        "a_emp2": 823,
+        "a_emp3": 824,
+        "a_off": 825,
+        "a_plain": 826,
+        "b_admin": 827,
+        "b_emp": 828
     },
     "departments": {
-        "WF Dept A1": 2333,
-        "WF Dept A2": 2334,
-        "WF Dept B1": 2335
+        "WF Dept A1": 2339,
+        "WF Dept A2": 2340,
+        "WF Dept B1": 2341
     },
     "counts_before": {
         "school_setup": 22,
-        "tbluser": 471,
-        "tbluserprofilemaster": 120,
-        "tblgroupwise_rights_g2g": 7309,
-        "personal_access_tokens": 74,
+        "tbluser": 470,
+        "tbluserprofilemaster": 119,
+        "tblgroupwise_rights_g2g": 8082,
+        "personal_access_tokens": 72,
         "academic_year": 17,
-        "hrms_departments": 1282,
+        "hrms_departments": 1285,
         "tenant_setting": 0,
-        "g2g_event": 7488,
+        "g2g_event": 7487,
         "g2g_event_delivery": 5748,
         "g2g_notification": 7,
-        "task": 3920,
-        "task_management_idempotency_keys": 280,
+        "task": 3922,
+        "task_management_idempotency_keys": 282,
         "g2g_automation": 0,
         "g2g_automation_version": 0,
         "g2g_automation_schedule": 0,
@@ -52,15 +52,15 @@
         "lms_course_enroll": 1496,
         "sub_std_map": 98
     },
-    "created_at": "2026-12-15T06:05:28+00:00",
+    "created_at": "2026-12-15T08:10:32+00:00",
     "my_workflows_menu_id": 511,
     "profile_ids": {
-        "A_admin": 223,
-        "A_hr": 224,
-        "A_head": 225,
-        "A_emp": 226,
-        "A_plain": 227,
-        "B_admin": 228,
-        "B_emp": 229
+        "A_admin": 259,
+        "A_hr": 260,
+        "A_head": 261,
+        "A_emp": 262,
+        "A_plain": 263,
+        "B_admin": 264,
+        "B_emp": 265
     }
 }

@@ -1,0 +1,37 @@
+     preview problems: {}
+PASS the workflow is saved (a missing course is only found when it runs)                          expected=201 actual=201
+PASS it is switched on                                                                            expected=200 actual=200
+PASS attempt 1: Run now answers 202                                                               expected=202 actual=202
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":0,"failed":1,"waiting":
+PASS attempt 1: the run ends FAILED, not done                                                     expected='failed' actual='failed'
+PASS the story says the course does not exist, in plain words                                     expected=True actual=True
+PASS and offers Try again (the person has the right)                                              expected=True actual=True
+     list row after first failure: {"status": null, "needs_attention": null, "attention": null, "last_run": null, "consecutive_failures": null, "sentence": null}
+PASS attempt 2: Run now answers 202                                                               expected=202 actual=202
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":0,"failed":1,"waiting":
+PASS attempt 2: the run ends FAILED, not done                                                     expected='failed' actual='failed'
+PASS Try again on the first failed run answers 202/200                                            expected=True actual=True
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":0,"failed":1,"waiting":
+PASS after Try again the same run ends FAILED again for the same reason (nothing was done twice)  expected='failed' actual='failed'
+PASS attempt 3: Run now answers 202                                                               expected=202 actual=202
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":0,"failed":1,"waiting":
+PASS attempt 3: the run ends FAILED, not done                                                     expected='failed' actual='failed'
+PASS attempt 4: Run now answers 202                                                               expected=202 actual=202
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":0,"failed":1,"waiting":
+PASS attempt 4: the run ends FAILED, not done                                                     expected='failed' actual='failed'
+PASS attempt 5: Run now answers 202                                                               expected=202 actual=202
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":0,"failed":1,"waiting":
+PASS attempt 5: the run ends FAILED, not done                                                     expected='failed' actual='failed'
+     workflow after 5 failures: {"status": "paused", "paused_reason": "Paused after 5 failed runs in a row.", "pause_reason": null, "consecutive_failures": null, "needs_attention": true, "attention": null}
+PASS after 5 failures in a row the engine pauses the workflow by itself                           expected='paused' actual='paused'
+     health: {"status": "running", "last_tick_at": "2026-12-15T08:04:31Z", "seconds_since": 8, "due_now": 0, "stuck_runs": 0, "message": "The clock is running.", "now": "2026-12-15T08:04:39Z", "zone": "Asia/Kolkata"}
+     Run now while paused -> 409 {"success": false, "message": "Switch the workflow on before running it.", "data": null, "errors": null}
+FAIL an employee with only the personal right may not retry the administrator's run               expected=403 actual=404
+PASS the definition can be corrected while paused                                                 expected=200 actual=200
+PASS Start again works                                                                            expected=200 actual=200
+PASS Run now is accepted again                                                                    expected=202 actual=202
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":1,"failed":0,"waiting":
+PASS the corrected workflow succeeds                                                              expected='succeeded' actual='succeeded'
+     workflow after the fix: {"status": "active", "consecutive_failures": null, "needs_attention": false, "attention": null}
+
+22 checks, 1 failed

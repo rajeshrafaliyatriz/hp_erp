@@ -10,12 +10,13 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * `php artisan capability:group-sidebar` (14 Dec 2026): every capability screen goes under Capability Intelligence, in working order, without any profile losing a screen.
+ * `php artisan capability:group-sidebar` (14 Dec 2026): every capability screen goes under Capability Intelligence, in four folders and in plain words, without any profile losing a screen.
  *
- * Proved here: a dry run writes nothing; --apply moves each listed row under the root (parent, level, order) and nothing else about it (address and status stay); a profile that
- * could view a moved screen but not the root gets that one view right, stamped with its own organisation text; a profile that would be shown MORE than before, or that holds an
- * individual deny on the root, is BLOCKED and --apply refuses until --accept-blocked; the check runs inside the transaction on the measured sidebar; a second run changes nothing;
- * --rollback puts the menu rows back and removes exactly the rights it added.
+ * Proved here: a dry run writes nothing; --apply creates the four folders, moves each listed row under its folder (parent, level, order), renames only the six listed rows, clears the icons
+ * that were drawn as misplaced padding, and changes nothing else about a row (address and status stay); a profile that could view a moved screen gets the view-only right on the root and on
+ * each folder that holds a screen it can view, stamped with its own organisation text; a profile that would be shown MORE than before, or that holds an individual deny, is BLOCKED and --apply
+ * refuses until --accept-blocked; the check runs inside the transaction on the measured sidebar; it reaches the same shape from the flat list of the first version; a second run changes nothing;
+ * --rollback puts the menu rows back and removes exactly the folders and rights it added; the LMS restructure no longer pulls the moved screens back.
  */
 class CapabilityGroupSidebarCommandTest extends TestCase
 {
@@ -41,6 +42,8 @@ class CapabilityGroupSidebarCommandTest extends TestCase
             $t->text('sub_institute_id')->nullable();
             $t->string('menu_type')->nullable();
             $t->timestamp('deleted_at')->nullable();
+            $t->timestamp('created_at')->nullable();
+            $t->timestamp('updated_at')->nullable();
         });
         Schema::create('tblgroupwise_rights_g2g', function ($t) {
             $t->id();
@@ -63,7 +66,7 @@ class CapabilityGroupSidebarCommandTest extends TestCase
             $t->timestamp('deleted_at')->nullable();
         });
 
-        $m = fn (int $id, string $name, int $parent, int $level, string $link, int $sort, int $status = 1) => ['id' => $id, 'menu_name' => $name, 'parent_id' => $parent, 'level' => $level, 'access_link' => $link, 'status' => $status, 'sort_order' => $sort];
+        $m = fn (int $id, string $name, int $parent, int $level, string $link, int $sort, int $status = 1, ?string $icon = null) => ['id' => $id, 'menu_name' => $name, 'parent_id' => $parent, 'level' => $level, 'access_link' => $link, 'status' => $status, 'sort_order' => $sort, 'icon' => $icon];
         DB::table('tblmenumaster_g2g')->insert([
             $m(2, 'Capability Intelligence', 0, 1, '/module/capability-intelligence', 2),
             $m(37, 'Dashboard', 2, 2, '/module/capability-intelligence/dashboard', 1),
@@ -78,13 +81,13 @@ class CapabilityGroupSidebarCommandTest extends TestCase
             $m(156, 'Employee Profiles', 3, 2, '/module/talent-management/employee-profiles', 4),
             $m(157, 'Development & Career Paths', 3, 2, '/module/talent-management/development-and-career-paths', 6),
             $m(158, 'Certifications', 3, 2, '/module/talent-management/certifications', 7),
-            $m(401, 'My Certifications', 3, 2, '/module/talent-management/my-certifications', 8),
-            $m(404, 'My Capability', 3, 2, '/module/talent-management/my-capability', 9),
+            $m(401, 'My Certifications', 3, 2, '/module/talent-management/my-certifications', 8, 1, 'BadgeCheck'),
+            $m(404, 'My Capability', 3, 2, '/module/talent-management/my-capability', 9, 1, 'Target'),
             $m(303, 'Capability Progress', 3, 2, '/module/talent-management/capability-progress', 10),
             $m(4, 'LMS', 0, 1, '/module/lms', 4),
             $m(74, 'Learn', 4, 2, '/module/lms/learning', 1),
             $m(80, 'Overview', 74, 3, '/module/lms/learning/learning-dashboard', 1),
-            $m(301, 'My Competency Assessment', 74, 3, '/module/lms/learning/my-assessment', 7),
+            $m(301, 'My Competency Assessment', 74, 3, '/module/lms/learning/my-assessment', 7, 1, 'ClipboardCheck'),
             $m(75, 'Training Operations', 4, 2, '/module/lms/training-and-records', 3),
             $m(81, 'Assignments', 75, 3, '/module/lms/training-and-records/assignments', 1),
             $m(475, 'Capability Gap Inbox', 75, 3, '/module/lms/training-and-records/capability-gap-inbox', 2),
@@ -117,8 +120,8 @@ class CapabilityGroupSidebarCommandTest extends TestCase
         foreach ([2, 3, 404] as $id) {
             $add(12, $id);
         }
-        // 13 holds the Capability Library and My Competency Assessment but no root: the root right would reveal the Library
-        foreach ([223, 4, 74, 301] as $id) {
+        // 13 holds the Dashboard (a screen directly under the root) and My Competency Assessment but no root: the root right it needs for the second would also reveal the Dashboard
+        foreach ([37, 4, 74, 301] as $id) {
             $add(13, $id, 1, null, '13');
         }
         // 14 holds My Capability, and an individual DENY on the root
@@ -175,6 +178,37 @@ class CapabilityGroupSidebarCommandTest extends TestCase
         return $ids;
     }
 
+    private function folderId(string $link): int
+    {
+        return (int) DB::table('tblmenumaster_g2g')->where('access_link', $link)->value('id');
+    }
+
+    /** The shape the sidebar must have in the end: label per level, in display order. */
+    private function tree(): array
+    {
+        $rows = collect($this->menu())->where('status', 1);
+        $walk = function (int $parent) use (&$walk, $rows): array {
+            $out = [];
+            foreach ($rows->where('parent_id', $parent)->sortBy('sort_order') as $row) {
+                $kids = $walk((int) $row['id']);
+                $out[(string) $row['menu_name']] = $kids === [] ? null : $kids;
+            }
+
+            return $out;
+        };
+
+        return $walk(2);
+    }
+
+    private const FINAL = [
+        'Dashboard' => null,
+        'Capability Model' => ['Roles, Tasks & Skills' => null, 'Competencies' => null, 'Frameworks & Requirements' => null, 'Role Explorer' => null],
+        'Assess & Review' => ['Competency Assessments' => null, 'Employee Profiles' => null, 'Capability Progress' => null],
+        'Gaps & Development' => ['Gap Inbox' => null, 'Development & Career Paths' => null, 'Certifications' => null],
+        'Approvals & Audit Trail' => null,
+        'My Growth' => ['My Capability' => null, 'My Competency Assessment' => null, 'My Certifications' => null],
+    ];
+
     public function test_a_dry_run_writes_nothing_and_says_who_is_blocked(): void
     {
         $menu = $this->menu();
@@ -187,8 +221,9 @@ class CapabilityGroupSidebarCommandTest extends TestCase
         $this->assertSame($rights, $this->rights());
         $this->assertStringContainsString('DRY RUN', $out);
         $this->assertStringContainsString('Nothing was written', $out);
+        $this->assertStringContainsString('new folder "Capability Model"', $out);
         $this->assertStringContainsString('BLOCKED profile 13', $out);
-        $this->assertStringContainsString('would also reveal Capability Library', $out);
+        $this->assertStringContainsString('would also reveal Dashboard', $out);
         $this->assertStringContainsString('BLOCKED profile 14', $out);
         $this->assertStringContainsString('individual deny', $out);
         $this->assertSame([], glob($this->storage . '/app/capability-sidebar/*') ?: [], 'a dry run saves no before-image');
@@ -207,7 +242,7 @@ class CapabilityGroupSidebarCommandTest extends TestCase
         $this->assertSame($rights, $this->rights());
     }
 
-    public function test_apply_moves_the_rows_in_order_changes_only_parent_level_and_order_and_keeps_every_profile_whole(): void
+    public function test_apply_builds_the_four_folders_in_order_and_changes_nothing_else_about_a_row(): void
     {
         $before = $this->menu();
         $screens = [];
@@ -215,47 +250,49 @@ class CapabilityGroupSidebarCommandTest extends TestCase
             $screens[$p] = $this->screens($p);
         }
 
-        [$code, $out] = $this->sidebar(['--apply' => true, '--accept-blocked' => true]);
+        [$code, $out] = $this->sidebar(['--apply' => true, '--accept-blocked' => true, '--accept-reveals' => true]);
 
         $this->assertSame(0, $code, $out);
         $after = $this->menu();
+        $this->assertSame(self::FINAL, $this->tree());
 
-        // the order under the root: administrators' screens first, the "My ..." screens last
-        $under = collect($after)->where('parent_id', 2)->where('status', 1)->sortBy('sort_order')->pluck('access_link')->values()->all();
-        $this->assertSame([
-            '/module/capability-intelligence/dashboard', '/module/capability-intelligence/capability-library', '/module/capability-intelligence/competency-library',
-            '/module/capability-intelligence/competency-framework', '/module/capability-intelligence/capability-explorer', '/module/talent-management/employee-profiles',
-            '/module/lms/assessments', '/module/lms/training-and-records/capability-gap-inbox', '/module/talent-management/development-and-career-paths',
-            '/module/talent-management/capability-progress', '/module/talent-management/certifications', '/module/capability-intelligence/audit',
-            '/module/talent-management/my-capability', '/module/lms/learning/my-assessment', '/module/talent-management/my-certifications',
-        ], $under);
-        foreach ($under as $i => $link) {
-            $row = collect($after)->firstWhere('access_link', $link);
-            $this->assertSame(2, (int) $row['level'], $link);
-            $this->assertSame($i + 1, (int) $row['sort_order'], $link);
+        // levels: the root is 1, a folder and a direct screen are 2, a screen inside a folder is 3
+        foreach (['/module/capability-intelligence/dashboard' => 2, '/module/capability-intelligence/audit' => 2, '/module/talent-management/my-capability' => 3, '/module/lms/assessments' => 3] as $link => $level) {
+            $this->assertSame($level, (int) collect($after)->firstWhere('access_link', $link)['level'], $link);
+        }
+        foreach (['capability-model', 'assess-and-review', 'gaps-and-development', 'my-growth'] as $slug) {
+            $folder = collect($after)->firstWhere('access_link', '/module/capability-intelligence/' . $slug);
+            $this->assertSame([2, 2, 1, null, null], [(int) $folder['parent_id'], (int) $folder['level'], (int) $folder['status'], $folder['page_type'], $folder['sub_institute_id']], $slug);
         }
 
-        // nothing else about a row changed: address, name and status stay, and a row the command does not list is untouched
+        // nothing else about an existing row changed: address and status stay; the icons that were drawn as padding are gone; only the six listed rows were renamed
         foreach ($before as $id => $row) {
             $this->assertSame($row['access_link'], $after[$id]['access_link'], "address of {$id}");
             $this->assertSame($row['status'], $after[$id]['status'], "status of {$id}");
-            $this->assertSame($row['menu_name'], $after[$id]['menu_name'], "name of {$id}");
+            if (! in_array($id, [223, 34, 154, 43, 208, 475], true)) {
+                $this->assertSame($row['menu_name'], $after[$id]['menu_name'], "name of {$id}");
+            }
+        }
+        foreach ([401, 404, 301] as $id) {
+            $this->assertContains($after[$id]['icon'], [null, ''], "icon of {$id}");
         }
         $this->assertSame($before[332], $after[332], 'the hidden Platform Services row is never touched');
         $this->assertSame($before[46], $after[46], 'Talent Dashboard stays in Talent Management');
         $this->assertSame($before[81], $after[81], 'Assignments stays in the LMS');
 
-        // the rights: 11 gets one view-only row stamped with its own text, 15's switched-off row is switched on, 12 and 10 need nothing, 13 and 14 are not touched
+        // the rights: 11 gets the root and My Growth, 12 only My Growth, 15's switched-off root row is switched on, a deny is never touched
         $rights = collect($this->rights());
-        $added = $rights->where('profile_id', 11)->where('menu_id', 2)->all();
-        $this->assertCount(1, $added);
-        $row = array_values($added)[0];
+        $mine = fn (int $profile, int $menu) => $rights->where('profile_id', $profile)->where('menu_id', $menu)->all();
+        $myGrowth = $this->folderId('/module/capability-intelligence/my-growth');
+        $this->assertCount(1, $mine(11, 2));
+        $this->assertCount(1, $mine(11, $myGrowth));
+        $this->assertCount(0, $mine(11, $this->folderId('/module/capability-intelligence/capability-model')), 'a profile gets a folder only if it can view a screen inside');
+        $this->assertCount(1, $mine(12, $myGrowth));
+        $row = array_values($mine(11, $myGrowth))[0];
         $this->assertSame([1, 0, 0, 0, 0], [(int) $row['can_view'], (int) $row['can_add'], (int) $row['can_edit'], (int) $row['can_delete'], (int) $row['dashboard_right']]);
         $this->assertSame('6', (string) $row['sub_institute_id']);
-        $this->assertSame(1, (int) $rights->where('profile_id', 15)->where('menu_id', 2)->first()['can_view']);
-        $this->assertCount(0, $rights->where('profile_id', 13)->where('menu_id', 2));
-        $this->assertSame(0, (int) $rights->where('profile_id', 14)->where('menu_id', 2)->first()['can_view']);
-        $this->assertSame('deny', $rights->where('profile_id', 14)->where('menu_id', 2)->first()['right_view'], 'an individual deny is never touched');
+        $this->assertSame(1, (int) array_values($mine(15, 2))[0]['can_view']);
+        $this->assertSame('deny', array_values($mine(14, 2))[0]['right_view'], 'an individual deny is never touched');
 
         // measured on the real rows: nobody who was not accepted lost a screen
         foreach ($screens as $p => $was) {
@@ -264,17 +301,31 @@ class CapabilityGroupSidebarCommandTest extends TestCase
         $this->assertTrue(is_file(glob($this->storage . '/app/capability-sidebar/*.json')[0]), 'the before-image was saved');
     }
 
-    public function test_accept_reveals_gives_the_root_right_where_the_only_obstacle_is_a_screen_the_profile_already_holds(): void
+    public function test_it_reaches_the_same_shape_from_the_flat_list_of_the_first_version(): void
+    {
+        // the state the first version of this command left on both databases: fifteen rows directly under the root, the three "My" rows still carrying an icon
+        $order = ['dashboard', 'capability-library', 'competency-library', 'competency-framework', 'capability-explorer'];
+        foreach (DB::table('tblmenumaster_g2g')->whereIn('id', [156, 155, 475, 157, 303, 158, 404, 301, 401])->get() as $row) {
+            DB::table('tblmenumaster_g2g')->where('id', $row->id)->update(['parent_id' => 2, 'level' => 2, 'sort_order' => 20 + (int) $row->id]);
+        }
+        $this->assertNotEmpty($order);
+
+        [$code, $out] = $this->sidebar(['--apply' => true, '--accept-blocked' => true, '--accept-reveals' => true]);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertSame(self::FINAL, $this->tree());
+    }
+
+    public function test_accept_reveals_gives_the_right_where_the_only_obstacle_is_a_screen_the_profile_already_holds(): void
     {
         $was13 = $this->screens(13);
 
         [$code, $out] = $this->sidebar(['--accept-reveals' => true]);
         $this->assertSame(0, $code, $out);
-        $this->assertStringContainsString('ALSO SHOWS Capability Library', $out);
+        $this->assertStringContainsString('ALSO SHOWS Dashboard', $out);
         $this->assertStringNotContainsString('BLOCKED profile 13', $out);
         $this->assertStringContainsString('BLOCKED profile 14', $out, 'an individual deny always blocks');
 
-        // blocked profile 14 still stops --apply; with its loss accepted the run goes through and 13 now sees the Library AND keeps My Competency Assessment
         [$refused] = $this->sidebar(['--apply' => true, '--accept-reveals' => true]);
         $this->assertSame(1, $refused);
         [$done, $out2] = $this->sidebar(['--apply' => true, '--accept-reveals' => true, '--accept-blocked' => true]);
@@ -282,31 +333,32 @@ class CapabilityGroupSidebarCommandTest extends TestCase
 
         $now13 = $this->screens(13);
         $this->assertSame([], array_values(array_diff($was13, $now13)), 'profile 13 lost nothing');
-        $this->assertContains(223, $now13, 'and it now shows the Capability Library it holds a view right on');
+        $this->assertContains(37, $now13, 'and it now shows the Dashboard it holds a view right on');
         $this->assertContains(301, $now13);
-        $row = collect($this->rights())->where('profile_id', 13)->where('menu_id', 2)->first();
-        $this->assertSame('13', (string) $row['sub_institute_id'], 'stamped with the organisation text of the profile itself');
-        $this->assertSame([1, 0, 0, 0], [(int) $row['can_view'], (int) $row['can_add'], (int) $row['can_edit'], (int) $row['can_delete']]);
+        $root = collect($this->rights())->where('profile_id', 13)->where('menu_id', 2)->first();
+        $this->assertSame('13', (string) $root['sub_institute_id'], 'stamped with the organisation text of the profile itself');
+        $this->assertSame([1, 0, 0, 0], [(int) $root['can_view'], (int) $root['can_add'], (int) $root['can_edit'], (int) $root['can_delete']]);
     }
 
     public function test_a_second_run_changes_nothing(): void
     {
-        $this->sidebar(['--apply' => true, '--accept-blocked' => true]);
+        $this->sidebar(['--apply' => true, '--accept-blocked' => true, '--accept-reveals' => true]);
         $menu = $this->menu();
         $rights = $this->rights();
 
-        [$code, $out] = $this->sidebar(['--apply' => true, '--accept-blocked' => true]);
+        [$code, $out] = $this->sidebar(['--apply' => true, '--accept-blocked' => true, '--accept-reveals' => true]);
 
         $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('Nothing to do', $out);
         $this->assertSame($menu, $this->menu());
         $this->assertSame($rights, $this->rights());
     }
 
-    public function test_rollback_puts_the_menu_and_the_rights_back_exactly(): void
+    public function test_rollback_puts_the_menu_and_the_rights_back_exactly_and_removes_the_folders(): void
     {
         $menu = $this->menu();
         $rights = $this->rights();
-        $this->sidebar(['--apply' => true, '--accept-blocked' => true]);
+        $this->sidebar(['--apply' => true, '--accept-blocked' => true, '--accept-reveals' => true]);
         $this->assertNotSame($menu, $this->menu());
         $file = glob($this->storage . '/app/capability-sidebar/*.json')[0];
 
@@ -320,7 +372,7 @@ class CapabilityGroupSidebarCommandTest extends TestCase
 
     public function test_the_lms_restructure_does_not_pull_the_moved_screens_back_into_the_lms(): void
     {
-        $this->sidebar(['--apply' => true, '--accept-blocked' => true]);
+        $this->sidebar(['--apply' => true, '--accept-blocked' => true, '--accept-reveals' => true]);
 
         $plan = LmsSidebar::plan(LmsSidebar::rows(DB::connection()));
 

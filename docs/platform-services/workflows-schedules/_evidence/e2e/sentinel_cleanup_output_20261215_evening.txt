@@ -1,0 +1,57 @@
+{
+    "deleted": {
+        "personal_access_tokens": 10,
+        "tblgroupwise_rights_g2g": 372,
+        "g2g_automation_run_step": 19,
+        "g2g_automation_run": 17,
+        "g2g_automation_schedule": 4,
+        "g2g_automation_version": 10,
+        "g2g_automation": 9,
+        "g2g_notification": 8,
+        "task_management_idempotency_keys": 7,
+        "task": 7,
+        "academic_year": 2,
+        "g2g_event_delivery": 1,
+        "g2g_event": 72,
+        "hrms_departments": 3,
+        "tbluser": 10,
+        "tbluserprofilemaster": 7,
+        "school_setup": 2,
+        "g2g_automation_heartbeat (this machine only)": 1
+    },
+    "left_behind": [],
+    "count_differences_vs_before_seeding": {
+        "tbluser": {
+            "before": 471,
+            "now": 470
+        },
+        "tbluserprofilemaster": {
+            "before": 120,
+            "now": 119
+        },
+        "tblgroupwise_rights_g2g": {
+            "before": 7309,
+            "now": 8082
+        },
+        "personal_access_tokens": {
+            "before": 74,
+            "now": 72
+        },
+        "hrms_departments": {
+            "before": 1282,
+            "now": 1285
+        },
+        "g2g_event": {
+            "before": 7488,
+            "now": 7487
+        },
+        "task": {
+            "before": 3920,
+            "now": 3922
+        },
+        "task_management_idempotency_keys": {
+            "before": 280,
+            "now": 282
+        }
+    }
+}
