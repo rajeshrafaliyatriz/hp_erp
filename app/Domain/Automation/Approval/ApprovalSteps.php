@@ -44,8 +44,11 @@ final class ApprovalSteps
 
     public const TABLE = 'g2g_platform_approval_steps';
 
-    /** The `to` words that can name who decides: a person, a role, or someone relative to the person the run is about. Not a group (nobody "approves" as a department). */
-    private const DECIDER_WORDS = ['user', 'role', 'subject_manager', 'subject_department_head'];
+    /**
+     * The `to` words that can name who decides: a person, a role, or someone relative to the person the run is about. Not a group (nobody "approves" as a department).
+     * ONE list: the validator enforces it and the registry serves it to the builder (as the `to` field's `options`), so the screen never offers a choice the server refuses.
+     */
+    public const DECIDER_WORDS = ['user', 'role', 'subject_manager', 'subject_department_head'];
 
     public static function deciderAllowed(string $to): bool
     {

@@ -101,6 +101,18 @@ class ApprovalValidatorTest extends TestCase
         $this->assertSame('When someone presses Run, ask one named person to approve.', $say('user:12'));
     }
 
+    public function test_the_registry_tells_the_builder_which_words_may_decide_so_it_never_offers_one_the_server_refuses(): void
+    {
+        $registry = ProviderRegistry::shared()->action('approval');
+        $to = $registry->param('to');
+
+        $this->assertSame(['user', 'role', 'subject_manager', 'subject_department_head'], $to->options, 'the same four words the validator enforces');
+        $this->assertSame(ApprovalSteps::DECIDER_WORDS, $to->toArray()['options'], 'and they travel to the screen in the field\'s options');
+        foreach ($to->options as $word) {
+            $this->assertTrue(ApprovalSteps::deciderAllowed($word), $word);
+        }
+    }
+
     public function test_the_decider_words_are_exactly_these_four(): void
     {
         $this->assertTrue(ApprovalSteps::deciderAllowed('role:hr_manager'));

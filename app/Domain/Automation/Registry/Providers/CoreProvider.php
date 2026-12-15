@@ -2,6 +2,7 @@
 
 namespace App\Domain\Automation\Registry\Providers;
 
+use App\Domain\Automation\Approval\ApprovalSteps;
 use App\Domain\Automation\Registry\ActionContext;
 use App\Domain\Automation\Registry\ActionDef;
 use App\Domain\Automation\Registry\ActionRefused;
@@ -62,7 +63,7 @@ final class CoreProvider implements AutomationModuleProvider
             // Handled by the run executor like `wait` (the whole run must sleep until a person answers), so the runner is never called. The decision itself is made
             // in the inbox (Approval\ApprovalInbox) by someone the question was put to; see Approval\ApprovalSteps for how the question is stored and re-read.
             new ActionDef('approval', 'Ask someone to approve', 'platform', 'targets', [
-                new ParamDef('to', 'Who decides', 'target', true, [], null, null, null, 'One named person, someone\'s manager or department head, or a role (then anyone who holds the role may decide).'),
+                new ParamDef('to', 'Who decides', 'target', true, ApprovalSteps::DECIDER_WORDS, null, null, null, 'One named person, someone\'s manager or department head, or a role (then anyone who holds the role may decide).'),
                 new ParamDef('title', 'What they are asked', 'string', true, [], null, 160),
                 new ParamDef('body', 'Details', 'text', false, [], null, 1000),
                 new ParamDef('remind_after_hours', 'Remind them after (hours)', 'number', false, [], 0, 720, 0, 'Leave 0 for no reminder. A reminder is one in-app notice.'),
