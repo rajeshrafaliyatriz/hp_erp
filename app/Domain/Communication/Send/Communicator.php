@@ -171,7 +171,7 @@ final class Communicator
         $this->ledger->event($id, $tenant, ($send ? 'waiting' : 'not_sent') . ':0', $send ? MessageState::WAITING : MessageState::NOT_SENT, 'communicator', $reason ?? 'Waiting to be sent.');
 
         if (! $send) {
-            return new SendOutcome($contact['label'], $channel, MessageState::NOT_SENT, (string) $reason, $id, true, $decision->accountKey);
+            return new SendOutcome($contact['label'], $channel, MessageState::NOT_SENT, (string) $reason, $id, true, $decision->accountKey, $code);
         }
 
         // ---- delivery ------------------------------------------------------------------------------------------------------------------------------------

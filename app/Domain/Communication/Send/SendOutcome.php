@@ -20,6 +20,8 @@ final class SendOutcome
         public readonly ?int $messageId = null,
         public readonly bool $created = true,
         public readonly ?string $accountKey = null,
+        /** the machine-readable reason a message was not sent (observe_captured, floor_held, preference_off ...), for callers that must tell them apart */
+        public readonly ?string $code = null,
     ) {
     }
 
