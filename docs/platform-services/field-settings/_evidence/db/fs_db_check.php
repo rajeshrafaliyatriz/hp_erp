@@ -52,6 +52,7 @@ $out['server'] = [
 $added = [
     'tblcustom_fields' => ['scope', 'help_text', 'live_key'],
     'tblfields_data' => ['is_active'],
+    'g2g_field_meta' => ['preset'],
 ];
 $watched = ['tblcustom_fields', 'tblfields_data', 'g2g_custom_field_values', 'g2g_field_meta', 'g2g_field_org_state', 'tblmenumaster_g2g', 'tblgroupwise_rights_g2g'];
 
@@ -128,7 +129,7 @@ $out['menu_row'] = $menu;
 // Which of the five files the `migrations` table says have run on this host.
 $names = [
     '2027_01_16_090000_add_scope_and_help_to_tblcustom_fields', '2027_01_16_091000_create_g2g_field_meta', '2027_01_16_092000_create_g2g_field_org_state',
-    '2027_01_16_093000_add_active_flag_to_tblfields_data', '2027_01_16_094000_add_field_settings_menu_row',
+    '2027_01_16_093000_add_active_flag_to_tblfields_data', '2027_01_16_094000_add_field_settings_menu_row', '2027_01_16_095000_add_preset_to_g2g_field_meta',
 ];
 $out['migrations_recorded'] = $exists('migrations') ? $db->table('migrations')->whereIn('migration', $names)->orderBy('id')->pluck('migration')->all() : 'no migrations table';
 

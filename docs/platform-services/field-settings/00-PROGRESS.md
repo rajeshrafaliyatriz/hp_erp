@@ -55,9 +55,9 @@ Living log. **Read this file first in any new session, then `_original/TASK-AS-P
 | Phase | Work | Status |
 |---|---|---|
 | 0 | Setup: this folder, original words, approved prompt and plan, ports / ids, memory, coordination note to other sessions | **DONE 15 Dec** (docs, memory, notes to the two busy sessions, ports and ids moved to 8060 / 3060 and 99501-99504 after the Process Builder session's message, `REQUEST-TO-AUDIT-LOG-SESSION.md`) |
-| 1 | Evidence: SELECT-only measurement (dev, db3), generated census, look-only browser pass, primary-source reading, findings register | **in progress:** E1 measurement DONE (dev and db3, `_evidence/dev-measure/SUMMARY.md`); E3 "before" browser pass DONE (`_evidence/browser/BEFORE-PASS.md`); E4 primary sources DONE (`_evidence/web-reports/01-primary-sources.md`, 9 of 11 pages read); E2 census: an agent is building it (`_evidence/census/`) |
+| 1 | Evidence: SELECT-only measurement (dev, db3), generated census, look-only browser pass, primary-source reading, findings register | **in progress:** E1 measurement DONE (dev and db3, `_evidence/dev-measure/SUMMARY.md`); E3 "before" browser pass DONE (`_evidence/browser/BEFORE-PASS.md`); E4 primary sources DONE (`_evidence/web-reports/01-primary-sources.md`, 9 of 11 pages read); E2 census DONE (`_evidence/census/`, 212 entities, 3,003 routes; the agent's report was spot-checked on 3 claims against source and the dev schema: all held) |
 | 2 | Contract: truth table R1-R5, registry and RecordPolicy interface, wire shapes, migration list, characterisation tests of today's endpoints, scale check, Gujarati decisions | **DONE 15 Dec** except the 100,000-answer scale check (a Phase 6 milestone item) and `02-DECISIONS-GUJARATI.md` (the decisions D1-D17 are in the approved plan, Part 9; the stand-alone file is written with the report in Phase 8): `CONTRACT.md`, `_evidence/vectors/scope-vectors.json`, 22 characterisation tests (commit `485e399d`) |
-| 3 | Back end (tracks A domain, B integration, C front end) | **in progress.** **B, database: DONE on dev AND db3, 15 Dec** (5 migrations `2027_01_16_09*`, DB-CHANGELOG row 123; rehearsed on `zz_probe_fs_*` copies on both hosts, before-image of db3 in `D:\dev\fs-db3-backup-20261215\`, old data proven unchanged by checksums; evidence `_evidence/db/`). **A, domain** (agent a8a3ba74302cb8df5) and **C, front end** (agent a86c02ac68e95baa8) and **E2 census** (agent a971c3a0f5ed71120): running, each report gets a two-claim spot-check before use. **B, still to do:** `config/fields.php` registry, `routes/fields.php` and its registration, controllers and services, the guard middleware, `fields:backfill-live-key`, the switch of the legacy readers, fixes of FS-027 / FS-020 / FS-005 / FS-021 in the old services with updated defect-pin tests, route tests |
+| 3 | Back end (tracks A domain, B integration, C front end) | **in progress.** **B, database: DONE on dev AND db3, 15 Dec** (6 migrations `2027_01_16_09*`, DB-CHANGELOG row 123; rehearsed on `zz_probe_fs_*` copies on both hosts, before-image of db3 in `D:\devs-db3-backup-20261215\`, old data proven unchanged by checksums; evidence `_evidence/db/`). **B, code: DONE and tested** (registry `config/fields.php`, services `app/Services/Fields/*`, API `routes/fields.php` under `/api/platform/field-settings`, guard `CustomFieldsGuard`, `fields:backfill-live-key`, provider registered in `bootstrap/providers.php`; 80 tests). **B, still to do:** the old routes' fixes (section 6), the legacy readers (reports), the Audit hook, the CRM / leave guard entries as each host's reply shape is verified. **A, domain** (agent a8a3ba74302cb8df5) and **C, front end** (agent a86c02ac68e95baa8): running; each report gets a two-claim spot-check before use |
 | 4 | Employee as a thin vertical slice (define a field on the screen, Add wizard shows it, saves, Edit, Directory column) | open |
 | 5 | Breadth: Stage A (employee full depth, Leave, CRM), then Stage B (census order) | open |
 | 6 | Verification at the milestones | open |
@@ -70,11 +70,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 
 | Id | Sev | Short | Status |
 |---|---|---|---|
-| FS-001 | High | "Required" never enforced | open |
+| FS-001 | High | "Required" never enforced | **fixed on the new path, proven:** the guard enforces "required" on the host's own save (create and edit), also when the request does not mention the field (`FieldGuardTest`); the Add wizard still has to send the answers (FS-002) (was: open) |
 | FS-002 | High | Add Employee wizard has no custom fields | open (verified in a real browser 15 Dec: none of the 6 steps shows it, no call asks for it) |
-| FS-003 | High | Value endpoints behind Platform Services right (HR) | open (db3 measured 15 Dec: **no hr_manager profile holds any Platform Services row**; dev: 2 profiles hold the hrms row) |
-| FS-004 | Medium | Definition writes need only `view` | open |
-| FS-005 | High | Answers not checked against options / date | open |
+| FS-003 | High | Value endpoints behind Platform Services right (HR) | **fixed on the new routes, proven:** answers follow the record's own rule and never Platform Services; an HR person with no Field settings right saves and reads an employee's fields (`FieldValuesApiTest`) (was: open (db3 measured 15 Dec: **no hr_manager profile holds any Platform Services row**; dev:...) |
+| FS-004 | Medium | Definition writes need only `view` | **fixed on the new routes** (one verb per route, asked again per kind of record); the old routes are being patched (see section 6) (was: open) |
+| FS-005 | High | Answers not checked against options / date | **fixed on the new routes, proven** (type, choices, dates, limits, formats, `FieldValuesApiTest` + the shared vectors); old route being patched (was: open) |
 | FS-006 | Medium | `file` type has no renderer | open |
 | FS-007 | Medium | "checkbox" holds one value | open |
 | FS-008 | High | Two hand-kept table lists drifted; stale launcher text | open |
@@ -87,16 +87,16 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 | FS-015 | Medium | Options deleted and re-inserted on every edit | open |
 | FS-016 | Medium | One request per record to read answers | open |
 | FS-017 | Medium (other product) | K-12 `ALTER TABLE` path; legacy readers | reported |
-| FS-018 | High | No PHPUnit test for the feature | open |
+| FS-018 | High | No PHPUnit test for the feature | **fixed:** 22 characterisation tests + the new `tests/Feature/Fields` group (80 tests with the migration and 10.1 scans) (was: open) |
 | FS-019 | closed | Column differences on db3: **none** on the three tables (M, 15 Dec); db3 key tables are `ROW_FORMAT=COMPACT`, so new tables say `ROW_FORMAT=DYNAMIC` | closed |
-| FS-020 | High | "Saved." shown when answers were refused | open |
-| FS-021 | High | Record ownership check: no record right, ignores deleted | open |
-| FS-022 | Medium | Module never compared with table | open |
-| FS-023 | Medium | Empty slug passes; no unique key | open |
+| FS-020 | High | "Saved." shown when answers were refused | **fixed on the new route, proven:** every answer refused = 422, never "Saved."; old route being patched (was: open) |
+| FS-021 | High | Record ownership check: no record right, ignores deleted | **fixed on the new routes, proven:** a deleted record, a delegate login and another organisation's record are "no such record" (404); old route being patched (was: open) |
+| FS-022 | Medium | Module never compared with table | **fixed, proven:** the Field settings right is asked again per kind of record (`FieldRights`); a CRM-only role cannot define an employee field (`FieldDefinitionApiTest`) (was: open) |
+| FS-023 | Medium | Empty slug passes; no unique key | **fixed:** the unique `live_key` makes a duplicate name impossible even when two requests race (proven on the real engines in the rehearsal and in `FieldDefinitionApiTest`) (was: open) |
 | FS-024 | Medium | Report builder: display-only; saved report throws on deleted field | open |
 | FS-025 | Info | Dev: 3 definitions, 0 answers; `crud_table`; merge services re-point answers | noted |
 | FS-026 | Medium (legacy) | `userReportController` request string in SELECT; `CustomModuleController` DDL | reported |
-| FS-027 | **High** | **Reorder wipes help text and validation** | open |
+| FS-027 | **High** | **Reorder wipes help text and validation** | **fixed on the new routes, proven:** an update changes only the keys it was sent (`test_an_update_changes_only_what_it_was_sent`); old route being patched (was: open) |
 | FS-028 | High | No Field Settings right of its own | open |
 | FS-029 | Medium | HR passes the employee save, refused on the values | open |
 | FS-030 | Medium | 12 CRM create modals have no custom fields | open |
@@ -104,8 +104,8 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 | FS-032 | Low | Notice never clears; raw `&rsquo;`; four names | open |
 | FS-033 | Medium | `tblfields_data` has no tenant column | open |
 | FS-034 | Info | Platform owner may name any organisation | noted |
-| FS-035 | High (trap) | `common_to_all = 1` means "on for everyone" in other readers | open |
-| FS-036 | High | Value routes: tenant-less accounts, header, delegates | open |
+| FS-035 | High (trap) | `common_to_all = 1` means "on for everyone" in other readers | **fixed by design, proven:** an offered field is `scope=platform`, owner NULL, `common_to_all` stays 0 (`test_offering_is_for_platform_owners_only_and_moves_no_answer`) (was: open) |
+| FS-036 | High | Value routes: tenant-less accounts, header, delegates | **fixed, proven:** the organisation is the token owner's; a header and an input naming another organisation are ignored (`test_the_organisation_is_the_token_owners_and_never_a_header_or_an_input`) (was: open) |
 | FS-037 | Medium (outside) | Employee show returns private fields to any colleague | reported |
 | FS-038 | Medium | db3 now holds 21 answers (20 on employees, 18 of them empty; 1 on a leave request) and 3 definitions, all organisation 6 (M, 15 Dec); dev holds none | open (characterise on db3's rows) |
 | FS-039 | Medium | Add wizard has no slot or Review rows; no deep link | open |
@@ -119,7 +119,15 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 
 ## 6. Files changed
 
-New only (nothing tracked was edited yet): everything under `Docs/platform-services/field-settings/` (docs, briefs, `_evidence/dev-measure/` incl. `fs_measure.php`, `_evidence/e2e/fs_e2e_seed.php` + `fs_e2e_cleanup.php`, `_evidence/browser/` incl. `fs_browser_lib.cjs` + `fs_before_pass.cjs`, `_evidence/web-reports/`, `_evidence/census/` by the E2 agent); the memory note `g2g-field-settings-effort.md`. Nothing committed yet.
+**Committed on `Milan-2` (nothing pushed):** `485e399d` (setup, evidence, 22 characterisation tests), `98d5e803` (five migrations, their tests, the contract, the database evidence, DB-CHANGELOG row 123), and the Track B commit that follows it.
+
+**New, all mine:** `database/migrations/2027_01_16_09{0,1,2,3,4,5}000_*` (6) | `config/fields.php` | `routes/fields.php` | `app/Providers/FieldsServiceProvider.php` | `app/Services/Fields/*` and `Policies/*` | `app/Http/Controllers/Api/Fields/*` | `app/Http/Middleware/CustomFieldsGuard.php` | `app/Console/Commands/FieldsBackfillLiveKey.php` | `tests/Feature/Fields/*` | `tests/Unit/FieldsMariaDb101SafetyTest.php` | everything under `Docs/platform-services/field-settings/` (docs, `_evidence/db/`, `_evidence/census/` from the E2 agent, `_evidence/vectors/scope-vectors.json`).
+
+**Shared files edited (one line, or one row, each):** `bootstrap/providers.php` (the provider) and `docs/agentic-crm/DB-CHANGELOG.md` (row 123, staged against HEAD's blob because the working copy of that file belongs to other sessions' uncommitted edits). `routes/platform.php`, `config/platform_services.php`, `bootstrap/app.php` and every other session's file are untouched.
+
+**Old routes, being patched in place (section 3 of this file says why they stay until the new screens ship):** `app/Http/Controllers/Platform/FieldConfigController.php`, `CustomFieldValueController.php`, `app/Services/Platform/CustomFieldValues.php` and the defect-pin tests in `tests/Feature/Platform/FieldSettingsCharacterisationTest.php` (each pin changes on purpose, one by one).
+
+**Not mine, not touched:** the Audit, Communication, Workflows and Process Builder sessions' uncommitted files. Track A's `app/Domain/Fields/**`, `tests/Unit/Fields/**` and `_evidence/vectors/validation-vectors.json` and Track C's `g2gv0/lib/fields/**`, `components/domain/fields/**` are agent output, not committed until each report has been spot-checked.
 
 ## 7. Test log
 
@@ -133,7 +141,10 @@ New only (nothing tracked was edited yet): everything under `Docs/platform-servi
 | 15 Dec ~16:25 | `_evidence/db/fs_db_rehearse.php mysql` (real code of each migration, table names swapped to `zz_probe_fs_*` copies; first run failed on a bug in my script, a bulk insert with unequal keys; the migrations were fine) | 22 steps ok on dev (MariaDB 10.11.9), scratch tables dropped, none left |
 | 15 Dec ~16:30 | the 5 migrations on **dev**, one file at a time with `--path`, `fs_db_check.php mysql after-N` after each | all DONE (693 / 277 / 111 / 78 ms and 5 s); `tblcustom_fields` 4 rows crc 12868602462 (old columns) before = after; `tblfields_data` crc 10751148771 before = after; answers 0 rows; menu row id 516 (status 0, parent 1, sort 27) + 26 grants = the 26 administrator profiles, 0 for any other role; old menu rows (293, crc 607434720431) and old grants (9,802, crc 20967313966384) identical over their old id ranges |
 | 15 Dec ~16:40 | db3 (`live`, MariaDB 10.1.48): read-only state, before-image of 5 tables to `D:\dev\fs-db3-backup-20261215\` (outside the repo; manifest with SHA-256), `fs_db_rehearse.php live --go` | state: 3 definitions, 4 choices, 21 answers, 25 administrator profiles; image 3 / 4 / 21 / 291 / 7,366 rows; rehearsal 22 steps ok on the real 10.1 engine (unique index on varchar(191) utf8mb4 under COMPACT, `ROW_FORMAT=DYNAMIC` for the new tables), scratch tables dropped |
-| 15 Dec ~16:50 | the 5 migrations on **db3**, one file at a time with `--database=live --path=`, `fs_db_check.php live after-N` after each | all DONE (749 ms / 322 / 162 / 310 ms and 3 s); `tblcustom_fields` 3 rows crc 9112984864 before = after; `tblfields_data` crc 10751148771 before = after; **answers 21 rows crc 46693938643 before = after**; menu row id 509 + 25 grants = the 25 administrator profiles, 0 for any other role; old menu rows (291, crc 610350780729) and old grants (7,366, crc 15878044016279) identical over their old id ranges |
+| 15 Dec ~16:50 | the first 5 migrations on **db3**, one file at a time with `--database=live --path=`, `fs_db_check.php live after-N` after each | all DONE (749 ms / 322 / 162 / 310 ms and 3 s); `tblcustom_fields` 3 rows crc 9112984864 before = after; `tblfields_data` crc 10751148771 before = after; **answers 21 rows crc 46693938643 before = after**; menu row id 509 + 25 grants = the 25 administrator profiles, 0 for any other role; old menu rows (291, crc 610350780729) and old grants (7,366, crc 15878044016279) identical over their old id ranges |
+
+| 15 Dec ~17:10 | migration 6 (`preset` on `g2g_field_meta`: the editor needs it for the ready-made text formats, which had no column): sqlite test, `fs_db_rehearse.php <host> --only=6` on dev and db3 scratch copies (3 steps ok each), then run alone on dev and on db3, `fs_db_check` after each | dev and db3: `g2g_field_meta` 8 -> 9 columns, every old-column checksum unchanged (db3 answers still 21 rows crc 46693938643) |
+| 15 Dec ~17:40 | `tests/Feature/Fields` (definitions 24, answers 13, guard 10, registry 7, backfill 4, migrations 14) + `tests/Unit/FieldsMariaDb101SafetyTest` (now scanning every new PHP file), through the lock | **80 tests, 1,015 assertions, all green.** First runs: definitions 23 of 24 (a client re-sending a choice by name only made a duplicate: fixed in `reconcileChoices`), answers 11 of 13 (two test-side artifacts: numeric JSON keys, and a key that itself contains a dot) |
 
 **Servers and test data to clean up at the end:** my `php artisan serve` on 8060 (stop it with TaskStop on its background task or the process I started), the sentinel rows (`fs_e2e_cleanup.php`), the scratchpad session file, `D:/dev/fs-browser-2026-12-15/` screenshots (outside the repo, keep or delete), `next-env.d.ts` if a dev run rewrites it.
 

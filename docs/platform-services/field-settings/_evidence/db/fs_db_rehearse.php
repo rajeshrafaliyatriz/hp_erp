@@ -25,6 +25,12 @@ if ($conn === 'live' && ! in_array('--go', $argv, true)) {
     fwrite(STDERR, "The connection `live` is db3. Run again with --go once the dev rehearsal is green.\n");
     exit(2);
 }
+$only = null;   // `--only=6` rehearses just the sixth file (used once the first five are already applied on the host)
+foreach ($argv as $arg) {
+    if (str_starts_with($arg, '--only=')) {
+        $only = substr($arg, 7);
+    }
+}
 DB::setDefaultConnection($conn);   // the migration files use the DB facade: they now act on this connection
 $db = DB::connection($conn);
 const PROBE = 'zz_probe_fs_';
@@ -112,6 +118,7 @@ echo "REHEARSAL on {$conn} ({$report['host']} / {$report['database']}) {$report[
 try {
     // ---------------------------------------------------------------------------------------------------------------------------------------------
     // 1. scope, help_text, live_key on tblcustom_fields
+    if ($only !== '6') {
     $m = '1/def';
     $probe = $clone('tblcustom_fields');
     $migration = $load('2027_01_16_090000_add_scope_and_help_to_tblcustom_fields', ['tblcustom_fields' => $probe]);
@@ -323,6 +330,34 @@ try {
 
         return $count($rights) === $rightsN + count($admins) ?: false;
     });
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------------------------
+    // 6. g2g_field_meta.preset: a copy of the real (new, still empty) table, with one row of its own put in the copy
+    if ($exists('g2g_field_meta')) {
+        $m = '6/preset';
+        $probe = $clone('g2g_field_meta');
+        $migration = $load('2027_01_16_095000_add_preset_to_g2g_field_meta', ['g2g_field_meta' => $probe]);
+        $db->table($probe)->insert(['field_id' => 1, 'sensitive' => 1, 'section_key' => 'personal']);
+        $cols0 = $columns($probe);
+        $crc0 = $crc($probe);
+        $step($m, 'copy made, one row put in it: ' . count($cols0) . ' columns', fn () => $count($probe) === 1);
+        $step($m, 'up(): adds preset varchar(32) NULL; the row is unchanged over its old columns', function () use ($migration, $columns, $cols0, $probe, $colInfo, $crc, $crc0) {
+            $migration->up();
+            $c = $colInfo($probe, 'preset');
+
+            return $columns($probe) === [...$cols0, 'preset'] && $c->COLUMN_TYPE === 'varchar(32)' && $c->IS_NULLABLE === 'YES' && $crc($probe, $cols0) === $crc0 ? 'varchar(32) NULL; crc ' . $crc0 : false;
+        });
+        $step($m, 'up() twice is a no-op; down() restores the copy exactly; up() works again', function () use ($migration, $columns, $cols0, $probe, $crc, $crc0) {
+            $migration->up();
+            $twice = count($columns($probe)) === count($cols0) + 1;
+            $migration->down();
+            $back = $columns($probe) === $cols0 && $crc($probe) === $crc0;
+            $migration->up();
+
+            return $twice && $back && count($columns($probe)) === count($cols0) + 1;
+        });
+    }
 } catch (Throwable $e) {
     $failed = true;
     $report['steps'][] = ['migration' => '-', 'step' => 'exception outside a step', 'ok' => false, 'ms' => 0, 'detail' => get_class($e) . ': ' . substr($e->getMessage(), 0, 300)];
@@ -336,6 +371,6 @@ try {
 
 $report['all_ok'] = ! $failed && $report['scratch_tables_left'] === [];
 $report['finished_at'] = date('c');
-file_put_contents(__DIR__ . '/fs_db_rehearse-' . $conn . '-' . date('Ymd') . '.json', json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+file_put_contents(__DIR__ . '/fs_db_rehearse-' . $conn . '-' . date('Ymd') . ($only !== null ? '-only' . $only : '') . '.json', json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 echo $report['all_ok'] ? "ALL STEPS OK on {$conn}\n" : "NOT OK on {$conn}: see the first FAIL above\n";
 exit($report['all_ok'] ? 0 : 1);

@@ -33,6 +33,12 @@ class FieldsMariaDb101SafetyTest extends TestCase
         'a common table expression' => '/\bWITH\s+(RECURSIVE\s+)?[a-z_][a-z0-9_]*\s+AS\s*\(/i',
     ];
 
+    /**
+     * Laravel's `Schema::hasTable()` / `hasColumn()`, which throw on live's 10.1. `(?<!\w)` keeps `FieldSchema::hasColumn()` (this feature's own information_schema helper, whose name ends in
+     * "Schema") from being mistaken for it; a namespace-qualified `\Illuminate\...\Schema::hasTable()` is still caught, since a backslash is not a word character.
+     */
+    private const SCHEMA_HAS = '/(?<!\w)Schema\s*::\s*has(Table|Column|Columns)\s*\(/';
+
     /** @return list<string> */
     private function migrations(): array
     {
@@ -103,7 +109,7 @@ class FieldsMariaDb101SafetyTest extends TestCase
 
     public function test_the_scan_is_not_looking_at_nothing(): void
     {
-        $this->assertCount(5, $this->migrations(), 'all five Field Settings migrations (definition columns, meta, org state, choice flag, menu row) are in scope');
+        $this->assertCount(6, $this->migrations(), 'all six Field Settings migrations (definition columns, meta, org state, choice flag, menu row, preset) are in scope');
     }
 
     /** A scan over zero files would pass for the wrong reason, so the PHP checks say "skipped" until there is something to scan. */
@@ -168,14 +174,14 @@ class FieldsMariaDb101SafetyTest extends TestCase
         foreach (array_merge($this->migrations(), $this->phpFiles()) as $path) {
             $code = $this->code($path);
 
-            if (preg_match('/Schema\s*::\s*has(Table|Column|Columns)\s*\(/', $code) === 1) {
+            if (preg_match(self::SCHEMA_HAS, $code) === 1) {
                 $this->assertStringContainsString("getDriverName() === 'sqlite'", $code, $this->relative($path) . ' calls Schema::hasTable / hasColumn, which throws on live (10.1), outside a sqlite branch');
             }
         }
 
         // Application code (not migrations) has no excuse: there is no sqlite branch to hide behind.
         foreach ($this->phpFiles() as $path) {
-            $this->assertSame(0, preg_match('/Schema\s*::\s*has(Table|Column|Columns)\s*\(/', $this->code($path)), $this->relative($path) . ' must ask information_schema instead');
+            $this->assertSame(0, preg_match(self::SCHEMA_HAS, $this->code($path)), $this->relative($path) . ' must ask information_schema instead');
         }
 
         $this->assertNotEmpty($this->migrations());
@@ -191,6 +197,9 @@ class FieldsMariaDb101SafetyTest extends TestCase
         $this->assertTrue($this->firesOn(self::SQL_RULES, 'SELECT ROW_NUMBER() OVER (PARTITION BY a) FROM t'));
         $this->assertTrue($this->firesOn(self::SQL_RULES, 'WITH x AS (SELECT 1) SELECT * FROM x'));
         $this->assertFalse($this->firesOn(self::SQL_RULES, 'SELECT id FROM tblcustom_fields WHERE sub_institute_id = 1 ORDER BY sort_order'));
+        $this->assertSame(1, preg_match(self::SCHEMA_HAS, 'if (Schema::hasColumn("t", "c")) {}'), 'a plain Schema call is caught');
+        $this->assertSame(1, preg_match(self::SCHEMA_HAS, 'if (\Illuminate\Support\Facades\Schema::hasTable("t")) {}'), 'a fully qualified Schema call is caught');
+        $this->assertSame(0, preg_match(self::SCHEMA_HAS, 'if (FieldSchema::hasColumn("t", "c")) {}'), 'the safe helper called FieldSchema is not mistaken for it');
         $this->assertFalse($this->firesOn(self::MIGRATION_RULES, 'ALTER TABLE `tblcustom_fields` ADD COLUMN `scope` VARCHAR(12) NOT NULL DEFAULT \'org\''));
     }
 }

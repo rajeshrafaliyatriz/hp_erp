@@ -26,6 +26,8 @@ class FieldSettingsMigrationsTest extends TestCase
 
     private const MENU = '2027_01_16_094000_add_field_settings_menu_row';
 
+    private const PRESET = '2027_01_16_095000_add_preset_to_g2g_field_meta';
+
     private const TABLES = [
         'g2g_field_meta', 'g2g_field_org_state', 'tblgroupwise_rights_g2g', 'tbluserprofilemaster', 'tblmenumaster_g2g',
         'tblfields_data', 'g2g_custom_field_values', 'tblcustom_fields', 'school_setup', 'tbluser',
@@ -199,6 +201,37 @@ class FieldSettingsMigrationsTest extends TestCase
         $migration->down();
         $this->assertFalse(Schema::hasTable('g2g_field_meta'));
         $migration->down();                                                     // a second undo is a no-op
+    }
+
+    public function test_the_preset_column_is_added_to_the_meta_table_once_and_removed_by_its_own_down(): void
+    {
+        $this->migration(self::META)->up();
+        $before = Schema::getColumnListing('g2g_field_meta');
+        DB::table('g2g_field_meta')->insert(['field_id' => 5, 'sensitive' => 1, 'section_key' => 'personal']);
+        $migration = $this->migration(self::PRESET);
+
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame([...$before, 'preset'], Schema::getColumnListing('g2g_field_meta'));
+        $row = DB::table('g2g_field_meta')->where('field_id', 5)->first();
+        $this->assertNull($row->preset, 'no preset unless one is chosen');
+        $this->assertSame(1, (int) $row->sensitive, 'the existing row is untouched');
+
+        $migration->down();
+        $this->assertSame($before, Schema::getColumnListing('g2g_field_meta'));
+        $this->assertSame('personal', DB::table('g2g_field_meta')->where('field_id', 5)->value('section_key'), 'the row survived the round trip');
+        $migration->down();                                                     // a second undo is a no-op
+    }
+
+    public function test_the_preset_migration_is_a_no_op_without_the_meta_table(): void
+    {
+        $migration = $this->migration(self::PRESET);
+
+        $migration->up();
+        $migration->down();
+
+        $this->assertFalse(Schema::hasTable('g2g_field_meta'), 'it never creates the table it extends');
     }
 
     // --- 3. g2g_field_org_state -------------------------------------------------------------------------------------------------------------
