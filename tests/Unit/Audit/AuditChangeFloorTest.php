@@ -91,6 +91,22 @@ class AuditChangeFloorTest extends TestCase
         $this->assertSame(145, (int) $e->actor_id);
     }
 
+    public function test_reports_tests_and_previews_are_reads_and_real_changes_are_not(): void
+    {
+        $read = ['form16Report', 'monthlyPayrollReport', 'show_question_wise_report', 'leaveReportShow', 'payrollBankWiseReport', 'testConnection', 'test', 'check', 'checkConnection',
+            'preview', 'previewFile', 'drilldown', 'simulate', 'report', 'listByStatus', 'search', 'downloadFile', 'exportUsers', 'printSlip'];
+        $change = ['store', 'update', 'destroy', 'approve', 'checkIn', 'checkOut', 'confirmPreview', 'cancelPreview', 'storeReport', 'saveReport', 'updateStatus', 'bulkReview',
+            'importUsers', 'storeBlueprint', 'regenerate', 'send', 'assign', 'recordSalaryPayment'];
+
+        foreach ($read as $method) {
+            $this->assertTrue(ChangeFloor::readsOnly('App\\Http\\Controllers\\X\\YController@' . $method), $method . ' reads');
+        }
+        foreach ($change as $method) {
+            $this->assertFalse(ChangeFloor::readsOnly('App\\Http\\Controllers\\X\\YController@' . $method), $method . ' changes');
+        }
+        $this->assertFalse(ChangeFloor::readsOnly('Closure'), 'a closure route is judged by its path only');
+    }
+
     public function test_a_create_names_the_record_the_application_answered_with(): void
     {
         $request = $this->request('POST', 'api/leave/holidays', 'App\\Http\\Controllers\\Api\\Leave\\HolidayApiController@store');

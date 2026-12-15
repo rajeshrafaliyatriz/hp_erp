@@ -1,0 +1,8 @@
+PASS  both triggers (BEFORE UPDATE, BEFORE DELETE ... SIGNAL) are accepted by MariaDB 10.1.48
+PASS  an INSERT (appending) still works
+PASS  an UPDATE is refused by the database
+PASS  a DELETE is refused by the database
+PASS  the row is exactly as it was written
+scratch tables and triggers left on db3: 0
+
+REHEARSAL PASSED on MariaDB 10.1.48-MariaDB

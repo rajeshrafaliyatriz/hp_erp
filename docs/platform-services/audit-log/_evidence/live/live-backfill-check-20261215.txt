@@ -1,0 +1,7 @@
+s_competency_activity_log         source 2385 | copied 2385
+s_performance_activity_log        source 166 | copied 166
+talent_onboarding_activity_log    source 7 | copied 7
+batches: ["bf-20261215-075218"]
+tenant 0/NULL: 0
+marked first-50-characters: 612
+g2g_event untouched: 2614 rows
