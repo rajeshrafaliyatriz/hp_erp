@@ -199,7 +199,7 @@ final class AccountDirectory
             'label' => 'SMS gateway',
             'owner' => ['kind' => 'organisation', 'ref' => (string) $tenant, 'label' => 'Whole organisation'],
             'identity' => (string) (parse_url((string) $gateway['url'], PHP_URL_HOST) ?: ''),
-            'state' => $this->legacySwitchedOff('sms_api_details', $tenant) ? 'disabled' : 'connected',
+            'state' => $this->legacySwitchedOff('sms_api_details', $tenant) || $this->vaultSwitchedOff($tenant, 'sms') ? 'disabled' : 'connected',
             'used_by' => [['module' => 'organization', 'label' => 'Every text message of this organisation']],
             'is_default' => true,
             'can_disable' => true,
@@ -226,7 +226,7 @@ final class AccountDirectory
             'label' => 'WhatsApp number',
             'owner' => ['kind' => 'organisation', 'ref' => (string) $tenant, 'label' => 'Whole organisation'],
             'identity' => 'Number id ending ' . substr((string) $account['phone_number_id'], -4),
-            'state' => $this->legacySwitchedOff('whatapp_user_details', $tenant) ? 'disabled' : 'connected',
+            'state' => $this->legacySwitchedOff('whatapp_user_details', $tenant) || $this->vaultSwitchedOff($tenant, 'whatsapp') ? 'disabled' : 'connected',
             'used_by' => [['module' => 'organization', 'label' => 'Every WhatsApp message of this organisation']],
             'is_default' => true,
             'can_disable' => true,
@@ -374,6 +374,16 @@ final class AccountDirectory
             $value = DB::table($table)->where('sub_institute_id', $tenant)->value('is_active');
 
             return $value !== null && (int) $value === 0;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** The same switch as kept in the Integrations vault: on a host without the legacy table (live has no WhatsApp table) the vault row's status is the only place it can live. */
+    private function vaultSwitchedOff(int $tenant, string $provider): bool
+    {
+        try {
+            return DB::table('g2g_integration_credentials')->where('sub_institute_id', $tenant)->where('provider_key', $provider)->value('status') === 'inactive';
         } catch (Throwable) {
             return false;
         }

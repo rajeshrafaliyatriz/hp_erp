@@ -183,6 +183,21 @@ class AccountDirectoryTest extends TestCase
         $this->assertFalse($infos['sms:' . self::T]->isReady(), 'a switched-off account can never be chosen to send');
     }
 
+    public function test_a_gateway_switched_off_in_the_vault_alone_reads_as_switched_off(): void
+    {
+        // the case of a host with no legacy table (live has no WhatsApp table): the vault row's status is the only place the switch can be kept
+        $this->vault(self::T, 'whatsapp', ['access_token' => 'FAKE-WHATSAPP-TOKEN', 'phone_number_id' => '109876543210']);
+        $directory = new AccountDirectory();
+        $this->assertSame('connected', $directory->find(self::T, 'whatsapp:' . self::T)['state']);
+
+        DB::table('g2g_integration_credentials')->where('provider_key', 'whatsapp')->update(['status' => 'inactive']);
+
+        $row = $directory->find(self::T, 'whatsapp:' . self::T);
+        $this->assertSame('disabled', $row['state']);
+        $this->assertSame('Switched off', $row['state_label']);
+        $this->assertFalse(array_column($directory->infos(self::T), null, 'key')['whatsapp:' . self::T]->isReady());
+    }
+
     public function test_the_groups_default_accounts_are_offered_only_when_asked_and_are_marked_as_the_groups(): void
     {
         DB::table('school_setup')->insert([['id' => self::T, 'parent_sub_institute_id' => self::PARENT], ['id' => self::PARENT, 'parent_sub_institute_id' => null]]);
