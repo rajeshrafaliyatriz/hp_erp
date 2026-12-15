@@ -41,6 +41,7 @@ VI, SA = D + 'Policy/Visibility.php', D + 'Policy/ScopeAuthority.php'
 AS = D + 'Service/AutomationService.php'
 AC = 'app/Http/Controllers/Platform/AutomationController.php'
 AQ = D + 'Service/AutomationQuery.php'
+WC = 'app/Http/Controllers/Platform/WorkflowController.php'   # the OLD approval chains' controller (WS-025)
 ARC = 'app/Http/Controllers/Platform/AutomationRunController.php'
 RT = 'routes/platform.php'
 
@@ -54,6 +55,7 @@ T_DV = ['tests/Unit/Automation/DefinitionValidatorTest.php', 'tests/Feature/Auto
 T_CS = ['tests/Feature/Automation/CoreStepsTest.php']
 T_MP = ['tests/Feature/Automation/ModuleProvidersTest.php']
 T_API = ['tests/Feature/Automation/AutomationApiTest.php', 'tests/Feature/Automation/TargetsAndAuthorityTest.php']
+T_WS25 = ['tests/Feature/Platform/Ws025ChainWriteGateTest.php']
 
 # (id, what is put back to its dangerous state, file, [(exact text, replacement)], targeted tests)
 MUTATIONS = [
@@ -144,6 +146,13 @@ MUTATIONS = [
     ('QR-15', 'a role is said with the wrong article again ("a employee", "a HR manager")', D + 'Definition/Summary.php', [("return (preg_match('/^(HR|[aeiou])/', $words) === 1 ? 'an ' : 'a ') . $words;", "return 'a ' . $words;")], ['tests/Unit/Automation/SummaryWordsTest.php']),
     ('QR-16', 'HR is written in lower case again ("an hr manager")', D + 'Definition/Summary.php', [("'HR', str_replace('_', ' ', $roleKey)", "'hr', str_replace('_', ' ', $roleKey)")], ['tests/Unit/Automation/SummaryWordsTest.php']),
     ('QR-12', 'the page of runs no longer carries the server time', AQ, [("'zone' => $zone, 'now' => $this->serverNow()]", "'zone' => $zone]")], T_API),
+    # WS-025, the write gate of the old approval chains (owner's word 15 Dec: strict). One break per verb, one per question the gate asks.
+    ('QR-17', 'adding a chain no longer asks for the Add right (the old view-only hole)', WC, [("if (($refusal = $this->refusedWrite($request, $scope, $flowKey, 'add')) !== null) {", "if (false && ($refusal = $this->refusedWrite($request, $scope, $flowKey, 'add')) !== null) {")], T_WS25),
+    ('QR-18', 'changing a chain asks only for the View right', WC, [("$this->refusedWrite($request, $scope, $row->flow_key, 'edit')", "$this->refusedWrite($request, $scope, $row->flow_key, 'view')")], T_WS25),
+    ('QR-19', 'removing a chain asks only for the View right', WC, [("$this->refusedWrite($request, $scope, $row->flow_key, 'delete')", "$this->refusedWrite($request, $scope, $row->flow_key, 'view')")], T_WS25),
+    ('QR-20', 'the module the person says they are in is no longer compared with the approval point\'s own', WC, [("if ($actingIn !== '' && $actingIn !== $module) {", "if (false) {")], T_WS25),
+    ('QR-21', 'the right is read from another module\'s row (Sales & Marketing, which every administrator holds in full) instead of the point\'s own', WC, [("MenuRight::idForAccessLink('/platform-services/workflow?module=' . $module)", "MenuRight::idForAccessLink('/platform-services/workflow?module=crm')")], T_WS25),
+    ('QR-22', 'a refused write answers 200 instead of 403', WC, [("right on Platform Services for {$label}.\", 403);", "right on Platform Services for {$label}.\", 200);")], T_WS25),
 ]
 
 
