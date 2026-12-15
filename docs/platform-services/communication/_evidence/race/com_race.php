@@ -5,11 +5,11 @@
  *   php Docs/platform-services/communication/_evidence/race/com_race.php [processes=8]
  *
  * WHAT IT DOES, on the DEV database only (it refuses to run on any other host):
- *   A. RACE: inserts ONE waiting message of the sentinel organisation 99301 into g2g_comm_message, then starts N PHP processes that all try to claim it (`Ledger::move waiting -> sending`, the
+ *   A. RACE: inserts ONE waiting message of the sentinel organisation 99351 into g2g_comm_message, then starts N PHP processes that all try to claim it (`Ledger::move waiting -> sending`, the
  *      compare-and-set every send relies on) at the same instant. Exactly ONE may win. Then N processes try to open a message with the SAME idempotency key at once: exactly one row may exist.
  *   B. KILL MID-SEND: a process claims a message and then hangs (as a sender stuck in a send would); the parent kills it with no warning. The row stays `sending` with its lease; once the lease
  *      is over, one dispatcher tick must turn it into `unknown` (NEVER back to waiting, never "failed"), and a second tick must do nothing to it.
- *   Then it deletes ONLY the rows it made (sentinel organisation 99301, keys it generated) and says so.
+ *   Then it deletes ONLY the rows it made (sentinel organisation 99351, keys it generated) and says so.
  *
  * It writes rows to two tables that this work created and that were empty (g2g_comm_message, g2g_comm_event), nothing else, nothing on live, nothing sent anywhere.
  */
@@ -22,7 +22,7 @@ use App\Domain\Communication\Dispatch\Dispatcher;
 use App\Domain\Communication\Store\Ledger;
 use Illuminate\Support\Facades\DB;
 
-const SENTINEL = 99301;
+const SENTINEL = 99351;
 
 $mode = $argv[1] ?? 'parent';
 
