@@ -19,6 +19,7 @@ use App\Http\Controllers\AI\EvaluationController;
 use App\Http\Controllers\AI\GraphBrowserController;
 use App\Http\Controllers\AI\ContextGraphController;
 use App\Http\Controllers\AI\RecommendationController;
+use App\Http\Controllers\AI\SharedContextController;
 use App\Http\Controllers\AI\UsageController;
 use App\Http\Controllers\AI\WorkspaceController;
 use App\Http\Middleware\AiAuth;
@@ -318,6 +319,22 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
         Route::middleware('platformright:' . $aiCapabilityLinks['knowledge-graph'] . ',view')->group(function () {
             Route::get('/context-graph/{recommendation}', [ContextGraphController::class, 'show'])
                 ->where('recommendation', '[0-9a-fA-F\-]{36}');
+        });
+
+        /*
+        | Shared Context — the cross-product `ContextAssemblyContract`
+        | (next_lms_erp/docs/context-graph/CONTEXT_LAYER_DESIGN.md §5),
+        | assembled by `App\Domain\SharedContext\ContextAssembler`. Third
+        | facet of the same `knowledge-graph` capability: Knowledge Graph
+        | browses the graph itself, Context Graph shows one recommendation's
+        | evidence provenance, and this assembles the bounded Context Object
+        | for a named Person/Department (optionally narrowed by a task_id
+        | naming a recommendation) — same gate, same identity discipline.
+        */
+        Route::middleware('platformright:' . $aiCapabilityLinks['knowledge-graph'] . ',view')->group(function () {
+            Route::get('/shared-context/{entityType}/{entityId}', [SharedContextController::class, 'show'])
+                ->where('entityType', '[A-Za-z]+')
+                ->where('entityId', '[0-9]+');
         });
 
         /*

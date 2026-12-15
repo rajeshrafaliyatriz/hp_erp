@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\AI;
 
 use App\Domain\AI\Recommendations\RecommendationRepository;
-use App\Domain\KnowledgeGraph\GraphModuleBrowser;
+use App\Services\Ai\KgAnchorResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,19 +22,28 @@ use Throwable;
  *   2. Decision history — the approve/reject/defer events
  *      `RecommendationController::decide()` already writes via `AiAuditLogger`,
  *      read back here for the first time; nothing new is written.
- *   3. A genuine Neo4j anchor, resolved explicitly (see resolveKgAnchor()) —
- *      never guessed. An unresolvable anchor returns an honest null with a
- *      stated reason, the same "an empty result is a normal, reportable
- *      state, not an error" ethic `GraphRagRetriever`'s own docblock states.
- *   4. The anchor lookup goes through `GraphModuleBrowser::nodeDetail()`, the
- *      same canonical `:G2gNode` engine the Knowledge Graph screen itself
- *      uses — this is what makes the two screens agree on the same data.
+ *   3. A genuine Neo4j anchor, resolved explicitly via `KgAnchorResolver`
+ *      (see that class's `resolveForSignal()`) — never guessed. An
+ *      unresolvable anchor returns an honest null with a stated reason, the
+ *      same "an empty result is a normal, reportable state, not an error"
+ *      ethic `GraphRagRetriever`'s own docblock states.
+ *   4. The anchor lookup goes through `GraphModuleBrowser::nodeDetail()`
+ *      (inside `KgAnchorResolver`), the same canonical `:G2gNode` engine the
+ *      Knowledge Graph screen itself uses — this is what makes the two
+ *      screens agree on the same data.
+ *
+ * The anchor-resolution logic used to be a private method on this class
+ * (`resolveKgAnchor()`). It is now `App\Services\Ai\KgAnchorResolver`,
+ * extracted unchanged so `App\Domain\SharedContext\ContextAssembler` can
+ * reuse the identical rule for a caller-named `entity_type`/`entity_id`,
+ * not only for a recommendation's reasoning-step signal. This class's own
+ * behavior is unchanged by that move.
  */
 class ContextGraphController extends AiController
 {
     public function __construct(
         private readonly RecommendationRepository $recommendations,
-        private readonly GraphModuleBrowser $browser,
+        private readonly KgAnchorResolver $kgAnchorResolver,
     ) {
     }
 
@@ -50,7 +59,7 @@ class ContextGraphController extends AiController
                 return $this->failure('That recommendation was not found.', 404);
             }
 
-            [$kgContext, $kgContextReason] = $this->resolveKgAnchor($chain['reasoning'], $institute);
+            [$kgContext, $kgContextReason] = $this->kgAnchorResolver->resolveForSignal($chain['reasoning'], $institute);
 
             return $this->success('Context graph.', [
                 'recommendation' => $chain['recommendation'],
@@ -95,65 +104,5 @@ class ContextGraphController extends AiController
             })
             ->values()
             ->all();
-    }
-
-    /**
-     * Resolves a real, auditable Neo4j anchor for this recommendation's
-     * reasoning — never a guess.
-     *
-     * Path (verified live, not assumed): `hpbrain_reasoning_steps.signal_id`
-     * is a UUID referencing `hpbrain_signals.id` — a different id-space from
-     * `crm_signal_inbox` entirely (an earlier draft of this method assumed
-     * they were the same; they are not, confirmed by testing against a real
-     * reasoning step whose `signal_id` had no numeric form). `hpbrain_signals`
-     * carries its own `related_entity_type`/`related_entity_id` pair, which
-     * — checked live — only ever takes the values `Person` or `Department`,
-     * both real `GraphSchema` labels. That pair is the genuine anchor: it is
-     * verified against `GraphSchema::knowsLabel()` before use, and the
-     * signal's own `tenant_id` is required to match the caller's resolved
-     * institute before any lookup runs, so a signal belonging to a different
-     * organisation can never leak through here.
-     */
-    private function resolveKgAnchor(?array $reasoning, int $institute): array
-    {
-        $signalId = $reasoning['signal_id'] ?? null;
-
-        if ($signalId === null) {
-            return [null, "This recommendation's reasoning step does not reference a signal."];
-        }
-
-        $signal = DB::table('hpbrain_signals')->where('id', $signalId)->first(['tenant_id', 'related_entity_type', 'related_entity_id']);
-
-        if ($signal === null) {
-            return [null, "Signal {$signalId} referenced by this reasoning step was not found."];
-        }
-
-        if ((int) $signal->tenant_id !== $institute) {
-            return [null, 'The referenced signal does not belong to this organisation.'];
-        }
-
-        $label = (string) $signal->related_entity_type;
-        $entityId = $signal->related_entity_id;
-
-        if ($label === '' || $entityId === null || ! \App\Services\Graph\GraphSchema::knowsLabel($label)) {
-            return [null, "The referenced signal's related entity type ('{$label}') has no knowledge graph presence."];
-        }
-
-        $uid = "g2g:{$label}:{$institute}:{$entityId}";
-        $detail = $this->browser->nodeDetail($label, $uid, $institute, 20);
-
-        if ($detail['node'] === null) {
-            return [null, "The referenced {$label} (#{$entityId}) exists in SQL but has not yet synced to the knowledge graph."];
-        }
-
-        return [
-            [
-                'anchor_label' => $label,
-                'node' => $detail['node'],
-                'relationships' => $detail['edges'],
-                'nodes' => $detail['nodes'],
-            ],
-            null,
-        ];
     }
 }
