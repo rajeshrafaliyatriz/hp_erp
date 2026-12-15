@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\HRMS;
 
+use App\Domain\Audit\Audit;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
@@ -1228,6 +1229,11 @@ class DepartmentManagementController extends Controller
         $applied = 0;
         $rows    = [];
 
+        // Audit Log: one event per employee moved, up to 200 people in a request. A larger request writes ONE event with the count after the loop (see below).
+        $individualEvents = count($request->input('user_ids')) <= 200;
+        $auditType        = $assigning ? 'employee.department_assigned' : 'employee.department_unassigned';
+        $auditMoved       = 0;
+
         // Centers (plan R7): the center of the department people are being moved INTO (NULL when institute-wide or when centers are not installed).
         $deptCenter = $assigning && OrgLocations::ready() ? DepartmentCenterRules::centerOf($tenantId, (int) $department->id) : null;
 
@@ -1329,7 +1335,7 @@ class DepartmentManagementController extends Controller
                 }
             }
 
-            DB::transaction(function () use ($userId, $tenantId, $toDepartmentId, $fromDepartmentId, $effectiveDate, $remarks, $actorId, $newRoleId, $fromLocationId, $toLocationId) {
+            DB::transaction(function () use ($userId, $tenantId, $toDepartmentId, $fromDepartmentId, $effectiveDate, $remarks, $actorId, $newRoleId, $fromLocationId, $toLocationId, $individualEvents, $auditType, $department) {
                 DB::table('tbluser')
                     ->where('id', $userId)
                     ->where('sub_institute_id', $tenantId)
@@ -1342,7 +1348,7 @@ class DepartmentManagementController extends Controller
                         'updated_at'          => now(),
                     ], OrgLocations::ready() && $toLocationId !== $fromLocationId ? ['location_id' => $toLocationId] : []));
 
-                DB::table('s_mobility_transfers')->insert(array_merge([
+                $transferId = DB::table('s_mobility_transfers')->insertGetId(array_merge([
                     'sub_institute_id'   => $tenantId,
                     'user_id'            => $userId,
                     'from_department_id' => $fromDepartmentId,
@@ -1364,12 +1370,28 @@ class DepartmentManagementController extends Controller
                     'to_location_id'     => $toLocationId,
                     'to_location'        => DepartmentCenterRules::centerName($tenantId, $toLocationId),
                 ] : []));
+
+                // Audit Log, inside this employee's transaction: the move and its event stand or fall together. The key is the history row the move just wrote.
+                if ($individualEvents && $fromDepartmentId !== $toDepartmentId) {
+                    Audit::event($auditType)->tenant($tenantId)->actor($actorId)->subject('employee', $userId)->subjectUser($userId)->subjectDepartment((int) $department->id)
+                        ->change(['department_id' => $fromDepartmentId], ['department_id' => $toDepartmentId])
+                        ->with(['department' => (string) $department->department])
+                        ->idempotency($auditType . ':' . $transferId)->write();
+                }
             });
 
             $applied++;
+            $auditMoved += $fromDepartmentId !== $toDepartmentId ? 1 : 0; // a job-role-only change is not a department move
             // `reason` carries the role warning on success too - the move
             // worked, but the caller should know the role was dropped.
             $rows[] = ['index' => $index, 'user_id' => $userId, 'ok' => true, 'reason' => $roleWarning];
+        }
+
+        // Audit Log: a request for more than 200 people writes one event with the count, not one per person (each person's own move is still in s_mobility_transfers).
+        if (!$individualEvents && $auditMoved > 0) {
+            Audit::event($auditType)->tenant($tenantId)->actor($actorId)->subject('employee', null, $auditMoved . ' employees')->subjectDepartment((int) $department->id)
+                ->with(['department' => (string) $department->department, 'employees' => $auditMoved, 'individual_events' => 'not written: more than 200 people in one request'])
+                ->write();
         }
 
         return response()->json([

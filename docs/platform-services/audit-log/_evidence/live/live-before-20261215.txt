@@ -1,0 +1,64 @@
+connection: host=128.199.17.97 database=hp_erp
+version: 10.1.48-MariaDB
+sql_mode: NO_ENGINE_SUBSTITUTION
+db charset: utf8mb4
+
+== migrations recorded for the audit work
+  2026_08_31_235000_create_competency_audit_menu (batch 135)
+  2026_08_31_235500_prune_stale_audit_menu_rights (batch 136)
+  2026_09_05_120000_backfill_auditor_recruiter_leave_roles (batch 166)
+  2026_07_29_120000_add_audit_columns_to_competency_activity_log (batch 177)
+  2026_08_02_120000_add_tenant_and_audit_columns_to_s_invisible_library (batch 177)
+  2026_08_10_150000_create_g2g_audit_log (batch 177)
+  2026_09_30_110000_create_event_bus_and_audit_menu_rights (batch 239)
+  2026_12_31_090400_create_group_switch_audit_table (batch 484)
+  2026_12_31_090000_add_source_identity_and_context_audit_to_company_opportunities (batch 504)
+  newest recorded migration: 2027_01_14_110000_add_communication_menu_row (batch 530); total 713
+
+== audit tables and columns already there?
+  g2g_event           exists (InnoDB, Compact, ~1643 rows)
+  g2g_audit_change    MISSING
+  g2g_audit_seal      MISSING
+  g2g_audit_legacy    MISSING
+  g2g_audit_log       exists (InnoDB, Compact, ~1731 rows)
+  g2g_event_delivery  exists (InnoDB, Compact, ~1765 rows)
+  g2g_event columns (15): id, event_uuid, type, sub_institute_id, entity_type, entity_id, actor_id, acting_for_id, payload, metadata, correlation_id, causation_id, idempotency_key, occurred_at, recorded_at
+  of the 12 audit columns already present: none
+  indexes: PRIMARY, uq_event_uuid, uq_event_idem, idx_event_tenant_time, idx_event_type, idx_event_entity
+
+== size and shape of g2g_event
+  rows 2613, from 2026-08-11 11:46:55.075 to 2026-12-15 07:22:41.181
+  payload type: longtext
+
+== SHOW CREATE TABLE g2g_event (saved as the 'before' picture)
+CREATE TABLE `g2g_event` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `event_uuid` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `type` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `entity_type` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `entity_id` bigint(20) unsigned DEFAULT NULL,
+  `actor_id` bigint(20) unsigned DEFAULT NULL COMMENT 'FK -> tbluser.id (the person who acted). NOT `users`.',
+  `acting_for_id` bigint(20) unsigned DEFAULT NULL,
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  `metadata` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `correlation_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `causation_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `idempotency_key` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `occurred_at` datetime(3) NOT NULL,
+  `recorded_at` datetime(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_event_uuid` (`event_uuid`),
+  UNIQUE KEY `uq_event_idem` (`sub_institute_id`,`idempotency_key`),
+  KEY `idx_event_tenant_time` (`sub_institute_id`,`occurred_at`),
+  KEY `idx_event_type` (`type`,`occurred_at`),
+  KEY `idx_event_entity` (`entity_type`,`entity_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2974 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+== tables the migrations and the read side touch
+  tbluser                 exists
+  tbluserprofilemaster    exists
+  school_setup            exists
+
+== connected sessions on the table (a long ALTER would wait for them)
+  open transactions: 0

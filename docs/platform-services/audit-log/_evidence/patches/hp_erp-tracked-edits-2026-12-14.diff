@@ -1,0 +1,130 @@
+diff --git a/app/Http/Controllers/Api/Organization/RoleSettingsController.php b/app/Http/Controllers/Api/Organization/RoleSettingsController.php
+index c61278e3..a8e01a0b 100644
+--- a/app/Http/Controllers/Api/Organization/RoleSettingsController.php
++++ b/app/Http/Controllers/Api/Organization/RoleSettingsController.php
+@@ -188,9 +188,21 @@ public function update(Request $request, TenantSettings $settings, $id)
+         ]);
+ 
+         if (array_key_exists('data_scope', $data)) {
+-            DB::table('tbluserprofilemaster')
+-                ->where('id', $profile->id)
+-                ->update(['data_scope' => $data['data_scope'], 'updated_at' => now()]);
++            // AUDIT LOG: who widened or narrowed what a role may see. The audit row is written in the SAME transaction as the change (rights changes fail closed:
++            // if it cannot be recorded, the change does not happen), so a rollback leaves neither.
++            DB::transaction(function () use ($profile, $data, $tenantId, $identity) {
++                DB::table('tbluserprofilemaster')
++                    ->where('id', $profile->id)
++                    ->update(['data_scope' => $data['data_scope'], 'updated_at' => now()]);
++
++                if ($data['data_scope'] !== $profile->data_scope) {
++                    \App\Domain\Audit\Audit::event('role.data_scope_changed')
++                        ->tenant($tenantId)->actor((int) $identity['user_id'])
++                        ->subject('role', (int) $profile->id)
++                        ->change(['data_scope' => $profile->data_scope], ['data_scope' => $data['data_scope']])
++                        ->write();
++                }
++            });
+         }
+ 
+         /*
+diff --git a/app/Http/Controllers/HRMS/EmployeeDirectoryController.php b/app/Http/Controllers/HRMS/EmployeeDirectoryController.php
+index aa2f2f80..7376582a 100644
+--- a/app/Http/Controllers/HRMS/EmployeeDirectoryController.php
++++ b/app/Http/Controllers/HRMS/EmployeeDirectoryController.php
+@@ -709,11 +709,16 @@ public function update(Request $request, $id)
+         $movedLocation = $writeLocation && $locationId !== $existingLoc;
+ 
+         DB::transaction(function () use ($id, $tenantId, $actorId, $payload, $movedDepartment, $movedLocation, $existing, $existingLoc, $locationId, $request) {
++            // AUDIT LOG: the row as it is BEFORE this save (an exact read, never a guess), then what changed, in words, inside this same transaction.
++            $auditBefore = \App\Domain\Audit\Adopt\EmployeeChanges::snapshot((int) $id, (int) $tenantId);
++
+             DB::table('tbluser')
+                 ->where('id', $id)
+                 ->where('sub_institute_id', $tenantId)
+                 ->update($payload);
+ 
++            \App\Domain\Audit\Adopt\EmployeeChanges::record((int) $tenantId, (int) $actorId, (int) $id, $auditBefore, $payload);
++
+             /*
+              * Re-stamp the roster as HR's, inside the same transaction.
+              *
+diff --git a/app/Http/Controllers/auth/authController.php b/app/Http/Controllers/auth/authController.php
+index 54ca187a..db40b7ec 100644
+--- a/app/Http/Controllers/auth/authController.php
++++ b/app/Http/Controllers/auth/authController.php
+@@ -318,6 +318,13 @@ public function index(Request $request)
+             ->first();
+ 
+         if (!$user || !Hash::check($password, $user->password)) {
++            // AUDIT LOG: a failed sign-in is a security fact, and it belongs to the account's history ("somebody failed to sign in to your account").
++            // Only when the account exists: an event needs an organisation, and a name nobody has belongs to none.
++            if ($user && (int) $user->sub_institute_id > 0) {
++                \App\Domain\Audit\Audit::event('auth.sign_in_failed')->tenant((int) $user->sub_institute_id)->anonymous()
++                    ->subject('user', (int) $user->id)->subjectUser((int) $user->id)->failed('wrong password')->write();
++            }
++
+             return response()->json([
+                 'status' => 0,
+                 'message' => 'Invalid User Id And Password'
+@@ -451,6 +458,12 @@ public function index(Request $request)
+         )->plainTextToken;
+         $this->recordSignIn($user->id);
+ 
++        // AUDIT LOG: the sign-in itself (fails open: a sign-in is never refused because the audit row could not be written).
++        if ((int) $user->sub_institute_id > 0) {
++            \App\Domain\Audit\Audit::event('auth.signed_in')->tenant((int) $user->sub_institute_id)->actor((int) $user->id)
++                ->subject('user', (int) $user->id)->subjectUser((int) $user->id)->write();
++        }
++
+         /*
+          * AFTER the token exists, because "is this device new" is answered by
+          * comparing against the labels already on this account - and this
+diff --git a/app/Services/Events/EventRecorder.php b/app/Services/Events/EventRecorder.php
+index 7a9f265a..91d1e4e7 100644
+--- a/app/Services/Events/EventRecorder.php
++++ b/app/Services/Events/EventRecorder.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Services\Events;
+ 
++use App\Domain\Audit\AuditEnrichment;
+ use Illuminate\Support\Facades\DB;
+ use Illuminate\Support\Str;
+ 
+@@ -54,7 +55,11 @@ public function record(
+ 
+         $now = now()->format('Y-m-d H:i:s.v');
+ 
+-        $eventId = (int) DB::table('g2g_event')->insertGetId([
++        // AUDIT LOG: the readable facts of this event (who and what in words, the module, the sentence), written in the SAME insert. Never throws; on a host whose
++        // migration has not run it returns nothing and the row is exactly what it always was. The signature of this method is unchanged on purpose: a test double extends it.
++        $audit = AuditEnrichment::forInsert($type, $subInstituteId, $entityType, $entityId, $actorId, $actingForId, $payload, $metadata, $correlationId);
++
++        $row = [
+             'event_uuid'       => (string) Str::uuid(),
+             'type'             => $type,
+             'sub_institute_id' => $subInstituteId,
+@@ -72,7 +77,11 @@ public function record(
+             // silently reorders history.
+             'occurred_at'      => $occurredAt ?? $now,
+             'recorded_at'      => $now,
+-        ]);
++        ];
++
++        $eventId = (int) DB::table('g2g_event')->insertGetId($audit['columns'] === [] ? $row : array_merge($row, $audit['columns']));
++
++        AuditEnrichment::afterInsert($eventId, $subInstituteId, $audit);
+ 
+         if (in_array($type, ['competency.rating_changed', 'competency.course_mapped', 'course.completed', 'task.approved'], true)) {
+             app(CapabilityEventDispatcher::class)->afterRecorded($eventId);
+diff --git a/routes/api.php b/routes/api.php
+index cb08687b..b898af5d 100644
+--- a/routes/api.php
++++ b/routes/api.php
+@@ -4818,3 +4818,6 @@
+ // owner's own institute and gated to administrators inside the controller (RoleKey), so it carries no `group.admin`: the people it is FOR are not group admins.
+ Route::get('/group/visits', [\App\Http\Controllers\Api\Group\GroupController::class, 'visits'])
+     ->middleware('api.token');
++
++// THE AUDIT LOG API (/api/audit/...): docs/platform-services/audit-log/CONTRACT.md. Its own file, so the routes of the audit log are read in one place.
++require __DIR__.'/audit.php';

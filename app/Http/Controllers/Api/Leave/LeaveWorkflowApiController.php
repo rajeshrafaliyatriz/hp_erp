@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Api\Leave;
 
+use App\Domain\Audit\Audit;
+use App\Domain\Audit\AuditCatalogue;
+use App\Domain\Audit\ChangeSet;
 use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveAuthority;
 use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveContext;
 use App\Http\Controllers\Controller;
@@ -90,18 +93,31 @@ class LeaveWorkflowApiController extends Controller
 
         $settings = $this->resolveWorkflow($context);
 
-        $settings->fill([
-            'reporting_manager_enabled' => $request->boolean('reporting_manager_enabled'),
-            'department_head_enabled'   => $request->boolean('department_head_enabled'),
-            'hr_enabled'                => $request->boolean('hr_enabled'),
-            'multi_level_enabled'       => $request->boolean('multi_level_enabled'),
-            'multi_level_count'         => (int) ($request->input('multi_level_count') ?: 2),
-            'escalation_enabled'        => $request->boolean('escalation_enabled'),
-            'escalation_time'           => (int) ($request->input('escalation_time') ?: 24),
-            'escalation_unit'           => $request->input('escalation_unit') ?: 'hours',
-            'escalate_to'               => $request->input('escalate_to') ?: 'hr',
-            'updated_by'                => $context['user_id'],
-        ])->save();
+        // Audit Log: the settings as they are before the save, and the save and its event in one transaction. Nothing changed = no event.
+        $audited = array_keys((array) AuditCatalogue::definition('leave.workflow_changed')['fields']);
+        $before = $settings->only($audited);
+
+        DB::transaction(function () use ($settings, $request, $context, $audited, $before) {
+            $settings->fill([
+                'reporting_manager_enabled' => $request->boolean('reporting_manager_enabled'),
+                'department_head_enabled'   => $request->boolean('department_head_enabled'),
+                'hr_enabled'                => $request->boolean('hr_enabled'),
+                'multi_level_enabled'       => $request->boolean('multi_level_enabled'),
+                'multi_level_count'         => (int) ($request->input('multi_level_count') ?: 2),
+                'escalation_enabled'        => $request->boolean('escalation_enabled'),
+                'escalation_time'           => (int) ($request->input('escalation_time') ?: 24),
+                'escalation_unit'           => $request->input('escalation_unit') ?: 'hours',
+                'escalate_to'               => $request->input('escalate_to') ?: 'hr',
+                'updated_by'                => $context['user_id'],
+            ])->save();
+
+            $after = $settings->only($audited);
+
+            if (ChangeSet::build($before, $after, (array) AuditCatalogue::definition('leave.workflow_changed')['fields']) !== []) {
+                Audit::event('leave.workflow_changed')->tenant((int) $context['sub_institute_id'])->actor((int) $context['user_id'])
+                    ->subject('organisation', (int) $context['sub_institute_id'])->change($before, $after)->write();
+            }
+        });
 
         return response()->json([
             'status'  => 1,
@@ -182,8 +198,12 @@ class LeaveWorkflowApiController extends Controller
         $this->resolveRoles($context);
 
         DB::transaction(function () use ($request, $context) {
+            // Audit Log: the matrix as it is before the save; one event per role whose permissions really changed (or that is new).
+            $audited = array_keys((array) AuditCatalogue::definition('leave.roles_changed')['fields']);
+            $was = HrmsLeaveRolePermission::where('sub_institute_id', $context['sub_institute_id'])->get()->keyBy('role_name');
+
             foreach ($request->input('roles') as $index => $role) {
-                HrmsLeaveRolePermission::updateOrCreate(
+                $saved = HrmsLeaveRolePermission::updateOrCreate(
                     [
                         'sub_institute_id' => $context['sub_institute_id'],
                         'role_name'        => $role['role_name'],
@@ -203,6 +223,15 @@ class LeaveWorkflowApiController extends Controller
                         'updated_by'         => $context['user_id'],
                     ]
                 );
+
+                $before = $was->has($role['role_name']) ? $was->get($role['role_name'])->only($audited) : [];
+                $after = $saved->only($audited);
+
+                if (ChangeSet::build($before, $after, (array) AuditCatalogue::definition('leave.roles_changed')['fields']) !== []) {
+                    Audit::event('leave.roles_changed')->tenant((int) $context['sub_institute_id'])->actor((int) $context['user_id'])
+                        ->subject('leave_role', (int) $saved->id, (string) $role['role_name'])->change($before, $after)
+                        ->with(['role_name' => (string) $role['role_name']])->write();
+                }
             }
         });
 

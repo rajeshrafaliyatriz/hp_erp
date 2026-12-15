@@ -1,0 +1,18 @@
+{
+    "deleted": {
+        "personal_access_tokens": 10,
+        "tblgroupwise_rights_g2g": 395,
+        "g2g_event_delivery": 0,
+        "g2g_audit_change": 5,
+        "g2g_audit_log": 0,
+        "g2g_event": 4,
+        "tenant_setting": 0,
+        "menu_right_shadow_log": 1,
+        "tbluser": 10,
+        "tbluserprofilemaster": 9,
+        "academic_year": 2,
+        "school_setup": 2
+    },
+    "left_behind": [],
+    "count_differences_vs_before_seeding": []
+}

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Organization;
 
+use App\Domain\Audit\Audit;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -138,6 +139,7 @@ class ModuleEnablementController extends Controller
         }
 
         $tenant = (int) $this->apiTenantId($request);
+        $actor = $this->apiUserId($request);
         $profile = $this->adminProfile($tenant);
 
         if (!$profile) {
@@ -162,7 +164,15 @@ class ModuleEnablementController extends Controller
         $enabled = [];
         $disabled = [];
 
-        DB::transaction(function () use ($available, $wanted, $profile, $tenant, &$enabled, &$disabled) {
+        DB::transaction(function () use ($available, $wanted, $profile, $tenant, $actor, &$enabled, &$disabled) {
+            // Audit Log: which modules were on BEFORE this save (the same fact index() reads), so the event can say what was switched on or off.
+            $wasOn = DB::table('tblgroupwise_rights_g2g')
+                ->where('profile_id', $profile->id)
+                ->where('can_view', 1)
+                ->pluck('menu_id')
+                ->map(fn ($id) => (int) $id)
+                ->flip();
+
             foreach ($available as $moduleId) {
                 $menus = $this->moduleMenus($moduleId);
 
@@ -223,6 +233,17 @@ class ModuleEnablementController extends Controller
 
                 $enabled[] = $moduleId;
             }
+
+            // Audit Log (rights.*: fails closed, so a save that cannot be recorded does not happen). Written for every save, even one that changes nothing, because the
+            // save re-creates the administrator's rights rows of every module that stays on (it resets rights tuned by hand).
+            $names = $this->modules()->pluck('menu_name', 'id');
+            $switchedOn = collect($enabled)->reject(fn ($id) => $wasOn->has($id))->map(fn ($id) => (string) $names->get($id))->implode(', ');
+            $switchedOff = collect($disabled)->filter(fn ($id) => $wasOn->has($id))->map(fn ($id) => (string) $names->get($id))->implode(', ');
+
+            Audit::event('rights.module_access_changed')->tenant($tenant)->actor($actor)->subject('organisation', $tenant)
+                ->change(['modules_on' => null, 'modules_off' => $switchedOff], ['modules_on' => $switchedOn, 'modules_off' => null])
+                ->with(['switched_on' => $switchedOn, 'switched_off' => $switchedOff, 'modules_left_on' => count($enabled)])
+                ->write();
         });
 
         return response()->json([

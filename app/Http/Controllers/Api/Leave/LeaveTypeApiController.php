@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Api\Leave;
 
+use App\Domain\Audit\Audit;
+use App\Domain\Audit\AuditCatalogue;
+use App\Domain\Audit\ChangeSet;
 use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveAuthority;
 use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveContext;
 use App\Http\Controllers\Controller;
@@ -154,30 +157,52 @@ class LeaveTypeApiController extends Controller
             'deleted_at'       => null,
         ];
 
-        if ($id && DB::table('hrms_leave_types')->where('id', $id)->where('sub_institute_id', $context['sub_institute_id'])->exists()) {
-            $payload['updated_at'] = now();
-            $payload['updated_by'] = $context['user_id'];
-            DB::table('hrms_leave_types')->where('id', $id)->update($payload);
-            $leaveTypeId = (int) $id;
-            $message = 'Leave type updated successfully';
-            $code = 200;
-        } else {
-            $payload['leave_type_id'] = $request->input('leave_type_id') ?: $this->nextLeaveTypeCode($context['sub_institute_id']);
-            $payload['created_at']    = now();
-            $payload['created_by']    = $context['user_id'];
-            $leaveTypeId = (int) DB::table('hrms_leave_types')->insertGetId($payload);
-            $message = 'Leave type added successfully';
-            $code = 201;
-        }
+        $leaveTypeId = 0;
+        $message = '';
+        $code = 200;
 
-        if ($request->filled('annual_quota')) {
-            $this->syncAllocation(
-                $context,
-                $leaveTypeId,
-                (float) $request->input('annual_quota'),
-                $this->activeFilter($request->input('department_id'))
-            );
-        }
+        // Audit Log: the write, the quota and the event are one transaction. (The old and the new values are the same four columns, read before the update.)
+        DB::transaction(function () use ($request, $context, $id, $payload, &$leaveTypeId, &$message, &$code) {
+            $audited = ['leave_type', 'sort_order', 'status', 'carry_forward'];
+            $before = null;
+
+            if ($id && DB::table('hrms_leave_types')->where('id', $id)->where('sub_institute_id', $context['sub_institute_id'])->exists()) {
+                $before = (array) DB::table('hrms_leave_types')->where('id', $id)->first($audited);
+                $payload['updated_at'] = now();
+                $payload['updated_by'] = $context['user_id'];
+                DB::table('hrms_leave_types')->where('id', $id)->update($payload);
+                $leaveTypeId = (int) $id;
+                $message = 'Leave type updated successfully';
+                $code = 200;
+            } else {
+                $payload['leave_type_id'] = $request->input('leave_type_id') ?: $this->nextLeaveTypeCode($context['sub_institute_id']);
+                $payload['created_at']    = now();
+                $payload['created_by']    = $context['user_id'];
+                $leaveTypeId = (int) DB::table('hrms_leave_types')->insertGetId($payload);
+                $message = 'Leave type added successfully';
+                $code = 201;
+            }
+
+            if ($request->filled('annual_quota')) {
+                $this->syncAllocation(
+                    $context,
+                    $leaveTypeId,
+                    (float) $request->input('annual_quota'),
+                    $this->activeFilter($request->input('department_id'))
+                );
+            }
+
+            $after = array_intersect_key($payload, array_flip($audited));
+            $entry = Audit::event($before === null ? 'leave.type_created' : 'leave.type_updated')->tenant((int) $context['sub_institute_id'])->actor((int) $context['user_id'])
+                ->subject('leave_type', $leaveTypeId, (string) $payload['leave_type'])
+                ->with(array_filter(['name' => (string) $payload['leave_type'], 'annual_quota_days' => $request->filled('annual_quota') ? (float) $request->input('annual_quota') : null], fn ($v) => $v !== null));
+
+            if ($before === null) {
+                $entry->change([], $after)->idempotency('leave.type_created:' . $leaveTypeId)->write();
+            } elseif (ChangeSet::build($before, $after, (array) AuditCatalogue::definition('leave.type_updated')['fields']) !== [] || $request->filled('annual_quota')) {
+                $entry->change($before, $after)->write();
+            }
+        });
 
         return response()->json([
             'status'  => 1,
@@ -216,11 +241,21 @@ class LeaveTypeApiController extends Controller
 
         $next = $request->has('status') ? ($request->boolean('status') ? 1 : 0) : ((int) $leaveType->status === 1 ? 0 : 1);
 
-        DB::table('hrms_leave_types')->where('id', $id)->update([
-            'status'     => $next,
-            'updated_at' => now(),
-            'updated_by' => $context['user_id'],
-        ]);
+        DB::transaction(function () use ($id, $next, $context, $leaveType) {
+            DB::table('hrms_leave_types')->where('id', $id)->update([
+                'status'     => $next,
+                'updated_at' => now(),
+                'updated_by' => $context['user_id'],
+            ]);
+
+            // Audit Log, in the same transaction (a toggle to the state it already has writes nothing: there is no change to record).
+            if ((int) $leaveType->status !== $next) {
+                Audit::event('leave.type_status_changed')->tenant((int) $context['sub_institute_id'])->actor((int) $context['user_id'])
+                    ->subject('leave_type', (int) $id, (string) $leaveType->leave_type)
+                    ->change(['status' => (int) $leaveType->status], ['status' => $next])
+                    ->with(['name' => (string) $leaveType->leave_type, 'action' => $next ? 'enabled' : 'disabled'])->write();
+            }
+        });
 
         return response()->json([
             'status'  => 1,
@@ -269,10 +304,17 @@ class LeaveTypeApiController extends Controller
             ], 409);
         }
 
-        DB::table('hrms_leave_types')->where('id', $id)->update([
-            'deleted_at' => now(),
-            'deleted_by' => $context['user_id'],
-        ]);
+        DB::transaction(function () use ($id, $context, $leaveType, $inUse) {
+            DB::table('hrms_leave_types')->where('id', $id)->update([
+                'deleted_at' => now(),
+                'deleted_by' => $context['user_id'],
+            ]);
+
+            // Audit Log, in the same transaction. `used_by_requests` says whether it was deleted while leave requests still used it (force=1).
+            Audit::event('leave.type_deleted')->tenant((int) $context['sub_institute_id'])->actor((int) $context['user_id'])->subject('leave_type', (int) $id, (string) $leaveType->leave_type)
+                ->with(['name' => (string) $leaveType->leave_type, 'used_by_requests' => $inUse ? 'yes' : 'no'])
+                ->idempotency('leave.type_deleted:' . (int) $id)->write();
+        });
 
         return response()->json(['status' => 1, 'message' => 'Leave type deleted successfully']);
     }

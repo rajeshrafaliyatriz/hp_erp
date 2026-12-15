@@ -1,0 +1,947 @@
+diff --git a/app/platform-services/event-bus/page.tsx b/app/platform-services/event-bus/page.tsx
+index 16954bb6..e6886258 100644
+--- a/app/platform-services/event-bus/page.tsx
++++ b/app/platform-services/event-bus/page.tsx
+@@ -1,389 +1,20 @@
+ 'use client'
+ 
+ /**
+- * The Event Bus console.
++ * The Event Bus route, `/platform-services/event-bus` (the "Activity feed").
+  *
+- * ═══════════════════════════════════════════════════════════════════════════
+- * WHAT THIS EXISTS TO ANSWER
+- * ═══════════════════════════════════════════════════════════════════════════
+- *
+- * `EventRecorder` has been writing `g2g_event` since M6 and ten consumers have been
+- * draining it every five minutes. Nothing has ever read the ledger back, so when a
+- * consumer stalls, every screen downstream of it goes quietly stale and the first
+- * symptom is somebody asking why a number looks wrong. Four views, each answering a
+- * question the others cannot:
+- *
+- *   Stream     what was recorded, and how far each event got
+- *   Consumers  who is listening, and whether they are keeping up
+- *   Failures   what broke, and the message the consumer reported
+- *   Catalogue  which events exist at all — including the ones nobody consumes,
+- *              which produce no ledger rows and are therefore invisible in the
+- *              other three precisely when they are most wrong
+- *
+- * ── ALMOST READ-ONLY: ONE NARROW, SAFE WRITE ────────────────────────────────
+- *
+- * The Failures tab can Replay one event through one PROJECTOR-kind consumer — never a
+- * reactor. A projector is pure and re-running it is harmless (each one upserts keyed on
+- * the event, so replaying twice overwrites the same row rather than duplicating it); a
+- * reactor enrols people on courses, issues certificates and sends notifications, so
+- * replaying one does those things again. `events:project` and `events:react` are
+- * separate commands for exactly that reason. The button only appears when the catalogue
+- * explicitly vouches for that event's type against that consumer as a projector, AND
+- * the server independently refuses anything else — see `EventBusController::replay()`.
+- * This is a single-row, single-tenant write, not the estate-wide table rebuild
+- * `app/Services/Events/ReplayRunner.php` performs; the two must never be confused.
++ * The console itself moved to `_components/event-bus-console.tsx` so the Audit Log can mount the same console as its Pipeline tab. This route and every link to it
++ * (`lib/intelligence-center/*`, bookmarks) keep working unchanged: the same header, the same console. The launcher no longer lists it as a tile of its own
++ * (`listed: false` in the registry), but `access.eventBus` and this page are untouched.
+  */
+ 
+-import { useCallback, useEffect, useState } from 'react'
+-
+-import { Tabs } from '@/components/shared/business/shared'
+-import { describePlatformError } from '@/lib/platform/client'
+-import {
+-  fetchConsumers,
+-  fetchEventBusSummary,
+-  fetchEventCatalogue,
+-  fetchEventStream,
+-  fetchEventTypes,
+-  fetchFailures,
+-  replayEvent,
+-  type ConsumerRow,
+-  type EventBusSummary,
+-  type EventCatalogue,
+-  type EventRow,
+-  type FailureRow,
+-  type FailuresPage,
+-  type StreamFilters,
+-} from '@/lib/platform/event-bus'
+-
+-import {
+-  KpiRow,
+-  Pager,
+-  PanelError,
+-  PanelLoading,
+-  RefreshButton,
+-  StaleNotice,
+-} from '../_components/console-parts'
+ import { ServiceShell } from '../_components/ServiceShell'
+-import {
+-  CatalogueView,
+-  ConsumerTable,
+-  EventStreamTable,
+-  FailureTable,
+-} from './_components/tables'
+-
+-type TabId = 'stream' | 'consumers' | 'failures' | 'catalogue'
+-
+-const TABS: { id: TabId; label: string }[] = [
+-  { id: 'stream', label: 'Stream' },
+-  { id: 'consumers', label: 'Consumers' },
+-  { id: 'failures', label: 'Failures' },
+-  { id: 'catalogue', label: 'Catalogue' },
+-]
+-
+-const PER_PAGE = 25
++import { EventBusConsole } from './_components/event-bus-console'
+ 
+ export default function EventBusPage() {
+-  const [tab, setTab] = useState<TabId>('stream')
+-
+   return (
+     <ServiceShell slug="event-bus">
+-      <div className="mt-6 space-y-4">
+-        <SummaryPanel />
+-
+-        <Tabs tabs={TABS} active={tab} onChange={(id) => setTab(id as TabId)} />
+-
+-        {/* Each panel loads its own data on mount and not before. Fetching all four up
+-            front would spend four requests to show one, and the catalogue in particular
+-            is a page most visits never open. */}
+-        {tab === 'stream' && <StreamPanel />}
+-        {tab === 'consumers' && <ConsumersPanel />}
+-        {tab === 'failures' && <FailuresPanel />}
+-        {tab === 'catalogue' && <CataloguePanel />}
+-      </div>
++      <EventBusConsole />
+     </ServiceShell>
+   )
+ }
+-
+-/**
+- * A small loader shared by the four panels.
+- *
+- * Keeps `data`, `error` and `loading` as three independent facts rather than a union,
+- * because the combination that matters most is "we have data AND the last refresh
+- * failed" — the case where the list must stay on screen with a note rather than be
+- * replaced by an error.
+- */
+-function usePanel<T>(load: () => Promise<T>, deps: unknown[]) {
+-  const [data, setData] = useState<T | null>(null)
+-  const [loading, setLoading] = useState(true)
+-  const [error, setError] = useState<string | null>(null)
+-  const [token, setToken] = useState(0)
+-
+-  /*
+-   * State is set only from the promise callbacks. A synchronous `setLoading(true)` in
+-   * the effect body triggers a second render pass before the first has committed, which
+-   * is what `react-hooks/set-state-in-effect` is warning about — so the flag is raised
+-   * in `reload()` and in the handlers that change `deps` instead.
+-   */
+-  useEffect(() => {
+-    let cancelled = false
+-
+-    load()
+-      .then((next) => {
+-        if (cancelled) return
+-        setData(next)
+-        setError(null)
+-        setLoading(false)
+-      })
+-      .catch((cause: unknown) => {
+-        if (cancelled) return
+-        setError(describePlatformError(cause))
+-        setLoading(false)
+-      })
+-
+-    return () => {
+-      cancelled = true
+-    }
+-    // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, [token, ...deps])
+-
+-  const reload = useCallback(() => {
+-    setLoading(true)
+-    setToken((value) => value + 1)
+-  }, [])
+-
+-  return { data, loading, error, reload, setLoading }
+-}
+-
+-function SummaryPanel() {
+-  const { data, loading, error, reload } = usePanel<EventBusSummary>(fetchEventBusSummary, [])
+-
+-  if (error && !data) return <PanelError message={error} onRetry={reload} />
+-  if (loading && !data) return <PanelLoading label="Reading the event store…" />
+-  if (!data) return null
+-
+-  // The store's tables are absent on a database that has not run the M6 migration. That
+-  // is a deployment fact, not an error, and it reads as one.
+-  if (!data.installed) {
+-    return (
+-      <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">
+-        <span className="font-medium text-foreground">The event store is not installed here.</span>{' '}
+-        `g2g_event` does not exist on this database, so there is nothing to report.
+-      </div>
+-    )
+-  }
+-
+-  return (
+-    <>
+-      {error && <StaleNotice message={error} onRetry={reload} />}
+-      <KpiRow tiles={data.tiles} />
+-    </>
+-  )
+-}
+-
+-function StreamPanel() {
+-  const [page, setPage] = useState(1)
+-  const [filters, setFilters] = useState<StreamFilters>({})
+-  const [types, setTypes] = useState<string[]>([])
+-
+-  const { data, loading, error, reload } = usePanel(
+-    () => fetchEventStream(filters, page, PER_PAGE),
+-    [page, filters.event_type, filters.entity_type, filters.from, filters.to],
+-  )
+-
+-  useEffect(() => {
+-    fetchEventTypes()
+-      .then((next) => setTypes(next.event_types))
+-      // Silent: the filter degrades to "All events", which is the default anyway. An
+-      // error banner over a working table would overstate what went wrong.
+-      .catch(() => {})
+-  }, [])
+-
+-  const setFilter = (key: keyof StreamFilters, value: string) => {
+-    setPage(1)
+-    setFilters((current) => ({ ...current, [key]: value || undefined }))
+-  }
+-
+-  return (
+-    <div className="space-y-3">
+-      <div className="flex flex-wrap items-center gap-2">
+-        <select
+-          value={filters.event_type ?? ''}
+-          onChange={(event) => setFilter('event_type', event.target.value)}
+-          aria-label="Event type"
+-          className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground"
+-        >
+-          <option value="">All events</option>
+-          {types.map((type) => (
+-            <option key={type} value={type}>
+-              {type}
+-            </option>
+-          ))}
+-        </select>
+-
+-        <input
+-          type="date"
+-          value={filters.from ?? ''}
+-          onChange={(event) => setFilter('from', event.target.value)}
+-          aria-label="From date"
+-          className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground"
+-        />
+-        <input
+-          type="date"
+-          value={filters.to ?? ''}
+-          onChange={(event) => setFilter('to', event.target.value)}
+-          aria-label="To date"
+-          className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground"
+-        />
+-
+-        <div className="ml-auto">
+-          <RefreshButton onClick={reload} busy={loading} />
+-        </div>
+-      </div>
+-
+-      {error && !data && <PanelError message={error} onRetry={reload} />}
+-      {error && data && <StaleNotice message={error} onRetry={reload} />}
+-      {loading && !data && !error && <PanelLoading label="Loading events…" />}
+-
+-      {data && (
+-        <div className="rounded-lg border border-border bg-card">
+-          <EventStreamTable rows={data.rows} />
+-          <Pager page={data.page} perPage={data.per_page} total={data.total} onPage={setPage} />
+-        </div>
+-      )}
+-    </div>
+-  )
+-}
+-
+-function ConsumersPanel() {
+-  const { data, loading, error, reload } = usePanel<{ rows: ConsumerRow[] }>(fetchConsumers, [])
+-  const [search, setSearch] = useState('')
+-
+-  /* Client-side, deliberately — there are at most a handful of declared consumers
+-     (`fetchConsumers` returns the whole catalogue in one shot, unpaginated), so a
+-     server round-trip to filter a list this size would be pure latency for no
+-     benefit a filter over the array in the browser does not already give. */
+-  const filtered = data
+-    ? data.rows.filter((row) => row.name.toLowerCase().includes(search.trim().toLowerCase()))
+-    : []
+-
+-  return (
+-    <div className="space-y-3">
+-      <div className="flex flex-wrap items-center justify-between gap-2">
+-        <input
+-          value={search}
+-          onChange={(event) => setSearch(event.target.value)}
+-          placeholder="Filter by consumer name…"
+-          aria-label="Filter consumers"
+-          className="h-9 w-full max-w-xs rounded-md border border-border bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+-        />
+-        <RefreshButton onClick={reload} busy={loading} />
+-      </div>
+-
+-      {error && !data && <PanelError message={error} onRetry={reload} />}
+-      {error && data && <StaleNotice message={error} onRetry={reload} />}
+-      {loading && !data && !error && <PanelLoading label="Loading consumers…" />}
+-
+-      {data && (
+-        <div className="rounded-lg border border-border bg-card">
+-          <ConsumerTable rows={filtered} />
+-        </div>
+-      )}
+-    </div>
+-  )
+-}
+-
+-function FailuresPanel() {
+-  const [page, setPage] = useState(1)
+-  const [consumer, setConsumer] = useState('')
+-  const [search, setSearch] = useState('')
+-  const [replaying, setReplaying] = useState<number | null>(null)
+-  const [replayNotice, setReplayNotice] = useState<string | null>(null)
+-
+-  const { data, loading, error, reload } = usePanel<FailuresPage>(
+-    () => fetchFailures(page, PER_PAGE, consumer || undefined, search || undefined),
+-    [page, consumer, search],
+-  )
+-
+-  const runReplay = async (row: FailureRow) => {
+-    if (!row.catalogue_consumer) return
+-
+-    setReplaying(row.id)
+-    setReplayNotice(null)
+-
+-    try {
+-      await replayEvent(row.event_id, row.catalogue_consumer)
+-      setReplayNotice(`Replayed event #${row.event_id} for ${row.catalogue_consumer}.`)
+-      reload()
+-    } catch (cause: unknown) {
+-      setReplayNotice(describePlatformError(cause, 'The replay failed.'))
+-    } finally {
+-      setReplaying(null)
+-    }
+-  }
+-
+-  return (
+-    <div className="space-y-3">
+-      <div className="flex flex-wrap items-center gap-2">
+-        <input
+-          value={consumer}
+-          onChange={(event) => {
+-            setPage(1)
+-            setConsumer(event.target.value)
+-          }}
+-          placeholder="Consumer (exact, e.g. audit_log_projector)"
+-          aria-label="Filter by consumer"
+-          className="h-9 w-full max-w-xs rounded-md border border-border bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+-        />
+-        <input
+-          value={search}
+-          onChange={(event) => {
+-            setPage(1)
+-            setSearch(event.target.value)
+-          }}
+-          placeholder="Search the error message…"
+-          aria-label="Search error text"
+-          className="h-9 w-full max-w-xs rounded-md border border-border bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+-        />
+-        <div className="ml-auto">
+-          <RefreshButton onClick={reload} busy={loading} />
+-        </div>
+-      </div>
+-
+-      {replayNotice && (
+-        <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
+-          {replayNotice}
+-        </div>
+-      )}
+-
+-      {error && !data && <PanelError message={error} onRetry={reload} />}
+-      {error && data && <StaleNotice message={error} onRetry={reload} />}
+-      {loading && !data && !error && <PanelLoading label="Loading failures…" />}
+-
+-      {data && (
+-        <div className="rounded-lg border border-border bg-card">
+-          <FailureTable
+-            rows={data.rows}
+-            stuckAfter={data.stuck_after}
+-            onReplay={runReplay}
+-            replaying={replaying}
+-          />
+-          <Pager page={data.page} perPage={data.per_page} total={data.total} onPage={setPage} />
+-        </div>
+-      )}
+-    </div>
+-  )
+-}
+-
+-function CataloguePanel() {
+-  const { data, loading, error, reload } = usePanel<EventCatalogue>(fetchEventCatalogue, [])
+-
+-  return (
+-    <div className="space-y-3">
+-      {error && !data && <PanelError message={error} onRetry={reload} />}
+-      {error && data && <StaleNotice message={error} onRetry={reload} />}
+-      {loading && !data && !error && <PanelLoading label="Loading the catalogue…" />}
+-
+-      {data && <CatalogueView catalogue={data} />}
+-    </div>
+-  )
+-}
+diff --git a/app/platform-services/page.tsx b/app/platform-services/page.tsx
+index 0adb7c7c..5d32d49d 100644
+--- a/app/platform-services/page.tsx
++++ b/app/platform-services/page.tsx
+@@ -24,7 +24,7 @@
+ import Link from 'next/link'
+ import { ArrowUpRight } from 'lucide-react'
+ 
+-import { PLATFORM_SERVICES, platformStatusCounts } from '@shared/platform-services-core'
++import { LISTED_SERVICES, platformStatusCounts } from '@shared/platform-services-core'
+ import { StatusChip } from '@/components/shared/console-ui'
+ import { PlatformServiceIcon } from '@/lib/platform/icons'
+ import { usePlatformDestination } from '@/hooks/use-platform-destination'
+@@ -43,7 +43,7 @@ export default function PlatformServicesConsolePage() {
+       description="The services this platform provides once and every module uses, and the screens an administrator operates to configure this organisation. Each row says where its screen is today — some are reached through the module navigation, some are their own page, and the ones that are not built yet say so rather than showing an empty screen."
+     >
+       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+-        <StatTile label="Total services" value={PLATFORM_SERVICES.length} />
++        <StatTile label="Total services" value={LISTED_SERVICES.length} />
+         <StatTile label="Live" value={counts.live} tone="text-emerald-600 dark:text-emerald-400" />
+         <StatTile
+           label="In progress"
+@@ -72,7 +72,7 @@ export default function PlatformServicesConsolePage() {
+             </tr>
+           </thead>
+           <tbody className="divide-y divide-border">
+-            {PLATFORM_SERVICES.map((service) => {
++            {LISTED_SERVICES.map((service) => {
+               const { isRealScreen } = resolve(service)
+ 
+               return (
+@@ -156,7 +156,7 @@ function WhereItIs({
+   service,
+   isRealScreen,
+ }: {
+-  service: (typeof PLATFORM_SERVICES)[number]
++  service: (typeof LISTED_SERVICES)[number]
+   isRealScreen: boolean
+ }) {
+   const { destination } = service
+diff --git a/app/platform-services/whats-coming/page.tsx b/app/platform-services/whats-coming/page.tsx
+index 380d5d4e..a32b1ad4 100644
+--- a/app/platform-services/whats-coming/page.tsx
++++ b/app/platform-services/whats-coming/page.tsx
+@@ -33,7 +33,7 @@
+ import Link from 'next/link'
+ 
+ import { AI_CAPABILITIES } from '@shared/ai-intelligence-core'
+-import { PLATFORM_SERVICES } from '@shared/platform-services-core'
++import { LISTED_SERVICES } from '@shared/platform-services-core'
+ import { StatusChip, type ConsoleStatus } from '@/components/shared/console-ui'
+ import { PlatformShell } from '@/components/shell/platform-shell'
+ 
+@@ -48,7 +48,7 @@ interface RoadmapRow {
+ }
+ 
+ function upcomingServices(): RoadmapRow[] {
+-  return PLATFORM_SERVICES.filter((service) => service.status !== 'live').map((service) => ({
++  return LISTED_SERVICES.filter((service) => service.status !== 'live').map((service) => ({
+     key: service.id,
+     name: service.name,
+     purpose: service.purpose,
+diff --git a/components/settings/sections/audit-section.tsx b/components/settings/sections/audit-section.tsx
+index 4f865c01..1657fc02 100644
+--- a/components/settings/sections/audit-section.tsx
++++ b/components/settings/sections/audit-section.tsx
+@@ -1,377 +1,32 @@
+ 'use client'
+ 
+-import { useCallback, useEffect, useMemo, useState } from 'react'
+-import { AlertCircle, Loader2, ScrollText } from 'lucide-react'
+-import { Alert, AlertDescription } from '@/components/ui/alert'
++import Link from 'next/link'
++import { ArrowUpRight } from 'lucide-react'
+ import { Button } from '@/components/ui/button'
+-import { Input } from '@/components/ui/input'
+-import { Select } from '@/components/ui/select'
+-import { DataTable } from '@/components/ui/data-table'
+-import { useLaravelContext } from '@/hooks/use-agentic'
+-import { isLaravelContextReady } from '@/lib/laravel-context'
+-import { organizationSettingsService, type AuditEntry } from '@/services/organization/settings'
+-import { eventLabel, eventArea } from '@/lib/event-labels'
+-import { entityLabel } from '@/lib/format-labels'
+-import { SectionBlock, SectionEmpty, SectionSkeleton } from './section-primitives'
++import { SectionBlock } from './section-primitives'
+ 
+ /**
+- * AUDIT — read-only, and that is the entire point.
++ * AUDIT, in Settings, is now a pointer.
+  *
+- * ═══════════════════════════════════════════════════════════════════════════
+- * THE DATA WAS ALREADY BEING RECORDED
+- * ═══════════════════════════════════════════════════════════════════════════
++ * The audit log has its own screen, Platform Services -> Audit Log (`/platform-services/audit-log`): grouped by day, readable sentences, before and after values, filters,
++ * and "My activity". This section used to list a copy of the trail (`g2g_audit_log`, filled by a projector that only runs when a scheduled job does), and a second screen
++ * for the same record is two places to keep honest, so it was replaced rather than left to drift.
+  *
+- * `EventRecorder` writes the event stream and `AuditLogProjector` projects it
+- * into `g2g_audit_log`, which holds real rows on both databases today. What has
+- * never existed is anything that reads it back — so the product has been
+- * keeping a record nobody could look at.
+- *
+- * ── THERE IS NO WRITE PATH, AND THERE MUST NOT BE ───────────────────────────
+- *
+- * No edit, no delete, no "hide this entry". An audit trail that can be changed
+- * from the product it audits is not one. The endpoint behind this screen is a
+- * single GET.
+- *
+- * ── AN AUDITOR SEES THIS AND NOTHING ELSE ───────────────────────────────────
+- *
+- * The `auditor` role reaches this section and no other organisation section.
+- * That is enforced on the server by the endpoint's own role check rather than
+- * by the route group, because "may read the trail" and "may change a setting"
+- * are two different questions with two different answers.
+- *
+- * ═══════════════════════════════════════════════════════════════════════════
+- * TWO CARDS AND A LIST BECAME ONE CARD AND A TABLE
+- * ═══════════════════════════════════════════════════════════════════════════
+- *
+- * A trail is five columns of the same five facts, over and over: when, who,
+- * what, what it touched, and the detail. It was rendered as a stack of prose
+- * blocks — the event name and timestamp on one line, the actor and entity joined
+- * by middots on the next, the detail on a third. Three lines and ~90px per entry,
+- * with the timestamps right-aligned against a ragged left edge, so following one
+- * person's actions down the page meant reading every entry to find them.
+- *
+- * As columns the same rows are scannable and about a third of the height. This is
+- * the one screen in Settings where the data genuinely is a table, and it was the
+- * only one not rendered as one.
+- *
+- * ── THE FILTERS LOST THEIR CARD ─────────────────────────────────────────────
+- *
+- * They had a `SectionBlock` of their own, titled "Filter", described as "Narrow
+- * the record down before reading it" — a heading and a sentence of chrome around
+- * three controls whose labels already say what they do. They now sit in one row
+- * directly above the table they filter.
+- *
+- * Not the house `FilterBar`, deliberately: it hardcodes its select to `w-40`,
+- * and these option labels read "Tasks · Task approved" — 160px truncates them to
+- * the point where two events look identical. A filter you cannot read is worse
+- * than a filter that costs one extra row.
+- *
+- * ── AND THE PERMANENT BANNER ────────────────────────────────────────────────
+- *
+- * "This is a read-only record" was a full-width Alert that fired on every visit,
+- * above everything, for a screen with no buttons that could change anything. It
+- * is a steady-state fact, so it is a badge on the title.
++ * It stays in the Settings rail, with the same gating the rail already applies, so the people who used to find the audit trail here still do, and are handed to the
++ * screen that replaced it. The old read-only endpoint (`GET /organization/audit`) is not called from here any more.
+  */
+-
+ export function AuditSection() {
+-  const resolveContext = useLaravelContext()
+-
+-  const [entries, setEntries] = useState<AuditEntry[]>([])
+-  const [types, setTypes] = useState<string[]>([])
+-  const [total, setTotal] = useState(0)
+-  const [cursor, setCursor] = useState<number | null>(null)
+-  const [loading, setLoading] = useState(true)
+-  const [loadingMore, setLoadingMore] = useState(false)
+-  const [error, setError] = useState<string | null>(null)
+-
+-  const [filters, setFilters] = useState({ type: '', from: '', to: '' })
+-
+-  const load = useCallback(
+-    async (append = false, from?: number) => {
+-      const context = resolveContext()
+-
+-      if (!isLaravelContextReady(context)) {
+-        setLoading(false)
+-        return
+-      }
+-
+-      if (append) setLoadingMore(true)
+-      else setLoading(true)
+-
+-      setError(null)
+-
+-      try {
+-        const response = await organizationSettingsService.audit(context, {
+-          ...(filters.type ? { type: filters.type } : {}),
+-          ...(filters.from ? { from: filters.from } : {}),
+-          ...(filters.to ? { to: filters.to } : {}),
+-          ...(from ? { cursor: from } : {}),
+-        })
+-
+-        setEntries((current) =>
+-          append ? [...current, ...response.data.entries] : response.data.entries,
+-        )
+-        setTotal(response.data.total)
+-        setCursor(response.data.next_cursor)
+-
+-        // The filter offers what this organisation has actually produced, so it
+-        // is only worth replacing on a full load.
+-        if (!append) setTypes(response.data.types)
+-      } catch (caught) {
+-        setError(
+-          caught instanceof Error
+-            ? caught.message
+-            : 'The audit trail could not be loaded. It is available to administrators and auditors.',
+-        )
+-      } finally {
+-        setLoading(false)
+-        setLoadingMore(false)
+-      }
+-    },
+-    [resolveContext, filters],
+-  )
+-
+-  useEffect(() => {
+-    queueMicrotask(() => {
+-      void load()
+-    })
+-  }, [load])
+-
+-  /*
+-   * `Column.id` is typed `keyof T`, so each column borrows a real field name off
+-   * the entry. All five here are genuine fields; every one passes a `render`, so
+-   * the borrowed value is never printed raw.
+-   */
+-  const columns = useMemo(
+-    () => [
+-      {
+-        id: 'occurred_at' as const,
+-        header: 'When',
+-        render: (_value: unknown, entry: AuditEntry) => (
+-          // `tabular-nums` and `whitespace-nowrap`: a column of timestamps that
+-          // reflows or jitters is unreadable, and this is the column people scan.
+-          <span className="block whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+-            {entry.occurred_at
+-              ? new Date(entry.occurred_at).toLocaleString()
+-              : 'Not recorded'}
+-          </span>
+-        ),
+-      },
+-      {
+-        id: 'actor_name' as const,
+-        header: 'Who',
+-        render: (_value: unknown, entry: AuditEntry) => (
+-          <span className="block max-w-[11rem] truncate text-sm text-foreground">
+-            {/*
+-              An actor whose account has since been removed reads as "a removed
+-              account" rather than as blank. The entry deliberately outlives the
+-              person — that is the point of a trail — so it must still say
+-              something true about them.
+-            */}
+-            {entry.actor_name
+-              ? entry.actor_name
+-              : entry.actor_id
+-                ? 'A removed account'
+-                : 'The system'}
+-          </span>
+-        ),
+-      },
+-      {
+-        id: 'type' as const,
+-        header: 'What happened',
+-        render: (_value: unknown, entry: AuditEntry) => (
+-          <div className="max-w-[14rem]">
+-            <p className="truncate text-sm font-medium text-foreground" title={entry.type}>
+-              {eventLabel(entry.type)}
+-            </p>
+-            {/*
+-              The area, small and muted under the event. It was part of the
+-              dropdown label but nowhere on the rows themselves, so a filtered
+-              view gave no reminder of what had been filtered to.
+-            */}
+-            <p className="truncate text-xs text-muted-foreground">{eventArea(entry.type)}</p>
+-          </div>
+-        ),
+-      },
+-      {
+-        id: 'entity_type' as const,
+-        header: 'What it touched',
+-        render: (_value: unknown, entry: AuditEntry) =>
+-          entry.entity_type ? (
+-            <span className="block max-w-[12rem] truncate text-sm text-foreground">
+-              {entityLabel(entry.entity_type)}
+-              {entry.entity_id ? (
+-                <span className="text-muted-foreground tabular-nums"> #{entry.entity_id}</span>
+-              ) : null}
+-            </span>
+-          ) : (
+-            <span className="text-xs text-muted-foreground">—</span>
+-          ),
+-      },
+-      {
+-        id: 'detail' as const,
+-        header: 'Detail',
+-        render: (_value: unknown, entry: AuditEntry) =>
+-          entry.detail ? (
+-            // Clamped rather than truncated: two lines of a detail is usually
+-            // the whole of it, and `title` carries the rest.
+-            <span
+-              className="line-clamp-2 max-w-[20rem] text-xs text-muted-foreground"
+-              title={entry.detail}
+-            >
+-              {entry.detail}
+-            </span>
+-          ) : (
+-            <span className="text-xs text-muted-foreground">—</span>
+-          ),
+-      },
+-    ],
+-    [],
+-  )
+-
+-  const filtered = Boolean(filters.type || filters.from || filters.to)
+-
+   return (
+-    <div className="space-y-6">
+-      {error && (
+-        <Alert variant="destructive">
+-          <AlertCircle className="size-4" aria-hidden="true" />
+-          <AlertDescription>{error}</AlertDescription>
+-        </Alert>
+-      )}
+-
+-      <SectionBlock
+-        title="What changed"
+-        description={
+-          loading
+-            ? 'Reading the record…'
+-            : `${total.toLocaleString()} ${total === 1 ? 'entry' : 'entries'}${
+-                entries.length < total ? `, showing the ${entries.length} most recent` : ''
+-              }.`
+-        }
+-        badge="Read only"
+-        badgeTitle="Nothing on this screen can change or remove an entry — that is what makes it worth having."
+-      >
+-        {/*
+-          THE FILTERS, IN A ROW, IN THE SAME CARD AS THE TABLE.
+-
+-          They had a card of their own with a heading and a sentence of
+-          description. Labels are inline and small here: "From" above a date
+-          field needs no explanation, and the card title already says what is
+-          being filtered.
+-        */}
+-        <div className="mb-4 flex flex-wrap items-end gap-3 border-b border-border pb-4">
+-          <label className="flex min-w-[15rem] flex-1 flex-col gap-1">
+-            <span className="text-xs font-medium text-muted-foreground">What happened</span>
+-            <Select
+-              value={filters.type}
+-              onChange={(value) => setFilters((f) => ({ ...f, type: String(value) }))}
+-              placeholder="Anything"
+-              /*
+-               * Grouped by area and sorted, because a flat list of every event an
+-               * organisation has ever recorded is not something anybody can
+-               * scan. The prefix is used as the group name - `task.*` under Tasks
+-               * - so a module's events stay together even when the label map has
+-               * never heard of them.
+-               */
+-              options={[
+-                { value: '', label: 'Anything' },
+-                ...[...types]
+-                  .sort((a, b) =>
+-                    eventArea(a) === eventArea(b)
+-                      ? eventLabel(a).localeCompare(eventLabel(b))
+-                      : eventArea(a).localeCompare(eventArea(b)),
+-                  )
+-                  .map((type) => ({
+-                    value: type,
+-                    label: `${eventArea(type)} · ${eventLabel(type)}`,
+-                  })),
+-              ]}
+-              aria-label="Filter by what happened"
+-            />
+-          </label>
+-
+-          <label className="flex flex-col gap-1">
+-            <span className="text-xs font-medium text-muted-foreground">From</span>
+-            <Input
+-              type="date"
+-              value={filters.from}
+-              onChange={(e) => setFilters((f) => ({ ...f, from: e.target.value }))}
+-              className="w-[10rem]"
+-            />
+-          </label>
+-
+-          <label className="flex flex-col gap-1">
+-            <span className="text-xs font-medium text-muted-foreground">To</span>
+-            <Input
+-              type="date"
+-              value={filters.to}
+-              onChange={(e) => setFilters((f) => ({ ...f, to: e.target.value }))}
+-              className="w-[10rem]"
+-            />
+-          </label>
+-
+-          {/*
+-            Only once something is filtered. A permanently visible Clear button
+-            that does nothing most of the time is the kind of dead control that
+-            makes a screen feel broken.
+-          */}
+-          {filtered && (
+-            <Button
+-              variant="ghost"
+-              size="sm"
+-              onClick={() => setFilters({ type: '', from: '', to: '' })}
+-            >
+-              Clear
+-            </Button>
+-          )}
+-        </div>
+-
+-        {loading && <SectionSkeleton rows={5} />}
+-
+-        {!loading && entries.length === 0 && !error && (
+-          <SectionEmpty
+-            icon={<ScrollText className="size-6" aria-hidden="true" />}
+-            title={filtered ? 'Nothing matches those filters' : 'Nothing recorded yet'}
+-            description={
+-              filtered
+-                ? 'Try widening the date range, or choose Anything.'
+-                : 'Changes appear here as people make them.'
+-            }
+-          />
+-        )}
+-
+-        {!loading && entries.length > 0 && (
+-          <>
+-            {/*
+-              The overflow is here, not on the page: `DataTable` renders a bare
+-              table inside a bordered div with no overflow of its own.
+-            */}
+-            <div className="-mx-1 overflow-x-auto px-1 pb-1">
+-              <DataTable
+-                columns={columns}
+-                data={entries}
+-                getRowId={(entry: AuditEntry) => String(entry.id)}
+-                density="compact"
+-                className="min-w-[52rem]"
+-              />
+-            </div>
+-
+-            {cursor !== null && (
+-              <div className="mt-4 flex justify-center">
+-                <Button
+-                  variant="outline"
+-                  onClick={() => load(true, cursor)}
+-                  disabled={loadingMore}
+-                >
+-                  {loadingMore && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+-                  {loadingMore ? 'Loading…' : 'Show more'}
+-                </Button>
+-              </div>
+-            )}
+-          </>
+-        )}
+-      </SectionBlock>
+-    </div>
++    <SectionBlock title="Audit log">
++      <div className="flex flex-wrap items-center justify-between gap-4">
++        <p className="max-w-xl text-sm text-muted-foreground">The audit log has moved to Platform Services &rarr; Audit Log.</p>
++        <Button asChild>
++          <Link href="/platform-services/audit-log">
++            Open the audit log
++            <ArrowUpRight className="size-4" aria-hidden="true" />
++          </Link>
++        </Button>
++      </div>
++    </SectionBlock>
+   )
+ }
+diff --git a/packages/platform-services-core/src/index.ts b/packages/platform-services-core/src/index.ts
+index 70d2b70a..0e06c295 100644
+--- a/packages/platform-services-core/src/index.ts
++++ b/packages/platform-services-core/src/index.ts
+@@ -18,6 +18,12 @@ export type {
+   PlatformServiceStatus,
+ } from './types'
+ 
++/**
++ * The services every list shows: all of them except those marked `listed: false` (see `PlatformService.listed`). The launcher, the console index, its counts and
++ * What's coming all read this, so a service taken out of the menu is taken out of every list at once and keeps its route and its rights.
++ */
++export const LISTED_SERVICES: readonly PlatformService[] = PLATFORM_SERVICES.filter((service) => service.listed !== false)
++
+ export function getPlatformService(id: string): PlatformService | undefined {
+   return PLATFORM_SERVICES.find((service) => service.id === id)
+ }
+@@ -47,7 +53,7 @@ export function platformServiceHref(service: PlatformService): string {
+ }
+ 
+ export function platformStatusCounts(): Record<PlatformServiceStatus, number> {
+-  return PLATFORM_SERVICES.reduce(
++  return LISTED_SERVICES.reduce(
+     (counts, service) => {
+       counts[service.status] += 1
+       return counts
+diff --git a/packages/platform-services-core/src/registry.ts b/packages/platform-services-core/src/registry.ts
+index 4766f119..4dbc1614 100644
+--- a/packages/platform-services-core/src/registry.ts
++++ b/packages/platform-services-core/src/registry.ts
+@@ -181,10 +181,10 @@ export const PLATFORM_SERVICES: readonly PlatformService[] = [
+     whyCentral:
+       'A trail that each module wrote its own way could not be searched across modules, which is the only way the question is ever actually asked.',
+     todayInG2g:
+-      'g2g_audit_log is projected from the event store by AuditLogProjector and read at /settings?s=audit. Read-only by construction: the endpoint behind it is a single GET, because a trail the product can edit is not one.',
++      'g2g_event, with g2g_audit_change for the changed fields, is read directly by /api/audit (events, history, mine, facets, export, health), so the screen cannot lag behind the writers. /platform-services/audit-log groups entries by day, gives each one readable sentence and a before and after table, and has filters, My activity and a Pipeline tab that holds the event-store console. Nothing on it edits or deletes an entry, because a trail the product can edit is not one.',
+     toBuild: [],
+     status: 'live',
+-    destination: { kind: 'existing-route', href: '/settings?s=audit' },
++    destination: { kind: 'own-route', href: '/platform-services/audit-log' },
+     phase: 1,
+   },
+   {
+@@ -217,6 +217,8 @@ export const PLATFORM_SERVICES: readonly PlatformService[] = [
+     toBuild: [],
+     status: 'live',
+     destination: { kind: 'own-route', href: '/platform-services/event-bus' },
++    // Not a tile of its own any more: this console is the Pipeline tab of the Audit Log. The route, `access.eventBus` and every link to it are unchanged.
++    listed: false,
+     phase: 2,
+   },
+ 
+diff --git a/packages/platform-services-core/src/sections.ts b/packages/platform-services-core/src/sections.ts
+index 2092c525..9512d809 100644
+--- a/packages/platform-services-core/src/sections.ts
++++ b/packages/platform-services-core/src/sections.ts
+@@ -37,7 +37,8 @@ export interface MenuSectionLayout {
+ }
+ 
+ export function servicesInSection(section: PlatformSection): readonly PlatformService[] {
+-  return PLATFORM_SERVICES.filter((service) => service.section === section)
++  // `listed: false` is a service that keeps its route and its rights but takes no row in the menu (see `PlatformService.listed`).
++  return PLATFORM_SERVICES.filter((service) => service.section === section && service.listed !== false)
+ }
+ 
+ /**
+diff --git a/packages/platform-services-core/src/types.ts b/packages/platform-services-core/src/types.ts
+index 1aeab582..75cc74c8 100644
+--- a/packages/platform-services-core/src/types.ts
++++ b/packages/platform-services-core/src/types.ts
+@@ -93,6 +93,12 @@ export interface PlatformService {
+    * (RBAC, Audit, Event Bus and the rest are platform-wide, not one module's).
+    */
+   decentralizedModules?: readonly string[]
++  /**
++   * Whether the menu lists this service. Absent means yes; `false` keeps the service's route, its rights check and its place in the registry, and takes it out of the
++   * launcher's list only. For a console that now lives inside another screen (the event-store console is the Audit Log's Pipeline tab) but whose own address must keep
++   * working for every link and bookmark that points at it.
++   */
++  listed?: boolean
+   /**
+    * Which phase gives this service a working screen.
+    *

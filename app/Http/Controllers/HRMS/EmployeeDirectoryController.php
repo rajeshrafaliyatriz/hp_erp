@@ -709,10 +709,15 @@ class EmployeeDirectoryController extends Controller
         $movedLocation = $writeLocation && $locationId !== $existingLoc;
 
         DB::transaction(function () use ($id, $tenantId, $actorId, $payload, $movedDepartment, $movedLocation, $existing, $existingLoc, $locationId, $request) {
+            // AUDIT LOG: the row as it is BEFORE this save (an exact read, never a guess), then what changed, in words, inside this same transaction.
+            $auditBefore = \App\Domain\Audit\Adopt\EmployeeChanges::snapshot((int) $id, (int) $tenantId);
+
             DB::table('tbluser')
                 ->where('id', $id)
                 ->where('sub_institute_id', $tenantId)
                 ->update($payload);
+
+            \App\Domain\Audit\Adopt\EmployeeChanges::record((int) $tenantId, (int) $actorId, (int) $id, $auditBefore, $payload);
 
             /*
              * Re-stamp the roster as HR's, inside the same transaction.

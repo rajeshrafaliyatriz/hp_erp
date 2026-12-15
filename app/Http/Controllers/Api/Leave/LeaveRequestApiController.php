@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Leave;
 
+use App\Domain\Audit\Audit;
 use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveAuthority;
 use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveContext;
 use App\Http\Controllers\Controller;
@@ -843,7 +844,7 @@ class LeaveRequestApiController extends Controller
                 // updated_by/updated_at trail still belong on the row - single
                 // decision() has always written them for an advancing request
                 // and bulk did not, so a bulk approval lost the comment.
-                $this->applyDecision([$leaveId], 'pending', $comments, $remarks, $context);
+                $this->applyDecision([$leaveId], 'pending', $comments, $remarks, $context, $decision);
             }
         }
 
@@ -852,7 +853,8 @@ class LeaveRequestApiController extends Controller
             $decision,
             $comments,
             $remarks,
-            $context
+            $context,
+            $decision
         );
 
         $total = $updated + $advanced;
@@ -956,17 +958,22 @@ class LeaveRequestApiController extends Controller
             ], 422);
         }
 
-        DB::table('hrms_emp_leaves')->where('id', $leave->id)->update([
-            'status'     => 'cancelled',
-            'hr_remarks' => $request->input('reason'),
-            'updated_at' => now(),
-            'updated_by' => $context['user_id'],
-        ]);
+        // Audit Log: the cancellation, the closed steps and the event are one transaction. The reason the person typed is NOT recorded (free text can hold health details).
+        DB::transaction(function () use ($leave, $request, $context) {
+            DB::table('hrms_emp_leaves')->where('id', $leave->id)->update([
+                'status'     => 'cancelled',
+                'hr_remarks' => $request->input('reason'),
+                'updated_at' => now(),
+                'updated_by' => $context['user_id'],
+            ]);
 
-        // Nothing is waiting on an approver any more. Leaving a step 'pending'
-        // would keep a cancelled request sitting in somebody's queue for ever,
-        // and would let the escalation sweep chase it.
-        $this->workflow->closeOpenSteps((int) $leave->id);
+            // Nothing is waiting on an approver any more. Leaving a step 'pending'
+            // would keep a cancelled request sitting in somebody's queue for ever,
+            // and would let the escalation sweep chase it.
+            $this->workflow->closeOpenSteps((int) $leave->id);
+
+            $this->auditLeaveRequest('leave.request_cancelled', $leave, $context, (string) $leave->status, 'cancelled');
+        });
 
         return response()->json([
             'status'  => 1,
@@ -1015,13 +1022,18 @@ class LeaveRequestApiController extends Controller
             ], 422);
         }
 
-        DB::table('hrms_emp_leaves')->where('id', $id)->update([
-            'deleted_at' => now(),
-            'deleted_by' => $context['user_id'],
-        ]);
+        // Audit Log: the withdrawal, the closed steps and the event are one transaction.
+        DB::transaction(function () use ($id, $leave, $context) {
+            DB::table('hrms_emp_leaves')->where('id', $id)->update([
+                'deleted_at' => now(),
+                'deleted_by' => $context['user_id'],
+            ]);
 
-        // Same reason as cancel(): a withdrawn request is nobody's to approve.
-        $this->workflow->closeOpenSteps((int) $id);
+            // Same reason as cancel(): a withdrawn request is nobody's to approve.
+            $this->workflow->closeOpenSteps((int) $id);
+
+            $this->auditLeaveRequest('leave.request_withdrawn', $leave, $context, 'pending', 'withdrawn');
+        });
 
         return response()->json(['status' => 1, 'message' => 'Leave request withdrawn successfully']);
     }
@@ -1050,7 +1062,7 @@ class LeaveRequestApiController extends Controller
     }
 
     /** Shared write path for single and bulk decisions. */
-    private function applyDecision(array $ids, string $status, array $hodComments, array $hrRemarks, array $context): int
+    private function applyDecision(array $ids, string $status, array $hodComments, array $hrRemarks, array $context, ?string $auditDecision = null): int
     {
         // Resolve by id alone: an approver acting on an institute's requests is not
         // necessarily a member of it (the legacy leaveAuthorisationStore filtered on
@@ -1065,7 +1077,7 @@ class LeaveRequestApiController extends Controller
 
         $updated = 0;
 
-        DB::transaction(function () use ($ids, $status, $hodComments, $hrRemarks, $approverName, $context, &$updated) {
+        DB::transaction(function () use ($ids, $status, $hodComments, $hrRemarks, $approverName, $context, $auditDecision, &$updated) {
             foreach ($ids as $id) {
                 $payload = [
                     'status'      => $status,
@@ -1089,9 +1101,72 @@ class LeaveRequestApiController extends Controller
                     ->where('sub_institute_id', $context['sub_institute_id'])
                     ->update($payload);
             }
+
+            // Audit Log: only a BULK decision asks for events (the single decision() already records its own notification event). Same transaction as the update.
+            if ($auditDecision !== null) {
+                $this->auditLeaveDecisions($ids, $status === 'pending' ? 'waiting_next_approver' : $status, $auditDecision, $context);
+            }
         });
 
         return $updated;
+    }
+
+    /**
+     * Audit Log: one event per request decided in bulk; above 200 requests ONE event with the count. Free-text comments are never recorded.
+     *
+     * @param list<int|string> $ids
+     */
+    private function auditLeaveDecisions(array $ids, string $after, string $decision, array $context): void
+    {
+        $tenant = (int) $context['sub_institute_id'];
+        $actor = (int) $context['user_id'];
+        $outcome = $after === 'waiting_next_approver'
+            ? 'approved at this stage, now waiting for the next approver'
+            : ['approved' => 'approved', 'approved_lwp' => 'approved (loss of pay)', 'rejected' => 'rejected', 'sent_back' => 'sent back', 'cancelled' => 'cancelled'][$decision] ?? $decision;
+
+        if (count($ids) > 200) {
+            Audit::event('leave.request_decided')->tenant($tenant)->actor($actor)->subject('employee', null, count($ids) . ' employees')
+                ->with(['leave_type' => 'leave', 'dates' => 'their requested dates', 'outcome' => $outcome . ' (' . count($ids) . ' requests; one event for all of them: more than 200 in one save)'])
+                ->write();
+
+            return;
+        }
+
+        $rows = DB::table('hrms_emp_leaves as l')
+            ->leftJoin('hrms_leave_types as t', 't.id', '=', 'l.leave_type_id')
+            ->where('l.sub_institute_id', $tenant)
+            ->whereIn('l.id', $ids)
+            ->get(['l.id', 'l.user_id', 'l.from_date', 'l.to_date', 't.leave_type']);
+
+        foreach ($rows as $row) {
+            $event = Audit::event('leave.request_decided')->tenant($tenant)->actor($actor)->subject('employee', (int) $row->user_id)->subjectUser((int) $row->user_id)
+                ->change(['status' => 'pending'], ['status' => $after])
+                ->with([
+                    'leave_id' => (int) $row->id, 'leave_type' => (string) ($row->leave_type ?: 'leave'), 'outcome' => $outcome,
+                    'dates' => ($row->to_date && $row->to_date !== $row->from_date) ? $row->from_date . ' to ' . $row->to_date : (string) $row->from_date,
+                ]);
+
+            // A request is finalised once; a request that moves on to the next approver can do so more than once, so that event has no key.
+            if ($after !== 'waiting_next_approver') {
+                $event->idempotency('leave.request_decided:' . $row->id . ':final');
+            }
+
+            $event->write();
+        }
+    }
+
+    /** Audit Log: the event of one request's cancellation or withdrawal (the caller's transaction is the one it is written in). */
+    private function auditLeaveRequest(string $type, object $leave, array $context, string $from, string $to): void
+    {
+        $leaveType = DB::table('hrms_leave_types')->where('id', $leave->leave_type_id)->value('leave_type');
+
+        Audit::event($type)->tenant((int) $context['sub_institute_id'])->actor((int) $context['user_id'])->subject('employee', (int) $leave->user_id)->subjectUser((int) $leave->user_id)
+            ->change(['status' => $from], ['status' => $to])
+            ->with([
+                'leave_id' => (int) $leave->id, 'leave_type' => (string) ($leaveType ?: 'leave'),
+                'dates' => ($leave->to_date && $leave->to_date !== $leave->from_date) ? $leave->from_date . ' to ' . $leave->to_date : (string) $leave->from_date,
+            ])
+            ->idempotency($type . ':' . $leave->id)->write();
     }
 
     private function applyFilters($query, Request $request)

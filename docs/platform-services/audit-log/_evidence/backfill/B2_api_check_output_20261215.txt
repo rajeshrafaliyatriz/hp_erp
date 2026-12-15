@@ -1,0 +1,20 @@
+organisation 6: 277 rows in g2g_audit_legacy
+PASS  GET /events as the administrator of organisation 6: HTTP 200
+PASS  the first page holds both sources (events and old-trail entries)
+PASS  every old entry says data_quality legacy and has a sentence
+PASS  no entry of another organisation (every id re-read in its own table)
+      sample of the first old entry: module=competency action=Legacy skills migrated actor.kind=system
+PASS  GET /events/{old id}: HTTP 200, no before/after, one note "Old log entry"
+PASS  "mine" for the person who did it opens the same entry (200)
+PASS  an employee of the same organisation cannot open the old entry of somebody else (404)
+PASS  GET /mine as employee 42: HTTP 200 and exactly their 3 old rows
+PASS  an administrator-level reader of organisation 3 gets only organisation 3 rows
+PASS  filter module=competency returns only competency entries
+PASS  the facets offer the old actions (competency.created_library_item, labelled Created library item)
+PASS  full tier, organisation 6: 73 pages of 100 hold 7264 rows (events + old rows, counted by COUNT(*) just before)
+PASS  no id appears twice across the pages
+PASS  newest first all the way
+PASS  all 277 old rows of the organisation were reached by paging
+PASS  the full tier gets technical details for an old entry (source table, source id, batch)
+
+ALL CHECKS PASSED  (0 failed)

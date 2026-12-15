@@ -1,0 +1,1325 @@
+diff --git a/app/Http/Controllers/Api/Leave/LeaveAllocationApiController.php b/app/Http/Controllers/Api/Leave/LeaveAllocationApiController.php
+index 09d6b773..c7655ab9 100644
+--- a/app/Http/Controllers/Api/Leave/LeaveAllocationApiController.php
++++ b/app/Http/Controllers/Api/Leave/LeaveAllocationApiController.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Controllers\Api\Leave;
+ 
++use App\Domain\Audit\Audit;
+ use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveAuthority;
+ use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveContext;
+ use App\Http\Controllers\Controller;
+@@ -187,6 +188,9 @@ public function save(Request $request)
+         $saved = $removed = 0;
+ 
+         DB::transaction(function () use ($request, $context, $tenant, $year, $validTypes, $validDepartments, &$saved, &$removed) {
++            // Audit Log: the cells whose value really changes (the screen saves the whole grid; the cells that stay as they are write no event).
++            $changedCells = [];
++
+             foreach ($request->input('allocations') as $allocation) {
+                 $departmentId = (int) $allocation['department_id'];
+                 $leaveTypeId  = (int) $allocation['leave_type_id'];
+@@ -203,7 +207,7 @@ public function save(Request $request)
+                     ->where('leave_type_id', $leaveTypeId)
+                     ->whereNull('employee_id')
+                     ->whereNull('deleted_at')
+-                    ->first(['id']);
++                    ->first(['id', 'value']);
+ 
+                 if ($value <= 0) {
+                     if ($existing) {
+@@ -212,10 +216,15 @@ public function save(Request $request)
+                             'deleted_by' => $context['user_id'],
+                         ]);
+                         $removed++;
++                        $changedCells[] = [$departmentId, $leaveTypeId, (float) $existing->value, null];
+                     }
+                     continue;
+                 }
+ 
++                if (!$existing || abs((float) $existing->value - $value) > 0.0001) {
++                    $changedCells[] = [$departmentId, $leaveTypeId, $existing ? (float) $existing->value : null, $value];
++                }
++
+                 if ($existing) {
+                     DB::table('hrms_leave_allocation')->where('id', $existing->id)->update([
+                         'value'      => $value,
+@@ -237,6 +246,8 @@ public function save(Request $request)
+ 
+                 $saved++;
+             }
++
++            $this->auditEntitlements($changedCells, $context, $tenant, $year);
+         });
+ 
+         return response()->json([
+@@ -247,4 +258,41 @@ public function save(Request $request)
+             'removed' => $removed,
+         ]);
+     }
++
++    /**
++     * Audit Log: one event per department and leave type whose entitlement changed; above 200 changes, ONE event with the count. Called inside save()'s transaction.
++     *
++     * @param list<array{0:int,1:int,2:?float,3:?float}> $cells [department id, leave type id, days before, days after]
++     */
++    private function auditEntitlements(array $cells, array $context, int $tenant, int $year): void
++    {
++        if ($cells === []) {
++            return;
++        }
++
++        $actor = (int) $context['user_id'];
++        $days = fn (?float $value) => $value === null ? 'none' : rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
++
++        if (count($cells) > 200) {
++            Audit::event('leave.allocation_changed')->tenant($tenant)->actor($actor)->subject('leave_type', null, count($cells) . ' leave entitlements')
++                ->with(['leave_type' => 'leave', 'department' => count($cells) . ' department and leave type pairs', 'year' => $year,
++                    'detail' => '(one event for all of them: more than 200 changed in one save)'])
++                ->write();
++
++            return;
++        }
++
++        $types = DB::table('hrms_leave_types')->where('sub_institute_id', $tenant)->whereIn('id', array_unique(array_column($cells, 1)))->pluck('leave_type', 'id');
++        $departments = DB::table('hrms_departments')->where('sub_institute_id', $tenant)->whereIn('id', array_unique(array_column($cells, 0)))->pluck('department', 'id');
++
++        foreach ($cells as [$departmentId, $leaveTypeId, $was, $now]) {
++            $type = (string) ($types[$leaveTypeId] ?? 'leave');
++
++            Audit::event('leave.allocation_changed')->tenant($tenant)->actor($actor)->subject('leave_type', $leaveTypeId, $type)->subjectDepartment($departmentId)
++                ->change(['value' => $was], ['value' => $now])
++                ->with(['leave_type' => $type, 'department' => (string) ($departments[$departmentId] ?? 'a department'), 'year' => $year,
++                    'detail' => 'from ' . $days($was) . ' to ' . $days($now) . ' days'])
++                ->write();
++        }
++    }
+ }
+diff --git a/app/Http/Controllers/Api/Leave/LeaveRequestApiController.php b/app/Http/Controllers/Api/Leave/LeaveRequestApiController.php
+index 4631cb9d..5ff9ffa6 100644
+--- a/app/Http/Controllers/Api/Leave/LeaveRequestApiController.php
++++ b/app/Http/Controllers/Api/Leave/LeaveRequestApiController.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Controllers\Api\Leave;
+ 
++use App\Domain\Audit\Audit;
+ use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveAuthority;
+ use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveContext;
+ use App\Http\Controllers\Controller;
+@@ -843,7 +844,7 @@ public function bulkDecision(Request $request)
+                 // updated_by/updated_at trail still belong on the row - single
+                 // decision() has always written them for an advancing request
+                 // and bulk did not, so a bulk approval lost the comment.
+-                $this->applyDecision([$leaveId], 'pending', $comments, $remarks, $context);
++                $this->applyDecision([$leaveId], 'pending', $comments, $remarks, $context, $decision);
+             }
+         }
+ 
+@@ -852,7 +853,8 @@ public function bulkDecision(Request $request)
+             $decision,
+             $comments,
+             $remarks,
+-            $context
++            $context,
++            $decision
+         );
+ 
+         $total = $updated + $advanced;
+@@ -956,17 +958,22 @@ public function cancel(Request $request, $id)
+             ], 422);
+         }
+ 
+-        DB::table('hrms_emp_leaves')->where('id', $leave->id)->update([
+-            'status'     => 'cancelled',
+-            'hr_remarks' => $request->input('reason'),
+-            'updated_at' => now(),
+-            'updated_by' => $context['user_id'],
+-        ]);
+-
+-        // Nothing is waiting on an approver any more. Leaving a step 'pending'
+-        // would keep a cancelled request sitting in somebody's queue for ever,
+-        // and would let the escalation sweep chase it.
+-        $this->workflow->closeOpenSteps((int) $leave->id);
++        // Audit Log: the cancellation, the closed steps and the event are one transaction. The reason the person typed is NOT recorded (free text can hold health details).
++        DB::transaction(function () use ($leave, $request, $context) {
++            DB::table('hrms_emp_leaves')->where('id', $leave->id)->update([
++                'status'     => 'cancelled',
++                'hr_remarks' => $request->input('reason'),
++                'updated_at' => now(),
++                'updated_by' => $context['user_id'],
++            ]);
++
++            // Nothing is waiting on an approver any more. Leaving a step 'pending'
++            // would keep a cancelled request sitting in somebody's queue for ever,
++            // and would let the escalation sweep chase it.
++            $this->workflow->closeOpenSteps((int) $leave->id);
++
++            $this->auditLeaveRequest('leave.request_cancelled', $leave, $context, (string) $leave->status, 'cancelled');
++        });
+ 
+         return response()->json([
+             'status'  => 1,
+@@ -1015,13 +1022,18 @@ public function destroy(Request $request, $id)
+             ], 422);
+         }
+ 
+-        DB::table('hrms_emp_leaves')->where('id', $id)->update([
+-            'deleted_at' => now(),
+-            'deleted_by' => $context['user_id'],
+-        ]);
++        // Audit Log: the withdrawal, the closed steps and the event are one transaction.
++        DB::transaction(function () use ($id, $leave, $context) {
++            DB::table('hrms_emp_leaves')->where('id', $id)->update([
++                'deleted_at' => now(),
++                'deleted_by' => $context['user_id'],
++            ]);
+ 
+-        // Same reason as cancel(): a withdrawn request is nobody's to approve.
+-        $this->workflow->closeOpenSteps((int) $id);
++            // Same reason as cancel(): a withdrawn request is nobody's to approve.
++            $this->workflow->closeOpenSteps((int) $id);
++
++            $this->auditLeaveRequest('leave.request_withdrawn', $leave, $context, 'pending', 'withdrawn');
++        });
+ 
+         return response()->json(['status' => 1, 'message' => 'Leave request withdrawn successfully']);
+     }
+@@ -1050,7 +1062,7 @@ private function leaveDates(int $leaveId): string
+     }
+ 
+     /** Shared write path for single and bulk decisions. */
+-    private function applyDecision(array $ids, string $status, array $hodComments, array $hrRemarks, array $context): int
++    private function applyDecision(array $ids, string $status, array $hodComments, array $hrRemarks, array $context, ?string $auditDecision = null): int
+     {
+         // Resolve by id alone: an approver acting on an institute's requests is not
+         // necessarily a member of it (the legacy leaveAuthorisationStore filtered on
+@@ -1065,7 +1077,7 @@ private function applyDecision(array $ids, string $status, array $hodComments, a
+ 
+         $updated = 0;
+ 
+-        DB::transaction(function () use ($ids, $status, $hodComments, $hrRemarks, $approverName, $context, &$updated) {
++        DB::transaction(function () use ($ids, $status, $hodComments, $hrRemarks, $approverName, $context, $auditDecision, &$updated) {
+             foreach ($ids as $id) {
+                 $payload = [
+                     'status'      => $status,
+@@ -1089,11 +1101,74 @@ private function applyDecision(array $ids, string $status, array $hodComments, a
+                     ->where('sub_institute_id', $context['sub_institute_id'])
+                     ->update($payload);
+             }
++
++            // Audit Log: only a BULK decision asks for events (the single decision() already records its own notification event). Same transaction as the update.
++            if ($auditDecision !== null) {
++                $this->auditLeaveDecisions($ids, $status === 'pending' ? 'waiting_next_approver' : $status, $auditDecision, $context);
++            }
+         });
+ 
+         return $updated;
+     }
+ 
++    /**
++     * Audit Log: one event per request decided in bulk; above 200 requests ONE event with the count. Free-text comments are never recorded.
++     *
++     * @param list<int|string> $ids
++     */
++    private function auditLeaveDecisions(array $ids, string $after, string $decision, array $context): void
++    {
++        $tenant = (int) $context['sub_institute_id'];
++        $actor = (int) $context['user_id'];
++        $outcome = $after === 'waiting_next_approver'
++            ? 'approved at this stage, now waiting for the next approver'
++            : ['approved' => 'approved', 'approved_lwp' => 'approved (loss of pay)', 'rejected' => 'rejected', 'sent_back' => 'sent back', 'cancelled' => 'cancelled'][$decision] ?? $decision;
++
++        if (count($ids) > 200) {
++            Audit::event('leave.request_decided')->tenant($tenant)->actor($actor)->subject('employee', null, count($ids) . ' employees')
++                ->with(['leave_type' => 'leave', 'dates' => 'their requested dates', 'outcome' => $outcome . ' (' . count($ids) . ' requests; one event for all of them: more than 200 in one save)'])
++                ->write();
++
++            return;
++        }
++
++        $rows = DB::table('hrms_emp_leaves as l')
++            ->leftJoin('hrms_leave_types as t', 't.id', '=', 'l.leave_type_id')
++            ->where('l.sub_institute_id', $tenant)
++            ->whereIn('l.id', $ids)
++            ->get(['l.id', 'l.user_id', 'l.from_date', 'l.to_date', 't.leave_type']);
++
++        foreach ($rows as $row) {
++            $event = Audit::event('leave.request_decided')->tenant($tenant)->actor($actor)->subject('employee', (int) $row->user_id)->subjectUser((int) $row->user_id)
++                ->change(['status' => 'pending'], ['status' => $after])
++                ->with([
++                    'leave_id' => (int) $row->id, 'leave_type' => (string) ($row->leave_type ?: 'leave'), 'outcome' => $outcome,
++                    'dates' => ($row->to_date && $row->to_date !== $row->from_date) ? $row->from_date . ' to ' . $row->to_date : (string) $row->from_date,
++                ]);
++
++            // A request is finalised once; a request that moves on to the next approver can do so more than once, so that event has no key.
++            if ($after !== 'waiting_next_approver') {
++                $event->idempotency('leave.request_decided:' . $row->id . ':final');
++            }
++
++            $event->write();
++        }
++    }
++
++    /** Audit Log: the event of one request's cancellation or withdrawal (the caller's transaction is the one it is written in). */
++    private function auditLeaveRequest(string $type, object $leave, array $context, string $from, string $to): void
++    {
++        $leaveType = DB::table('hrms_leave_types')->where('id', $leave->leave_type_id)->value('leave_type');
++
++        Audit::event($type)->tenant((int) $context['sub_institute_id'])->actor((int) $context['user_id'])->subject('employee', (int) $leave->user_id)->subjectUser((int) $leave->user_id)
++            ->change(['status' => $from], ['status' => $to])
++            ->with([
++                'leave_id' => (int) $leave->id, 'leave_type' => (string) ($leaveType ?: 'leave'),
++                'dates' => ($leave->to_date && $leave->to_date !== $leave->from_date) ? $leave->from_date . ' to ' . $leave->to_date : (string) $leave->from_date,
++            ])
++            ->idempotency($type . ':' . $leave->id)->write();
++    }
++
+     private function applyFilters($query, Request $request)
+     {
+         $search       = trim((string) $request->input('search', ''));
+diff --git a/app/Http/Controllers/Api/Leave/LeaveTypeApiController.php b/app/Http/Controllers/Api/Leave/LeaveTypeApiController.php
+index 223d7024..436a7dbc 100644
+--- a/app/Http/Controllers/Api/Leave/LeaveTypeApiController.php
++++ b/app/Http/Controllers/Api/Leave/LeaveTypeApiController.php
+@@ -2,6 +2,9 @@
+ 
+ namespace App\Http\Controllers\Api\Leave;
+ 
++use App\Domain\Audit\Audit;
++use App\Domain\Audit\AuditCatalogue;
++use App\Domain\Audit\ChangeSet;
+ use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveAuthority;
+ use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveContext;
+ use App\Http\Controllers\Controller;
+@@ -154,30 +157,52 @@ public function store(Request $request, $id = null)
+             'deleted_at'       => null,
+         ];
+ 
+-        if ($id && DB::table('hrms_leave_types')->where('id', $id)->where('sub_institute_id', $context['sub_institute_id'])->exists()) {
+-            $payload['updated_at'] = now();
+-            $payload['updated_by'] = $context['user_id'];
+-            DB::table('hrms_leave_types')->where('id', $id)->update($payload);
+-            $leaveTypeId = (int) $id;
+-            $message = 'Leave type updated successfully';
+-            $code = 200;
+-        } else {
+-            $payload['leave_type_id'] = $request->input('leave_type_id') ?: $this->nextLeaveTypeCode($context['sub_institute_id']);
+-            $payload['created_at']    = now();
+-            $payload['created_by']    = $context['user_id'];
+-            $leaveTypeId = (int) DB::table('hrms_leave_types')->insertGetId($payload);
+-            $message = 'Leave type added successfully';
+-            $code = 201;
+-        }
++        $leaveTypeId = 0;
++        $message = '';
++        $code = 200;
++
++        // Audit Log: the write, the quota and the event are one transaction. (The old and the new values are the same four columns, read before the update.)
++        DB::transaction(function () use ($request, $context, $id, $payload, &$leaveTypeId, &$message, &$code) {
++            $audited = ['leave_type', 'sort_order', 'status', 'carry_forward'];
++            $before = null;
++
++            if ($id && DB::table('hrms_leave_types')->where('id', $id)->where('sub_institute_id', $context['sub_institute_id'])->exists()) {
++                $before = (array) DB::table('hrms_leave_types')->where('id', $id)->first($audited);
++                $payload['updated_at'] = now();
++                $payload['updated_by'] = $context['user_id'];
++                DB::table('hrms_leave_types')->where('id', $id)->update($payload);
++                $leaveTypeId = (int) $id;
++                $message = 'Leave type updated successfully';
++                $code = 200;
++            } else {
++                $payload['leave_type_id'] = $request->input('leave_type_id') ?: $this->nextLeaveTypeCode($context['sub_institute_id']);
++                $payload['created_at']    = now();
++                $payload['created_by']    = $context['user_id'];
++                $leaveTypeId = (int) DB::table('hrms_leave_types')->insertGetId($payload);
++                $message = 'Leave type added successfully';
++                $code = 201;
++            }
+ 
+-        if ($request->filled('annual_quota')) {
+-            $this->syncAllocation(
+-                $context,
+-                $leaveTypeId,
+-                (float) $request->input('annual_quota'),
+-                $this->activeFilter($request->input('department_id'))
+-            );
+-        }
++            if ($request->filled('annual_quota')) {
++                $this->syncAllocation(
++                    $context,
++                    $leaveTypeId,
++                    (float) $request->input('annual_quota'),
++                    $this->activeFilter($request->input('department_id'))
++                );
++            }
++
++            $after = array_intersect_key($payload, array_flip($audited));
++            $entry = Audit::event($before === null ? 'leave.type_created' : 'leave.type_updated')->tenant((int) $context['sub_institute_id'])->actor((int) $context['user_id'])
++                ->subject('leave_type', $leaveTypeId, (string) $payload['leave_type'])
++                ->with(array_filter(['name' => (string) $payload['leave_type'], 'annual_quota_days' => $request->filled('annual_quota') ? (float) $request->input('annual_quota') : null], fn ($v) => $v !== null));
++
++            if ($before === null) {
++                $entry->change([], $after)->idempotency('leave.type_created:' . $leaveTypeId)->write();
++            } elseif (ChangeSet::build($before, $after, (array) AuditCatalogue::definition('leave.type_updated')['fields']) !== [] || $request->filled('annual_quota')) {
++                $entry->change($before, $after)->write();
++            }
++        });
+ 
+         return response()->json([
+             'status'  => 1,
+@@ -216,11 +241,21 @@ public function toggleStatus(Request $request, $id)
+ 
+         $next = $request->has('status') ? ($request->boolean('status') ? 1 : 0) : ((int) $leaveType->status === 1 ? 0 : 1);
+ 
+-        DB::table('hrms_leave_types')->where('id', $id)->update([
+-            'status'     => $next,
+-            'updated_at' => now(),
+-            'updated_by' => $context['user_id'],
+-        ]);
++        DB::transaction(function () use ($id, $next, $context, $leaveType) {
++            DB::table('hrms_leave_types')->where('id', $id)->update([
++                'status'     => $next,
++                'updated_at' => now(),
++                'updated_by' => $context['user_id'],
++            ]);
++
++            // Audit Log, in the same transaction (a toggle to the state it already has writes nothing: there is no change to record).
++            if ((int) $leaveType->status !== $next) {
++                Audit::event('leave.type_status_changed')->tenant((int) $context['sub_institute_id'])->actor((int) $context['user_id'])
++                    ->subject('leave_type', (int) $id, (string) $leaveType->leave_type)
++                    ->change(['status' => (int) $leaveType->status], ['status' => $next])
++                    ->with(['name' => (string) $leaveType->leave_type, 'action' => $next ? 'enabled' : 'disabled'])->write();
++            }
++        });
+ 
+         return response()->json([
+             'status'  => 1,
+@@ -269,10 +304,17 @@ public function destroy(Request $request, $id)
+             ], 409);
+         }
+ 
+-        DB::table('hrms_leave_types')->where('id', $id)->update([
+-            'deleted_at' => now(),
+-            'deleted_by' => $context['user_id'],
+-        ]);
++        DB::transaction(function () use ($id, $context, $leaveType, $inUse) {
++            DB::table('hrms_leave_types')->where('id', $id)->update([
++                'deleted_at' => now(),
++                'deleted_by' => $context['user_id'],
++            ]);
++
++            // Audit Log, in the same transaction. `used_by_requests` says whether it was deleted while leave requests still used it (force=1).
++            Audit::event('leave.type_deleted')->tenant((int) $context['sub_institute_id'])->actor((int) $context['user_id'])->subject('leave_type', (int) $id, (string) $leaveType->leave_type)
++                ->with(['name' => (string) $leaveType->leave_type, 'used_by_requests' => $inUse ? 'yes' : 'no'])
++                ->idempotency('leave.type_deleted:' . (int) $id)->write();
++        });
+ 
+         return response()->json(['status' => 1, 'message' => 'Leave type deleted successfully']);
+     }
+diff --git a/app/Http/Controllers/Api/Leave/LeaveWorkflowApiController.php b/app/Http/Controllers/Api/Leave/LeaveWorkflowApiController.php
+index 8be60e9a..2906799a 100644
+--- a/app/Http/Controllers/Api/Leave/LeaveWorkflowApiController.php
++++ b/app/Http/Controllers/Api/Leave/LeaveWorkflowApiController.php
+@@ -2,6 +2,9 @@
+ 
+ namespace App\Http\Controllers\Api\Leave;
+ 
++use App\Domain\Audit\Audit;
++use App\Domain\Audit\AuditCatalogue;
++use App\Domain\Audit\ChangeSet;
+ use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveAuthority;
+ use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveContext;
+ use App\Http\Controllers\Controller;
+@@ -90,18 +93,31 @@ public function saveWorkflow(Request $request)
+ 
+         $settings = $this->resolveWorkflow($context);
+ 
+-        $settings->fill([
+-            'reporting_manager_enabled' => $request->boolean('reporting_manager_enabled'),
+-            'department_head_enabled'   => $request->boolean('department_head_enabled'),
+-            'hr_enabled'                => $request->boolean('hr_enabled'),
+-            'multi_level_enabled'       => $request->boolean('multi_level_enabled'),
+-            'multi_level_count'         => (int) ($request->input('multi_level_count') ?: 2),
+-            'escalation_enabled'        => $request->boolean('escalation_enabled'),
+-            'escalation_time'           => (int) ($request->input('escalation_time') ?: 24),
+-            'escalation_unit'           => $request->input('escalation_unit') ?: 'hours',
+-            'escalate_to'               => $request->input('escalate_to') ?: 'hr',
+-            'updated_by'                => $context['user_id'],
+-        ])->save();
++        // Audit Log: the settings as they are before the save, and the save and its event in one transaction. Nothing changed = no event.
++        $audited = array_keys((array) AuditCatalogue::definition('leave.workflow_changed')['fields']);
++        $before = $settings->only($audited);
++
++        DB::transaction(function () use ($settings, $request, $context, $audited, $before) {
++            $settings->fill([
++                'reporting_manager_enabled' => $request->boolean('reporting_manager_enabled'),
++                'department_head_enabled'   => $request->boolean('department_head_enabled'),
++                'hr_enabled'                => $request->boolean('hr_enabled'),
++                'multi_level_enabled'       => $request->boolean('multi_level_enabled'),
++                'multi_level_count'         => (int) ($request->input('multi_level_count') ?: 2),
++                'escalation_enabled'        => $request->boolean('escalation_enabled'),
++                'escalation_time'           => (int) ($request->input('escalation_time') ?: 24),
++                'escalation_unit'           => $request->input('escalation_unit') ?: 'hours',
++                'escalate_to'               => $request->input('escalate_to') ?: 'hr',
++                'updated_by'                => $context['user_id'],
++            ])->save();
++
++            $after = $settings->only($audited);
++
++            if (ChangeSet::build($before, $after, (array) AuditCatalogue::definition('leave.workflow_changed')['fields']) !== []) {
++                Audit::event('leave.workflow_changed')->tenant((int) $context['sub_institute_id'])->actor((int) $context['user_id'])
++                    ->subject('organisation', (int) $context['sub_institute_id'])->change($before, $after)->write();
++            }
++        });
+ 
+         return response()->json([
+             'status'  => 1,
+@@ -182,8 +198,12 @@ public function saveRoles(Request $request)
+         $this->resolveRoles($context);
+ 
+         DB::transaction(function () use ($request, $context) {
++            // Audit Log: the matrix as it is before the save; one event per role whose permissions really changed (or that is new).
++            $audited = array_keys((array) AuditCatalogue::definition('leave.roles_changed')['fields']);
++            $was = HrmsLeaveRolePermission::where('sub_institute_id', $context['sub_institute_id'])->get()->keyBy('role_name');
++
+             foreach ($request->input('roles') as $index => $role) {
+-                HrmsLeaveRolePermission::updateOrCreate(
++                $saved = HrmsLeaveRolePermission::updateOrCreate(
+                     [
+                         'sub_institute_id' => $context['sub_institute_id'],
+                         'role_name'        => $role['role_name'],
+@@ -203,6 +223,15 @@ public function saveRoles(Request $request)
+                         'updated_by'         => $context['user_id'],
+                     ]
+                 );
++
++                $before = $was->has($role['role_name']) ? $was->get($role['role_name'])->only($audited) : [];
++                $after = $saved->only($audited);
++
++                if (ChangeSet::build($before, $after, (array) AuditCatalogue::definition('leave.roles_changed')['fields']) !== []) {
++                    Audit::event('leave.roles_changed')->tenant((int) $context['sub_institute_id'])->actor((int) $context['user_id'])
++                        ->subject('leave_role', (int) $saved->id, (string) $role['role_name'])->change($before, $after)
++                        ->with(['role_name' => (string) $role['role_name']])->write();
++                }
+             }
+         });
+ 
+diff --git a/app/Http/Controllers/Api/Organization/ModuleEnablementController.php b/app/Http/Controllers/Api/Organization/ModuleEnablementController.php
+index 2e3713b6..bdb15bf2 100644
+--- a/app/Http/Controllers/Api/Organization/ModuleEnablementController.php
++++ b/app/Http/Controllers/Api/Organization/ModuleEnablementController.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Controllers\Api\Organization;
+ 
++use App\Domain\Audit\Audit;
+ use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+ use App\Http\Controllers\Controller;
+ use Illuminate\Http\Request;
+@@ -138,6 +139,7 @@ public function store(Request $request)
+         }
+ 
+         $tenant = (int) $this->apiTenantId($request);
++        $actor = $this->apiUserId($request);
+         $profile = $this->adminProfile($tenant);
+ 
+         if (!$profile) {
+@@ -162,7 +164,15 @@ public function store(Request $request)
+         $enabled = [];
+         $disabled = [];
+ 
+-        DB::transaction(function () use ($available, $wanted, $profile, $tenant, &$enabled, &$disabled) {
++        DB::transaction(function () use ($available, $wanted, $profile, $tenant, $actor, &$enabled, &$disabled) {
++            // Audit Log: which modules were on BEFORE this save (the same fact index() reads), so the event can say what was switched on or off.
++            $wasOn = DB::table('tblgroupwise_rights_g2g')
++                ->where('profile_id', $profile->id)
++                ->where('can_view', 1)
++                ->pluck('menu_id')
++                ->map(fn ($id) => (int) $id)
++                ->flip();
++
+             foreach ($available as $moduleId) {
+                 $menus = $this->moduleMenus($moduleId);
+ 
+@@ -223,6 +233,17 @@ public function store(Request $request)
+ 
+                 $enabled[] = $moduleId;
+             }
++
++            // Audit Log (rights.*: fails closed, so a save that cannot be recorded does not happen). Written for every save, even one that changes nothing, because the
++            // save re-creates the administrator's rights rows of every module that stays on (it resets rights tuned by hand).
++            $names = $this->modules()->pluck('menu_name', 'id');
++            $switchedOn = collect($enabled)->reject(fn ($id) => $wasOn->has($id))->map(fn ($id) => (string) $names->get($id))->implode(', ');
++            $switchedOff = collect($disabled)->filter(fn ($id) => $wasOn->has($id))->map(fn ($id) => (string) $names->get($id))->implode(', ');
++
++            Audit::event('rights.module_access_changed')->tenant($tenant)->actor($actor)->subject('organisation', $tenant)
++                ->change(['modules_on' => null, 'modules_off' => $switchedOff], ['modules_on' => $switchedOn, 'modules_off' => null])
++                ->with(['switched_on' => $switchedOn, 'switched_off' => $switchedOff, 'modules_left_on' => count($enabled)])
++                ->write();
+         });
+ 
+         return response()->json([
+diff --git a/app/Http/Controllers/Api/Organization/RoleSettingsController.php b/app/Http/Controllers/Api/Organization/RoleSettingsController.php
+index c61278e3..a8e01a0b 100644
+--- a/app/Http/Controllers/Api/Organization/RoleSettingsController.php
++++ b/app/Http/Controllers/Api/Organization/RoleSettingsController.php
+@@ -188,9 +188,21 @@ public function update(Request $request, TenantSettings $settings, $id)
+         ]);
+ 
+         if (array_key_exists('data_scope', $data)) {
+-            DB::table('tbluserprofilemaster')
+-                ->where('id', $profile->id)
+-                ->update(['data_scope' => $data['data_scope'], 'updated_at' => now()]);
++            // AUDIT LOG: who widened or narrowed what a role may see. The audit row is written in the SAME transaction as the change (rights changes fail closed:
++            // if it cannot be recorded, the change does not happen), so a rollback leaves neither.
++            DB::transaction(function () use ($profile, $data, $tenantId, $identity) {
++                DB::table('tbluserprofilemaster')
++                    ->where('id', $profile->id)
++                    ->update(['data_scope' => $data['data_scope'], 'updated_at' => now()]);
++
++                if ($data['data_scope'] !== $profile->data_scope) {
++                    \App\Domain\Audit\Audit::event('role.data_scope_changed')
++                        ->tenant($tenantId)->actor((int) $identity['user_id'])
++                        ->subject('role', (int) $profile->id)
++                        ->change(['data_scope' => $profile->data_scope], ['data_scope' => $data['data_scope']])
++                        ->write();
++                }
++            });
+         }
+ 
+         /*
+diff --git a/app/Http/Controllers/Api/Performance/PerformanceActivityController.php b/app/Http/Controllers/Api/Performance/PerformanceActivityController.php
+index 509ed252..61a9b832 100644
+--- a/app/Http/Controllers/Api/Performance/PerformanceActivityController.php
++++ b/app/Http/Controllers/Api/Performance/PerformanceActivityController.php
+@@ -59,6 +59,7 @@ public function index(Request $request)
+ 
+         $query = DB::table('s_performance_activity_log as l')
+             ->where('l.sub_institute_id', $tenant);
++        $this->narrowFeedToCaller($query, $context, $tenant);
+ 
+         if ($reviewId = $this->activePerfFilter($request->input('review_id'))) {
+             $query->where('l.review_id', $reviewId);
+@@ -122,6 +123,30 @@ public function index(Request $request)
+         );
+     }
+ 
++    /**
++     * AU-016 (15 Dec 2026). The feed and the audit trail were tenant-only: any signed-in employee could read every review, rating and compensation entry of
++     * every colleague. Those who may read people's records (administrator, HR, executive, auditor, and the two line-management roles that already comment on
++     * reviews) still see the whole organisation; anybody else sees what they did themselves and what happened on their own review (as the employee or as its
++     * manager). The empty answer for them is therefore honest, not an error, and the screen keeps working.
++     */
++    private function narrowFeedToCaller($query, array $context, $tenant): void
++    {
++        if ($this->performanceElevated($context, SubjectAuthority::RECORD_READERS)) {
++            return;
++        }
++
++        $me = (int) ($context['user_id'] ?? 0);
++
++        $query->where(function ($q) use ($me, $tenant) {
++            $q->where('l.user_id', $me)
++                ->orWhereIn('l.review_id', function ($reviews) use ($me, $tenant) {
++                    $reviews->select('id')->from('s_performance_reviews')
++                        ->where('sub_institute_id', $tenant)
++                        ->where(fn ($owner) => $owner->where('user_id', $me)->orWhere('manager_id', $me));
++                });
++        });
++    }
++
+     /**
+      * GET /api/performance/activity/filters
+      * Actor and module options for the feed's own filters.
+@@ -135,12 +160,14 @@ public function filters(Request $request)
+ 
+         $tenant = $context['sub_institute_id'];
+ 
+-        $actors = DB::table('s_performance_activity_log')
+-            ->where('sub_institute_id', $tenant)
+-            ->whereNotNull('user_id')
+-            ->select('user_id', 'actor_name')
++        $actorQuery = DB::table('s_performance_activity_log as l')->where('l.sub_institute_id', $tenant);
++        $this->narrowFeedToCaller($actorQuery, $context, $tenant);
++
++        $actors = $actorQuery
++            ->whereNotNull('l.user_id')
++            ->select('l.user_id', 'l.actor_name')
+             ->distinct()
+-            ->orderBy('actor_name')
++            ->orderBy('l.actor_name')
+             ->get()
+             ->map(fn ($row) => [
+                 'value' => (string) $row->user_id,
+@@ -151,11 +178,13 @@ public function filters(Request $request)
+             ->all();
+ 
+         // Only modules that actually have entries, each mapped to ONE label.
+-        $modules = DB::table('s_performance_activity_log')
+-            ->where('sub_institute_id', $tenant)
+-            ->whereNotNull('subject_type')
++        $moduleQuery = DB::table('s_performance_activity_log as l')->where('l.sub_institute_id', $tenant);
++        $this->narrowFeedToCaller($moduleQuery, $context, $tenant);
++
++        $modules = $moduleQuery
++            ->whereNotNull('l.subject_type')
+             ->distinct()
+-            ->pluck('subject_type')
++            ->pluck('l.subject_type')
+             ->map(fn ($type) => [
+                 'value' => $type,
+                 'label' => self::SUBJECTS[$type] ?? ucwords(str_replace('_', ' ', (string) $type)),
+diff --git a/app/Http/Controllers/Api/Talent/AdminWorkflowController.php b/app/Http/Controllers/Api/Talent/AdminWorkflowController.php
+index d07dfe96..09960a2e 100644
+--- a/app/Http/Controllers/Api/Talent/AdminWorkflowController.php
++++ b/app/Http/Controllers/Api/Talent/AdminWorkflowController.php
+@@ -2,6 +2,8 @@
+ 
+ namespace App\Http\Controllers\Api\Talent;
+ 
++use App\Domain\Audit\AuditViewer;
++use App\Domain\Audit\Visibility;
+ use App\Http\Controllers\Controller;
+ use App\Http\Controllers\Api\Talent\Concerns\ResolvesTalentContext;
+ use Illuminate\Http\Request;
+@@ -181,15 +183,23 @@ public function show(Request $request, $id)
+      *
+      * Unchanged from before this round — still the real, append-only event
+      * store, not a second source that could disagree with what happened.
++     *
++     * AU-016 (15 Dec 2026): this used to hand every signed-in person of the
++     * organisation every event of the organisation, payload included (an employee
++     * could read who changed whose rights). It now applies the one scope the Audit
++     * Log itself uses: the administrator and the auditor see everything of their
++     * organisation, HR sees business events, anybody else sees only what they did
++     * and what was done about them.
+      */
+     public function auditLogs(Request $request)
+     {
+-        $context = $this->talentContext($request);
+-        if (!is_array($context)) {
+-            return $context;
++        $identity = $this->resolveApiIdentity($request);
++        if (!is_array($identity)) {
++            return $identity;
+         }
+ 
+-        $sid = (int) $context['sub_institute_id'];
++        $viewer = AuditViewer::fromIdentity($identity);
++        $sid = (int) $identity['sub_institute_id'];
+         $perPage = min(100, max(5, (int) $request->input('per_page', 25)));
+         $page = max(1, (int) $request->input('page', 1));
+ 
+@@ -197,22 +207,21 @@ public function auditLogs(Request $request)
+         $entityType = $this->activeTalentFilter($request->input('entity_type'));
+         $search = trim((string) $request->input('search', ''));
+ 
+-        $query = DB::table('g2g_event')
+-            ->where('sub_institute_id', $sid)
+-            ->when($type, fn ($q) => $q->where('type', $type))
+-            ->when($entityType, fn ($q) => $q->where('entity_type', $entityType))
++        $query = Visibility::scope(DB::table('g2g_event as e'), $viewer, 'central')
++            ->when($type, fn ($q) => $q->where('e.type', $type))
++            ->when($entityType, fn ($q) => $q->where('e.entity_type', $entityType))
+             ->when($search !== '', function ($q) use ($search) {
+                 $q->where(function ($w) use ($search) {
+-                    $w->where('type', 'like', "%{$search}%")
+-                      ->orWhere('entity_type', 'like', "%{$search}%");
++                    $w->where('e.type', 'like', "%{$search}%")
++                      ->orWhere('e.entity_type', 'like', "%{$search}%");
+                 });
+             });
+ 
+         $total = (clone $query)->count();
+ 
+-        $rows = $query->orderByDesc('occurred_at')->orderByDesc('id')
++        $rows = $query->orderByDesc('e.occurred_at')->orderByDesc('e.id')
+             ->forPage($page, $perPage)
+-            ->get(['id', 'type', 'entity_type', 'entity_id', 'actor_id', 'payload', 'occurred_at']);
++            ->get(['e.id', 'e.type', 'e.entity_type', 'e.entity_id', 'e.actor_id', 'e.payload', 'e.occurred_at']);
+ 
+         $directory = $this->talentEmployeeDirectory($sid, $rows->pluck('actor_id')->filter()->all());
+ 
+@@ -238,10 +247,10 @@ public function auditLogs(Request $request)
+                 ],
+                 // Offered as filter options so the client never invents a list of
+                 // event types that this organisation has not actually produced.
+-                'types' => DB::table('g2g_event')->where('sub_institute_id', $sid)
+-                    ->distinct()->orderBy('type')->pluck('type'),
+-                'entity_types' => DB::table('g2g_event')->where('sub_institute_id', $sid)
+-                    ->whereNotNull('entity_type')->distinct()->orderBy('entity_type')->pluck('entity_type'),
++                'types' => Visibility::scope(DB::table('g2g_event as e'), $viewer, 'central')
++                    ->distinct()->orderBy('e.type')->pluck('e.type'),
++                'entity_types' => Visibility::scope(DB::table('g2g_event as e'), $viewer, 'central')
++                    ->whereNotNull('e.entity_type')->distinct()->orderBy('e.entity_type')->pluck('e.entity_type'),
+             ]
+         );
+     }
+diff --git a/app/Http/Controllers/Api/UserImportController.php b/app/Http/Controllers/Api/UserImportController.php
+index 39f6b6a1..3368db91 100644
+--- a/app/Http/Controllers/Api/UserImportController.php
++++ b/app/Http/Controllers/Api/UserImportController.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Controllers\Api;
+ 
++use App\Domain\Audit\Audit;
+ use App\Http\Controllers\Controller;
+ use Illuminate\Support\Facades\DB;
+ use Illuminate\Support\Facades\Hash;
+@@ -89,12 +90,16 @@ public function importUsers(Request $request)
+ 
+         $data = [];
+         $total = 0;
++        $skipped = 0;
+ 
+         while (($row = fgetcsv($file)) !== false) {
+ 
+             $rowData = array_combine($header, $row);
+ 
+-            if (!$rowData) continue;
++            if (!$rowData) {
++                $skipped++;
++                continue;
++            }
+ 
+             // 🔥 FIX: \N and empty → NULL
+             $rowData = array_map(function ($value) {
+@@ -130,9 +135,36 @@ public function importUsers(Request $request)
+ 
+         fclose($file);
+ 
+-        // 🚀 Insert in chunks (fast + memory safe)
+-        foreach (array_chunk($data, 500) as $chunk) {
+-            DB::table('tbluser')->insert($chunk);
++        // Audit Log: ONE event for the whole file (counts and the file name, never a row). The inserts and the event are one transaction, so a file that fails halfway
++        // leaves no people and no event of a successful import (before this, the chunks already written stayed). This endpoint only ever creates people: `updated` is 0.
++        $auditFile = mb_substr((string) $request->file('file')->getClientOriginalName(), 0, 120);
++
++        try {
++            DB::transaction(function () use ($data, $total, $skipped, $subInstituteId, $accessToken, $auditFile) {
++                foreach (array_chunk($data, 500) as $chunk) {
++                    DB::table('tbluser')->insert($chunk);
++                }
++
++                $lastId = $total > 0 ? (int) DB::table('tbluser')->where('sub_institute_id', $subInstituteId)->max('id') : 0;
++
++                // The key is the highest person id after the import: every import creates people with higher ids, so two real imports never share one.
++                $event = Audit::event('import.users_imported')->tenant((int) $subInstituteId)->actor((int) $accessToken->tokenable->id)->subject('organisation', (int) $subInstituteId)
++                    ->with(['file' => $auditFile, 'created' => $total, 'updated' => 0, 'skipped' => $skipped, 'failed' => 0]);
++
++                if ($lastId > 0) {
++                    $event->idempotency('import.users_imported:' . $subInstituteId . ':' . $lastId);
++                }
++
++                $event->write();
++            });
++        } catch (\Throwable $e) {
++            // Rolled back: nothing was imported. Said in the log (after the rollback, so the row survives), then the error goes on as it did before.
++            Audit::event('import.users_imported')->tenant((int) $subInstituteId)->actor((int) $accessToken->tokenable->id)->subject('organisation', (int) $subInstituteId)
++                ->with(['file' => $auditFile, 'created' => 0, 'updated' => 0, 'skipped' => $skipped, 'failed' => $total])
++                ->failed('The import was rolled back: nothing was created')
++                ->write();
++
++            throw $e;
+         }
+ 
+         return response()->json([
+diff --git a/app/Http/Controllers/Api/signup_api/SchoolSetupController.php b/app/Http/Controllers/Api/signup_api/SchoolSetupController.php
+index a58f0d1f..0fa7305d 100644
+--- a/app/Http/Controllers/Api/signup_api/SchoolSetupController.php
++++ b/app/Http/Controllers/Api/signup_api/SchoolSetupController.php
+@@ -2,8 +2,10 @@
+ 
+ namespace App\Http\Controllers\Api\signup_api;
+ 
++use App\Domain\Audit\Audit;
+ use App\Http\Controllers\Controller;
+ use Illuminate\Http\Request;
++use Illuminate\Support\Facades\DB;
+ use App\Models\school_setupModel;
+ use App\Models\auth\tblclientModel;
+ use App\Models\auth\tbluserprofileMasterModel;
+@@ -13,6 +15,8 @@
+ 
+ class SchoolSetupController extends Controller
+ {
++    use \App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
++
+     /**
+      * The three profiles every organisation starts with.
+      *
+@@ -42,6 +46,13 @@ class SchoolSetupController extends Controller
+     ];
+ 
+     public function store(Request $request)
++    {
++        // Audit Log: creating an organisation is one transaction with its event, so a creation that fails halfway leaves no half-made organisation and no event of a
++        // successful one. (The body below is unchanged; it moved into createOrganisation() so that it did not have to be re-indented.)
++        return DB::transaction(fn () => $this->createOrganisation($request));
++    }
++
++    private function createOrganisation(Request $request)
+     {
+         // ✅ Validation
+         $validatedData = $request->validate([
+@@ -189,6 +200,14 @@ public function store(Request $request)
+         // LEGACY rights table only, which no screen in the new product reads.
+         $this->seedDefaultMenuRights($schoolSetup->id, $profileIds);
+ 
++        // Audit Log. The event belongs to the NEW organisation (it is the tenant of its own first event), not to the organisation of the platform owner who made it.
++        Audit::event('organization.created')->tenant((int) $schoolSetup->id)->actor($this->apiUserId($request))->subject('organisation', (int) $schoolSetup->id, (string) $schoolSetup->SchoolName)
++            ->with(array_filter([
++                'name' => (string) $schoolSetup->SchoolName, 'short_code' => $schoolSetup->ShortCode, 'institute_type' => $validatedData['institute_type'] ?? null,
++                'industries_type' => $validatedData['industries_type'] ?? null,
++            ], fn ($value) => $value !== null && $value !== ''))
++            ->idempotency('organization.created:' . $schoolSetup->id)->write();
++
+         /*
+          * ── THE CATALOGUE COPY WAS REMOVED HERE ────────────────────────────
+          *
+diff --git a/app/Http/Controllers/Api/signup_api/UserSignupController.php b/app/Http/Controllers/Api/signup_api/UserSignupController.php
+index f5dd892c..a453a2f3 100644
+--- a/app/Http/Controllers/Api/signup_api/UserSignupController.php
++++ b/app/Http/Controllers/Api/signup_api/UserSignupController.php
+@@ -2,6 +2,9 @@
+ 
+ namespace App\Http\Controllers\Api\signup_api;
+ 
++use App\Domain\Audit\Audit;
++use App\Domain\Audit\AuditCatalogue;
++use App\Domain\Audit\ChangeSet;
+ use App\Http\Controllers\Controller;
+ use Illuminate\Http\Request;
+ use Illuminate\Support\Facades\DB;
+@@ -70,6 +73,9 @@ public function store(Request $request)
+             ->exists() ? 1 : 0;
+ 
+         try {
++            // Audit Log: the account, the academic year and the event are one transaction (user.created fails closed: no audit row, no account).
++            DB::beginTransaction();
++
+             // ✅ Insert using DB directly
+             $userId = DB::table('tbluser')->insertGetId([
+                 'user_name' => $user_name,
+@@ -98,6 +104,17 @@ public function store(Request $request)
+                 'updated_at' => now(),
+             ]);
+ 
++            // The event belongs to the organisation the account was created IN (this platform-owner route creates accounts in any organisation, so the caller's own organisation
++            // is not the tenant). The password is never passed.
++            Audit::event('user.created')->tenant($sub_institute_id)->actor($this->apiUserId($request))->subject('user', $userId)->subjectUser($userId)
++                ->change([], [
++                    'first_name' => $first_name, 'last_name' => $last_name, 'user_name' => $user_name, 'email' => $email, 'user_profile_id' => $user_profile_id,
++                    'status' => $status, 'is_admin' => $is_admin, 'department_id' => $department_id > 0 ? $department_id : null, 'sub_institute_id' => $sub_institute_id,
++                ])
++                ->idempotency('user.created:' . $userId)->write();
++
++            DB::commit();
++
+             return response()->json([
+                 'success' => true,
+                 'message' => 'User and academic year created successfully',
+@@ -109,6 +126,8 @@ public function store(Request $request)
+                 ]
+             ], 201);
+         } catch (\Exception $e) {
++            DB::rollBack();
++
+             return response()->json([
+                 'success' => false,
+                 'message' => 'Failed to create user',
+@@ -243,6 +262,15 @@ public function update(Request $request, $id)
+                 $userData['password'] = Hash::make($validatedData['password']);
+             }
+ 
++            // Audit Log: the fields the save may change, read as they are before the write. Only declared, non-secret fields are ever looked at: the password is never passed.
++            $auditBefore = array_intersect_key(
++                $user->getAttributes(),
++                $userData,
++                array_flip(['first_name', 'last_name', 'user_name', 'email', 'status', 'is_admin', 'department_id', 'sub_institute_id', 'user_profile_id'])
++            );
++            // An account can have no organisation of its own (UserOrganization): then the event belongs to the organisation of the platform owner who made the change.
++            $auditTenant = (int) $user->sub_institute_id ?: (int) $this->apiTenantId($request);
++
+             $user->update($userData);
+ 
+             // ✅ Update Academic Year
+@@ -253,6 +281,24 @@ public function update(Request $request, $id)
+                 );
+             }
+ 
++            // Audit Log, inside the transaction. The event belongs to the organisation the account was in; a change of role is its own event (it fails closed, as in the Employee Directory).
++            $auditAfter = array_intersect_key($userData, $auditBefore);
++            $auditActor = $this->apiUserId($request);
++
++            if (array_key_exists('user_profile_id', $auditBefore) && (int) $auditBefore['user_profile_id'] !== (int) $auditAfter['user_profile_id']) {
++                Audit::event('employee.role_changed')->tenant($auditTenant)->actor($auditActor)->subject('employee', (int) $user->id)->subjectUser((int) $user->id)
++                    ->change(['user_profile_id' => $auditBefore['user_profile_id']], ['user_profile_id' => $auditAfter['user_profile_id']])->write();
++            }
++
++            if (ChangeSet::build($auditBefore, $auditAfter, (array) AuditCatalogue::definition('user.updated')['fields']) !== []) {
++                Audit::event('user.updated')->tenant($auditTenant)->actor($auditActor)->subject('user', (int) $user->id)->subjectUser((int) $user->id)
++                    ->change($auditBefore, $auditAfter)->write();
++            }
++
++            if (isset($validatedData['password'])) {
++                Audit::event('auth.password_changed')->tenant($auditTenant)->actor($auditActor)->subject('user', (int) $user->id)->subjectUser((int) $user->id)->write();
++            }
++
+             DB::commit();
+ 
+             return response()->json([
+@@ -297,6 +343,11 @@ public function destroy($id)
+             // ✅ Delete User
+             $user->delete();
+ 
++            // Audit Log (user.deleted fails closed: no audit row, no deletion). The row is gone, so the name is given here, as it was.
++            Audit::event('user.deleted')->tenant((int) $user->sub_institute_id ?: (int) $this->apiTenantId(request()))->actor($this->apiUserId(request()))
++                ->subject('user', (int) $user->id, trim($user->first_name . ' ' . $user->last_name) ?: (string) $user->user_name)->subjectUser((int) $user->id)
++                ->idempotency('user.deleted:' . $user->id)->write();
++
+             DB::commit();
+ 
+             return response()->json([
+diff --git a/app/Http/Controllers/HRMS/DepartmentManagementController.php b/app/Http/Controllers/HRMS/DepartmentManagementController.php
+index 811cfa95..0029e150 100644
+--- a/app/Http/Controllers/HRMS/DepartmentManagementController.php
++++ b/app/Http/Controllers/HRMS/DepartmentManagementController.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Controllers\HRMS;
+ 
++use App\Domain\Audit\Audit;
+ use App\Http\Controllers\Controller;
+ use Illuminate\Http\Request;
+ use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+@@ -1228,6 +1229,11 @@ private function applyEmployeeAssignment(Request $request, $id, bool $assigning)
+         $applied = 0;
+         $rows    = [];
+ 
++        // Audit Log: one event per employee moved, up to 200 people in a request. A larger request writes ONE event with the count after the loop (see below).
++        $individualEvents = count($request->input('user_ids')) <= 200;
++        $auditType        = $assigning ? 'employee.department_assigned' : 'employee.department_unassigned';
++        $auditMoved       = 0;
++
+         // Centers (plan R7): the center of the department people are being moved INTO (NULL when institute-wide or when centers are not installed).
+         $deptCenter = $assigning && OrgLocations::ready() ? DepartmentCenterRules::centerOf($tenantId, (int) $department->id) : null;
+ 
+@@ -1329,7 +1335,7 @@ private function applyEmployeeAssignment(Request $request, $id, bool $assigning)
+                 }
+             }
+ 
+-            DB::transaction(function () use ($userId, $tenantId, $toDepartmentId, $fromDepartmentId, $effectiveDate, $remarks, $actorId, $newRoleId, $fromLocationId, $toLocationId) {
++            DB::transaction(function () use ($userId, $tenantId, $toDepartmentId, $fromDepartmentId, $effectiveDate, $remarks, $actorId, $newRoleId, $fromLocationId, $toLocationId, $individualEvents, $auditType, $department) {
+                 DB::table('tbluser')
+                     ->where('id', $userId)
+                     ->where('sub_institute_id', $tenantId)
+@@ -1342,7 +1348,7 @@ private function applyEmployeeAssignment(Request $request, $id, bool $assigning)
+                         'updated_at'          => now(),
+                     ], OrgLocations::ready() && $toLocationId !== $fromLocationId ? ['location_id' => $toLocationId] : []));
+ 
+-                DB::table('s_mobility_transfers')->insert(array_merge([
++                $transferId = DB::table('s_mobility_transfers')->insertGetId(array_merge([
+                     'sub_institute_id'   => $tenantId,
+                     'user_id'            => $userId,
+                     'from_department_id' => $fromDepartmentId,
+@@ -1364,14 +1370,30 @@ private function applyEmployeeAssignment(Request $request, $id, bool $assigning)
+                     'to_location_id'     => $toLocationId,
+                     'to_location'        => DepartmentCenterRules::centerName($tenantId, $toLocationId),
+                 ] : []));
++
++                // Audit Log, inside this employee's transaction: the move and its event stand or fall together. The key is the history row the move just wrote.
++                if ($individualEvents && $fromDepartmentId !== $toDepartmentId) {
++                    Audit::event($auditType)->tenant($tenantId)->actor($actorId)->subject('employee', $userId)->subjectUser($userId)->subjectDepartment((int) $department->id)
++                        ->change(['department_id' => $fromDepartmentId], ['department_id' => $toDepartmentId])
++                        ->with(['department' => (string) $department->department])
++                        ->idempotency($auditType . ':' . $transferId)->write();
++                }
+             });
+ 
+             $applied++;
++            $auditMoved += $fromDepartmentId !== $toDepartmentId ? 1 : 0; // a job-role-only change is not a department move
+             // `reason` carries the role warning on success too - the move
+             // worked, but the caller should know the role was dropped.
+             $rows[] = ['index' => $index, 'user_id' => $userId, 'ok' => true, 'reason' => $roleWarning];
+         }
+ 
++        // Audit Log: a request for more than 200 people writes one event with the count, not one per person (each person's own move is still in s_mobility_transfers).
++        if (!$individualEvents && $auditMoved > 0) {
++            Audit::event($auditType)->tenant($tenantId)->actor($actorId)->subject('employee', null, $auditMoved . ' employees')->subjectDepartment((int) $department->id)
++                ->with(['department' => (string) $department->department, 'employees' => $auditMoved, 'individual_events' => 'not written: more than 200 people in one request'])
++                ->write();
++        }
++
+         return response()->json([
+             'status'  => 1,
+             'message' => $assigning
+diff --git a/app/Http/Controllers/HRMS/EmployeeDirectoryController.php b/app/Http/Controllers/HRMS/EmployeeDirectoryController.php
+index aa2f2f80..7376582a 100644
+--- a/app/Http/Controllers/HRMS/EmployeeDirectoryController.php
++++ b/app/Http/Controllers/HRMS/EmployeeDirectoryController.php
+@@ -709,11 +709,16 @@ public function update(Request $request, $id)
+         $movedLocation = $writeLocation && $locationId !== $existingLoc;
+ 
+         DB::transaction(function () use ($id, $tenantId, $actorId, $payload, $movedDepartment, $movedLocation, $existing, $existingLoc, $locationId, $request) {
++            // AUDIT LOG: the row as it is BEFORE this save (an exact read, never a guess), then what changed, in words, inside this same transaction.
++            $auditBefore = \App\Domain\Audit\Adopt\EmployeeChanges::snapshot((int) $id, (int) $tenantId);
++
+             DB::table('tbluser')
+                 ->where('id', $id)
+                 ->where('sub_institute_id', $tenantId)
+                 ->update($payload);
+ 
++            \App\Domain\Audit\Adopt\EmployeeChanges::record((int) $tenantId, (int) $actorId, (int) $id, $auditBefore, $payload);
++
+             /*
+              * Re-stamp the roster as HR's, inside the same transaction.
+              *
+diff --git a/app/Http/Controllers/HRMS/EmployeeLedgerController.php b/app/Http/Controllers/HRMS/EmployeeLedgerController.php
+index 727ee5c3..f3640a7f 100644
+--- a/app/Http/Controllers/HRMS/EmployeeLedgerController.php
++++ b/app/Http/Controllers/HRMS/EmployeeLedgerController.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Controllers\HRMS;
+ 
++use App\Domain\Audit\Audit;
+ use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+ use App\Http\Controllers\Controller;
+ use App\Http\Controllers\HRMS\Concerns\ExpenseRoles;
+@@ -260,19 +261,32 @@ public function recordSalaryPayment(Request $request)
+             ], 422);
+         }
+ 
+-        $id = DB::table('hrms_salary_payments')->insertGetId([
+-            'sub_institute_id' => $tenantId,
+-            'employee_id' => $employeeId,
+-            'month' => $month->month,
+-            'year' => (int) $month->year,
+-            'amount' => $amount,
+-            'paid_on' => date('Y-m-d', strtotime((string) $request->input('paid_on'))),
+-            'payment_reference' => $request->filled('payment_reference') ? trim($request->input('payment_reference')) : null,
+-            'note' => $request->filled('note') ? trim($request->input('note')) : null,
+-            'created_by' => $userId,
+-            'created_at' => now(),
+-            'updated_at' => now(),
+-        ]);
++        // Audit Log: the payment and its event are one transaction. The log says that an amount was recorded, never how much (`amount` is changed_only in the catalogue; it is
++        // also kept out of `with` and out of the sentence).
++        $id = DB::transaction(function () use ($tenantId, $employeeId, $month, $amount, $request, $userId) {
++            $paidOn = date('Y-m-d', strtotime((string) $request->input('paid_on')));
++
++            $paymentId = DB::table('hrms_salary_payments')->insertGetId([
++                'sub_institute_id' => $tenantId,
++                'employee_id' => $employeeId,
++                'month' => $month->month,
++                'year' => (int) $month->year,
++                'amount' => $amount,
++                'paid_on' => $paidOn,
++                'payment_reference' => $request->filled('payment_reference') ? trim($request->input('payment_reference')) : null,
++                'note' => $request->filled('note') ? trim($request->input('note')) : null,
++                'created_by' => $userId,
++                'created_at' => now(),
++                'updated_at' => now(),
++            ]);
++
++            Audit::event('payroll.salary_payment_recorded')->tenant($tenantId)->actor($userId)->subject('employee', $employeeId)->subjectUser($employeeId)
++                ->change([], ['month' => $month->month, 'year' => (int) $month->year, 'amount' => $amount, 'paid_on' => $paidOn])
++                ->with(['period' => $month->month . ' ' . $month->year, 'payment_id' => $paymentId])
++                ->idempotency('payroll.salary_payment_recorded:' . $paymentId)->write();
++
++            return $paymentId;
++        });
+ 
+         return response()->json([
+             'status' => 1,
+@@ -305,11 +319,22 @@ public function reverseSalaryPayment(Request $request, $id)
+             return response()->json(['status' => 0, 'message' => 'You cannot reverse a payment on your own salary. Ask another HR user.'], 403);
+         }
+ 
+-        DB::table('hrms_salary_payments')->where('id', $payment->id)->update([
+-            'deleted_at' => now(),
+-            'deleted_by' => $userId,
+-            'updated_at' => now(),
+-        ]);
++        DB::transaction(function () use ($payment, $userId, $tenantId) {
++            DB::table('hrms_salary_payments')->where('id', $payment->id)->update([
++                'deleted_at' => now(),
++                'deleted_by' => $userId,
++                'updated_at' => now(),
++            ]);
++
++            // Audit Log, in the same transaction. Before = the payment as it was recorded; the amount is changed_only (never stored).
++            Audit::event('payroll.salary_payment_reversed')->tenant($tenantId)->actor($userId)->subject('employee', (int) $payment->employee_id)->subjectUser((int) $payment->employee_id)
++                ->change(
++                    ['month' => $payment->month, 'year' => (int) $payment->year, 'amount' => $payment->amount, 'paid_on' => $payment->paid_on],
++                    ['month' => null, 'year' => null, 'amount' => null, 'paid_on' => null]
++                )
++                ->with(['period' => $payment->month . ' ' . $payment->year, 'payment_id' => (int) $payment->id])
++                ->idempotency('payroll.salary_payment_reversed:' . $payment->id)->write();
++        });
+ 
+         return response()->json(['status' => 1, 'message' => 'Payment reversed.']);
+     }
+diff --git a/app/Http/Controllers/HRMS/ShiftController.php b/app/Http/Controllers/HRMS/ShiftController.php
+index df8346de..4667a6b1 100644
+--- a/app/Http/Controllers/HRMS/ShiftController.php
++++ b/app/Http/Controllers/HRMS/ShiftController.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Controllers\HRMS;
+ 
++use App\Domain\Audit\Audit;
+ use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+ use App\Http\Controllers\Controller;
+ use Illuminate\Http\Request;
+@@ -219,11 +220,46 @@ public function assign(Request $request)
+ 
+         $ids = array_values(array_unique(array_map('intval', $request->input('employee_ids'))));
+ 
+-        $updated = DB::table('tbluser')
+-            ->where('sub_institute_id', $tenantId)
+-            ->whereNull('deleted_at')
+-            ->whereIn('id', $ids)
+-            ->update(['shift_id' => $shift->id]);
++        $updated = 0;
++
++        // Audit Log: the update and its events are one transaction. The shift each person was on is read first, so the event can say from which shift to which.
++        DB::transaction(function () use ($tenantId, $ids, $shift, $identity, &$updated) {
++            $previous = DB::table('tbluser')
++                ->where('sub_institute_id', $tenantId)
++                ->whereNull('deleted_at')
++                ->whereIn('id', $ids)
++                ->pluck('shift_id', 'id');
++
++            $updated = DB::table('tbluser')
++                ->where('sub_institute_id', $tenantId)
++                ->whereNull('deleted_at')
++                ->whereIn('id', $ids)
++                ->update(['shift_id' => $shift->id]);
++
++            $moved = $previous->filter(fn ($was) => (int) $was !== (int) $shift->id);
++
++            if ($moved->isEmpty()) {
++                return;
++            }
++
++            // One event per person up to 200; above that ONE event with the count. A shift is recorded by name (no audit reference exists for it).
++            if ($moved->count() > 200) {
++                Audit::event('attendance.shift_assigned')->tenant($tenantId)->actor((int) $identity['user_id'])->subject('employee', null, $moved->count() . ' employees')
++                    ->with(['shift' => (string) $shift->name, 'employees' => $moved->count(), 'individual_events' => 'not written: more than 200 people in one request'])
++                    ->write();
++
++                return;
++            }
++
++            $names = DB::table('hrms_shifts')->where('sub_institute_id', $tenantId)->whereIn('id', $moved->filter()->unique()->push((int) $shift->id)->all())->pluck('name', 'id');
++
++            foreach ($moved as $employeeId => $was) {
++                Audit::event('attendance.shift_assigned')->tenant($tenantId)->actor((int) $identity['user_id'])->subject('employee', (int) $employeeId)->subjectUser((int) $employeeId)
++                    ->change(['shift' => $was ? $names->get((int) $was) : null], ['shift' => (string) $shift->name])
++                    ->with(['shift' => (string) $shift->name])
++                    ->write();
++            }
++        });
+ 
+         return response()->json([
+             'status' => 1,
+diff --git a/app/Http/Controllers/auth/authController.php b/app/Http/Controllers/auth/authController.php
+index 54ca187a..db40b7ec 100644
+--- a/app/Http/Controllers/auth/authController.php
++++ b/app/Http/Controllers/auth/authController.php
+@@ -318,6 +318,13 @@ public function index(Request $request)
+             ->first();
+ 
+         if (!$user || !Hash::check($password, $user->password)) {
++            // AUDIT LOG: a failed sign-in is a security fact, and it belongs to the account's history ("somebody failed to sign in to your account").
++            // Only when the account exists: an event needs an organisation, and a name nobody has belongs to none.
++            if ($user && (int) $user->sub_institute_id > 0) {
++                \App\Domain\Audit\Audit::event('auth.sign_in_failed')->tenant((int) $user->sub_institute_id)->anonymous()
++                    ->subject('user', (int) $user->id)->subjectUser((int) $user->id)->failed('wrong password')->write();
++            }
++
+             return response()->json([
+                 'status' => 0,
+                 'message' => 'Invalid User Id And Password'
+@@ -451,6 +458,12 @@ public function index(Request $request)
+         )->plainTextToken;
+         $this->recordSignIn($user->id);
+ 
++        // AUDIT LOG: the sign-in itself (fails open: a sign-in is never refused because the audit row could not be written).
++        if ((int) $user->sub_institute_id > 0) {
++            \App\Domain\Audit\Audit::event('auth.signed_in')->tenant((int) $user->sub_institute_id)->actor((int) $user->id)
++                ->subject('user', (int) $user->id)->subjectUser((int) $user->id)->write();
++        }
++
+         /*
+          * AFTER the token exists, because "is this device new" is answered by
+          * comparing against the labels already on this account - and this
+diff --git a/app/Services/Events/EventRecorder.php b/app/Services/Events/EventRecorder.php
+index 7a9f265a..91d1e4e7 100644
+--- a/app/Services/Events/EventRecorder.php
++++ b/app/Services/Events/EventRecorder.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Services\Events;
+ 
++use App\Domain\Audit\AuditEnrichment;
+ use Illuminate\Support\Facades\DB;
+ use Illuminate\Support\Str;
+ 
+@@ -54,7 +55,11 @@ public function record(
+ 
+         $now = now()->format('Y-m-d H:i:s.v');
+ 
+-        $eventId = (int) DB::table('g2g_event')->insertGetId([
++        // AUDIT LOG: the readable facts of this event (who and what in words, the module, the sentence), written in the SAME insert. Never throws; on a host whose
++        // migration has not run it returns nothing and the row is exactly what it always was. The signature of this method is unchanged on purpose: a test double extends it.
++        $audit = AuditEnrichment::forInsert($type, $subInstituteId, $entityType, $entityId, $actorId, $actingForId, $payload, $metadata, $correlationId);
++
++        $row = [
+             'event_uuid'       => (string) Str::uuid(),
+             'type'             => $type,
+             'sub_institute_id' => $subInstituteId,
+@@ -72,7 +77,11 @@ public function record(
+             // silently reorders history.
+             'occurred_at'      => $occurredAt ?? $now,
+             'recorded_at'      => $now,
+-        ]);
++        ];
++
++        $eventId = (int) DB::table('g2g_event')->insertGetId($audit['columns'] === [] ? $row : array_merge($row, $audit['columns']));
++
++        AuditEnrichment::afterInsert($eventId, $subInstituteId, $audit);
+ 
+         if (in_array($type, ['competency.rating_changed', 'competency.course_mapped', 'course.completed', 'task.approved'], true)) {
+             app(CapabilityEventDispatcher::class)->afterRecorded($eventId);
+diff --git a/bootstrap/app.php b/bootstrap/app.php
+index 1e85bd44..f15873bf 100644
+--- a/bootstrap/app.php
++++ b/bootstrap/app.php
+@@ -129,6 +129,10 @@
+         // names costs a method test and a few pattern tests. MENU_RIGHTS_MODE=off switches it off entirely. App\Support\MenuRightsEnforcement says what it never judges.
+         $middleware->append(\App\Http\Middleware\EnforceMenuRights::class);
+ 
++        // AUDIT LOG, the coverage floor (15 Dec 2026): one `http.change` event for a successful change request that wrote no audit event of its own, after the response is sent.
++        // GLOBAL for the same reason. AUDIT_FLOOR=off switches it off. App\Domain\Audit\Floor\ChangeFloor says what it records and what it cannot.
++        $middleware->append(\App\Http\Middleware\AuditChangeFloor::class);
++
+         $middleware->alias([
+             'menu' => \App\Http\Middleware\MenuMiddleware::class,
+             'session' => \App\Http\Middleware\SessionMiddleware::class,
+diff --git a/routes/api.php b/routes/api.php
+index cb08687b..b898af5d 100644
+--- a/routes/api.php
++++ b/routes/api.php
+@@ -4818,3 +4818,6 @@
+ // owner's own institute and gated to administrators inside the controller (RoleKey), so it carries no `group.admin`: the people it is FOR are not group admins.
+ Route::get('/group/visits', [\App\Http\Controllers\Api\Group\GroupController::class, 'visits'])
+     ->middleware('api.token');
++
++// THE AUDIT LOG API (/api/audit/...): docs/platform-services/audit-log/CONTRACT.md. Its own file, so the routes of the audit log are read in one place.
++require __DIR__.'/audit.php';

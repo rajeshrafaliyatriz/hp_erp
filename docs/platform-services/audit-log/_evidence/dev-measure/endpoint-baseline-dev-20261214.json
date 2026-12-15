@@ -1,0 +1,564 @@
+{
+    "meta": {
+        "generated_at": "2026-12-14T12:46:35+00:00",
+        "stamp": "20261214",
+        "server_version": "10.11.9-MariaDB-log",
+        "sql_mode": "STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+        "connection": "the app's default `mysql` connection (dev); the live host is refused by au_conn()",
+        "rounds": 20,
+        "percentile_method": "nearest rank (p95 of 20 runs = the 19th smallest)",
+        "seconds": 0.8
+    },
+    "dataset": {
+        "tenant_with_most_audit_rows": 6,
+        "tenant_rows": 2972,
+        "all_rows": 3397,
+        "top_tenants": [
+            {
+                "tenant": 6,
+                "rows": 2972
+            },
+            {
+                "tenant": 3,
+                "rows": 240
+            },
+            {
+                "tenant": 7,
+                "rows": 94
+            }
+        ],
+        "tenant_first_row": "2026-08-19 10:26:57.147",
+        "tenant_last_row": "2026-10-21 07:32:25.508",
+        "filter_type_used": "gtm.agent.run",
+        "filter_type_rows": 417,
+        "window_used": [
+            "2026-09-21",
+            "2026-10-21"
+        ]
+    },
+    "queries": [
+        {
+            "key": "select1",
+            "label": "SELECT 1 (the network floor)",
+            "extra": false,
+            "sql": "SELECT 1 AS one",
+            "bindings": [],
+            "rows_returned": 1,
+            "approx_bytes_returned": 8,
+            "first_value": null,
+            "explain": [
+                {
+                    "id": "1",
+                    "select_type": "SIMPLE",
+                    "table": null,
+                    "type": null,
+                    "possible_keys": null,
+                    "key": null,
+                    "key_len": null,
+                    "ref": null,
+                    "rows": null,
+                    "Extra": "No tables used"
+                }
+            ],
+            "stats": {
+                "runs": 20,
+                "min_ms": 1.51,
+                "median_ms": 2.52,
+                "p95_ms": 6.57,
+                "max_ms": 6.67,
+                "mean_ms": 3.35,
+                "first_run_ms": 1.78,
+                "median_minus_floor_ms": 0,
+                "min_minus_floor_min_ms": 0,
+                "all_ms": [
+                    1.78,
+                    6.37,
+                    6.57,
+                    1.69,
+                    2.89,
+                    2.43,
+                    6.67,
+                    3.74,
+                    4.03,
+                    4.69,
+                    2,
+                    1.53,
+                    4.44,
+                    1.51,
+                    2.62,
+                    2.25,
+                    2.16,
+                    1.73,
+                    5.68,
+                    2.24
+                ]
+            }
+        },
+        {
+            "key": "list",
+            "label": "Q1 the page of 50 (default load: no filter, no cursor)",
+            "extra": false,
+            "sql": "select `a`.`id`, `a`.`type`, `a`.`entity_type`, `a`.`entity_id`, `a`.`actor_id`, `a`.`detail`, `a`.`occurred_at`, TRIM(CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))) as actor_name from `g2g_audit_log` as `a` left join `tbluser` as `u` on `u`.`id` = `a`.`actor_id` where `a`.`sub_institute_id` = ? order by `a`.`occurred_at` desc, `a`.`id` desc limit 50",
+            "bindings": [
+                6
+            ],
+            "rows_returned": 50,
+            "approx_bytes_returned": 7175,
+            "first_value": null,
+            "explain": [
+                {
+                    "id": "1",
+                    "select_type": "SIMPLE",
+                    "table": "a",
+                    "type": "range",
+                    "possible_keys": "idx_audit_tenant_time",
+                    "key": "idx_audit_tenant_time",
+                    "key_len": "8",
+                    "ref": null,
+                    "rows": "2972",
+                    "Extra": "Using where"
+                },
+                {
+                    "id": "1",
+                    "select_type": "SIMPLE",
+                    "table": "u",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "8",
+                    "ref": "<db>.a.actor_id",
+                    "rows": "1",
+                    "Extra": "Using where"
+                }
+            ],
+            "stats": {
+                "runs": 20,
+                "min_ms": 3.05,
+                "median_ms": 3.79,
+                "p95_ms": 6.68,
+                "max_ms": 10.42,
+                "mean_ms": 4.63,
+                "first_run_ms": 3.78,
+                "median_minus_floor_ms": 1.27,
+                "min_minus_floor_min_ms": 1.55,
+                "all_ms": [
+                    3.78,
+                    4.71,
+                    3.8,
+                    3.75,
+                    6.43,
+                    3.05,
+                    3.37,
+                    5.4,
+                    4.21,
+                    3.39,
+                    3.71,
+                    5.15,
+                    6.68,
+                    3.45,
+                    6.57,
+                    3.69,
+                    3.34,
+                    10.42,
+                    3.34,
+                    4.43
+                ]
+            }
+        },
+        {
+            "key": "count",
+            "label": "Q2 the COUNT before the page",
+            "extra": false,
+            "sql": "select count(*) as aggregate from `g2g_audit_log` as `a` left join `tbluser` as `u` on `u`.`id` = `a`.`actor_id` where `a`.`sub_institute_id` = ?",
+            "bindings": [
+                6
+            ],
+            "rows_returned": 1,
+            "approx_bytes_returned": 8,
+            "first_value": 2972,
+            "explain": [
+                {
+                    "id": "1",
+                    "select_type": "SIMPLE",
+                    "table": "a",
+                    "type": "ALL",
+                    "possible_keys": "idx_audit_tenant_time",
+                    "key": null,
+                    "key_len": null,
+                    "ref": null,
+                    "rows": "3352",
+                    "Extra": "Using where"
+                }
+            ],
+            "stats": {
+                "runs": 20,
+                "min_ms": 1.65,
+                "median_ms": 2.61,
+                "p95_ms": 4.51,
+                "max_ms": 6.65,
+                "mean_ms": 2.86,
+                "first_run_ms": 3.28,
+                "median_minus_floor_ms": 0.09,
+                "min_minus_floor_min_ms": 0.14,
+                "all_ms": [
+                    3.28,
+                    1.76,
+                    6.65,
+                    3.96,
+                    1.83,
+                    4.51,
+                    2.17,
+                    2.69,
+                    2.38,
+                    1.76,
+                    2.3,
+                    2.73,
+                    2.91,
+                    1.75,
+                    2.53,
+                    4.25,
+                    1.65,
+                    3.47,
+                    2.99,
+                    1.65
+                ]
+            }
+        },
+        {
+            "key": "types",
+            "label": "Q3 the DISTINCT type list",
+            "extra": false,
+            "sql": "select distinct `type` from `g2g_audit_log` where `sub_institute_id` = ? order by `type` asc",
+            "bindings": [
+                6
+            ],
+            "rows_returned": 85,
+            "approx_bytes_returned": 1793,
+            "first_value": null,
+            "explain": [
+                {
+                    "id": "1",
+                    "select_type": "SIMPLE",
+                    "table": "g2g_audit_log",
+                    "type": "ALL",
+                    "possible_keys": "idx_audit_tenant_time",
+                    "key": null,
+                    "key_len": null,
+                    "ref": null,
+                    "rows": "3352",
+                    "Extra": "Using where; Using temporary; Using filesort"
+                }
+            ],
+            "stats": {
+                "runs": 20,
+                "min_ms": 2.37,
+                "median_ms": 2.8,
+                "p95_ms": 4.56,
+                "max_ms": 5.27,
+                "mean_ms": 3.17,
+                "first_run_ms": 4.01,
+                "median_minus_floor_ms": 0.28,
+                "min_minus_floor_min_ms": 0.87,
+                "all_ms": [
+                    4.01,
+                    4.56,
+                    2.85,
+                    3.14,
+                    5.27,
+                    4.23,
+                    2.73,
+                    2.43,
+                    3.47,
+                    2.81,
+                    2.79,
+                    3.07,
+                    2.77,
+                    2.37,
+                    2.73,
+                    3.66,
+                    2.75,
+                    2.55,
+                    2.69,
+                    2.48
+                ]
+            }
+        },
+        {
+            "key": "x_type_list",
+            "label": "EXTRA the page of 50 with the event_type filter (the tenant's most common type)",
+            "extra": true,
+            "sql": "select `a`.`id`, `a`.`type`, `a`.`entity_type`, `a`.`entity_id`, `a`.`actor_id`, `a`.`detail`, `a`.`occurred_at`, TRIM(CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))) as actor_name from `g2g_audit_log` as `a` left join `tbluser` as `u` on `u`.`id` = `a`.`actor_id` where `a`.`sub_institute_id` = ? and `a`.`type` = ? order by `a`.`occurred_at` desc, `a`.`id` desc limit 50",
+            "bindings": [
+                6,
+                "gtm.agent.run"
+            ],
+            "rows_returned": 50,
+            "approx_bytes_returned": 7790,
+            "first_value": null,
+            "explain": [
+                {
+                    "id": "1",
+                    "select_type": "SIMPLE",
+                    "table": "a",
+                    "type": "range",
+                    "possible_keys": "idx_audit_tenant_time",
+                    "key": "idx_audit_tenant_time",
+                    "key_len": "8",
+                    "ref": null,
+                    "rows": "2972",
+                    "Extra": "Using where"
+                },
+                {
+                    "id": "1",
+                    "select_type": "SIMPLE",
+                    "table": "u",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "8",
+                    "ref": "<db>.a.actor_id",
+                    "rows": "1",
+                    "Extra": "Using where"
+                }
+            ],
+            "stats": {
+                "runs": 20,
+                "min_ms": 2.91,
+                "median_ms": 3.89,
+                "p95_ms": 9.26,
+                "max_ms": 12.91,
+                "mean_ms": 4.65,
+                "first_run_ms": 5.73,
+                "median_minus_floor_ms": 1.37,
+                "min_minus_floor_min_ms": 1.4,
+                "all_ms": [
+                    5.73,
+                    3.61,
+                    3.47,
+                    4.58,
+                    4.61,
+                    3.84,
+                    2.94,
+                    3.94,
+                    2.91,
+                    5.73,
+                    4.78,
+                    4.12,
+                    3.68,
+                    3.14,
+                    3.96,
+                    3.07,
+                    9.26,
+                    3.78,
+                    3.02,
+                    12.91
+                ]
+            }
+        },
+        {
+            "key": "x_type_count",
+            "label": "EXTRA the COUNT with the event_type filter",
+            "extra": true,
+            "sql": "select count(*) as aggregate from `g2g_audit_log` as `a` left join `tbluser` as `u` on `u`.`id` = `a`.`actor_id` where `a`.`sub_institute_id` = ? and `a`.`type` = ?",
+            "bindings": [
+                6,
+                "gtm.agent.run"
+            ],
+            "rows_returned": 1,
+            "approx_bytes_returned": 8,
+            "first_value": 417,
+            "explain": [
+                {
+                    "id": "1",
+                    "select_type": "SIMPLE",
+                    "table": "a",
+                    "type": "ALL",
+                    "possible_keys": "idx_audit_tenant_time",
+                    "key": null,
+                    "key_len": null,
+                    "ref": null,
+                    "rows": "3352",
+                    "Extra": "Using where"
+                }
+            ],
+            "stats": {
+                "runs": 20,
+                "min_ms": 1.57,
+                "median_ms": 2.68,
+                "p95_ms": 10.92,
+                "max_ms": 12.18,
+                "mean_ms": 4.25,
+                "first_run_ms": 1.57,
+                "median_minus_floor_ms": 0.16,
+                "min_minus_floor_min_ms": 0.07,
+                "all_ms": [
+                    1.57,
+                    2.4,
+                    3.56,
+                    3.4,
+                    2.1,
+                    2.57,
+                    1.65,
+                    3.36,
+                    2.79,
+                    2.41,
+                    10.92,
+                    3.26,
+                    9.11,
+                    6.69,
+                    1.93,
+                    12.18,
+                    2.24,
+                    2.22,
+                    1.88,
+                    8.83
+                ]
+            }
+        },
+        {
+            "key": "x_range_list",
+            "label": "EXTRA the page of 50 with a from/to window (the last 30 days of this tenant's data)",
+            "extra": true,
+            "sql": "select `a`.`id`, `a`.`type`, `a`.`entity_type`, `a`.`entity_id`, `a`.`actor_id`, `a`.`detail`, `a`.`occurred_at`, TRIM(CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))) as actor_name from `g2g_audit_log` as `a` left join `tbluser` as `u` on `u`.`id` = `a`.`actor_id` where `a`.`sub_institute_id` = ? and `a`.`occurred_at` >= ? and `a`.`occurred_at` <= ? order by `a`.`occurred_at` desc, `a`.`id` desc limit 50",
+            "bindings": [
+                6,
+                "2026-09-21",
+                "2026-10-21 23:59:59"
+            ],
+            "rows_returned": 50,
+            "approx_bytes_returned": 7175,
+            "first_value": null,
+            "explain": [
+                {
+                    "id": "1",
+                    "select_type": "SIMPLE",
+                    "table": "a",
+                    "type": "range",
+                    "possible_keys": "idx_audit_tenant_time",
+                    "key": "idx_audit_tenant_time",
+                    "key_len": "15",
+                    "ref": null,
+                    "rows": "2934",
+                    "Extra": "Using where"
+                },
+                {
+                    "id": "1",
+                    "select_type": "SIMPLE",
+                    "table": "u",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "8",
+                    "ref": "<db>.a.actor_id",
+                    "rows": "1",
+                    "Extra": "Using where"
+                }
+            ],
+            "stats": {
+                "runs": 20,
+                "min_ms": 3,
+                "median_ms": 4.71,
+                "p95_ms": 7.14,
+                "max_ms": 16.32,
+                "mean_ms": 5.23,
+                "first_run_ms": 3.12,
+                "median_minus_floor_ms": 2.18,
+                "min_minus_floor_min_ms": 1.5,
+                "all_ms": [
+                    3.12,
+                    3.45,
+                    6.98,
+                    5.74,
+                    3.81,
+                    4.59,
+                    3.64,
+                    5.96,
+                    5.3,
+                    7.14,
+                    4.82,
+                    3.08,
+                    3,
+                    3.11,
+                    6.21,
+                    16.32,
+                    5.08,
+                    3.47,
+                    3.64,
+                    6.21
+                ]
+            }
+        },
+        {
+            "key": "x_page2",
+            "label": "EXTRA page 2 by cursor (id < last id of page 1)",
+            "extra": true,
+            "sql": "select `a`.`id`, `a`.`type`, `a`.`entity_type`, `a`.`entity_id`, `a`.`actor_id`, `a`.`detail`, `a`.`occurred_at`, TRIM(CONCAT(COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))) as actor_name from `g2g_audit_log` as `a` left join `tbluser` as `u` on `u`.`id` = `a`.`actor_id` where `a`.`sub_institute_id` = ? and `a`.`id` < ? order by `a`.`occurred_at` desc, `a`.`id` desc limit 50",
+            "bindings": [
+                6,
+                3607
+            ],
+            "rows_returned": 50,
+            "approx_bytes_returned": 7230,
+            "first_value": null,
+            "explain": [
+                {
+                    "id": "1",
+                    "select_type": "SIMPLE",
+                    "table": "a",
+                    "type": "range",
+                    "possible_keys": "PRIMARY,idx_audit_tenant_time",
+                    "key": "idx_audit_tenant_time",
+                    "key_len": "8",
+                    "ref": null,
+                    "rows": "2972",
+                    "Extra": "Using where"
+                },
+                {
+                    "id": "1",
+                    "select_type": "SIMPLE",
+                    "table": "u",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "8",
+                    "ref": "<db>.a.actor_id",
+                    "rows": "1",
+                    "Extra": "Using where"
+                }
+            ],
+            "stats": {
+                "runs": 20,
+                "min_ms": 2.8,
+                "median_ms": 3.61,
+                "p95_ms": 6.6,
+                "max_ms": 13.36,
+                "mean_ms": 4.28,
+                "first_run_ms": 3.5,
+                "median_minus_floor_ms": 1.08,
+                "min_minus_floor_min_ms": 1.29,
+                "all_ms": [
+                    3.5,
+                    3.01,
+                    2.8,
+                    4.04,
+                    3.43,
+                    3.71,
+                    3.05,
+                    3.86,
+                    6.6,
+                    2.83,
+                    3.89,
+                    6.2,
+                    3.15,
+                    3.8,
+                    3.47,
+                    3.16,
+                    3.34,
+                    4.12,
+                    13.36,
+                    4.36
+                ]
+            }
+        }
+    ]
+}

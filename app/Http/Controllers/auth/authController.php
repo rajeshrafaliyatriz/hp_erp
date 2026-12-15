@@ -318,6 +318,13 @@ class authController extends Controller
             ->first();
 
         if (!$user || !Hash::check($password, $user->password)) {
+            // AUDIT LOG: a failed sign-in is a security fact, and it belongs to the account's history ("somebody failed to sign in to your account").
+            // Only when the account exists: an event needs an organisation, and a name nobody has belongs to none.
+            if ($user && (int) $user->sub_institute_id > 0) {
+                \App\Domain\Audit\Audit::event('auth.sign_in_failed')->tenant((int) $user->sub_institute_id)->anonymous()
+                    ->subject('user', (int) $user->id)->subjectUser((int) $user->id)->failed('wrong password')->write();
+            }
+
             return response()->json([
                 'status' => 0,
                 'message' => 'Invalid User Id And Password'
@@ -450,6 +457,12 @@ class authController extends Controller
             now()->addDays(\App\Http\Middleware\TouchTokenActivity::IDLE_DAYS),
         )->plainTextToken;
         $this->recordSignIn($user->id);
+
+        // AUDIT LOG: the sign-in itself (fails open: a sign-in is never refused because the audit row could not be written).
+        if ((int) $user->sub_institute_id > 0) {
+            \App\Domain\Audit\Audit::event('auth.signed_in')->tenant((int) $user->sub_institute_id)->actor((int) $user->id)
+                ->subject('user', (int) $user->id)->subjectUser((int) $user->id)->write();
+        }
 
         /*
          * AFTER the token exists, because "is this device new" is answered by

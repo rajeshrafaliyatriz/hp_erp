@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\HRMS;
 
+use App\Domain\Audit\Audit;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -219,11 +220,46 @@ class ShiftController extends Controller
 
         $ids = array_values(array_unique(array_map('intval', $request->input('employee_ids'))));
 
-        $updated = DB::table('tbluser')
-            ->where('sub_institute_id', $tenantId)
-            ->whereNull('deleted_at')
-            ->whereIn('id', $ids)
-            ->update(['shift_id' => $shift->id]);
+        $updated = 0;
+
+        // Audit Log: the update and its events are one transaction. The shift each person was on is read first, so the event can say from which shift to which.
+        DB::transaction(function () use ($tenantId, $ids, $shift, $identity, &$updated) {
+            $previous = DB::table('tbluser')
+                ->where('sub_institute_id', $tenantId)
+                ->whereNull('deleted_at')
+                ->whereIn('id', $ids)
+                ->pluck('shift_id', 'id');
+
+            $updated = DB::table('tbluser')
+                ->where('sub_institute_id', $tenantId)
+                ->whereNull('deleted_at')
+                ->whereIn('id', $ids)
+                ->update(['shift_id' => $shift->id]);
+
+            $moved = $previous->filter(fn ($was) => (int) $was !== (int) $shift->id);
+
+            if ($moved->isEmpty()) {
+                return;
+            }
+
+            // One event per person up to 200; above that ONE event with the count. A shift is recorded by name (no audit reference exists for it).
+            if ($moved->count() > 200) {
+                Audit::event('attendance.shift_assigned')->tenant($tenantId)->actor((int) $identity['user_id'])->subject('employee', null, $moved->count() . ' employees')
+                    ->with(['shift' => (string) $shift->name, 'employees' => $moved->count(), 'individual_events' => 'not written: more than 200 people in one request'])
+                    ->write();
+
+                return;
+            }
+
+            $names = DB::table('hrms_shifts')->where('sub_institute_id', $tenantId)->whereIn('id', $moved->filter()->unique()->push((int) $shift->id)->all())->pluck('name', 'id');
+
+            foreach ($moved as $employeeId => $was) {
+                Audit::event('attendance.shift_assigned')->tenant($tenantId)->actor((int) $identity['user_id'])->subject('employee', (int) $employeeId)->subjectUser((int) $employeeId)
+                    ->change(['shift' => $was ? $names->get((int) $was) : null], ['shift' => (string) $shift->name])
+                    ->with(['shift' => (string) $shift->name])
+                    ->write();
+            }
+        });
 
         return response()->json([
             'status' => 1,

@@ -1,0 +1,62 @@
+Audit Log: files of this work, generated 2026-12-15T12:18:24 (15 Dec 2026). NOTHING is committed. Stage by explicit path, never `git add -A`.
+`git status` prints `Docs/` in capitals for the untracked folder; the git index uses lower case `docs/`: check `git diff --cached --name-only` before committing.
+authController.php ALSO holds the Communication session's OTP-throttle hunks (COM-008): stage only the Audit hunks (around the sign-in failure and sign-in).
+
+== hp_erp (branch Milan-2)
+-- tracked files edited (diffs are in _evidence/patches/):
+    M app/Services/Events/EventRecorder.php
+    M routes/api.php
+    M bootstrap/app.php
+    M app/Http/Controllers/Api/Organization/RoleSettingsController.php
+    M app/Http/Controllers/HRMS/EmployeeDirectoryController.php
+    M app/Http/Controllers/auth/authController.php
+    M app/Http/Controllers/Api/Talent/AdminWorkflowController.php
+    M app/Http/Controllers/Api/Performance/PerformanceActivityController.php
+    M app/Http/Controllers/Api/Leave/LeaveAllocationApiController.php
+    M app/Http/Controllers/Api/Leave/LeaveRequestApiController.php
+    M app/Http/Controllers/Api/Leave/LeaveTypeApiController.php
+    M app/Http/Controllers/Api/Leave/LeaveWorkflowApiController.php
+    M app/Http/Controllers/Api/Organization/ModuleEnablementController.php
+    M app/Http/Controllers/Api/UserImportController.php
+    M app/Http/Controllers/Api/signup_api/SchoolSetupController.php
+    M app/Http/Controllers/Api/signup_api/UserSignupController.php
+    M app/Http/Controllers/HRMS/DepartmentManagementController.php
+    M app/Http/Controllers/HRMS/EmployeeLedgerController.php
+    M app/Http/Controllers/HRMS/ShiftController.php
+-- new files and folders:
+   app/Console/Commands/AuditBackfill.php  (1 file(s))
+   app/Console/Commands/AuditGuards.php  (1 file(s))
+   app/Console/Commands/AuditRetention.php  (1 file(s))
+   app/Console/Commands/AuditSeal.php  (1 file(s))
+   app/Console/Commands/AuditSpoolDrain.php  (1 file(s))
+   app/Console/Commands/AuditVerify.php  (1 file(s))
+   app/Domain/Audit/  (26 file(s))
+   app/Http/Controllers/Api/Audit/  (1 file(s))
+   app/Http/Middleware/AuditChangeFloor.php  (1 file(s))
+   config/audit.php  (1 file(s))
+   config/audit_legacy.php  (1 file(s))
+   database/migrations/2027_01_15_090000_extend_g2g_event_for_audit.php  (1 file(s))
+   database/migrations/2027_01_15_091000_create_g2g_audit_seal.php  (1 file(s))
+   database/migrations/2027_01_15_092000_create_g2g_audit_legacy.php  (1 file(s))
+   routes/audit.php  (1 file(s))
+   tests/Unit/Audit/  (7 file(s))
+   Docs/platform-services/audit-log/  (127 file(s))
+
+== g2gv0 (branch milan1)
+-- tracked files edited (diffs are in _evidence/patches/):
+    M app/platform-services/event-bus/page.tsx
+    M app/platform-services/page.tsx
+    M app/platform-services/whats-coming/page.tsx
+    M components/settings/sections/audit-section.tsx
+    M components/domain/organization/employee-directory-sheets.tsx
+    M components/domain/organization/role-permissions-view.tsx
+    M packages/platform-services-core/src/registry.ts
+    M packages/platform-services-core/src/sections.ts
+    M packages/platform-services-core/src/types.ts
+    M packages/platform-services-core/src/index.ts
+-- new files and folders:
+   app/platform-services/audit-log/  (3 file(s))
+   app/platform-services/event-bus/_components/  (1 file(s))
+   components/domain/audit/  (12 file(s))
+   lib/audit/  (3 file(s))
+   services/audit/  (2 file(s))

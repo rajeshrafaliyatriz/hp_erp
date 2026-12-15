@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Api\signup_api;
 
+use App\Domain\Audit\Audit;
+use App\Domain\Audit\AuditCatalogue;
+use App\Domain\Audit\ChangeSet;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +73,9 @@ class UserSignupController extends Controller
             ->exists() ? 1 : 0;
 
         try {
+            // Audit Log: the account, the academic year and the event are one transaction (user.created fails closed: no audit row, no account).
+            DB::beginTransaction();
+
             // ✅ Insert using DB directly
             $userId = DB::table('tbluser')->insertGetId([
                 'user_name' => $user_name,
@@ -98,6 +104,17 @@ class UserSignupController extends Controller
                 'updated_at' => now(),
             ]);
 
+            // The event belongs to the organisation the account was created IN (this platform-owner route creates accounts in any organisation, so the caller's own organisation
+            // is not the tenant). The password is never passed.
+            Audit::event('user.created')->tenant($sub_institute_id)->actor($this->apiUserId($request))->subject('user', $userId)->subjectUser($userId)
+                ->change([], [
+                    'first_name' => $first_name, 'last_name' => $last_name, 'user_name' => $user_name, 'email' => $email, 'user_profile_id' => $user_profile_id,
+                    'status' => $status, 'is_admin' => $is_admin, 'department_id' => $department_id > 0 ? $department_id : null, 'sub_institute_id' => $sub_institute_id,
+                ])
+                ->idempotency('user.created:' . $userId)->write();
+
+            DB::commit();
+
             return response()->json([
                 'success' => true,
                 'message' => 'User and academic year created successfully',
@@ -109,6 +126,8 @@ class UserSignupController extends Controller
                 ]
             ], 201);
         } catch (\Exception $e) {
+            DB::rollBack();
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to create user',
@@ -243,6 +262,15 @@ class UserSignupController extends Controller
                 $userData['password'] = Hash::make($validatedData['password']);
             }
 
+            // Audit Log: the fields the save may change, read as they are before the write. Only declared, non-secret fields are ever looked at: the password is never passed.
+            $auditBefore = array_intersect_key(
+                $user->getAttributes(),
+                $userData,
+                array_flip(['first_name', 'last_name', 'user_name', 'email', 'status', 'is_admin', 'department_id', 'sub_institute_id', 'user_profile_id'])
+            );
+            // An account can have no organisation of its own (UserOrganization): then the event belongs to the organisation of the platform owner who made the change.
+            $auditTenant = (int) $user->sub_institute_id ?: (int) $this->apiTenantId($request);
+
             $user->update($userData);
 
             // ✅ Update Academic Year
@@ -251,6 +279,24 @@ class UserSignupController extends Controller
                     ['sub_institute_id' => $user->sub_institute_id],
                     ['syear' => $validatedData['syear']]
                 );
+            }
+
+            // Audit Log, inside the transaction. The event belongs to the organisation the account was in; a change of role is its own event (it fails closed, as in the Employee Directory).
+            $auditAfter = array_intersect_key($userData, $auditBefore);
+            $auditActor = $this->apiUserId($request);
+
+            if (array_key_exists('user_profile_id', $auditBefore) && (int) $auditBefore['user_profile_id'] !== (int) $auditAfter['user_profile_id']) {
+                Audit::event('employee.role_changed')->tenant($auditTenant)->actor($auditActor)->subject('employee', (int) $user->id)->subjectUser((int) $user->id)
+                    ->change(['user_profile_id' => $auditBefore['user_profile_id']], ['user_profile_id' => $auditAfter['user_profile_id']])->write();
+            }
+
+            if (ChangeSet::build($auditBefore, $auditAfter, (array) AuditCatalogue::definition('user.updated')['fields']) !== []) {
+                Audit::event('user.updated')->tenant($auditTenant)->actor($auditActor)->subject('user', (int) $user->id)->subjectUser((int) $user->id)
+                    ->change($auditBefore, $auditAfter)->write();
+            }
+
+            if (isset($validatedData['password'])) {
+                Audit::event('auth.password_changed')->tenant($auditTenant)->actor($auditActor)->subject('user', (int) $user->id)->subjectUser((int) $user->id)->write();
             }
 
             DB::commit();
@@ -296,6 +342,11 @@ class UserSignupController extends Controller
 
             // ✅ Delete User
             $user->delete();
+
+            // Audit Log (user.deleted fails closed: no audit row, no deletion). The row is gone, so the name is given here, as it was.
+            Audit::event('user.deleted')->tenant((int) $user->sub_institute_id ?: (int) $this->apiTenantId(request()))->actor($this->apiUserId(request()))
+                ->subject('user', (int) $user->id, trim($user->first_name . ' ' . $user->last_name) ?: (string) $user->user_name)->subjectUser((int) $user->id)
+                ->idempotency('user.deleted:' . $user->id)->write();
 
             DB::commit();
 
