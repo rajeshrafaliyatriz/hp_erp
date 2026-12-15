@@ -137,7 +137,9 @@ try {
         . ($conditions ? ' AND ' . implode(' AND ', $conditions) : '') . ' ORDER BY u.first_name, u.last_name';
     $like = "cfv.value LIKE '%%EMP-01%%' ESCAPE '!'";
     $inList = "cfv.value IN ('a', 'o')";
-    $number = 'CAST(cfv.value AS DECIMAL(30, 10)) = CAST(\'30.5\' AS DECIMAL(30, 10))';
+    // A number that somebody really has (the first person's), so the number filter finds somebody and the sanity check below is not about nothing.
+    $probe = (string) $db->selectOne("SELECT value v FROM `$A` WHERE record_table = 'tbluser' AND sub_institute_id = " . ORG_BIG . ' AND field_id = 3 ORDER BY record_id LIMIT 1')->v;
+    $number = "CAST(cfv.value AS DECIMAL(30, 10)) = CAST('{$probe}' AS DECIMAL(30, 10))";
     $pageIds = implode(', ', range(1, 500));
     $fieldIds = implode(', ', range(1, FIELDS));
 
@@ -156,10 +158,10 @@ try {
     $budgets = ['the answers of 500 people, all 40 fields (one of four calls of a download of 2,000 people, on demand)' => 1000.0];
 
     // A sanity check the numbers can be trusted: the number filter must find exactly the people a plain text comparison finds (the stored text is the canonical number).
-    $byText = (int) $db->selectOne("SELECT COUNT(*) n FROM `$A` WHERE record_table = 'tbluser' AND sub_institute_id = " . ORG_BIG . " AND field_id = 3 AND value = '30.5'")->n;
-    $byCast = (int) $db->selectOne("SELECT COUNT(*) n FROM `$A` cfv WHERE cfv.record_table = 'tbluser' AND cfv.sub_institute_id = " . ORG_BIG . " AND cfv.field_id = 3 AND CAST(cfv.value AS DECIMAL(30, 10)) = CAST('30.5' AS DECIMAL(30, 10))")->n;
-    $report['sanity_number_filter'] = ['people_with_30.5_by_text' => $byText, 'by_cast' => $byCast, 'agree' => $byText === $byCast];
-    echo "  sanity: the number 30.5 is held by {$byText} people by text and {$byCast} by cast (" . ($byText === $byCast ? 'agree' : 'DISAGREE') . ")\n";
+    $byText = (int) $db->selectOne("SELECT COUNT(*) n FROM `$A` WHERE record_table = 'tbluser' AND sub_institute_id = " . ORG_BIG . " AND field_id = 3 AND value = '{$probe}'")->n;
+    $byCast = (int) $db->selectOne("SELECT COUNT(*) n FROM `$A` cfv WHERE cfv.record_table = 'tbluser' AND cfv.sub_institute_id = " . ORG_BIG . " AND cfv.field_id = 3 AND CAST(cfv.value AS DECIMAL(30, 10)) = CAST('{$probe}' AS DECIMAL(30, 10))")->n;
+    $report['sanity_number_filter'] = ['number' => $probe, 'people_by_text' => $byText, 'people_by_cast' => $byCast, 'agree' => $byText === $byCast && $byText > 0];
+    echo "  sanity: the number {$probe} is held by {$byText} people by text and {$byCast} by cast (" . ($byText === $byCast && $byText > 0 ? 'agree' : 'DISAGREE OR NOBODY HOLDS IT') . ")\n";
 
     $db->statement('SET profiling = 1');
     $db->statement('SET profiling_history_size = 100');
