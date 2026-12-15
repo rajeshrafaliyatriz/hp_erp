@@ -4818,3 +4818,6 @@ Route::get('/group/overview', [\App\Http\Controllers\Api\Group\GroupController::
 // owner's own institute and gated to administrators inside the controller (RoleKey), so it carries no `group.admin`: the people it is FOR are not group admins.
 Route::get('/group/visits', [\App\Http\Controllers\Api\Group\GroupController::class, 'visits'])
     ->middleware('api.token');
+
+// THE AUDIT LOG API (/api/audit/...): docs/platform-services/audit-log/CONTRACT.md. Its own file, so the routes of the audit log are read in one place.
+require __DIR__.'/audit.php';

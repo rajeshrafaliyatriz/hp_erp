@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api\signup_api;
 
+use App\Domain\Audit\Audit;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Models\school_setupModel;
 use App\Models\auth\tblclientModel;
 use App\Models\auth\tbluserprofileMasterModel;
@@ -13,6 +15,8 @@ use App\Models\tblmenumaster_g2gModel;
 
 class SchoolSetupController extends Controller
 {
+    use \App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+
     /**
      * The three profiles every organisation starts with.
      *
@@ -42,6 +46,13 @@ class SchoolSetupController extends Controller
     ];
 
     public function store(Request $request)
+    {
+        // Audit Log: creating an organisation is one transaction with its event, so a creation that fails halfway leaves no half-made organisation and no event of a
+        // successful one. (The body below is unchanged; it moved into createOrganisation() so that it did not have to be re-indented.)
+        return DB::transaction(fn () => $this->createOrganisation($request));
+    }
+
+    private function createOrganisation(Request $request)
     {
         // ✅ Validation
         $validatedData = $request->validate([
@@ -188,6 +199,14 @@ class SchoolSetupController extends Controller
         // ✅ Menu rights for the CURRENT UI. The block above populates the
         // LEGACY rights table only, which no screen in the new product reads.
         $this->seedDefaultMenuRights($schoolSetup->id, $profileIds);
+
+        // Audit Log. The event belongs to the NEW organisation (it is the tenant of its own first event), not to the organisation of the platform owner who made it.
+        Audit::event('organization.created')->tenant((int) $schoolSetup->id)->actor($this->apiUserId($request))->subject('organisation', (int) $schoolSetup->id, (string) $schoolSetup->SchoolName)
+            ->with(array_filter([
+                'name' => (string) $schoolSetup->SchoolName, 'short_code' => $schoolSetup->ShortCode, 'institute_type' => $validatedData['institute_type'] ?? null,
+                'industries_type' => $validatedData['industries_type'] ?? null,
+            ], fn ($value) => $value !== null && $value !== ''))
+            ->idempotency('organization.created:' . $schoolSetup->id)->write();
 
         /*
          * ── THE CATALOGUE COPY WAS REMOVED HERE ────────────────────────────

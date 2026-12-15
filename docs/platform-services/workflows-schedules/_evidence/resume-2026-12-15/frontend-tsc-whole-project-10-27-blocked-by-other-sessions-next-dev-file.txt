@@ -1,0 +1,40 @@
+.next/dev/types/routes.d.ts(235,43): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(235,48): error TS1002: Unterminated string literal.
+.next/dev/types/routes.d.ts(236,33): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(237,44): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(238,35): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(239,33): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(240,36): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(241,32): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(242,28): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(243,32): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(244,15): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(245,25): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(245,38): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(246,29): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(246,37): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(247,13): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(248,23): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(248,36): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(249,13): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(250,37): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(250,52): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(251,26): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(251,37): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(252,14): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(253,35): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(254,28): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(255,11): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(256,23): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(256,34): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(257,19): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(258,13): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(259,22): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(260,27): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(260,35): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(261,23): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(262,38): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(262,51): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(263,20): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(264,1): error TS1128: Declaration or statement expected.
+exit=2

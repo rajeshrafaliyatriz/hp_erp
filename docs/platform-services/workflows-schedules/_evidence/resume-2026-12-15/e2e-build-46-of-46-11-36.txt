@@ -1,0 +1,50 @@
+PASS registry answers an administrator                                                      expected=200 actual=200
+PASS registry: the five module events are offered                                           expected=['assessment.completed', 'capability.course_gap_flagged', 'certification.expiring', 'employee.hired', 'learning.assignment_due_soon'] actual=['assessment.completed', 'capability.course_gap_flagged', 'certification.expiring', 'employee.hired', 'learning.assignment_due_soon']
+PASS registry: the Learning step is offered                                                 expected=True actual=True
+PASS registry: six ready-made workflows                                                     expected=6 actual=6
+PASS registry: the organisation's own zone comes first                                      expected=['Asia/Kolkata'] actual=['Asia/Kolkata']
+PASS no token is 401                                                                        expected=401 actual=401
+PASS a person with no right at all is 403                                                   expected=403 actual=403
+PASS the personal right alone may read the list                                             expected=200 actual=200
+PASS the personal right alone may NOT make an organisation-wide workflow                    expected=403 actual=403
+PASS a person with no right cannot make even a personal one                                 expected=403 actual=403
+PASS preview of the reminder has no problems                                                expected={} actual={}
+PASS preview names the one time it will run, in the organisation's zone                     expected=1 actual=1
+PASS preview says the step reaches one person                                               expected=1 actual=1
+PASS the reminder is saved as a draft                                                       expected=(201, {}) actual=(201, {})
+PASS the reminder is switched on                                                            expected=200 actual=200
+PASS its next run is the minute chosen                                                      expected='2026-12-15T06:10:00Z' actual='2026-12-15T06:10:00Z'
+PASS a colleague cannot see it: not found, not forbidden                                    expected=404 actual=404
+PASS an administrator can see it                                                            expected=200 actual=200
+PASS but an administrator may not run someone else's personal workflow                      expected=403 actual=403
+PASS the head saves the weekly review for their own department                              expected=201 actual=201
+PASS and switches it on                                                                     expected=200 actual=200
+PASS the head may not make one for another department                                       expected=403 actual=403
+PASS an employee of the department cannot see the head's workflow                           expected=404 actual=404
+PASS HR can see every department's workflow                                                 expected=200 actual=200
+PASS Run now answers 202 (queued, not done)                                                 expected=(202, 202) actual=(202, 202)
+PASS a double click on Run now makes ONE run                                                expected=(118, True, False) actual=(118, True, False)
+PASS the administrator saves "Welcome a new joiner"                                         expected=201 actual=201
+PASS and switches it on                                                                     expected=200 actual=200
+PASS a real "employee.hired" event is recorded                                              expected=0 actual=0
+PASS another organisation's administrator sees none of these workflows                      expected=0 actual=0
+PASS ...cannot open one by its number                                                       expected=404 actual=404
+PASS ...cannot pause it                                                                     expected=404 actual=404
+PASS ...sees none of its runs                                                               expected=[] actual=[]
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":1,"matched":1,"runs":1},"runs":{"claimed":2,"succeeded":2,"failed":0,"waiting":0,"skipped":0},"reaped":{"requeued":0,"f
+PASS the clock command exits cleanly                                                        expected=0 actual=0
+PASS the weekly review ran once and succeeded                                               expected=['succeeded'] actual=['succeeded']
+PASS it gave a task to the department's people and nobody else (head, two employees; not the other department, not the disabled one) expected=[777, 780, 781] actual=[777, 780, 781]
+PASS and told the head it was done                                                          expected=['Weekly review tasks created'] actual=['Weekly review tasks created']
+PASS the hire event started one run and it succeeded                                        expected=['succeeded'] actual=['succeeded']
+PASS ...which gave HR a task naming the new person                                          expected=['Prepare the first week for Emp1A WFTest'] actual=['Prepare the first week for Emp1A WFTest']
+PASS ...and told the new person's manager                                                   expected=['Emp1A WFTest is joining your team'] actual=['Emp1A WFTest is joining your team']
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":0,"succeeded":0,"failed":0,"waiting":0,"skipped":0},"reaped":{"requeued":0,"f
+PASS a second tick does the same work zero times                                            expected=0 actual=0
+PASS the personal reminder has NOT run yet (its minute has not come)                        expected=0 actual=0
+PASS the clock says it is running, because it just ticked                                   expected='running' actual='running'
+PASS the head pauses the review                                                             expected='paused' actual='paused'
+PASS a paused workflow cannot be run                                                        expected=409 actual=409
+PASS the head starts it again                                                               expected='active' actual='active'
+
+46 checks, 46 passed, 0 FAILED

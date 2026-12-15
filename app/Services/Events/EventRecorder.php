@@ -2,6 +2,7 @@
 
 namespace App\Services\Events;
 
+use App\Domain\Audit\AuditEnrichment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -54,7 +55,11 @@ class EventRecorder
 
         $now = now()->format('Y-m-d H:i:s.v');
 
-        $eventId = (int) DB::table('g2g_event')->insertGetId([
+        // AUDIT LOG: the readable facts of this event (who and what in words, the module, the sentence), written in the SAME insert. Never throws; on a host whose
+        // migration has not run it returns nothing and the row is exactly what it always was. The signature of this method is unchanged on purpose: a test double extends it.
+        $audit = AuditEnrichment::forInsert($type, $subInstituteId, $entityType, $entityId, $actorId, $actingForId, $payload, $metadata, $correlationId);
+
+        $row = [
             'event_uuid'       => (string) Str::uuid(),
             'type'             => $type,
             'sub_institute_id' => $subInstituteId,
@@ -72,7 +77,11 @@ class EventRecorder
             // silently reorders history.
             'occurred_at'      => $occurredAt ?? $now,
             'recorded_at'      => $now,
-        ]);
+        ];
+
+        $eventId = (int) DB::table('g2g_event')->insertGetId($audit['columns'] === [] ? $row : array_merge($row, $audit['columns']));
+
+        AuditEnrichment::afterInsert($eventId, $subInstituteId, $audit);
 
         if (in_array($type, ['competency.rating_changed', 'competency.course_mapped', 'course.completed', 'task.approved'], true)) {
             app(CapabilityEventDispatcher::class)->afterRecorded($eventId);

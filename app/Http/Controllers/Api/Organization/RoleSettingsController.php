@@ -188,9 +188,21 @@ class RoleSettingsController extends Controller
         ]);
 
         if (array_key_exists('data_scope', $data)) {
-            DB::table('tbluserprofilemaster')
-                ->where('id', $profile->id)
-                ->update(['data_scope' => $data['data_scope'], 'updated_at' => now()]);
+            // AUDIT LOG: who widened or narrowed what a role may see. The audit row is written in the SAME transaction as the change (rights changes fail closed:
+            // if it cannot be recorded, the change does not happen), so a rollback leaves neither.
+            DB::transaction(function () use ($profile, $data, $tenantId, $identity) {
+                DB::table('tbluserprofilemaster')
+                    ->where('id', $profile->id)
+                    ->update(['data_scope' => $data['data_scope'], 'updated_at' => now()]);
+
+                if ($data['data_scope'] !== $profile->data_scope) {
+                    \App\Domain\Audit\Audit::event('role.data_scope_changed')
+                        ->tenant($tenantId)->actor((int) $identity['user_id'])
+                        ->subject('role', (int) $profile->id)
+                        ->change(['data_scope' => $profile->data_scope], ['data_scope' => $data['data_scope']])
+                        ->write();
+                }
+            });
         }
 
         /*

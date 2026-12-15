@@ -129,6 +129,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // names costs a method test and a few pattern tests. MENU_RIGHTS_MODE=off switches it off entirely. App\Support\MenuRightsEnforcement says what it never judges.
         $middleware->append(\App\Http\Middleware\EnforceMenuRights::class);
 
+        // AUDIT LOG, the coverage floor (15 Dec 2026): one `http.change` event for a successful change request that wrote no audit event of its own, after the response is sent.
+        // GLOBAL for the same reason. AUDIT_FLOOR=off switches it off. App\Domain\Audit\Floor\ChangeFloor says what it records and what it cannot.
+        $middleware->append(\App\Http\Middleware\AuditChangeFloor::class);
+
         $middleware->alias([
             'menu' => \App\Http\Middleware\MenuMiddleware::class,
             'session' => \App\Http\Middleware\SessionMiddleware::class,

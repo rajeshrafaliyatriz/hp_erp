@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\HRMS;
 
+use App\Domain\Audit\Audit;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\HRMS\Concerns\ExpenseRoles;
@@ -260,19 +261,32 @@ class EmployeeLedgerController extends Controller
             ], 422);
         }
 
-        $id = DB::table('hrms_salary_payments')->insertGetId([
-            'sub_institute_id' => $tenantId,
-            'employee_id' => $employeeId,
-            'month' => $month->month,
-            'year' => (int) $month->year,
-            'amount' => $amount,
-            'paid_on' => date('Y-m-d', strtotime((string) $request->input('paid_on'))),
-            'payment_reference' => $request->filled('payment_reference') ? trim($request->input('payment_reference')) : null,
-            'note' => $request->filled('note') ? trim($request->input('note')) : null,
-            'created_by' => $userId,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        // Audit Log: the payment and its event are one transaction. The log says that an amount was recorded, never how much (`amount` is changed_only in the catalogue; it is
+        // also kept out of `with` and out of the sentence).
+        $id = DB::transaction(function () use ($tenantId, $employeeId, $month, $amount, $request, $userId) {
+            $paidOn = date('Y-m-d', strtotime((string) $request->input('paid_on')));
+
+            $paymentId = DB::table('hrms_salary_payments')->insertGetId([
+                'sub_institute_id' => $tenantId,
+                'employee_id' => $employeeId,
+                'month' => $month->month,
+                'year' => (int) $month->year,
+                'amount' => $amount,
+                'paid_on' => $paidOn,
+                'payment_reference' => $request->filled('payment_reference') ? trim($request->input('payment_reference')) : null,
+                'note' => $request->filled('note') ? trim($request->input('note')) : null,
+                'created_by' => $userId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            Audit::event('payroll.salary_payment_recorded')->tenant($tenantId)->actor($userId)->subject('employee', $employeeId)->subjectUser($employeeId)
+                ->change([], ['month' => $month->month, 'year' => (int) $month->year, 'amount' => $amount, 'paid_on' => $paidOn])
+                ->with(['period' => $month->month . ' ' . $month->year, 'payment_id' => $paymentId])
+                ->idempotency('payroll.salary_payment_recorded:' . $paymentId)->write();
+
+            return $paymentId;
+        });
 
         return response()->json([
             'status' => 1,
@@ -305,11 +319,22 @@ class EmployeeLedgerController extends Controller
             return response()->json(['status' => 0, 'message' => 'You cannot reverse a payment on your own salary. Ask another HR user.'], 403);
         }
 
-        DB::table('hrms_salary_payments')->where('id', $payment->id)->update([
-            'deleted_at' => now(),
-            'deleted_by' => $userId,
-            'updated_at' => now(),
-        ]);
+        DB::transaction(function () use ($payment, $userId, $tenantId) {
+            DB::table('hrms_salary_payments')->where('id', $payment->id)->update([
+                'deleted_at' => now(),
+                'deleted_by' => $userId,
+                'updated_at' => now(),
+            ]);
+
+            // Audit Log, in the same transaction. Before = the payment as it was recorded; the amount is changed_only (never stored).
+            Audit::event('payroll.salary_payment_reversed')->tenant($tenantId)->actor($userId)->subject('employee', (int) $payment->employee_id)->subjectUser((int) $payment->employee_id)
+                ->change(
+                    ['month' => $payment->month, 'year' => (int) $payment->year, 'amount' => $payment->amount, 'paid_on' => $payment->paid_on],
+                    ['month' => null, 'year' => null, 'amount' => null, 'paid_on' => null]
+                )
+                ->with(['period' => $payment->month . ' ' . $payment->year, 'payment_id' => (int) $payment->id])
+                ->idempotency('payroll.salary_payment_reversed:' . $payment->id)->write();
+        });
 
         return response()->json(['status' => 1, 'message' => 'Payment reversed.']);
     }

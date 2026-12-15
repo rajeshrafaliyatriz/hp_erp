@@ -1,0 +1,74 @@
+{
+ "mutations": [
+  {
+   "id": "M1",
+   "file": "app/Domain/Audit/Floor/ChangeFloor.php",
+   "protects": "the floor stays silent when the request wrote its own event",
+   "test": "tests/Unit/Audit/AuditChangeFloorTest.php",
+   "verdict": "KILLED (the test failed, as it must)",
+   "seconds": 21.3
+  },
+  {
+   "id": "M2",
+   "file": "app/Domain/Audit/Floor/ChangeFloor.php",
+   "protects": "a refused request (4xx) leaves no floor line",
+   "test": "tests/Unit/Audit/AuditChangeFloorTest.php",
+   "verdict": "KILLED (the test failed, as it must)",
+   "seconds": 18.1
+  },
+  {
+   "id": "M3",
+   "file": "app/Domain/Audit/Floor/ChangeFloor.php",
+   "protects": "a POST that only reads is not a change",
+   "test": "tests/Unit/Audit/AuditChangeFloorTest.php",
+   "verdict": "KILLED (the test failed, as it must)",
+   "seconds": 4.1
+  },
+  {
+   "id": "M4",
+   "file": "app/Domain/Audit/Floor/ChangeFloor.php",
+   "protects": "a request with no token is not recorded",
+   "test": "tests/Unit/Audit/AuditChangeFloorTest.php",
+   "verdict": "KILLED (the test failed, as it must)",
+   "seconds": 4.4
+  },
+  {
+   "id": "M5",
+   "file": "app/Domain/Audit/Floor/ChangeFloor.php",
+   "protects": "a GET is not a change",
+   "test": "tests/Unit/Audit/AuditChangeFloorTest.php",
+   "verdict": "KILLED (the test failed, as it must)",
+   "seconds": 3.9
+  },
+  {
+   "id": "M6",
+   "file": "app/Domain/Audit/AuditViewer.php",
+   "protects": "a real administrator is in the full tier",
+   "test": "tests/Unit/Audit/AuditCoreTest.php",
+   "verdict": "KILLED (the test failed, as it must)",
+   "seconds": 6.4
+  },
+  {
+   "id": "M7",
+   "file": "config/audit.php",
+   "protects": "AU-012: a role change fails closed",
+   "test": "tests/Unit/Audit/AuditCoreTest.php",
+   "verdict": "KILLED (the test failed, as it must)",
+   "seconds": 19.8
+  },
+  {
+   "id": "M8",
+   "file": "app/Domain/Audit/Visibility.php",
+   "protects": "a person with no wider role sees only their own events on the central list",
+   "test": "tests/Unit/Audit/AuditCoreTest.php",
+   "verdict": "KILLED (the test failed, as it must)",
+   "seconds": 12.8
+  }
+ ],
+ "after_restore_unit_audit_exit_code": 0,
+ "tail": [
+  "Time: 00:40.665, Memory: 94.00 MB",
+  "",
+  "\u001b[30;42mOK (36 tests, 993 assertions)\u001b[0m"
+ ]
+}

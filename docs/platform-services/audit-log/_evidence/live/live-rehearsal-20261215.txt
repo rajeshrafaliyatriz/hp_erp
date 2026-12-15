@@ -1,0 +1,129 @@
+PASS  scratch copy of g2g_event (same columns, indexes, row format)
+PASS  ADD the 12 audit columns in one ALTER
+PASS  ADD INDEX idx_event_t_module_time
+PASS  ADD INDEX idx_event_t_actor_time
+PASS  ADD INDEX idx_event_t_subuser_time
+PASS  ADD INDEX idx_event_t_entity_time
+PASS  ADD FULLTEXT INDEX (actor_label, subject_label, summary) on a Compact InnoDB table
+PASS  CREATE g2g_audit_change (scratch)
+PASS  CREATE g2g_audit_seal (scratch)
+PASS  CREATE g2g_audit_legacy (scratch)
+PASS  a full audit row can be written and read back (the application cuts long values itself)
+PASS  the UNIQUE keys of the change and legacy tables refuse a duplicate
+
+---- SHOW CREATE TABLE of the scratch copies (what the real tables will look like)
+CREATE TABLE `zz_probe_audit_event` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `event_uuid` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `type` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `entity_type` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `entity_id` bigint(20) unsigned DEFAULT NULL,
+  `actor_id` bigint(20) unsigned DEFAULT NULL COMMENT 'FK -> tbluser.id (the person who acted). NOT `users`.',
+  `acting_for_id` bigint(20) unsigned DEFAULT NULL,
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  `metadata` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+  `correlation_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `causation_id` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `idempotency_key` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `occurred_at` datetime(3) NOT NULL,
+  `recorded_at` datetime(3) NOT NULL,
+  `module` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sub_module` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `tier` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `outcome` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `actor_kind` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `actor_label` varchar(160) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `acting_for_label` varchar(160) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `subject_label` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `subject_user_id` bigint(20) unsigned DEFAULT NULL,
+  `subject_department_id` bigint(20) unsigned DEFAULT NULL,
+  `summary` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `data_quality` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_event_uuid` (`event_uuid`),
+  UNIQUE KEY `uq_event_idem` (`sub_institute_id`,`idempotency_key`),
+  KEY `idx_event_tenant_time` (`sub_institute_id`,`occurred_at`),
+  KEY `idx_event_type` (`type`,`occurred_at`),
+  KEY `idx_event_entity` (`entity_type`,`entity_id`),
+  KEY `idx_event_t_module_time` (`sub_institute_id`,`module`,`occurred_at`),
+  KEY `idx_event_t_actor_time` (`sub_institute_id`,`actor_id`,`occurred_at`),
+  KEY `idx_event_t_subuser_time` (`sub_institute_id`,`subject_user_id`,`occurred_at`),
+  KEY `idx_event_t_entity_time` (`sub_institute_id`,`entity_type`,`entity_id`,`occurred_at`),
+  FULLTEXT KEY `ft_event_audit_text` (`actor_label`,`subject_label`,`summary`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `zz_probe_audit_change` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `event_id` bigint(20) unsigned NOT NULL,
+  `position` smallint(5) unsigned NOT NULL DEFAULT '0',
+  `field_key` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `field_label` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `value_type` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'text',
+  `change_kind` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'changed',
+  `classification` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'full',
+  `old_raw` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `new_raw` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `old_display` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `new_display` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_audit_change` (`sub_institute_id`,`event_id`,`field_key`),
+  KEY `idx_audit_change_event` (`event_id`,`position`),
+  KEY `idx_audit_change_field` (`sub_institute_id`,`field_key`,`event_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `zz_probe_audit_seal` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL DEFAULT '0',
+  `from_event_id` bigint(20) unsigned NOT NULL,
+  `to_event_id` bigint(20) unsigned NOT NULL,
+  `event_count` int(10) unsigned NOT NULL,
+  `digest` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `seal` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `prev_seal` char(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_audit_seal` (`sub_institute_id`,`from_event_id`),
+  KEY `idx_audit_seal_to` (`to_event_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `zz_probe_audit_legacy` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `source_table` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source_id` bigint(20) unsigned NOT NULL,
+  `batch_id` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `imported_at` datetime(3) NOT NULL,
+  `occurred_at` datetime(3) NOT NULL,
+  `type` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `module` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sub_module` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `tier` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `outcome` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `actor_kind` varchar(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `actor_id` bigint(20) unsigned DEFAULT NULL,
+  `actor_label` varchar(160) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `acting_for_id` bigint(20) unsigned DEFAULT NULL,
+  `acting_for_label` varchar(160) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `subject_label` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `subject_user_id` bigint(20) unsigned DEFAULT NULL,
+  `entity_type` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `entity_id` bigint(20) unsigned DEFAULT NULL,
+  `summary` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `data_quality` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'legacy',
+  `detail` longtext COLLATE utf8mb4_unicode_ci,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_audit_legacy_source` (`sub_institute_id`,`source_table`,`source_id`),
+  KEY `idx_legacy_t_time` (`sub_institute_id`,`occurred_at`,`id`),
+  KEY `idx_legacy_t_module_time` (`sub_institute_id`,`module`,`occurred_at`),
+  KEY `idx_legacy_t_actor_time` (`sub_institute_id`,`actor_id`,`occurred_at`),
+  KEY `idx_legacy_t_subuser_time` (`sub_institute_id`,`subject_user_id`,`occurred_at`),
+  KEY `idx_legacy_t_entity_time` (`sub_institute_id`,`entity_type`,`entity_id`,`occurred_at`),
+  KEY `idx_legacy_batch` (`batch_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+scratch tables left on db3: 0
+
+REHEARSAL PASSED on MariaDB 10.1.48-MariaDB

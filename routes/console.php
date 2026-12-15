@@ -575,3 +575,37 @@ TaskRunLedger::track(
         ->runInBackground(),
     'tasks.sync_crm_assignments'
 );
+
+/*
+ * AUDIT LOG (docs/platform-services/audit-log/CONTRACT.md section 7): seal the settled audit events, verify the seals, and put spooled events back.
+ *
+ * INERT UNTIL IT CAN WORK: the seal and the verify need AUDIT_HMAC_KEY in the environment (the key lives there, never in the database) and the seal table; the spool drain needs the
+ * audit columns. On a host without them each entry is skipped (and says so in the ledger), so deploying this file before the migrations or the key changes nothing.
+ * Sealing every five minutes keeps "not yet sealed" small on the Audit Log's health strip; the verify runs once a night. None of them sends anything or touches a business table.
+ */
+TaskRunLedger::track(
+    Schedule::command('audit:seal')
+        ->everyFiveMinutes()
+        ->when(fn () => filled(config('audit.seal.hmac_key')) && SchedulerGuards::tableIsThere('g2g_audit_seal'))
+        ->withoutOverlapping(10)
+        ->onOneServer(),
+    'audit.seal'
+);
+
+TaskRunLedger::track(
+    Schedule::command('audit:verify')
+        ->dailyAt('03:15')
+        ->when(fn () => filled(config('audit.seal.hmac_key')) && SchedulerGuards::tableIsThere('g2g_audit_seal'))
+        ->withoutOverlapping(30)
+        ->onOneServer(),
+    'audit.verify'
+);
+
+TaskRunLedger::track(
+    Schedule::command('audit:spool-drain')
+        ->everyFiveMinutes()
+        ->when(fn () => \App\Domain\Audit\AuditSchema::hasFacts())
+        ->withoutOverlapping(10)
+        ->onOneServer(),
+    'audit.spool_drain'
+);

@@ -43,7 +43,7 @@ Screen par 4 tab (`/platform-services/communication`):
 | Personal Gmail (Google sign-in) | **Banyu chhe, chhupu chhe** | Google Cloud OAuth client joiye |
 | Module na potana screen ma "Communication" panel / "message mokalo" button | **Banya chhe, koi screen ma jodya nathi** | Section 3, D22 |
 | Push notification | **Nathi** | FCM file nathi |
-| Code deploy | **Push + PR thayu (hp_erp #649, g2gv0 #449); merge ane deploy baki** | Tame merge karo, pachi section 6 no kram |
+| Code deploy | **Thayu: PR #649 + #449 merge, live par `schedule:run` chalyo (15 Dec)** | Fakat cron (har minute) tame confirm karo |
 
 ---
 

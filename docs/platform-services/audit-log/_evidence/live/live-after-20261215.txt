@@ -1,0 +1,11 @@
+recorded on db3: ["2027_01_15_090000_extend_g2g_event_for_audit","2027_01_15_091000_create_g2g_audit_seal","2027_01_15_092000_create_g2g_audit_legacy"]
+PASS  g2g_event has the 12 audit columns
+PASS  the 4 tenant-first indexes and the FULLTEXT index exist
+PASS  g2g_audit_change exists
+  g2g_event rows now: 2613 (rows with an audit sentence: 0)
+PASS  no existing row was lost (the backup had 2,613; later events only add)
+PASS  g2g_audit_seal exists
+PASS  g2g_audit_legacy exists and is empty (nothing was copied: the backfill is a separate step)
+PASS  no scratch table left behind
+
+ALL CHECKS PASSED

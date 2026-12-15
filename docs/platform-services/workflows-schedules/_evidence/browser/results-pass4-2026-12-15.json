@@ -1,0 +1,587 @@
+{
+ "at": "2026-12-15T06:51:13.897Z",
+ "screens": [
+  {
+   "width": 1440,
+   "name": "list",
+   "axe": [
+    {
+     "id": "landmark-banner-is-top-level",
+     "impact": "moderate",
+     "help": "Banner landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "header"
+    },
+    {
+     "id": "landmark-main-is-top-level",
+     "impact": "moderate",
+     "help": "Main landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "main"
+    }
+   ],
+   "smallTargets": 31,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440
+  },
+  {
+   "width": 1440,
+   "name": "builder-start",
+   "axe": [],
+   "smallTargets": 37,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440
+  },
+  {
+   "width": 1440,
+   "name": "builder-form",
+   "axe": [
+    {
+     "id": "aria-allowed-attr",
+     "impact": "critical",
+     "help": "Elements must only use supported ARIA attributes",
+     "nodes": 1,
+     "first": "#wfb-step-0-type"
+    }
+   ],
+   "smallTargets": 77,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440
+  },
+  {
+   "width": 1440,
+   "name": "history",
+   "axe": [
+    {
+     "id": "landmark-banner-is-top-level",
+     "impact": "moderate",
+     "help": "Banner landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "header"
+    },
+    {
+     "id": "landmark-main-is-top-level",
+     "impact": "moderate",
+     "help": "Main landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "main"
+    }
+   ],
+   "smallTargets": 33,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440
+  },
+  {
+   "width": 1440,
+   "name": "run-drawer",
+   "axe": [],
+   "smallTargets": 35,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440
+  },
+  {
+   "width": 1440,
+   "name": "system-jobs",
+   "axe": [
+    {
+     "id": "landmark-banner-is-top-level",
+     "impact": "moderate",
+     "help": "Banner landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "header"
+    },
+    {
+     "id": "landmark-main-is-top-level",
+     "impact": "moderate",
+     "help": "Main landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "main"
+    }
+   ],
+   "smallTargets": 53,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440
+  },
+  {
+   "width": 1440,
+   "name": "module-view",
+   "axe": [
+    {
+     "id": "landmark-banner-is-top-level",
+     "impact": "moderate",
+     "help": "Banner landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "header"
+    },
+    {
+     "id": "landmark-main-is-top-level",
+     "impact": "moderate",
+     "help": "Main landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "main"
+    }
+   ],
+   "smallTargets": 29,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1440,
+   "clientWidth": 1440
+  },
+  {
+   "width": 1440,
+   "name": "problems",
+   "console": [],
+   "page": [],
+   "requests": []
+  },
+  {
+   "width": 1024,
+   "name": "list",
+   "axe": [
+    {
+     "id": "landmark-banner-is-top-level",
+     "impact": "moderate",
+     "help": "Banner landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "header"
+    },
+    {
+     "id": "landmark-main-is-top-level",
+     "impact": "moderate",
+     "help": "Main landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "main"
+    }
+   ],
+   "smallTargets": 35,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1024,
+   "clientWidth": 1024
+  },
+  {
+   "width": 1024,
+   "name": "builder-start",
+   "axe": [],
+   "smallTargets": 37,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1024,
+   "clientWidth": 1024
+  },
+  {
+   "width": 1024,
+   "name": "builder-form",
+   "axe": [
+    {
+     "id": "aria-allowed-attr",
+     "impact": "critical",
+     "help": "Elements must only use supported ARIA attributes",
+     "nodes": 1,
+     "first": "#wfb-step-0-type"
+    }
+   ],
+   "smallTargets": 77,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1024,
+   "clientWidth": 1024
+  },
+  {
+   "width": 1024,
+   "name": "history",
+   "axe": [
+    {
+     "id": "landmark-banner-is-top-level",
+     "impact": "moderate",
+     "help": "Banner landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "header"
+    },
+    {
+     "id": "landmark-main-is-top-level",
+     "impact": "moderate",
+     "help": "Main landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "main"
+    }
+   ],
+   "smallTargets": 33,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1024,
+   "clientWidth": 1024
+  },
+  {
+   "width": 1024,
+   "name": "run-drawer",
+   "axe": [],
+   "smallTargets": 35,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1024,
+   "clientWidth": 1024
+  },
+  {
+   "width": 1024,
+   "name": "system-jobs",
+   "axe": [
+    {
+     "id": "landmark-banner-is-top-level",
+     "impact": "moderate",
+     "help": "Banner landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "header"
+    },
+    {
+     "id": "landmark-main-is-top-level",
+     "impact": "moderate",
+     "help": "Main landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "main"
+    }
+   ],
+   "smallTargets": 53,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1024,
+   "clientWidth": 1024
+  },
+  {
+   "width": 1024,
+   "name": "module-view",
+   "axe": [
+    {
+     "id": "landmark-banner-is-top-level",
+     "impact": "moderate",
+     "help": "Banner landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "header"
+    },
+    {
+     "id": "landmark-main-is-top-level",
+     "impact": "moderate",
+     "help": "Main landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "main"
+    }
+   ],
+   "smallTargets": 29,
+   "sample": [
+    "36x36 button \"Expand sidebar\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 1024,
+   "clientWidth": 1024
+  },
+  {
+   "width": 1024,
+   "name": "problems",
+   "console": [],
+   "page": [],
+   "requests": []
+  },
+  {
+   "width": 390,
+   "name": "list",
+   "axe": [
+    {
+     "id": "landmark-banner-is-top-level",
+     "impact": "moderate",
+     "help": "Banner landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "header"
+    },
+    {
+     "id": "landmark-main-is-top-level",
+     "impact": "moderate",
+     "help": "Main landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "main"
+    }
+   ],
+   "smallTargets": 18,
+   "sample": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  {
+   "width": 390,
+   "name": "builder-start",
+   "axe": [],
+   "smallTargets": 19,
+   "sample": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  {
+   "width": 390,
+   "name": "builder-form",
+   "axe": [
+    {
+     "id": "aria-allowed-attr",
+     "impact": "critical",
+     "help": "Elements must only use supported ARIA attributes",
+     "nodes": 1,
+     "first": "#wfb-step-0-type"
+    }
+   ],
+   "smallTargets": 22,
+   "sample": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  {
+   "width": 390,
+   "name": "history",
+   "axe": [
+    {
+     "id": "landmark-banner-is-top-level",
+     "impact": "moderate",
+     "help": "Banner landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "header"
+    },
+    {
+     "id": "landmark-main-is-top-level",
+     "impact": "moderate",
+     "help": "Main landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "main"
+    }
+   ],
+   "smallTargets": 18,
+   "sample": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  {
+   "width": 390,
+   "name": "run-drawer",
+   "axe": [],
+   "smallTargets": 19,
+   "sample": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  {
+   "width": 390,
+   "name": "system-jobs",
+   "axe": [
+    {
+     "id": "landmark-banner-is-top-level",
+     "impact": "moderate",
+     "help": "Banner landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "header"
+    },
+    {
+     "id": "landmark-main-is-top-level",
+     "impact": "moderate",
+     "help": "Main landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "main"
+    }
+   ],
+   "smallTargets": 21,
+   "sample": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  {
+   "width": 390,
+   "name": "module-view",
+   "axe": [
+    {
+     "id": "landmark-banner-is-top-level",
+     "impact": "moderate",
+     "help": "Banner landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "header"
+    },
+    {
+     "id": "landmark-main-is-top-level",
+     "impact": "moderate",
+     "help": "Main landmark should not be contained in another landmark",
+     "nodes": 1,
+     "first": "main"
+    }
+   ],
+   "smallTargets": 15,
+   "sample": [
+    "36x36 button \"Close navigation\"",
+    "126x32 a \"Workflows\"",
+    "125x32 a \"Schedules\"",
+    "135x32 a \"Integrations\"",
+    "159x32 a \"Communication\"",
+    "111x32 a \"AI Stack\""
+   ],
+   "horizontalScroll": false,
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  {
+   "width": 390,
+   "name": "problems",
+   "console": [],
+   "page": [],
+   "requests": []
+  }
+ ]
+}

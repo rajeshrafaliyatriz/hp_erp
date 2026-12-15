@@ -1,0 +1,504 @@
+[
+    {
+        "index": 915,
+        "methods": [
+            "DELETE"
+        ],
+        "uri": "api/task-management/calendar/shares/{id}",
+        "action": "App\\Http\\Controllers\\Api\\TaskManagement\\CalendarShareController@destroy",
+        "method_file": "app/Http/Controllers/Api/TaskManagement/CalendarShareController.php",
+        "start_line": 76,
+        "end_line": 86,
+        "classification": "unrecorded-writes",
+        "raw_writes": 0,
+        "eloquent_writes": 0,
+        "uncertain_writes": 0,
+        "writes_via_callees": 1,
+        "write_sites": [],
+        "recorder_sites": [],
+        "recorder_sinks": [],
+        "same_class_helpers": [
+            "taskContext",
+            "ok",
+            "fail"
+        ],
+        "delegation": {
+            "followed": [
+                {
+                    "line": 83,
+                    "expr": "$this->shares->unshare()",
+                    "callee": "App\\Services\\TaskManagement\\CalendarShareService::unshare",
+                    "how": "property type (declared or constructor-assigned)",
+                    "level": 1,
+                    "file": "app/Services/TaskManagement/CalendarShareService.php",
+                    "start": 28,
+                    "end": 32,
+                    "raw_writes": 1,
+                    "eloquent_writes": 0,
+                    "recorders": [],
+                    "sinks": [],
+                    "tables": [
+                        "task_management_calendar_shares"
+                    ],
+                    "audit_table_writes": [],
+                    "side": []
+                }
+            ],
+            "resolved_calls": 2,
+            "unresolved": [],
+            "unresolved_total": 0,
+            "untyped_variable_calls": 0
+        },
+        "side_effects": []
+    },
+    {
+        "index": 1558,
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/documents/{id}/confirm",
+        "action": "App\\Http\\Controllers\\Idms\\IdmsDocumentController@confirm",
+        "method_file": "app/Http/Controllers/Idms/IdmsDocumentController.php",
+        "start_line": 227,
+        "end_line": 277,
+        "classification": "delegated",
+        "raw_writes": 0,
+        "eloquent_writes": 1,
+        "uncertain_writes": 0,
+        "writes_via_callees": 1,
+        "write_sites": [
+            "L265 $document->save() in confirm"
+        ],
+        "recorder_sites": [],
+        "recorder_sinks": [],
+        "same_class_helpers": [
+            "actor",
+            "unauthenticated",
+            "fail",
+            "visible"
+        ],
+        "delegation": {
+            "followed": [
+                {
+                    "line": 266,
+                    "expr": "DocumentAuditService::log",
+                    "callee": "App\\Services\\Idms\\DocumentAuditService::log",
+                    "how": "static call",
+                    "level": 1,
+                    "file": "app/Services/Idms/DocumentAuditService.php",
+                    "start": 12,
+                    "end": 23,
+                    "raw_writes": 0,
+                    "eloquent_writes": 1,
+                    "recorders": [],
+                    "sinks": [],
+                    "tables": [
+                        "document_history"
+                    ],
+                    "audit_table_writes": [
+                        "document_history"
+                    ],
+                    "side": []
+                }
+            ],
+            "resolved_calls": 6,
+            "unresolved": [],
+            "unresolved_total": 0,
+            "untyped_variable_calls": 0
+        },
+        "side_effects": []
+    },
+    {
+        "index": 686,
+        "methods": [
+            "PUT"
+        ],
+        "uri": "api/employees-management/{id}/task-card-color",
+        "action": "App\\Http\\Controllers\\HRMS\\EmployeeDirectoryController@updateTaskCardColor",
+        "method_file": "app/Http/Controllers/HRMS/EmployeeDirectoryController.php",
+        "start_line": 1135,
+        "end_line": 1170,
+        "classification": "unrecorded-writes",
+        "raw_writes": 0,
+        "eloquent_writes": 0,
+        "uncertain_writes": 0,
+        "writes_via_callees": 1,
+        "write_sites": [],
+        "recorder_sites": [],
+        "recorder_sinks": [],
+        "same_class_helpers": [
+            "resolveApiIdentity",
+            "findForTenant",
+            "centerColumns",
+            "avatarUrl"
+        ],
+        "delegation": {
+            "followed": [
+                {
+                    "line": 1163,
+                    "expr": "app(App\\Services\\Account\\UserPreferences::class)->save()",
+                    "callee": "App\\Services\\Account\\UserPreferences::save",
+                    "how": "container: app(X::class)",
+                    "level": 1,
+                    "file": "app/Services/Account/UserPreferences.php",
+                    "start": 242,
+                    "end": 281,
+                    "raw_writes": 1,
+                    "eloquent_writes": 0,
+                    "recorders": [],
+                    "sinks": [],
+                    "tables": [
+                        "user_preferences"
+                    ],
+                    "audit_table_writes": [],
+                    "side": []
+                }
+            ],
+            "resolved_calls": 6,
+            "unresolved": [],
+            "unresolved_total": 0,
+            "untyped_variable_calls": 4
+        },
+        "side_effects": [
+            "storage"
+        ]
+    },
+    {
+        "index": 153,
+        "methods": [
+            "DELETE"
+        ],
+        "uri": "api/competency/library/taxonomy/{type}",
+        "action": "App\\Http\\Controllers\\Api\\Competency\\LibraryController@destroyTaxonomy",
+        "method_file": "app/Http/Controllers/Api/Competency/LibraryController.php",
+        "start_line": 1952,
+        "end_line": 2012,
+        "classification": "recorded",
+        "raw_writes": 0,
+        "eloquent_writes": 2,
+        "uncertain_writes": 2,
+        "writes_via_callees": 0,
+        "write_sites": [
+            "L1995 {expr}()->update() (receiver type unknown) in destroyTaxonomy",
+            "L1997 {expr}()->delete() (receiver type unknown) in destroyTaxonomy"
+        ],
+        "recorder_sites": [
+            "L2000 $this->logCompetencyActivity in destroyTaxonomy"
+        ],
+        "recorder_sinks": [
+            "s_competency_activity_log"
+        ],
+        "same_class_helpers": [
+            "competencyContext",
+            "resolveApiIdentity",
+            "taxonomyResource",
+            "resource",
+            "badRequest",
+            "baseQuery",
+            "ok"
+        ],
+        "delegation": {
+            "followed": [],
+            "resolved_calls": 3,
+            "unresolved": [],
+            "unresolved_total": 0,
+            "untyped_variable_calls": 2
+        },
+        "side_effects": []
+    },
+    {
+        "index": 1257,
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/reporting-line/assign",
+        "action": "App\\Http\\Controllers\\Api\\Org\\ReportingLineController@assign",
+        "method_file": "app/Http/Controllers/Api/Org/ReportingLineController.php",
+        "start_line": 185,
+        "end_line": 207,
+        "classification": "recorded",
+        "raw_writes": 1,
+        "eloquent_writes": 0,
+        "uncertain_writes": 0,
+        "writes_via_callees": 0,
+        "write_sites": [
+            "L314 DB::table()->where()->where()->update() [tbluser] in applyOne"
+        ],
+        "recorder_sites": [
+            "L319 EventRecorder->record in applyOne"
+        ],
+        "recorder_sinks": [
+            "event-store"
+        ],
+        "same_class_helpers": [
+            "resolveApiIdentity",
+            "applyOne",
+            "userInTenant",
+            "tenantOwnsRecord"
+        ],
+        "delegation": {
+            "followed": [],
+            "resolved_calls": 4,
+            "unresolved": [],
+            "unresolved_total": 0,
+            "untyped_variable_calls": 0
+        },
+        "side_effects": []
+    },
+    {
+        "index": 1563,
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/v1/documents/{id}/versions",
+        "action": "App\\Http\\Controllers\\Idms\\IdmsDocumentController@addVersion",
+        "method_file": "app/Http/Controllers/Idms/IdmsDocumentController.php",
+        "start_line": 349,
+        "end_line": 405,
+        "classification": "delegated",
+        "raw_writes": 0,
+        "eloquent_writes": 1,
+        "uncertain_writes": 0,
+        "writes_via_callees": 1,
+        "write_sites": [
+            "L375 $document->fill()->save() in addVersion"
+        ],
+        "recorder_sites": [],
+        "recorder_sinks": [],
+        "same_class_helpers": [
+            "actor",
+            "unauthenticated",
+            "fail",
+            "visible"
+        ],
+        "delegation": {
+            "followed": [
+                {
+                    "line": 385,
+                    "expr": "DocumentAuditService::logVersion",
+                    "callee": "App\\Services\\Idms\\DocumentAuditService::logVersion",
+                    "how": "static call",
+                    "level": 1,
+                    "file": "app/Services/Idms/DocumentAuditService.php",
+                    "start": 25,
+                    "end": 49,
+                    "raw_writes": 0,
+                    "eloquent_writes": 1,
+                    "recorders": [],
+                    "sinks": [],
+                    "tables": [
+                        "document_history"
+                    ],
+                    "audit_table_writes": [
+                        "document_history"
+                    ],
+                    "side": []
+                }
+            ],
+            "resolved_calls": 4,
+            "unresolved": [],
+            "unresolved_total": 0,
+            "untyped_variable_calls": 0
+        },
+        "side_effects": [
+            "queue"
+        ]
+    },
+    {
+        "index": 325,
+        "methods": [
+            "PUT"
+        ],
+        "uri": "api/competency/group-weights",
+        "action": "App\\Http\\Controllers\\Api\\Competency\\GroupWeightsController@update",
+        "method_file": "app/Http/Controllers/Api/Competency/GroupWeightsController.php",
+        "start_line": 84,
+        "end_line": 218,
+        "classification": "recorded",
+        "raw_writes": 0,
+        "eloquent_writes": 0,
+        "uncertain_writes": 0,
+        "writes_via_callees": 5,
+        "write_sites": [],
+        "recorder_sites": [
+            "L181 $this->logCompetencyActivity in update",
+            "L198 $this->logCompetencyActivity in update"
+        ],
+        "recorder_sinks": [
+            "s_competency_activity_log"
+        ],
+        "same_class_helpers": [
+            "competencyContext",
+            "resolveApiIdentity",
+            "num",
+            "payload"
+        ],
+        "delegation": {
+            "followed": [
+                {
+                    "line": 176,
+                    "expr": "GroupWeightStore::saveWeight",
+                    "callee": "App\\Support\\Competency\\GroupWeightStore::saveWeight",
+                    "how": "static call",
+                    "level": 1,
+                    "file": "app/Support/Competency/GroupWeightStore.php",
+                    "start": 110,
+                    "end": 122,
+                    "raw_writes": 3,
+                    "eloquent_writes": 0,
+                    "recorders": [],
+                    "sinks": [],
+                    "tables": [
+                        "s_competency_settings"
+                    ],
+                    "audit_table_writes": [],
+                    "side": []
+                },
+                {
+                    "line": 196,
+                    "expr": "GroupWeightStore::saveSwitch",
+                    "callee": "App\\Support\\Competency\\GroupWeightStore::saveSwitch",
+                    "how": "static call",
+                    "level": 1,
+                    "file": "app/Support/Competency/GroupWeightStore.php",
+                    "start": 73,
+                    "end": 76,
+                    "raw_writes": 2,
+                    "eloquent_writes": 0,
+                    "recorders": [],
+                    "sinks": [],
+                    "tables": [
+                        "s_competency_settings"
+                    ],
+                    "audit_table_writes": [],
+                    "side": []
+                }
+            ],
+            "resolved_calls": 12,
+            "unresolved": [],
+            "unresolved_total": 0,
+            "untyped_variable_calls": 0
+        },
+        "side_effects": []
+    },
+    {
+        "index": 2616,
+        "methods": [
+            "POST"
+        ],
+        "uri": "user/add_user",
+        "action": "App\\Http\\Controllers\\user\\tbluserController@store",
+        "method_file": "app/Http/Controllers/user/tbluserController.php",
+        "start_line": 593,
+        "end_line": 669,
+        "classification": "unrecorded-writes",
+        "raw_writes": 0,
+        "eloquent_writes": 1,
+        "uncertain_writes": 0,
+        "writes_via_callees": 0,
+        "write_sites": [
+            "L702 tbluserModel::insert in saveData"
+        ],
+        "recorder_sites": [],
+        "recorder_sinks": [],
+        "same_class_helpers": [
+            "writeGate",
+            "resolveApiIdentity",
+            "writeRefusal",
+            "actAs",
+            "saveData",
+            "userColumns"
+        ],
+        "delegation": {
+            "followed": [],
+            "resolved_calls": 5,
+            "unresolved": [],
+            "unresolved_total": 0,
+            "untyped_variable_calls": 1
+        },
+        "side_effects": [
+            "storage"
+        ]
+    },
+    {
+        "index": 1400,
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/signals/ingestion/connectors",
+        "action": "App\\Http\\Controllers\\Api\\Signals\\DataConnectorController@store",
+        "method_file": "app/Http/Controllers/Api/Signals/DataConnectorController.php",
+        "start_line": 106,
+        "end_line": 201,
+        "classification": "unrecorded-writes",
+        "raw_writes": 0,
+        "eloquent_writes": 1,
+        "uncertain_writes": 0,
+        "writes_via_callees": 0,
+        "write_sites": [
+            "L176 DataConnector::create in store"
+        ],
+        "recorder_sites": [],
+        "recorder_sinks": [],
+        "same_class_helpers": [
+            "resolveApiIdentity",
+            "tablesExist",
+            "externalAccountRules",
+            "readyProduct",
+            "scopeConfiguration",
+            "accountIdFor",
+            "presentConnector",
+            "safeAvailableAccounts",
+            "presentSync",
+            "syncStage",
+            "syncProgress",
+            "isMissingTableException"
+        ],
+        "delegation": {
+            "followed": [],
+            "resolved_calls": 19,
+            "unresolved": [],
+            "unresolved_total": 0,
+            "untyped_variable_calls": 5
+        },
+        "side_effects": []
+    },
+    {
+        "index": 1632,
+        "methods": [
+            "POST"
+        ],
+        "uri": "api/crm/contacts/{id}/transfer-ownership",
+        "action": "App\\Http\\Controllers\\Api\\Crm\\CrmContactController@transferOwnership",
+        "method_file": "app/Http/Controllers/Api/Crm/CrmContactController.php",
+        "start_line": 495,
+        "end_line": 524,
+        "classification": "recorded",
+        "raw_writes": 1,
+        "eloquent_writes": 0,
+        "uncertain_writes": 0,
+        "writes_via_callees": 0,
+        "write_sites": [
+            "L515 DB::table()->where()->update() [crm_contacts] in transferOwnership"
+        ],
+        "recorder_sites": [
+            "L521 $this->recordCrmAudit in transferOwnership"
+        ],
+        "recorder_sinks": [
+            "event-store"
+        ],
+        "same_class_helpers": [
+            "resolveApiIdentity",
+            "ownRow",
+            "auditEntityType"
+        ],
+        "delegation": {
+            "followed": [],
+            "resolved_calls": 3,
+            "unresolved": [],
+            "unresolved_total": 0,
+            "untyped_variable_calls": 0
+        },
+        "side_effects": []
+    }
+]

@@ -1,0 +1,66 @@
+APPLY: copying into g2g_audit_legacy. Batch bf-20261215-055529
+
+====================================================================================================
+s_competency_activity_log (module competency): 2548 rows; imported 2548; already there 0; skipped 0
+  rows whose change the old log cut short (marked in the sentence): 612; exactly 50 characters but complete JSON (not marked): 0; done by the system (no person recorded): 45
+  organisation  month      source rows  imported      already there  skipped
+  1             2025-07            39  39                        0        0
+  1             2025-10             1  1                         0        0
+  1             2026-01            32  32                        0        0
+  1             2026-02            31  31                        0        0
+  1             2026-03            38  38                        0        0
+  1             2026-04           183  183                       0        0
+  1             2026-05           260  260                       0        0
+  1             2026-06           421  421                       0        0
+  1             2026-07           835  835                       0        0
+  1             2026-08             2  2                         0        0
+  1             2026-12             6  6                         0        0
+  2             2026-12             5  5                         0        0
+  3             2026-07            58  58                        0        0
+  3             2026-08            80  80                        0        0
+  3             2026-12             6  6                         0        0
+  4             2026-12             2  2                         0        0
+  5             2026-12             2  2                         0        0
+  6             2026-08             7  7                         0        0
+  6             2026-09            33  33                        0        0
+  6             2026-10             2  2                         0        0
+  6             2026-12           228  228                       0        0
+  7             2026-09           258  258                       0        0
+  7             2026-12             7  7                         0        0
+  8             2026-12             2  2                         0        0
+  9             2026-12             2  2                         0        0
+  10            2026-12             2  2                         0        0
+  13            2026-12             2  2                         0        0
+  14            2026-12             2  2                         0        0
+  15            2026-10             2  2                         0        0
+  reconciliation: 2548 source rows = 2548 imported + 0 already there + 0 skipped: OK
+  example sentences: (printed on the terminal; not kept here because they name people)
+
+====================================================================================================
+s_performance_activity_log (module performance): 166 rows; imported 166; already there 0; skipped 0
+  rows whose change the old log cut short (marked in the sentence): 0; exactly 50 characters but complete JSON (not marked): 0; done by the system (no person recorded): 0
+  organisation  month      source rows  imported      already there  skipped
+  1             2025-03             1  1                         0        0
+  1             2026-03            27  27                        0        0
+  1             2026-04             4  4                         0        0
+  1             2026-05             2  2                         0        0
+  1             2026-06             1  1                         0        0
+  1             2026-07           108  108                       0        0
+  3             2026-07            15  15                        0        0
+  3             2026-08             1  1                         0        0
+  6             2026-08             2  2                         0        0
+  6             2026-09             5  5                         0        0
+  reconciliation: 166 source rows = 166 imported + 0 already there + 0 skipped: OK
+  example sentences: (printed on the terminal; not kept here because they name people)
+
+====================================================================================================
+talent_onboarding_activity_log (module onboarding): 7 rows; imported 7; already there 0; skipped 0
+  rows whose change the old log cut short (marked in the sentence): 0; exactly 50 characters but complete JSON (not marked): 0; done by the system (no person recorded): 0
+  organisation  month      source rows  imported      already there  skipped
+  3             2026-07             5  5                         0        0
+  3             2026-08             2  2                         0        0
+  reconciliation: 7 source rows = 7 imported + 0 already there + 0 skipped: OK
+  example sentences: (printed on the terminal; not kept here because they name people)
+
+TOTAL: 2721 source rows; imported 2721; already there 0; skipped 0.
+Batch bf-20261215-055529 holds 2721 new rows. To undo exactly this batch: php artisan audit:backfill --rollback=bf-20261215-055529

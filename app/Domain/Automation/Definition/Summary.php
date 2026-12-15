@@ -107,7 +107,14 @@ final class Summary
 
     private static function roleLabel(string $roleKey): string
     {
-        return in_array($roleKey, RoleKey::ALL, true) ? 'a ' . str_replace('_', ' ', $roleKey) : 'in that role';
+        if (! in_array($roleKey, RoleKey::ALL, true)) {
+            return 'in that role';
+        }
+
+        // "an HR manager", "a department head": the way a person says it, with HR in capitals and the article that fits the sound.
+        $words = (string) preg_replace('/^hr\b/', 'HR', str_replace('_', ' ', $roleKey));
+
+        return (preg_match('/^(HR|[aeiou])/', $words) === 1 ? 'an ' : 'a ') . $words;
     }
 
     /** @param  list<string>  $parts */
