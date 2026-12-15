@@ -9,9 +9,22 @@ use Mail;
 
 class signupOtpController extends Controller
 {
+    /**
+     * BOTH ACTIONS ARE SHUT (COM-009). These two routes are public (no token) and mail a four-digit code to any address a stranger types, behind only the global
+     * mail switch: a public mail relay. They have been dead only by accident: `App\Models\SignupOtp` below does not exist (its file was deleted on 19 Jun 2026), so
+     * both answered 500 and nobody noticed, and the front end never calls them. Creating the model would have switched the relay ON, so the answer is a plain 410
+     * instead, given before anything else happens (no validation, no database, no cache, no mail).
+     *
+     * Everything below each `return` is unreachable on purpose and left in place for the cleanup that removes this controller and its two routes.
+     */
+    private const SWITCHED_OFF = 'Signing up with an e-mailed code has been switched off.';
+
    // Send OTP
     public function sendOtp(Request $request)
     {
+        return response()->json(['status' => false, 'message' => self::SWITCHED_OFF], 410);
+
+        // UNREACHABLE: see the note above the class body. Kept for the cleanup, not for use.
         $request->validate([
             'email' => 'required|email'
         ]);
@@ -53,6 +66,9 @@ class signupOtpController extends Controller
     // Verify OTP
     public function verifyOtp(Request $request)
     {
+        return response()->json(['status' => false, 'message' => self::SWITCHED_OFF], 410);
+
+        // UNREACHABLE: see the note above the class body. Kept for the cleanup, not for use.
         $request->validate([
             'email' => 'required|email',
             'otp' => 'required'
