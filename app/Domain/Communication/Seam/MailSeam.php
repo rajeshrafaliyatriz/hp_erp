@@ -71,6 +71,11 @@ final class MailSeam
         }
         $wouldHold = $outside > 0 && $hold === null && $floor['state'] === 'shadow';
 
+        // A message made by Communicator already has its own ledger row: the floor above still holds it (a second line of defence), but no second legacy row is written.
+        if (SendContext::active()) {
+            return $hold === null;
+        }
+
         // ---- 2. the record (never allowed to change the decision) ---------------------------------------------------------------------------------------
         try {
             if (Ledger::ready() && $people !== []) {

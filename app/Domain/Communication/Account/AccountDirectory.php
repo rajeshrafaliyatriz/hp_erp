@@ -31,6 +31,9 @@ final class AccountDirectory
 {
     public const CHANNELS = ['email', 'sms', 'whatsapp'];
 
+    /** The short word on the state chip (CONTRACT.md section 9b); `state_sentence` is the long form. */
+    public const STATE_LABELS = ['connected' => 'Ready', 'needs_attention' => 'Needs attention', 'needs_reconnect' => 'Reconnect needed', 'disabled' => 'Switched off'];
+
     /**
      * @return list<array<string, mixed>> rows ready for the API, minus `can` (the controller adds the caller's rights)
      */
@@ -42,7 +45,10 @@ final class AccountDirectory
 
         foreach ($rows as &$row) {
             $h = $health[$row['key']] ?? null;
+            // what the SAVED configuration says; a failed attempt only changes the words a person reads (below), never whether the resolver may try again
+            $row['base_state'] = $row['state'];
             [$row['state'], $row['state_sentence']] = $this->stateOf($row['state'], $h);
+            $row['state_label'] = self::STATE_LABELS[$row['state']] ?? 'Needs attention';
             $row['last_ok_at'] = $h->last_ok_at ?? null;
             $row['last_ok_at_label'] = When::label($row['last_ok_at'], $zone);
             $row['last_error_sentence'] = $this->failedAfterLastSuccess($h) ? (string) $h->last_error : null;
@@ -270,7 +276,7 @@ final class AccountDirectory
     private function row(array $row): array
     {
         return $row + [
-            'owner_user_id' => null, 'module_key' => null, 'state_sentence' => '', 'last_ok_at' => null, 'last_ok_at_label' => null,
+            'owner_user_id' => null, 'module_key' => null, 'base_state' => null, 'state_label' => '', 'state_sentence' => '', 'last_ok_at' => null, 'last_ok_at_label' => null,
             'last_error_sentence' => null, 'sent_7d' => 0,
         ];
     }
@@ -289,7 +295,9 @@ final class AccountDirectory
             // a mailbox of a module is matched to a message by its MAILBOX module key (ModuleMap), not by the label
             $kind === 'module' && $row['module_key'] !== null ? (string) $row['module_key'] : (string) $row['owner']['ref'],
             ($parent ? 'Your group\'s ' : '') . (string) $row['label'],
-            (string) $row['state'],
+            // The resolver sees the configuration's state, not the last attempt's: if one failed send marked an account unusable, nothing could ever be sent through it
+            // again to prove it works, and a single busy moment at the mail server would be a permanent outage.
+            (string) ($row['base_state'] ?? $row['state']),
             $default && ! $parent,
             $default && $parent,
             $row['owner_user_id'] !== null ? (int) $row['owner_user_id'] : null,

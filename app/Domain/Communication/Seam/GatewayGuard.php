@@ -46,6 +46,10 @@ final class GatewayGuard
 
     public function after(?int $row, int $tenantId, string $accountKey, bool $accepted, ?string $providerMessageId, ?string $error): void
     {
+        if (SendContext::active()) {
+            return;   // Communicator records the outcome and the account's health itself
+        }
+
         try {
             if (! Ledger::ready()) {
                 return;
@@ -89,6 +93,11 @@ final class GatewayGuard
             $wouldHold => 'The safety floor is only watching on this server: it would have held this message.',
             default => null,
         };
+
+        // A message made by Communicator already has its own ledger row: the decision above still stands (the floor is a second line of defence), but no second legacy row is written.
+        if (SendContext::active()) {
+            return ['held' => $hold !== null, 'sentence' => (string) $reason, 'row' => null];
+        }
 
         $row = null;
 

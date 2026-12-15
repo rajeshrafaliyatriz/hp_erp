@@ -112,6 +112,7 @@ class AccountDirectoryTest extends TestCase
 
         foreach ($rows as $row) {
             $this->assertSame('connected', $row['state']);
+            $this->assertSame('Ready', $row['state_label']);
             $this->assertStringContainsString('not been used or tested yet', $row['state_sentence'], 'saved is not the same as working, and the sentence says so');
             $this->assertSame(0, $row['sent_7d']);
         }
@@ -132,8 +133,13 @@ class AccountDirectoryTest extends TestCase
         $ledger->health(self::T, $key, false, 'The mail server refused the login');
         $row = $directory->find(self::T, $key);
         $this->assertSame('needs_attention', $row['state']);
+        $this->assertSame('Needs attention', $row['state_label']);
         $this->assertStringContainsString('did not work', $row['state_sentence']);
         $this->assertSame('The mail server refused the login', $row['last_error_sentence']);
+
+        // ...but it is still ready to be tried: a failed send must never lock an account, or nothing could ever succeed through it again
+        $info = array_column($directory->infos(self::T), null, 'key')[$key];
+        $this->assertTrue($info->isReady(), 'a failure after the last success changes the words, not the right to try again');
 
         DB::table(Ledger::HEALTH)->where('account_key', $key)->update(['last_ok_at' => '2999-01-01 00:00:00']);
         $row = $directory->find(self::T, $key);
