@@ -56,6 +56,50 @@ class RightsMatrixApiTest extends TestCase
         $this->withHeaders(['Authorization' => 'Bearer not-a-token'])->getJson('/api/platform/communication/accounts')->assertStatus(401);
     }
 
+    /** A person whose only right is on the row of Communication itself (D15), with the given verbs. */
+    private function holderOfTheCommunicationRow(array $verbs, int $tenant = self::T): array
+    {
+        $menu = DB::table('tblmenumaster_g2g')->where('access_link', '/platform-services/communication')->value('id')
+            ?? DB::table('tblmenumaster_g2g')->insertGetId(['menu_name' => 'Communication', 'access_link' => '/platform-services/communication', 'status' => 0]);
+        $person = $this->person('administrator', [], $tenant);
+
+        DB::table('tblgroupwise_rights_g2g')->insert(
+            ['sub_institute_id' => $tenant, 'menu_id' => (int) $menu, 'profile_id' => $person['profile']]
+            + array_combine(array_map(fn (string $verb) => "can_{$verb}", $verbs), array_fill(0, count($verbs), 1)),
+        );
+
+        return $person;
+    }
+
+    public function test_the_row_of_communication_itself_gives_an_administrator_every_verb_and_nobody_else_anything(): void
+    {
+        $this->mailbox(self::T);
+        $admin = $this->holderOfTheCommunicationRow(['view', 'add', 'edit', 'delete']);
+        $looker = $this->holderOfTheCommunicationRow(['view']);
+
+        // the four verbs, with no module row at all
+        $this->comm('GET', '/overview', $admin)->assertOk();
+        $this->comm('GET', '/messages', $admin)->assertOk();
+        $this->comm('PUT', '/rules', $admin, ['mode' => 'sandbox'])->assertOk();
+        $this->assertSame('sandbox', Settings::mode(self::T));
+        $this->comm('POST', '/explain', $admin, [])->assertStatus(422);   // past the gate: refused by the validation, not by the right
+        $this->comm('DELETE', '/accounts/smtp:999', $admin)->assertNotFound();   // past the gate: the account is not there
+
+        // a person who may only look is stopped at every write
+        $this->comm('GET', '/accounts', $looker)->assertOk();
+        $this->comm('PUT', '/rules', $looker, ['mode' => 'live'])->assertForbidden();
+        $this->comm('POST', '/send', $looker, [])->assertForbidden();
+        $this->comm('DELETE', '/accounts/smtp:999', $looker)->assertForbidden();
+        $this->assertSame('sandbox', Settings::mode(self::T), 'the refused write changed nothing');
+
+        // a person with neither row, and an administrator of ANOTHER organisation, get nothing of this organisation
+        $this->comm('GET', '/accounts', $this->person('administrator', []))->assertForbidden();
+        $this->assertSame('observe', Settings::mode(self::T2));
+        $this->comm('PUT', '/rules', $this->holderOfTheCommunicationRow(['view', 'add', 'edit', 'delete'], self::T2), ['mode' => 'sandbox'])->assertOk();
+        $this->assertSame('sandbox', Settings::mode(self::T2));
+        $this->assertSame('sandbox', Settings::mode(self::T), 'and the first organisation is as it was');
+    }
+
     public function test_the_write_endpoint_changes_only_the_callers_organisation_and_needs_the_edit_right(): void
     {
         $editor = $this->person('hr_manager', ['organization' => ['view', 'edit']]);
@@ -119,12 +163,12 @@ class RightsMatrixApiTest extends TestCase
         $this->assertSame($expected, $found, 'a route whose gate is weaker than its verb, or missing, lets a person past the first door');
     }
 
-    public function test_every_gate_is_the_one_platform_services_row_per_module_and_the_self_service_route_asks_only_for_a_token(): void
+    public function test_every_gate_is_the_module_row_or_the_row_of_communication_itself_and_the_self_service_route_asks_only_for_a_token(): void
     {
         foreach (app('router')->getRoutes() as $route) {
             if (str_starts_with($route->uri(), 'api/platform/communication')) {
                 $gate = collect($route->gatherMiddleware())->first(fn ($m) => is_string($m) && str_starts_with($m, 'platformright:'));
-                $this->assertStringStartsWith('platformright:/platform-services/workflow?module={module},', (string) $gate, $route->uri());
+                $this->assertMatchesRegularExpression('~^platformright:/platform-services/workflow\?module=\{module\}\|/platform-services/communication,(view|add|edit|delete)$~', (string) $gate, $route->uri());
             }
 
             if ($route->uri() === 'api/account/communication') {

@@ -1,0 +1,21 @@
+== UNDO TEST dev: rollback only this file ==
+
+   INFO  Rolling back migrations.  
+
+  2027_01_14_110000_add_communication_menu_row .......................................................... 69.32ms DONE
+
+-- after the undo (read-only check):
+    "verdict": "READY: columns present, parent present, row absent",
+    "holding": 0,
+    "all_grants": 0,
+    "row": null
+== UP AGAIN ==
+
+   INFO  Running migrations.  
+
+  2027_01_14_110000_add_communication_menu_row ............................................................... 1s DONE
+
+    "verdict": "OK: the row is hidden and every Administrator profile holds it with all four rights, nobody else",
+    "holding": 22,
+    "all_grants": 22,
+        "id": 513,

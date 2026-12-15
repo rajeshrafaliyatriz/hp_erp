@@ -1,0 +1,9 @@
+== DRY RUN (--pretend), dev ==
+
+  [37;44m INFO [39;49m Running migrations.  
+
+  2027_01_14_110000_add_communication_menu_row [90m.......................................................................[39m  
+  [90m⇂ SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tblmenumaster_g2g' LIMIT 1[39m  
+
+
+NOTE: in --pretend mode every SELECT answers 'no rows', so the migration stops at its first table check and prints that one query. The real dry run is the read-only check rights-row-before-<connection>-20261215.json (READY on both hosts: columns present, parent row present, row absent, 22 / 25 Administrator profiles to grant).

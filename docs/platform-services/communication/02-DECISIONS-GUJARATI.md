@@ -12,7 +12,7 @@ Biju menu hu nathi shuru karto: **tamari ha pachi j.**
 
 | # | Shu | Kem jaruri |
 |---|---|---|
-| 1 | **D15: rights ni ek navi hidden menu row banavvi?** (database write, etle puchu chhu) | Atyare real administrators pase Platform Services na module rows par fakat View chhe (dev par 18 mathi 2 profile, live par 14 mathi 0 ne write flags). Etle API ma "add / edit / delete" real administrator ne 403 aapse. Test organisation ma mein e flags sentinel profile ne j aapya chhe. |
+| 1 | **D15: rights ni navi hidden menu row** - **THAYU** (mein nakki karyu ane dev + live par kari didhu) | Atyare real administrators pase Platform Services na module rows par fakat View chhe (dev par 18 mathi 2 profile, live par 14 mathi 0 ne write flags). Etle API ma "add / edit / delete" real administrator ne 403 aapse. Test organisation ma mein e flags sentinel profile ne j aapya chhe. |
 | 2 | **D12: SMS gateway key rotate karo** (organisation 1 ane 6, ane live par organisation 15) | Juna code thi aa key bija organisation ne dekhati hati (COM-001). Fix thayo chhe, pan je key e dekhayi gayi hoy te badalvi joiye. Hu e rows vanchyo nathi. |
 | 3 | **Live site par debug band karo** (`APP_DEBUG=false`, `APP_ENV=production`) | Live par "Debug Mode ENABLED" chhe (COM-023). Aa Communication no bug nathi, pan secrets lik thavano jokham vadharey chhe. Server tamaro. |
 | 4 | **WhatsApp account INR billing par chhe ke nahi, 31 Dec 2026 pehla joi lo** | 1 Jan 2027 thi non-INR account delivery band kare (agent-read, Meta no sarkari page haju vachvo baki: W1). |
@@ -165,7 +165,10 @@ Mein pehla kahyu hatu "write flags missing hoy to ja top-up". Measure karyu to m
 
 ---
 
-## D15. Rights ni navi hidden menu row - **tamari ha joiye (database write)**
+## D15. Rights ni navi hidden menu row - **tame "decide by yourself" kahyu: mein nakki karyu ane KARI DIDHU (15 Dec, dev + live)**
+
+**Update:** raasta 1 (navi hidden row `/platform-services/communication`) dev par (22 administrator role) ane live db3 par (25) thai gayo. Undo dev par test karyo (kadhine fari umeryu). Gate: `platformright:/platform-services/workflow?module={module}|/platform-services/communication,<verb>`. Test: 53 API test pass; mutation (gate mathi navi row kadhi) te test red thay chhe. Live par code deploy na thay tya sudhi asar nathi. Evidence: `_evidence/db/rights-row-*`, changelog row 119. Neeche nu junu lakhan (shu hatu, kem) rakhyu chhe.
+
 
 **Shu chhe:** API darek action par Platform Services nu "workflow" row (module-wise 7 row) check kare chhe: view = vanchvu, add = banavvu / mokalvu, edit = badalvu / test / retry, delete = kadhvu. Mein measure karyu: real administrators pase e row par write flags **dev par 18 mathi 2 profile, live par 14 mathi 0**. Etle real administrator "view" kari shake pan "edit / send" par 403.
 
@@ -234,7 +237,10 @@ Mein pehla kahyu hatu "write flags missing hoy to ja top-up". Measure karyu to m
 
 ---
 
-## D22. Module na potana screen ma Communication panel ane "message mokalo" dialog - **tamare jagya kaho**
+## D22. Module na potana screen ma Communication panel ane "message mokalo" dialog - **mein nakki karyu: atyare nahi jodu (15 Dec)**
+
+**Update:** tame "decide by yourself" kahyu. Nirnay: atyare koi module screen ma nathi jodtu (bija session na chalta kaam sathe takraav ane "duplicate screen nahi" salah). `?module=` view thi darek module nu potanu Communication male chhe. Jyare tame kaho "aa screen ma button joiye", tyare ek j jagya e jodu. Neeche junu lakhan.
+
 
 **Shu chhe:** Mein **be ghatak banavya chhe**: (1) `CommunicationPanel` (ek module na Messages + Activity, bija module na screen ma ghusadva), (2) `SendMessageDialog` (mokalta pehla "kayo account ane kem" batave). **Pan koi module screen ma jodya nathi** (g2gv0 ma tapasyu: koi import nathi, read in source). Aaje "darek module nu potanu view" fakat `/platform-services/communication?module=hrms` (existing Platform Services pattern) thi male chhe.
 

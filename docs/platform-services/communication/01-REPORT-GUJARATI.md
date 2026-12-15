@@ -28,7 +28,7 @@ Dev par aa back-end API: `/api/platform/communication/*` (overview, rules, accou
 | COM-001 | **Critical.** Tamari organisation ma SMS gateway na hoy to bija organisation (1 ane 6) no gateway URL ane `apikey=` dekhato hato | **Fixed** (`2b97aee6`, tenant isolation test; mutation: pachu todyu to test red) | Bija organisation no gateway have kyarey nathi aavto. **Key rotate karvi (D12): tamaro action** |
 | COM-002 | **Critical.** CRM `bulk-message` + 2 proxy gate / consent / cap vagar khara mail, SMS, WhatsApp mokalta | **Fixed** (g2gv0 `05cf264b`; 35 test) | `COMM_NEXT_SEND_ENABLED=true` na hoy tya sudhi refuse |
 | COM-003 | Juna Communication console 3 nakli contact ne khara message mokalto, log browser ma | **Fixed** (g2gv0 `feb112db`) | Console kadhi didhu, navi 4 tab screen |
-| COM-004 | Integration save / test / delete ne fakat View right joiye | **Open: D15 joiye** | Real administrators pase write flags nathi (dev 18 mathi 2, live 14 mathi 0), etle navi API ma add / edit / delete real admin ne 403 aapse jyaa sudhi D15 |
+| COM-004 | Integration save / test / delete ne fakat View right joiye | **Navi Communication API mate fixed (D15, 15 Dec, dev + live); juna Integration page nu write-right baki (D2)** | Real administrators pase write flags nathi (dev 18 mathi 2, live 14 mathi 0) hata: hve hidden row `/platform-services/communication` 22 (dev) / 25 (live) administrator ne 4 right sathe malyo. Code deploy pachi asar |
 | COM-005 | SMTP / webhook tile koi sender vanchto nathi | **Partly** | Navi Accounts tab asli tables (`smtp_details`, SMS, WhatsApp) vanche chhe. Juna Integration tile haju URL thi chhe (D2) |
 | COM-006 | Koi clock nathi: 8 job 6 Oct thi padya chhe | **Built, live par chalu nathi** | `communications:dispatch` + potano heartbeat + screen par strip. Live par clock chalu karvu tamaro action (D19) |
 | COM-007 | "Sent" = "accepted" | **Fixed navi raste** | Ledger: waiting, sending, accepted, delivered, read, failed, bounced, not sent, unknown. Email / SMS / push "Delivered" nahi kahe. WhatsApp status Meta nu signed webhook thi (`e9ee9c61`) |
@@ -78,7 +78,7 @@ Dev par aa back-end API: `/api/platform/communication/*` (overview, rules, accou
 
 ## 6. Baki rahelu (remaining gaps)
 
-1. **D15** (rights row): jyaa sudhi real administrators ne write right nathi.
+1. ~~D15 (rights row)~~ **Thayu 15 Dec (dev + live)**; code deploy pachi asar. Real-login browser check baki (PHPUnit ane database check thi sidhdh).
 2. **SMS ane WhatsApp channel koi message type ma nathi** (known defect): gateway ane approved template aavya pachi.
 3. **Template test endpoint** badhi channel caller ne mokle chhe (T4 deviation): floor ni andar safe, pan faithful test nathi.
 4. **Account Test (SMS)** ledger ma record nathi thatu.
@@ -99,7 +99,7 @@ Poora Gujarati explanation, example ane mari salah: **`02-DECISIONS-GUJARATI.md`
 
 ## 8. Live (db3) par shu thayu
 
-**Be migration** (`2027_01_14_100000_*`, `2027_01_14_100100_*`) live par chadhi: 6 navi khali table `g2g_comm_*`. DB-RULES na safeguard: dry run, scratch probe (12 / 12), before-image, undo, SELECT, `DB-CHANGELOG` row 117. **Kai data row nathi lakhyo. Menu / rights row nathi badli. Koi organisation observe thi aagal nathi.** Undo: table drop (khali).
+**Be migration** (`2027_01_14_100000_*`, `2027_01_14_100100_*`) live par chadhi: 6 navi khali table `g2g_comm_*`. **Ane 15 Dec bapore ek triji** (`2027_01_14_110000_add_communication_menu_row`): navi hidden row `/platform-services/communication` (id 508) ane 25 administrator role ne 4 right (kai juno badlyu nathi; dev par pehla test: row 512 -> undo test -> 513; changelog row 119). DB-RULES na safeguard: dry run, scratch probe (12 / 12), before-image, undo, SELECT, `DB-CHANGELOG` row 117. **Kai data row nathi lakhyo. Menu / rights row nathi badli. Koi organisation observe thi aagal nathi.** Undo: table drop (khali).
 
 Dev par: 6 table (khali), ane test mate sentinel organisation 99351 / 99352 (section 9).
 

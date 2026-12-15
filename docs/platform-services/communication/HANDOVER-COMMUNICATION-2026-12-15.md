@@ -4,7 +4,7 @@ Read this first, then `00-PROGRESS.md` section 11 (the log), then `01-REPORT-GUJ
 
 ## 1. State in one paragraph
 
-Built, committed, tested and looked at in a real browser: the ledger and its states, the resolver, the three drivers, the delivery clock, the Google send driver (hidden), the API (7 controllers), the four screens, the My Profile channel grid, the safety floor and the modes. **Nothing is pushed and nothing is deployed.** Live (db3) has only the two empty-table migrations (changelog row 117). Everything on this PC is cleaned up (section 3). What is left is **owner input** (section 5) and a few things only a later pass can do (section 6). **Do not start the next Platform Services menu until the owner says so.**
+Built, committed, tested and looked at in a real browser: the ledger and its states, the resolver, the three drivers, the delivery clock, the Google send driver (hidden), the API (7 controllers), the four screens, the My Profile channel grid, the safety floor and the modes. **Nothing is pushed and nothing is deployed.** Live (db3) has only the two empty-table migrations (changelog row 117). Everything on this PC is cleaned up (section 3). D15 (the rights row) was decided by me at the owner's word ("decide by yourself") and is DONE on dev and live (migration `2027_01_14_110000_add_communication_menu_row`, changelog row 119; the new gate is in the code only, not deployed). What is left is **owner input** (section 5) and a few things only a later pass can do (section 6). **Do not start the next Platform Services menu until the owner says so.**
 
 ## 2. Commits (hp_erp on `Milan-2`, g2gv0 on `milan1`), newest first, none pushed
 
@@ -27,7 +27,7 @@ Fixed and photographed again (g2gv0 `499cd81b`, hp_erp `1b32d16a`): the phone Ac
 
 ## 5. What the owner must decide or supply
 
-D15 rights row (a database write; real administrators lack the write flags: dev 2 of 18, live 0 of 14, so on a real login add/edit/delete answer 403 until then); D22 where the module panel and the send dialog go; D2 where the five non-communication tiles live; rotate the SMS gateway key (COM-001) and switch live debug off (COM-023); WhatsApp billing in INR before 31 Dec 2026; a Google Cloud OAuth client, a sending mailbox, a WhatsApp number with an approved template, SMS DLT ids, a clock on live (`schedule:run`), the FCM file. Also: the owner's own test address or number appears in five tracked files of other sessions (listed in `00-PROGRESS.md` section 11); not mine, not touched. Full text: `02-DECISIONS-GUJARATI.md`.
+~~D15 rights row~~ DONE (dev row 513 with 22 grants, live row 508 with 25 grants; effective once the back end is deployed); D22 decided by me: not mounted for now, the owner says where when he wants a button; D2 where the five non-communication tiles live; rotate the SMS gateway key (COM-001) and switch live debug off (COM-023); WhatsApp billing in INR before 31 Dec 2026; a Google Cloud OAuth client, a sending mailbox, a WhatsApp number with an approved template, SMS DLT ids, a clock on live (`schedule:run`), the FCM file. Also: the owner's own test address or number appears in five tracked files of other sessions (listed in `00-PROGRESS.md` section 11); not mine, not touched. Full text: `02-DECISIONS-GUJARATI.md`.
 
 ## 6. If work continues (in this order, only after the owner has answered)
 

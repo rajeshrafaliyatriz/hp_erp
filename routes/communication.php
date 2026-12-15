@@ -22,13 +22,15 @@ use Illuminate\Support\Facades\Route;
 | Registered bare in bootstrap/app.php (one `Route::group([], base_path('routes/communication.php'))` line, like routes/platform.php): these routes are reached by the
 | token-authenticated frontend and a session guard would 401 them.
 |
-| ONE RIGHT PER VERB, on the Platform Services row of the module (`?module=` picks it; blank means any of the seven): view reads, add creates and sends, edit changes, tests
-| and retries, delete removes. What a person may do to WHICH record is then decided again inside the services (the organisation from the token, the module of the record), and a
+| ONE RIGHT PER VERB, on the Platform Services row of the module (`?module=` picks it; blank means any of the seven) OR on the row of Communication itself
+| (`/platform-services/communication`, a hidden leaf granted to Administrators, decision D15; the same shape as `/platform-services/my-workflows` for the Workflows API): view
+| reads, add creates and sends, edit changes, tests and retries, delete removes. The module rows seed add, edit and delete as 0 and the matrix has no administrator bypass, which
+| is why the second row exists. What a person may do to WHICH record is then decided again inside the services (the organisation from the token, the module of the record), and a
 | record of another organisation is always "not found", never "not allowed".
 */
 
 // THE ONLY PLACE THE GATE IS WRITTEN. `Rights` (the `can {}` of every row) reads it back from the route being served, so changing it here changes both.
-$gate = static fn (string $verb): string => 'platformright:/platform-services/workflow?module={module},' . $verb;
+$gate = static fn (string $verb): string => 'platformright:/platform-services/workflow?module={module}|/platform-services/communication,' . $verb;
 
 Route::prefix('api/platform/communication')
     ->middleware(['api', AiAuth::class, AiRateLimit::class . ':platform', AiContextHydrator::class])
