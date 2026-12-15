@@ -1,0 +1,44 @@
+{
+    "connection": "live",
+    "host": "128.199.17.97",
+    "database": "hp_erp",
+    "checked_at_php": "2026-12-15T05:46:00+00:00",
+    "phase": "after",
+    "server": {
+        "version": "10.1.48-MariaDB",
+        "sql_mode": "NO_ENGINE_SUBSTITUTION",
+        "session_tz": "SYSTEM",
+        "system_tz": "IST"
+    },
+    "migrations_recorded": [
+        "2027_01_14_100000_create_g2g_comm_ledger_tables",
+        "2027_01_14_100100_create_g2g_comm_config_tables"
+    ],
+    "newest_recorded_migrations": [
+        "2027_01_14_100100_create_g2g_comm_config_tables",
+        "2027_01_14_100000_create_g2g_comm_ledger_tables",
+        "2027_01_13_090000_create_menu_right_shadow_log_table"
+    ],
+    "tables_present": [
+        "g2g_comm_message",
+        "g2g_comm_event",
+        "g2g_comm_heartbeat",
+        "g2g_comm_template",
+        "g2g_comm_account",
+        "g2g_comm_account_health"
+    ],
+    "row_counts": {
+        "g2g_comm_message": 0,
+        "g2g_comm_event": 0,
+        "g2g_comm_heartbeat": 0,
+        "g2g_comm_template": 0,
+        "g2g_comm_account": 0,
+        "g2g_comm_account_health": 0
+    },
+    "probe_tables_left": [],
+    "tenant_setting_comm_rows": 0,
+    "saved": [
+        "show-create-live-20261215.sql",
+        "structure-live-20261215.json"
+    ]
+}

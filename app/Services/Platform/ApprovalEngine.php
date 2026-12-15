@@ -2,8 +2,11 @@
 
 namespace App\Services\Platform;
 
+use App\Services\Events\EventRecorder;
 use App\Support\RoleKey;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Generic approval-chain enforcement over `g2g_platform_approval_steps`, for
@@ -40,6 +43,19 @@ use Illuminate\Support\Facades\DB;
  * is not enforced — `openFor()` returns an empty step list and the calling
  * controller's existing behaviour is unchanged, which is exactly what "declared
  * but not yet enforced" already means for the other five points today.
+ *
+ * ── A CHAIN THAT GOVERNS BUT CANNOT BE USED (WS-021) ─────────────────────────
+ *
+ * "No active chain" and "an active chain that yields no steps" both come back as an empty
+ * list, and every caller reads an empty list as "nothing to enforce here". For the second
+ * the reading is wrong: one step the translator cannot honour (a role this system does not
+ * have, a named person who has since been switched off ...) throws the WHOLE chain away and
+ * the record goes through as if nobody had configured one. THIS CLASS STILL DOES THAT, ON
+ * PURPOSE: changing it is a decision about what newly blocks (see
+ * `Docs/platform-services/workflows-schedules` and the WS-021 report). What it now does is
+ * say so: one `platform.approval.chain_voided` audit event, with the tenant, the point, the
+ * record (when there is one), the chain and the reason in words. The event is recorded
+ * after the answer is decided and cannot change it (see `chainVoided()`).
  */
 class ApprovalEngine
 {
@@ -55,12 +71,18 @@ class ApprovalEngine
 
     /**
      * The chain that would govern this subject right now, translated and ready
-     * to freeze — or `[]` if no active chain matches (nothing to enforce).
+     * to freeze — or `[]` if no active chain matches (nothing to enforce), or if
+     * one matches and cannot be used (see the class note; that second case is
+     * audited).
+     *
+     * `$subjectType` and `$subjectId` are only for the audit event: the record the
+     * chain was asked about, when there is one (`openFor()` passes it; the check a
+     * domain makes BEFORE its record exists passes none).
      *
      * @param  array<string, float|int>  $context
      * @return array<int, array<string, mixed>>
      */
-    public function chainFor(int $tenantId, string $flowKey, array $context = []): array
+    public function chainFor(int $tenantId, string $flowKey, array $context = [], ?string $subjectType = null, ?int $subjectId = null): array
     {
         $chain = $this->selector->select($tenantId, $flowKey, $context)['chain'];
 
@@ -70,11 +92,86 @@ class ApprovalEngine
 
         $steps = json_decode((string) $chain->steps, true);
 
-        if (! is_array($steps) || $steps === []) {
+        if (! is_array($steps)) {
+            $this->chainVoided($tenantId, $flowKey, $chain, $subjectType, $subjectId, 'The chain\'s steps could not be read.');
+
             return [];
         }
 
-        return $this->selector->translateSteps($steps, $tenantId, (int) $chain->id) ?? [];
+        if ($steps === []) {
+            $this->chainVoided($tenantId, $flowKey, $chain, $subjectType, $subjectId, 'The chain has no steps.');
+
+            return [];
+        }
+
+        $translated = $this->selector->translateStepsWithReason($steps, $tenantId, (int) $chain->id);
+
+        if ($translated['steps'] === null) {
+            $this->chainVoided($tenantId, $flowKey, $chain, $subjectType, $subjectId, (string) $translated['reason']);
+
+            return [];
+        }
+
+        return $translated['steps'];
+    }
+
+    /**
+     * WS-021. A chain governs this point and gave the record nothing: say so in the audit log.
+     *
+     * Written after the outcome is already decided and swallowing its own failure, because
+     * an audit line must never be the reason an offer, a transfer or a task completion
+     * goes (or does not go) through: an event store that is down leaves the answer exactly
+     * as it would have been. A failure is only logged.
+     *
+     * The actor is the system (null): this class does not know who submitted the record,
+     * and the record's own id, in the event, is how to find out.
+     */
+    private function chainVoided(int $tenantId, string $flowKey, object $chain, ?string $subjectType, ?int $subjectId, string $reason): void
+    {
+        try {
+            app(EventRecorder::class)->record(
+                type: 'platform.approval.chain_voided',
+                subInstituteId: $tenantId,
+                // Filed under the record when there is one, so the record's own history shows it;
+                // under the chain when the question came before any record existed.
+                entityType: $subjectType ?? 'platform_workflow',
+                entityId: $subjectType !== null ? $subjectId : (int) $chain->id,
+                actorId: null,
+                payload: [
+                    'flow_key' => $flowKey,
+                    'workflow_id' => (int) $chain->id,
+                    'workflow_name' => (string) $chain->name,
+                    'record_type' => $subjectType,
+                    'record_id' => $subjectId,
+                    'reason' => $reason,
+                    'effect' => 'No approval step was opened from this chain, so the record carried on without it.',
+                ],
+            );
+        } catch (Throwable $failure) {
+            Log::warning('platform_chain.void_not_audited', [
+                'sub_institute_id' => $tenantId,
+                'flow_key' => $flowKey,
+                'workflow_id' => (int) $chain->id,
+                'reason' => $reason,
+                'failure' => $failure->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Whether a step whose breach action is `auto_approve` / `auto_reject` may really decide by itself.
+     *
+     * ONE QUESTION, ASKED BY BOTH SIDES. The sweep asks it before it decides anything
+     * (`autoDecide()`), and `WorkflowController` asks it before it will SAVE such a step
+     * (WS-022): a screen must not offer what the engine will not do, so both read this and
+     * neither reads the setting directly.
+     *
+     * Defaults to off, and nothing in this repository switches it on: an operator does, by
+     * defining `platform_services.auto_decisions_enabled`.
+     */
+    public static function autoDecisionsEnabled(): bool
+    {
+        return (bool) config('platform_services.auto_decisions_enabled', false);
     }
 
     /**
@@ -95,7 +192,7 @@ class ApprovalEngine
         int $subjectId,
         array $context = []
     ): array {
-        $chain = $this->chainFor($tenantId, $flowKey, $context);
+        $chain = $this->chainFor($tenantId, $flowKey, $context, $subjectType, $subjectId);
 
         if ($chain === []) {
             return [];
@@ -424,16 +521,18 @@ class ApprovalEngine
     /**
      * Decide a step because its SLA passed and nobody acted. Mirrors
      * `LeaveApprovalWorkflow::autoDecide()`, behind the same kind of kill
-     * switch — `config('platform_services.auto_decisions_enabled', false)`,
+     * switch — `autoDecisionsEnabled()`, which reads
+     * `config('platform_services.auto_decisions_enabled', false)`,
      * defaulting off so no enforced domain starts auto-deciding the day this
      * ships because a tenant saved a chain with an auto_approve/auto_reject
-     * rule to see what the screen offered.
+     * rule to see what the screen offered. (Saving one is now refused while the
+     * switch is off: `WorkflowController::deadOptionProblem()`, WS-022.)
      *
      * @return array<string, mixed>|null
      */
     private function autoDecide(object $step, string $action, $now, array $base): ?array
     {
-        if (! config('platform_services.auto_decisions_enabled', false)) {
+        if (! self::autoDecisionsEnabled()) {
             return array_merge($base, ['action' => 'auto_skipped', 'note' => 'auto-decisions are switched off']);
         }
 

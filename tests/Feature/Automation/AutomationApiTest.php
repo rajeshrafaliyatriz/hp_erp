@@ -446,6 +446,8 @@ class AutomationApiTest extends TestCase
 
         $health = $this->api('GET', '/health', $employee)->assertOk()->json('data');
         $this->assertSame('never', $health['status']);
+        $this->assertIsString($health['zone'], 'the clock names the zone of the organisation, so its Details can name a day without another request');
+        $this->assertNotSame('', $health['zone']);
         $this->assertStringContainsString('never run', $health['message']);
     }
 
@@ -477,5 +479,170 @@ class AutomationApiTest extends TestCase
 
         $this->assertSame(['edit' => false, 'run' => false, 'pause' => false, 'archive' => false], $forViewer);
         $this->assertSame(['edit' => true, 'run' => true, 'pause' => true, 'archive' => true], $forAdmin);
+    }
+
+    // ─── what the screens asked for on 14 Dec (T2a and T2b, "needs from the lead") ────────────────────────────────────────────────────
+
+    public function test_the_runs_can_be_narrowed_to_one_module_and_the_page_names_the_organisations_zone(): void
+    {
+        $admin = $this->admin();
+        $inLms = (int) $this->api('POST', '', $admin, ['name' => 'Learning reminder', 'scope_type' => 'tenant', 'module' => 'lms', 'definition' => $this->manual()])->assertCreated()->json('data.id');
+        $this->api('POST', "/$inLms/activate", $admin)->assertOk();
+        $personal = $this->personalWorkflow($admin, 'Mine');
+        $this->api('POST', "/$inLms/run", $admin)->assertSuccessful();
+        $this->api('POST', "/$personal/run", $admin)->assertSuccessful();
+
+        $this->assertSame(2, $this->api('GET', '/runs', $admin)->json('data.total'), 'both runs, with no filter');
+        $lms = $this->api('GET', '/runs?module=lms', $admin)->assertOk();
+        $this->assertSame(1, $lms->json('data.total'), 'only the run of the Learning workflow');
+        $this->assertSame('Learning reminder', $lms->json('data.rows.0.automation.name'));
+        $this->assertSame(0, $this->api('GET', '/runs?module=hrms', $admin)->json('data.total'), 'a module with no workflow has no runs');
+        $this->assertSame(1, $this->api('GET', '/runs?module=lms&automation_id=' . $inLms, $admin)->json('data.total'), 'the filters add up');
+        $this->assertSame(0, $this->api('GET', '/runs?module=lms&automation_id=' . $personal, $admin)->json('data.total'), 'a different workflow is not of that module');
+
+        $zone = $this->api('GET', '/runs', $admin)->json('data.zone');
+        $this->assertIsString($zone);
+        $this->assertNotSame('', $zone, 'the screen reads the organisation\'s zone from the page of runs instead of fetching the whole catalogue for it');
+    }
+
+    public function test_the_module_filter_never_shows_another_organisations_runs(): void
+    {
+        $admin = $this->admin();
+        $other = $this->admin(self::T2);
+        $id = (int) $this->api('POST', '', $other, ['name' => 'Theirs', 'scope_type' => 'tenant', 'module' => 'lms', 'definition' => $this->manual()])->assertCreated()->json('data.id');
+        $this->api('POST', "/$id/activate", $other)->assertOk();
+        $this->api('POST', "/$id/run", $other)->assertSuccessful();
+
+        $this->assertSame(1, $this->api('GET', '/runs?module=lms', $other)->json('data.total'));
+        $this->assertSame(0, $this->api('GET', '/runs?module=lms', $admin)->json('data.total'), 'the same module in another organisation is still not mine');
+    }
+
+    public function test_a_row_and_the_detail_carry_who_or_what_the_scope_points_at(): void
+    {
+        $admin = $this->admin();
+        $department = $this->department();
+        $id = (int) $this->api('POST', '', $admin, ['name' => 'Department review', 'scope_type' => 'department', 'scope_ref' => $department, 'module' => 'lms', 'definition' => $this->manual()])->assertCreated()->json('data.id');
+        $mine = $this->personalWorkflow($admin);
+        $org = (int) $this->api('POST', '', $admin, ['name' => 'Everyone', 'scope_type' => 'tenant', 'module' => 'lms', 'definition' => $this->manual()])->assertCreated()->json('data.id');
+
+        $rows = collect($this->api('GET', '', $admin)->assertOk()->json('data.rows'))->keyBy('id');
+        $this->assertSame($department, $rows[$id]['scope_ref'], 'a department workflow says which department, so the builder can try it while it is edited');
+        $this->assertSame($admin['id'], $rows[$mine]['scope_ref'], 'a personal workflow says whom it is about');
+        $this->assertSame(0, $rows[$org]['scope_ref'], 'the whole organisation points at nobody in particular');
+        $this->assertSame($department, $this->api('GET', "/$id", $admin)->assertOk()->json('data.scope_ref'));
+    }
+
+    // ─── what the first full review of the screens found on 15 Dec (R1) ────────────────────────────────────────────────────────────────
+
+    public function test_a_run_offers_cancel_and_try_again_only_to_a_person_who_may_use_them_and_only_while_the_workflow_is_on(): void
+    {
+        $admin = $this->admin();
+        $viewer = $this->person('hr_manager', [self::LMS => ['view']]);
+        $id = $this->workflow(
+            ['steps' => [$this->step('x', 'test.refuse')], 'settings' => ['retries' => 0, 'overlap' => 'skip', 'misfire' => 'fire_once', 'misfire_grace_min' => 60, 'pause_after_failures' => 0]],
+            ['owner_user_id' => $admin['id'], 'module' => 'lms', '_modules' => ['lms']],
+        );
+        $open = $this->queueRun($id);
+        $failed = $this->queueRun($id);
+        $executor = new RunExecutor(ProviderRegistry::shared());
+        $executor->execute($executor->claim($failed, Utc::now()), Utc::now()->addMinute());
+        $this->assertSame('failed', DB::table(Tables::RUN)->where('id', $failed)->value('status'));
+
+        $asAdmin = collect($this->api('GET', '/runs', $admin)->assertOk()->json('data.rows'))->keyBy('id');
+        $this->assertTrue($asAdmin[$open]['can_cancel'], 'the person who may edit it can stop a run that has not finished');
+        $this->assertTrue($asAdmin[$failed]['can_retry'], 'and try a failed run again while the workflow is on');
+
+        $asViewer = collect($this->api('GET', '/runs', $viewer)->assertOk()->json('data.rows'))->keyBy('id');
+        $this->assertFalse($asViewer[$open]['can_cancel'], 'a person who may only read is not offered a button the server would refuse');
+        $this->assertFalse($asViewer[$failed]['can_retry']);
+        $this->assertFalse($this->api('GET', "/runs/$open", $viewer)->assertOk()->json('data.can_cancel'), 'the single run says the same as the list');
+        $this->assertFalse($this->api('GET', "/runs/$failed", $viewer)->assertOk()->json('data.can_retry'));
+        $this->api('POST', "/runs/$open/cancel", $viewer)->assertForbidden();
+
+        $this->api('POST', "/$id/pause", $admin)->assertOk();
+        $afterPause = collect($this->api('GET', '/runs', $admin)->json('data.rows'))->keyBy('id');
+        $this->assertFalse($afterPause[$failed]['can_retry'], 'a switched-off workflow refuses "try again", so the button is not offered');
+        $this->assertTrue($afterPause[$open]['can_cancel'], 'stopping a waiting run is still allowed');
+        $this->api('POST', "/runs/$failed/retry", $admin)->assertStatus(409);
+    }
+
+    public function test_the_clock_health_hides_server_names_and_raw_error_text_from_anyone_who_is_not_an_administrator(): void
+    {
+        DB::table(Tables::HEARTBEAT)->insert([
+            'host' => 'srv-internal-07', 'last_tick_at' => Utc::ms(Utc::now()->subSeconds(30)), 'last_ok_at' => Utc::ms(Utc::now()->subMinutes(9)), 'ticks' => 12, 'last_duration_ms' => 400,
+            'last_error' => 'schedules: SQLSTATE[HY000]: General error: 1 no such table: g2g_automation_run (SQL: select * from g2g_automation_run)',
+        ]);
+        $employee = $this->employee();
+        $admin = $this->admin();
+
+        $forEmployee = $this->api('GET', '/health', $employee)->assertOk()->json('data');
+        $this->assertNotEmpty($forEmployee['hosts'], 'the number of servers and when they ran is still shown');
+        $this->assertNotContains('srv-internal-07', array_column($forEmployee['hosts'], 'host'), 'a server\'s name is for the person who looks after the servers');
+        $this->assertStringNotContainsString('SQLSTATE', json_encode($forEmployee), 'raw error text names tables and queries');
+        $this->assertNotNull($forEmployee['hosts'][0]['last_error'], 'but that something went wrong is still said');
+        $this->assertSame(1, $forEmployee['hosts'][0]['ticks'] === 12 ? 1 : 0, 'the counts are untouched');
+
+        $forAdmin = $this->api('GET', '/health', $admin)->assertOk()->json('data');
+        $this->assertSame('srv-internal-07', $forAdmin['hosts'][0]['host']);
+        $this->assertStringContainsString('no such table', $forAdmin['hosts'][0]['last_error'], 'the administrator reads what the server wrote');
+    }
+
+    public function test_the_lists_and_the_health_carry_the_servers_own_time_so_a_screen_never_trusts_the_visitors_clock(): void
+    {
+        $admin = $this->admin();
+        foreach (['', '/runs', '/health'] as $path) {
+            $now = $this->api('GET', $path, $admin)->assertOk()->json('data.now');
+            $this->assertIsString($now, "$path names the server's time");
+            $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $now);
+            $this->assertLessThan(5, abs(Utc::now()->getTimestamp() - Utc::parse(str_replace(['T', 'Z'], [' ', ''], $now))->getTimestamp()), 'and it is the time it was asked');
+        }
+    }
+
+    public function test_the_preview_says_so_when_a_schedule_has_no_time_left_in_the_future_instead_of_leaving_it_to_the_switch_on(): void
+    {
+        $admin = $this->admin();
+        $once = fn (string $start) => ['trigger' => ['kind' => 'schedule', 'rule' => ['freq' => 'once', 'interval' => 1, 'byweekday' => [], 'bymonthday' => [], 'bysetpos' => null, 'month' => null, 'time' => '16:30', 'tz' => 'Asia/Kolkata', 'start' => $start, 'until' => null, 'count' => null]], 'conditions' => [], 'steps' => $this->manual()['steps']];
+
+        $past = $this->api('POST', '/preview', $admin, ['scope_type' => 'tenant', 'definition' => $once('2020-01-01')])->assertOk()->json('data');
+        $this->assertSame([], $past['next_runs']);
+        $this->assertSame('This schedule has no time left in the future, so it would never run.', $past['problems']['trigger.rule'] ?? null, 'the check says what the switch-on will say');
+
+        $future = $this->api('POST', '/preview', $admin, ['scope_type' => 'tenant', 'definition' => $once('2027-01-05')])->assertOk()->json('data');
+        $this->assertNotEmpty($future['next_runs']);
+        $this->assertArrayNotHasKey('trigger.rule', (array) $future['problems']);
+
+        $id = (int) $this->api('POST', '', $admin, ['name' => 'Past once', 'scope_type' => 'tenant', 'module' => 'lms', 'definition' => $once('2020-01-01')])->assertCreated()->json('data.id');
+        $refused = $this->api('POST', "/$id/activate", $admin)->assertStatus(422)->json('errors');
+        $this->assertSame('This schedule has no time left in the future, so it would never run.', $refused['trigger.rule'] ?? null);
+    }
+
+    public function test_a_waiting_step_says_when_it_carries_on_in_the_organisations_zone_and_never_in_utc(): void
+    {
+        $admin = $this->admin();
+        $definition = $this->manual();
+        array_unshift($definition['steps'], ['key' => 'pause', 'type' => 'wait', 'when' => [], 'params' => ['amount' => 2, 'unit' => 'hours']]);
+        $id = (int) $this->api('POST', '', $admin, ['name' => 'Slow', 'scope_type' => 'tenant', 'module' => 'lms', 'definition' => $definition])->assertCreated()->json('data.id');
+        $this->api('POST', "/$id/activate", $admin)->assertOk();
+        $runId = (int) $this->api('POST', "/$id/run", $admin)->json('data.run_id');
+        $executor = new RunExecutor(ProviderRegistry::shared());
+        $executor->execute($executor->claim($runId, Utc::now()), Utc::now()->addMinute());
+
+        $steps = $this->api('GET', "/runs/$runId", $admin)->assertOk()->json('data.steps');
+        $waiting = collect($steps)->firstWhere('status', 'waiting');
+        $this->assertNotNull($waiting, 'the first step is asleep');
+        $this->assertNotEmpty($waiting['next_attempt_at']['label']);
+        $this->assertSame('Waiting until ' . $waiting['next_attempt_at']['label'] . '.', $waiting['result']);
+        $this->assertStringNotContainsString('UTC', (string) $waiting['result']);
+    }
+
+    public function test_a_queued_run_never_mentions_the_clock_tick_to_a_person(): void
+    {
+        $admin = $this->admin();
+        $id = $this->personalWorkflow($admin);
+        $runId = (int) $this->api('POST', "/$id/run", $admin)->json('data.run_id');
+
+        $next = (string) $this->api('GET', "/runs/$runId", $admin)->assertOk()->json('data.next');
+        $this->assertNotSame('', $next);
+        $this->assertStringNotContainsStringIgnoringCase('tick', $next);
     }
 }

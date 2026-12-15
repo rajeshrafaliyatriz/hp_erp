@@ -1,0 +1,54 @@
+{
+    "deleted": {
+        "personal_access_tokens": 3,
+        "user_preferences": 0,
+        "tblgroupwise_rights_g2g": 368,
+        "g2g_comm_event": 6,
+        "g2g_comm_message": 4,
+        "g2g_comm_account_health": 0,
+        "g2g_comm_template": 0,
+        "g2g_comm_account": 0,
+        "g2g_notification": 2,
+        "smtp_details": 1,
+        "tenant_setting": 0,
+        "g2g_audit_log": 0,
+        "g2g_event": 0,
+        "menu_right_shadow_log": 0,
+        "tbluser": 3,
+        "tbluserprofilemaster": 3,
+        "academic_year": 2,
+        "school_setup": 2,
+        "g2g_comm_heartbeat": 0
+    },
+    "left_behind": [],
+    "count_differences_vs_before_seeding": {
+        "school_setup": {
+            "before": 24,
+            "now": 22
+        },
+        "tbluser": {
+            "before": 481,
+            "now": 471
+        },
+        "tbluserprofilemaster": {
+            "before": 127,
+            "now": 118
+        },
+        "tblgroupwise_rights_g2g": {
+            "before": 7677,
+            "now": 7280
+        },
+        "personal_access_tokens": {
+            "before": 84,
+            "now": 74
+        },
+        "academic_year": {
+            "before": 19,
+            "now": 17
+        },
+        "g2g_event": {
+            "before": 7505,
+            "now": 7500
+        }
+    }
+}

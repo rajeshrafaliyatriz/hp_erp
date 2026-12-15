@@ -1,0 +1,6 @@
+== MIGRATE live (db3) ==
+
+   INFO  Running migrations.  
+
+  2027_01_14_110000_add_communication_menu_row ............................................................... 2s DONE
+

@@ -44,10 +44,19 @@ final class SchedulerGuards
         return in_array(strtolower(trim($taskKey)), self::heldKeys(), true);
     }
 
+    /**
+     * Why a task is held, as a clause with nothing about how to release it: what a person pressing "Run now" is told (WS-012). `heldNote()` is the same reason followed by the
+     * operator's instructions, which an organisation's administrator has no use for.
+     */
+    public static function heldReason(string $taskKey): string
+    {
+        return self::HOLD_REASONS[$taskKey] ?? 'it was held back on purpose until its backlog has been looked at';
+    }
+
     /** The sentence the ledger and the Scheduler screen show for a held task. */
     public static function heldNote(string $taskKey): string
     {
-        $why = self::HOLD_REASONS[$taskKey] ?? 'it was held back on purpose until its backlog has been looked at';
+        $why = self::heldReason($taskKey);
 
         return "HELD: {$why}. Release it by removing its key from SCHEDULER_HOLD in the environment file (then clear the configuration cache); read `php artisan scheduler:preflight` first.";
     }

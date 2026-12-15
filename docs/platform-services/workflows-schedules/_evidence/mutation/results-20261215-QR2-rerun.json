@@ -1,0 +1,33 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (526 tests, 2078 assertions)",
+    "seconds": 215.1,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 1,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-2",
+      "what": "the page of runs no longer names the zone of the organisation",
+      "file": "app/Domain/Automation/Service/AutomationQuery.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_the_runs_can_be_narrowed_to_one_module_and_the_page_names_the_organisations_zone"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 103.7,
+      "restored_identical": true
+    }
+  ]
+}

@@ -112,6 +112,7 @@ class AccountDirectoryTest extends TestCase
 
         foreach ($rows as $row) {
             $this->assertSame('connected', $row['state']);
+            $this->assertSame('Ready', $row['state_label']);
             $this->assertStringContainsString('not been used or tested yet', $row['state_sentence'], 'saved is not the same as working, and the sentence says so');
             $this->assertSame(0, $row['sent_7d']);
         }
@@ -132,8 +133,13 @@ class AccountDirectoryTest extends TestCase
         $ledger->health(self::T, $key, false, 'The mail server refused the login');
         $row = $directory->find(self::T, $key);
         $this->assertSame('needs_attention', $row['state']);
+        $this->assertSame('Needs attention', $row['state_label']);
         $this->assertStringContainsString('did not work', $row['state_sentence']);
         $this->assertSame('The mail server refused the login', $row['last_error_sentence']);
+
+        // ...but it is still ready to be tried: a failed send must never lock an account, or nothing could ever succeed through it again
+        $info = array_column($directory->infos(self::T), null, 'key')[$key];
+        $this->assertTrue($info->isReady(), 'a failure after the last success changes the words, not the right to try again');
 
         DB::table(Ledger::HEALTH)->where('account_key', $key)->update(['last_ok_at' => '2999-01-01 00:00:00']);
         $row = $directory->find(self::T, $key);
@@ -175,6 +181,21 @@ class AccountDirectoryTest extends TestCase
         $infos = array_column($directory->infos(self::T), null, 'key');
         $this->assertSame(9, $infos[$google['key']]->ownerUserId);
         $this->assertFalse($infos['sms:' . self::T]->isReady(), 'a switched-off account can never be chosen to send');
+    }
+
+    public function test_a_gateway_switched_off_in_the_vault_alone_reads_as_switched_off(): void
+    {
+        // the case of a host with no legacy table (live has no WhatsApp table): the vault row's status is the only place the switch can be kept
+        $this->vault(self::T, 'whatsapp', ['access_token' => 'FAKE-WHATSAPP-TOKEN', 'phone_number_id' => '109876543210']);
+        $directory = new AccountDirectory();
+        $this->assertSame('connected', $directory->find(self::T, 'whatsapp:' . self::T)['state']);
+
+        DB::table('g2g_integration_credentials')->where('provider_key', 'whatsapp')->update(['status' => 'inactive']);
+
+        $row = $directory->find(self::T, 'whatsapp:' . self::T);
+        $this->assertSame('disabled', $row['state']);
+        $this->assertSame('Switched off', $row['state_label']);
+        $this->assertFalse(array_column($directory->infos(self::T), null, 'key')['whatsapp:' . self::T]->isReady());
     }
 
     public function test_the_groups_default_accounts_are_offered_only_when_asked_and_are_marked_as_the_groups(): void

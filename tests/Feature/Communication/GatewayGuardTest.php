@@ -3,6 +3,7 @@
 namespace Tests\Feature\Communication;
 
 use App\Domain\Communication\Seam\MailSeam;
+use App\Domain\Communication\Seam\SendContext;
 use App\Domain\Communication\Store\Ledger;
 use App\Domain\Communication\Store\Settings;
 use App\Services\Sms\TenantSmsGateway;
@@ -82,6 +83,23 @@ class GatewayGuardTest extends TestCase
         $this->assertSame('accepted', $row->state);
         $this->assertSame('sms:' . self::T, $row->account_key);
         $this->assertNotNull(DB::table('g2g_comm_account_health')->where('account_key', 'sms:' . self::T)->value('last_ok_at'));
+    }
+
+    public function test_inside_a_communicator_send_the_gateways_write_no_row_but_the_floor_still_holds(): void
+    {
+        Http::fake(['*' => Http::response('OK', 200)]);
+
+        [$status] = SendContext::run(fn () => (new TenantSmsGateway())->dispatch($this->gateway(), '9000000001', 'Hello'));
+        $this->assertSame('sent', $status);
+        $this->assertSame(0, DB::table('g2g_comm_message')->count(), 'Communicator records its own message');
+        $this->assertSame(0, DB::table('g2g_comm_account_health')->count(), 'and its own account health');
+
+        Http::fake();
+        [$status, $why] = SendContext::run(fn () => (new TenantSmsGateway())->dispatch($this->gateway(), '9111111111', 'Hello'));
+        $this->assertSame('failed', $status);
+        $this->assertStringStartsWith('Held by the safety floor', (string) $why);
+        Http::assertNothingSent();
+        $this->assertSame(0, DB::table('g2g_comm_message')->count());
     }
 
     public function test_a_gateway_that_refuses_in_its_reply_is_recorded_as_failed_without_the_number(): void

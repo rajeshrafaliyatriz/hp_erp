@@ -403,6 +403,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Automatic decisions
+    |--------------------------------------------------------------------------
+    |
+    | The one switch behind `auto_approve` / `auto_reject` above. OFF, and nothing in this
+    | repository turns it on: a step whose SLA passes then waits (or escalates) instead of
+    | deciding for somebody (`ApprovalEngine::autoDecisionsEnabled()`), and saving a chain
+    | that asks for an automatic decision is refused in a sentence
+    | (`WorkflowController::deadOptionProblem()`). It used to be read here without being
+    | defined anywhere, so the answer was "off" by accident; it is now defined, so an
+    | operator can read it and, deliberately, switch it on in the environment file.
+    |
+    */
+    'auto_decisions_enabled' => (bool) env('G2G_PLATFORM_AUTO_DECIDE', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Scheduled tasks
     |--------------------------------------------------------------------------
     |
@@ -537,6 +553,16 @@ return [
             'component' => 'organization.departments',
             'tenant_scoped' => false,
             'estate_reason' => 'One pass covers every organisation together; each workflow still runs inside its own organisation.',
+        ],
+        'communications.dispatch' => [
+            'label' => 'Message delivery clock',
+            'description' => 'Every minute: sends the Communication messages whose time has come (after quiet hours, or a retry after a temporary error), marks the ones nobody will finish, and records that the clock is alive. '
+                . 'It sends only messages the Communication system itself wrote as waiting; an organisation in watch-only mode never has any.',
+            'command' => 'communications:dispatch',
+            'module' => 'events',
+            'component' => 'events.store',
+            'tenant_scoped' => false,
+            'estate_reason' => 'One pass covers every organisation together; each message still goes out through its own organisation\'s account.',
         ],
         'reports.send_scheduled' => [
             'label' => 'Send scheduled reports',

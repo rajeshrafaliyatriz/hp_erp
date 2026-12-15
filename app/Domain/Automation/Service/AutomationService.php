@@ -38,6 +38,9 @@ use Illuminate\Support\Str;
  */
 final class AutomationService
 {
+    /** What a schedule with no time left in the future is told, by the preview and by the switch-on alike. */
+    private const NO_FUTURE_TIME = 'This schedule has no time left in the future, so it would never run.';
+
     private const RIGHT = ['create' => 'add', 'update' => 'edit', 'activate' => 'edit', 'pause' => 'edit', 'resume' => 'edit', 'run' => 'edit', 'cancel' => 'edit', 'retry' => 'edit', 'archive' => 'delete', 'view' => 'view'];
 
     public function __construct(
@@ -421,8 +424,14 @@ final class AutomationService
             $steps[] = $row;
         }
 
+        // The refusal the switch-on would make, said now: a schedule whose every time has passed (a once-only reminder dated earlier today) is complete in every other way.
+        $problems = $checked['errors'];
+        if (($definition['trigger']['kind'] ?? '') === Status::TRIGGER_SCHEDULE && ! $this->hasRuleError($problems) && $nextRuns === []) {
+            $problems['trigger.rule'] = self::NO_FUTURE_TIME;
+        }
+
         return [
-            'problems' => $checked['errors'],
+            'problems' => $problems,
             'sentence' => Summary::sentence($definition, $this->registry),
             'next_runs' => $nextRuns,
             'steps' => $steps,
@@ -577,10 +586,43 @@ final class AutomationService
     public function abilities(Caller $by, object $automation, ?array $modules = null, array &$memo = []): array
     {
         $modules ??= $this->modulesRecorded($automation);
-        // The answer depends only on these, so a page of workflows of the same kind is asked once, not once per row.
+        $may = $this->askedOnce($by, $automation, $modules, $memo);
+
+        return [
+            'edit' => $may('update'),
+            'run' => $may('run') && $automation->status === Status::ACTIVE && in_array($automation->trigger_kind, [Status::TRIGGER_MANUAL, Status::TRIGGER_SCHEDULE], true),
+            'pause' => $may($automation->status === Status::PAUSED ? 'resume' : 'pause') && in_array($automation->status, [Status::ACTIVE, Status::PAUSED], true),
+            'archive' => $may('archive') && $automation->status !== Status::ARCHIVED,
+        ];
+    }
+
+    /**
+     * What this person may do to the RUNS of this workflow right now, for the buttons on a run (cancel, try again): the checks `cancelRun()` and `retryRun()` make, without
+     * throwing. Whether a particular run is open or failed is the run's own business (RunPresenter); this is the person's right, plus, for trying again, that the workflow
+     * is switched on (a switched-off workflow answers 409).
+     *
+     * @return array{cancel: bool, retry: bool}
+     */
+    public function runAbilities(Caller $by, object $automation, ?array $modules = null, array &$memo = []): array
+    {
+        $modules ??= $this->modulesRecorded($automation);
+        $may = $this->askedOnce($by, $automation, $modules, $memo);
+
+        return ['cancel' => $may('cancel'), 'retry' => $may('retry') && $automation->status === Status::ACTIVE];
+    }
+
+    /**
+     * "May this person do this to this workflow?" as a function that asks `mayDo()` and remembers the answer. The answer depends only on the workflow's scope, whose it is
+     * and the modules it uses, so a page of workflows (or of runs) of the same kind is asked once, not once per row.
+     *
+     * @param  list<string>  $modules
+     * @param  array<string, bool>  $memo
+     */
+    private function askedOnce(Caller $by, object $automation, array $modules, array &$memo): \Closure
+    {
         $key = implode('|', [$automation->scope_type, $automation->scope_ref, $automation->owner_user_id === $by->userId ? 'mine' : 'other', implode(',', $modules)]);
 
-        $may = function (string $action) use ($by, $automation, $modules, &$memo, $key): bool {
+        return function (string $action) use ($by, $automation, $modules, &$memo, $key): bool {
             $slot = $key . '|' . $action;
             if (! array_key_exists($slot, $memo)) {
                 try {
@@ -593,13 +635,6 @@ final class AutomationService
 
             return $memo[$slot];
         };
-
-        return [
-            'edit' => $may('update'),
-            'run' => $may('run') && $automation->status === Status::ACTIVE && in_array($automation->trigger_kind, [Status::TRIGGER_MANUAL, Status::TRIGGER_SCHEDULE], true),
-            'pause' => $may($automation->status === Status::PAUSED ? 'resume' : 'pause') && in_array($automation->status, [Status::ACTIVE, Status::PAUSED], true),
-            'archive' => $may('archive') && $automation->status !== Status::ARCHIVED,
-        ];
     }
 
     /** @return list<string> */
@@ -651,7 +686,7 @@ final class AutomationService
         $rule = ScheduleRule::fromArray((array) $trigger['rule']);
         $next = $on ? $this->calculator->next($rule, $now) : null;
         if ($on && $next === null) {
-            throw new AutomationInvalid(['trigger.rule' => 'This schedule has no time left in the future, so it would never run.']);
+            throw new AutomationInvalid(['trigger.rule' => self::NO_FUTURE_TIME]);
         }
 
         $settings = (array) ($definition['settings'] ?? []);

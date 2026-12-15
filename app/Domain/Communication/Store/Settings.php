@@ -16,6 +16,31 @@ final class Settings
 {
     public const MODES = ['observe', 'sandbox', 'live'];
 
+    /** The organisation's other Communication settings, all in `tenant_setting` (the Rules tab writes them; absent means the default shown here). */
+    public const INHERIT_FROM_PARENT = 'comm.inherit_from_parent';   // '1' = use the group's default accounts when this organisation has none; default off
+
+    public const CAP_PREFIX = 'comm.cap.';                           // 'comm.cap.email' = messages allowed per day on that channel; absent = no cap
+
+    public const QUIET = 'comm.quiet';                               // 'HH:MM-HH:MM', hours when no text or WhatsApp message is sent; absent = none
+
+    public const ZONE = 'comm.timezone';                             // an IANA zone name; absent = Asia/Kolkata
+
+    /** One stored setting of an organisation, or null. Never throws: an unreadable setting is "not set". */
+    public static function value(int $tenantId, string $key): ?string
+    {
+        if ($tenantId <= 0) {
+            return null;
+        }
+
+        try {
+            $value = DB::table('tenant_setting')->where('sub_institute_id', $tenantId)->where('setting_key', $key)->value('setting_value');
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $value === null || $value === '' ? null : (string) $value;
+    }
+
     /** @var array<int, string> */
     private static array $modes = [];
 

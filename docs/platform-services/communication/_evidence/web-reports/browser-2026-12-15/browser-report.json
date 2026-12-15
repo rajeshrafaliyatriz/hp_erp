@@ -1,0 +1,954 @@
+{
+  "started": "2026-12-15T06:16:52.295Z",
+  "pages": [
+    {
+      "name": "a_admin-accounts",
+      "who": "a_admin",
+      "viewport": "d1440",
+      "url": "/platform-services/communication?tab=accounts",
+      "settle": {
+        "settled": true,
+        "ms": 26280
+      },
+      "finalPath": "/platform-services/communication?tab=accounts",
+      "axe": {
+        "violations": [],
+        "passes": 31
+      },
+      "layout": {
+        "docWidth": 1440,
+        "viewport": 1440,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nThe accounts messages are sent from. Test one to see that it can send. Passwords and keys are saved encrypted and are never shown again.\nAdd account\nE-mail\nThe mailboxes messages are sent from. A module without its own mailbox uses the organisation default.\nSchool mail\noffice@comm-test.invalid\nReady\nSaved. It has not been used or tested yet.\nLast success\nNone yet\nSent in the last 7 days\n0\nUsed by\nEverything that has no mailbox of its own\nTest\nEdit\nRemove\nSMS\nThe text message gateway.\nNothing is set up for SMS yet.\nAdd SMS\nWhatsApp\nThe WhatsApp Business number.\nNothing is set up for WhatsApp yet.\nAdd WhatsApp\nOther connections (5)",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/accounts 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-messages",
+      "who": "a_admin",
+      "viewport": "d1440",
+      "url": "/platform-services/communication?tab=messages",
+      "settle": {
+        "settled": true,
+        "ms": 70147
+      },
+      "finalPath": "/platform-services/communication?tab=messages",
+      "axe": {
+        "violations": [],
+        "passes": 28
+      },
+      "layout": {
+        "docWidth": 1440,
+        "viewport": 1440,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nCapability\nAn assessment was completed\nA certificate is about to expire\nA development plan was approved\nA certificate was issued\nA skill gap needs a course\nA certificate has expired\nA development plan is overdue\nYou were asked to rate someone\nHRMS\nA leave request is waiting for your decision\nYour leave request was decided\nA leave request was escalated to you\nA reminder to finish a performance review\nA message to an employee\nLearning\nA course was assigned to you\nA course assignment is due soon\nA course has no assessment yet\nA course assessment is ready\nOrganisation\nYour access was changed\nSales & Marketing\nA support ticket missed its time limit\nA lead replied\nAn opportunity has gone quiet\nAn opportunity is past its closing date\nAn invoice is overdue\nA new support ticket was created\nTalent\nAn employee was offboarded\nA message to a job candidate\nTask management\nA task you did was sent back\nA task you did was sent back\nIn the app\nE-mail\nPlatform default\nSubject\nMessage\nClick a variable below to put it where your cursor is.\nVariables you can use\nTask title\nApprove remarks\nSend this message on In the app\nSwitched off means this message is not sent on this channel.\nSave\nReset to default\nSend a test to me\nPreview\nShown with example values, not real people's details.\nYour Task was sent back\n\"Sample\" was not approved and has been returned to you.\nReason given: Sample\nOpen the Task to make the changes and resubmit it.",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/message-types 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200",
+        "GET /api/platform/communication/templates/task.rejected 200",
+        "POST /api/platform/communication/templates/task.rejected/inapp/preview 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-activity",
+      "who": "a_admin",
+      "viewport": "d1440",
+      "url": "/platform-services/communication?tab=activity",
+      "settle": {
+        "settled": true,
+        "ms": 20224
+      },
+      "finalPath": "/platform-services/communication?tab=activity",
+      "axe": {
+        "violations": [],
+        "passes": 28
+      },
+      "layout": {
+        "docWidth": 1440,
+        "viewport": 1440,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nAny state\nWaiting to be sent\nSending\nHanded over\nDelivered\nRead\nNot sure it arrived\nFailed\nBounced\nNot sent\nAny channel\nE-mail\nSMS\nWhatsApp\nPush\nIn the app\nAny module\nOrganisation\nHRMS\nTalent\nLearning\nCapability\nTask management\nSales & Marketing\nTime\tMessage\tChannel\tSent to\tState\tWhy\t\nOpen\n15 Dec 2026, 11:41 am\tA reminder to finish a performance review\tIn the app\tEmployeeA CommTest\t\nIn the person's inbox\t\tDetails\n15 Dec 2026, 11:41 am\tA reminder to finish a performance review\tE-mail\tEmployeeA CommTest\t\nNot sent\tThis server only sends to the test recipients, and this person is not one of them, so the message is held.\tDetails\n15 Dec 2026, 11:41 am\tA message to an employee\tIn the app\tEmployeeA CommTest\t\nIn the person's inbox\t\tDetails\n15 Dec 2026, 11:41 am\tA message to an employee\tE-mail\tEmployeeA CommTest\t\nNot sent\tThis server only sends to the test recipients, and this person is not one of them, so the message is held.\tDetails\nShowing 1 to 4 of 4\nPrevious\nNext",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/messages 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-rules",
+      "who": "a_admin",
+      "viewport": "d1440",
+      "url": "/platform-services/communication?tab=rules",
+      "settle": {
+        "settled": true,
+        "ms": 26651
+      },
+      "finalPath": "/platform-services/communication?tab=rules",
+      "axe": {
+        "violations": [],
+        "passes": 28
+      },
+      "layout": {
+        "docWidth": 1440,
+        "viewport": 1440,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16",
+          "INPUT 16x16",
+          "INPUT 16x16",
+          "INPUT 16x16"
+        ],
+        "smallCount": 5
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nHow this organisation sends\nThis decides whether messages that are created here really reach people.\nHow this organisation sends\nWatching only\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nTest only\nMessages go only to the test recipients. Everyone else is held back, and the reason is recorded.\nLive\nMessages go to the people they are for.\nSafety floor\nA check that stands in front of every message. You can read it here; it is not changed on this screen.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nIt was set directly on this server.\nAccounts\nUse my group's account when this organisation has none\nDaily limits\nThe most messages one channel may send in a day. Leave a box empty for no limit.\nE-mail\n0 sent today\nSMS\n0 sent today\nWhatsApp\n0 sent today\nQuiet hours\nMessages that are not urgent wait until the quiet hours are over.\nHold messages during quiet hours\nTest recipients\nWhile messages are not live, only these addresses and numbers receive anything. They are partly hidden here.\n<masked address>\n<masked number>\nMessages people cannot switch off\nThese are always sent, whatever a person chooses in their own settings.\nAn employee was offboarded\nTalent\nYour access was changed\nOrganisation\nA leave request is waiting for your decision\nHRMS\nA leave request was escalated to you\nHRMS\nA support ticket missed its time limit\nSales & Marketing\nYou were asked to rate someone\nCapability\nSave",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/rules 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-activity-open-row",
+      "who": "a_admin",
+      "viewport": "d1440",
+      "url": "/platform-services/communication?tab=activity",
+      "settle": {
+        "settled": true,
+        "ms": 34378
+      },
+      "finalPath": "/platform-services/communication?tab=activity",
+      "interaction": [
+        "first activity row: clicked \"Open the A reminder to finish a performance review\""
+      ],
+      "axe": {
+        "violations": [],
+        "passes": 20
+      },
+      "layout": {
+        "docWidth": 1440,
+        "viewport": 1440,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16",
+          "Close 16x16"
+        ],
+        "smallCount": 3
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nAny state\nWaiting to be sent\nSending\nHanded over\nDelivered\nRead\nNot sure it arrived\nFailed\nBounced\nNot sent\nAny channel\nE-mail\nSMS\nWhatsApp\nPush\nIn the app\nAny module\nOrganisation\nHRMS\nTalent\nLearning\nCapability\nTask management\nSales & Marketing\nTime\tMessage\tChannel\tSent to\tState\tWhy\t\nOpen\n15 Dec 2026, 11:41 am\tA reminder to finish a performance review\tIn the app\tEmployeeA CommTest\t\nIn the person's inbox\t\tDetails\n15 Dec 2026, 11:41 am\tA reminder to finish a performance review\tE-mail\tEmployeeA CommTest\t\nNot sent\tThis server only sends to the test recipients, and this person is not one of them, so the message is held.\tDetails\n15 Dec 2026, 11:41 am\tA message to an employee\tIn the app\tEmployeeA CommTest\t\nIn the person's inbox\t\tDetails\n15 Dec 2026, 11:41 am\tA message to an employee\tE-mail\tEmployeeA CommTest\t\nNot sent\tThis server only sends to the test recipients, and this person is not one of them, so the message is held.\tDetails\nShowing 1 to 4 of 4\nPrevious\nNext",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/messages 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-messages-open-template",
+      "who": "a_admin",
+      "viewport": "d1440",
+      "url": "/platform-services/communication?tab=messages",
+      "settle": {
+        "settled": true,
+        "ms": 51837
+      },
+      "finalPath": "/platform-services/communication?tab=messages",
+      "interaction": [
+        "first template row: clicked \"An assessment was completed\""
+      ],
+      "axe": {
+        "violations": [],
+        "passes": 28
+      },
+      "layout": {
+        "docWidth": 1440,
+        "viewport": 1440,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nCapability\nAn assessment was completed\nA certificate is about to expire\nA development plan was approved\nA certificate was issued\nA skill gap needs a course\nA certificate has expired\nA development plan is overdue\nYou were asked to rate someone\nHRMS\nA leave request is waiting for your decision\nYour leave request was decided\nA leave request was escalated to you\nA reminder to finish a performance review\nA message to an employee\nLearning\nA course was assigned to you\nA course assignment is due soon\nA course has no assessment yet\nA course assessment is ready\nOrganisation\nYour access was changed\nSales & Marketing\nA support ticket missed its time limit\nA lead replied\nAn opportunity has gone quiet\nAn opportunity is past its closing date\nAn invoice is overdue\nA new support ticket was created\nTalent\nAn employee was offboarded\nA message to a job candidate\nTask management\nA task you did was sent back\nAn assessment was completed",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/message-types 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200",
+        "GET /api/platform/communication/templates/task.rejected 200",
+        "POST /api/platform/communication/templates/task.rejected/inapp/preview 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-accounts-open-edit",
+      "who": "a_admin",
+      "viewport": "d1440",
+      "url": "/platform-services/communication?tab=accounts",
+      "settle": {
+        "settled": true,
+        "ms": 43056
+      },
+      "finalPath": "/platform-services/communication?tab=accounts",
+      "interaction": [
+        "first account Edit (opens a drawer, nothing is saved): clicked \"Edit\""
+      ],
+      "axe": {
+        "violations": [],
+        "passes": 26
+      },
+      "layout": {
+        "docWidth": 1440,
+        "viewport": 1440,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16",
+          "Close 16x16"
+        ],
+        "smallCount": 3
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nThe accounts messages are sent from. Test one to see that it can send. Passwords and keys are saved encrypted and are never shown again.\nAdd account\nE-mail\nThe mailboxes messages are sent from. A module without its own mailbox uses the organisation default.\nSchool mail\noffice@comm-test.invalid\nReady\nSaved. It has not been used or tested yet.\nLast success\nNone yet\nSent in the last 7 days\n0\nUsed by\nEverything that has no mailbox of its own\nTest\nEdit\nRemove\nSMS\nThe text message gateway.\nNothing is set up for SMS yet.\nAdd SMS\nWhatsApp\nThe WhatsApp Business number.\nNothing is set up for WhatsApp yet.\nAdd WhatsApp\nOther connections (5)",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/accounts 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-module-hrms-activity",
+      "who": "a_admin",
+      "viewport": "d1440",
+      "url": "/platform-services/communication?module=hrms&tab=activity",
+      "settle": {
+        "settled": true,
+        "ms": 33320
+      },
+      "finalPath": "/platform-services/communication?module=hrms&tab=activity",
+      "axe": {
+        "violations": [],
+        "passes": 28
+      },
+      "layout": {
+        "docWidth": 1440,
+        "viewport": 1440,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "HRMS 55x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "HRMS\nHRMS · PLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nAny state\nWaiting to be sent\nSending\nHanded over\nDelivered\nRead\nNot sure it arrived\nFailed\nBounced\nNot sent\nAny channel\nE-mail\nSMS\nWhatsApp\nPush\nIn the app\nTime\tMessage\tChannel\tSent to\tState\tWhy\t\nOpen\n15 Dec 2026, 11:41 am\tA reminder to finish a performance review\tIn the app\tEmployeeA CommTest\t\nIn the person's inbox\t\tDetails\n15 Dec 2026, 11:41 am\tA reminder to finish a performance review\tE-mail\tEmployeeA CommTest\t\nNot sent\tThis server only sends to the test recipients, and this person is not one of them, so the message is held.\tDetails\n15 Dec 2026, 11:41 am\tA message to an employee\tIn the app\tEmployeeA CommTest\t\nIn the person's inbox\t\tDetails\n15 Dec 2026, 11:41 am\tA message to an employee\tE-mail\tEmployeeA CommTest\t\nNot sent\tThis server only sends to the test recipients, and this person is not one of them, so the message is held.\tDetails\nShowing 1 to 4 of 4\nPrevious\nNext",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/messages 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-profile-notifications",
+      "who": "a_admin",
+      "viewport": "d1440",
+      "url": "/settings?s=notifications",
+      "settle": {
+        "settled": true,
+        "ms": 19719
+      },
+      "finalPath": "/settings?s=notifications",
+      "axe": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "count": 2,
+            "first": ".flex-1.min-w-0 > .text-primary.font-semibold.gap-2 > .truncate"
+          }
+        ],
+        "passes": 26
+      },
+      "layout": {
+        "docWidth": 1440,
+        "viewport": 1440,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Home 35x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20"
+        ],
+        "smallCount": 40
+      },
+      "text": "Home\n>\nSettings\nSettings\nEverything about your own account, and the settings this organisation shares.\nBack\nAll settings\n12 sections available to you\nYOU\nProfile\nYour name, contact details and photo\nSign-in & security\nPassword and the devices you are signed in on\nPreferences\nTheme, language, dates and where you land\nNotifications\nWhich events email you, one by one\nSaved views\nFilters and columns you have kept\nORGANISATION\nPeople & access\nInvitations, and anyone who has never signed in\nEmail, SMS & WhatsApp\nMailboxes, SMS gateway and WhatsApp Business API\nModules\nWhich parts of the product are switched on\nOrganisation defaults\nWorking week, financial year, currency, formats\nRoles & access\nWhat each role can reach, and what it sees first\nSecurity policy\nPassword rules, session length, sign-in by OTP\nAudit\nWhat changed, when, and who did it\nNotifications\nWhich events email you, one by one\nEmail\nNotifications inside the product are always on — that is how you find out something in your own workspace needs you. These control email only.\nEmail me about anything\nOff means no email at all, whatever the choices below say.\nLEAVE\nA leave request needs your decision\nIn-product only — no email yet.\nA leave request is approved or declined\nIn-product only — no email yet.\nA leave request is escalated to you\nIn-product only — no email yet.\nTASKS\nA task of yours is sent back\nIt was reviewed and needs more work.\nLEARNING\nAn assessment is completed\nYours, or one you set.\nA certificate is about to expire\nWorth keeping on — an expired certification can stop somebody working.\nA development plan is approved\nA certificate is issued\nPEOPLE AND ACCESS\nSomebody leaves the organisation\nFor people who keep the directory.\nYour access changes\nSomebody changed what your role can reach.\nOTHER\nLearning auto assigned\nIn-product only — no email yet.\nCapability course gap flagged\nIn-product only — no email yet.\nLearning assignment due soon\nIn-product only — no email yet.\nTicket sla breached\nCrm lead replied\nCrm opportunity inactive\nCrm opportunity overdue\nCrm invoice overdue\nCrm ticket created\nCertification expired\nIn-product only — no email yet.\nDevelopment plan overdue\nIn-product only — no email y",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200",
+        "GET /api/account/communication 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-accounts",
+      "who": "a_admin",
+      "viewport": "t1024",
+      "url": "/platform-services/communication?tab=accounts",
+      "settle": {
+        "settled": true,
+        "ms": 32426
+      },
+      "finalPath": "/platform-services/communication?tab=accounts",
+      "axe": {
+        "violations": [],
+        "passes": 31
+      },
+      "layout": {
+        "docWidth": 1024,
+        "viewport": 1024,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nThe accounts messages are sent from. Test one to see that it can send. Passwords and keys are saved encrypted and are never shown again.\nAdd account\nE-mail\nThe mailboxes messages are sent from. A module without its own mailbox uses the organisation default.\nSchool mail\noffice@comm-test.invalid\nReady\nSaved. It has not been used or tested yet.\nLast success\nNone yet\nSent in the last 7 days\n0\nUsed by\nEverything that has no mailbox of its own\nTest\nEdit\nRemove\nSMS\nThe text message gateway.\nNothing is set up for SMS yet.\nAdd SMS\nWhatsApp\nThe WhatsApp Business number.\nNothing is set up for WhatsApp yet.\nAdd WhatsApp\nOther connections (5)",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/accounts 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-messages",
+      "who": "a_admin",
+      "viewport": "t1024",
+      "url": "/platform-services/communication?tab=messages",
+      "settle": {
+        "settled": true,
+        "ms": 41474
+      },
+      "finalPath": "/platform-services/communication?tab=messages",
+      "axe": {
+        "violations": [],
+        "passes": 28
+      },
+      "layout": {
+        "docWidth": 1024,
+        "viewport": 1024,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nCapability\nAn assessment was completed\nA certificate is about to expire\nA development plan was approved\nA certificate was issued\nA skill gap needs a course\nA certificate has expired\nA development plan is overdue\nYou were asked to rate someone\nHRMS\nA leave request is waiting for your decision\nYour leave request was decided\nA leave request was escalated to you\nA reminder to finish a performance review\nA message to an employee\nLearning\nA course was assigned to you\nA course assignment is due soon\nA course has no assessment yet\nA course assessment is ready\nOrganisation\nYour access was changed\nSales & Marketing\nA support ticket missed its time limit\nA lead replied\nAn opportunity has gone quiet\nAn opportunity is past its closing date\nAn invoice is overdue\nA new support ticket was created\nTalent\nAn employee was offboarded\nA message to a job candidate\nTask management\nA task you did was sent back\nA task you did was sent back\nIn the app\nE-mail\nPlatform default\nSubject\nMessage\nClick a variable below to put it where your cursor is.\nVariables you can use\nTask title\nApprove remarks\nSend this message on In the app\nSwitched off means this message is not sent on this channel.\nSave\nReset to default\nSend a test to me\nPreview\nShown with example values, not real people's details.\nYour Task was sent back\n\"Sample\" was not approved and has been returned to you.\nReason given: Sample\nOpen the Task to make the changes and resubmit it.",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/message-types 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200",
+        "GET /api/platform/communication/templates/task.rejected 200",
+        "POST /api/platform/communication/templates/task.rejected/inapp/preview 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-activity",
+      "who": "a_admin",
+      "viewport": "t1024",
+      "url": "/platform-services/communication?tab=activity",
+      "settle": {
+        "settled": true,
+        "ms": 39464
+      },
+      "finalPath": "/platform-services/communication?tab=activity",
+      "axe": {
+        "violations": [],
+        "passes": 29
+      },
+      "layout": {
+        "docWidth": 1024,
+        "viewport": 1024,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nAny state\nWaiting to be sent\nSending\nHanded over\nDelivered\nRead\nNot sure it arrived\nFailed\nBounced\nNot sent\nAny channel\nE-mail\nSMS\nWhatsApp\nPush\nIn the app\nAny module\nOrganisation\nHRMS\nTalent\nLearning\nCapability\nTask management\nSales & Marketing\nTime\tMessage\tChannel\tSent to\tState\tWhy\t\nOpen\n15 Dec 2026, 11:41 am\tA reminder to finish a performance review\tIn the app\tEmployeeA CommTest\t\nIn the person's inbox\t\tDetails\n15 Dec 2026, 11:41 am\tA reminder to finish a performance review\tE-mail\tEmployeeA CommTest\t\nNot sent\tThis server only sends to the test recipients, and this person is not one of them, so the message is held.\tDetails\n15 Dec 2026, 11:41 am\tA message to an employee\tIn the app\tEmployeeA CommTest\t\nIn the person's inbox\t\tDetails\n15 Dec 2026, 11:41 am\tA message to an employee\tE-mail\tEmployeeA CommTest\t\nNot sent\tThis server only sends to the test recipients, and this person is not one of them, so the message is held.\tDetails\nShowing 1 to 4 of 4\nPrevious\nNext",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/messages 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-rules",
+      "who": "a_admin",
+      "viewport": "t1024",
+      "url": "/platform-services/communication?tab=rules",
+      "settle": {
+        "settled": true,
+        "ms": 43036
+      },
+      "finalPath": "/platform-services/communication?tab=rules",
+      "axe": {
+        "violations": [],
+        "passes": 28
+      },
+      "layout": {
+        "docWidth": 1024,
+        "viewport": 1024,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16",
+          "INPUT 16x16",
+          "INPUT 16x16",
+          "INPUT 16x16"
+        ],
+        "smallCount": 5
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nHow this organisation sends\nThis decides whether messages that are created here really reach people.\nHow this organisation sends\nWatching only\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nTest only\nMessages go only to the test recipients. Everyone else is held back, and the reason is recorded.\nLive\nMessages go to the people they are for.\nSafety floor\nA check that stands in front of every message. You can read it here; it is not changed on this screen.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nIt was set directly on this server.\nAccounts\nUse my group's account when this organisation has none\nDaily limits\nThe most messages one channel may send in a day. Leave a box empty for no limit.\nE-mail\n0 sent today\nSMS\n0 sent today\nWhatsApp\n0 sent today\nQuiet hours\nMessages that are not urgent wait until the quiet hours are over.\nHold messages during quiet hours\nTest recipients\nWhile messages are not live, only these addresses and numbers receive anything. They are partly hidden here.\n<masked address>\n<masked number>\nMessages people cannot switch off\nThese are always sent, whatever a person chooses in their own settings.\nAn employee was offboarded\nTalent\nYour access was changed\nOrganisation\nA leave request is waiting for your decision\nHRMS\nA leave request was escalated to you\nHRMS\nA support ticket missed its time limit\nSales & Marketing\nYou were asked to rate someone\nCapability\nSave",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/rules 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-accounts",
+      "who": "a_admin",
+      "viewport": "m390",
+      "url": "/platform-services/communication?tab=accounts",
+      "settle": {
+        "settled": true,
+        "ms": 25342
+      },
+      "finalPath": "/platform-services/communication?tab=accounts",
+      "axe": {
+        "violations": [],
+        "passes": 31
+      },
+      "layout": {
+        "docWidth": 390,
+        "viewport": 390,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nThe accounts messages are sent from. Test one to see that it can send. Passwords and keys are saved encrypted and are never shown again.\nAdd account\nE-mail\nThe mailboxes messages are sent from. A module without its own mailbox uses the organisation default.\nSchool mail\noffice@comm-test.invalid\nReady\nSaved. It has not been used or tested yet.\nLast success\nNone yet\nSent in the last 7 days\n0\nUsed by\nEverything that has no mailbox of its own\nTest\nEdit\nRemove\nSMS\nThe text message gateway.\nNothing is set up for SMS yet.\nAdd SMS\nWhatsApp\nThe WhatsApp Business number.\nNothing is set up for WhatsApp yet.\nAdd WhatsApp\nOther connections (5)",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/accounts 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-messages",
+      "who": "a_admin",
+      "viewport": "m390",
+      "url": "/platform-services/communication?tab=messages",
+      "settle": {
+        "settled": true,
+        "ms": 40683
+      },
+      "finalPath": "/platform-services/communication?tab=messages",
+      "axe": {
+        "violations": [],
+        "passes": 28
+      },
+      "layout": {
+        "docWidth": 390,
+        "viewport": 390,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nCapability\nAn assessment was completed\nA certificate is about to expire\nA development plan was approved\nA certificate was issued\nA skill gap needs a course\nA certificate has expired\nA development plan is overdue\nYou were asked to rate someone\nHRMS\nA leave request is waiting for your decision\nYour leave request was decided\nA leave request was escalated to you\nA reminder to finish a performance review\nA message to an employee\nLearning\nA course was assigned to you\nA course assignment is due soon\nA course has no assessment yet\nA course assessment is ready\nOrganisation\nYour access was changed\nSales & Marketing\nA support ticket missed its time limit\nA lead replied\nAn opportunity has gone quiet\nAn opportunity is past its closing date\nAn invoice is overdue\nA new support ticket was created\nTalent\nAn employee was offboarded\nA message to a job candidate\nTask management\nA task you did was sent back\nA task you did was sent back\nIn the app\nE-mail\nPlatform default\nSubject\nMessage\nClick a variable below to put it where your cursor is.\nVariables you can use\nTask title\nApprove remarks\nSend this message on In the app\nSwitched off means this message is not sent on this channel.\nSave\nReset to default\nSend a test to me\nPreview\nShown with example values, not real people's details.\nYour Task was sent back\n\"Sample\" was not approved and has been returned to you.\nReason given: Sample\nOpen the Task to make the changes and resubmit it.",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/message-types 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200",
+        "GET /api/platform/communication/templates/task.rejected 200",
+        "POST /api/platform/communication/templates/task.rejected/inapp/preview 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-activity",
+      "who": "a_admin",
+      "viewport": "m390",
+      "url": "/platform-services/communication?tab=activity",
+      "settle": {
+        "settled": true,
+        "ms": 33308
+      },
+      "finalPath": "/platform-services/communication?tab=activity",
+      "axe": {
+        "violations": [],
+        "passes": 29
+      },
+      "layout": {
+        "docWidth": 715,
+        "viewport": 390,
+        "overflowsX": true,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nAny state\nWaiting to be sent\nSending\nHanded over\nDelivered\nRead\nNot sure it arrived\nFailed\nBounced\nNot sent\nAny channel\nE-mail\nSMS\nWhatsApp\nPush\nIn the app\nAny module\nOrganisation\nHRMS\nTalent\nLearning\nCapability\nTask management\nSales & Marketing\nTime\tMessage\tChannel\tSent to\tState\tWhy\t\nOpen\n15 Dec 2026, 11:41 am\tA reminder to finish a performance review\tIn the app\tEmployeeA CommTest\t\nIn the person's inbox\t\tDetails\n15 Dec 2026, 11:41 am\tA reminder to finish a performance review\tE-mail\tEmployeeA CommTest\t\nNot sent\tThis server only sends to the test recipients, and this person is not one of them, so the message is held.\tDetails\n15 Dec 2026, 11:41 am\tA message to an employee\tIn the app\tEmployeeA CommTest\t\nIn the person's inbox\t\tDetails\n15 Dec 2026, 11:41 am\tA message to an employee\tE-mail\tEmployeeA CommTest\t\nNot sent\tThis server only sends to the test recipients, and this person is not one of them, so the message is held.\tDetails\nShowing 1 to 4 of 4\nPrevious\nNext",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/messages 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_admin-rules",
+      "who": "a_admin",
+      "viewport": "m390",
+      "url": "/platform-services/communication?tab=rules",
+      "settle": {
+        "settled": true,
+        "ms": 27949
+      },
+      "finalPath": "/platform-services/communication?tab=rules",
+      "axe": {
+        "violations": [],
+        "passes": 28
+      },
+      "layout": {
+        "docWidth": 390,
+        "viewport": 390,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16",
+          "INPUT 16x16",
+          "INPUT 16x16",
+          "INPUT 16x16"
+        ],
+        "smallCount": 5
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nHow this organisation sends\nThis decides whether messages that are created here really reach people.\nHow this organisation sends\nWatching only\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nTest only\nMessages go only to the test recipients. Everyone else is held back, and the reason is recorded.\nLive\nMessages go to the people they are for.\nSafety floor\nA check that stands in front of every message. You can read it here; it is not changed on this screen.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nIt was set directly on this server.\nAccounts\nUse my group's account when this organisation has none\nDaily limits\nThe most messages one channel may send in a day. Leave a box empty for no limit.\nE-mail\n0 sent today\nSMS\n0 sent today\nWhatsApp\n0 sent today\nQuiet hours\nMessages that are not urgent wait until the quiet hours are over.\nHold messages during quiet hours\nTest recipients\nWhile messages are not live, only these addresses and numbers receive anything. They are partly hidden here.\n<masked address>\n<masked number>\nMessages people cannot switch off\nThese are always sent, whatever a person chooses in their own settings.\nAn employee was offboarded\nTalent\nYour access was changed\nOrganisation\nA leave request is waiting for your decision\nHRMS\nA leave request was escalated to you\nHRMS\nA support ticket missed its time limit\nSales & Marketing\nYou were asked to rate someone\nCapability\nSave",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/rules 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_employee-activity",
+      "who": "a_employee",
+      "viewport": "d1440",
+      "url": "/platform-services/communication?tab=activity",
+      "settle": {
+        "settled": true,
+        "ms": 20248
+      },
+      "finalPath": "/platform-services/communication?tab=activity",
+      "axe": {
+        "violations": [],
+        "passes": 26
+      },
+      "layout": {
+        "docWidth": 1440,
+        "viewport": 1440,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery status could not be loaded\nYour role does not have access to this screen.\nRetry\nAccounts\nMessages\nActivity\nRules\nAny state\nWaiting to be sent\nSending\nHanded over\nDelivered\nRead\nNot sure it arrived\nFailed\nBounced\nNot sent\nAny channel\nE-mail\nSMS\nWhatsApp\nPush\nIn the app\nAny module\nOrganisation\nHRMS\nTalent\nLearning\nCapability\nTask management\nSales & Marketing\nThe messages could not be loaded\nYour role does not have access to this screen.\nRetry",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 403",
+        "GET /api/platform/communication/messages 403",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ]
+    },
+    {
+      "name": "a_employee-profile-notifications",
+      "who": "a_employee",
+      "viewport": "d1440",
+      "url": "/settings?s=notifications",
+      "settle": {
+        "settled": true,
+        "ms": 17244
+      },
+      "finalPath": "/settings?s=notifications",
+      "axe": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "count": 2,
+            "first": ".text-primary.font-semibold.gap-2 > .truncate"
+          }
+        ],
+        "passes": 26
+      },
+      "layout": {
+        "docWidth": 1440,
+        "viewport": 1440,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Home 35x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20"
+        ],
+        "smallCount": 40
+      },
+      "text": "Home\n>\nSettings\nSettings\nEverything about your own account, and how this product behaves for you.\nBack\nAll settings\n5 sections available to you\nYOU\nProfile\nYour name, contact details and photo\nSign-in & security\nPassword and the devices you are signed in on\nPreferences\nTheme, language, dates and where you land\nNotifications\nWhich events email you, one by one\nSaved views\nFilters and columns you have kept\nNotifications\nWhich events email you, one by one\nEmail\nNotifications inside the product are always on — that is how you find out something in your own workspace needs you. These control email only.\nEmail me about anything\nOff means no email at all, whatever the choices below say.\nLEAVE\nA leave request needs your decision\nIn-product only — no email yet.\nA leave request is approved or declined\nIn-product only — no email yet.\nA leave request is escalated to you\nIn-product only — no email yet.\nTASKS\nA task of yours is sent back\nIt was reviewed and needs more work.\nLEARNING\nAn assessment is completed\nYours, or one you set.\nA certificate is about to expire\nWorth keeping on — an expired certification can stop somebody working.\nA development plan is approved\nA certificate is issued\nPEOPLE AND ACCESS\nSomebody leaves the organisation\nFor people who keep the directory.\nYour access changes\nSomebody changed what your role can reach.\nOTHER\nLearning auto assigned\nIn-product only — no email yet.\nCapability course gap flagged\nIn-product only — no email yet.\nLearning assignment due soon\nIn-product only — no email yet.\nTicket sla breached\nCrm lead replied\nCrm opportunity inactive\nCrm opportunity overdue\nCrm invoice overdue\nCrm ticket created\nCertification expired\nIn-product only — no email yet.\nDevelopment plan overdue\nIn-product only — no email yet.\nAssessment requested\nIn-product only — no email yet.\nLms assessment missing\nIn-product only — no email yet.\nLms assessment ready\nIn-product only — no email yet.\nWhere you get messages\nChoose the channel each kind of message may reach you on. A choice with a lock is set by your organisation.\nYour organisation\nYour organisation\nChanges to your access and other news from your organisation.\nE-mail\nYour organisation requires this message.\nS",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200",
+        "GET /api/account/communication 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "a_employee-activity",
+      "who": "a_employee",
+      "viewport": "m390",
+      "url": "/platform-services/communication?tab=activity",
+      "settle": {
+        "settled": true,
+        "ms": 23407
+      },
+      "finalPath": "/platform-services/communication?tab=activity",
+      "axe": {
+        "violations": [],
+        "passes": 27
+      },
+      "layout": {
+        "docWidth": 390,
+        "viewport": 390,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery status could not be loaded\nYour role does not have access to this screen.\nRetry\nAccounts\nMessages\nActivity\nRules\nAny state\nWaiting to be sent\nSending\nHanded over\nDelivered\nRead\nNot sure it arrived\nFailed\nBounced\nNot sent\nAny channel\nE-mail\nSMS\nWhatsApp\nPush\nIn the app\nAny module\nOrganisation\nHRMS\nTalent\nLearning\nCapability\nTask management\nSales & Marketing\nThe messages could not be loaded\nYour role does not have access to this screen.\nRetry",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 403",
+        "GET /api/platform/communication/messages 403",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ]
+    },
+    {
+      "name": "a_employee-profile-notifications",
+      "who": "a_employee",
+      "viewport": "m390",
+      "url": "/settings?s=notifications",
+      "settle": {
+        "settled": true,
+        "ms": 20918
+      },
+      "finalPath": "/settings?s=notifications",
+      "axe": {
+        "violations": [],
+        "passes": 26
+      },
+      "layout": {
+        "docWidth": 390,
+        "viewport": 390,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Home 35x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20",
+          "INPUT 36x20"
+        ],
+        "smallCount": 40
+      },
+      "text": "Home\n>\nSettings\nSettings\nEverything about your own account, and how this product behaves for you.\nBack\nProfile\nSign-in & security\nPreferences\nNotifications\nSaved views\nNotifications\nWhich events email you, one by one\nEmail\nNotifications inside the product are always on — that is how you find out something in your own workspace needs you. These control email only.\nEmail me about anything\nOff means no email at all, whatever the choices below say.\nLEAVE\nA leave request needs your decision\nIn-product only — no email yet.\nA leave request is approved or declined\nIn-product only — no email yet.\nA leave request is escalated to you\nIn-product only — no email yet.\nTASKS\nA task of yours is sent back\nIt was reviewed and needs more work.\nLEARNING\nAn assessment is completed\nYours, or one you set.\nA certificate is about to expire\nWorth keeping on — an expired certification can stop somebody working.\nA development plan is approved\nA certificate is issued\nPEOPLE AND ACCESS\nSomebody leaves the organisation\nFor people who keep the directory.\nYour access changes\nSomebody changed what your role can reach.\nOTHER\nLearning auto assigned\nIn-product only — no email yet.\nCapability course gap flagged\nIn-product only — no email yet.\nLearning assignment due soon\nIn-product only — no email yet.\nTicket sla breached\nCrm lead replied\nCrm opportunity inactive\nCrm opportunity overdue\nCrm invoice overdue\nCrm ticket created\nCertification expired\nIn-product only — no email yet.\nDevelopment plan overdue\nIn-product only — no email yet.\nAssessment requested\nIn-product only — no email yet.\nLms assessment missing\nIn-product only — no email yet.\nLms assessment ready\nIn-product only — no email yet.\nWhere you get messages\nChoose the channel each kind of message may reach you on. A choice with a lock is set by your organisation.\nYour organisation\nYour organisation\nChanges to your access and other news from your organisation.\nE-mail\nYour organisation requires this message.\nSet by your organisation\nIn the app\nYour organisation requires this message.\nSet by your organisation\nHR and people\nHR and people\nLeave, performance reviews and messages from HR.\nE-mail\nIn the app\nRecruitment\nRecruitment\nHiring, onboarding ",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200",
+        "GET /api/account/communication 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "b_admin-accounts",
+      "who": "b_admin",
+      "viewport": "d1440",
+      "url": "/platform-services/communication?tab=accounts",
+      "settle": {
+        "settled": true,
+        "ms": 35848
+      },
+      "finalPath": "/platform-services/communication?tab=accounts",
+      "axe": {
+        "violations": [],
+        "passes": 27
+      },
+      "layout": {
+        "docWidth": 1440,
+        "viewport": 1440,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nThe accounts messages are sent from. Test one to see that it can send. Passwords and keys are saved encrypted and are never shown again.\nAdd account\nE-mail\nThe mailboxes messages are sent from. A module without its own mailbox uses the organisation default.\nNothing is set up for E-mail yet.\nAdd E-mail\nSMS\nThe text message gateway.\nNothing is set up for SMS yet.\nAdd SMS\nWhatsApp\nThe WhatsApp Business number.\nNothing is set up for WhatsApp yet.\nAdd WhatsApp\nOther connections (5)",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/accounts 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "b_admin-activity",
+      "who": "b_admin",
+      "viewport": "d1440",
+      "url": "/platform-services/communication?tab=activity",
+      "settle": {
+        "settled": true,
+        "ms": 37151
+      },
+      "finalPath": "/platform-services/communication?tab=activity",
+      "axe": {
+        "violations": [],
+        "passes": 26
+      },
+      "layout": {
+        "docWidth": 1440,
+        "viewport": 1440,
+        "overflowsX": false,
+        "smallTargets": [
+          "Browse every module→ 159x20",
+          "Platform services 118x16"
+        ],
+        "smallCount": 2
+      },
+      "text": "Platform services\nPLATFORM SERVICE\nCommunication\nOne place for every message the platform sends (e-mail, SMS, WhatsApp and in-app notices): the accounts they go through, their wording, a record of what happened to each, and the rules that keep them safe.\nLive\nThe delivery clock has never run on this server. Messages that have to wait will not be sent until it does.\nOnly the test recipients can receive anything from this server. Every other message is held back, and the reason is recorded.\nMessages sent from the new screens are recorded but not sent. Messages from the older screens go out as they always have.\nAccounts\nMessages\nActivity\nRules\nAny state\nWaiting to be sent\nSending\nHanded over\nDelivered\nRead\nNot sure it arrived\nFailed\nBounced\nNot sent\nAny channel\nE-mail\nSMS\nWhatsApp\nPush\nIn the app\nAny module\nOrganisation\nHRMS\nTalent\nLearning\nCapability\nTask management\nSales & Marketing\nNo messages yet\nMessages appear here as soon as the platform sends or holds one.",
+      "calls": [
+        "GET /api/account/me 200",
+        "GET /user/ajax_sidebar_menu_g2g 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/group/me 200",
+        "GET /api/platform/communication/overview 200",
+        "GET /api/platform/communication/messages 200",
+        "GET /user/ajax_platform_services_rights_g2g 200",
+        "GET /api/platform/me 200"
+      ],
+      "failedRequests": [],
+      "consoleErrors": []
+    }
+  ],
+  "problems": [],
+  "finished": "2026-12-15T06:32:38.465Z"
+}

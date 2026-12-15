@@ -1,0 +1,14 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-15 11:25
+baseline (no mutation): OK (526 tests, 2078 assertions)
+
+QR-1  CAUGHT               the runs list ignores the module filter
+        by: test_the_runs_can_be_narrowed_to_one_module_and_the_page_names_the_organisations_zone
+QR-2  INVALID              the page of runs no longer names the zone of the organisation
+        the text to break was found 0 times (needs exactly 1): "'has_more' => $page * $limit < $total, 'zone' => $zone]"
+QR-3  CAUGHT               a row no longer says whom its scope points at
+        by: test_a_row_and_the_detail_carry_who_or_what_the_scope_points_at
+QR-4  CAUGHT               the runs controller drops the module word before it reaches the query
+        by: test_the_runs_can_be_narrowed_to_one_module_and_the_page_names_the_organisations_zone
+
+TOTAL: CAUGHT 3, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 1
+files still different from before the run: none (every file restored byte for byte)

@@ -320,6 +320,17 @@ class ResolverTest extends TestCase
         $this->assertSame('no_consent', $this->decide($strictest, $inApp + ['consentOk' => false])->code());
     }
 
+    public function test_the_sentence_about_the_way_of_sending_has_the_right_article(): void
+    {
+        $email = $this->line($this->decide(), 'type_ok');
+        $inApp = $this->line($this->decide([], ['channel' => 'inapp', 'recipientAddress' => '', 'recipientUserId' => 5]), 'type_ok');
+        $sms = $this->line($this->decide([], ['channel' => 'sms', 'recipientAddress' => '+15550100']), 'type_ok');
+
+        $this->assertSame('This message may be sent as an e-mail.', $email?->sentence);
+        $this->assertSame('This message may be sent as an in-app notice.', $inApp?->sentence);
+        $this->assertSame('This message may be sent as a text message.', $sms?->sentence);
+    }
+
     public function test_the_same_world_and_request_always_give_the_same_decision_and_the_trace_holds_no_address(): void
     {
         $scenarios = [

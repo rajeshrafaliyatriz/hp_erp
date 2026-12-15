@@ -40,6 +40,8 @@ CP, LP = D + 'Registry/Providers/CoreProvider.php', D + 'Registry/Providers/LmsP
 VI, SA = D + 'Policy/Visibility.php', D + 'Policy/ScopeAuthority.php'
 AS = D + 'Service/AutomationService.php'
 AC = 'app/Http/Controllers/Platform/AutomationController.php'
+AQ = D + 'Service/AutomationQuery.php'
+ARC = 'app/Http/Controllers/Platform/AutomationRunController.php'
 RT = 'routes/platform.php'
 
 T_SM = ['tests/Feature/Automation/ScheduleMaterializerTest.php', 'tests/Feature/Automation/TickTest.php']
@@ -124,6 +126,22 @@ MUTATIONS = [
     ('RT-3', 'creating needs only the view right', RT, [("Route::middleware($workflowGate('add'))->group(function () {", "Route::middleware($workflowGate('view'))->group(function () {")], T_API),
     ('AS-1', 'a workflow that is not switched on can be run', AS, [("throw new AutomationConflict('Switch the workflow on before running it.');", "// allowed")], T_API),
     ('AS-2', 'a double click on Run makes two runs (the idempotency key is ignored)', AS, [("$key = 'm:' . ($clean !== '' ? mb_substr($clean, 0, 64) : (string) Str::uuid());", "$key = 'm:' . (string) Str::uuid();")], T_API),
+    # ── what the screens asked for on 14 Dec (added 15 Dec) ───────────────────────────────────────────
+    ('QR-1', 'the runs list ignores the module filter', AQ, [("if (isset($filters['module']) && $filters['module'] !== '') {", "if (false) {")], T_API),
+    ('QR-2', 'the page of runs no longer names the zone of the organisation', AQ, [("'has_more' => $page * $limit < $total, 'zone' => $zone, 'now'", "'has_more' => $page * $limit < $total, 'now'")], T_API),
+    ('QR-3', 'a row no longer says whom its scope points at', AQ, [("'scope_ref' => (int) $a->scope_ref,", "'scope_ref_removed' => (int) $a->scope_ref,")], T_API),
+    ('QR-4', 'the runs controller drops the module word before it reaches the query', ARC, [("'automation_id', 'module', 'status'", "'automation_id', 'status'")], T_API),
+    # ── what the three reviewers of the screens found (15 Dec) ────────────────────────────────────────
+    ('QR-5', 'a run offers "Cancel" to a person who may not cancel it', AQ, [("$row['can_cancel'] = $row['can_cancel'] && $may['cancel'];", "$row['can_cancel'] = $row['can_cancel'];")], T_API),
+    ('QR-6', 'a run offers "Try again" to a person who may not retry it', AQ, [("$row['can_retry'] = $row['can_retry'] && $may['retry'];", "$row['can_retry'] = $row['can_retry'];")], T_API),
+    ('QR-7', 'a switched-off workflow still offers "Try again" on its failed runs', AS, [("'retry' => $may('retry') && $automation->status === Status::ACTIVE]", "'retry' => $may('retry')]")], T_API),
+    ('QR-8', 'a waiting step says when it wakes in UTC again', D + 'Service/RunPresenter.php', [("$result = $row->status === Status::STEP_WAITING && $row->next_attempt_at", "$result = false && $row->next_attempt_at")], T_API),
+    ('QR-9', 'the clock health shows server names and raw error text to everyone', AQ, [("if (! $by->isAdministrator()) {\n            $status['hosts']", "if (false) {\n            $status['hosts']")], T_API),
+    ('QR-10', 'the preview no longer says a schedule has no time left in the future', AS, [("&& ! $this->hasRuleError($problems) && $nextRuns === []) {", "&& ! $this->hasRuleError($problems) && false) {")], T_API),
+    ('QR-11', 'a queued run says "clock tick" again', D + 'Service/RunPresenter.php', [("'It will start within a minute.'", "'It will start at the next clock tick.'")], T_API),
+    ('QR-13', 'the list of system jobs no longer carries the server time', 'app/Http/Controllers/Platform/SchedulerController.php', [("$payload['now'] = gmdate(", "$payload['now_removed'] = gmdate(")], ['tests/Feature/Platform/Ws012RunNowTest.php']),
+    ('QR-14', 'the clock health no longer names the zone of the organisation', AQ, [("$status['zone'] = (new RunPresenter", "$status['zone_removed'] = (new RunPresenter")], T_API),
+    ('QR-12', 'the page of runs no longer carries the server time', AQ, [("'zone' => $zone, 'now' => $this->serverNow()]", "'zone' => $zone]")], T_API),
 ]
 
 

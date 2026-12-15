@@ -379,6 +379,15 @@ class EventCatalogue
         ],
 
         /*
+         * Platform Services > Workflows and Schedules (WS-021). Recorded by ApprovalEngine::chainFor() when an ACTIVE approval chain governs a point but yields no steps
+         * (one step it cannot honour voids the whole chain, and the record then goes through as if nobody had configured one). AuditLogProjector-only: it exists so a
+         * voided chain is visible in g2g_audit_log, not to trigger a reaction. The engine records it after the outcome is decided and swallows a failure to record.
+         */
+        'platform.approval.chain_voided' => [
+            'AuditLogProjector'           => self::PROJECTOR,
+        ],
+
+        /*
          * GTM & Revenue. Every gtm.* event the module records (App\Domain\Gtm\GtmEvents holds the same list;
          * tests/Unit/Gtm/GtmEventsTest fails if the two differ). All are projected into g2g_audit_log by
          * AuditLogProjector. The ones a workflow may start from are ALSO delivered to GtmWorkflowRunner, a reactor driven by

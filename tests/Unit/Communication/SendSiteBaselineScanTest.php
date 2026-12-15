@@ -33,6 +33,11 @@ class SendSiteBaselineScanTest extends TestCase
      */
     private const BASELINE = [
         'app/Domain/AI/Chat/ReportDeliveryService.php',
+        // the Test button of an account: a connection check that sends a message only to the caller's own address or a test recipient, and never where the safety rule is enforcing and the address is not on the test list
+        'app/Domain/Communication/Api/AccountTester.php',
+        // the Communication system's own e-mail driver: the one place Communicator sends mail from (the SMS and WhatsApp drivers go through the existing gateway services)
+        'app/Domain/Communication/Driver/GoogleSendDriver.php',
+        'app/Domain/Communication/Driver/SmtpDriver.php',
         'app/Domain/Gtm/OutreachMailer.php',
         'app/Domain/Reports/ReportAdHocMailer.php',
         'app/Domain/Reports/ScheduledReportMailer.php',

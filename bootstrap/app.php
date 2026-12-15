@@ -43,6 +43,10 @@ return Application::configure(basePath: dirname(__DIR__))
             // them.
             Route::group([], base_path('routes/platform.php'));
 
+            // Communication (Platform Services menu 2, 15 Dec 2026): its own prefixes (`api/platform/communication`, `api/account/communication`) and its own middleware stack,
+            // so it is registered bare like the platform routes directly above.
+            Route::group([], base_path('routes/communication.php'));
+
             // Product Master (agentic CRM slice 1). Declares its own prefix and middleware, so it is registered bare like the two above.
             Route::group([], base_path('routes/product_master.php'));
 

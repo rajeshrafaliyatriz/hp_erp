@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Services\Platform\ApprovalEngine;
 use App\Services\Platform\PlatformRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,11 @@ use Throwable;
  * catalogue rather than against a `Rule::in([...])` written here. A list written here
  * would be a second copy of the registry, and the copy that drifts is always the one
  * doing the validating.
+ *
+ * ── OPTIONS THE PRODUCT DOES NOT ACT ON (WS-022, WS-023, decision D6) ───────
+ *
+ * Saving one is refused in a sentence that says what to do instead
+ * (`deadOptionProblem()`); a chain already stored with one still loads and still runs.
  */
 class WorkflowController extends PlatformController
 {
@@ -244,7 +250,8 @@ class WorkflowController extends PlatformController
 
             $status = (string) $request->input('status', 'draft');
 
-            $problem = $this->validateChain($steps, $status, $flowKey);
+            $problem = $this->validateChain($steps, $status, $flowKey)
+                ?? $this->deadOptionProblem($request, $steps, true);
 
             if ($problem !== null) {
                 return $this->failure($problem, 422, ['steps' => [$problem]]);
@@ -305,7 +312,11 @@ class WorkflowController extends PlatformController
             $steps = $request->has('steps') ? $request->input('steps') : json_decode($row->steps, true);
             $status = (string) $request->input('status', $row->status);
 
-            $problem = $this->validateChain($steps, $status, $row->flow_key, $row->status === 'active');
+            // The steps are looked at for options the product does not act on only when
+            // the request CARRIES steps: a rename must not be blocked by what an older
+            // save left in the stored ladder (D6: old rows keep loading and running).
+            $problem = $this->validateChain($steps, $status, $row->flow_key, $row->status === 'active')
+                ?? $this->deadOptionProblem($request, $steps, $request->has('steps'));
 
             if ($problem !== null) {
                 return $this->failure($problem, 422, ['steps' => [$problem]]);
@@ -427,6 +438,50 @@ class WorkflowController extends PlatformController
         } catch (Throwable $exception) {
             return $this->handle($exception);
         }
+    }
+
+    /**
+     * WS-022 and WS-023 (decision D6). A sentence when this save sets an option the product does not act on, null otherwise.
+     *
+     *   - `on_breach` = `auto_approve` / `auto_reject`: the engine only decides by itself when `ApprovalEngine::autoDecisionsEnabled()` says so (nothing has ever switched it
+     *     on), so the step would just wait. Refused while that switch is off, and accepted again the moment it is on: the refusal asks the very question the engine asks.
+     *   - `on_reject`, `notify_requester` and the per-step `allow_delegate`: stored and never read by anything (pinned by `Ws022Ws023DeadOptionsTest`). The screen posts their
+     *     defaults on every save, and a default claims nothing the product does not already do, so only a DIFFERENT value is refused.
+     *
+     * `$stepsAreBeingSaved` is false when an update carries no `steps`: the stored ladder is then re-used, not chosen, and an old chain that already has these options must
+     * stay renameable and switch-off-able. A refused save writes nothing, so what is stored is never rewritten here.
+     */
+    private function deadOptionProblem(Request $request, mixed $steps, bool $stepsAreBeingSaved): ?string
+    {
+        if ($stepsAreBeingSaved && is_array($steps)) {
+            foreach (array_values($steps) as $index => $step) {
+                if (! is_array($step)) {
+                    continue;   // validateChain() has already said so
+                }
+
+                $position = $index + 1;
+                $breach = (string) ($step['on_breach'] ?? 'none');
+
+                if (($breach === 'auto_approve' || $breach === 'auto_reject') && ! ApprovalEngine::autoDecisionsEnabled()) {
+                    return "Step {$position}: " . ($breach === 'auto_approve' ? 'automatic approval' : 'automatic rejection')
+                        . ' is switched off for this system. Choose to escalate instead.';
+                }
+
+                if (! (bool) ($step['allow_delegate'] ?? true)) {
+                    return "Step {$position}: handing a step to somebody else is not available yet, so this cannot be switched off. Leave this option ticked.";
+                }
+            }
+        }
+
+        if ($request->has('on_reject') && $this->rejectMode($request) !== 'return_to_requester') {
+            return 'What happens to a rejected request is decided by the part of the product it came from, so a chain cannot change it. Leave this option as it is.';
+        }
+
+        if ($request->has('notify_requester') && ! (bool) $request->input('notify_requester')) {
+            return 'This option does not change anything yet: a chain neither sends nor holds back messages to the requester. Leave this option ticked.';
+        }
+
+        return null;
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Communication;
 
 use App\Domain\Communication\Seam\MailSeam;
+use App\Domain\Communication\Seam\SendContext;
 use App\Domain\Communication\Store\Ledger;
 use App\Domain\Communication\Store\Settings;
 use Illuminate\Support\Facades\DB;
@@ -126,6 +127,22 @@ class MailSeamTest extends TestCase
         Mail::mailer('array')->raw('Hello', fn ($message) => $message->from('sender@example.test')->to('stranger@example.org')->subject('x'));
 
         $this->assertSame(0, DB::table('g2g_comm_message')->count(), 'the array and log transports have nothing to protect and nothing to record');
+    }
+
+    public function test_inside_a_communicator_send_the_seam_writes_no_second_row_but_the_floor_still_holds(): void
+    {
+        // Communicator records its own message; a second, legacy row for the same mail would count it twice
+        $this->assertSame(1, SendContext::run(fn () => $this->send(self::OK)));
+        $this->assertSame(0, DB::table('g2g_comm_message')->count(), 'the seam stood back from recording');
+
+        // ...but only from recording: a stranger is still held by the floor, a second line of defence under Communicator's own decision
+        $this->assertSame(0, SendContext::run(fn () => $this->send('stranger@example.org')));
+        $this->assertSame(0, DB::table('g2g_comm_message')->count());
+
+        // and the stand-back ends with the send: the next legacy mail is recorded as before
+        $this->assertSame(1, $this->send(self::OK));
+        $this->assertSame(1, DB::table('g2g_comm_message')->count());
+        $this->assertFalse(SendContext::active());
     }
 
     public function test_the_same_idempotency_key_returns_the_first_row_and_writes_nothing_new(): void

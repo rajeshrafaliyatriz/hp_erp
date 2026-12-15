@@ -49,6 +49,15 @@ return [
     // To-address and body of finished messages are cleared after this many days (the row, its state and its events stay).
     'retention_days' => 180,
 
+    /*
+     * Google sign-in for a personal or shared mailbox (send-only scope `gmail.send`), HIDDEN until the owner supplies a Google Cloud OAuth client (Web). With these two keys empty the driver
+     * refuses to send, in a sentence, and the Accounts screen lists no Google account. The client is the owner's, kept only in the local .env: never in git.
+     */
+    'google' => [
+        'client_id' => env('COMM_GOOGLE_CLIENT_ID'),
+        'client_secret' => env('COMM_GOOGLE_CLIENT_SECRET'),
+    ],
+
     'dispatch' => [
         'max_seconds' => 50,
         'batch' => 25,
