@@ -1,0 +1,21 @@
+{
+  "started": "2026-12-15T10:57:25.874Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "9a the branch gets its group's field in Add Employee",
+      "ok": true
+    },
+    {
+      "name": "9b B does not",
+      "ok": true
+    }
+  ],
+  "steps": [
+    "9. Group: A makes a field for itself and its branch; the branch gets it, B does not"
+  ],
+  "problems": {},
+  "finished": "2026-12-15T10:59:03.021Z",
+  "passed": 2,
+  "failed": 0
+}

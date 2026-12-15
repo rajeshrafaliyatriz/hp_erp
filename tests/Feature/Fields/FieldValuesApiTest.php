@@ -76,6 +76,10 @@ class FieldValuesApiTest extends TestCase
         $this->assertTrue($fields[0]['required']);
         $this->assertTrue($fields[0]['editable']);
         $this->assertArrayNotHasKey('value', $fields[0], 'no record, no answer');
+
+        // The form learns whether to offer "Add or change custom fields" from the same reply: an HR person who holds no Field settings right is told no, an administrator yes.
+        $this->assertFalse($this->fapi('GET', '/resolve/tbluser/create', $hr)->json('data.can_manage'));
+        $this->assertTrue($this->fapi('GET', '/resolve/tbluser/create', $admin)->json('data.can_manage'));
         $this->fapi('GET', '/resolve/tbluser/nonsense', $hr)->assertStatus(404);
         $this->fapi('GET', '/resolve/tbluser/detail?record=999999', $hr)->assertStatus(404);
     }

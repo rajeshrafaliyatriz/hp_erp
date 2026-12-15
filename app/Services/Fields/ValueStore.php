@@ -34,6 +34,7 @@ final class ValueStore
         private readonly ActorFactory $actors,
         private readonly RecordLocator $records,
         private readonly PolicyFactory $policies,
+        private readonly FieldRights $rights,
     ) {
     }
 
@@ -79,6 +80,9 @@ final class ValueStore
         return [
             'entity' => $entity->key,
             'surface' => $surface,
+            // May this person change the fields of this kind of record (Field settings)? A form uses it to offer "Add or change custom fields" only to somebody who can, without a second
+            // request that would be refused (and logged as an error) for everybody else.
+            'can_manage' => $this->rights->allows($actor, 'edit', $entity),
             'fields' => array_map(static fn (ResolvedField $r): array => FieldPresenter::resolved($r, $values[$r->definition->id] ?? null, $withRecord), $resolved),
         ];
     }

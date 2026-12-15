@@ -1,0 +1,30 @@
+{
+  "started": "2026-12-15T10:43:49.908Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "4 b_admin sees its own field on the last step",
+      "ok": true
+    },
+    {
+      "name": "4 b_admin never sees another organisation's field",
+      "ok": true
+    },
+    {
+      "name": "4 c_admin sees no custom fields and no empty heading",
+      "ok": true
+    },
+    {
+      "name": "4 c_admin never sees another organisation's field",
+      "ok": true
+    }
+  ],
+  "steps": [
+    "4. b_admin opens Add Employee",
+    "4. c_admin opens Add Employee"
+  ],
+  "problems": {},
+  "finished": "2026-12-15T10:44:35.940Z",
+  "passed": 4,
+  "failed": 0
+}

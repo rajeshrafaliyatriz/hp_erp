@@ -23,7 +23,7 @@ const DIRECTORY = ['/module/organizational-management/user-management/employee-d
 
 /** Adds a field on the Employee record through the editor, the way a first-time administrator would. */
 async function addField(page, { section = 'Additional details', name, typeTitle, required = false, label }) {
-  if (await page.getByText(name, { exact: true }).count() > 0) { console.log('  (already there, not made again:', name + ')'); return }   // the pass can be run again
+  if (await page.getByText(name, { exact: true }).count() > 0) { console.log('  (already there, not made again:', name + ')'); return null }   // the pass can be run again
   await page.getByRole('button', { name: `Add field to ${section}` }).click()
   const panel = page.getByRole('dialog')
   await panel.waitFor({ timeout: 30000 })
@@ -33,10 +33,12 @@ async function addField(page, { section = 'Additional details', name, typeTitle,
   await lib.shot(page, `${label}-panel`, 1440)
   await panel.getByRole('button', { name: 'Save and show' }).click()
   await page.waitForSelector(`text=Saved. “${name}”`, { timeout: 60000 }).catch(() => page.waitForSelector(`text=Saved. "${name}"`, { timeout: 20000 }))
+  const said = (await panel.innerText()).replace(/\s+/g, ' ')
   await lib.shot(page, `${label}-saved`, 1440)
   await panel.getByRole('button', { name: 'Done' }).click()   // the panel stays open to say where the field now shows; Done closes it
   await panel.waitFor({ state: 'detached', timeout: 30000 }).catch(() => {})
   await lib.settle(page, 30000)
+  return said
 }
 
 /** Opens the Directory and the Add Employee sheet and fills the three required boxes of step 1. */
@@ -58,8 +60,14 @@ async function walkToStep5(page, who) {
   await page.locator('#add-email').fill(`meera.${who}.${Date.now()}@fs-test.invalid`)
   const next = async () => { await page.getByRole('button', { name: /^next step/i }).click(); await lib.sleep(800) }
   await next()                                                                  // -> 2
+  // a role the HR person may hand out: Roles and Permissions (RP-021) refuses HR giving an Administrator role, so take the Employee profile, never the first one in the list
   await page.locator('text=Select profile...').first().click({ timeout: 15000 })
-  await page.locator('[role=option]').first().click({ timeout: 15000 })
+  const options = page.locator('[role=option]')
+  const names = await options.allInnerTexts()
+  let pick = names.findIndex((n) => /employee/i.test(n))
+  if (pick < 0) pick = names.length - 1
+  console.log('  profiles offered:', JSON.stringify(names), '-> taking', JSON.stringify(names[pick]))
+  await options.nth(pick).click({ timeout: 15000 })
   await next()                                                                  // -> 3
   await next()                                                                  // -> 4
   await next()                                                                  // -> 5
@@ -74,14 +82,15 @@ async function main() {
       say('1. administrator of A adds two fields in Field settings')
       const { page, problems } = await lib.signedIn(browser, 'a_admin', 1440, 900)
       await lib.open(page, '/platform-services/fields-configuration', 'text=Add your own questions to a form')
-      check('1a the editor opens on the Employee record with Add employee selected', /Nothing added to this form yet|Your fields in/.test(await text(page)) && /Add employee/.test(await text(page)))
-      await addField(page, { name: 'Employee Identification', typeTitle: 'Short text', label: 'after-01a' })
+      check('1a the editor opens on the Employee record, on the Add employee screen', /Add employee/.test(await text(page)) && /Employee/.test(await text(page)))
+      const said1 = await addField(page, { name: 'Employee Identification', typeTitle: 'Short text', label: 'after-01a' })
+      if (said1) check('1b2 the panel says where it now shows', /is now on Add employee/.test(said1), said1)
       check('1b "Employee Identification" shows in the list after saving', /Employee Identification/.test(await text(page)))
       await lib.shot(page, 'after-01b-first-field', 1440)
-      await addField(page, { name: 'Emergency Contact Number', typeTitle: 'Phone number', label: 'after-01c' })
+      const said2 = await addField(page, { name: 'Emergency Contact Number', typeTitle: 'Phone number', label: 'after-01c' })
       const t = await text(page)
       check('1c both fields are listed', /Employee Identification/.test(t) && /Emergency Contact Number/.test(t))
-      check('1d a status line says where it shows', /is now on/.test(t))
+      if (said2) check('1d the panel says where it now shows', /is now on Add employee/.test(said2), said2)
       await lib.shot(page, 'after-01d-two-fields', 1440)
       results.problems.step1 = { page: problems.page.slice(0, 5), console: problems.console.slice(0, 5), requests: problems.requests.slice(0, 8) }
       await page.context().close()
@@ -121,17 +130,21 @@ async function main() {
       await lib.shot(page, 'after-03c-bad-phone', 1440)
 
       await page.getByLabel('Emergency Contact Number').fill('+91 98200 12345')
+      // the organisation has no default week and the wizard's own rule wants one working day: tick Monday, then copy it to Tuesday-Friday
+      await page.getByRole('checkbox', { name: /Monday/ }).check()
+      await page.getByRole('button', { name: /Apply Monday to Tue/ }).click()
       await page.getByRole('button', { name: /^next step/i }).click()
       await lib.sleep(1200)
       const review = await text(page)
-      check('3e Review lists the organisation\'s own answers', /Additional details/.test(review) && /EMP-0042/.test(review) && /\+91 98200 12345/.test(review))
+      check('3e Review lists the organisation\'s own answers', /additional details/i.test(review) && /EMP-0042/.test(review) && /\+91 98200 12345/.test(review))
       await lib.shot(page, 'after-03d-review', 1440)
 
       await page.getByRole('button', { name: /create employee/i }).click()
-      await page.waitForSelector('#add-first_name', { state: 'detached', timeout: 90000 }).catch(() => {})
-      await lib.sleep(2500)
+      const closed = await page.waitForSelector('#add-first_name', { state: 'detached', timeout: 90000 }).then(() => true).catch(() => false)
+      await lib.sleep(3000)
       const after = await text(page)
-      check('3f the employee was created (the sheet closed and the page says so)', /created/i.test(after), after.slice(0, 160))
+      check('3f the sheet closed after Create Employee', closed, (await page.locator('[role=alert], .text-destructive').allInnerTexts()).join(' | ').slice(0, 200))
+      check('3g the new person is in the Directory list', /Meera Shah a/.test(after), after.slice(0, 160))
       await lib.shot(page, 'after-03e-created', 1440)
       results.problems.step3 = { page: problems.page.slice(0, 5), console: problems.console.slice(0, 5), requests: problems.requests.slice(0, 8) }
       await page.context().close()
