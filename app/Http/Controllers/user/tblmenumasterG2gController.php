@@ -390,6 +390,57 @@ class tblmenumasterG2gController extends Controller
      * helper above, so this agrees with real enforcement rather than the
      * sidebar's looser approximation.
      */
+    /**
+     * D10 (14 Dec 2026). WHICH SCREENS OF THE CONTENT MAP MUST THE SHELL REFUSE TO OPEN FOR THIS CALLER.
+     *
+     * The shell renders a screen from its ADDRESS through a static content map, whether or not the sidebar lists it, so a person who typed or followed the address of a screen
+     * their role does not hold used to get the screen mounted (and, depending on the screen, an API refusal behind it). Presence in the sidebar cannot decide this: the sidebar
+     * is built from status-1 rows only, and some screens are hidden rows reached from other pages. So the server answers, with the rule every other gate uses (MenuRight):
+     *
+     *   - only NORMAL screens are judged: status 1, visible to the caller's organisation, and a content-map address (`/module/...`). The dashboard, hidden rows and rows that
+     *     are their own Next.js pages are never in the list, so nobody is refused their landing page;
+     *   - the answer is the screens the role does NOT hold View on (the complement is cheaper than a call per screen, and an unknown address is allowed by default);
+     *   - an administrator is always in, like the capgate: a missing row cannot lock an administrator out of a screen.
+     *
+     * A front end that cannot read this answer treats every screen as allowed (it may be deployed before this one, and an outage must not lock anyone out).
+     */
+    public function displayScreenAccessG2g(Request $request)
+    {
+        $identity = $this->resolveApiIdentity($request);
+
+        if (!is_array($identity)) {
+            return $identity;
+        }
+
+        $user = $identity['user'];
+        $tenant = (int) $identity['sub_institute_id'];
+        $profileId = (int) ($user->user_profile_id ?? 0);
+
+        if (!$profileId) {
+            return response()->json(['status_code' => 0, 'message' => 'Unable to resolve profile'], 403);
+        }
+
+        if (RolePolicy::isAdministratorUser($user)) {
+            return response()->json(['status_code' => 1, 'message' => 'Success', 'data' => ['administrator' => true, 'denied_links' => []]]);
+        }
+
+        $screens = tblmenumaster_g2gModel::where('status', 1)
+            ->visibleToTenant($tenant)
+            ->where('access_link', 'like', '/module/%')
+            ->get(['id', 'access_link']);
+
+        $viewable = array_flip(MenuRight::viewable($profileId, $tenant, $screens->pluck('id')->all()));
+
+        return response()->json([
+            'status_code' => 1,
+            'message' => 'Success',
+            'data' => [
+                'administrator' => false,
+                'denied_links' => $screens->reject(fn ($screen) => isset($viewable[(int) $screen->id]))->pluck('access_link')->unique()->values()->all(),
+            ],
+        ]);
+    }
+
     public function displayPlatformServicesRightsG2g(Request $request)
     {
         $identity = $this->resolveApiIdentity($request);

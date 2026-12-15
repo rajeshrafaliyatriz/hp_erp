@@ -246,6 +246,7 @@ trait BuildsRolePermissionsWorld
             [6, 'Platform Administration', 0, 1, '/platform-services', 0, null],
             [7, 'Only for the other organisation', 0, 1, '/module/other', 1, (string) self::OTHER],
             [8, 'Screen under a hidden parent', 5, 3, '/module/crm/hidden/screen', 1, null],   // ACTIVE, but its parent (5) is hidden, so the matrix has no place for it
+            [10, 'Main Dashboard', 0, 1, '/dashboard', 1, null],   // ACTIVE, but not a content-map address: the shell never judges it (everyone lands there)
             [9, 'Audit', 0, 1, '/settings?s=audit', 0, null],   // hidden, on the matrix's allow-list: the right the Settings > Audit endpoint asks for
         ];
 
