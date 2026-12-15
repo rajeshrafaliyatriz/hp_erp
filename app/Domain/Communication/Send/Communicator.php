@@ -6,6 +6,7 @@ use App\Domain\Communication\Account\ModuleMap;
 use App\Domain\Communication\Core\MessageState;
 use App\Domain\Communication\Core\Phone;
 use App\Domain\Communication\Dispatch\Attempt;
+use App\Domain\Communication\Dispatch\PersonalBody;
 use App\Domain\Communication\Registry\MessageTypes;
 use App\Domain\Communication\Registry\TypeDef;
 use App\Domain\Communication\Resolve\Decision;
@@ -171,6 +172,8 @@ final class Communicator
         $this->ledger->event($id, $tenant, ($send ? 'waiting' : 'not_sent') . ':0', $send ? MessageState::WAITING : MessageState::NOT_SENT, 'communicator', $reason ?? 'Waiting to be sent.');
 
         if (! $send) {
+            PersonalBody::forget($id);   // a refused message from a person's own account keeps no words either
+
             return new SendOutcome($contact['label'], $channel, MessageState::NOT_SENT, (string) $reason, $id, true, $decision->accountKey, $code);
         }
 

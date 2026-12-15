@@ -34,6 +34,7 @@ class SendSiteBaselineScanTest extends TestCase
     private const BASELINE = [
         'app/Domain/AI/Chat/ReportDeliveryService.php',
         // the Communication system's own e-mail driver: the one place Communicator sends mail from (the SMS and WhatsApp drivers go through the existing gateway services)
+        'app/Domain/Communication/Driver/GoogleSendDriver.php',
         'app/Domain/Communication/Driver/SmtpDriver.php',
         'app/Domain/Gtm/OutreachMailer.php',
         'app/Domain/Reports/ReportAdHocMailer.php',

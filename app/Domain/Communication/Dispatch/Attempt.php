@@ -45,6 +45,19 @@ final class Attempt
     /** @return array{state: string, sentence: string}|null null: not this call's to make (not waiting, not due, expired-and-closed elsewhere, or another worker claimed it first) */
     public function run(int $id, string $worker = 'inline'): ?array
     {
+        $result = $this->attempt($id, $worker);
+
+        // a message from a person's own account keeps no words once it has stopped waiting (see PersonalBody)
+        if ($result !== null && $result['state'] !== MessageState::WAITING) {
+            PersonalBody::forget($id);
+        }
+
+        return $result;
+    }
+
+    /** @return array{state: string, sentence: string}|null */
+    private function attempt(int $id, string $worker): ?array
+    {
         $row = DB::table(Ledger::MESSAGE)->where('id', $id)->first();
         $now = Ledger::nowUtc();
 
