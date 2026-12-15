@@ -1,0 +1,22 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-15 10:49
+baseline (no mutation): OK (526 tests, 2078 assertions)
+
+QR-5  CAUGHT               a run offers "Cancel" to a person who may not cancel it
+        by: test_a_run_offers_cancel_and_try_again_only_to_a_person_who_may_use_them_and_only_while_the_workflow_is_on
+QR-6  CAUGHT               a run offers "Try again" to a person who may not retry it
+        by: test_a_run_offers_cancel_and_try_again_only_to_a_person_who_may_use_them_and_only_while_the_workflow_is_on
+QR-7  CAUGHT               a switched-off workflow still offers "Try again" on its failed runs
+        by: test_a_run_offers_cancel_and_try_again_only_to_a_person_who_may_use_them_and_only_while_the_workflow_is_on
+QR-8  CAUGHT               a waiting step says when it wakes in UTC again
+        by: test_a_waiting_step_says_when_it_carries_on_in_the_organisations_zone_and_never_in_utc
+QR-9  CAUGHT               the clock health shows server names and raw error text to everyone
+        by: test_the_clock_health_hides_server_names_and_raw_error_text_from_anyone_who_is_not_an_administrator
+QR-10 CAUGHT               the preview no longer says a schedule has no time left in the future
+        by: test_the_preview_says_so_when_a_schedule_has_no_time_left_in_the_future_instead_of_leaving_it_to_the_switch_on
+QR-11 CAUGHT               a queued run says "clock tick" again
+        by: test_a_queued_run_never_mentions_the_clock_tick_to_a_person
+QR-12 CAUGHT               the page of runs no longer carries the server time
+        by: test_the_lists_and_the_health_carry_the_servers_own_time_so_a_screen_never_trusts_the_visitors_clock
+
+TOTAL: CAUGHT 8, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

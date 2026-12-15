@@ -1,0 +1,10 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-15 12:00
+baseline (no mutation): OK (526 tests, 2080 assertions)
+
+QR-13 CAUGHT               the list of system jobs no longer carries the server time
+        by: test_the_list_of_system_jobs_carries_the_servers_own_clock_so_last_run_is_measured_against_it
+QR-14 CAUGHT               the clock health no longer names the zone of the organisation
+        by: test_the_registry_and_health_answer_for_anyone_who_may_read
+
+TOTAL: CAUGHT 2, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

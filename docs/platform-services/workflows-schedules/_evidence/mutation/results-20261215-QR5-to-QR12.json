@@ -1,0 +1,138 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (526 tests, 2078 assertions)",
+    "seconds": 39.1,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 8,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-5",
+      "what": "a run offers \"Cancel\" to a person who may not cancel it",
+      "file": "app/Domain/Automation/Service/AutomationQuery.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_a_run_offers_cancel_and_try_again_only_to_a_person_who_may_use_them_and_only_while_the_workflow_is_on"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 10.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-6",
+      "what": "a run offers \"Try again\" to a person who may not retry it",
+      "file": "app/Domain/Automation/Service/AutomationQuery.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_a_run_offers_cancel_and_try_again_only_to_a_person_who_may_use_them_and_only_while_the_workflow_is_on"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 13.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-7",
+      "what": "a switched-off workflow still offers \"Try again\" on its failed runs",
+      "file": "app/Domain/Automation/Service/AutomationService.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_a_run_offers_cancel_and_try_again_only_to_a_person_who_may_use_them_and_only_while_the_workflow_is_on"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 8.6,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-8",
+      "what": "a waiting step says when it wakes in UTC again",
+      "file": "app/Domain/Automation/Service/RunPresenter.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_a_waiting_step_says_when_it_carries_on_in_the_organisations_zone_and_never_in_utc"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 8.4,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-9",
+      "what": "the clock health shows server names and raw error text to everyone",
+      "file": "app/Domain/Automation/Service/AutomationQuery.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_the_clock_health_hides_server_names_and_raw_error_text_from_anyone_who_is_not_an_administrator"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 8.5,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-10",
+      "what": "the preview no longer says a schedule has no time left in the future",
+      "file": "app/Domain/Automation/Service/AutomationService.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_the_preview_says_so_when_a_schedule_has_no_time_left_in_the_future_instead_of_leaving_it_to_the_switch_on"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 9.5,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-11",
+      "what": "a queued run says \"clock tick\" again",
+      "file": "app/Domain/Automation/Service/RunPresenter.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_a_queued_run_never_mentions_the_clock_tick_to_a_person"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 9.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-12",
+      "what": "the page of runs no longer carries the server time",
+      "file": "app/Domain/Automation/Service/AutomationQuery.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_the_lists_and_the_health_carry_the_servers_own_time_so_a_screen_never_trusts_the_visitors_clock"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 8.2,
+      "restored_identical": true
+    }
+  ]
+}

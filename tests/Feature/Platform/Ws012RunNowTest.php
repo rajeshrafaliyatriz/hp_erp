@@ -288,4 +288,15 @@ class Ws012RunNowTest extends TestCase
         $this->assertSame('Recompute readiness gates ran for your organisation and reported a failure.', $response->json('message'));
         $this->assertSame(1, $response->json('data.exit_code'));
     }
+
+    // ─── what the screens asked for on 15 Dec (F1): the server's own clock on the list of system jobs ────────────────────────────────
+
+    public function test_the_list_of_system_jobs_carries_the_servers_own_clock_so_last_run_is_measured_against_it(): void
+    {
+        $now = $this->api('GET', '/scheduler/tasks', $this->admin)->assertOk()->json('data.now');
+
+        $this->assertIsString($now);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $now);
+        $this->assertLessThan(5, abs(time() - strtotime($now)), 'it is the time it was asked');
+    }
 }

@@ -1,0 +1,70 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (526 tests, 2078 assertions)",
+    "seconds": 176.5,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 3,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 1
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-1",
+      "what": "the runs list ignores the module filter",
+      "file": "app/Domain/Automation/Service/AutomationQuery.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_the_runs_can_be_narrowed_to_one_module_and_the_page_names_the_organisations_zone"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 108.7,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-2",
+      "what": "the page of runs no longer names the zone of the organisation",
+      "file": "app/Domain/Automation/Service/AutomationQuery.php",
+      "verdict": "INVALID",
+      "detail": "the text to break was found 0 times (needs exactly 1): \"'has_more' => $page * $limit < $total, 'zone' => $zone]\""
+    },
+    {
+      "id": "QR-3",
+      "what": "a row no longer says whom its scope points at",
+      "file": "app/Domain/Automation/Service/AutomationQuery.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_a_row_and_the_detail_carry_who_or_what_the_scope_points_at"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 64.6,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-4",
+      "what": "the runs controller drops the module word before it reaches the query",
+      "file": "app/Http/Controllers/Platform/AutomationRunController.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_the_runs_can_be_narrowed_to_one_module_and_the_page_names_the_organisations_zone"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 59.3,
+      "restored_identical": true
+    }
+  ]
+}

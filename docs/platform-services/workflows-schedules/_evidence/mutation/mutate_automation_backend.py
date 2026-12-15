@@ -139,6 +139,8 @@ MUTATIONS = [
     ('QR-9', 'the clock health shows server names and raw error text to everyone', AQ, [("if (! $by->isAdministrator()) {\n            $status['hosts']", "if (false) {\n            $status['hosts']")], T_API),
     ('QR-10', 'the preview no longer says a schedule has no time left in the future', AS, [("&& ! $this->hasRuleError($problems) && $nextRuns === []) {", "&& ! $this->hasRuleError($problems) && false) {")], T_API),
     ('QR-11', 'a queued run says "clock tick" again', D + 'Service/RunPresenter.php', [("'It will start within a minute.'", "'It will start at the next clock tick.'")], T_API),
+    ('QR-13', 'the list of system jobs no longer carries the server time', 'app/Http/Controllers/Platform/SchedulerController.php', [("$payload['now'] = gmdate(", "$payload['now_removed'] = gmdate(")], ['tests/Feature/Platform/Ws012RunNowTest.php']),
+    ('QR-14', 'the clock health no longer names the zone of the organisation', AQ, [("$status['zone'] = (new RunPresenter", "$status['zone_removed'] = (new RunPresenter")], T_API),
     ('QR-12', 'the page of runs no longer carries the server time', AQ, [("'zone' => $zone, 'now' => $this->serverNow()]", "'zone' => $zone]")], T_API),
 ]
 

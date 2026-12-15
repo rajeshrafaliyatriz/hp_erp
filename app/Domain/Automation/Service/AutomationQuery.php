@@ -235,6 +235,8 @@ final class AutomationQuery
             ], $status['hosts'], array_keys($status['hosts']));
         }
         $status['now'] = $this->serverNow();
+        // The organisation's own zone, so the screen can name a day ("on Fri 11 Dec") in the organisation's calendar without another request.
+        $status['zone'] = (new RunPresenter($this->registry))->zone($by->tenantId);
 
         return $status;
     }

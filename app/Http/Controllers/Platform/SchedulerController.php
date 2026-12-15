@@ -65,6 +65,9 @@ class SchedulerController extends PlatformController
                 ];
             }
 
+            // The server's own clock when it answered, so "last ran ... ago" is measured against it and not against the visitor's computer.
+            $payload['now'] = gmdate('Y-m-d\TH:i:s\Z');
+
             return $this->success('Scheduled tasks.', $payload);
         } catch (Throwable $exception) {
             return $this->handle($exception);

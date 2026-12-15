@@ -446,6 +446,8 @@ class AutomationApiTest extends TestCase
 
         $health = $this->api('GET', '/health', $employee)->assertOk()->json('data');
         $this->assertSame('never', $health['status']);
+        $this->assertIsString($health['zone'], 'the clock names the zone of the organisation, so its Details can name a day without another request');
+        $this->assertNotSame('', $health['zone']);
         $this->assertStringContainsString('never run', $health['message']);
     }
 

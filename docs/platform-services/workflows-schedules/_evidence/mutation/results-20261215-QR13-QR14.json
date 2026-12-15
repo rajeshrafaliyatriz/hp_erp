@@ -1,0 +1,47 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (526 tests, 2080 assertions)",
+    "seconds": 140.9,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 2,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-13",
+      "what": "the list of system jobs no longer carries the server time",
+      "file": "app/Http/Controllers/Platform/SchedulerController.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws012RunNowTest::test_the_list_of_system_jobs_carries_the_servers_own_clock_so_last_run_is_measured_against_it"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws012RunNowTest.php"
+      ],
+      "seconds": 19.2,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-14",
+      "what": "the clock health no longer names the zone of the organisation",
+      "file": "app/Domain/Automation/Service/AutomationQuery.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationApiTest::test_the_registry_and_health_answer_for_anyone_who_may_read"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 32.9,
+      "restored_identical": true
+    }
+  ]
+}
