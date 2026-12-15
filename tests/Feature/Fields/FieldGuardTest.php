@@ -121,9 +121,37 @@ class FieldGuardTest extends TestCase
 
         // An edit that does not mention the field does not touch it (the employee may have been made before the rule).
         $this->host('PUT', "/api/test-host/employees/{$employee}", $hr, ['first_name' => 'Meera'])->assertOk()->assertJsonMissingPath('custom_fields');
-        $this->host('PUT', "/api/test-host/employees/{$employee}", $hr, ['custom_fields' => [(string) $must => '  ']])->assertStatus(422);
+
+        // An edit form re-sends every field it shows, empty ones included. A blank for a field this record never had is not a CHANGE: it does not stop the unrelated edit (decision D6, a
+        // required field is for new records and for changes, not retroactive) and it does not write an empty row.
+        $this->host('PUT', "/api/test-host/employees/{$employee}", $hr, ['first_name' => 'Meera', 'custom_fields' => [(string) $must => '  ']])->assertOk()->assertJsonPath('custom_fields.saved', 0);
+        $this->assertSame(0, DB::table('g2g_custom_field_values')->count(), 'no empty row for a field nobody touched');
+
         $this->host('PUT', "/api/test-host/employees/{$employee}", $hr, ['custom_fields' => [(string) $must => 'filled in']])->assertOk()->assertJsonPath('custom_fields.saved', 1);
         $this->assertSame('filled in', DB::table('g2g_custom_field_values')->where('record_id', $employee)->value('value'));
+
+        // Once there is a value, CLEARING it is a change, and a required field refuses it.
+        $refused = $this->host('PUT', "/api/test-host/employees/{$employee}", $hr, ['custom_fields' => [(string) $must => '']])->assertStatus(422);
+        $this->assertSame('This field is required.', $refused->json('errors')['custom_fields.' . $must][0]);
+        $this->assertSame('filled in', DB::table('g2g_custom_field_values')->where('record_id', $employee)->value('value'));
+    }
+
+    public function test_an_edit_that_re_sends_an_old_answer_unchanged_is_not_stopped_by_a_choice_taken_away_since(): void
+    {
+        $admin = $this->fieldsAdmin(self::A);
+        $size = $this->makeField($admin, ['label' => 'Size', 'type' => 'dropdown', 'options' => [['label' => 'Small'], ['label' => 'Large']]]);
+        $hr = $this->person('hr_manager', [], self::A);
+        $employee = $this->employee(self::A);
+        $this->host('PUT', "/api/test-host/employees/{$employee}", $hr, ['custom_fields' => [(string) $size => 'large']])->assertOk()->assertJsonPath('custom_fields.saved', 1);
+        $this->fapi('PUT', "/fields/{$size}", $admin, ['options' => [['value' => 'small', 'label' => 'Small']]])->assertOk();
+
+        // The employee form is saved again for another reason and re-sends every field it shows.
+        $this->host('PUT', "/api/test-host/employees/{$employee}", $hr, ['first_name' => 'Meera', 'custom_fields' => [(string) $size => 'large']])
+            ->assertOk()->assertJsonPath('custom_fields.saved', 0)->assertJsonPath('data.id', $employee);
+
+        // Someone really changing it to the choice that is gone is told no.
+        $other = $this->employee(self::A);
+        $this->host('PUT', "/api/test-host/employees/{$other}", $hr, ['custom_fields' => [(string) $size => 'large']])->assertStatus(422);
     }
 
     public function test_a_host_that_refuses_saves_no_answers(): void

@@ -140,6 +140,28 @@ class FieldValuesApiTest extends TestCase
         $this->save($hr, $employee, [])->assertOk()->assertJsonPath('data.saved', 0);
     }
 
+    public function test_an_answer_that_has_not_changed_is_never_refused_even_when_its_choice_was_taken_away_since(): void
+    {
+        $admin = $this->fieldsAdmin(self::A);
+        $size = $this->makeField($admin, ['label' => 'Size', 'type' => 'dropdown', 'options' => [['label' => 'Small'], ['label' => 'Large']]]);
+        $hr = $this->person('hr_manager', [], self::A);
+        $employee = $this->employee(self::A);
+        $other = $this->employee(self::A);
+        $this->save($hr, $employee, [(string) $size => 'large'])->assertOk()->assertJsonPath('data.saved', 1);
+
+        // The administrator takes "Large" away. Nothing saved is touched.
+        $this->fapi('PUT', "/fields/{$size}", $admin, ['options' => [['value' => 'small', 'label' => 'Small']]])->assertOk();
+
+        // An edit form re-sends what it was showing: the old answer, unchanged. That is not the editor's fault and is not refused.
+        $this->save($hr, $employee, [(string) $size => 'large'])->assertOk()->assertJsonPath('data.saved', 0)->assertJsonPath('data.ignored', []);
+        $this->assertSame('large', $this->stored($employee, $size));
+
+        // A NEW answer with that choice is refused, a changed one that is on offer is saved.
+        $this->save($hr, $other, [(string) $size => 'large'])->assertStatus(422);
+        $this->save($hr, $employee, [(string) $size => 'small'])->assertOk()->assertJsonPath('data.saved', 1);
+        $this->assertSame('small', $this->stored($employee, $size));
+    }
+
     public function test_an_answer_for_a_field_that_does_not_exist_here_is_reported_and_never_stored(): void
     {
         $admin = $this->fieldsAdmin(self::A);

@@ -41,6 +41,12 @@ class FieldDefinitionApiTest extends TestCase
         $this->assertTrue($data['can_manage']);
         $this->assertFalse($data['can_offer'], 'only a platform owner may offer a field to everybody');
 
+        $this->assertSame(['organization', 'hrms', 'crm'], array_column($data['modules'], 'key'), 'a module is keyed by the Platform Services module key, which is what ?module= and the editor match on');
+        $this->assertSame('Sales, marketing and support', $data['modules'][2]['label']);
+        $crmOnly = $this->fapi('GET', '/catalogue?module=crm', $admin)->assertOk()->json('data.modules');
+        $this->assertSame(['crm'], array_column($crmOnly, 'key'));
+        $this->assertCount(13, $crmOnly[0]['entities']);
+
         $entities = collect($data['modules'])->flatMap(fn ($m) => $m['entities'])->keyBy('key');
         $this->assertCount(15, $entities, 'the fifteen records that could carry a field before, and no more');
         $this->assertSame(['create', 'edit', 'detail', 'list'], array_column($entities['tbluser']['surfaces'], 'key'));

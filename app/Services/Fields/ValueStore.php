@@ -146,7 +146,7 @@ final class ValueStore
     public function save(Entity $entity, Actor $actor, int $recordId, array $answers): array
     {
         $org = $this->requireRecord($entity, $actor, $recordId, 'edit');
-        $check = GuardValidation::check($this->resolve($entity, $actor, Surface::EDIT), $answers, Surface::EDIT);
+        $check = $this->validate($entity, $actor, Surface::EDIT, $answers, $recordId);
 
         return [
             'saved' => $this->persist($entity, $actor, $org, $recordId, $check['clean']),
@@ -159,12 +159,39 @@ final class ValueStore
     /**
      * The guard's first half: what may be saved, what is refused and what is not this person's to write, for answers that arrive WITH a host's own save. Writes nothing.
      *
+     * On an EDIT of a known record (`$recordId`), an answer that is exactly what is already saved is set aside before anything is checked, and so is an empty answer to a field that
+     * holds nothing: an edit form re-sends every field it shows, and (1) an old answer must never be refused for no fault of the person editing (the choice it used may have been taken
+     * away since, a limit tightened, a format made stricter), (2) a record saved before a "required" rule existed is not stopped from an unrelated edit by a field it never had (decision
+     * D6: a required field applies to new records and to changes, not retroactively), and (3) no empty row is written for every field nobody touched. Only a CHANGED answer is judged by
+     * today's rules: clearing a value that exists is a change, and a required field refuses it.
+     *
      * @param  array<int|string, mixed>  $answers
      * @return array{errors: array<int, string>, ignored: list<int>, clean: array<int, ?string>}
      */
-    public function validate(Entity $entity, Actor $actor, string $surface, array $answers): array
+    public function validate(Entity $entity, Actor $actor, string $surface, array $answers, ?int $recordId = null): array
     {
-        return GuardValidation::check($this->resolve($entity, $actor, $surface), $answers, $surface);
+        $resolved = $this->resolve($entity, $actor, $surface);
+
+        if ($surface === Surface::EDIT && $recordId !== null && $recordId > 0 && $answers !== [] && $actor->orgId !== null) {
+            $stored = $this->read($entity, $actor->orgId, [$recordId], $resolved)[$recordId] ?? [];
+
+            foreach ($answers as $key => $answer) {
+                $fieldId = is_int($key) ? $key : (ctype_digit((string) $key) ? (int) $key : null);
+
+                if ($fieldId === null || (! is_scalar($answer) && $answer !== null)) {
+                    continue;   // not a field id, or a list (a pick-several answer is compared by the validator, not as text)
+                }
+
+                $was = trim((string) ($stored[$fieldId] ?? ''));
+                $now = trim((string) ($answer ?? ''));
+
+                if ($now === $was) {
+                    unset($answers[$key]);
+                }
+            }
+        }
+
+        return GuardValidation::check($resolved, $answers, $surface);
     }
 
     /**

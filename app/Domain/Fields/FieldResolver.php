@@ -210,7 +210,7 @@ final class FieldResolver
 
         $masked = false;
 
-        if (! $forEditor && $d->sensitive && ($surface === Surface::LIST || $surface === Surface::EXPORT)) {
+        if (! $forEditor && $d->sensitive && ($surface === Surface::LIST || $surface === Surface::EXPORT || $surface === Surface::FILTER)) {
             $isEditor = $owner || $actor->hasAnyRole($d->editRoles);
             $isPrivileged = $owner || $actor->hasPrivilegedRole();
 
@@ -219,6 +219,12 @@ final class FieldResolver
             }
 
             $masked = $isPrivileged && ! $isEditor;
+
+            // A person who is shown only "••••" must not be able to FILTER by the real value either: filtering is how a hidden answer is read out one guess at a time ("is it O positive?
+            // is it A positive?"). Only a person who may see the real value gets the field as a filter.
+            if ($surface === Surface::FILTER && $masked) {
+                return null;
+            }
         }
 
         $editable = Surface::isEditable($surface) && ($owner || $d->editRoles === [] || $actor->hasAnyRole($d->editRoles));

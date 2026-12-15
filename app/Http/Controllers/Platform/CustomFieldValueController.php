@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Services\Fields\EntityRegistry;
+use App\Services\Fields\RecordLocator;
 use App\Services\Platform\CustomFieldValues;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -31,8 +32,11 @@ use Throwable;
  */
 class CustomFieldValueController extends PlatformController
 {
-    public function __construct(private readonly CustomFieldValues $values)
-    {
+    public function __construct(
+        private readonly CustomFieldValues $values,
+        private readonly EntityRegistry $entities,
+        private readonly RecordLocator $records,
+    ) {
     }
 
     /**
@@ -101,6 +105,23 @@ class CustomFieldValueController extends PlatformController
              * belonging to another record type or organisation. Silently dropping
              * those would make a stale form look like it saved everything.
              */
+            // Every answer that was sent was refused (a field that is not this record's, or an answer its field will not take): that is not "Saved." (FS-020). The ones that were
+            // kept still come back in `saved`, so a screen that sent three and had one refused says so.
+            if ($answers !== [] && $result['saved'] === 0 && ($result['ignored'] !== [] || $result['invalid'] !== [])) {
+                $errors = [];
+
+                foreach ($result['invalid'] as $fieldId => $sentence) {
+                    $errors['custom_fields.' . $fieldId] = [$sentence];
+                }
+
+                return response()->json([
+                    'success' => false,
+                    'message' => $result['invalid'] !== [] ? 'None of the answers could be saved. Check the fields marked.' : 'None of those fields belong on this record, so nothing was saved.',
+                    'data' => $result,
+                    'errors' => $errors === [] ? null : $errors,
+                ], 422);
+            }
+
             return $this->success('Saved.', $result);
         } catch (Throwable $exception) {
             return $this->handle($exception);
@@ -108,46 +129,19 @@ class CustomFieldValueController extends PlatformController
     }
 
     /**
-     * Whether the record exists AND belongs to the caller's organisation.
+     * Whether the record exists, is a real record (not deleted, not a group delegate's login) AND belongs to the caller's organisation.
      *
-     * Without this an administrator could read or write custom field answers
-     * against a record in another tenant simply by changing the id in the URL —
-     * the values table would happily store the row, and the answer would then
-     * appear on somebody else's employee.
+     * Without this an administrator could read or write custom field answers against a record in another tenant simply by changing the id in the URL: the values table would
+     * happily store the row, and the answer would then appear on somebody else's employee. A cross-tenant id reads as 404, never 403: 403 would confirm the record exists somewhere,
+     * which is a fact about another organisation.
      *
-     * A cross-tenant id reads as 404, never 403: 403 would confirm the record
-     * exists somewhere, which is a fact about another organisation.
+     * Which tables there are, and which column says whose a row is, comes from the ONE registry (`config/fields.php`); this used to be a second hand-kept list (FS-008), and ignored
+     * `deleted_at` (FS-021).
      */
     private function recordBelongsToTenant(string $recordTable, int $recordId, int $tenantId): bool
     {
-        // Only allowlisted tables reach here — `CustomFieldValues::usable()`
-        // refuses anything else — but the table name still must not be trusted
-        // enough to interpolate, so the lookup is a fixed map.
-        $tenantColumn = match ($recordTable) {
-            'tbluser' => 'sub_institute_id',
-            'hrms_emp_leaves' => 'sub_institute_id',
-            // CRM Marketing migration - all 4 tables use the same tenant column.
-            'crm_leads', 'crm_contacts', 'crm_organizations', 'crm_campaigns' => 'sub_institute_id',
-            // CRM Sales + order-to-cash migrations - same tenant column
-            // throughout. Opportunities/Quotes/Products were already
-            // allowlisted in config/platform_services.php's
-            // custom_field_tables but missing here, which silently refused
-            // every custom-field request for them (`$tenantColumn === null`
-            // below) - fixed alongside adding the 4 new tables.
-            'crm_opportunities', 'crm_quotes', 'crm_products',
-            'crm_sales_orders', 'crm_invoices',
-            // CRM Support migration - same tenant column again.
-            'crm_tickets', 'crm_faqs', 'crm_service_contracts', 'crm_assets' => 'sub_institute_id',
-            default => null,
-        };
+        $entity = $this->entities->findByTable($recordTable);
 
-        if ($tenantColumn === null) {
-            return false;
-        }
-
-        return DB::table($recordTable)
-            ->where('id', $recordId)
-            ->where($tenantColumn, $tenantId)
-            ->exists();
+        return $entity !== null && $this->records->orgOf($entity, $recordId) === $tenantId;
     }
 }

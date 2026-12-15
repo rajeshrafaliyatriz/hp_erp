@@ -2,8 +2,6 @@
 
 namespace App\Services\Fields;
 
-use Illuminate\Support\Str;
-
 /**
  * Every kind of record that can carry custom fields, read from `config/fields.php` (CONTRACT.md section 2). The editor's record picker, the forms, the guard and the value routes all ask
  * THIS, so adding a kind of record is one config entry and nothing else has to be told.
@@ -69,13 +67,15 @@ final class EntityRegistry
     }
 
     /**
-     * The entities grouped the way the sidebar groups them (by the module's name), for the editor's record picker.
+     * The entities grouped by their Platform Services module, for the editor's record picker. The group's key IS the module key (`organization`, `hrms`, `crm`): the one `?module=` and the
+     * modules' own rights rows use, so a module's page can pin the editor to its records and the editor can match them. Its label is `config('fields.modules')`.
      *
-     * @param  list<string>|null  $onlyModules  keep only entities of these Platform Services module keys (`?module=`); null keeps all
+     * @param  list<string>|null  $onlyModules  keep only entities of these module keys (`?module=`); null keeps all
      * @return list<array{key: string, label: string, module: string, entities: list<Entity>}>
      */
     public function grouped(?array $onlyModules = null): array
     {
+        $labels = (array) config('fields.modules', []);
         $groups = [];
 
         foreach ($this->entities as $entity) {
@@ -83,10 +83,13 @@ final class EntityRegistry
                 continue;
             }
 
-            $label = $entity->moduleLabel !== '' ? $entity->moduleLabel : $entity->module;
-            $key = Str::slug($label);
-            $groups[$key] ??= ['key' => $key, 'label' => $label, 'module' => $entity->module, 'entities' => []];
-            $groups[$key]['entities'][] = $entity;
+            $groups[$entity->module] ??= [
+                'key' => $entity->module,
+                'label' => (string) ($labels[$entity->module] ?? ($entity->moduleLabel !== '' ? $entity->moduleLabel : $entity->module)),
+                'module' => $entity->module,
+                'entities' => [],
+            ];
+            $groups[$entity->module]['entities'][] = $entity;
         }
 
         return array_values($groups);

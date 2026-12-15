@@ -203,7 +203,7 @@ final class ResolverRulesTest extends TestCase
     {
         $defs = [FieldBuilder::definition(['id' => 1, 'sensitive' => true])];
 
-        foreach ([Surface::CREATE, Surface::EDIT, Surface::DETAIL, Surface::FILTER] as $surface) {
+        foreach ([Surface::CREATE, Surface::EDIT, Surface::DETAIL] as $surface) {
             foreach (['employee', 'administrator', null] as $role) {
                 $fields = $this->resolve($defs, $surface, ['roleKey' => $role]);
 
@@ -211,6 +211,31 @@ final class ResolverRulesTest extends TestCase
                 $this->assertFalse($fields[0]->masked);
             }
         }
+    }
+
+    /** @return array<string, array{0: ?string, 1: bool, 2: list<string>, 3: bool}> role, platform owner, the field's editRoles, then: may filter by it */
+    public static function sensitiveInAFilter(): array
+    {
+        return [
+            'an editor who may see the real value can filter by it' => ['hr_manager', false, ['hr_manager'], true],
+            'a platform owner can' => ['employee', true, [], true],
+            'a privileged role who is shown only the mask cannot' => ['administrator', false, [], false],
+            'a privileged role whose edit roles name someone else cannot' => ['hr_manager', false, ['administrator'], false],
+            'an ordinary employee cannot' => ['employee', false, [], false],
+            'a person with no role cannot' => [null, false, [], false],
+        ];
+    }
+
+    /** A hidden answer must not be readable one guess at a time through a filter. */
+    #[DataProvider('sensitiveInAFilter')]
+    public function test_a_sensitive_field_is_a_filter_only_for_a_person_who_may_see_its_real_value(?string $role, bool $platformOwner, array $editRoles, bool $mayFilter): void
+    {
+        $defs = [FieldBuilder::definition(['id' => 1, 'sensitive' => true, 'editRoles' => $editRoles])];
+
+        $fields = $this->resolve($defs, Surface::FILTER, ['roleKey' => $role, 'isPlatformOwner' => $platformOwner]);
+
+        $this->assertSame($mayFilter ? [1] : [], self::ids($fields));
+        $this->assertSame([1], self::ids($this->resolve([FieldBuilder::definition(['id' => 1, 'sensitive' => false])], Surface::FILTER, ['roleKey' => 'employee'])), 'a field that is not sensitive is always a filter');
     }
 
     public function test_a_field_that_is_not_sensitive_is_never_masked_or_hidden_in_a_list(): void

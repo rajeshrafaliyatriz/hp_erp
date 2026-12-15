@@ -72,7 +72,7 @@ class CustomFieldsGuard
             return $this->refuse($refusal->getMessage(), [self::INPUT => [$refusal->getMessage()]]);
         }
 
-        $check = $this->values->validate($entity, $actor, $surface, $answers);
+        $check = $this->values->validate($entity, $actor, $surface, $answers, $surface === 'edit' ? $this->routeRecordId($request, $entry) : null);
 
         if ($check['errors'] !== []) {
             $errors = [];
@@ -166,6 +166,14 @@ class CustomFieldsGuard
         $response->setContent(json_encode($decoded, $response->getEncodingOptions()));
 
         return $response;
+    }
+
+    /** The record an EDIT is about, from the route's own parameter (never from the body); null when the route has none. @param array<string, string> $entry */
+    private function routeRecordId(Request $request, array $entry): ?int
+    {
+        $id = $request->route((string) ($entry['id_param'] ?? 'id'));
+
+        return is_numeric($id) && (int) $id > 0 ? (int) $id : null;
     }
 
     /** @param array<string, string> $entry */

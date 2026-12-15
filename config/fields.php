@@ -30,6 +30,16 @@
 
 return [
 
+    /*
+    | The Platform Services modules the editor groups records under, by the SAME keys `?module=` and the modules' rights rows use (so a module's own page can pin the editor to its records).
+    | Only the label is written here; an entity's own `module_label` / `sub_module` stay what the sidebar calls the screen.
+    */
+    'modules' => [
+        'organization' => 'Organisation',
+        'hrms' => 'HR and leave',
+        'crm' => 'Sales, marketing and support',
+    ],
+
     'entities' => [
 
         // ── Organisation > People ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -108,6 +118,7 @@ return [
             'policy' => ['type' => 'leave'],
             'surfaces' => [
                 'create' => 'Apply for leave',
+                'edit' => 'Review leave request',
                 'detail' => 'Leave request details',
             ],
             'sections' => ['details' => 'Additional details'],
