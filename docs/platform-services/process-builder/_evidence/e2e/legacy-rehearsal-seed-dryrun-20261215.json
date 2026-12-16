@@ -1,0 +1,17 @@
+{
+    "mode": "dry run (nothing written)",
+    "source_rows_read_from_live": {
+        "task": 5,
+        "g2g_process": 3,
+        "g2g_process_task": 4,
+        "g2g_process_version": 0,
+        "department_processes": 8,
+        "department_process_steps": 43,
+        "department_process_edges": 38,
+        "department_process_versions": 5,
+        "department_process_runs": 1,
+        "department_process_run_steps": 2,
+        "department_process_run_events": 4
+    },
+    "new_ids_saved_in": null
+}

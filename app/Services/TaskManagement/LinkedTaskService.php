@@ -29,6 +29,9 @@ class LinkedTaskService
 
     public const EVENT = 'calendar_event';
 
+    /** A step of a running process (Docs/platform-services/process-builder/CONTRACT.md section 4). Handled here by hand, NOT by an entry in config/task_link_sources.php: the CRM mirror sweeps that whole registry. */
+    public const PROCESS_STEP = 'process_step';
+
     /** Set while this service itself is moving a task's status, so the status hook does not echo it back. */
     private static bool $applyingFromSource = false;
 
@@ -37,6 +40,9 @@ class LinkedTaskService
 
     /** @var array<int,object>|null the calendar events of the page being described (id => its linked record), set only while describeMany() runs */
     private static ?array $eventLinks = null;
+
+    /** @var array<int,object>|null the process steps of the page being described (run step id => its run and process), set only while describeMany() runs */
+    private static ?array $processLinks = null;
 
     public static function enabled(): bool
     {
@@ -99,6 +105,12 @@ class LinkedTaskService
      */
     public function ongoingRefusal(int $tenantId, int $taskId, string $what): ?string
     {
+        // A step of a running process may have its own reasons to refuse (a decision needs its outcome chosen in the process; a step is not deleted or repeated by hand).
+        $process = $this->processRefusal($tenantId, $taskId, $what);
+        if ($process !== null) {
+            return $process;
+        }
+
         if (! $this->isOngoing($tenantId, $taskId)) {
             return null;
         }
@@ -327,12 +339,17 @@ class LinkedTaskService
             ->where('sub_institute_id', $tenantId)->whereIn('id', $eventIds)
             ->get(['id', 'linked_type', 'linked_id'])->keyBy('id')->all();
 
+        // The same for a page of process-step tasks: one query for every step's run and process name.
+        $stepIds = $links->where('source_type', self::PROCESS_STEP)->pluck('source_id')->map(fn ($v) => (int) $v)->all();
+        self::$processLinks = $stepIds === [] ? null : $this->processStepRows($tenantId, $stepIds);
+
         try {
             foreach ($links as $link) {
                 $out[(int) $link->task_id] = $this->describeLink($tenantId, (string) $link->source_type, (int) $link->source_id);
             }
         } finally {
             self::$eventLinks = null;
+            self::$processLinks = null;
         }
 
         return $out;
@@ -354,6 +371,10 @@ class LinkedTaskService
         $current = (int) DB::table('task')->where('id', $taskId)->where('sub_institute_id', $tenantId)->value('task_allocated_to');
         if ($current === $newAssigneeId) {
             return null;
+        }
+
+        if ((string) $link->source_type === self::PROCESS_STEP) {
+            return 'This task is a step of a process. Change who does it in the process, and the task follows.';
         }
 
         $from = strtolower($this->describeLink($tenantId, (string) $link->source_type, (int) $link->source_id)['label']);
@@ -462,6 +483,16 @@ class LinkedTaskService
     /** @return array{type: string, id: int, label: string, url: ?string} */
     private function describeTarget(int $tenantId, string $type, int $sourceId): array
     {
+        if ($type === self::PROCESS_STEP) {
+            $row = self::$processLinks !== null
+                ? (self::$processLinks[$sourceId] ?? null)
+                : ($this->processStepRows($tenantId, [$sourceId])[$sourceId] ?? null);
+
+            return $row
+                ? ['type' => $type, 'id' => $sourceId, 'label' => 'Process: ' . $row->run_name, 'url' => '/platform-services/add-process/runs/' . (int) $row->run_id]
+                : ['type' => $type, 'id' => $sourceId, 'label' => 'Process step', 'url' => null];
+        }
+
         if ($type === self::TICKET) {
             return ['type' => $type, 'id' => $sourceId, 'label' => 'Support ticket', 'url' => "/module/crm/support/tickets/{$sourceId}"];
         }
@@ -665,13 +696,20 @@ class LinkedTaskService
         return $changed;
     }
 
-    /** Move a task's status because its SOURCE changed. The status hook is told to stay quiet. */
-    public function moveTaskStatus(int $taskId, string $status, int $tenantId, int $actorId): void
+    /**
+     * Move a task's status because its SOURCE changed. The status hook is told to stay quiet.
+     *
+     * `$byPerson` is for a source that is the place a PERSON did the work (the run view of a process): the echo guard is still set, but the change is written as
+     * the person's own, so the task's approval chain and the competency evidence apply exactly as if they had pressed Done in My Tasks.
+     */
+    public function moveTaskStatus(int $taskId, string $status, int $tenantId, int $actorId, bool $byPerson = false): void
     {
         self::$applyingFromSource = true;
         try {
-            // from_source: the record decided this, not a person. No approval chain, no capability evidence, shown as approved (nobody did work to review).
-            app(TaskStatusWriter::class)->moveTo($taskId, $status, $tenantId, $actorId, ['remarks' => 'Updated from the linked record', 'from_source' => true]);
+            // from_source (the default): the record decided this, not a person. No approval chain, no capability evidence, shown as approved (nobody did work to review).
+            app(TaskStatusWriter::class)->moveTo($taskId, $status, $tenantId, $actorId, $byPerson
+                ? ['remarks' => 'Completed in the process', 'from_source' => false]
+                : ['remarks' => 'Updated from the linked record', 'from_source' => true]);
         } finally {
             self::$applyingFromSource = false;
         }
@@ -684,7 +722,15 @@ class LinkedTaskService
      */
     public function onTaskStatusChanged(int $tenantId, int $taskId, string $newStatus, int $actorId): void
     {
-        if (self::$applyingFromSource || ! self::enabled()) {
+        if (self::$applyingFromSource) {
+            return;
+        }
+
+        // A step of a running process finishing advances its run. Looked up by the run step's own `task_id`, NOT through task_links, so it works while the
+        // linked-task switch is off. Fail open: whatever happens in there, the task's own status change has already been written and stays.
+        $this->notifyProcessEngine($tenantId, $taskId, $newStatus, $actorId);
+
+        if (! self::enabled()) {
             return;
         }
 
@@ -714,6 +760,72 @@ class LinkedTaskService
             if ($target !== null && $event->status !== $target) {
                 DB::table('task_management_calendar_events')->where('id', $link->source_id)->update(['status' => $target, 'updated_by' => $actorId, 'updated_at' => now()]);
             }
+        }
+    }
+
+    // ── Process steps (Docs/platform-services/process-builder/CONTRACT.md section 4) ─────────────────
+
+    /**
+     * The run and process name of these run steps, in one query: what a task screen shows ("Process: New joiner onboarding") and where it opens.
+     *
+     * @param  list<int>  $stepIds
+     * @return array<int,object> run step id => {step_id, run_id, run_name}
+     */
+    private function processStepRows(int $tenantId, array $stepIds): array
+    {
+        if ($stepIds === []) {
+            return [];
+        }
+
+        try {
+            return DB::table('department_process_run_steps as rs')
+                ->join('department_process_runs as r', 'r.id', '=', 'rs.run_id')
+                ->where('rs.sub_institute_id', $tenantId)->whereIn('rs.id', $stepIds)
+                ->get(['rs.id as step_id', 'r.id as run_id', 'r.name as run_name'])
+                ->map(function ($row) {
+                    $row->run_name = trim((string) $row->run_name) !== '' ? (string) $row->run_name : 'process';
+
+                    return $row;
+                })
+                ->keyBy('step_id')->all();
+        } catch (\Throwable) {
+            return [];   // a host without the process tables simply has no process steps to describe
+        }
+    }
+
+    /** The process engine's own reason to refuse a thing on a step's task (null = no objection). Fail open: a fault in there never blocks a status change or a delete. */
+    private function processRefusal(int $tenantId, int $taskId, string $what): ?string
+    {
+        if (self::$applyingFromSource) {
+            return null;   // the engine itself is moving this task
+        }
+
+        $engine = \App\Domain\Process\Engine\ProcessRunEngine::class;
+        if (! class_exists($engine)) {
+            return null;
+        }
+
+        try {
+            return app($engine)->refusalFor($tenantId, $taskId, $what);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /** Tell the process engine a task changed status. Fail open (see onTaskStatusChanged). */
+    private function notifyProcessEngine(int $tenantId, int $taskId, string $newStatus, int $actorId): void
+    {
+        $engine = \App\Domain\Process\Engine\ProcessRunEngine::class;
+        if (! class_exists($engine)) {
+            return;
+        }
+
+        try {
+            app($engine)->onTaskStatusChanged($tenantId, $taskId, $newStatus, $actorId);
+        } catch (\Throwable $e) {
+            report($e);
         }
     }
 

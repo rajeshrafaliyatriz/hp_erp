@@ -44,7 +44,7 @@ final class TaskManagementReportModules
     /** The label of the record a task stands for ("Lead", "Support ticket"), NULL for a task made by hand. Read from the registry, like LinkedTaskService::describeLink(). */
     public static function sourceLabelSql(string $linkAlias): string
     {
-        $labels = ['ticket' => 'Support ticket', 'calendar_event' => 'Calendar event'];
+        $labels = ['ticket' => 'Support ticket', 'calendar_event' => 'Calendar event', 'process_step' => 'Process step'];
         foreach ((array) config('task_link_sources', []) as $type => $entry) {
             if (is_array($entry)) {
                 $labels[(string) $type] = (string) ($entry['label'] ?? ucfirst(str_replace('_', ' ', (string) $type)));

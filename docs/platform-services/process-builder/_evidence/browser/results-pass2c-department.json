@@ -1,0 +1,33 @@
+{
+  "started": "2026-12-16T06:25:27.803Z",
+  "steps": [
+    {
+      "key": "D1 a_admin at 1440: the tab lists every process the server holds for the department",
+      "ok": true,
+      "detail": "2 on the server; missing on screen: []"
+    },
+    {
+      "key": "D2 the sheet inside a department fixes where it belongs and does not ask",
+      "ok": true,
+      "detail": "New process Name it, say where it belongs, then write its steps. Name* Where it belongs PB Dept A1 Group No group Create a group Start from A blank process A template Paste a list A copy of another process Cancel Create and edit steps Close"
+    },
+    {
+      "key": "D3/D4 a_admin at 1440: the page has no console error and no refused request",
+      "ok": true,
+      "detail": "{\"console\":[],\"requests\":[]}"
+    },
+    {
+      "key": "a_head at 1440 ran to its end without an exception",
+      "ok": false,
+      "detail": "TimeoutError: locator.waitFor: Timeout 280000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('PB Dept A1').first() to be visible\u001b[22m\n"
+    },
+    {
+      "key": "a_admin at 390 ran to its end without an exception",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /^process$/i }).or(getByRole('tab', { name: /^process$/i })).first()\u001b[22m\n"
+    }
+  ],
+  "finished": "2026-12-16T06:31:41.988Z",
+  "ok": 3,
+  "failed": 2
+}

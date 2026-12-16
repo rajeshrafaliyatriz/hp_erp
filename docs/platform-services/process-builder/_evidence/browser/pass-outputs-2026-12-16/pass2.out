@@ -1,0 +1,27 @@
+FAIL J2 ran to its end without an exception  TimeoutError: page.goto: Timeout 170000ms exceeded.
+Call log:
+[2m  - navigating to "http://localhost:3050/platform-services/add-process", waiting until "domcontentloaded"[22m
+
+FAIL J5a ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Publish', exact: true })[22m
+
+FAIL J4 ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: /^Edit step 1:/ })[22m
+
+OK   J5 nothing is left to fix  []
+FAIL J5b ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Publish', exact: true })[22m
+
+FAIL J6 ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Start a run' })[22m
+
+FAIL J3 ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Paste a list' })[22m
+
+OK   J9 a person who may only look is given no way to change anything  G2G VP ViewerA PBTest employee PLATFORM SERVICES Workflows Schedules Integrations Communication AI Stack Process builder Field settings Knowledge Graph Platform Services Intelligence Browse every module → Platform services SETUP AND CONFIGURATION Process builder Write down how recurring work gets do
+2 ok, 6 failed; console errors 0, page errors 0, failed requests 0

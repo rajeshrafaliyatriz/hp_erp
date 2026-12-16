@@ -1,0 +1,1043 @@
+{
+    "connection": "live",
+    "host": "128.199.17.97",
+    "database": "hp_erp",
+    "measured_at_php": "2026-12-15T07:33:13+00:00",
+    "task_links_enabled_config": false,
+    "tables_present": {
+        "g2g_process": true,
+        "g2g_process_task": true,
+        "g2g_process_version": true,
+        "department_processes": true,
+        "department_process_steps": true,
+        "department_process_edges": true,
+        "department_process_versions": true,
+        "department_process_runs": true,
+        "department_process_run_steps": true,
+        "department_process_run_events": true,
+        "department_process_task_drafts": true,
+        "task_links": true,
+        "task_management_idempotency_keys": true,
+        "tblmenumaster_g2g": true,
+        "tblgroupwise_rights_g2g": true,
+        "school_setup": true,
+        "academic_year": true
+    },
+    "counts": {
+        "g2g_process": 3,
+        "g2g_process_task": 4,
+        "g2g_process_version": 0,
+        "department_processes": 8,
+        "department_process_steps": 43,
+        "department_process_edges": 38,
+        "department_process_versions": 5,
+        "department_process_runs": 1,
+        "department_process_run_steps": 2,
+        "department_process_run_events": 4,
+        "department_process_task_drafts": 0,
+        "task_links": 0
+    },
+    "g2g_process": [
+        {
+            "id": 1,
+            "sub_institute_id": 6,
+            "name": "New Joiner Onboarding",
+            "module": "hrms",
+            "status": "draft",
+            "created_at": "2026-09-28 10:30:07",
+            "updated_at": "2026-09-28 10:30:07"
+        },
+        {
+            "id": 2,
+            "sub_institute_id": 6,
+            "name": "Q4 Reporting Dashboard Kickoff",
+            "module": "task",
+            "status": "published",
+            "created_at": "2026-09-28 10:30:07",
+            "updated_at": "2026-09-28 10:30:08"
+        },
+        {
+            "id": 3,
+            "sub_institute_id": 6,
+            "name": "Department Lifecycle",
+            "module": "organization",
+            "status": "draft",
+            "created_at": "2026-11-19 09:26:14",
+            "updated_at": "2026-11-19 09:26:14"
+        }
+    ],
+    "g2g_process_task_with_task_status": [
+        {
+            "process_id": 2,
+            "sub_institute_id": 6,
+            "task_id": 3565,
+            "task_ref": "step-1",
+            "title": "Approve the project charter and budget",
+            "assignee_id": 28,
+            "task_status": "PENDING",
+            "task_syear": "2026",
+            "task_date": "2026-09-30",
+            "task_created_at": "2026-09-28 10:30:07",
+            "task_updated_at": "2026-09-28 10:30:07"
+        },
+        {
+            "process_id": 2,
+            "sub_institute_id": 6,
+            "task_id": 3566,
+            "task_ref": "step-2",
+            "title": "Assign a project owner",
+            "assignee_id": 29,
+            "task_status": "PENDING",
+            "task_syear": "2026",
+            "task_date": "2026-10-05",
+            "task_created_at": "2026-09-28 10:30:08",
+            "task_updated_at": "2026-09-28 10:30:08"
+        },
+        {
+            "process_id": 2,
+            "sub_institute_id": 6,
+            "task_id": 3567,
+            "task_ref": "step-3",
+            "title": "Break the charter into the first set of tasks",
+            "assignee_id": 32,
+            "task_status": "PENDING",
+            "task_syear": "2026",
+            "task_date": "2026-10-05",
+            "task_created_at": "2026-09-28 10:30:08",
+            "task_updated_at": "2026-09-28 10:30:08"
+        },
+        {
+            "process_id": 2,
+            "sub_institute_id": 6,
+            "task_id": 3568,
+            "task_ref": "step-4",
+            "title": "Assign the first tasks to the team",
+            "assignee_id": 33,
+            "task_status": "PENDING",
+            "task_syear": "2026",
+            "task_date": "2026-10-05",
+            "task_created_at": "2026-09-28 10:30:08",
+            "task_updated_at": "2026-09-28 10:30:08"
+        }
+    ],
+    "department_processes": [
+        {
+            "id": 6,
+            "sub_institute_id": 6,
+            "department_id": 2203,
+            "name": "Candidate Hiring Process",
+            "category": "recruitment",
+            "status": "active",
+            "current_version": 1,
+            "trigger_type": "manual",
+            "deleted_at": null,
+            "created_at": "2026-10-05 12:52:24"
+        },
+        {
+            "id": 7,
+            "sub_institute_id": 6,
+            "department_id": 2203,
+            "name": "New Joiner Onboarding",
+            "category": "onboarding",
+            "status": "active",
+            "current_version": 1,
+            "trigger_type": "manual",
+            "deleted_at": null,
+            "created_at": "2026-10-05 12:52:25"
+        },
+        {
+            "id": 8,
+            "sub_institute_id": 6,
+            "department_id": 123,
+            "name": "Customer Complaint Handling",
+            "category": "complaint_escalation",
+            "status": "active",
+            "current_version": 1,
+            "trigger_type": "manual",
+            "deleted_at": null,
+            "created_at": "2026-10-05 12:52:26"
+        },
+        {
+            "id": 9,
+            "sub_institute_id": 6,
+            "department_id": 131,
+            "name": "Sales Deal Pipeline",
+            "category": "sales_pipeline",
+            "status": "draft",
+            "current_version": 1,
+            "trigger_type": "manual",
+            "deleted_at": null,
+            "created_at": "2026-10-05 12:52:27"
+        },
+        {
+            "id": 10,
+            "sub_institute_id": 6,
+            "department_id": 117,
+            "name": "Code Task QA Review",
+            "category": "task_evaluation",
+            "status": "active",
+            "current_version": 1,
+            "trigger_type": "manual",
+            "deleted_at": null,
+            "created_at": "2026-10-05 12:52:28"
+        },
+        {
+            "id": 11,
+            "sub_institute_id": 6,
+            "department_id": 117,
+            "name": "code bug solve",
+            "category": "custom",
+            "status": "draft",
+            "current_version": 0,
+            "trigger_type": "manual",
+            "deleted_at": "2026-10-05 13:17:00",
+            "created_at": "2026-10-05 13:16:42"
+        },
+        {
+            "id": 12,
+            "sub_institute_id": 6,
+            "department_id": 131,
+            "name": "Lead Qualification and Handoff",
+            "category": null,
+            "status": "draft",
+            "current_version": 0,
+            "trigger_type": "manual",
+            "deleted_at": null,
+            "created_at": "2026-10-06 12:16:36"
+        },
+        {
+            "id": 13,
+            "sub_institute_id": 6,
+            "department_id": 117,
+            "name": "Pull Request Review and Merge",
+            "category": null,
+            "status": "draft",
+            "current_version": 0,
+            "trigger_type": "manual",
+            "deleted_at": null,
+            "created_at": "2026-10-06 12:51:28"
+        }
+    ],
+    "department_process_versions": [
+        {
+            "id": 1,
+            "process_id": 6,
+            "sub_institute_id": 6,
+            "version_number": 1,
+            "published_at": "2026-10-05 12:52:25"
+        },
+        {
+            "id": 2,
+            "process_id": 7,
+            "sub_institute_id": 6,
+            "version_number": 1,
+            "published_at": "2026-10-05 12:52:26"
+        },
+        {
+            "id": 3,
+            "process_id": 8,
+            "sub_institute_id": 6,
+            "version_number": 1,
+            "published_at": "2026-10-05 12:52:27"
+        },
+        {
+            "id": 4,
+            "process_id": 9,
+            "sub_institute_id": 6,
+            "version_number": 1,
+            "published_at": "2026-10-05 12:52:28"
+        },
+        {
+            "id": 5,
+            "process_id": 10,
+            "sub_institute_id": 6,
+            "version_number": 1,
+            "published_at": "2026-10-05 12:52:29"
+        }
+    ],
+    "step_counts_per_process": [
+        {
+            "process_id": 6,
+            "steps": 7
+        },
+        {
+            "process_id": 7,
+            "steps": 6
+        },
+        {
+            "process_id": 8,
+            "steps": 6
+        },
+        {
+            "process_id": 9,
+            "steps": 6
+        },
+        {
+            "process_id": 10,
+            "steps": 5
+        },
+        {
+            "process_id": 12,
+            "steps": 7
+        },
+        {
+            "process_id": 13,
+            "steps": 6
+        }
+    ],
+    "step_types": [
+        {
+            "step_type": "approval",
+            "assignee_type": "department_head",
+            "n": 2
+        },
+        {
+            "step_type": "approval",
+            "assignee_type": "role",
+            "n": 2
+        },
+        {
+            "step_type": "decision",
+            "assignee_type": null,
+            "n": 2
+        },
+        {
+            "step_type": "end",
+            "assignee_type": null,
+            "n": 7
+        },
+        {
+            "step_type": "milestone",
+            "assignee_type": null,
+            "n": 1
+        },
+        {
+            "step_type": "notification",
+            "assignee_type": null,
+            "n": 1
+        },
+        {
+            "step_type": "sop_reference",
+            "assignee_type": null,
+            "n": 1
+        },
+        {
+            "step_type": "start",
+            "assignee_type": null,
+            "n": 7
+        },
+        {
+            "step_type": "task",
+            "assignee_type": null,
+            "n": 3
+        },
+        {
+            "step_type": "task",
+            "assignee_type": "department_head",
+            "n": 13
+        },
+        {
+            "step_type": "task",
+            "assignee_type": "role",
+            "n": 4
+        }
+    ],
+    "department_process_runs": [
+        {
+            "id": 1,
+            "process_id": 9,
+            "process_version": 1,
+            "sub_institute_id": 6,
+            "department_id": 131,
+            "subject_type": null,
+            "subject_id": null,
+            "status": "running",
+            "started_at": "2026-10-05 13:06:05",
+            "completed_at": null
+        }
+    ],
+    "department_process_run_steps_with_task_status": [
+        {
+            "id": 1,
+            "run_id": 1,
+            "step_node_key": "8fb04da8-563b-489f-bf6c-02f0e41709d6",
+            "step_type_snapshot": "start",
+            "assignee_user_id": null,
+            "status": "completed",
+            "task_id": null,
+            "due_at": null,
+            "updated_at": "2026-10-05 13:06:05",
+            "task_status": null,
+            "task_syear": null
+        },
+        {
+            "id": 2,
+            "run_id": 1,
+            "step_node_key": "7fd309c5-2c81-4823-8af4-56b995040a97",
+            "step_type_snapshot": "task",
+            "assignee_user_id": 49,
+            "status": "in_progress",
+            "task_id": 3686,
+            "due_at": null,
+            "updated_at": "2026-10-05 13:06:05",
+            "task_status": "PENDING",
+            "task_syear": "2026"
+        }
+    ],
+    "run_event_types": [
+        {
+            "event_type": "process.run.started",
+            "n": 1
+        },
+        {
+            "event_type": "process.step.activated",
+            "n": 2
+        },
+        {
+            "event_type": "process.step.completed",
+            "n": 1
+        }
+    ],
+    "idempotency_keys_process": [
+        {
+            "sub_institute_id": 6,
+            "idempotency_key": "process-2-step-1",
+            "task_id": 3565
+        },
+        {
+            "sub_institute_id": 6,
+            "idempotency_key": "process-2-step-2",
+            "task_id": 3566
+        },
+        {
+            "sub_institute_id": 6,
+            "idempotency_key": "process-2-step-3",
+            "task_id": 3567
+        },
+        {
+            "sub_institute_id": 6,
+            "idempotency_key": "process-2-step-4",
+            "task_id": 3568
+        },
+        {
+            "sub_institute_id": 6,
+            "idempotency_key": "dept-process-run-1-7fd309c5-2c81-4823-8af4-56b995040a97",
+            "task_id": 3686
+        },
+        {
+            "sub_institute_id": 16,
+            "idempotency_key": "process-4-step-1",
+            "task_id": 4560
+        },
+        {
+            "sub_institute_id": 16,
+            "idempotency_key": "process-4-step-2",
+            "task_id": 4561
+        },
+        {
+            "sub_institute_id": 16,
+            "idempotency_key": "process-4-step-3",
+            "task_id": 4562
+        },
+        {
+            "sub_institute_id": 16,
+            "idempotency_key": "process-4-step-4",
+            "task_id": 4563
+        }
+    ],
+    "tenants_involved": [
+        {
+            "tenant": 6,
+            "school_setup_syear": "2025",
+            "academic_year_syear": [
+                "2025"
+            ],
+            "active_users": 11,
+            "task_syear_spread": [
+                {
+                    "SYEAR": "2025",
+                    "n": 2075
+                },
+                {
+                    "SYEAR": "2026",
+                    "n": 5
+                }
+            ]
+        }
+    ],
+    "menu_level1": [
+        {
+            "id": 300,
+            "menu_name": "Main Dashboard",
+            "access_link": "/dashboard",
+            "status": 1,
+            "sub_institute_id": null,
+            "children_all": 0,
+            "children_visible": 0
+        },
+        {
+            "id": 1,
+            "menu_name": "Organizational Management",
+            "access_link": "/module/organizational-management",
+            "status": 1,
+            "sub_institute_id": null,
+            "children_all": 27,
+            "children_visible": 5
+        },
+        {
+            "id": 199,
+            "menu_name": "Sales & Marketing Intelligence",
+            "access_link": "/module/crm",
+            "status": 1,
+            "sub_institute_id": null,
+            "children_all": 15,
+            "children_visible": 9
+        },
+        {
+            "id": 2,
+            "menu_name": "Capability Intelligence",
+            "access_link": "/module/capability-intelligence",
+            "status": 1,
+            "sub_institute_id": null,
+            "children_all": 7,
+            "children_visible": 6
+        },
+        {
+            "id": 3,
+            "menu_name": "Talent Management",
+            "access_link": "/module/talent-management",
+            "status": 1,
+            "sub_institute_id": null,
+            "children_all": 12,
+            "children_visible": 6
+        },
+        {
+            "id": 4,
+            "menu_name": "LMS",
+            "access_link": "/module/lms",
+            "status": 1,
+            "sub_institute_id": null,
+            "children_all": 8,
+            "children_visible": 4
+        },
+        {
+            "id": 5,
+            "menu_name": "HRIT Management",
+            "access_link": "/module/hrit-solutions",
+            "status": 1,
+            "sub_institute_id": null,
+            "children_all": 13,
+            "children_visible": 6
+        },
+        {
+            "id": 6,
+            "menu_name": "Reports",
+            "access_link": "/module/reports",
+            "status": 0,
+            "sub_institute_id": null,
+            "children_all": 10,
+            "children_visible": 2
+        },
+        {
+            "id": 204,
+            "menu_name": "Task Management",
+            "access_link": "/module/task-management",
+            "status": 1,
+            "sub_institute_id": null,
+            "children_all": 8,
+            "children_visible": 7
+        },
+        {
+            "id": 186,
+            "menu_name": "Agentic AI",
+            "access_link": "/module/agentic-ai",
+            "status": 1,
+            "sub_institute_id": null,
+            "children_all": 9,
+            "children_visible": 8
+        },
+        {
+            "id": 456,
+            "menu_name": "Support",
+            "access_link": "/module/crm/support",
+            "status": 1,
+            "sub_institute_id": "6",
+            "children_all": 9,
+            "children_visible": 9
+        }
+    ],
+    "menu_level2_visible_sample_access_links": [
+        {
+            "id": 306,
+            "parent_id": 1,
+            "menu_name": "Guided Setup",
+            "access_link": "/organization/setup"
+        },
+        {
+            "id": 7,
+            "parent_id": 1,
+            "menu_name": "Organization Setup",
+            "access_link": "/module/organizational-management/organization-setup"
+        },
+        {
+            "id": 8,
+            "parent_id": 1,
+            "menu_name": "User Management",
+            "access_link": "/module/organizational-management/user-management"
+        },
+        {
+            "id": 205,
+            "parent_id": 1,
+            "menu_name": "Compliance & Discipline",
+            "access_link": "/module/organizational-management/compliance-and-discipline"
+        },
+        {
+            "id": 304,
+            "parent_id": 1,
+            "menu_name": "Readiness Gates",
+            "access_link": "/module/organizational-management/readiness-gates"
+        },
+        {
+            "id": 37,
+            "parent_id": 2,
+            "menu_name": "Dashboard",
+            "access_link": "/module/capability-intelligence/dashboard"
+        },
+        {
+            "id": 504,
+            "parent_id": 2,
+            "menu_name": "Capability Model",
+            "access_link": "/module/capability-intelligence/capability-model"
+        },
+        {
+            "id": 505,
+            "parent_id": 2,
+            "menu_name": "Assess & Review",
+            "access_link": "/module/capability-intelligence/assess-and-review"
+        },
+        {
+            "id": 506,
+            "parent_id": 2,
+            "menu_name": "Gaps & Development",
+            "access_link": "/module/capability-intelligence/gaps-and-development"
+        },
+        {
+            "id": 208,
+            "parent_id": 2,
+            "menu_name": "Approvals & Audit Trail",
+            "access_link": "/module/capability-intelligence/audit"
+        },
+        {
+            "id": 507,
+            "parent_id": 2,
+            "menu_name": "My Growth",
+            "access_link": "/module/capability-intelligence/my-growth"
+        },
+        {
+            "id": 46,
+            "parent_id": 3,
+            "menu_name": "Talent Dashboard",
+            "access_link": "/module/talent-management/talent-dashboard"
+        },
+        {
+            "id": 47,
+            "parent_id": 3,
+            "menu_name": "Recruitment",
+            "access_link": "/module/talent-management/recruitment"
+        },
+        {
+            "id": 48,
+            "parent_id": 3,
+            "menu_name": "Onboarding",
+            "access_link": "/module/talent-management/onboarding"
+        },
+        {
+            "id": 52,
+            "parent_id": 3,
+            "menu_name": "Mobility & Succession",
+            "access_link": "/module/talent-management/mobility-and-succession"
+        },
+        {
+            "id": 171,
+            "parent_id": 3,
+            "menu_name": "Offboarding",
+            "access_link": "/module/talent-management/offboarding"
+        },
+        {
+            "id": 178,
+            "parent_id": 3,
+            "menu_name": "Administration",
+            "access_link": "/module/talent-management/administration"
+        },
+        {
+            "id": 74,
+            "parent_id": 4,
+            "menu_name": "Learn",
+            "access_link": "/module/lms/learning"
+        },
+        {
+            "id": 502,
+            "parent_id": 4,
+            "menu_name": "Team Learning",
+            "access_link": "/module/lms/team-learning"
+        },
+        {
+            "id": 75,
+            "parent_id": 4,
+            "menu_name": "Training Operations",
+            "access_link": "/module/lms/training-and-records"
+        },
+        {
+            "id": 76,
+            "parent_id": 4,
+            "menu_name": "Administration",
+            "access_link": "/module/lms/administration"
+        },
+        {
+            "id": 93,
+            "parent_id": 5,
+            "menu_name": "Attendance Management",
+            "access_link": "/module/hrit-solutions/attendance-management"
+        },
+        {
+            "id": 94,
+            "parent_id": 5,
+            "menu_name": "Leave management",
+            "access_link": "/module/hrit-solutions/leave-management"
+        },
+        {
+            "id": 95,
+            "parent_id": 5,
+            "menu_name": "Payroll Management",
+            "access_link": "/module/hrit-solutions/payroll-management"
+        },
+        {
+            "id": 305,
+            "parent_id": 5,
+            "menu_name": "My HR",
+            "access_link": "/module/hrit-solutions/my-hr"
+        },
+        {
+            "id": 490,
+            "parent_id": 5,
+            "menu_name": "Expense Management",
+            "access_link": "/module/hrit-solutions/expense-management"
+        },
+        {
+            "id": 499,
+            "parent_id": 5,
+            "menu_name": "Travel Visit",
+            "access_link": "/module/hrit-solutions/travel-visit"
+        },
+        {
+            "id": 122,
+            "parent_id": 6,
+            "menu_name": "Organization Management Report",
+            "access_link": "/module/reports/organization-management-report"
+        },
+        {
+            "id": 125,
+            "parent_id": 6,
+            "menu_name": "LMS Report",
+            "access_link": "/module/reports/lms-report"
+        },
+        {
+            "id": 194,
+            "parent_id": 186,
+            "menu_name": "Agentic Library",
+            "access_link": "/module/agentic-ai/agentic-library"
+        },
+        {
+            "id": 473,
+            "parent_id": 186,
+            "menu_name": "Agent Workspace",
+            "access_link": "/module/agentic-ai/agent-workspace"
+        },
+        {
+            "id": 188,
+            "parent_id": 186,
+            "menu_name": "Agent Dashboard",
+            "access_link": "/module/agentic-ai/agent-dashboard"
+        },
+        {
+            "id": 189,
+            "parent_id": 186,
+            "menu_name": "Create Agent",
+            "access_link": "/module/agentic-ai/create-agent"
+        },
+        {
+            "id": 190,
+            "parent_id": 186,
+            "menu_name": "Run Log",
+            "access_link": "/module/agentic-ai/run-log"
+        },
+        {
+            "id": 191,
+            "parent_id": 186,
+            "menu_name": "Analytics",
+            "access_link": "/module/agentic-ai/analytics"
+        },
+        {
+            "id": 192,
+            "parent_id": 186,
+            "menu_name": "Multi-Agent",
+            "access_link": "/module/agentic-ai/multi-agent"
+        },
+        {
+            "id": 193,
+            "parent_id": 186,
+            "menu_name": "Reflection",
+            "access_link": "/module/agentic-ai/reflection"
+        },
+        {
+            "id": 439,
+            "parent_id": 199,
+            "menu_name": "Command Center",
+            "access_link": "/gtm/command-center"
+        },
+        {
+            "id": 488,
+            "parent_id": 199,
+            "menu_name": "Signal Review",
+            "access_link": "/signal-review"
+        },
+        {
+            "id": 438,
+            "parent_id": 199,
+            "menu_name": "GTM",
+            "access_link": "/gtm"
+        },
+        {
+            "id": 435,
+            "parent_id": 199,
+            "menu_name": "Contacts",
+            "access_link": "/module/crm/marketing/contacts"
+        },
+        {
+            "id": 200,
+            "parent_id": 199,
+            "menu_name": "Marketing",
+            "access_link": "/module/crm/marketing"
+        },
+        {
+            "id": 446,
+            "parent_id": 199,
+            "menu_name": "Sales",
+            "access_link": "/module/crm/sales"
+        },
+        {
+            "id": 449,
+            "parent_id": 199,
+            "menu_name": "Products",
+            "access_link": "/module/crm/sales/products"
+        },
+        {
+            "id": 450,
+            "parent_id": 199,
+            "menu_name": "Services",
+            "access_link": "/module/crm/sales/services"
+        },
+        {
+            "id": 472,
+            "parent_id": 199,
+            "menu_name": "Price Books",
+            "access_link": "/module/crm/sales/price-books"
+        },
+        {
+            "id": 210,
+            "parent_id": 204,
+            "menu_name": "Task Management Dashboard",
+            "access_link": "/module/task-management/task-management-dashboard"
+        },
+        {
+            "id": 211,
+            "parent_id": 204,
+            "menu_name": "My Tasks",
+            "access_link": "/module/task-management/my-tasks"
+        },
+        {
+            "id": 212,
+            "parent_id": 204,
+            "menu_name": "Projects & Workstreams",
+            "access_link": "/module/task-management/projects-and-workstreams"
+        },
+        {
+            "id": 213,
+            "parent_id": 204,
+            "menu_name": "Dependencies & Workstreams",
+            "access_link": "/module/task-management/dependencies-and-workstreams"
+        },
+        {
+            "id": 214,
+            "parent_id": 204,
+            "menu_name": "Task Calendar",
+            "access_link": "/module/task-management/task-calendar"
+        },
+        {
+            "id": 215,
+            "parent_id": 204,
+            "menu_name": "Reports & Analysis",
+            "access_link": "/module/task-management/reports-and-analysis"
+        },
+        {
+            "id": 222,
+            "parent_id": 204,
+            "menu_name": "Administration",
+            "access_link": ""
+        },
+        {
+            "id": 457,
+            "parent_id": 456,
+            "menu_name": "Tickets",
+            "access_link": "/module/crm/support/tickets"
+        },
+        {
+            "id": 458,
+            "parent_id": 456,
+            "menu_name": "FAQ",
+            "access_link": "/module/crm/support/faq"
+        },
+        {
+            "id": 459,
+            "parent_id": 456,
+            "menu_name": "Service Contracts",
+            "access_link": "/module/crm/support/service-contracts"
+        },
+        {
+            "id": 460,
+            "parent_id": 456,
+            "menu_name": "Assets",
+            "access_link": "/module/crm/support/assets"
+        },
+        {
+            "id": 461,
+            "parent_id": 456,
+            "menu_name": "SMS Notifier",
+            "access_link": "/module/crm/support/sms-notifier"
+        },
+        {
+            "id": 462,
+            "parent_id": 456,
+            "menu_name": "Contacts",
+            "access_link": "/module/crm/support/contacts"
+        },
+        {
+            "id": 463,
+            "parent_id": 456,
+            "menu_name": "Organizations",
+            "access_link": "/module/crm/support/organizations"
+        },
+        {
+            "id": 470,
+            "parent_id": 456,
+            "menu_name": "Email Templates",
+            "access_link": "/module/crm/support/email-templates"
+        },
+        {
+            "id": 471,
+            "parent_id": 456,
+            "menu_name": "Reports",
+            "access_link": "/module/crm/support/reports"
+        }
+    ],
+    "menu_platform_services_rows": [
+        {
+            "id": 312,
+            "menu_name": "Platform Services",
+            "parent_id": 1,
+            "level": 2,
+            "access_link": "/platform-services/workflow?module=organization",
+            "status": 0
+        },
+        {
+            "id": 317,
+            "menu_name": "Platform Services",
+            "parent_id": 5,
+            "level": 2,
+            "access_link": "/platform-services/workflow?module=hrms",
+            "status": 0
+        },
+        {
+            "id": 322,
+            "menu_name": "Platform Services",
+            "parent_id": 3,
+            "level": 2,
+            "access_link": "/platform-services/workflow?module=talent",
+            "status": 0
+        },
+        {
+            "id": 327,
+            "menu_name": "Platform Services",
+            "parent_id": 4,
+            "level": 2,
+            "access_link": "/platform-services/workflow?module=lms",
+            "status": 0
+        },
+        {
+            "id": 332,
+            "menu_name": "Platform Services",
+            "parent_id": 2,
+            "level": 2,
+            "access_link": "/platform-services/workflow?module=competency",
+            "status": 0
+        },
+        {
+            "id": 337,
+            "menu_name": "Platform Services",
+            "parent_id": 204,
+            "level": 2,
+            "access_link": "/platform-services/workflow?module=task",
+            "status": 0
+        },
+        {
+            "id": 402,
+            "menu_name": "Event Bus",
+            "parent_id": 1,
+            "level": 2,
+            "access_link": "/platform-services/event-bus",
+            "status": 0
+        },
+        {
+            "id": 405,
+            "menu_name": "Platform Administration",
+            "parent_id": 1,
+            "level": 2,
+            "access_link": "/platform-services",
+            "status": 0
+        },
+        {
+            "id": 406,
+            "menu_name": "What's Coming",
+            "parent_id": 1,
+            "level": 2,
+            "access_link": "/platform-services/whats-coming",
+            "status": 0
+        },
+        {
+            "id": 441,
+            "menu_name": "Platform Services",
+            "parent_id": 199,
+            "level": 2,
+            "access_link": "/platform-services/workflow?module=crm",
+            "status": 0
+        },
+        {
+            "id": 508,
+            "menu_name": "Communication",
+            "parent_id": 1,
+            "level": 2,
+            "access_link": "/platform-services/communication",
+            "status": 0
+        }
+    ],
+    "menu_department_management_rows": [
+        {
+            "id": 13,
+            "menu_name": "Department Management",
+            "parent_id": 7,
+            "level": 3,
+            "access_link": "/module/organizational-management/organization-setup/department-management",
+            "status": 1
+        }
+    ]
+}

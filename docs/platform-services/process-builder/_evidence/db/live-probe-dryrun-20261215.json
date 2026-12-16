@@ -1,0 +1,23 @@
+{
+    "host": "128.199.17.97",
+    "database": "hp_erp",
+    "mode": "dry run",
+    "at": "2026-12-15T08:40:29+00:00",
+    "server_version": "10.1.48-MariaDB",
+    "administrator_profiles_the_menu_migration_would_grant": 25,
+    "menu_row_already_exists": null,
+    "menu_root_1_exists": {
+        "id": 1,
+        "menu_name": "Organizational Management"
+    },
+    "production_tables_present": {
+        "department_processes": true,
+        "department_process_runs": true,
+        "department_process_run_steps": true,
+        "process_groups (must be absent)": false
+    },
+    "already_applied_on_live": {
+        "scope columns on department_processes": false
+    },
+    "note": "dry run: nothing created. Re-run with --confirm-live to rehearse on zz_probe_ tables."
+}

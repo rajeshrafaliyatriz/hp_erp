@@ -1,0 +1,787 @@
+{
+  "started": "2026-12-15T12:00:06.265Z",
+  "runId": 17,
+  "process": "PB UI Onboarding 115238",
+  "port": "8051",
+  "steps": [
+    {
+      "key": "J7 the run is waiting on the named person: one step is current and it is hers",
+      "ok": true,
+      "detail": "[\"Raise the IT equipment request\",\"now\",\"Emp1A PBTest\"]"
+    },
+    {
+      "key": "J7 only that step has a task so far (the others are not given out yet)",
+      "ok": true,
+      "detail": "[[\"An offer is accepted\",\"done\",false],[\"Raise the IT equipment request\",\"now\",true],[\"Approve the seating allocation\",\"next\",false],[\"Confirm the signed contract is filed\",\"upcoming\",false],[\"Send the welcome email with the first-day schedule\",\"upcoming\",false],[\"The joiner has a laptop, a desk and a signed contract\",\"upcoming\",false]]"
+    },
+    {
+      "key": "J7 the step is in My Tasks as a task of its own",
+      "ok": true,
+      "detail": "Raise the IT equipment request"
+    },
+    {
+      "key": "J7 the task says which process it comes from (the chip is drawn when linked tasks are on)",
+      "ok": true,
+      "detail": "G2G Agent EP Emp1A PBTest employee TASK MANAGEMENT Workflows Schedules Integrations Communication AI Stack Process builder Field settings Knowledge Graph Task Management Intelligence Browse every module → Home > Task Management > My Tasks My Tasks Your assigne"
+    },
+    {
+      "key": "J7 finishing the task in My Tasks finishes the step in the run",
+      "ok": true,
+      "detail": "[\"Raise the IT equipment request\",\"done\",\"Emp1A PBTest\"]"
+    },
+    {
+      "key": "J7 and the run has moved on: the next step is current",
+      "ok": true,
+      "detail": "[\"Approve the seating allocation\",\"now\",\"AdminA PBTest\",true]"
+    },
+    {
+      "key": "J7b the run page offers Complete for the step that is waiting",
+      "ok": true,
+      "detail": "[\"Approve the seating allocation\",\"approval\"]"
+    },
+    {
+      "key": "J7b after Complete on the run page that step is done",
+      "ok": true,
+      "detail": "[\"Approve the seating allocation\",\"done\",\"COMPLETED\"]"
+    },
+    {
+      "key": "J7b and its task is Completed in Task Management",
+      "ok": true,
+      "detail": "{\"id\":4912,\"status\":\"COMPLETED\"}"
+    }
+  ],
+  "afterJ7": {
+    "id": 17,
+    "process_id": 23,
+    "process_name": "PB UI Onboarding 115238",
+    "process_version": 1,
+    "scope_type": "module",
+    "module_key": "hrit-solutions",
+    "department_id": 0,
+    "subject_type": null,
+    "subject_id": null,
+    "subject_label": "PB UI hire 115238",
+    "name": "PB UI Onboarding 115238",
+    "status": "running",
+    "progress": {
+      "done": 1,
+      "total": 4
+    },
+    "started_by": 811,
+    "started_by_name": "AdminA PBTest",
+    "started_at": "2026-12-15 11:54:12",
+    "completed_at": null,
+    "waiting_on": [
+      {
+        "node_key": "fb14904e-fabc-4011-856c-9ef8e476c93a",
+        "title": "Approve the seating allocation",
+        "assignee_id": 811,
+        "assignee_name": "AdminA PBTest",
+        "assignee_label": "AdminA PBTest",
+        "due_at": "2026-12-17 12:00:40",
+        "task_id": 4912
+      }
+    ],
+    "can": {
+      "cancel": true,
+      "reassign": true
+    },
+    "steps": [
+      {
+        "id": 46,
+        "node_key": "d1264cdb-50c6-49f9-aca3-e21a8a1fa406",
+        "title": "An offer is accepted",
+        "step_type": "start",
+        "state": "done",
+        "status": "completed",
+        "assignee_user_id": null,
+        "assignee_name": null,
+        "assignee_label": null,
+        "due_at": null,
+        "started_at": "2026-12-15 11:54:12",
+        "completed_at": "2026-12-15 11:54:12",
+        "completed_by_name": null,
+        "outcome": null,
+        "notes": null,
+        "sla_value": null,
+        "sla_unit": null,
+        "task": null,
+        "attention": null,
+        "can": {
+          "complete": false,
+          "override": false,
+          "claim": false,
+          "skip": false,
+          "reassign": false
+        }
+      },
+      {
+        "id": 47,
+        "node_key": "db0f6809-b6e7-4f41-ba9f-f4801dc2de30",
+        "title": "Raise the IT equipment request",
+        "step_type": "task",
+        "state": "done",
+        "status": "completed",
+        "assignee_user_id": 813,
+        "assignee_name": "Emp1A PBTest",
+        "assignee_label": "Emp1A PBTest",
+        "due_at": "2026-12-18 11:54:12",
+        "started_at": "2026-12-15 11:54:12",
+        "completed_at": "2026-12-15 12:00:40",
+        "completed_by_name": "Emp1A PBTest",
+        "outcome": null,
+        "notes": null,
+        "sla_value": 3,
+        "sla_unit": "days",
+        "task": {
+          "id": 4902,
+          "status": "COMPLETED"
+        },
+        "attention": null,
+        "can": {
+          "complete": false,
+          "override": false,
+          "claim": false,
+          "skip": false,
+          "reassign": false
+        }
+      },
+      {
+        "id": 48,
+        "node_key": "fb14904e-fabc-4011-856c-9ef8e476c93a",
+        "title": "Approve the seating allocation",
+        "step_type": "approval",
+        "state": "now",
+        "status": "in_progress",
+        "assignee_user_id": 811,
+        "assignee_name": "AdminA PBTest",
+        "assignee_label": "AdminA PBTest",
+        "due_at": "2026-12-17 12:00:40",
+        "started_at": "2026-12-15 12:00:40",
+        "completed_at": null,
+        "completed_by_name": null,
+        "outcome": null,
+        "notes": null,
+        "sla_value": 2,
+        "sla_unit": "days",
+        "task": {
+          "id": 4912,
+          "status": "PENDING"
+        },
+        "attention": null,
+        "can": {
+          "complete": true,
+          "override": false,
+          "claim": false,
+          "skip": false,
+          "reassign": true
+        }
+      },
+      {
+        "id": null,
+        "node_key": "6342e85b-10cb-4aab-95ce-3d71368eba5a",
+        "title": "Confirm the signed contract is filed",
+        "step_type": "task",
+        "state": "next",
+        "status": null,
+        "assignee_user_id": null,
+        "assignee_name": null,
+        "assignee_label": "The person who started it",
+        "due_at": null,
+        "started_at": null,
+        "completed_at": null,
+        "completed_by_name": null,
+        "outcome": null,
+        "notes": null,
+        "sla_value": 7,
+        "sla_unit": "days",
+        "task": null,
+        "attention": null,
+        "can": {
+          "complete": false,
+          "override": false,
+          "claim": false,
+          "skip": false,
+          "reassign": false
+        }
+      },
+      {
+        "id": null,
+        "node_key": "d39935fe-9530-45ef-a257-6ba27b035037",
+        "title": "Send the welcome email with the first-day schedule",
+        "step_type": "task",
+        "state": "upcoming",
+        "status": null,
+        "assignee_user_id": null,
+        "assignee_name": null,
+        "assignee_label": "The person who started it",
+        "due_at": null,
+        "started_at": null,
+        "completed_at": null,
+        "completed_by_name": null,
+        "outcome": null,
+        "notes": null,
+        "sla_value": 7,
+        "sla_unit": "days",
+        "task": null,
+        "attention": null,
+        "can": {
+          "complete": false,
+          "override": false,
+          "claim": false,
+          "skip": false,
+          "reassign": false
+        }
+      },
+      {
+        "id": null,
+        "node_key": "a5802f9a-88c9-4cb0-819f-c53813aae5b4",
+        "title": "The joiner has a laptop, a desk and a signed contract",
+        "step_type": "end",
+        "state": "upcoming",
+        "status": null,
+        "assignee_user_id": null,
+        "assignee_name": null,
+        "assignee_label": null,
+        "due_at": null,
+        "started_at": null,
+        "completed_at": null,
+        "completed_by_name": null,
+        "outcome": null,
+        "notes": null,
+        "sla_value": null,
+        "sla_unit": null,
+        "task": null,
+        "attention": null,
+        "can": {
+          "complete": false,
+          "override": false,
+          "claim": false,
+          "skip": false,
+          "reassign": false
+        }
+      }
+    ],
+    "definition": {
+      "steps": [
+        {
+          "node_key": "d1264cdb-50c6-49f9-aca3-e21a8a1fa406",
+          "step_type": "start",
+          "title": "An offer is accepted",
+          "description": null,
+          "assignee_type": null,
+          "assignee_value": null,
+          "sla_value": null,
+          "sla_unit": null,
+          "linked_sop_id": null,
+          "linked_policy_id": null,
+          "linked_rule_id": null,
+          "is_required": true,
+          "config": null,
+          "position_x": "0.00",
+          "position_y": "0.00"
+        },
+        {
+          "node_key": "db0f6809-b6e7-4f41-ba9f-f4801dc2de30",
+          "step_type": "task",
+          "title": "Raise the IT equipment request",
+          "description": null,
+          "assignee_type": "specific_user",
+          "assignee_value": "813",
+          "sla_value": 3,
+          "sla_unit": "days",
+          "linked_sop_id": null,
+          "linked_policy_id": null,
+          "linked_rule_id": null,
+          "is_required": true,
+          "config": {
+            "actor_hint": "IT"
+          },
+          "position_x": "0.00",
+          "position_y": "120.00"
+        },
+        {
+          "node_key": "fb14904e-fabc-4011-856c-9ef8e476c93a",
+          "step_type": "approval",
+          "title": "Approve the seating allocation",
+          "description": null,
+          "assignee_type": "run_starter",
+          "assignee_value": null,
+          "sla_value": 2,
+          "sla_unit": "days",
+          "linked_sop_id": null,
+          "linked_policy_id": null,
+          "linked_rule_id": null,
+          "is_required": true,
+          "config": {
+            "actor_hint": "Facilities Head"
+          },
+          "position_x": "0.00",
+          "position_y": "360.00"
+        },
+        {
+          "node_key": "6342e85b-10cb-4aab-95ce-3d71368eba5a",
+          "step_type": "task",
+          "title": "Confirm the signed contract is filed",
+          "description": null,
+          "assignee_type": "run_starter",
+          "assignee_value": null,
+          "sla_value": 7,
+          "sla_unit": "days",
+          "linked_sop_id": null,
+          "linked_policy_id": null,
+          "linked_rule_id": null,
+          "is_required": true,
+          "config": {
+            "actor_hint": "HR"
+          },
+          "position_x": "0.00",
+          "position_y": "240.00"
+        },
+        {
+          "node_key": "d39935fe-9530-45ef-a257-6ba27b035037",
+          "step_type": "task",
+          "title": "Send the welcome email with the first-day schedule",
+          "description": null,
+          "assignee_type": "run_starter",
+          "assignee_value": null,
+          "sla_value": 7,
+          "sla_unit": "days",
+          "linked_sop_id": null,
+          "linked_policy_id": null,
+          "linked_rule_id": null,
+          "is_required": true,
+          "config": {
+            "actor_hint": "HR"
+          },
+          "position_x": "0.00",
+          "position_y": "480.00"
+        },
+        {
+          "node_key": "a5802f9a-88c9-4cb0-819f-c53813aae5b4",
+          "step_type": "end",
+          "title": "The joiner has a laptop, a desk and a signed contract",
+          "description": null,
+          "assignee_type": null,
+          "assignee_value": null,
+          "sla_value": null,
+          "sla_unit": null,
+          "linked_sop_id": null,
+          "linked_policy_id": null,
+          "linked_rule_id": null,
+          "is_required": true,
+          "config": null,
+          "position_x": "0.00",
+          "position_y": "600.00"
+        }
+      ],
+      "edges": [
+        {
+          "source_node_key": "d1264cdb-50c6-49f9-aca3-e21a8a1fa406",
+          "target_node_key": "db0f6809-b6e7-4f41-ba9f-f4801dc2de30",
+          "label": null,
+          "order": 0
+        },
+        {
+          "source_node_key": "db0f6809-b6e7-4f41-ba9f-f4801dc2de30",
+          "target_node_key": "fb14904e-fabc-4011-856c-9ef8e476c93a",
+          "label": null,
+          "order": 1
+        },
+        {
+          "source_node_key": "fb14904e-fabc-4011-856c-9ef8e476c93a",
+          "target_node_key": "6342e85b-10cb-4aab-95ce-3d71368eba5a",
+          "label": null,
+          "order": 2
+        },
+        {
+          "source_node_key": "6342e85b-10cb-4aab-95ce-3d71368eba5a",
+          "target_node_key": "d39935fe-9530-45ef-a257-6ba27b035037",
+          "label": null,
+          "order": 3
+        },
+        {
+          "source_node_key": "d39935fe-9530-45ef-a257-6ba27b035037",
+          "target_node_key": "a5802f9a-88c9-4cb0-819f-c53813aae5b4",
+          "label": null,
+          "order": 4
+        }
+      ]
+    }
+  },
+  "empProblems": {
+    "console": [],
+    "page": [],
+    "requests": []
+  },
+  "afterJ7b": {
+    "id": 17,
+    "process_id": 23,
+    "process_name": "PB UI Onboarding 115238",
+    "process_version": 1,
+    "scope_type": "module",
+    "module_key": "hrit-solutions",
+    "department_id": 0,
+    "subject_type": null,
+    "subject_id": null,
+    "subject_label": "PB UI hire 115238",
+    "name": "PB UI Onboarding 115238",
+    "status": "running",
+    "progress": {
+      "done": 2,
+      "total": 4
+    },
+    "started_by": 811,
+    "started_by_name": "AdminA PBTest",
+    "started_at": "2026-12-15 11:54:12",
+    "completed_at": null,
+    "waiting_on": [
+      {
+        "node_key": "6342e85b-10cb-4aab-95ce-3d71368eba5a",
+        "title": "Confirm the signed contract is filed",
+        "assignee_id": 811,
+        "assignee_name": "AdminA PBTest",
+        "assignee_label": "AdminA PBTest",
+        "due_at": "2026-12-22 12:01:02",
+        "task_id": 4913
+      }
+    ],
+    "can": {
+      "cancel": true,
+      "reassign": true
+    },
+    "steps": [
+      {
+        "id": 46,
+        "node_key": "d1264cdb-50c6-49f9-aca3-e21a8a1fa406",
+        "title": "An offer is accepted",
+        "step_type": "start",
+        "state": "done",
+        "status": "completed",
+        "assignee_user_id": null,
+        "assignee_name": null,
+        "assignee_label": null,
+        "due_at": null,
+        "started_at": "2026-12-15 11:54:12",
+        "completed_at": "2026-12-15 11:54:12",
+        "completed_by_name": null,
+        "outcome": null,
+        "notes": null,
+        "sla_value": null,
+        "sla_unit": null,
+        "task": null,
+        "attention": null,
+        "can": {
+          "complete": false,
+          "override": false,
+          "claim": false,
+          "skip": false,
+          "reassign": false
+        }
+      },
+      {
+        "id": 47,
+        "node_key": "db0f6809-b6e7-4f41-ba9f-f4801dc2de30",
+        "title": "Raise the IT equipment request",
+        "step_type": "task",
+        "state": "done",
+        "status": "completed",
+        "assignee_user_id": 813,
+        "assignee_name": "Emp1A PBTest",
+        "assignee_label": "Emp1A PBTest",
+        "due_at": "2026-12-18 11:54:12",
+        "started_at": "2026-12-15 11:54:12",
+        "completed_at": "2026-12-15 12:00:40",
+        "completed_by_name": "Emp1A PBTest",
+        "outcome": null,
+        "notes": null,
+        "sla_value": 3,
+        "sla_unit": "days",
+        "task": {
+          "id": 4902,
+          "status": "COMPLETED"
+        },
+        "attention": null,
+        "can": {
+          "complete": false,
+          "override": false,
+          "claim": false,
+          "skip": false,
+          "reassign": false
+        }
+      },
+      {
+        "id": 48,
+        "node_key": "fb14904e-fabc-4011-856c-9ef8e476c93a",
+        "title": "Approve the seating allocation",
+        "step_type": "approval",
+        "state": "done",
+        "status": "completed",
+        "assignee_user_id": 811,
+        "assignee_name": "AdminA PBTest",
+        "assignee_label": "AdminA PBTest",
+        "due_at": "2026-12-17 12:00:40",
+        "started_at": "2026-12-15 12:00:40",
+        "completed_at": "2026-12-15 12:01:02",
+        "completed_by_name": "AdminA PBTest",
+        "outcome": null,
+        "notes": null,
+        "sla_value": 2,
+        "sla_unit": "days",
+        "task": {
+          "id": 4912,
+          "status": "COMPLETED"
+        },
+        "attention": null,
+        "can": {
+          "complete": false,
+          "override": false,
+          "claim": false,
+          "skip": false,
+          "reassign": false
+        }
+      },
+      {
+        "id": 49,
+        "node_key": "6342e85b-10cb-4aab-95ce-3d71368eba5a",
+        "title": "Confirm the signed contract is filed",
+        "step_type": "task",
+        "state": "now",
+        "status": "in_progress",
+        "assignee_user_id": 811,
+        "assignee_name": "AdminA PBTest",
+        "assignee_label": "AdminA PBTest",
+        "due_at": "2026-12-22 12:01:02",
+        "started_at": "2026-12-15 12:01:02",
+        "completed_at": null,
+        "completed_by_name": null,
+        "outcome": null,
+        "notes": null,
+        "sla_value": 7,
+        "sla_unit": "days",
+        "task": {
+          "id": 4913,
+          "status": "PENDING"
+        },
+        "attention": null,
+        "can": {
+          "complete": true,
+          "override": false,
+          "claim": false,
+          "skip": false,
+          "reassign": true
+        }
+      },
+      {
+        "id": null,
+        "node_key": "d39935fe-9530-45ef-a257-6ba27b035037",
+        "title": "Send the welcome email with the first-day schedule",
+        "step_type": "task",
+        "state": "next",
+        "status": null,
+        "assignee_user_id": null,
+        "assignee_name": null,
+        "assignee_label": "The person who started it",
+        "due_at": null,
+        "started_at": null,
+        "completed_at": null,
+        "completed_by_name": null,
+        "outcome": null,
+        "notes": null,
+        "sla_value": 7,
+        "sla_unit": "days",
+        "task": null,
+        "attention": null,
+        "can": {
+          "complete": false,
+          "override": false,
+          "claim": false,
+          "skip": false,
+          "reassign": false
+        }
+      },
+      {
+        "id": null,
+        "node_key": "a5802f9a-88c9-4cb0-819f-c53813aae5b4",
+        "title": "The joiner has a laptop, a desk and a signed contract",
+        "step_type": "end",
+        "state": "upcoming",
+        "status": null,
+        "assignee_user_id": null,
+        "assignee_name": null,
+        "assignee_label": null,
+        "due_at": null,
+        "started_at": null,
+        "completed_at": null,
+        "completed_by_name": null,
+        "outcome": null,
+        "notes": null,
+        "sla_value": null,
+        "sla_unit": null,
+        "task": null,
+        "attention": null,
+        "can": {
+          "complete": false,
+          "override": false,
+          "claim": false,
+          "skip": false,
+          "reassign": false
+        }
+      }
+    ],
+    "definition": {
+      "steps": [
+        {
+          "node_key": "d1264cdb-50c6-49f9-aca3-e21a8a1fa406",
+          "step_type": "start",
+          "title": "An offer is accepted",
+          "description": null,
+          "assignee_type": null,
+          "assignee_value": null,
+          "sla_value": null,
+          "sla_unit": null,
+          "linked_sop_id": null,
+          "linked_policy_id": null,
+          "linked_rule_id": null,
+          "is_required": true,
+          "config": null,
+          "position_x": "0.00",
+          "position_y": "0.00"
+        },
+        {
+          "node_key": "db0f6809-b6e7-4f41-ba9f-f4801dc2de30",
+          "step_type": "task",
+          "title": "Raise the IT equipment request",
+          "description": null,
+          "assignee_type": "specific_user",
+          "assignee_value": "813",
+          "sla_value": 3,
+          "sla_unit": "days",
+          "linked_sop_id": null,
+          "linked_policy_id": null,
+          "linked_rule_id": null,
+          "is_required": true,
+          "config": {
+            "actor_hint": "IT"
+          },
+          "position_x": "0.00",
+          "position_y": "120.00"
+        },
+        {
+          "node_key": "fb14904e-fabc-4011-856c-9ef8e476c93a",
+          "step_type": "approval",
+          "title": "Approve the seating allocation",
+          "description": null,
+          "assignee_type": "run_starter",
+          "assignee_value": null,
+          "sla_value": 2,
+          "sla_unit": "days",
+          "linked_sop_id": null,
+          "linked_policy_id": null,
+          "linked_rule_id": null,
+          "is_required": true,
+          "config": {
+            "actor_hint": "Facilities Head"
+          },
+          "position_x": "0.00",
+          "position_y": "360.00"
+        },
+        {
+          "node_key": "6342e85b-10cb-4aab-95ce-3d71368eba5a",
+          "step_type": "task",
+          "title": "Confirm the signed contract is filed",
+          "description": null,
+          "assignee_type": "run_starter",
+          "assignee_value": null,
+          "sla_value": 7,
+          "sla_unit": "days",
+          "linked_sop_id": null,
+          "linked_policy_id": null,
+          "linked_rule_id": null,
+          "is_required": true,
+          "config": {
+            "actor_hint": "HR"
+          },
+          "position_x": "0.00",
+          "position_y": "240.00"
+        },
+        {
+          "node_key": "d39935fe-9530-45ef-a257-6ba27b035037",
+          "step_type": "task",
+          "title": "Send the welcome email with the first-day schedule",
+          "description": null,
+          "assignee_type": "run_starter",
+          "assignee_value": null,
+          "sla_value": 7,
+          "sla_unit": "days",
+          "linked_sop_id": null,
+          "linked_policy_id": null,
+          "linked_rule_id": null,
+          "is_required": true,
+          "config": {
+            "actor_hint": "HR"
+          },
+          "position_x": "0.00",
+          "position_y": "480.00"
+        },
+        {
+          "node_key": "a5802f9a-88c9-4cb0-819f-c53813aae5b4",
+          "step_type": "end",
+          "title": "The joiner has a laptop, a desk and a signed contract",
+          "description": null,
+          "assignee_type": null,
+          "assignee_value": null,
+          "sla_value": null,
+          "sla_unit": null,
+          "linked_sop_id": null,
+          "linked_policy_id": null,
+          "linked_rule_id": null,
+          "is_required": true,
+          "config": null,
+          "position_x": "0.00",
+          "position_y": "600.00"
+        }
+      ],
+      "edges": [
+        {
+          "source_node_key": "d1264cdb-50c6-49f9-aca3-e21a8a1fa406",
+          "target_node_key": "db0f6809-b6e7-4f41-ba9f-f4801dc2de30",
+          "label": null,
+          "order": 0
+        },
+        {
+          "source_node_key": "db0f6809-b6e7-4f41-ba9f-f4801dc2de30",
+          "target_node_key": "fb14904e-fabc-4011-856c-9ef8e476c93a",
+          "label": null,
+          "order": 1
+        },
+        {
+          "source_node_key": "fb14904e-fabc-4011-856c-9ef8e476c93a",
+          "target_node_key": "6342e85b-10cb-4aab-95ce-3d71368eba5a",
+          "label": null,
+          "order": 2
+        },
+        {
+          "source_node_key": "6342e85b-10cb-4aab-95ce-3d71368eba5a",
+          "target_node_key": "d39935fe-9530-45ef-a257-6ba27b035037",
+          "label": null,
+          "order": 3
+        },
+        {
+          "source_node_key": "d39935fe-9530-45ef-a257-6ba27b035037",
+          "target_node_key": "a5802f9a-88c9-4cb0-819f-c53813aae5b4",
+          "label": null,
+          "order": 4
+        }
+      ]
+    }
+  },
+  "adminProblems": {
+    "console": [],
+    "page": [],
+    "requests": []
+  },
+  "finished": "2026-12-15T12:01:06.999Z",
+  "ok": 9,
+  "failed": 0
+}

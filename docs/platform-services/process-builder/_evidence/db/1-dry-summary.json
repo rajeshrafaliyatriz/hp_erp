@@ -1,0 +1,102 @@
+{
+  "mode": "dry-run",
+  "database": "mysql",
+  "generated_at": "2026-12-16T06:38:01+00:00",
+  "tenant_filter": 99401,
+  "totals": {
+    "organisations": 1,
+    "processes": 3,
+    "already_migrated": 0,
+    "native_links": 10,
+    "orphan_tasks": 0,
+    "school_year_mismatches": 5,
+    "parity_mismatches": 0,
+    "errors": 0
+  },
+  "tenants": [
+    {
+      "tenant": 99401,
+      "error": null,
+      "processes": [
+        {
+          "legacy_ref": "g2g_process:6",
+          "old_status": "draft",
+          "action": "would create",
+          "becomes": {
+            "status": "draft",
+            "scope_type": "module",
+            "module_key": "hrit-solutions"
+          },
+          "steps": 6,
+          "has_run": false,
+          "run_steps": 0,
+          "version_1": false,
+          "parity": {
+            "s1_steps": 4,
+            "s2_steps": 4,
+            "s1_tasks": 0,
+            "run_steps_with_task": 0,
+            "task_links": 0,
+            "version_1": false,
+            "match": true
+          },
+          "issues": 0
+        },
+        {
+          "legacy_ref": "g2g_process:7",
+          "old_status": "published",
+          "action": "would create",
+          "becomes": {
+            "status": "active",
+            "scope_type": "module",
+            "module_key": "task-management"
+          },
+          "steps": 6,
+          "has_run": true,
+          "run_steps": 5,
+          "version_1": true,
+          "parity": {
+            "s1_steps": 4,
+            "s2_steps": 4,
+            "s1_tasks": 4,
+            "run_steps_with_task": 4,
+            "task_links": 4,
+            "version_1": true,
+            "match": true
+          },
+          "issues": 0
+        },
+        {
+          "legacy_ref": "g2g_process:8",
+          "old_status": "draft",
+          "action": "would create",
+          "becomes": {
+            "status": "draft",
+            "scope_type": "module",
+            "module_key": "organizational-management"
+          },
+          "steps": 6,
+          "has_run": false,
+          "run_steps": 0,
+          "version_1": false,
+          "parity": {
+            "s1_steps": 4,
+            "s2_steps": 4,
+            "s1_tasks": 0,
+            "run_steps_with_task": 0,
+            "task_links": 0,
+            "version_1": false,
+            "match": true
+          },
+          "issues": 0
+        }
+      ],
+      "native_links": 10,
+      "orphans_reported_not_touched": 0,
+      "school_year_mismatch_reported_not_restamped": 5,
+      "written": null,
+      "removed": null,
+      "note": null
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "started": "2026-12-16T07:10:38.025Z",
+  "steps": [
+    {
+      "key": "K1-K4 ran to their end without an exception",
+      "ok": false,
+      "detail": "TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=Process builder') to be visible\u001b[22m\n"
+    },
+    {
+      "key": "A1 axe hub at 390: no serious or critical violation",
+      "ok": true,
+      "detail": "moderate landmark-one-main x1 (html); moderate region x2 (h1)"
+    },
+    {
+      "key": "A2 hub at 390 does not scroll sideways",
+      "ok": true,
+      "detail": "scrollWidth 390 / 390"
+    }
+  ],
+  "keyboard": {},
+  "axe": {
+    "hub@390": [
+      {
+        "id": "landmark-one-main",
+        "impact": "moderate",
+        "help": "Document should have one main landmark",
+        "nodes": 1,
+        "first": "html"
+      },
+      {
+        "id": "region",
+        "impact": "moderate",
+        "help": "All page content should be contained by landmarks",
+        "nodes": 2,
+        "first": "h1"
+      }
+    ]
+  },
+  "measure": {
+    "hub@390": {
+      "smallTargets": [],
+      "smallCount": 0,
+      "horizontalScroll": false,
+      "scrollWidth": 390,
+      "clientWidth": 390
+    }
+  },
+  "problems1440": {
+    "console": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "page": [],
+    "requests": []
+  },
+  "problems390": {
+    "console": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "page": [],
+    "requests": []
+  },
+  "finished": "2026-12-16T07:16:21.765Z",
+  "ok": 2,
+  "failed": 1
+}

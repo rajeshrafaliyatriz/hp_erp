@@ -1,0 +1,122 @@
+{
+  "create": {
+    "http": 201,
+    "process_id": 7
+  },
+  "publish": {
+    "http": 200,
+    "message": "Process published as version 1"
+  },
+  "A_start": {
+    "http": 201,
+    "run_id": 3,
+    "run_status": "running",
+    "steps": [
+      {
+        "node": "f859e470-5e41-44f0-8d30-579cc194858c",
+        "title": "Offer accepted",
+        "type": "start",
+        "status": "completed",
+        "task_id": null,
+        "assignee": null
+      },
+      {
+        "node": "240ebd4f-b7ea-4e46-80a7-dd295c1f5f90",
+        "title": "Prepare workstation & access",
+        "type": "task",
+        "status": "in_progress",
+        "task_id": 4872,
+        "assignee": 810
+      }
+    ]
+  },
+  "A_complete_in_run": {
+    "http": 200,
+    "message": "Step completed.",
+    "step_task_id": 4872,
+    "assignee": 810
+  },
+  "A_steps_after": [
+    {
+      "node": "f859e470-5e41-44f0-8d30-579cc194858c",
+      "title": "Offer accepted",
+      "type": "start",
+      "status": "completed",
+      "task_id": null,
+      "assignee": null
+    },
+    {
+      "node": "240ebd4f-b7ea-4e46-80a7-dd295c1f5f90",
+      "title": "Prepare workstation & access",
+      "type": "task",
+      "status": "completed",
+      "task_id": 4872,
+      "assignee": 810
+    },
+    {
+      "node": "45f4f6cf-74c7-442d-8ef2-5ab0298ee391",
+      "title": "Share onboarding SOP",
+      "type": "sop_reference",
+      "status": "completed",
+      "task_id": null,
+      "assignee": null
+    },
+    {
+      "node": "94f6ada1-c355-42f7-bb6e-f8f206571159",
+      "title": "Day-one orientation",
+      "type": "task",
+      "status": "in_progress",
+      "task_id": 4873,
+      "assignee": 810
+    }
+  ],
+  "B_start": {
+    "http": 201,
+    "run_id": 4,
+    "steps": [
+      {
+        "node": "f859e470-5e41-44f0-8d30-579cc194858c",
+        "title": "Offer accepted",
+        "type": "start",
+        "status": "completed",
+        "task_id": null,
+        "assignee": null
+      },
+      {
+        "node": "240ebd4f-b7ea-4e46-80a7-dd295c1f5f90",
+        "title": "Prepare workstation & access",
+        "type": "task",
+        "status": "in_progress",
+        "task_id": 4874,
+        "assignee": 810
+      }
+    ]
+  },
+  "B_complete_task_in_my_tasks_syear_2026": {
+    "http": 200,
+    "message": "Task status updated successfully.",
+    "task_id": 4874
+  },
+  "B_complete_task_in_my_tasks_syear_2025_the_year_the_screen_sends": {
+    "http": 404,
+    "message": "Task not found or cannot be updated."
+  },
+  "B_steps_after": [
+    {
+      "node": "f859e470-5e41-44f0-8d30-579cc194858c",
+      "title": "Offer accepted",
+      "type": "start",
+      "status": "completed",
+      "task_id": null,
+      "assignee": null
+    },
+    {
+      "node": "240ebd4f-b7ea-4e46-80a7-dd295c1f5f90",
+      "title": "Prepare workstation & access",
+      "type": "task",
+      "status": "in_progress",
+      "task_id": 4874,
+      "assignee": 810
+    }
+  ]
+}

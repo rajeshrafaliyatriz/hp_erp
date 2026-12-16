@@ -1,0 +1,7 @@
+FAIL K1-K4 ran to their end without an exception  TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.
+Call log:
+[2m  - waiting for locator('text=Process builder') to be visible[22m
+
+OK   A1 axe hub at 390: no serious or critical violation  moderate landmark-one-main x1 (html); moderate region x2 (h1)
+OK   A2 hub at 390 does not scroll sideways  scrollWidth 390 / 390
+2 ok, 1 failed

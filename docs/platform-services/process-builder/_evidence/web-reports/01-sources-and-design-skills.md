@@ -1,0 +1,43 @@
+# Industry sources and design skills: what I took and what I rejected (searched 15 Dec 2026)
+
+**How to read this file.** Everything below comes from web searches run on 15 Dec 2026: the search engine's summaries and the titles and snippets of the pages it returned. I did **not** download the full normative documents (the BPMN PDF, the Pega course pages); a claim that needs the full text to be certain is marked *to read in full*. Vendor pages are vendor claims. Nothing here is used as a measurement of G2G; the measurements of G2G are in `_evidence/db/`.
+
+## 1. How process products structure the work
+
+| Source (URL) | What it says (as returned by search) | What I take | What I reject |
+|---|---|---|---|
+| **OMG BPMN 2.0.2**, [omg.org/spec/BPMN](https://www.omg.org/spec/BPMN/) (formal/13-12-09; formally adopted Jan 2014; the open issue list includes BPMN21-447, a wrong description of multiple instances) | A *user task* is work a person does with software, scheduled through some task-list manager; a *manual task* is performed without an engine or application; a pool is a swimlane container and a lane is a sub-partition; gateways split and join flow. *To read in full: the normative text for gateways and the exact task definitions.* | The **words**: user task, gateway, lane, split/join. Our step types map to them (task = user task; decision = exclusive gateway; parallel branches = AND-split/join; milestone = a named point). | Executing BPMN, importing or exporting BPMN XML, a BPMN modeller: out of scope ("deeper, not bigger"). |
+| **Pega Academy, "Designing a case life cycle"**, [academy.pega.com/topic/designing-case-life-cycle/v1](https://academy.pega.com/topic/designing-case-life-cycle/v1) | A case life cycle = stages → processes → steps. Steps are the smallest element: a *user action* (an assignment) or an *automation* (send mail, wait, change stage). Processes in a stage run sequentially by default or in parallel when independent; the stage advances when all finish. *Alternate stages* handle exceptions. | The split between **human assignments** and **automation** (ours: human steps get tasks, automation belongs to Workflows & Schedules); **parallel** work that joins before moving on (our AND-split / AND-join); exceptions as their own path (a decision with a labelled "send back" branch). | A separate "stage" level above steps: our processes are flat step graphs; a *milestone* step marks what a stage would. |
+| **ServiceNow**: Flow Designer vs Process Automation Designer (Playbooks), [community FAQ](https://www.servicenow.com/community/workflow-automation-articles/playbooks-faq-workflow-automation-coe/ta-p/2359958), [docs](https://www.servicenow.com/docs/r/application-development/flow-designer.html) | Flow Designer = targeted backend automation; Playbooks/PAD = multi-step, human-involved work over days or weeks; the new designer uses Flow Designer as the action plan *behind* each activity; "process owners map out a process with placeholder activities that developers fill in later". Community-forum wording, not official docs; names changed over releases. | The **border** we draw with Workflows & Schedules: *they automate, the Process Builder coordinates people over time*; and that a person-step may later have an automation behind it (the "start a process" request I file to the Workflows session). | Nothing rejected. |
+| **Process Street** help pages, [templates](https://www.process.st/help/docs/templates/), [running checklists](https://www.process.st/help/docs/running-checklists/), [dynamic due dates](https://www.process.st/dynamic-due-dates/) | A reusable **template** ("workflow") and each use as a **run** ("checklist") with its own audit trail; assignee and due date set when a run starts or dynamically at template level; due dates relative ("two days after this task is completed"); conditional logic shows/hides tasks; "start with the standard path and add branches for exceptions later". | **Template → run**, assignment at the moment a step becomes current, **relative due dates** ("N days after the step becomes current"), "standard path first". | Show/hide conditional tasks: we model branching as decisions with named outcomes (one concept, not two). |
+| Nielsen's ten usability heuristics (not fetched; my own knowledge) | — | Used as the checklist for the heuristic review of the current screens and for the design audit. | — |
+
+## 2. Accessibility
+
+| Source | Says | Applied |
+|---|---|---|
+| **WCAG 2.2 SC 2.5.7 Dragging Movements (AA)**, [Understanding](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements), technique [G219](https://www.w3.org/WAI/WCAG22/Techniques/general/G219) | Any action done by dragging needs a single-pointer alternative; a keyboard equivalent alone does not satisfy it; it must also work by click or tap; exempt when dragging is essential. | The step list can be reordered by **up/down buttons** (and a "move to…" choice) as well as by dragging; the Map is read-only so nothing in it needs a drag; every drag in the product has a click alternative (tested). |
+| WCAG 2.2 2.1.1 Keyboard, 4.1.2 Name/Role/Value, 1.4.3 Contrast; axe-core | (not fetched) | The rail has `role="img"` and a text equivalent; `aria-current="step"`; focus ring; the browser pass runs axe-core on every screen. |
+
+## 3. Design skills for Claude Code (for the redesign)
+
+Searches: "best Claude Code design skills enterprise UI UX frontend-design skill" and "heydamir unslop github Claude Code skill". Results are blog listicles and directories, so popularity figures are loose; none is an official evaluation.
+
+| Skill | Finding | Decision |
+|---|---|---|
+| **Unslop** (heydamir/unslop, CC BY 4.0; [README](https://raw.githubusercontent.com/heydamir/unslop/main/README.md)) | The official repo exists; install = copy `skills/unslop` to `~/.claude/skills/` or a project `.claude/skills/`, or the plugin; one source calls it early-stage and single-contributor and advises reviewing it. **Already installed here and previously approved by the owner** (`~/.claude/skills/unslop/SKILL.md`, 236 lines, credit to Damir Sokolovsky kept). | **Use** — in *polish mode* (the GTG token document says "no new colours, no new typography"), its nine passes, 4 px grid, one accent, quiet chrome, redline checklist. |
+| **impeccable** (installed, v4.13.1, Apache 2.0) | Design/critique/audit/polish skill with modes; **Operate** mode ("scanability, consistency, native expectations outrank expression") fits an admin app; renders and looks at the result. | **Use** — Operate mode, on the rendered screens. |
+| **web-design-guidelines** (installed; Vercel Web Interface Guidelines) | Review skill: "review my UI", accessibility, UX. | **Use** — as a review pass. |
+| Anthropic **frontend-design** | The official baseline; one guide says install it first if you install only one. Pushes bold aesthetics. | **Not used** — the product's rule is to preserve its design language. |
+| **UI/UX Pro Max** | Reported as the most-installed UI/UX skill; generates its own palettes and type; slower and heavier on tokens (one reviewer). | **Not used** — would fight the GTG tokens. |
+| **Taste Skill** | One source states enterprise/commercial use needs a licence ($1,800/year or $3,500 one-time). | **Not used** — licence. |
+| accesslint / axe-core | WCAG audit tooling. | **axe-core** is already in the front end (`node_modules/axe-core`) and runs in the browser pass. |
+
+Sources searched: [Snyk](https://snyk.io/articles/top-claude-skills-ui-ux-engineers/), [Composio](https://composio.dev/blog/top-design-skills), [claudeskills.info](https://claudeskills.info/best/ui-ux-skills/), [UXPlanet](https://uxplanet.org/must-have-ux-ui-design-skills-for-claude-code-364e93e3a614), [skillsmp.com (Unslop)](https://skillsmp.com/creators/heydamir/unslop), [osrepos.com (Unslop)](https://osrepos.com/repo/heydamir-unslop).
+
+## 4. What this changed in the plan
+1. The model is **template → version → run → step → task** (Process Street + Pega), with human steps separated from automation (Pega, ServiceNow) — which is the border with Workflows & Schedules.
+2. **Parallel branches with a join** became part of the engine (Pega's parallel processes), because the owner's own answer (one process, assign step by step, parallel where independent) needs it.
+3. **Relative due dates** ("N hours/days after the step becomes current") became the due-date model.
+4. **Drag always has a click alternative** (WCAG 2.5.7); the Map is read-only.
+5. Design work uses Unslop (polish mode) + impeccable (Operate) + web-design-guidelines on rendered screens; the other skills were considered and not used, with reasons above.

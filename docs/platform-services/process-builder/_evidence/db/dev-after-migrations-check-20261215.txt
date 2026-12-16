@@ -1,0 +1,8 @@
+department_processes rows (id, scope_type, start_policy, is_template, module_key, legacy_ref):
+{"id":5,"scope_type":"department","start_policy":"everyone","is_template":0,"module_key":null,"legacy_ref":null,"department_id":2133,"name":"Lead Qualification and Handoff"}
+{"id":6,"scope_type":"department","start_policy":"everyone","is_template":0,"module_key":null,"legacy_ref":null,"department_id":117,"name":"Pull Request Review and Merge"}
+menu row: {"id":514,"menu_name":"Process builder","parent_id":1,"level":2,"status":0,"sort_order":26,"sub_institute_id":null}
+rights rows: 22 ; all four verbs on every row: yes
+administrator profiles: 22 ; rights rows whose profile is NOT an administrator: 0
+process_groups rows: 0
+migrations recorded: ["2027_01_16_100000_add_scope_columns_to_department_processes","2027_01_16_100100_add_scope_columns_to_department_process_runs","2027_01_16_100200_create_process_groups_table","2027_01_16_100300_add_process_builder_menu_row"]

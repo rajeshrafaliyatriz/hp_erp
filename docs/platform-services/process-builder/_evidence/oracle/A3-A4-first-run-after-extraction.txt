@@ -1,0 +1,35 @@
+Track A, steps A3 + A4 - the first full run after the engine left its controller (15 Dec 2026, about 14:00)
+
+What was run: tests/Feature/ProcessBuilder/CharacterizationTest.php and CharacterizationFixedOnPurposeTest.php, against the thin DepartmentProcessRunController /
+DepartmentProcessController / ScanDepartmentProcessDueSteps and the new Engine\ProcessRunEngine, with the A1 tests exactly as they were written on the unmodified code
+(except the one A2 test that was already flipped when the validator changed).
+
+Result of the first run
+-----------------------
+CharacterizationTest (what must NOT change): 43 of 45 green. The 2 that went red were two assertions that pinned things the contract changes, written into the wrong class:
+  - the task description ('Raised from the process "Desk setup".' became 'Process: Desk setup - step 1 of 1')
+  - the rows of the event store for a whole run (completing the step now also finishes its task, which writes a task.status_changed line of the task writer's own)
+Both assertions were narrowed (the description is asserted in the fixed-on-purpose class; the event-store test now looks at the process's own lines). After that:
+  CharacterizationTest ........................ OK (45 tests)   - every route answers as it did, message for message and status for status
+
+CharacterizationFixedOnPurposeTest (what the contract changes on purpose): 16 of 17 red on that first run - exactly the deliberate changes, nothing else:
+  1  test_the_task_a_step_raises_carries_the_calendar_year_so_its_own_assignee_cannot_find_it            school year, never the calendar year
+  2  test_the_task_is_raised_under_a_run_and_node_key_with_a_fixed_sentence_and_no_link                  task_links row / process-step key / readable description / bell
+  3  test_an_approval_a_decision_and_a_milestone_raise_no_task_for_their_person                          approval, decision, milestone raise a task
+  4  test_the_giver_of_a_task_is_whoever_completed_the_step_before_it                                    the giver is the person who started the run
+  5  test_completing_a_step_leaves_its_task_open                                                         completing a step completes its task as the person
+  6  test_finishing_the_task_does_not_move_the_run                                                       finishing the task completes the step
+  7  test_cancelling_a_run_leaves_its_steps_and_tasks_open                                               cancel closes steps and tasks
+  8  test_where_two_branches_meet_the_first_to_arrive_starts_the_next_step                               AND-join
+  9  test_the_first_end_reached_closes_the_run_and_strands_the_other_branch                              the run ends when nothing is open and an End was reached
+  10 test_a_step_with_two_ways_out_that_is_not_a_decision_can_never_be_completed                         AND-split
+  11 test_claim_and_skip_work_on_a_run_that_is_already_over                                              claim / skip refuse on a finished run
+  12 test_claiming_a_finished_step_with_nobody_on_it_puts_it_back_in_progress                            only an open step can be claimed
+  13 test_a_step_for_a_person_of_another_organisation_is_accepted_and_given_a_task                       assignee must be an active member of the tenant
+  14 test_a_step_without_an_sla_has_no_due_time_although_its_task_is_due_in_three_days                   the step is due when its task is due
+  15 test_a_wait_step_with_no_duration_is_never_finished_by_the_clock                                    a wait with no length completes at once
+  16 test_a_process_that_belongs_to_no_department_is_reachable_through_the_department_routes             department_id > 0 on the old routes
+(the 17th, the decision/milestone assignee rule, had been flipped in A2.)
+Each test was then flipped to assert the new behaviour; its comment keeps the old one after "BEFORE". Final: OK (17 tests).
+
+The A1 run on the unmodified code is in A1-characterization-before-change.txt (45 + 17 green, blob ids of the three production files = HEAD).

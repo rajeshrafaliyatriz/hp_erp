@@ -1,0 +1,25 @@
+{
+  "mutants": 1,
+  "caught": 1,
+  "errors": 0,
+  "files_restored_byte_for_byte": true,
+  "results": [
+    {
+      "mutant": "BASELINE (no mutation)",
+      "rc": 0,
+      "output": "OK (85 tests, 545 assertions)",
+      "seconds": 61
+    },
+    {
+      "number": 4,
+      "mutant": "a person who has left is told nothing and the history stays silent about it",
+      "file": "ProcessRunEngine.php",
+      "caught": true,
+      "output": "Tests: 2, Assertions: 20, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ReviewFixesTest::test_a_notify_step_for_a_person_who_has_left_tells_nobody_and_the_history_says_why"
+      ],
+      "seconds": 8
+    }
+  ]
+}

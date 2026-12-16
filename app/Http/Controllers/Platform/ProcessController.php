@@ -2,17 +2,29 @@
 
 namespace App\Http\Controllers\Platform;
 
-use App\Services\Platform\PlatformRegistry;
 use App\Services\Platform\ProcedureParser;
-use App\Services\Tasks\TaskPublisher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
  * Add Process — a written procedure, turned into tasks somebody can do.
+ *
+ * ═══════════════════════════════════════════════════════════════════════════
+ * FROZEN (15 Dec 2026): THE WRITES MOVED TO THE PROCESS BUILDER
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Docs/platform-services/process-builder/CONTRACT.md. There is one process system now: the Department process model, with a place to belong to (organisation, module,
+ * department), versions, runs and a task kept in step with Task Management. This table pair (`g2g_process`, `g2g_process_task`) is read-only: `php artisan
+ * process:migrate-legacy` moves what is in it, and every row stays here untouched as the record of what was.
+ *
+ * `store`, `update`, `destroy` and `publish` therefore answer 422 and write nothing. They stay as routes so that a screen still holding the old address gets a sentence it can
+ * show instead of a 404 (the routes are declared in routes/platform.php, which this change does not touch). `convert` stores nothing and so keeps working, and the reads
+ * (`index`, `show`, `history`) answer exactly as before.
+ *
+ * What the writes used to do, and why, is in this file's history: `publish` raised every task at once behind two guards (a unique key on process and step, and an
+ * idempotency key per task), and `destroy` deleted the record of what had been raised while leaving the tasks, which is where the orphaned tasks on live came from.
  *
  * ═══════════════════════════════════════════════════════════════════════════
  * THE PART THAT MAKES THIS WORTH HAVING IS `publish`
@@ -43,11 +55,8 @@ class ProcessController extends PlatformController
      *  `ReportController`/`ProjectController`'s identical `UPPER(...) = 'COMPLETED'`. */
     private const COMPLETED_STATUS = 'COMPLETED';
 
-    public function __construct(
-        private readonly PlatformRegistry $registry,
-        private readonly ProcedureParser $parser,
-        private readonly TaskPublisher $taskPublisher,
-    ) {
+    public function __construct(private readonly ProcedureParser $parser)
+    {
     }
 
     /**
@@ -209,278 +218,32 @@ class ProcessController extends PlatformController
         }
     }
 
+    /*
+     * The four writes of the old Add process are closed: see the note at the top of the class. They answer one sentence and write nothing.
+     */
     public function store(Request $request): JsonResponse
     {
-        try {
-            $scope = $this->scope($request);
-
-            $module = (string) $request->input('module', '');
-
-            if (! array_key_exists($module, $this->registry->modules())) {
-                return $this->failure('That is not a module this platform declares.', 422, [
-                    'module' => ['Unknown module.'],
-                ]);
-            }
-
-            $text = (string) $request->input('source_text', '');
-
-            if (trim($text) === '') {
-                return $this->failure('A process needs its procedure text.', 422, [
-                    'source_text' => ['Required.'],
-                ]);
-            }
-
-            $spec = $this->parser->parse($text, (string) $request->input('name', 'Untitled procedure'));
-            $name = trim((string) $request->input('name', '')) ?: $spec['name'];
-            $now = now();
-
-            $id = DB::table(self::TABLE)->insertGetId([
-                'sub_institute_id' => $scope->selectedInstituteId,
-                'name' => mb_substr($name, 0, 191),
-                'module' => $module,
-                // Kept verbatim so the derivation can be re-run — see the migration.
-                'source_text' => $text,
-                'spec' => json_encode($spec),
-                'status' => 'draft',
-                'created_by' => $this->actor($scope),
-                'updated_by' => $this->actor($scope),
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-
-            return $this->success('Process saved.', ['id' => $id, 'spec' => $spec], 201);
-        } catch (Throwable $exception) {
-            return $this->handle($exception);
-        }
+        return $this->moved();
     }
 
     public function update(Request $request, int $id): JsonResponse
     {
-        try {
-            $scope = $this->scope($request);
-            $row = $this->own($scope->selectedInstituteId, $id);
-
-            if ($row === null) {
-                return $this->failure('That process no longer exists.', 404);
-            }
-
-            $values = ['updated_by' => $this->actor($scope), 'updated_at' => now()];
-
-            if ($request->has('name')) {
-                $values['name'] = mb_substr(trim((string) $request->input('name')), 0, 191) ?: $row->name;
-            }
-
-            /*
-             * Re-parsing on an edit is the point of keeping the source text.
-             *
-             * The spec is derived; editing the procedure and keeping the old
-             * derivation would leave the two disagreeing, with the screen showing
-             * steps the text no longer contains.
-             *
-             * The PREVIOUS text and spec are snapshotted before being overwritten —
-             * only when the text actually changed, not on every edit (a name-only
-             * change is not a procedure edit and would otherwise create a version
-             * that is identical to the one before it).
-             */
-            if ($request->has('source_text')) {
-                $text = (string) $request->input('source_text');
-
-                if ($text !== $row->source_text) {
-                    $this->snapshotVersion($id, $scope->selectedInstituteId, $row, $this->actor($scope));
-                }
-
-                $values['source_text'] = $text;
-                $values['spec'] = json_encode($this->parser->parse($text, $row->name));
-            }
-
-            DB::table(self::TABLE)->where('id', $id)->update($values);
-
-            return $this->success('Process updated.', ['id' => $id]);
-        } catch (Throwable $exception) {
-            return $this->handle($exception);
-        }
+        return $this->moved();
     }
 
     public function destroy(Request $request, int $id): JsonResponse
     {
-        try {
-            $scope = $this->scope($request);
-
-            $deleted = DB::table(self::TABLE)
-                ->where('sub_institute_id', $scope->selectedInstituteId)
-                ->where('id', $id)
-                ->delete();
-
-            if ($deleted === 0) {
-                return $this->failure('That process no longer exists.', 404);
-            }
-
-            /*
-             * The record of what was published is deleted with it; the TASKS are
-             * not. Those are real work in somebody's queue, and deleting the
-             * document they came from must not silently remove them — a task
-             * nobody can now explain is better than work that vanishes.
-             */
-            DB::table(self::TASKS)->where('process_id', $id)->delete();
-
-            return $this->success('Process deleted.', ['deleted' => $id]);
-        } catch (Throwable $exception) {
-            return $this->handle($exception);
-        }
+        return $this->moved();
     }
 
-    /**
-     * Raise the derived tasks as real task-management rows.
-     *
-     * ── WHY THIS CANNOT DOUBLE-RAISE ────────────────────────────────────────
-     *
-     * Two independent guards, because this is the one action here that creates
-     * work in other people's queues:
-     *
-     *   `g2g_process_task` has a unique key on (process_id, task_ref), so a
-     *   second publish skips anything already recorded;
-     *
-     *   each task carries an idempotency key derived from the process and the
-     *   step, so even a retry that gets past the first guard — a timeout where
-     *   the row was written and the response lost — replays rather than
-     *   duplicates.
-     *
-     * The assignee comes from the request rather than from the procedure's actor
-     * text: "(HR)" names a role in prose, and turning prose into a person is a
-     * guess with somebody's workload attached. The screen asks.
-     */
     public function publish(Request $request, int $id): JsonResponse
     {
-        try {
-            $scope = $this->scope($request);
-            $row = $this->own($scope->selectedInstituteId, $id);
-
-            if ($row === null) {
-                return $this->failure('That process no longer exists.', 404);
-            }
-
-            $assignments = $request->input('assignments');
-
-            if (! is_array($assignments) || $assignments === []) {
-                return $this->failure(
-                    'Say who each task is for before publishing.',
-                    422,
-                    ['assignments' => ['Expected a map of task ref to user id.']]
-                );
-            }
-
-            $spec = json_decode((string) $row->spec, true) ?: [];
-            $derived = collect($spec['tasks'] ?? [])->keyBy('ref');
-
-            $already = DB::table(self::TASKS)->where('process_id', $id)->pluck('task_ref')->all();
-
-            $created = [];
-            $skipped = [];
-            $problems = [];
-
-            foreach ($assignments as $ref => $assigneeId) {
-                $ref = (string) $ref;
-                $assigneeId = (int) $assigneeId;
-
-                if (! $derived->has($ref)) {
-                    $problems[] = "\"{$ref}\" is not a task this process derives.";
-                    continue;
-                }
-
-                if (in_array($ref, $already, true)) {
-                    $skipped[] = $ref;
-                    continue;
-                }
-
-                if ($assigneeId <= 0) {
-                    $problems[] = "\"{$ref}\" has nobody assigned.";
-                    continue;
-                }
-
-                // The assignee must be in this organisation. Without this a publish
-                // could put work in another tenant's queue.
-                $inTenant = DB::table('tbluser')
-                    ->where('id', $assigneeId)
-                    ->where('sub_institute_id', $scope->selectedInstituteId)
-                    ->where('status', 1)
-                    ->exists();
-
-                if (! $inTenant) {
-                    $problems[] = "\"{$ref}\" names somebody who is not an active member of this organisation.";
-                    continue;
-                }
-
-                $task = $derived->get($ref);
-                $key = sprintf('process-%d-%s', $id, $ref);
-
-                $taskId = $this->raiseTask($task, $assigneeId, $scope, $key, (string) $row->name);
-
-                if ($taskId === null) {
-                    $problems[] = "\"{$ref}\" could not be raised.";
-                    continue;
-                }
-
-                DB::table(self::TASKS)->insert([
-                    'process_id' => $id,
-                    'sub_institute_id' => $scope->selectedInstituteId,
-                    'task_id' => $taskId,
-                    'task_ref' => $ref,
-                    'title' => mb_substr((string) $task['title'], 0, 255),
-                    'assignee_id' => $assigneeId,
-                    'idempotency_key' => $key,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-                $created[] = ['ref' => $ref, 'task_id' => $taskId];
-            }
-
-            if ($created !== []) {
-                DB::table(self::TABLE)->where('id', $id)->update([
-                    'status' => 'published',
-                    'updated_at' => now(),
-                ]);
-            }
-
-            return $this->success('Published.', [
-                'created' => $created,
-                // Named rather than counted: "3 skipped" leaves somebody wondering
-                // which, and whether they need to do something about them.
-                'already_published' => $skipped,
-                'problems' => $problems,
-            ]);
-        } catch (Throwable $exception) {
-            return $this->handle($exception);
-        }
+        return $this->moved();
     }
 
-    /**
-     * One derived task as a real task row.
-     *
-     * Delegates to App\Services\Tasks\TaskPublisher - extracted so the
-     * Department Process run engine (DepartmentProcessRunController) raises
-     * tasks the exact same way rather than a second, drifting copy of this
-     * insert. Writes through the same tables `LegacyTaskController` uses
-     * rather than calling it: that controller resolves its context from
-     * request input, and this one already holds a verified scope. Re-entering
-     * through it would mean forging a request to satisfy a check that has
-     * already passed.
-     */
-    private function raiseTask(array $task, int $assigneeId, $scope, string $idempotencyKey, string $processName): ?int
+    private function moved(): JsonResponse
     {
-        $due = now()->addDays(max(1, (int) ($task['due_in_days'] ?? 7)));
-
-        return $this->taskPublisher->publish(
-            title: (string) $task['title'],
-            description: 'Raised from the process "' . mb_substr($processName, 0, 150) . '".',
-            dueDate: $due,
-            // The person publishing owns it — they are who to ask about it.
-            assigneeId: $assigneeId,
-            allocatedBy: $scope->userId,
-            subInstituteId: $scope->selectedInstituteId,
-            syear: $scope->syear ?? null,
-            idempotencyKey: $idempotencyKey,
-        );
+        return $this->failure('Add process has moved to the Process builder.', 422);
     }
 
     private function own(int $tenantId, int $id): ?object
@@ -489,23 +252,6 @@ class ProcessController extends PlatformController
             ->where('sub_institute_id', $tenantId)
             ->where('id', $id)
             ->first();
-    }
-
-    /** Writes the row an edit is about to overwrite. See the migration's note. */
-    private function snapshotVersion(int $processId, int $tenantId, object $beforeRow, string $actor): void
-    {
-        if (! Schema::hasTable(self::VERSIONS)) {
-            return;
-        }
-
-        DB::table(self::VERSIONS)->insert([
-            'process_id' => $processId,
-            'sub_institute_id' => $tenantId,
-            'source_text' => $beforeRow->source_text,
-            'spec' => $beforeRow->spec,
-            'changed_by' => $actor,
-            'created_at' => now(),
-        ]);
     }
 
     /** @return array<string, mixed> */
@@ -531,10 +277,4 @@ class ProcessController extends PlatformController
         ];
     }
 
-    private function actor(\App\Services\Ai\AiRequestScope $scope): string
-    {
-        $name = DB::table('tbluser')->where('id', $scope->userId)->value('first_name');
-
-        return trim(((string) $name) . ' (' . $scope->userId . ')');
-    }
 }
