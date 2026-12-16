@@ -1,0 +1,18 @@
+{
+  "passed": 15,
+  "failed": 0,
+  "cases": 9,
+  "widths": [1440, 390],
+  "screenshots": [
+    "D:\\dev\\fs-profile-shots-20261216-final3\\s7-a_emp-my-profile-1440-1440.png",
+    "D:\\dev\\fs-profile-shots-20261216-final3\\s7-a_emp-employee-profile-denied-1440-1440.png",
+    "D:\\dev\\fs-profile-shots-20261216-final3\\s7-a_hr-my-profile-1440-1440.png",
+    "D:\\dev\\fs-profile-shots-20261216-final3\\s7-a_hr-employee-profile-1440-1440.png",
+    "D:\\dev\\fs-profile-shots-20261216-final3\\s7-a_emp-my-profile-390-390.png",
+    "D:\\dev\\fs-profile-shots-20261216-final3\\s7-a_emp-employee-profile-denied-390-390.png",
+    "D:\\dev\\fs-profile-shots-20261216-final3\\s7-a_hr-my-profile-390-390.png",
+    "D:\\dev\\fs-profile-shots-20261216-final3\\s7-a_hr-employee-profile-390-390.png",
+    "D:\\dev\\fs-profile-shots-20261216-final3\\s7-c_emp-my-profile-empty-org-1440-1440.png"
+  ],
+  "known_unrelated_api_noise": "GET /api/competency/gap returned HTTP 422 in HR Employee Profile cases; no page errors were recorded."
+}
