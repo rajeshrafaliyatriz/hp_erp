@@ -205,3 +205,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** focused jsdom 2/2; related frontend profile/custom-field suite 36/36; PHP `FieldValuesApiTest` 17 tests and 188 assertions; scoped TypeScript check exit 0; browser 15/15 assertions for employee and HR at 1440px and 390px, the employee access-denied route, and an empty organisation. Screenshots are outside the repository at `D:\dev\fs-profile-shots-20261216-final3\`; raw outputs are `_evidence/s7-jsdom-output-20261216.md`, `_evidence/s7-php-output-20261216.md`, and `_evidence/browser/s7-browser-output-20261216.md`.
 
 **Known unrelated browser noise:** the HR Employee Profile cases also request `/api/competency/gap` and receive HTTP 422; the S7 block still rendered, with no page errors. **Not verified:** S8 onward, full regression, accessibility/dead-controls, mutation consolidation, and the remaining final-review steps.
+
+## 13. 16 December 2026: S8 sort by a custom number or date in lists
+
+**S8 Status: DONE 2026-12-16.** Added the `cf_sort=<field id>:<asc|desc>` list parameter beside custom filters. The server resolves the field for the token's list surface, refuses malformed or cross-organisation keys, binds the organisation/record/field values, casts numbers as `DECIMAL(30,10)`, and orders dates/text by their stored value. The Employee Directory now gives sortable buttons to number/date/text custom columns and toggles ascending/descending order.
+
+**Verified:** red-first PHP and jsdom checks; locked `ListFilterTest`, 13 tests and 179 assertions; frontend directory/list-parameter checks, 10 tests and 10 passes; scoped TypeScript exit 0; read-only dev `EXPLAIN` shows the employee lookup using `tbluser_sub_institute_id_index` and the correlated answer lookup using `g2g_cfv_record_field_unique`, one row estimated. Raw outputs are `_evidence/s8-php-output-20261216.md`, `_evidence/s8-frontend-output-20261216.md`, and `_evidence/db/s8-explain-output-20261216.md`.
+
+**Not verified:** MariaDB 10.1/db3 execution, full regression, browser rendering of the new Directory header, accessibility/dead-controls, mutation proof, and S9 onward.

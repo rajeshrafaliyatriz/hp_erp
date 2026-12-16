@@ -8,6 +8,12 @@
   },
   "include": [
     "C:/Users/MILAN/Downloads/g2gv0/next-env.d.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/organization/employee-directory.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/ui/data-table.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/services/organization/employee-directory.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/fields/list-params.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/fields/list-params.test.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/fields/employee-directory.test.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/components/domain/fields/employee-additional-details.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/components/domain/fields/custom-fields-section.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/components/settings/sections/profile-section.tsx",
