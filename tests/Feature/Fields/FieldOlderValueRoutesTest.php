@@ -250,6 +250,25 @@ final class FieldOlderValueRoutesTest extends TestCase
         $this->assertSame(['Union number'], array_column($this->older('GET', "/tbluser/{$employee}", $manager)->assertOk()->json('data.fields'), 'field_label'), 'the role it is for still sees it');
     }
 
+    public function test_a_sensitive_answer_saved_through_the_older_route_keeps_its_value_out_of_the_audit_rows(): void
+    {
+        $admin = $this->administrator();
+        $field = $this->makeField($this->fieldsAdmin(self::A), ['label' => 'Union number', 'type' => 'text', 'sensitive' => true]);
+        $employee = $this->employee(self::A);
+
+        $this->older('POST', "/tbluser/{$employee}", $admin, ['values' => [(string) $field => 'SECRET-OLDER-4471']])->assertOk();
+
+        $event = DB::table('g2g_event')->where('type', 'fields.sensitive_answer_changed')->first();
+        $this->assertNotNull($event, 'the older route uses the sensitive-answer audit event');
+        $change = DB::table('g2g_audit_change')->where('event_id', $event->id)->first();
+        $this->assertSame('changed_only', $change->classification);
+        $this->assertNull($change->old_raw);
+        $this->assertNull($change->new_raw);
+
+        $everything = json_encode([DB::table('g2g_event')->get(), DB::table('g2g_audit_change')->get()]);
+        $this->assertStringNotContainsString('SECRET-OLDER-4471', (string) $everything, 'the sensitive answer is not stored in either audit table');
+    }
+
     public function test_a_required_answer_cannot_be_blanked_through_the_older_route_either(): void
     {
         $admin = $this->administrator();

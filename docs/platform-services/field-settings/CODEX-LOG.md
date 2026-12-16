@@ -35,3 +35,12 @@ Before S4 commit — senior review:
 (e) Not run: no PHP, front-end, browser, database, mutation or accessibility suite was run for this documentation-only step.
 (f) Files outside the step: none; only `00-PROGRESS.md` and `CODEX-LOG.md` are being committed, and other-session files remain untouched.
 2026-12-16 | S4 | added FS-041 as a reported legacy issue; corrected the stale adapter/commit/open-state wording; recorded A2 as read from prior evidence and the S5 test fix with an explicit not-rerun tag | `Select-String` required-term text check against `00-PROGRESS.md` | verified: all required corrections are present; no product code changed
+
+Before S5 commit — senior review:
+(a) Organisation scope: no production permission changed; the added characterization test uses token-owned test organisations A/B and asserts that an older-route sensitive answer stays out of audit rows.
+(b) MariaDB 10.1 / absent column: no migration or schema query changed; this step mutates/restores PHP source only and runs on the test database abstraction, not db3.
+(c) Other readers: the legacy answer route and FieldAudit are exercised by the named tests; no production caller or table definition changed.
+(d) Failed test before change: the first new-test baseline failed because the fixture used the older-route administrator to create a field (403 vs expected 201); after changing creation to `fieldsAdmin()`, the baseline was green. Every intentional mutation then made its named tests red.
+(e) Not run: no browser pass, full PHP regression, front-end suite, db3 check, mutation harness outside this new server-review harness, or accessibility run.
+(f) Files outside the step: none; the modified test, new harness, result JSON, raw-output evidence and this log are all named by S5. No production source or other-session path was touched.
+2026-12-16 | S5 | added the legacy adapter sensitive-audit characterization and the server-review mutation harness with result/raw evidence | `C:\Python313\python.exe -u docs/platform-services/field-settings/_evidence/mutation/mutate_fields_server_review.py` | verified: baseline green; 9 of 9 killed; 0 survivors; files restored byte for byte
