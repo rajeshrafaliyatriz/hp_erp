@@ -3,7 +3,7 @@
     "host": "128.199.17.97",
     "database": "hp_erp",
     "label": "step0-20261216",
-    "measured_at_php": "2026-12-16T04:06:14+00:00",
+    "measured_at_php": "2026-12-16T11:06:58+00:00",
     "session_read_only": true,
     "server": {
         "version": "10.1.48-MariaDB",
@@ -605,8 +605,8 @@
             "engine": "InnoDB",
             "row_format": "Compact",
             "collation": "utf8mb4_unicode_ci",
-            "rows": 294,
-            "old_columns_checksum": "617430630033",
+            "rows": 296,
+            "old_columns_checksum": "620873809546",
             "columns": [
                 {
                     "name": "id",
@@ -745,8 +745,8 @@
             "engine": "InnoDB",
             "row_format": "Compact",
             "collation": "utf8mb4_unicode_ci",
-            "rows": 7496,
-            "old_columns_checksum": "16154188583077",
+            "rows": 7522,
+            "old_columns_checksum": "16222938276021",
             "columns": [
                 {
                     "name": "id",
@@ -895,10 +895,10 @@
                 "sort_order": 24
             }
         ],
-        "menu_rows_total": 294,
-        "menu_max_id": 513,
-        "grants_total": 7496,
-        "grants_max_id": 14896,
+        "menu_rows_total": 296,
+        "menu_max_id": 515,
+        "grants_total": 7522,
+        "grants_max_id": 14922,
         "grants_on_this_row": 25,
         "administrator_profiles": 25,
         "profiles_by_role_key": {

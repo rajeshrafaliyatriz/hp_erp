@@ -3,7 +3,7 @@
     "host": "202.47.117.220",
     "database": "hp_erp",
     "label": "step0-20261216",
-    "measured_at_php": "2026-12-16T04:06:04+00:00",
+    "measured_at_php": "2026-12-16T11:06:52+00:00",
     "session_read_only": true,
     "server": {
         "version": "10.11.9-MariaDB-log",
@@ -17,8 +17,8 @@
             "engine": "InnoDB",
             "row_format": "Dynamic",
             "collation": "utf8mb4_unicode_ci",
-            "rows": 11,
-            "old_columns_checksum": "31012612589",
+            "rows": 14,
+            "old_columns_checksum": "39245101090",
             "columns": [
                 {
                     "name": "id",
@@ -341,8 +341,8 @@
             "engine": "InnoDB",
             "row_format": "Dynamic",
             "collation": "utf8mb4_unicode_ci",
-            "rows": 13,
-            "old_columns_checksum": "27632933369",
+            "rows": 14,
+            "old_columns_checksum": "29991753842",
             "columns": [
                 {
                     "name": "id",
@@ -444,8 +444,8 @@
             "engine": "InnoDB",
             "row_format": "Dynamic",
             "collation": "utf8mb4_unicode_ci",
-            "rows": 7,
-            "old_columns_checksum": "10942023014",
+            "rows": 10,
+            "old_columns_checksum": "19271354899",
             "columns": [
                 {
                     "name": "field_id",
@@ -605,8 +605,8 @@
             "engine": "InnoDB",
             "row_format": "Dynamic",
             "collation": "utf8mb4_unicode_ci",
-            "rows": 295,
-            "old_columns_checksum": "611376657034",
+            "rows": 296,
+            "old_columns_checksum": "613756310332",
             "columns": [
                 {
                     "name": "id",
@@ -745,8 +745,8 @@
             "engine": "InnoDB",
             "row_format": "Dynamic",
             "collation": "utf8mb4_unicode_ci",
-            "rows": 13009,
-            "old_columns_checksum": "27856554882527",
+            "rows": 11910,
+            "old_columns_checksum": "25510645911217",
             "columns": [
                 {
                     "name": "id",
@@ -895,17 +895,17 @@
                 "sort_order": 27
             }
         ],
-        "menu_rows_total": 295,
-        "menu_max_id": 518,
-        "grants_total": 13009,
-        "grants_max_id": 33693,
-        "grants_on_this_row": 33,
-        "administrator_profiles": 33,
+        "menu_rows_total": 296,
+        "menu_max_id": 519,
+        "grants_total": 11910,
+        "grants_max_id": 42980,
+        "grants_on_this_row": 31,
+        "administrator_profiles": 31,
         "profiles_by_role_key": {
-            "employee": 36,
-            "administrator": 33,
-            "hr_manager": 22,
-            "department_head": 14,
+            "employee": 32,
+            "administrator": 31,
+            "hr_manager": 21,
+            "department_head": 13,
             "reporting_manager": 8,
             "hr_executive": 8,
             "executive": 8,
@@ -913,7 +913,7 @@
             "recruiter": 8,
             "(none)": 5
         },
-        "administrators_with_a_grant": 33,
+        "administrators_with_a_grant": 31,
         "non_administrators_with_a_grant": 0
     },
     "migrations_recorded": [
