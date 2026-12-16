@@ -16,6 +16,7 @@ Expected on 16 Dec: the first `627 tests / 2,851 assertions`, the second `239 / 
 ```
 node --import tsx --test <test files>                 # pure tests and screen tests: name the files (e.g. lib/automation/**/*.test.ts and the screen tests under components/domain/automation/)
 node --import tsx --test "lib/**/*.test.ts" "lib/**/*.test.tsx" "packages/**/*.test.ts"   # what `npm test` runs (package.json); it does not cover the screen tests under components/
+node --import tsx --test "lib/automation/**/*.test.ts" "lib/automation/**/*.test.tsx" "components/domain/automation/**/*.test.tsx" "components/domain/automation/**/*.test.ts"   # the automation baseline: 977 tests, 977 pass on 16 Dec (about 1 minute)
 node node_modules/typescript/bin/tsc --noEmit -p .    # the repo has old unrelated errors: read only your own files
 node node_modules/eslint/bin/eslint.js <your files>
 node scripts/dead-controls.mjs <your folders>         # read the script's first lines for its arguments; must report 0
@@ -39,7 +40,7 @@ Add your mutants to the lists at the top of each script (the back end's are tupl
 
 ## E. Databases (connections: `mysql` = dev, `live` = db3)
 
-- Every probe's FIRST statement: `SET SESSION TRANSACTION READ ONLY`. Ready-made read-only scripts in `_evidence/db/`: `migration_parity_dev_vs_live.php`, `my_objects_dev_vs_live.php`, `live_clock_look.php`, and `main_vs_live_migrations.php <file>` (the file lists migration names; make it with `git ls-tree --name-only origin/main database/migrations/ | sed 's#.*/##'`).
+- Every probe's FIRST statement: `SET SESSION TRANSACTION READ ONLY`. Ready-made read-only scripts in `_evidence/db/`: `migration_parity_dev_vs_live.php`, `my_objects_dev_vs_live.php`, `live_clock_look.php`, `live_clock_cadence.php` (the gaps between the last `automations:tick` rows), `triage_counts.php` (jobs, events without a delivery, ledger rows left open) and `main_vs_live_migrations.php <file>` (the file lists migration names; make it with `git ls-tree --name-only origin/main database/migrations/ | sed 's#.*/##'`).
 - A write on dev or db3 follows `DB-RULES.md` in full (section 3 of `00-READ-ME-FIRST.md`).
 
 ## F. Git (shared checkout)

@@ -1,6 +1,6 @@
 # Step cards: the remaining work, in order, one card per turn
 
-**How to use.** Do exactly one card per turn, in this order. Run the loop of `00-READ-ME-FIRST.md` section 5 inside every card that changes something. A card is DONE only when every line of its **Gate** has evidence (command + real output) in `00-PROGRESS.md`; otherwise say NOT DONE and why. Tags: **AUTO** = proceed when the previous card's gate is met; **OWNER GATE** = ask first, build only after his answer; **BLOCKED** = cannot start yet, write that in the log and take the next card. Log sections start at `14.16`; finding ids at `WS-083`; mutants `QR-106` / `FM-32`.
+**How to use.** Do exactly one card per turn, in this order. Run the loop of `00-READ-ME-FIRST.md` section 5 inside every card that changes something. A card is DONE only when every line of its **Gate** has evidence (command + real output) in `00-PROGRESS.md`; otherwise say NOT DONE and why. Tags: **AUTO** = proceed when the previous card's gate is met; **OWNER GATE** = ask first, build only after his answer; **BLOCKED** = cannot start yet, write that in the log and take the next card. Log sections start at `14.17` (`14.16` is Claude's handover entry); finding ids at `WS-084`; mutants `QR-106` / `FM-32`.
 
 ---
 
@@ -13,8 +13,8 @@
 2. `gh pr view 656` in hp_erp: merged or open? If merged, `git show origin/main:app/Services/Talent/OnboardingJourneyFactory.php | grep LOCK_SECONDS` must print `60`.
 3. Does `D:\g2g-wpa1-work\phpunit.lock` exist; what listens on 8010, 3010, 3050 and 8050 to 8072 (look only, never stop).
 4. Read-only database check: `_evidence/db/migration_parity_dev_vs_live.php`. Expected: nothing of this effort pending on db3; the unrecorded ones belong to other sessions.
-5. Baselines (`02` A and B): back-end sets (expect 627 and 239 tests) and the S2 files (expect 61); front-end node tests of `lib/automation` and `components/domain/automation` (expect all green, about 1,023 on 15 Dec). Explain every difference from the expected numbers before Card 1.
-6. Create `docs/platform-services/workflows-schedules/_evidence/codex/` for your outputs; write section 14.16 (the state, the raw numbers, the differences).
+5. Baselines (`02` A and B): back-end sets (expect 627 and 239 tests) and the S2 files (expect 61); front-end node tests with the exact command of `02` section B (expect 977 tests, all green, verified 16 Dec; the wider platform set is 1,173). Explain every difference from the expected numbers before Card 1.
+6. Create `docs/platform-services/workflows-schedules/_evidence/codex/` for your outputs; write section 14.17 (the state, the raw numbers, the differences).
 **Gate.** 14.16 holds the raw numbers with tags; every difference is explained; the Gujarati report gives the state in five lines and asks: is #656 merged, and has he decided anything since 16 Dec.
 **Stop if.** A test cannot run in your sandbox; an unexpected red appears.
 
@@ -25,7 +25,7 @@
 **Goal.** Separate small safe fixes from owner decisions and from other sessions' areas, so nothing is fixed in the wrong order.
 **Read.** `00-PROGRESS.md` section 5 and every 14.x entry that names an id. Open ids: WS-001, 002, 003, 004, 010, 016, 030, 031, 040, 050, 060, 078, 079, 080, 081.
 **Do.** For each id: (1) quote the register's claim and tag; (2) re-verify it with ONE read-only command (grep, a `READ ONLY` SELECT, or a test) and tag the result; say so if it is already fixed or obsolete; (3) classify: **A** small, safe, in our files (name the smallest fix and the failing test you would write); **B** needs the owner (business meaning, a server person, a shared primitive); **C** another session's area (Process Builder owns WS-040; GTM files follow `docs/agentic-crm` rules, so WS-030 and WS-031 are B or C).
-**Output.** `_evidence/codex/triage-WS-open-findings.md`, one table: id | claim | evidence | tag | class | proposed fix or question.
+**Output.** `_evidence/codex/triage-WS-open-findings.md`, one table: id | claim | evidence | tag | class | proposed fix or question. **Claude already wrote a first pass on 16 Dec (that file; `00-PROGRESS.md` 14.16). Your Card 1 is to re-check three rows of your own choice (one A, one B, one C) against the source, correct what you find, then ask the owner the B questions at the end of the file.**
 **Gate.** Every row has evidence and a tag (no "probably"); no code changed; the Gujarati report asks the B questions as a numbered list, each with your recommendation (live clock, approval deadline and WS-081 first).
 
 ---
@@ -82,8 +82,8 @@ Read `C:\Users\MILAN\.claude\skills\web-design-guidelines\` (Vercel's Web Interf
 | 9a | A person never answers an approval question: what happens? | A nothing (today); B a visible "Overdue" mark after N days and an in-app notice to the approver's manager; C an automatic decision | B, N = 3 per step, **no automatic decision** (automatic decisions are OFF by design) | A due rule in the approval step: engine + builder field + inbox mark; a migration only if a column is needed (DB-RULES) |
 | 9b | Leave has 38 pending steps since 7 Sep. What now? | A leave them; B HR reviews them in My approvals; C close in bulk | B first; if C, a before-imaged, undoable script on dev, db3 only on his word | Nothing, or the script |
 | 9c | WS-081: the Close X of every drawer is 16 px (shared `components/ui/sheet.tsx`) | A enlarge the clickable area to 40 px, same look; B leave | A | Change only that file; check three drawers at 390 px; node test; browser |
-| 9d | Who adds the cron for the live clock? | A server person adds `schedule:run` (see `04-LIVE-CLOCK-RUNBOOK.md`); the owner pastes `crontab -l` | n/a | After 24 hours, the read-only `live_clock_look.php` shows the heartbeat moving: only then call the clock live |
-| 9e | Deploy of both repositories | The owner or his server person deploys; **you never deploy** | After #656 is merged; no plain `migrate` on db3 | A post-deploy smoke list: open `/platform-services/workflow` and My approvals as an administrator of a test organisation; the heartbeat after the cron exists |
+| 9d | The live clock exists but fires every 30 minutes (WS-083); the engine and the runbook expect every minute. Change it? | A the server person changes the cron to every minute (`* * * * *`, `04-LIVE-CLOCK-RUNBOOK.md`); B keep 30 minutes (schedules fire up to 30 minutes late, event-started runs wait up to 30 minutes) | A, unless 30 minutes was chosen on purpose for server load | After the change, `_evidence/db/live_clock_cadence.php` (read only) shows a tick per minute for 24 hours: only then call the clock live |
+| 9e | Deploy of both repositories | The owner or his server person deploys; **you never deploy** | After #656 is merged; no plain `migrate` on db3 | A post-deploy smoke list: open `/platform-services/workflow` and My approvals as an administrator of a test organisation; the heartbeat keeps advancing |
 | 9f | Roles created later do not get the My approvals door (HR manager, department head and reporting manager got View+Edit on 15 Dec) | A an administrator grants it per role; B add it to the standard-role seeding | A (B touches the Roles and Permissions session's seeding) | Only if B: coordinate with that session first |
 
 ---
