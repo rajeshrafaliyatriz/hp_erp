@@ -31,6 +31,7 @@ The owner writes Gujarati and Hinglish. **Answer him in SIMPLE GUJARATI with a s
 - **Other sessions own other things.** Process Builder (`App\Domain\Process`, Department Process, Add Process), Field Settings, Support Projects, Audit Log, Roles and Permissions, Communication, Task Management, the agentic CRM/GTM. Do not edit their files, stop their servers (Next on 3050, `artisan serve` on 8050 to 8072) or delete their locks. `git status` shows dozens of modified files that are not yours: leave them.
 - Do not prepare CRM tasks. If you must touch a GTM/CRM file, first read `docs/agentic-crm/00-PROGRESS.md` and `SESSION-RULES.md` and log it there as they require.
 - Never `npx` in `g2gv0`. Never `schedule:work` or a bare `schedule:run` on dev (it fires other sessions' tasks).
+- **Do not mix the scopes.** The Support Projects effort has its own handover for Codex (`docs/support-projects/CODEX-HANDOVER.md`) with wider authority (the live database) that the owner gave for THAT effort only. It does not extend to this one: for Workflows and Schedules the limits above stand until the owner changes them in this chat.
 - If your sandbox cannot run PHP, Node, Chromium, a database connection or create `D:\g2g-wpa1-work\phpunit.lock`, **stop and tell the owner which permission you need. Never pretend a test ran.**
 
 ## 4. The owner's design and development rules (keep verbatim in effect)
