@@ -38,7 +38,7 @@ copy_list "$HP" "$OUT/hp_erp" \
   "tests/Feature/SupportProjects" "tests/Unit/SupportProjects"
 
 # ---- hp_erp: EXISTING files the backend track edited: full current copy + the patch (own hunks; these files were clean before this session) -------------------
-HP_MOD="app/Http/Controllers/Api/TaskManagement/Concerns/BuildsProjectOptions.php app/Http/Controllers/Api/TaskManagement/DependencyController.php app/Http/Controllers/Api/TaskManagement/ProjectController.php app/Http/Controllers/Api/TaskManagement/TaskScheduleController.php app/Http/Controllers/Api/TaskManagement/WorkstreamController.php app/Services/TaskManagement/ProjectTaskLinker.php app/Services/TaskManagement/TaskAuditService.php app/Services/TaskManagement/TaskEditAccess.php"
+HP_MOD="app/Http/Controllers/Api/TaskManagement/WorkspaceController.php app/Http/Controllers/Api/TaskManagement/GlobalSearchController.php app/Http/Controllers/Api/Crm/CrmOrganizationController.php app/Http/Controllers/Api/Crm/CrmOpportunityController.php app/Services/TaskManagement/CalendarFeedService.php app/Http/Controllers/Api/TaskManagement/CalendarController.php app/Http/Controllers/front_desk/BulkTaskController.php routes/api.php docs/agentic-crm/DB-CHANGELOG.md app/Http/Controllers/Api/TaskManagement/Concerns/BuildsProjectOptions.php app/Http/Controllers/Api/TaskManagement/DependencyController.php app/Http/Controllers/Api/TaskManagement/ProjectController.php app/Http/Controllers/Api/TaskManagement/TaskScheduleController.php app/Http/Controllers/Api/TaskManagement/WorkstreamController.php app/Services/TaskManagement/ProjectTaskLinker.php app/Services/TaskManagement/TaskAuditService.php app/Services/TaskManagement/TaskEditAccess.php"
 for f in $HP_MOD; do
   mkdir -p "$OUT/hp_erp/$(dirname "$f")"; cp "$HP/$f" "$OUT/hp_erp/$f"
   (cd "$HP" && git diff -- "$f") > "$OUT/patches/hp_erp__$(echo "$f" | tr '/' '_').patch" 2>/dev/null
@@ -46,10 +46,10 @@ done
 
 # ---- g2gv0: new files and the one edited file ------------------------------------------------------------------------------------------------------------------
 copy_list "$FE" "$OUT/g2gv0" \
-  "lib/gantt" "services/support-projects" "types/support-projects.ts" \
+  "lib/gantt" "lib/gantt-ui" "lib/support-projects-ui" "services/support-projects" "types/support-projects.ts" \
   "components/domain/gantt" "components/domain/support-projects" \
   "app/module/crm/support/projects"
-for f in services/task/index.ts; do
+for f in services/task/index.ts hooks/content-map-crm.ts components/domain/task/project-detail-view.tsx components/domain/task/dependencies-view.tsx; do
   mkdir -p "$OUT/g2gv0/$(dirname "$f")"; cp "$FE/$f" "$OUT/g2gv0/$f"
   (cd "$FE" && git diff -- "$f") > "$OUT/patches/g2gv0__$(echo "$f" | tr '/' '_').patch" 2>/dev/null
 done

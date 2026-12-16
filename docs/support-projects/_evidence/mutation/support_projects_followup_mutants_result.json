@@ -1,0 +1,115 @@
+{
+  "spec": "C:\\Users\\MILAN\\Downloads\\hp_erp\\Docs\\support-projects\\_evidence\\mutation\\support_projects_followup_mutants.json",
+  "root": "D:\\dev\\spm\\hp_erp",
+  "runner": "phpunit",
+  "summary": {
+    "mutants": 4,
+    "killed": 4,
+    "survived": 0,
+    "invalid": 0,
+    "no_tests": 0,
+    "timeout": 0,
+    "as_expected": 4,
+    "files_restored_byte_for_byte": true,
+    "stopped": false,
+    "started": "2026-12-16T10:35:23",
+    "finished": "2026-12-16T10:38:22"
+  },
+  "results": [
+    {
+      "mutant": "BASELINE (dt09), no mutation",
+      "status": "GREEN",
+      "summary": "OK (4 tests, 33 assertions)",
+      "seconds": 7.7
+    },
+    {
+      "mutant": "BASELINE (ScheduleRouteCharacterisationTest), no mutation",
+      "status": "GREEN",
+      "summary": "OK (18 tests, 98 assertions)",
+      "seconds": 11.0
+    },
+    {
+      "mutant": "BASELINE (ProjectVisibilityReadersTest), no mutation",
+      "status": "GREEN",
+      "summary": "OK (10 tests, 172 assertions)",
+      "seconds": 12.5
+    },
+    {
+      "number": 1,
+      "id": "TE1b-archived-by-date-plans",
+      "description": "an project archived by its DATE only still grants authority (now tested separately from the status)",
+      "file": "app/Services/TaskManagement/TaskEditAccess.php",
+      "expect": "killed",
+      "tests": "dt09",
+      "marker_added": true,
+      "status": "KILLED",
+      "failing": [
+        "Tests\\Feature\\SupportProjects\\ScheduleVersionedRouteTest::test_dt09_the_authority_is_only_over_a_project_that_is_live_of_this_year_and_holds_this_task"
+      ],
+      "summary": "Tests: 4, Assertions: 30, Failures: 1.",
+      "kill_kind": "assertion",
+      "seconds": 2.9,
+      "other_markers_during_run": [],
+      "restored": true,
+      "as_expected": true
+    },
+    {
+      "number": 2,
+      "id": "TE5b-archived-by-status-plans",
+      "description": "a project archived by its STATUS only still grants authority",
+      "file": "app/Services/TaskManagement/TaskEditAccess.php",
+      "expect": "killed",
+      "tests": "dt09",
+      "marker_added": true,
+      "status": "KILLED",
+      "failing": [
+        "Tests\\Feature\\SupportProjects\\ScheduleVersionedRouteTest::test_dt09_the_authority_is_only_over_a_project_that_is_live_of_this_year_and_holds_this_task"
+      ],
+      "summary": "Tests: 4, Assertions: 32, Failures: 1.",
+      "kill_kind": "assertion",
+      "seconds": 2.9,
+      "other_markers_during_run": [],
+      "restored": true,
+      "as_expected": true
+    },
+    {
+      "number": 3,
+      "id": "TS5b-tenant-scope-dropped",
+      "description": "a task of another organisation can be re-dated (the characterisation test has the cross-organisation case)",
+      "file": "app/Services/TaskManagement/TaskScheduleService.php",
+      "expect": "killed",
+      "tests": "ScheduleRouteCharacterisationTest",
+      "marker_added": true,
+      "status": "KILLED",
+      "failing": [
+        "Tests\\Feature\\SupportProjects\\ScheduleRouteCharacterisationTest::test_another_organisations_task_is_not_found_and_a_deleted_task_is_not_found"
+      ],
+      "summary": "Tests: 18, Assertions: 94, Failures: 1.",
+      "kill_kind": "assertion",
+      "seconds": 14.9,
+      "other_markers_during_run": [],
+      "restored": true,
+      "as_expected": true
+    },
+    {
+      "number": 4,
+      "id": "DP1-task-picker-names-hidden-tasks",
+      "description": "the dependencies screen's task picker offers the tasks of a hidden Support Project again (fixed 16 Dec 2026 after matrix case VIS-03)",
+      "file": "app/Http/Controllers/Api/TaskManagement/DependencyController.php",
+      "expect": "killed",
+      "tests": "ProjectVisibilityReadersTest",
+      "marker_added": true,
+      "status": "KILLED",
+      "failing": [
+        "Tests\\Feature\\SupportProjects\\ProjectVisibilityReadersTest::test_every_reader_gives_a_support_project_to_the_same_people_and_to_nobody_else",
+        "Tests\\Feature\\SupportProjects\\ProjectVisibilityReadersTest::test_an_individual_deny_on_the_view_right_wins_over_the_group_tick"
+      ],
+      "summary": "Tests: 10, Assertions: 156, Failures: 2.",
+      "kill_kind": "assertion",
+      "seconds": 11.2,
+      "other_markers_during_run": [],
+      "restored": true,
+      "as_expected": true
+    }
+  ]
+}

@@ -91,7 +91,11 @@ $by = fn (string $table, string $col = 'sub_institute_id') => DB::table($table)-
 $expect3 = [$HQ => 3, $B1 => 3, $B2 => 3];
 $tasks = $by('task');
 $projects = $by('task_management_projects');
-$check('D1 three tasks and one project in each tenant (the world)', ($manifest['world'] ?? []) === [] || ($tasks === $expect3 && $projects === [$HQ => 1, $B1 => 1, $B2 => 1]), ['tasks' => $tasks, 'projects' => $projects]);
+// With the Support Projects world (sp_hier_support_world.php, after the migrations) each BRANCH holds one more project and two more tasks (a due-only and a start+due task filed only in its Support Project).
+$withSupport = ($manifest['support_world'] ?? []) !== [];
+$wantTasks = $withSupport ? [$HQ => 3, $B1 => 5, $B2 => 5] : $expect3;
+$wantProjects = $withSupport ? [$HQ => 1, $B1 => 2, $B2 => 2] : [$HQ => 1, $B1 => 1, $B2 => 1];
+$check('D1 the world: three tasks and one project in each tenant (a branch with a Support Project: five tasks, two projects)', ($manifest['world'] ?? []) === [] || ($tasks === $wantTasks && $projects === $wantProjects), ['tasks' => $tasks, 'projects' => $projects, 'with_support_world' => $withSupport]);
 $check('D2 the departments of the two branches have different names (and the parent\'s differ from both)', (function () {
     $names = DB::table('hrms_departments')->whereIn('sub_institute_id', [99604, 99605, 99606])->get(['sub_institute_id', 'department'])->groupBy('sub_institute_id')->map(fn ($g) => $g->pluck('department')->all())->all();
 
@@ -106,10 +110,12 @@ $tooMany = DB::table('crm_tickets as k')->join('crm_organizations as o', 'o.id',
 $check('D5 every ticket points at an organisation of its own tenant', $tooMany === 0);
 
 // 5. rights
-$rights = DB::table('tblgroupwise_rights_g2g')->whereIn('profile_id', array_values($manifest['profile_ids']))->selectRaw('profile_id, count(*) n')->groupBy('profile_id')->pluck('n', 'profile_id')->map(fn ($v) => (int) $v)->all();
+// The Support Projects and Tickets leaf rows are written explicitly and deterministically by sp_hier_grant.php (and judged by the permission matrix), so the "copy of the real rights" comparison leaves them out.
+$supportMenus = DB::table('tblmenumaster_g2g')->whereIn('access_link', ['/module/crm/support/projects', '/module/crm/support/tickets'])->pluck('id')->all();
+$rights = DB::table('tblgroupwise_rights_g2g')->whereIn('profile_id', array_values($manifest['profile_ids']))->whereNotIn('menu_id', $supportMenus)->selectRaw('profile_id, count(*) n')->groupBy('profile_id')->pluck('n', 'profile_id')->map(fn ($v) => (int) $v)->all();
 $p = $manifest['profile_ids'];
-$srcAdmin = (int) DB::table('tblgroupwise_rights_g2g')->where('profile_id', C2_SOURCE_ADMIN_PROFILE)->count();
-$srcEmp = (int) DB::table('tblgroupwise_rights_g2g')->where('profile_id', C2_SOURCE_EMPLOYEE_PROFILE)->count();
+$srcAdmin = (int) DB::table('tblgroupwise_rights_g2g')->where('profile_id', C2_SOURCE_ADMIN_PROFILE)->whereNotIn('menu_id', $supportMenus)->count();
+$srcEmp = (int) DB::table('tblgroupwise_rights_g2g')->where('profile_id', C2_SOURCE_EMPLOYEE_PROFILE)->whereNotIn('menu_id', $supportMenus)->count();
 $check('R1 admin profiles carry a copy of the real Admin rights, employee and head profiles a copy of the Employee rights, the plain profiles none',
     ($rights[$p['HQ_admin']] ?? 0) === $srcAdmin && ($rights[$p['B1_admin']] ?? 0) === $srcAdmin && ($rights[$p['B2_admin']] ?? 0) === $srcAdmin
     && ($rights[$p['HQ_emp']] ?? 0) === $srcEmp && ($rights[$p['B1_emp']] ?? 0) === $srcEmp && ($rights[$p['B1_head']] ?? 0) === $srcEmp && ($rights[$p['B2_emp']] ?? 0) === $srcEmp && ($rights[$p['B2_head']] ?? 0) === $srcEmp

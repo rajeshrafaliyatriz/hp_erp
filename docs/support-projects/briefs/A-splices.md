@@ -1,5 +1,7 @@
 # Splices for the files Track A may not edit (apply once, in this order)
 
+**STATUS 16 Dec 2026 (lead): applied by `_evidence/e2e/sp_apply_splices.py` (idempotent): 1, 2, 4, 6 (DB-CHANGELOG rows 129-131, dev column filled in), 7, 8 a-c, 9, 10. NOT applied: 3 (owner's word, decision 6), 5 (optional), 8 d (owner's word, decision 8), 11 (optional). The anchors below are the text BEFORE the splice; to see what the files say now read the files.**
+
 Written by Track A (backend), 15 Dec 2026. Every hunk below is for a file that another session has uncommitted work in, or that is outside the list of files Track A may edit. Line numbers are those of the working tree at the time of writing; the surrounding lines are the anchor.
 
 Nothing below is needed for Track A's own tests to pass (the tests load `routes/support_projects.php` themselves, exactly as `routes/api.php` will, and run the three migrations). Splice 1 is needed for the feature to exist on a running server; splices 2, 4, 7, 8 (a to c), 9 and 10 are recommended (each closes a place that would name or accept a Support Project the person may not see, or lets a project authority act in one place and not in another); splices 3, 5, 8 (d) and 11 are optional; splice 6 is the DB-CHANGELOG. Section 12 lists the readers the census found that need nothing from me, and section 13 is for information. Summary table:
