@@ -1,0 +1,58 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-16 10:12
+baseline (no mutation): OK (620 tests, 2814 assertions)
+
+QR-69 CAUGHT               an internal fact (the offer number) is offered in the builder as a field of the hire
+        by: test_the_hire_trigger_keeps_its_internal_facts_out_of_the_builder_and_out_of_conditions_and_words
+QR-70 CAUGHT               an internal fact can be written into a condition or a {{word}} of a workflow
+        by: test_the_hire_trigger_keeps_its_internal_facts_out_of_the_builder_and_out_of_conditions_and_words
+QR-71 CAUGHT               the engine does not hand the internal facts to the run, so the step never sees the offer
+        by: test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so; test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes; test_an_offer_of_another_organisation_is_never_used_by_the_step
+QR-72 CAUGHT               a hire with no offer number is passed on to the factory instead of being answered at once
+        by: test_a_person_added_directly_has_no_offer_so_the_factory_is_never_asked_and_the_run_does_not_fail; test_a_zero_or_text_offer_id_is_no_offer
+QR-73 CAUGHT               the hire's department is not handed to the factory
+        by: test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so; test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes; test_a_hire_through_an_offer_starts_the_journey_from_that_offer_and_that_department_and_the_run_says_so
+QR-74 CAUGHT               the factory is asked about the wrong organisation (not the run's)
+        by: test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so; test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes; test_the_reactor_after_the_step_makes_nothing_more_and_says_so_in_its_own_ledger
+QR-75 CAUGHT               the sentence for a journey that was started changes
+        by: test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so; test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes; test_the_same_hire_twice_still_makes_one_journey_and_the_second_run_says_nothing_new_was_made
+QR-76 CAUGHT               a journey that was started counts no record
+        by: test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so; test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes; test_the_same_hire_twice_still_makes_one_journey_and_the_second_run_says_nothing_new_was_made
+QR-77 CAUGHT               a journey that already existed is reported as newly started
+        by: test_the_same_hire_twice_still_makes_one_journey_and_the_second_run_says_nothing_new_was_made; test_the_step_after_the_reactor_makes_nothing_more_and_says_so_in_the_runs_history; test_a_hire_whose_journey_already_exists_makes_nothing_and_says_so
+QR-78 CAUGHT               the sentence for an offer that is not in this organisation changes
+        by: test_an_offer_of_another_organisation_is_never_used_by_the_step; test_an_offer_that_is_not_in_this_organisation_is_a_result_not_a_failure
+QR-79 CAUGHT               a department or team workflow may use a step that changes shared records
+        by: test_only_a_role_or_whole_organisation_workflow_may_use_it; test_the_step_is_a_records_step_of_talent_with_nothing_to_fill_in
+QR-80 CAUGHT               the Talent provider is not listed in config/automation.php, so no real organisation is ever offered the step
+        by: test_the_shipped_provider_list_offers_the_step_so_a_real_organisation_can_use_it
+QR-81 CAUGHT               the shipped template names a step that does not exist
+        by: test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so; test_a_hire_without_an_offer_makes_no_journey_and_the_run_does_not_fail; test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes
+QR-82 CAUGHT               fromHire does not recognise "no offer number" and goes looking for offer 0
+        by: test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey
+QR-83 CAUGHT               fromHire reports an offer that is not in this organisation as "no offer"
+        by: test_an_offer_of_another_organisation_is_never_used_by_the_step; test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey
+QR-84 CAUGHT               fromHire swaps "created" and "exists"
+        by: test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so; test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes; test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey
+QR-85 CAUGHT               fromHire drops the reason the factory gave for an existing journey
+        by: test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey
+QR-86 CAUGHT               fromHire makes the journey in the name of a person, not the system
+        by: test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so; test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes
+QR-87 CAUGHT               the lookup of a hire's offer no longer filters on the organisation: another organisation's offer is used
+        by: test_an_offer_of_another_organisation_is_never_used_by_the_step; test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey; test_the_offer_for_a_hire_is_looked_up_in_the_hires_organisation_only_and_carries_the_hires_department
+QR-88 CAUGHT               the lookup joins another organisation's candidate to the offer
+        by: test_the_offer_for_a_hire_is_looked_up_in_the_hires_organisation_only_and_carries_the_hires_department; test_an_application_of_another_organisation_is_never_joined_so_the_journey_carries_no_details_of_it
+QR-89 CAUGHT               the lookup does not carry the hire's department
+        by: test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so; test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey; test_the_offer_for_a_hire_is_looked_up_in_the_hires_organisation_only_and_carries_the_hires_department
+QR-90 CAUGHT               the reactor no longer hands the hire's department to the shared lookup
+        by: test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes; test_a_journey_of_another_organisation_with_the_same_offer_number_does_not_count_as_existing_and_codes_count_per_organisation; test_a_journey_with_no_joining_date_gets_no_due_dates_and_only_the_two_stage_dates_that_do_not_need_one
+QR-91 CAUGHT               the reactor looks the offer up in the wrong organisation (not the event's)
+        by: test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes; test_the_reactor_after_the_step_makes_nothing_more_and_says_so_in_its_own_ledger; test_the_step_after_the_reactor_makes_nothing_more_and_says_so_in_the_runs_history
+QR-92 CAUGHT               the reactor makes the lookup INSIDE its ledgered region, so a failing lookup is written as "failed" instead of leaving dispatch
+        by: test_a_lookup_of_the_offer_that_itself_fails_is_not_ledgered_it_leaves_dispatch_and_the_row_stays_as_it_was_observed_not_endorsed
+QR-93 CAUGHT               the reactor's reason for an offer that is not found changes
+        by: test_the_reactor_alone_still_skips_a_hire_without_an_offer_and_an_unknown_offer_exactly_as_before; test_an_event_that_failed_or_was_skipped_before_is_tried_again_when_dispatched_again_and_attempts_counts_up; test_an_offer_id_that_does_not_exist_is_skipped_with_the_exact_reason_and_nothing_is_created
+QR-94 CAUGHT               every fact of every trigger becomes internal by default, so the builder is offered none
+        by: test_the_hire_trigger_keeps_its_internal_facts_out_of_the_builder_and_out_of_conditions_and_words
+
+TOTAL: CAUGHT 26, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

@@ -1,0 +1,10 @@
+PASS the ready-made workflow is offered in plain words | Start onboarding when someone is hired When a person joins through an accepted job offer, starts their onboarding journey. Nothing is made twice, and a person added directly in the HR directory is left alone. Suits: HR and recruiters. Reaches: the whole organi
+PASS its drawer shows the step by name, with nothing to fill in, and a sentence that says what it does | {"name":"Start onboarding when someone is hired","fields":0,"sentence":"When a new person joins, start onboarding for the new hire."}
+PASS the only fact of a hire a person may write a condition on is the e-mail address: never the offer number or the department | ["Their e-mail address","Today’s date","The time it runs"]
+PASS axe finds no serious or critical problem inside the drawer | {"otherFindings":[]}
+PASS a workflow aimed at ONE DEPARTMENT is not offered the step (it changes shared records); one for the whole organisation is | {"department":{"offered":false,"others":true},"organisation":{"offered":true}}
+PASS Save and switch on makes the ready-made workflow and the list says it is On, in words | Browser start onboarding 38668 On When a new person joins, start onboarding for the new hire. For: Whole organisation Owner: AdminA WFTest Area: Several areas Has not run yet No runs in the last 7 days
+PASS Run history tells, in the server's own sentences, what each hire did: started, nothing new, no offer, not in this organisation | {"runsOpened":5,"sentences":{"notFound":"The job offer for this hire was not found in this organisation, so no onboarding was started.","noOffer":"not hired through an accepted job offer","nothingNew":"Onboarding had already been started for this hire, so nothing new was made.","started":"Onboarding was started for the new hire."}}
+PASS at 390 px the ready-made workflow can be opened, nothing scrolls sideways, and its drawer has no control under 40 px | {"smallControlsInTheDrawer":["16x16 input \"\"","16x16 input \"\"","16x16 input \"\"","16x16 button \"Close\""]}
+RESULTS 8 pass, 0 fail
+PROBLEMS {"desktop":{"console":[],"page":[],"requests":[]},"phone":{"console":[],"page":[],"requests":[]}}

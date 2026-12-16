@@ -1,0 +1,10 @@
+R1   workers=6  journeys made=1  told "created"=1  told "exists"=2  failed=3  ['Illuminate\\Contracts\\Cache\\LockTimeoutException: ']
+R2   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0  
+R3   workers=6  journeys made=1  told "created"=1  told "exists"=4  failed=1  ['Illuminate\\Contracts\\Cache\\LockTimeoutException: ']
+R4   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0  
+R5   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0  
+R6   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0  
+R7   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0  
+R8   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0  
+
+8 offers x 6 simultaneous workers: offers with MORE THAN ONE journey: 0; offers where "created" was told twice: 0; offers where a worker failed: 2

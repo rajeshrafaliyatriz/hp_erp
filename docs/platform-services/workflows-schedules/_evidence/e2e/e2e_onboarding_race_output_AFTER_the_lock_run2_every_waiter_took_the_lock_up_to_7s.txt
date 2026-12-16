@@ -1,0 +1,10 @@
+R1   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0 | making it took [555] ms; the others waited [715, 1028, 1297, 1847, 3276] ms; failures gave up after [] ms 
+R2   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0 | making it took [365] ms; the others waited [473, 477, 783, 1032, 1067] ms; failures gave up after [] ms 
+R3   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0 | making it took [457] ms; the others waited [611, 737, 1031, 1291, 1649] ms; failures gave up after [] ms 
+R4   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0 | making it took [625] ms; the others waited [934, 1282, 1615, 2011, 2414] ms; failures gave up after [] ms 
+R5   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0 | making it took [392] ms; the others waited [509, 755, 936, 1016, 1218] ms; failures gave up after [] ms 
+R6   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0 | making it took [1262] ms; the others waited [2287, 3820, 5087, 5974, 7212] ms; failures gave up after [] ms 
+R7   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0 | making it took [356] ms; the others waited [521, 778, 1041, 1338, 1592] ms; failures gave up after [] ms 
+R8   workers=6  journeys made=1  told "created"=1  told "exists"=5  failed=0 | making it took [367] ms; the others waited [510, 855, 1130, 1489, 1736] ms; failures gave up after [] ms 
+
+8 offers x 6 simultaneous workers: offers with MORE THAN ONE journey: 0; offers where "created" was told twice: 0; offers where a worker failed: 0

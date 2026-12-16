@@ -1,0 +1,54 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-16 11:27
+baseline (no mutation): OK (627 tests, 2851 assertions)
+
+QR-82 INVALID              fromHire does not recognise "no offer number" and goes looking for offer 0
+        the text to break was found 0 times (needs exactly 1): "        if ($offerId <= 0) {\n            return ['outcome' => 'no_offer', 'journey' => nul"
+QR-83 CAUGHT               fromHire reports an offer that is not in this organisation as "no offer"
+        by: test_an_offer_of_another_organisation_is_never_used_by_the_step; test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey
+QR-84 CAUGHT               fromHire swaps "created" and "exists"
+        by: test_a_caller_who_finds_the_journey_already_there_never_waits_for_the_lock; test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so; test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes
+QR-85 CAUGHT               fromHire drops the reason the factory gave for an existing journey
+        by: test_a_caller_who_finds_the_journey_already_there_never_waits_for_the_lock; test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey; test_the_check_is_made_again_inside_the_lock_so_a_caller_whose_first_look_was_stale_makes_no_second_journey
+QR-86 INVALID              fromHire makes the journey in the name of a person, not the system
+        the text to break was found 0 times (needs exactly 1): "        $result = $this->fromOffer($offer, $tenant, null);\n\n        return ['outcome'"
+QR-87 INVALID              the lookup of a hire's offer no longer filters on the organisation: another organisation's offer is used
+        the text to break was found 0 times (needs exactly 1): "            ->where('o.id', $offerId)\n            ->where('o.sub_institute_id', $tenant)\n "
+QR-88 CAUGHT               the lookup joins another organisation's candidate to the offer
+        by: test_the_offer_for_a_hire_is_looked_up_in_the_hires_organisation_only_and_carries_the_hires_department; test_an_application_of_another_organisation_is_never_joined_so_the_journey_carries_no_details_of_it
+QR-89 CAUGHT               the lookup does not carry the hire's department
+        by: test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so; test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey; test_the_offer_for_a_hire_is_looked_up_in_the_hires_organisation_only_and_carries_the_hires_department
+QR-90 CAUGHT               the reactor no longer hands the hire's department to the shared lookup
+        by: test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes; test_a_journey_of_another_organisation_with_the_same_offer_number_does_not_count_as_existing_and_codes_count_per_organisation; test_a_journey_with_no_joining_date_gets_no_due_dates_and_only_the_two_stage_dates_that_do_not_need_one
+QR-91 CAUGHT               the reactor looks the offer up in the wrong organisation (not the event's)
+        by: test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes; test_the_reactor_after_the_step_makes_nothing_more_and_says_so_in_its_own_ledger; test_the_step_after_the_reactor_makes_nothing_more_and_says_so_in_the_runs_history
+QR-92 CAUGHT               the reactor makes the lookup INSIDE its ledgered region, so a failing lookup is written as "failed" instead of leaving dispatch
+        by: test_a_lookup_of_the_offer_that_itself_fails_is_not_ledgered_it_leaves_dispatch_and_the_row_stays_as_it_was_observed_not_endorsed
+QR-93 CAUGHT               the reactor's reason for an offer that is not found changes
+        by: test_the_reactor_alone_still_skips_a_hire_without_an_offer_and_an_unknown_offer_exactly_as_before; test_an_event_that_failed_or_was_skipped_before_is_tried_again_when_dispatched_again_and_attempts_counts_up; test_an_offer_id_that_does_not_exist_is_skipped_with_the_exact_reason_and_nothing_is_created
+QR-94 CAUGHT               every fact of every trigger becomes internal by default, so the builder is offered none
+        by: test_the_hire_trigger_keeps_its_internal_facts_out_of_the_builder_and_out_of_conditions_and_words
+QR-95 CAUGHT               the journey is made with no lock: two callers at the same moment both make one
+        by: test_a_caller_who_must_make_the_journey_does_not_while_another_caller_is_making_it_and_says_why_in_words
+QR-96 CAUGHT               the lock is not one per offer: every offer of an organisation waits for every other
+        by: test_a_caller_who_must_make_the_journey_does_not_while_another_caller_is_making_it_and_says_why_in_words; test_the_lock_of_an_offer_has_one_name_for_one_organisation_and_one_offer
+QR-97 CAUGHT               the lock's name loses the organisation
+        by: test_a_caller_who_must_make_the_journey_does_not_while_another_caller_is_making_it_and_says_why_in_words; test_the_lock_of_an_offer_has_one_name_for_one_organisation_and_one_offer
+QR-98 INVALID              the lock-free look is gone: every repeat caller queues for the lock
+        the text to break was found 0 times (needs exactly 1): '        $already = $this->journeyOf($tenant, (int) $offer->id);\n        if ($already !== n'
+QR-99 INVALID              the check is not made again inside the lock: a caller whose first look was stale makes a second journey
+        the text to break was found 0 times (needs exactly 1): '    private function startOnce(object $offer, int $tenant, ?int $actorId): array\n    {\n   '
+QR-100 CAUGHT               a caller waits only five seconds for the lock, so a burst of callers gives up
+        by: test_a_caller_waits_twenty_seconds_for_another_caller_and_the_lock_outlives_that_wait
+QR-101 CAUGHT               the lock is held for ten seconds only, less than a caller may wait for it
+        by: test_a_caller_waits_twenty_seconds_for_another_caller_and_the_lock_outlives_that_wait
+QR-102 CAUGHT               the sentence a caller gets when it gave up changes
+        by: test_a_caller_who_must_make_the_journey_does_not_while_another_caller_is_making_it_and_says_why_in_words
+QR-103 CAUGHT               a caller that gave up is not turned into a readable refusal (the raw lock timeout, with no message, escapes)
+        by: test_a_caller_who_must_make_the_journey_does_not_while_another_caller_is_making_it_and_says_why_in_words
+QR-104 INVALID              a deleted journey counts as the offer's journey, so a new one is never made
+        the text to break was found 0 times (needs exactly 1): "            ->whereNull('deleted_at')\n            ->first(['id']);\n\n        if (!$existing"
+QR-105 INVALID              another organisation's journey of the same offer number counts as this one's
+        the text to break was found 0 times (needs exactly 1): "            ->where('sub_institute_id', $tenant)\n            ->where('offer_id', $offerId)"
+
+TOTAL: CAUGHT 17, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 7
+files still different from before the run: none (every file restored byte for byte)
