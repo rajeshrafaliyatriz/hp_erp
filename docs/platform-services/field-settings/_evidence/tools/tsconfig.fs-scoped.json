@@ -8,6 +8,11 @@
   },
   "include": [
     "C:/Users/MILAN/Downloads/g2gv0/next-env.d.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/fields/employee-additional-details.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/fields/custom-fields-section.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/settings/sections/profile-section.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/competency/cm-employee-profiles.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/fields/profile-additional-details.test.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-asset-modal.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-campaign-modal.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-contact-modal.tsx",

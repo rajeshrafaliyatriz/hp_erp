@@ -283,6 +283,28 @@ class FieldValuesApiTest extends TestCase
         $this->assertStringNotContainsString('positive', json_encode($asMe));
     }
 
+    public function test_a_person_without_a_sensitive_field_view_role_does_not_receive_its_detail_answer(): void
+    {
+        $admin = $this->fieldsAdmin(self::A);
+        $id = $this->makeField($admin, [
+            'label' => 'Medical note',
+            'type' => 'text',
+            'sensitive' => true,
+            'view_roles' => ['administrator'],
+        ]);
+        $hr = $this->person('hr_manager', [], self::A);
+        $employee = $this->employee(self::A);
+
+        $this->save($admin, $employee, [(string) $id => 'SECRET-MEDICAL-4471'])->assertOk();
+
+        $asHr = $this->fapi('GET', "/resolve/tbluser/detail?record={$employee}", $hr)->assertOk()->json('data');
+        $this->assertArrayNotHasKey($id, collect($asHr['fields'])->keyBy('id')->all());
+        $this->assertStringNotContainsString('SECRET-MEDICAL-4471', json_encode($asHr));
+
+        $asAdmin = $this->fapi('GET', "/resolve/tbluser/detail?record={$employee}", $admin)->assertOk()->json('data');
+        $this->assertSame('SECRET-MEDICAL-4471', collect($asAdmin['fields'])->firstWhere('id', $id)['value']);
+    }
+
     // ── a list in one call ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
     public function test_a_list_is_answered_in_one_call_and_only_for_real_records_of_this_organisation(): void

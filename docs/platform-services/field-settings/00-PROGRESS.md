@@ -197,3 +197,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Runner finding, fixed in the proof script:** previous attempts left required sentinel fields and a pending request behind; the final proof fills every required question and uses a fresh weekday so it exercises creation. No product code or database row was hand-inserted. Sentinel data remains until S19.
 
 **Not verified:** S7 onward; audit events through a real browser, deploy-order rehearsal, and db3 audit-row behaviour remain unverified as recorded above.
+
+## 12. 16 December 2026: S7 Employee Profile / My Profile read-only custom fields
+
+**S7 Status: DONE 2026-12-16.** Added the token-owned `tbluser` detail-surface block to My Profile and Employee Profile. It is read-only, shows no edit controls, renders allowed answers including the non-sensitive saved answer, keeps a sensitive answer hidden from a person without the field's view role, and renders nothing when the organisation has no detail fields. The shared section now seeds read-only detail values for display without changing edit-form seeding.
+
+**Verified:** focused jsdom 2/2; related frontend profile/custom-field suite 36/36; PHP `FieldValuesApiTest` 17 tests and 188 assertions; scoped TypeScript check exit 0; browser 15/15 assertions for employee and HR at 1440px and 390px, the employee access-denied route, and an empty organisation. Screenshots are outside the repository at `D:\dev\fs-profile-shots-20261216-final3\`; raw outputs are `_evidence/s7-jsdom-output-20261216.md`, `_evidence/s7-php-output-20261216.md`, and `_evidence/browser/s7-browser-output-20261216.md`.
+
+**Known unrelated browser noise:** the HR Employee Profile cases also request `/api/competency/gap` and receive HTTP 422; the S7 block still rendered, with no page errors. **Not verified:** S8 onward, full regression, accessibility/dead-controls, mutation consolidation, and the remaining final-review steps.
