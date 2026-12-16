@@ -34,6 +34,15 @@ class AiAuditLogger
 
     public const GOVERNANCE_REJECTED = 'governance.rejected';
 
+    /** Shared Evidence Contract: one RagEvidenceResult was retrieved. */
+    public const EVIDENCE_RETRIEVED = 'evidence.retrieved';
+
+    /** Shared Evidence Contract: a model's citations were validated against retrieved evidence. */
+    public const EVIDENCE_CITED = 'evidence.cited';
+
+    /** Shared Evidence Contract: a retrieval/token/wall-clock budget trimmed the evidence set. */
+    public const EVIDENCE_TRUNCATED = 'evidence.truncated';
+
     /**
      * Record an event. Returns the row id, or null if the write could not happen.
      *

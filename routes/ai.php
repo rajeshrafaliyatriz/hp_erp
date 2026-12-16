@@ -16,6 +16,7 @@ use App\Http\Controllers\AI\AskController;
 use App\Http\Controllers\AI\CapabilityController;
 use App\Http\Controllers\AI\ChatArtifactsController;
 use App\Http\Controllers\AI\EvaluationController;
+use App\Http\Controllers\AI\EvidenceRagController;
 use App\Http\Controllers\AI\GraphBrowserController;
 use App\Http\Controllers\AI\ContextGraphController;
 use App\Http\Controllers\AI\RecommendationController;
@@ -241,6 +242,21 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
             Route::get('/conversations', [AskController::class, 'conversations']);
             Route::get('/conversations/{conversation}', [AskController::class, 'conversation'])
                 ->whereNumber('conversation');
+        });
+
+        /*
+        | Shared Evidence Contract — the evidence-backed "ask" endpoint.
+        |
+        | Retrieves over DocumentSearchService (+ GraphRagRetriever when
+        | job_role_id is given), wraps the result in the shared
+        | RagEvidenceItem contract, and answers only from what was actually
+        | retrieved, with citations validated against it. Gated on the same
+        | capability as the AI & Intelligence console's "Knowledge & RAG"
+        | row — this is that capability's feature surface, not its
+        | reporting view (CapabilityController::show('knowledge-rag')).
+        */
+        Route::middleware('platformright:' . $aiCapabilityLinks['knowledge-rag'] . ',view')->group(function () {
+            Route::post('/evidence/ask', [EvidenceRagController::class, 'ask']);
         });
 
         /*
