@@ -396,6 +396,15 @@ final class AnswerValidator
         return mb_strlen($text, 'UTF-8');
     }
 
+    /**
+     * Whether a text is a plain number: an optional sign, digits, and optionally a point and digits (5, -5, +5, 0.5, 12.75). The ONE grammar of a number in this feature: an answer, and a limit
+     * on an answer. A limit written in any other way (.5, 5., 1e2) would be saved by a looser check and then ignored by `bound()` below, which reads only this form.
+     */
+    public static function isDecimal(string $text): bool
+    {
+        return preg_match(self::DECIMAL, $text) === 1;
+    }
+
     private static function bound(?string $bound): ?string
     {
         if ($bound === null) {
@@ -404,7 +413,7 @@ final class AnswerValidator
 
         $bound = self::trimText($bound);
 
-        return preg_match(self::DECIMAL, $bound) === 1 ? $bound : null;
+        return self::isDecimal($bound) ? $bound : null;
     }
 
     /** Compare two decimal strings exactly (-1, 0, 1). Both must already match `DECIMAL`. */

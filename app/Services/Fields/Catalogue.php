@@ -19,8 +19,12 @@ use Illuminate\Support\Facades\DB;
  */
 final class Catalogue
 {
-    /** The screens a person can be shown a custom field on, in the order the editor's tabs run. */
-    private const SURFACE_ORDER = ['create', 'edit', 'detail', 'list'];
+    /**
+     * The screens the editor draws a tab for, in order: the two FORMS, where a person fills a field in. `detail` (a read-only page), `list` (columns, filter, download) and the rest
+     * show the same fields wherever the record's fields apply and have nothing of their own to set, so a tab for them would promise a setting that does not exist; and `form()` below
+     * answers only for these two, so a tab for any other would be a card that cannot load. A record can still DECLARE those surfaces: the resolver serves them.
+     */
+    private const SURFACE_ORDER = ['create', 'edit'];
 
     public function __construct(
         private readonly EntityRegistry $registry,

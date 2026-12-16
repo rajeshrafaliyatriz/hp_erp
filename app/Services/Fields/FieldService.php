@@ -3,6 +3,7 @@
 namespace App\Services\Fields;
 
 use App\Domain\Fields\Actor;
+use App\Domain\Fields\AnswerValidator;
 use App\Domain\Fields\FieldAuthority;
 use App\Domain\Fields\FieldDefinition;
 use App\Domain\Fields\FieldType;
@@ -226,7 +227,12 @@ final class FieldService
         return $id;
     }
 
-    /** Moves the field one place among the fields its owner made on this kind of record. A field already first or last stays where it is. */
+    /**
+     * Moves the field one place among the fields its owner made in the SAME SECTION of this kind of record. A field already first or last in its section stays where it is.
+     *
+     * The editor draws a section's fields together, so the neighbour is the next field of that section: a field of another section that happens to sit between two of them in the record's
+     * own order is stepped over, and so is a hidden one. Choosing it would swap two fields whose order the person cannot see, change nothing on screen, and still say "moved".
+     */
     public function move(Actor $actor, int $id, string $direction): int
     {
         $this->requireReady();
@@ -260,11 +266,15 @@ final class FieldService
                 return;
             }
 
-            // The nearest ACTIVE neighbour in that direction: hidden fields hold their numbers but are never stepped over visibly.
+            $sections = DB::table(FieldRepository::META)->whereIn('field_id', $ids)->pluck('section_key', 'field_id')->all();
+            $sectionOf = static fn (int $fieldId): string => $entity->section($sections[$fieldId] ?? null);
+            $mine = $sectionOf($def->id);
+
+            // The nearest ACTIVE neighbour IN THE SAME SECTION in that direction: hidden fields hold their numbers but are never stepped over visibly, and a field of another section is not a neighbour.
             $step = $direction === 'up' ? -1 : 1;
             $to = $at + $step;
 
-            while (isset($ids[$to]) && empty($active[$ids[$to]])) {
+            while (isset($ids[$to]) && (empty($active[$ids[$to]]) || $sectionOf($ids[$to]) !== $mine)) {
                 $to += $step;
             }
 
@@ -640,8 +650,9 @@ final class FieldService
                 $out[$key] = null;
             } elseif ($type !== FieldType::NUMBER) {
                 $errors[$key][] = 'A limit only applies to a number field.';
-            } elseif (! is_numeric($raw) || mb_strlen($raw) > 32) {
-                $errors[$key][] = 'The ' . $word . ' number must be a number.';
+            } elseif (! AnswerValidator::isDecimal($raw) || mb_strlen($raw) > 32) {
+                // The same plain form an answer is read in: a limit that is saved has to be one the check of an answer can apply (`.5`, `5.` and `1e2` are numbers to PHP, and limit nothing).
+                $errors[$key][] = 'The ' . $word . ' number must be a number such as 5, -5 or 2.5.';
             } else {
                 $out[$key] = $raw;
             }

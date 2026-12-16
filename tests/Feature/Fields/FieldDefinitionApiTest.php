@@ -49,9 +49,30 @@ class FieldDefinitionApiTest extends TestCase
 
         $entities = collect($data['modules'])->flatMap(fn ($m) => $m['entities'])->keyBy('key');
         $this->assertCount(15, $entities, 'the fifteen records that could carry a field before, and no more');
-        $this->assertSame(['create', 'edit', 'detail', 'list'], array_column($entities['tbluser']['surfaces'], 'key'));
+        $this->assertSame(['create', 'edit'], array_column($entities['tbluser']['surfaces'], 'key'), 'the tabs of the editor are the two forms: the registry also declares detail, list, filter and export, but a tab for those would be a screen with nothing to set');
         $this->assertSame('Add employee', $entities['tbluser']['surfaces'][0]['label']);
         $this->assertSame(['personal', 'employment', 'address', 'reporting_bank', 'attendance', 'additional'], array_column($entities['tbluser']['sections'], 'key'));
+    }
+
+    public function test_every_screen_the_catalogue_advertises_opens_a_form_so_no_tab_of_the_editor_is_a_card_that_cannot_load(): void
+    {
+        $admin = $this->fieldsAdmin(self::A);
+        $modules = $this->fapi('GET', '/catalogue', $admin)->assertOk()->json('data.modules');
+        $opened = 0;
+
+        foreach ($modules as $module) {
+            foreach ($module['entities'] as $entity) {
+                $this->assertNotSame([], $entity['surfaces'], "{$entity['key']} has at least one screen to show");
+
+                foreach ($entity['surfaces'] as $surface) {
+                    $answer = $this->fapi('GET', "/forms/{$entity['key']}?surface={$surface['key']}", $admin);
+                    $this->assertSame(200, $answer->getStatusCode(), "the editor draws a tab for {$entity['key']} > {$surface['key']}, and it must open: " . substr((string) $answer->getContent(), 0, 160));
+                    $opened++;
+                }
+            }
+        }
+
+        $this->assertGreaterThanOrEqual(30, $opened, 'fifteen records, a screen to add and a screen to change each');
     }
 
     public function test_a_person_with_no_field_settings_right_cannot_open_or_use_it(): void
@@ -282,6 +303,87 @@ class FieldDefinitionApiTest extends TestCase
         $this->fapi('POST', "/fields/{$one}/move", $admin, ['direction' => 'down'])->assertOk();
         $this->assertSame([$three, $one, $two], $order());
         $this->fapi('POST', "/fields/{$one}/move", $admin, ['direction' => 'sideways'])->assertStatus(422);
+    }
+
+    public function test_up_and_down_move_a_field_among_the_fields_of_its_own_section_and_never_past_one_of_another_section(): void
+    {
+        $admin = $this->fieldsAdmin(self::A);
+        $personalOne = $this->makeField($admin, ['label' => 'Personal one', 'type' => 'text', 'section' => 'personal']);
+        $addressOne = $this->makeField($admin, ['label' => 'Address one', 'type' => 'text', 'section' => 'address']);
+        $personalTwo = $this->makeField($admin, ['label' => 'Personal two', 'type' => 'text', 'section' => 'personal']);
+        $addressTwo = $this->makeField($admin, ['label' => 'Address two', 'type' => 'text', 'section' => 'address']);
+
+        $inSection = function (string $section) use ($admin): array {
+            $sections = collect($this->fapi('GET', '/forms/tbluser?surface=create', $admin)->assertOk()->json('data.sections'))->keyBy('key');
+
+            return array_column($sections[$section]['fields'], 'id');
+        };
+
+        $this->assertSame([$personalOne, $personalTwo], $inSection('personal'));
+        $this->assertSame([$addressOne, $addressTwo], $inSection('address'));
+
+        // The second address field moves up: it changes places with the FIRST ADDRESS field, not with the personal field that sits between them in the record's own order.
+        $this->fapi('POST', "/fields/{$addressTwo}/move", $admin, ['direction' => 'up'])->assertOk();
+        $this->assertSame([$addressTwo, $addressOne], $inSection('address'), 'it moved within its own section');
+        $this->assertSame([$personalOne, $personalTwo], $inSection('personal'), 'and nothing moved in the other section');
+
+        $this->fapi('POST', "/fields/{$personalTwo}/move", $admin, ['direction' => 'up'])->assertOk();
+        $this->assertSame([$personalTwo, $personalOne], $inSection('personal'));
+        $this->assertSame([$addressTwo, $addressOne], $inSection('address'), 'the other section is as it was');
+
+        // The first of a section cannot go further up, and the last cannot go further down: nothing changes and it is not an error.
+        $this->fapi('POST', "/fields/{$personalTwo}/move", $admin, ['direction' => 'up'])->assertOk();
+        $this->fapi('POST', "/fields/{$addressOne}/move", $admin, ['direction' => 'down'])->assertOk();
+        $this->assertSame([$personalTwo, $personalOne], $inSection('personal'));
+        $this->assertSame([$addressTwo, $addressOne], $inSection('address'));
+
+        $this->assertSame([1, 2, 3, 4], DB::table('tblcustom_fields')->orderBy('sort_order')->pluck('sort_order')->map(fn ($n) => (int) $n)->all(), 'every field still has its own position');
+    }
+
+    public function test_a_hidden_field_of_the_same_section_is_stepped_over_and_one_of_another_section_is_never_a_neighbour(): void
+    {
+        $admin = $this->fieldsAdmin(self::A);
+        $one = $this->makeField($admin, ['label' => 'One', 'type' => 'text', 'section' => 'personal']);
+        $hidden = $this->makeField($admin, ['label' => 'Hidden one', 'type' => 'text', 'section' => 'personal']);
+        $elsewhere = $this->makeField($admin, ['label' => 'Elsewhere', 'type' => 'text', 'section' => 'address']);
+        $three = $this->makeField($admin, ['label' => 'Three', 'type' => 'text', 'section' => 'personal']);
+        $this->fapi('POST', "/fields/{$hidden}/hide", $admin)->assertOk();
+
+        $personal = fn (): array => array_column(collect($this->fapi('GET', '/forms/tbluser?surface=create', $admin)->json('data.sections'))->keyBy('key')['personal']['fields'], 'id');
+        $this->assertSame([$one, $three], $personal());
+
+        $this->fapi('POST', "/fields/{$three}/move", $admin, ['direction' => 'up'])->assertOk();
+        $this->assertSame([$three, $one], $personal(), 'the hidden field and the field of another section were both stepped over');
+        $this->assertSame($elsewhere, collect($this->fapi('GET', '/forms/tbluser?surface=create', $admin)->json('data.sections'))->keyBy('key')['address']['fields'][0]['id']);
+    }
+
+    public function test_a_limit_must_be_a_plain_number_so_it_can_never_be_saved_and_then_limit_nothing(): void
+    {
+        $admin = $this->fieldsAdmin(self::A);
+
+        // Each of these used to be accepted (`is_numeric`) and then ignored by the check that applies a limit, which reads only digits with an optional fraction.
+        foreach (['.5', '5.', '1e2', '1E-3', '0x1A', '1,5', 'abc', '--1', '+-1', '1 2', '١٢'] as $bad) {
+            $refused = $this->fapi('POST', '/fields', $admin, ['entity' => 'tbluser', 'label' => 'Count ' . md5($bad), 'type' => 'number', 'number_max' => $bad]);
+            $this->assertSame(422, $refused->getStatusCode(), "a limit of \"{$bad}\" is refused");
+            $this->assertArrayHasKey('number_max', $refused->json('errors'), "and the sentence is about the box it came from: \"{$bad}\"");
+            $this->assertStringContainsString('such as', implode(' ', $refused->json('errors.number_max')), 'it says what is accepted');
+        }
+
+        foreach (['5', '-5', '+5', '0.5', '12.75', '1000000'] as $good) {
+            $this->fapi('POST', '/fields', $admin, ['entity' => 'tbluser', 'label' => 'Number ' . md5($good), 'type' => 'number', 'number_min' => $good, 'number_max' => '2000000'])->assertStatus(201);
+        }
+    }
+
+    public function test_a_limit_that_was_saved_limits(): void
+    {
+        $admin = $this->fieldsAdmin(self::A);
+        $id = $this->makeField($admin, ['label' => 'Ratio', 'type' => 'number', 'number_max' => '0.5']);
+        $employee = $this->employee(self::A);
+
+        $over = $this->fapi('POST', "/values/tbluser/{$employee}", $admin, ['values' => [(string) $id => '0.6']]);
+        $this->assertSame(422, $over->getStatusCode(), 'above the largest is refused');
+
+        $this->fapi('POST', "/values/tbluser/{$employee}", $admin, ['values' => [(string) $id => '0.4']])->assertOk();
     }
 
     public function test_impact_counts_the_saved_answers_of_this_organisation_only(): void
