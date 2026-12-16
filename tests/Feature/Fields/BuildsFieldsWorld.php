@@ -2,10 +2,15 @@
 
 namespace Tests\Feature\Fields;
 
+use App\Domain\Audit\AuditCatalogue;
+use App\Domain\Audit\AuditFacts;
+use App\Domain\Audit\AuditSchema;
+use App\Domain\Audit\LabelRegistry;
 use App\Services\Fields\FieldSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Platform\BuildsPlatformFixWorld;
+use Tests\Support\CreatesEventStore;
 
 /**
  * The world the Field settings API tests run in, on the in-memory sqlite database: the platform fixture (tokens, users, profiles, the menu rows and the rights matrix), four
@@ -21,6 +26,7 @@ use Tests\Feature\Platform\BuildsPlatformFixWorld;
 trait BuildsFieldsWorld
 {
     use BuildsPlatformFixWorld;
+    use CreatesEventStore;
 
     protected const A = 11;
 
@@ -81,6 +87,19 @@ trait BuildsFieldsWorld
         ] as $migration) {
             (require base_path("database/migrations/{$migration}.php"))->up();
         }
+
+        // The Audit Log's event store: a custom field's definition and answers are audited in the same transaction as the change, so every test in this world writes real audit rows.
+        $this->createEventStoreTable();
+
+        foreach (['2027_01_15_090000_extend_g2g_event_for_audit', '2027_01_15_091000_create_g2g_audit_seal'] as $migration) {
+            (require base_path("database/migrations/{$migration}.php"))->up();
+        }
+
+        AuditSchema::flush();
+        AuditCatalogue::flush();
+        LabelRegistry::flush();
+        AuditFacts::clear();
+        config(['audit.seal.hmac_key' => 'test-key', 'audit.spool_path' => storage_path('framework/testing/audit-spool-' . uniqid())]);
 
         DB::table('tblmenumaster_g2g')->insert(['id' => self::FIELDS_ROW, 'menu_name' => 'Field settings', 'access_link' => '/platform-services/fields-configuration', 'status' => 0]);
         \Illuminate\Support\Facades\Cache::flush();   // MenuRight remembers a menu id for five minutes

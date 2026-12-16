@@ -33,6 +33,7 @@ final class FieldService
         private readonly FieldRepository $fields,
         private readonly ActorFactory $actors,
         private readonly FieldRights $rights,
+        private readonly FieldAudit $audit,
     ) {
     }
 
@@ -106,6 +107,15 @@ final class FieldService
                     'updated_at' => $now,
                 ]);
 
+                $this->audit->definition('fields.field_created', $actor, $org, $entity, $id, $clean['label'], [], [
+                    'label' => $clean['label'],
+                    'type' => $type,
+                    'required' => ! empty($clean['required']),
+                    'scope' => $scope,
+                    'section' => $entity->section($clean['section'] ?? null),
+                    'sensitive' => ! empty($clean['sensitive']),
+                ]);
+
                 return $id;
             });
         } catch (QueryException $e) {
@@ -134,7 +144,7 @@ final class FieldService
             throw FieldRefusal::field('label', 'You already have a field called "' . $clean['label'] . '" on ' . $entity->label . '. Open it, or pick another name.');
         }
 
-        DB::transaction(function () use ($actor, $def, $clean): void {
+        DB::transaction(function () use ($actor, $entity, $def, $clean): void {
             $now = now();
             $set = ['updated_by' => $actor->userId, 'updated_at' => $now];
 
@@ -180,6 +190,28 @@ final class FieldService
             if (array_key_exists('options', $clean)) {
                 $this->reconcileChoices($def->id, $clean['options']);
             }
+
+            // What the edit CHANGED, before and after, for the keys it sent (an editor sends the whole form; an unchanged value is not a change and the log leaves it out).
+            $was = [
+                'label' => $def->label, 'help_text' => $def->helpText, 'required' => $def->required, 'section' => $def->section, 'sensitive' => $def->sensitive,
+                'view_roles' => $def->viewRoles, 'edit_roles' => $def->editRoles, 'number_min' => $def->numberMin, 'number_max' => $def->numberMax, 'preset' => $def->preset,
+            ];
+            $before = [];
+            $after = [];
+
+            foreach ($was as $key => $value) {
+                if (array_key_exists($key, $clean)) {
+                    $before[$key] = $value;
+                    $after[$key] = $clean[$key];
+                }
+            }
+
+            if (array_key_exists('options', $clean)) {
+                $before['options'] = array_values(array_map(static fn (array $o): string => (string) $o['label'], array_filter($def->options, static fn (array $o): bool => (bool) $o['active'])));
+                $after['options'] = array_values(array_map(static fn ($o): string => (string) (is_array($o) ? ($o['label'] ?? '') : $o), (array) $clean['options']));
+            }
+
+            $this->audit->definition('fields.field_updated', $actor, (int) $actor->orgId, $entity, $def->id, $def->label, $before, $after);
         });
 
         return $def->id;
@@ -190,11 +222,14 @@ final class FieldService
     public function hide(Actor $actor, int $id): int
     {
         $this->requireReady();
-        [, $def] = $this->manageable($actor, $id, 'edit');
+        [$entity, $def] = $this->manageable($actor, $id, 'edit');
 
         if ($def->state === State::ACTIVE) {
-            // Hidden keeps the field, its choices and every answer. The live key is let go so the name can be used by a new field.
-            DB::table(FieldRepository::FIELDS)->where('id', $id)->update(['status' => 0, 'live_key' => null, 'updated_by' => $actor->userId, 'updated_at' => now()]);
+            DB::transaction(function () use ($actor, $entity, $def, $id): void {
+                // Hidden keeps the field, its choices and every answer. The live key is let go so the name can be used by a new field.
+                DB::table(FieldRepository::FIELDS)->where('id', $id)->update(['status' => 0, 'live_key' => null, 'updated_by' => $actor->userId, 'updated_at' => now()]);
+                $this->audit->definition('fields.field_hidden', $actor, (int) $actor->orgId, $entity, $id, $def->label);
+            });
         }
 
         return $id;
@@ -210,12 +245,15 @@ final class FieldService
         }
 
         try {
-            DB::table(FieldRepository::FIELDS)->where('id', $id)->update([
-                'status' => 1,
-                'live_key' => $this->liveKey($def->scope, $def->ownerOrgId, $entity->table, $def->key),
-                'updated_by' => $actor->userId,
-                'updated_at' => now(),
-            ]);
+            DB::transaction(function () use ($actor, $entity, $def, $id): void {
+                DB::table(FieldRepository::FIELDS)->where('id', $id)->update([
+                    'status' => 1,
+                    'live_key' => $this->liveKey($def->scope, $def->ownerOrgId, $entity->table, $def->key),
+                    'updated_by' => $actor->userId,
+                    'updated_at' => now(),
+                ]);
+                $this->audit->definition('fields.field_shown', $actor, (int) $actor->orgId, $entity, $id, $def->label);
+            });
         } catch (QueryException $e) {
             if ($this->isUniqueViolation($e)) {
                 throw FieldRefusal::field('label', 'You have made a new field called "' . $def->label . '" since this one was hidden. Rename or hide the new one first, then show this one again.');
@@ -247,7 +285,7 @@ final class FieldService
             throw new FieldRefusal('The order of this field is set by whoever owns it.', 422);
         }
 
-        DB::transaction(function () use ($entity, $def, $direction): void {
+        DB::transaction(function () use ($actor, $entity, $def, $direction): void {
             $rows = DB::table(FieldRepository::FIELDS)
                 ->where('table_name', $entity->table)
                 ->where('sub_institute_id', $def->ownerOrgId)
@@ -291,6 +329,8 @@ final class FieldService
                     DB::table(FieldRepository::FIELDS)->where('id', $fieldId)->update(['sort_order' => $wanted]);
                 }
             }
+
+            $this->audit->definition('fields.field_moved', $actor, (int) $actor->orgId, $entity, $def->id, $def->label, [], [], ['direction' => $direction]);
         });
 
         return $id;
@@ -350,6 +390,7 @@ final class FieldService
 
                 $this->touchMeta($def->id, ['origin_sub_institute_id' => $org]);
                 $this->putState($def->id, $org, true, $actor->userId);
+                $this->audit->definition('fields.field_offered', $actor, (int) $actor->orgId, $entity, $def->id, $def->label);
             });
         } catch (QueryException $e) {
             if ($this->isUniqueViolation($e)) {
@@ -385,13 +426,16 @@ final class FieldService
         }
 
         try {
-            DB::table(FieldRepository::FIELDS)->where('id', $id)->update([
-                'scope' => Scope::ORG,
-                'sub_institute_id' => $def->originOrgId,
-                'live_key' => $def->state === State::ACTIVE ? $this->liveKey(Scope::ORG, $def->originOrgId, $entity->table, $def->key) : null,
-                'updated_by' => $actor->userId,
-                'updated_at' => now(),
-            ]);
+            DB::transaction(function () use ($actor, $entity, $def, $id): void {
+                DB::table(FieldRepository::FIELDS)->where('id', $id)->update([
+                    'scope' => Scope::ORG,
+                    'sub_institute_id' => $def->originOrgId,
+                    'live_key' => $def->state === State::ACTIVE ? $this->liveKey(Scope::ORG, $def->originOrgId, $entity->table, $def->key) : null,
+                    'updated_by' => $actor->userId,
+                    'updated_at' => now(),
+                ]);
+                $this->audit->definition('fields.field_withdrawn', $actor, (int) $actor->orgId, $entity, $id, $def->label);
+            });
         } catch (QueryException $e) {
             if ($this->isUniqueViolation($e)) {
                 throw FieldRefusal::field('label', 'The organisation that made this field has since made another called "' . $def->label . '", so it cannot be taken back.');
@@ -415,7 +459,11 @@ final class FieldService
         }
 
         $this->requireRight($actor, 'edit', $found['entity']);
-        $this->putState($id, $org, $enabled, $actor->userId);
+
+        DB::transaction(function () use ($actor, $found, $id, $org, $enabled): void {
+            $this->putState($id, $org, $enabled, $actor->userId);
+            $this->audit->definition('fields.field_switched', $actor, $org, $found['entity'], $id, $found['definition']->label, [], [], ['state' => $enabled ? 'on' : 'off']);
+        });
 
         return ['id' => $id, 'enabled' => $enabled];
     }

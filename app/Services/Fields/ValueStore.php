@@ -35,6 +35,7 @@ final class ValueStore
         private readonly RecordLocator $records,
         private readonly PolicyFactory $policies,
         private readonly FieldRights $rights,
+        private readonly FieldAudit $audit,
     ) {
     }
 
@@ -325,14 +326,35 @@ final class ValueStore
      */
     private function persist(Entity $entity, Actor $actor, int $org, int $recordId, array $clean): int
     {
-        $written = 0;
-
-        foreach ($clean as $fieldId => $value) {
-            $this->put($entity->table, $recordId, (int) $fieldId, $org, $value, $actor->userId);
-            $written++;
+        if ($clean === []) {
+            return 0;
         }
 
-        return $written;
+        // The answers and their audit rows are one unit: a rollback leaves neither.
+        return DB::transaction(function () use ($entity, $actor, $org, $recordId, $clean): int {
+            // What is saved for these fields right now, so the Audit Log can say what each answer was BEFORE.
+            $before = [];
+
+            foreach (DB::table(FieldRepository::VALUES)
+                ->where('record_table', $entity->table)
+                ->where('sub_institute_id', $org)
+                ->where('record_id', $recordId)
+                ->whereIn('field_id', array_keys($clean))
+                ->get(['field_id', 'value']) as $row) {
+                $before[(int) $row->field_id] = $row->value === null ? null : (string) $row->value;
+            }
+
+            $written = 0;
+
+            foreach ($clean as $fieldId => $value) {
+                $this->put($entity->table, $recordId, (int) $fieldId, $org, $value, $actor->userId);
+                $written++;
+            }
+
+            $this->audit->answers($entity, $actor, $org, $recordId, $before, $clean);
+
+            return $written;
+        });
     }
 
     private function put(string $table, int $recordId, int $fieldId, int $org, ?string $value, int $userId): void
