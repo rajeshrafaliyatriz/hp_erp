@@ -1,0 +1,8 @@
+(a1) PUT: HTTP 409 | banner: "SP HIER B1 support start_and_due. AdminD1 SPTest changed the dates to 6 to 15 Jan 2027 while you were moving it. Choose Use mine or Keep theirs. Use mine Keep t" | DB still theirs: true
+     after Keep theirs: extra PUTs 0 | banner gone: true | DB: 2027-01-06 -> 2027-01-15 | bar width base/kept/fresh: 96 / 160 / 160
+(a2) PUT 1: HTTP 409 | PUT 2: HTTP 200 | my drop asked for 2027-01-09 -> 2027-01-18 | DB now: 2027-01-09 -> 2027-01-18
+(b) PUT: HTTP 500 | bar x before/after: 1069 1069 | banner: "SP HIER B1 support start_and_due. Could not save: The server had a problem (HTTP 500). It is back on 9 to 18 Jan 2027. Try again Dismiss" | shows the server sentence: false | DB unchanged: true
+(c) PUT: HTTP 200 | no answer yet at the middle sample: true | bar x start/dropped/waiting/answered/later = 1069 / 1117 / 1117 / 1117 / 1117 | DB: 2027-01-09 -> 2027-01-18 became 2027-01-12 -> 2027-01-21
+--- console errors: ["Failed to load resource: the server responded with a status of 409 (Conflict)","Failed to load resource: the server responded with a status of 409 (Conflict)","Failed to load resource: the server responded with a status of 500 (Internal Server Error)"] | BLOCKED: []
+RESULT  (a1) 409 Keep theirs PASS  (a2) 409 Use mine PASS  (b) failure rolls back PASS  (c) slow save stays PASS
+exit 0
