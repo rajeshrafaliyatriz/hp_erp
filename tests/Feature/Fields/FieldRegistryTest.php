@@ -61,11 +61,11 @@ class FieldRegistryTest extends TestCase
 
     public function test_every_registered_record_is_in_the_generated_census(): void
     {
-        $file = base_path('Docs/platform-services/field-settings/_evidence/census/entities.csv');
+        // The tracked folder is lower-case `docs/` (the one on a Windows disk is `Docs/`): a capital D here would not find the file on a case-sensitive checkout. A census that is not
+        // there is a failure, never a skip: a test that quietly does not run proves nothing about the denominator of every "all modules" claim.
+        $file = base_path('docs/platform-services/field-settings/_evidence/census/entities.csv');
 
-        if (! is_file($file)) {
-            $this->markTestSkipped('the generated census is not in this checkout');
-        }
+        $this->assertFileExists($file, 'the generated census is part of the repository: this test is the check that the registry and the census agree');
 
         $handle = fopen($file, 'rb');
         $header = fgetcsv($handle);
@@ -80,6 +80,17 @@ class FieldRegistryTest extends TestCase
         foreach (array_keys((new EntityRegistry())->all()) as $table) {
             $this->assertContains($table, $keys, "{$table} is registered but the census does not know the table");
         }
+    }
+
+    public function test_the_older_hand_kept_list_of_tables_agrees_with_the_registry_until_the_older_screens_are_retired(): void
+    {
+        $older = array_keys((array) config('platform_services.custom_field_tables'));
+        $registered = array_keys((new EntityRegistry())->all());
+
+        sort($older);
+        sort($registered);
+
+        $this->assertSame($registered, $older, 'config/platform_services.php still names the tables the older definitions routes accept: two hand-kept lists drifted once already (FS-008), so a table added to one has to be added to the other');
     }
 
     public function test_an_entry_with_no_owner_check_a_missing_table_or_a_bad_guard_is_reported(): void
