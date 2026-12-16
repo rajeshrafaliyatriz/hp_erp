@@ -2,146 +2,107 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Domain\Fields\Surface;
+use App\Http\Controllers\Api\Fields\FieldsController;
+use App\Http\Controllers\Api\Fields\FieldValueController;
+use App\Services\Fields\ActorFactory;
 use App\Services\Fields\EntityRegistry;
-use App\Services\Fields\RecordLocator;
-use App\Services\Platform\CustomFieldValues;
+use App\Services\Fields\ValueStore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
 
 /**
- * The answers to custom fields, for one record.
+ * THE OLDER ADDRESS OF THE ANSWERS TO CUSTOM FIELDS: `/api/platform/fields/values/{record}/{id}`.
  *
- * ── WHY THIS IS SEPARATE FROM `FieldConfigController` ───────────────────────
+ * It is kept for one reason. The front end that is in production on the day this back end is deployed still calls it (the new front end calls `/api/platform/field-settings/values/...`), and
+ * the back end is deployed first. Until no deployed front end asks for it, it has to keep answering, in the shape it always answered in.
  *
- * That one manages DEFINITIONS and is administrator-only: deciding what fields
- * the organisation captures is an administrator's job. This one manages ANSWERS,
- * which is ordinary work — whoever may edit an employee may fill in that
- * employee's fields.
+ * ── IT IS AN ADAPTER, NOT A SECOND IMPLEMENTATION ───────────────────────────
  *
- * They are in the same route group today, so both are administrator-gated. That
- * is the safe direction to start in and it is deliberately noted here: when the
- * employee form is opened to HR, this controller moves to a group that allows
- * them and `FieldConfigController` does not.
+ * This used to be a second set of rules, and a weaker one: it knew nothing of a field's own roles, of a sensitive field, of "required", or of the record's own rule (only that the record
+ * belonged to the organisation), it was gated by "view" on ANY Platform Services module row, and it took the organisation from `scope()`, which lets a platform owner name any organisation
+ * in a header. A role given one module row to open Workflows could therefore have read an HR-only answer to an employee, and overwritten it.
  *
- * ── THE RECORD TYPE IS ALWAYS CHECKED ───────────────────────────────────────
+ * Now every decision (who is asking, which record, may this person see or change it, which fields, whether an answer is acceptable) is made by the SAME `ValueStore` the new routes use, with
+ * the organisation from the token and from nothing the caller typed (rule R5). Only the shape of the reply is the older one.
  *
- * `record_table` arrives from the caller and is validated against the registry
- * allowlist inside `CustomFieldValues`. Nothing here trusts it, and the
- * controller never interpolates it into a query.
+ * When no deployed front end calls these two routes any more, delete this file, the two routes in `routes/platform.php` and `App\Services\Platform\CustomFieldValues`.
  */
-class CustomFieldValueController extends PlatformController
+class CustomFieldValueController extends FieldsController
 {
-    public function __construct(
-        private readonly CustomFieldValues $values,
-        private readonly EntityRegistry $entities,
-        private readonly RecordLocator $records,
-    ) {
+    public function __construct(EntityRegistry $registry, ActorFactory $actors, private readonly ValueStore $values)
+    {
+        parent::__construct($registry, $actors);
     }
 
     /**
-     * The fields that apply to a record, with its current answers.
+     * The fields that apply to a record, with its current answers, in the older reply shape.
      *
-     * Returns an empty list rather than a 404 when the record type has no fields:
-     * "this organisation has defined none" is a normal answer, and a form that
-     * treats it as an error would refuse to render for every tenant that has not
-     * configured any.
+     * Record 0 is "a record that is not saved yet" (an Add form): the fields this person is asked on a new record, with no answers. Any other id has to be a real record this person may change:
+     * a cross-organisation id, a deleted record and one the person's role may not open all read as "not found".
      */
     public function show(Request $request, string $recordTable, int $recordId): JsonResponse
     {
         try {
-            $scope = $this->scope($request);
+            $entity = $this->entity($recordTable);
+            $form = $this->values->form($entity, $this->actor($request), $recordId === 0 ? Surface::CREATE : Surface::EDIT, $recordId === 0 ? null : $recordId);
+            $fields = [];
 
-            // Record 0 is "a record that is not saved yet" (an Add form): the organisation's field definitions, with no values. Nothing of any record is read.
-            // Saving (store) still needs a real record of the caller's organisation.
-            if ($recordId !== 0 && ! $this->recordBelongsToTenant($recordTable, $recordId, $scope->selectedInstituteId)) {
-                return $this->failure('That record no longer exists.', 404);
+            foreach (array_values($form['fields']) as $position => $field) {
+                $fields[] = $this->older($field, $position + 1);
             }
 
-            return $this->success('Custom fields.', [
-                'record_table' => $recordTable,
-                'record_id' => $recordId,
-                'fields' => $this->values->formFor($recordTable, $recordId, $scope->selectedInstituteId),
-            ]);
+            return $this->success('Custom fields.', ['record_table' => $recordTable, 'record_id' => $recordId, 'fields' => $fields]);
         } catch (Throwable $exception) {
             return $this->handle($exception);
         }
     }
 
     /**
-     * Save a record's answers.
-     *
-     * `values` is `{field_id: value}`. A field left out is unchanged, not cleared.
+     * Saves a record's answers: the same save as `POST /api/platform/field-settings/values/{record}/{id}`, whose reply (`saved`, `ignored`, `invalid`, and `warnings` as well) is the older
+     * reply plus one key. `values` is `{field_id: value}`; a field left out is left alone.
      */
     public function store(Request $request, string $recordTable, int $recordId): JsonResponse
     {
-        try {
-            $scope = $this->scope($request);
-
-            if (! $this->recordBelongsToTenant($recordTable, $recordId, $scope->selectedInstituteId)) {
-                return $this->failure('That record no longer exists.', 404);
-            }
-
-            $answers = $request->input('values');
-
-            if (! is_array($answers)) {
-                return $this->failure('Send the answers as an object of field id to value.', 422, [
-                    'values' => ['Expected an object.'],
-                ]);
-            }
-
-            $result = $this->values->save(
-                $recordTable,
-                $recordId,
-                $scope->selectedInstituteId,
-                $answers,
-                $scope->userId
-            );
-
-            /*
-             * `ignored` is reported rather than swallowed.
-             *
-             * It means the form sent a field that no longer exists, or one
-             * belonging to another record type or organisation. Silently dropping
-             * those would make a stale form look like it saved everything.
-             */
-            // Every answer that was sent was refused (a field that is not this record's, or an answer its field will not take): that is not "Saved." (FS-020). The ones that were
-            // kept still come back in `saved`, so a screen that sent three and had one refused says so.
-            if ($answers !== [] && $result['saved'] === 0 && ($result['ignored'] !== [] || $result['invalid'] !== [])) {
-                $errors = [];
-
-                foreach ($result['invalid'] as $fieldId => $sentence) {
-                    $errors['custom_fields.' . $fieldId] = [$sentence];
-                }
-
-                return response()->json([
-                    'success' => false,
-                    'message' => $result['invalid'] !== [] ? 'None of the answers could be saved. Check the fields marked.' : 'None of those fields belong on this record, so nothing was saved.',
-                    'data' => $result,
-                    'errors' => $errors === [] ? null : $errors,
-                ], 422);
-            }
-
-            return $this->success('Saved.', $result);
-        } catch (Throwable $exception) {
-            return $this->handle($exception);
-        }
+        return app(FieldValueController::class)->save($request, $recordTable, $recordId);
     }
 
     /**
-     * Whether the record exists, is a real record (not deleted, not a group delegate's login) AND belongs to the caller's organisation.
+     * One field as the older screens read it (`field_name`, `field_label`, `options[].display_text`, ...).
      *
-     * Without this an administrator could read or write custom field answers against a record in another tenant simply by changing the id in the URL: the values table would
-     * happily store the row, and the answer would then appear on somebody else's employee. A cross-tenant id reads as 404, never 403: 403 would confirm the record exists somewhere,
-     * which is a fact about another organisation.
+     * The older screens know seven kinds of field; the newer ones add a few. A yes / no is offered as a two-choice list, and a phone number, an e-mail address and a pick-several are drawn
+     * as a plain text box by an older screen: the answer is still checked by its own rule on the server, which is the point of the adapter.
      *
-     * Which tables there are, and which column says whose a row is, comes from the ONE registry (`config/fields.php`); this used to be a second hand-kept list (FS-008), and ignored
-     * `deleted_at` (FS-021).
+     * @param  array<string, mixed>  $field
+     * @return array<string, mixed>
      */
-    private function recordBelongsToTenant(string $recordTable, int $recordId, int $tenantId): bool
+    private function older(array $field, int $position): array
     {
-        $entity = $this->entities->findByTable($recordTable);
+        $type = (string) $field['type'];
+        $olderType = match ($type) {
+            'text', 'textarea', 'number', 'date', 'dropdown', 'checkbox', 'file' => $type,
+            'yesno' => 'dropdown',
+            default => 'text',
+        };
 
-        return $entity !== null && $this->records->orgOf($entity, $recordId) === $tenantId;
+        $options = $type === 'yesno'
+            ? [['display_text' => 'Yes', 'display_value' => 'yes'], ['display_text' => 'No', 'display_value' => 'no']]
+            : array_map(static fn (array $option): array => ['display_text' => $option['label'], 'display_value' => $option['value']], (array) ($field['options'] ?? []));
+
+        return [
+            'id' => $field['id'],
+            'field_name' => $field['key'],
+            'field_label' => $field['label'],
+            'field_type' => $olderType,
+            'field_message' => $field['help_text'],
+            'required' => (bool) $field['required'],
+            'sort_order' => $position,
+            'min_value' => $field['number_min'],
+            'max_value' => $field['number_max'],
+            'validation_pattern' => null,
+            'options' => $options,
+            'value' => $field['value'] ?? null,
+        ];
     }
 }

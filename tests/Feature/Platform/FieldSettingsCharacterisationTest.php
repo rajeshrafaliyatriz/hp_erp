@@ -205,123 +205,16 @@ class FieldSettingsCharacterisationTest extends TestCase
     }
 
     // ------------------------------------------------------------------ answers
-
-    public function test_the_values_read_gives_the_definitions_with_this_records_answers(): void
-    {
-        $id = $this->field(['field_label' => 'Grade']);
-        $this->answer($id, $this->admin['id'], 'A1');
-
-        $fields = $this->api('GET', '/fields/values/tbluser/' . $this->admin['id'], $this->admin)->assertOk()->json('data.fields');
-
-        $this->assertCount(1, $fields);
-        $this->assertSame(['Grade', 'A1'], [$fields[0]['field_label'], $fields[0]['value']]);
-    }
-
-    public function test_a_record_of_another_organisation_reads_as_not_found(): void
-    {
-        $foreignRecord = $this->person('employee', [], self::T2)['id'];
-
-        $this->api('GET', "/fields/values/tbluser/{$foreignRecord}", $this->admin)->assertStatus(404);
-        $this->api('POST', "/fields/values/tbluser/{$foreignRecord}", $this->admin, ['values' => []])->assertStatus(404);
-    }
-
-    public function test_record_zero_gives_the_definitions_of_an_unsaved_record_with_no_values(): void
-    {
-        $this->field(['field_label' => 'Grade']);
-
-        $fields = $this->api('GET', '/fields/values/tbluser/0', $this->admin)->assertOk()->json('data.fields');
-
-        $this->assertSame(['Grade', null], [$fields[0]['field_label'], $fields[0]['value']]);
-    }
-
-    public function test_saving_answers_stores_the_valid_ones_and_reports_the_ignored_and_the_invalid(): void
-    {
-        $number = $this->field(['field_type' => 'number', 'min_value' => '5', 'max_value' => '10']);
-        $code = $this->field(['field_type' => 'text', 'validation_pattern' => '^[A-Z]{2}\d{4}$']);
-        $foreign = $this->field([], self::T2);
-        $record = $this->admin['id'];
-
-        $result = $this->api('POST', "/fields/values/tbluser/{$record}", $this->admin, ['values' => [$number => '3', $code => 'AB1234', $foreign => 'x']])->assertOk()->json('data');
-
-        $this->assertSame(1, $result['saved']);
-        $this->assertSame([$foreign], $result['ignored']);
-        $this->assertSame([$number => 'Below the minimum of 5.'], $result['invalid']);
-        $this->assertSame('AB1234', DB::table('g2g_custom_field_values')->where('field_id', $code)->value('value'));
-        $this->assertSame(0, DB::table('g2g_custom_field_values')->where('field_id', $number)->count());
-    }
-
-    public function test_a_field_left_out_of_a_save_is_left_alone(): void
-    {
-        $kept = $this->field();
-        $sent = $this->field();
-        $this->answer($kept, $this->admin['id'], 'stays');
-
-        $this->api('POST', '/fields/values/tbluser/' . $this->admin['id'], $this->admin, ['values' => [$sent => 'x']])->assertOk();
-
-        $this->assertSame('stays', DB::table('g2g_custom_field_values')->where('field_id', $kept)->value('value'));
-    }
+    //
+    // The pins of the older ANSWERS routes (`/fields/values/{record}/{id}`: the reply shape, 404 for a record that is not the caller's, the answers kept and the ones reported, the date and
+    // dropdown rules, the 422 when every answer is refused, a deleted record) lived here until 16 Dec 2026. Those routes are now an adapter over the new engine, which needs the new tables
+    // this old-schema world does not have, so the pins moved to `tests/Feature/Fields/FieldOlderValueRoutesTest.php` (ported, plus the tests that prove the rules are the new ones). One
+    // of them changed on purpose: FS-001, "the old value route still does not enforce required", is now "a required answer cannot be blanked through the older route either".
 
     // ------------------------------------------------------------------ DEFECTS that were pinned as they were on 15 Dec 2026, and what the old routes do now
     //
     // These tests were written BEFORE the rebuild, each asserting the defect (that is what "characterise" means), and each was changed on purpose by the fix that closed it, so the diff
     // of this file is the list of what behaviour changed. The new Field settings API has its own tests (`tests/Feature/Fields`).
-
-    /** FS-001 stays true on THIS route, on purpose: it is the old value route, kept for the screens that call it until the new ones ship. The new path enforces "required" (FieldGuardTest). */
-    public function test_FS001_the_old_value_route_still_does_not_enforce_required(): void
-    {
-        $required = $this->field(['required' => 1]);
-
-        $result = $this->api('POST', '/fields/values/tbluser/' . $this->admin['id'], $this->admin, ['values' => [$required => '']])->assertOk()->json('data');
-
-        $this->assertSame(1, $result['saved']);
-        $this->assertNull(DB::table('g2g_custom_field_values')->where('field_id', $required)->value('value'));
-    }
-
-    public function test_FS005_fixed_a_dropdown_answer_that_is_not_one_of_its_options_is_refused(): void
-    {
-        $dropdown = $this->field(['field_type' => 'dropdown']);
-        DB::table('tblfields_data')->insert(['field_id' => $dropdown, 'display_text' => 'A', 'display_value' => 'a']);
-
-        $response = $this->api('POST', '/fields/values/tbluser/' . $this->admin['id'], $this->admin, ['values' => [$dropdown => 'zzz']])->assertStatus(422);
-
-        $this->assertSame('Pick one of the choices.', $response->json('data.invalid.' . $dropdown));
-        $this->assertSame(0, DB::table('g2g_custom_field_values')->where('field_id', $dropdown)->count());
-
-        $this->api('POST', '/fields/values/tbluser/' . $this->admin['id'], $this->admin, ['values' => [$dropdown => 'a']])->assertOk()->assertJsonPath('data.saved', 1);
-    }
-
-    public function test_FS005_fixed_a_date_that_is_not_a_date_is_refused(): void
-    {
-        $date = $this->field(['field_type' => 'date']);
-
-        $this->api('POST', '/fields/values/tbluser/' . $this->admin['id'], $this->admin, ['values' => [$date => '31/02/2026']])->assertStatus(422);
-        $this->api('POST', '/fields/values/tbluser/' . $this->admin['id'], $this->admin, ['values' => [$date => '2026-02-28']])->assertOk()->assertJsonPath('data.saved', 1);
-    }
-
-    public function test_FS020_fixed_a_save_where_every_answer_was_refused_is_a_422_and_never_saved(): void
-    {
-        $number = $this->field(['field_type' => 'number', 'min_value' => '5']);
-
-        $response = $this->api('POST', '/fields/values/tbluser/' . $this->admin['id'], $this->admin, ['values' => [$number => '1']]);
-
-        $response->assertStatus(422);
-        $this->assertFalse($response->json('success'));
-        $this->assertNotSame('Saved.', $response->json('message'));
-        $this->assertSame(0, $response->json('data.saved'));
-        $this->assertArrayHasKey('custom_fields.' . $number, $response->json('errors'));
-        $this->assertSame(0, DB::table('g2g_custom_field_values')->count());
-    }
-
-    public function test_FS021_fixed_answers_cannot_be_written_to_a_record_that_was_deleted(): void
-    {
-        $field = $this->field();
-        $gone = DB::table('tbluser')->insertGetId(['user_name' => 'gone', 'sub_institute_id' => self::T, 'user_profile_id' => 1, 'status' => 1, 'deleted_at' => now()]);
-
-        $this->api('POST', "/fields/values/tbluser/{$gone}", $this->admin, ['values' => [$field => 'x']])->assertStatus(404);
-        $this->api('GET', "/fields/values/tbluser/{$gone}", $this->admin)->assertStatus(404);
-
-        $this->assertSame(0, DB::table('g2g_custom_field_values')->where('record_id', $gone)->count());
-    }
 
     public function test_FS022_fixed_a_holder_of_only_the_crm_row_cannot_define_a_field_on_the_employee_record(): void
     {
