@@ -1,5 +1,7 @@
 # Process builder: શું કર્યું, શું મળ્યું (સરળ ગુજરાતીમાં)
 
+> **16 ડિસેમ્બર 2026નું live અંતિમ પરિણામ (ચકાસેલું):** db3 પર `zz_probe_` rehearsal પછી ચારેય migration એક પછી એક સફળ થઈ. Tenant 6નો જૂનો data dry run પછી migrate થયો: 3 process, 18 step, 15 edge, 1 version, 1 run, 5 run-step અને 5 task-link લખાયા; read-back difference 0 રહ્યો. ફરી applyમાં 0 નવા row આવ્યા. જૂના process/task row અને task 3686 અસ્પર્શિત રહ્યા. પાંચ school-year mismatch report થયા; D7 માટે restamp થયો નથી અને D8ના organisation 16ના ચાર task પણ અસ્પર્શિત છે. પુરાવો: `_evidence/db/live-migrations-20261216.txt`, `_evidence/db/live-legacy-{dry,apply,apply-again}-summary-20261216.json`, અને `D:/dev/pb-live-images/`ના before-images.
+
 > **અંતિમ ચકાસણી, ૧૬ ડિસેમ્બર ૨૦૨૬.** S2 થી S5 સુધીના browser, API, backend અને design gates પૂર્ણ થયા છે. Live database માટે જે પગલાં બાકી છે તે નીચે સ્પષ્ટ લખ્યાં છે.
 
 દરેક વાક્ય પાછળ એક ચિહ્ન છે: **ચકાસેલું** (મેં ચલાવીને જોયું), **કોડમાં વાંચેલું**, **અનુમાન**, **ચકાસ્યું નથી**.
