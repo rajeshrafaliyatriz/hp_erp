@@ -2,7 +2,7 @@
 
 > **16 ડિસેમ્બર 2026નું live અંતિમ પરિણામ (ચકાસેલું):** db3 પર `zz_probe_` rehearsal પછી ચારેય migration એક પછી એક સફળ થઈ. Tenant 6નો જૂનો data dry run પછી migrate થયો: 3 process, 18 step, 15 edge, 1 version, 1 run, 5 run-step અને 5 task-link લખાયા; read-back difference 0 રહ્યો. ફરી applyમાં 0 નવા row આવ્યા. જૂના process/task row અને task 3686 અસ્પર્શિત રહ્યા. પાંચ school-year mismatch report થયા; D7 માટે restamp થયો નથી અને D8ના organisation 16ના ચાર task પણ અસ્પર્શિત છે. પુરાવો: `_evidence/db/live-migrations-20261216.txt`, `_evidence/db/live-legacy-{dry,apply,apply-again}-summary-20261216.json`, અને `D:/dev/pb-live-images/`ના before-images.
 
-> **અંતિમ ચકાસણી, ૧૬ ડિસેમ્બર ૨૦૨૬.** S2 થી S5 સુધીના browser, API, backend અને design gates પૂર્ણ થયા છે. Live database માટે જે પગલાં બાકી છે તે નીચે સ્પષ્ટ લખ્યાં છે.
+> **અંતિમ ચકાસણી, ૧૬ ડિસેમ્બર ૨૦૨૬.** S2 થી S5 સુધીના browser, API, backend અને design gates પૂર્ણ થયા છે. Live databaseનાં safeguards, ચાર migration અને tenant 6નો legacy-data move પણ પૂર્ણ અને ચકાસાયેલ છે; નીચે D7/D8 તથા બાકી business decisions સ્પષ્ટ લખ્યાં છે.
 
 દરેક વાક્ય પાછળ એક ચિહ્ન છે: **ચકાસેલું** (મેં ચલાવીને જોયું), **કોડમાં વાંચેલું**, **અનુમાન**, **ચકાસ્યું નથી**.
 
@@ -11,7 +11,7 @@
 - **પહેલાં:** "Process" ની બે અલગ સિસ્ટમ હતી, એકબીજા સાથે જોડાયેલી નહિ. Task પૂરું થાય તો process ને ખબર પડતી નહોતી, અને process માં step પૂરું કરો તો task પૂરું થતું નહોતું (ચકાસેલું: live પર એક ચાલુ process નું task ૫ ઑક્ટોબરથી એમ જ બાકી હતું).
 - **હવે:** એક જ સિસ્ટમ. દરેક step એક સામાન્ય task છે, જે Task Management, My Tasks અને Task Calendar માં દેખાય છે. ત્યાં પૂરું કરો તો process આગળ વધે; process માં પૂરું કરો તો task પૂરું થાય (ચકાસેલું: અસલી back end પર, task સ્વિચ બંધ અને ચાલુ બંને સ્થિતિમાં).
 - **તમારા જવાબ પ્રમાણે:** process એક સાથે બને, પણ દરેક step નું task તેના માણસને ત્યારે જ મળે જ્યારે આગળનું step પૂરું થાય (ચકાસેલું).
-- **જૂનો ડેટા:** dev પર ચાર migration એક પછી એક ચલાવી, માળખું ચકાસી, rollback અને ફરી apply કર્યું; rehearsal ફરી ચલાવતાં નવા process બન્યા નહિ. Liveમાં હજી migration અથવા legacy-data move ચલાવ્યા નથી.
+- **જૂનો ડેટા:** dev પર ચાર migration એક પછી એક ચલાવી, માળખું ચકાસી, rollback અને ફરી apply કર્યું. Live db3 પર `zz_probe_` rehearsal પછી એ જ ચાર migration એક પછી એક ચાલી; tenant 6નો dry run/apply/re-apply થયો અને જૂના row/task અસ્પર્શિત રહ્યા. પાંચ school-year mismatch report થયા; restamp થયો નથી.
 - **ચકાસણી:** links બંધ 123/123 અને links ચાલુ 124/124 API checks, backend ProcessBuilder 464 tests/10,583 assertions, Unit/Process 24/127, Automation 250/1,944, અને browser journey 17/17 — console, page અને request errors શૂન્ય.
 - **ચકાસ્યું નથી:** live સર્વર પર આ screen (deploy તમે કરશો), live પર cron/ઘડિયાળ, અસલી માણસો સાથે સમય માપવો.
 
@@ -78,7 +78,7 @@
 
 ## ૮. જૂનો ડેટા અને ડેટાબેઝ
 
-જૂનો data કાઢ્યો નથી. Devમાં scope columns, process runs scope, `process_groups` અને છુપાયેલી `Process builder` menu row માટેની ચાર migration લાગુ કરી, rollback/re-apply rehearsal પણ સફળ રહી. DB-CHANGELOGમાં આ કામ row 124 છે. Liveમાં data લખવાનું પગલું હજી Part Lની safeguards અને D7/D8ના માલિકી નિર્ણય પછી જ થશે.
+જૂનો data કાઢ્યો નથી. Devમાં scope columns, process runs scope, `process_groups` અને છુપાયેલી `Process builder` menu row માટેની ચાર migration લાગુ કરી, rollback/re-apply rehearsal પણ સફળ રહી. Live db3 પર પણ safeguards સાથે આ ચાર migration અને tenant 6નો legacy move પૂર્ણ થયો; બીજી applyમાં 0 નવા row આવ્યા. DB-CHANGELOGમાં આ કામ row 124 છે. D7ના પાંચ school-year-mismatch task restamp કરવાનો નિર્ણય અને D8ના organisation 16ના ચાર task અંગેનો નિર્ણય હજુ માલિકનો છે; બંનેમાં કોઈ ફેરફાર કર્યો નથી.
 
 ## ૯. બીજા કામ સાથે સંકલન
 
@@ -105,4 +105,4 @@
 
 ## ૧૧. જે ચકાસ્યું નથી અથવા બાકી છે
 
-હજી બાકી: live before-image/probe અને migrations, D7 Scholar Cloneના પાંચ tasks, D8 RK Fibergridના ચાર orphan tasks, D14 task-link switch, D15 live scheduler, D16 બે requests મોકલવી, અને D18 department merge/delete policy. Liveમાં કંઈ લખતા પહેલાં Part Lની safeguards ફરજિયાત છે. Firefox/Safari, screen reader, dark theme અને live deployment આ passમાં ચકાસ્યાં નથી.
+હજી બાકી: D7 Scholar Cloneના પાંચ school-year-mismatch task restamp કરવા કે નહીં, D8 RK Fibergridના ચાર task સાથે શું કરવું, D14 task-link switch, D15 live scheduler, D16 બે requests મોકલવી, અને D18 department merge/delete policy. Live migration અને tenant 6 move પૂર્ણ છે; Firefox/Safari, screen reader, dark theme, live deployment અને અસલી માણસો સાથે સમય માપવો આ passમાં ચકાસ્યાં નથી.
