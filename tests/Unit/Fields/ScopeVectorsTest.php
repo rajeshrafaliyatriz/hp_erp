@@ -11,7 +11,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Runs the scope rules R1 to R5 against the hand-written truth table `scope-vectors.json` (the TypeScript resolver runs the same file). Every case of the file is its own
+ * Runs the scope rules R1 to R5 against the hand-written truth table `scope-vectors.json`. There is deliberately NO TypeScript copy of these rules (the contract says the client renders what
+ * the server resolved and never decides scope itself), so this is the file's only reader; what the two languages DO share is the validation of an answer (`validation-vectors.json`, run by
+ * `ValidatorVectorsTest` here and by `lib/fields/validation-vectors.test.ts` in the front end). Every case of the file is its own
  * data-provider row, so a failure names the case. The organisations of the file are numbered in the order the file lists them (P = 1, B1 = 2, B2 = 3, O = 4, X = 5).
  */
 final class ScopeVectorsTest extends TestCase
