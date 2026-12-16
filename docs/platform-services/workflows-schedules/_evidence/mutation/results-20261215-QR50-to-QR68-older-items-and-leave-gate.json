@@ -1,0 +1,320 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (598 tests, 2665 assertions)",
+    "seconds": 200.7,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 19,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-50",
+      "what": "the older items are no longer limited to the places the questions left: the page can hold more than 200",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxOlderItemsTest::test_a_pile_of_older_items_never_pushes_a_workflow_question_off_the_page"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalInboxOlderItemsTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php"
+      ],
+      "seconds": 27.1,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-51",
+      "what": "the page is cut oldest-first over BOTH sources, so a pile of old leave steps pushes the workflow question off",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxOlderItemsTest::test_a_pile_of_older_items_never_pushes_a_workflow_question_off_the_page"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalInboxOlderItemsTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php"
+      ],
+      "seconds": 17.9,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-52",
+      "what": "the two sources are not put in one order: oldest-waiting first is gone",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxOlderItemsTest::test_a_pile_of_older_items_never_pushes_a_workflow_question_off_the_page",
+        "Tests\\Feature\\Automation\\ApprovalInboxOlderItemsTest::test_an_older_item_that_is_older_than_the_question_comes_first_and_one_that_is_newer_comes_after",
+        "Tests\\Feature\\Automation\\ApprovalInboxOlderItemsTest::test_one_list_holds_the_workflows_question_and_what_waits_in_the_older_engines_oldest_first_each_saying_what_it_is"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalInboxOlderItemsTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php"
+      ],
+      "seconds": 14.9,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-53",
+      "what": "a failure of the older engines takes the whole inbox down (the questions that can be answered are lost too)",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_a_question_whose_run_is_no_longer_waiting_cannot_be_answered",
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_an_administrator_sees_every_question_of_their_organisation",
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_approving_records_who_and_why_wakes_the_run_and_takes_the_question_off_the_list",
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_the_inbox_lists_exactly_the_questions_put_to_the_caller_and_says_what_each_is",
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_the_inbox_never_shows_another_organisations_questions",
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_the_view_right_alone_reads_but_cannot_answer"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalInboxOlderItemsTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php"
+      ],
+      "seconds": 32.1,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-54",
+      "what": "when the older engines cannot be read the page does not say so (a partial list looks complete)",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxOlderItemsTest::test_when_the_older_engines_cannot_be_read_the_questions_that_can_be_answered_are_still_shown_and_the_page_says_so"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalInboxOlderItemsTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php"
+      ],
+      "seconds": 25.1,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-55",
+      "what": "the failure to read the older engines is not logged",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxOlderItemsTest::test_when_the_older_engines_cannot_be_read_the_questions_that_can_be_answered_are_still_shown_and_the_page_says_so"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalInboxOlderItemsTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php"
+      ],
+      "seconds": 17.4,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-56",
+      "what": "a workflow question no longer says it can be answered here (no Approve and Reject on the screen)",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_the_inbox_lists_exactly_the_questions_put_to_the_caller_and_says_what_each_is",
+        "Tests\\Feature\\Automation\\ApprovalInboxOlderItemsTest::test_one_list_holds_the_workflows_question_and_what_waits_in_the_older_engines_oldest_first_each_saying_what_it_is"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalInboxOlderItemsTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php"
+      ],
+      "seconds": 13.4,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-57",
+      "what": "a workflow question's key is no longer its own: it can be mistaken for an older item with the same number",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_the_inbox_lists_exactly_the_questions_put_to_the_caller_and_says_what_each_is",
+        "Tests\\Feature\\Automation\\ApprovalInboxOlderItemsTest::test_a_pile_of_older_items_never_pushes_a_workflow_question_off_the_page",
+        "Tests\\Feature\\Automation\\ApprovalInboxOlderItemsTest::test_an_older_item_that_is_older_than_the_question_comes_first_and_one_that_is_newer_comes_after",
+        "Tests\\Feature\\Automation\\ApprovalInboxOlderItemsTest::test_one_list_holds_the_workflows_question_and_what_waits_in_the_older_engines_oldest_first_each_saying_what_it_is",
+        "Tests\\Feature\\Automation\\ApprovalInboxOlderItemsTest::test_when_the_older_engines_cannot_be_read_the_questions_that_can_be_answered_are_still_shown_and_the_page_says_so"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalInboxOlderItemsTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php"
+      ],
+      "seconds": 8.4,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-58",
+      "what": "a role without approve_leave is shown leave and attendance requests the leave screen would refuse",
+      "file": "app/Domain/Automation/Approval/DomainApprovals.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_a_role_without_the_right_to_decide_leave_is_shown_no_leave_or_attendance_item_but_still_the_others"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/DomainApprovalsTest.php"
+      ],
+      "seconds": 15.1,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-59",
+      "what": "a Team or Department role is shown requests of people outside its scope",
+      "file": "app/Domain/Automation/Approval/DomainApprovals.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_a_team_role_is_shown_only_its_own_peoples_requests_and_a_department_role_only_its_departments",
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_the_scope_does_not_hide_the_other_points_and_an_unreadable_subject_is_not_hidden_by_it"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/DomainApprovalsTest.php"
+      ],
+      "seconds": 18.3,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-60",
+      "what": "a request whose person cannot be read vanishes (scope is judged on a person nobody could name)",
+      "file": "app/Domain/Automation/Approval/DomainApprovals.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_the_scope_does_not_hide_the_other_points_and_an_unreadable_subject_is_not_hidden_by_it"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/DomainApprovalsTest.php"
+      ],
+      "seconds": 19.8,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-61",
+      "what": "a person is shown their own leave or attendance request, which the screen refuses",
+      "file": "app/Domain/Automation/Approval/DomainApprovals.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_the_decision_screens_refuse_your_own_request_so_it_is_not_listed_for_you"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/DomainApprovalsTest.php"
+      ],
+      "seconds": 18.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-62",
+      "what": "the leave gate is asked of every point, so an offer or a task is hidden by the leave matrix",
+      "file": "app/Domain/Automation/Approval/DomainApprovals.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_a_role_without_the_right_to_decide_leave_is_shown_no_leave_or_attendance_item_but_still_the_others"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/DomainApprovalsTest.php"
+      ],
+      "seconds": 16.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-63",
+      "what": "attendance corrections are no longer decided through the leave gate",
+      "file": "app/Domain/Automation/Approval/DomainApprovalPoints.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_a_role_without_the_right_to_decide_leave_is_shown_no_leave_or_attendance_item_but_still_the_others",
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_a_team_role_is_shown_only_its_own_peoples_requests_and_a_department_role_only_its_departments",
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_the_decision_screens_refuse_your_own_request_so_it_is_not_listed_for_you"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/DomainApprovalsTest.php"
+      ],
+      "seconds": 17.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-64",
+      "what": "the scope of a role means nothing: every person is covered",
+      "file": "app/Domain/Automation/Approval/LeaveDecisionAuthority.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_a_team_role_is_shown_only_its_own_peoples_requests_and_a_department_role_only_its_departments",
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_the_scope_does_not_hide_the_other_points_and_an_unreadable_subject_is_not_hidden_by_it"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/DomainApprovalsTest.php"
+      ],
+      "seconds": 12.1,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-65",
+      "what": "the right to decide means nothing: every role may",
+      "file": "app/Domain/Automation/Approval/LeaveDecisionAuthority.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_a_role_without_the_right_to_decide_leave_is_shown_no_leave_or_attendance_item_but_still_the_others"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/DomainApprovalsTest.php"
+      ],
+      "seconds": 11.7,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-66",
+      "what": "the wrong right is asked of the leave matrix",
+      "file": "app/Domain/Automation/Approval/LeaveDecisionAuthority.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_a_closed_or_deleted_leave_request_is_not_listed_even_if_a_step_was_left_pending",
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_a_leave_span_reads_as_a_person_would_say_it",
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_a_leave_step_is_listed_by_the_leave_modules_own_rule_for_every_role",
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_a_role_without_the_right_to_decide_leave_is_shown_no_leave_or_attendance_item_but_still_the_others",
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_a_subject_that_cannot_be_described_is_called_by_its_points_name_and_number",
+        "Tests\\Feature\\Automation\\DomainApprovalsTest::test_a_table_this_host_does_not_have_never_takes_the_whole_list_down"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/DomainApprovalsTest.php"
+      ],
+      "seconds": 14.3,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-67",
+      "what": "the builder is not told which words may decide, so its picker offers choices the server refuses",
+      "file": "app/Domain/Automation/Registry/Providers/CoreProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Unit\\Automation\\ApprovalValidatorTest::test_the_registry_tells_the_builder_which_words_may_decide_so_it_never_offers_one_the_server_refuses"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 26.9,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-68",
+      "what": "the validator accepts a word the registry never offered to decide (a group or the owner)",
+      "file": "app/Domain/Automation/Approval/ApprovalSteps.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Unit\\Automation\\ApprovalValidatorTest::test_a_group_or_the_workflows_own_owner_cannot_be_the_decider",
+        "Tests\\Unit\\Automation\\ApprovalValidatorTest::test_the_decider_words_are_exactly_these_four"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 26.1,
+      "restored_identical": true
+    }
+  ]
+}

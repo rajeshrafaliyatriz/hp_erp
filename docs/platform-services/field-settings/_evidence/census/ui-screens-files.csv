@@ -1,0 +1,1489 @@
+source,access_link,file,hops
+hooks/content-map-crm.ts,/gtm/command-center,components/domain/gtm/command-center-view.tsx,0
+hooks/content-map-crm.ts,/gtm/command-center,components/domain/gtm/deals-view.tsx,1
+hooks/content-map-crm.ts,/gtm/command-center,components/domain/gtm/gtm-shared.tsx,1
+hooks/content-map-crm.ts,/module/crm/command-center,components/domain/gtm/command-center-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/command-center,components/domain/gtm/deals-view.tsx,1
+hooks/content-map-crm.ts,/module/crm/command-center,components/domain/gtm/gtm-shared.tsx,1
+hooks/content-map-crm.ts,/module/crm/signals,components/domain/crm/market-signals-view.tsx,0
+hooks/content-map-crm.ts,/signals,components/domain/crm/market-signals-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/marketing/signal-inbox,components/domain/crm/market-signals-view.tsx,0
+hooks/content-map-crm.ts,/gtm/playbooks,components/domain/gtm/playbooks-view.tsx,0
+hooks/content-map-crm.ts,/gtm/playbooks,components/domain/gtm/gtm-shared.tsx,1
+hooks/content-map-crm.ts,/module/crm/playbooks,components/domain/gtm/playbooks-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/playbooks,components/domain/gtm/gtm-shared.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/organization-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/bulk-send-message-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/bulk-send-sms-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/create-organization-modal.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/crm-duplicates-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/crm-import-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/crm-recycle-bin-link.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/crm-saved-views.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/org-scopes.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/people-table.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/message-draft-panel.tsx,2
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/fact-suggestions.tsx,2
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/org-account-discovered.tsx,2
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/org-account-duplicates.tsx,2
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/org-account-parts.tsx,2
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/create-contact-modal.tsx,2
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/person-drawer.tsx,2
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/fact-parts.tsx,3
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/people/person-panel.tsx,3
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/crm-schedule-tab.tsx,4
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/send-email-dialog.tsx,4
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/send-sms-dialog.tsx,4
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/people/person-deals.tsx,4
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/people/person-overview.tsx,4
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/people/person-tabs.tsx,4
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,components/domain/crm/people/person-transfer-dialog.tsx,4
+hooks/content-map-crm.ts,/gtm/campaigns,components/domain/gtm/campaigns-view.tsx,0
+hooks/content-map-crm.ts,/gtm/campaigns,components/domain/gtm/gtm-shared.tsx,1
+hooks/content-map-crm.ts,/gtm/campaigns,components/domain/gtm/campaigns-shared.tsx,1
+hooks/content-map-crm.ts,/gtm/campaigns,components/domain/gtm/campaigns-detail.tsx,1
+hooks/content-map-crm.ts,/gtm/campaigns,components/domain/gtm/campaigns-segments.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/campaigns,components/domain/crm/campaign-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/marketing/campaigns,components/domain/crm/create-campaign-modal.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/campaigns,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/campaigns,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/campaigns,components/domain/crm/crm-import-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/campaigns,components/domain/crm/crm-recycle-bin-link.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/campaigns,components/domain/crm/crm-saved-views.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/campaigns,components/domain/crm/campaign-parts.tsx,2
+hooks/content-map-crm.ts,/module/crm/marketing/leads,components/domain/crm/lead-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/marketing/leads,components/domain/crm/bulk-send-message-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/leads,components/domain/crm/bulk-send-sms-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/leads,components/domain/crm/create-lead-modal.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/leads,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/leads,components/domain/crm/crm-duplicates-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/leads,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/leads,components/domain/crm/crm-import-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/leads,components/domain/crm/crm-recycle-bin-link.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/leads,components/domain/crm/crm-saved-views.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/leads,components/domain/crm/lead-parts.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/leads,components/domain/crm/message-draft-panel.tsx,2
+hooks/content-map-crm.ts,/module/crm/sales/opportunities,components/domain/crm/opportunity-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/sales/opportunities,components/domain/crm/create-opportunity-modal.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/opportunities,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/opportunities,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/opportunities,components/domain/crm/crm-import-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/opportunities,components/domain/crm/crm-recycle-bin-link.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/opportunities,components/domain/crm/crm-saved-views.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/opportunities,components/domain/crm/opportunity-kanban-view.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/opportunities,components/domain/crm/opportunity-parts.tsx,2
+hooks/content-map-crm.ts,/gtm/deals,components/domain/crm/opportunity-list-view.tsx,0
+hooks/content-map-crm.ts,/gtm/deals,components/domain/crm/create-opportunity-modal.tsx,1
+hooks/content-map-crm.ts,/gtm/deals,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/gtm/deals,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/gtm/deals,components/domain/crm/crm-import-dialog.tsx,1
+hooks/content-map-crm.ts,/gtm/deals,components/domain/crm/crm-recycle-bin-link.tsx,1
+hooks/content-map-crm.ts,/gtm/deals,components/domain/crm/crm-saved-views.tsx,1
+hooks/content-map-crm.ts,/gtm/deals,components/domain/crm/opportunity-kanban-view.tsx,1
+hooks/content-map-crm.ts,/gtm/deals,components/domain/crm/opportunity-parts.tsx,2
+hooks/content-map-crm.ts,/module/crm/sales/quotes,components/domain/crm/quote-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/sales/quotes,components/domain/crm/create-quote-modal.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/quotes,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/quotes,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/quotes,components/domain/crm/crm-import-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/quotes,components/domain/crm/crm-recycle-bin-link.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/quotes,components/domain/crm/crm-saved-views.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/sales-orders,components/domain/crm/sales-order-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/sales/sales-orders,components/domain/crm/create-sales-order-modal.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/sales-orders,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/sales-orders,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/sales-orders,components/domain/crm/crm-import-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/sales-orders,components/domain/crm/crm-recycle-bin-link.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/sales-orders,components/domain/crm/crm-saved-views.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/invoices,components/domain/crm/invoice-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/sales/invoices,components/domain/crm/create-invoice-modal.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/invoices,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/invoices,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/invoices,components/domain/crm/crm-import-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/invoices,components/domain/crm/crm-recycle-bin-link.tsx,1
+hooks/content-map-crm.ts,/module/crm/sales/invoices,components/domain/crm/crm-saved-views.tsx,1
+hooks/content-map-crm.ts,/gtm/customers,components/domain/gtm/customers-view.tsx,0
+hooks/content-map-crm.ts,/gtm/customers,components/domain/gtm/gtm-shared.tsx,1
+hooks/content-map-crm.ts,/gtm/customers,components/domain/gtm/customers-detail.tsx,1
+hooks/content-map-crm.ts,/gtm/customers,components/domain/gtm/customers-renewals.tsx,1
+hooks/content-map-crm.ts,/gtm/customers,components/domain/gtm/customers-agent.tsx,1
+hooks/content-map-crm.ts,/module/crm/customers,components/domain/gtm/customers-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/customers,components/domain/gtm/gtm-shared.tsx,1
+hooks/content-map-crm.ts,/module/crm/customers,components/domain/gtm/customers-detail.tsx,1
+hooks/content-map-crm.ts,/module/crm/customers,components/domain/gtm/customers-renewals.tsx,1
+hooks/content-map-crm.ts,/module/crm/customers,components/domain/gtm/customers-agent.tsx,1
+hooks/content-map-crm.ts,/gtm/agents,components/domain/gtm/agents-view.tsx,0
+hooks/content-map-crm.ts,/gtm/agents,components/domain/gtm/gtm-shared.tsx,1
+hooks/content-map-crm.ts,/module/crm/agents,components/domain/gtm/agents-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/agents,components/domain/gtm/gtm-shared.tsx,1
+hooks/content-map-crm.ts,/module/crm/reports,components/domain/crm/crm-reports-shell.tsx,0
+hooks/content-map-crm.ts,/gtm/reports,components/domain/crm/crm-reports-shell.tsx,0
+hooks/content-map-crm.ts,/module/crm/support/reports,components/domain/crm/crm-reports-view.tsx,0
+hooks/content-map-crm.ts,/gtm/monitoring,components/domain/gtm/monitoring-view.tsx,0
+hooks/content-map-crm.ts,/gtm/monitoring,components/domain/gtm/gtm-shared.tsx,1
+hooks/content-map-crm.ts,/module/crm/monitoring,components/domain/gtm/monitoring-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/monitoring,components/domain/gtm/gtm-shared.tsx,1
+hooks/content-map-crm.ts,/module/crm/marketing/consent,components/domain/crm/consent-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/support/assets,components/domain/crm/asset-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/support/assets,components/domain/crm/create-asset-modal.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/assets,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/assets,components/domain/crm/crm-duplicates-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/assets,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/assets,components/domain/crm/crm-import-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/assets,components/domain/crm/crm-recycle-bin-link.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/assets,components/domain/crm/crm-saved-views.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/tickets,components/domain/crm/ticket-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/support/tickets,components/domain/crm/create-ticket-modal.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/tickets,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/tickets,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/tickets,components/domain/crm/crm-import-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/tickets,components/domain/crm/crm-recycle-bin-link.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/tickets,components/domain/crm/crm-saved-views.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/tickets,components/domain/crm/ticket-sla-badge.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/faq,components/domain/crm/faq-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/support/faq,components/domain/crm/create-faq-modal.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/faq,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/faq,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/faq,components/domain/crm/crm-import-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/faq,components/domain/crm/crm-recycle-bin-link.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/service-contracts,components/domain/crm/service-contract-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/support/service-contracts,components/domain/crm/create-service-contract-modal.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/service-contracts,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/service-contracts,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/service-contracts,components/domain/crm/crm-import-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/service-contracts,components/domain/crm/crm-recycle-bin-link.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/service-contracts,components/domain/crm/crm-saved-views.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/email-templates,components/domain/crm/email-template-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/support/email-templates,components/domain/crm/create-email-template-modal.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/email-templates,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/email-templates,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/organization-list-view.tsx,0
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/bulk-send-message-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/bulk-send-sms-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/create-organization-modal.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/crm-bulk-action-bar.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/crm-duplicates-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/crm-export-button.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/crm-import-dialog.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/crm-recycle-bin-link.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/crm-saved-views.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/org-scopes.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/people-table.tsx,1
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/message-draft-panel.tsx,2
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/fact-suggestions.tsx,2
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/org-account-discovered.tsx,2
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/org-account-duplicates.tsx,2
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/org-account-parts.tsx,2
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/create-contact-modal.tsx,2
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/person-drawer.tsx,2
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/fact-parts.tsx,3
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/people/person-panel.tsx,3
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/crm-schedule-tab.tsx,4
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/send-email-dialog.tsx,4
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/send-sms-dialog.tsx,4
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/people/person-deals.tsx,4
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/people/person-overview.tsx,4
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/people/person-tabs.tsx,4
+hooks/content-map-crm.ts,/module/crm/support/organizations,components/domain/crm/people/person-transfer-dialog.tsx,4
+hooks/content-map-m0.ts,(menuId  / submenuId ),components/domain/main-dashboard/main-dashboard.tsx,1
+hooks/content-map-m0.ts,(menuId  / submenuId ),components/domain/main-dashboard/hr/hr-dashboard.tsx,2
+hooks/content-map-m0.ts,(menuId  / submenuId ),components/domain/main-dashboard/me/me-dashboard.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/organization-profile,components/domain/organization/organization-profile-tabs.tsx,0
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/organization-profile,components/domain/organization/components.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/organization-profile,components/domain/organization/organization-information.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/organization-profile,components/domain/organization/institutes-tab.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/organization-profile,components/domain/organization/centers-summary.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/organization-profile,components/domain/organization/organization-structure-tree.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/organization-profile,components/domain/organization/organization-information-edit-panel.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/organization-profile,components/domain/organization/organization-structure-graph.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,components/domain/organization/department-management/department-list.tsx,0
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,components/domain/organization/components.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,components/domain/organization/department-management/department-pickers.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,components/domain/organization/department-management/edit-department-dialog.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,components/domain/organization/department-management/department-create-wizard.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,components/domain/organization/department-management/department-delete-merge-dialog.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,components/domain/organization/department-management/duplicate-department-dialog.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,components/domain/organization/department-management/department-employees-panel.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,components/domain/organization/department-management/department-job-roles-panel.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,components/domain/organization/department-management/sops-tab.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,components/domain/organization/department-management/policies-tab.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,components/domain/organization/department-management/rules-tab.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,components/domain/organization/department-management/job-role-merge-dialog.tsx,3
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/shift-master,components/domain/organization/shift-master.tsx,0
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/centers,components/domain/organization/center-master.tsx,0
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/my-department-documents,components/domain/documents/my-department-documents.tsx,0
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/my-department-documents,components/domain/documents/document-card-grid.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/my-department-documents,components/domain/documents/document-table-view.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/my-department-documents,components/domain/documents/document-detail-dialog.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/my-department-documents,components/domain/documents/document-folder-tree.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/my-department-documents,components/domain/documents/document-processing-progress.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/my-department-documents,components/domain/documents/document-batch-upload-progress.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/my-department-documents,components/domain/documents/document-upload-dropzone.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/my-department-documents,components/domain/documents/documents-ui.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/my-department-documents,components/domain/documents/highlighted-snippet.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/my-department-documents,components/domain/documents/document-processing-steps.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/employee-directory.tsx,0
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/employee-avatar.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/employee-directory-parts/import-employees-dialog.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/employee-directory-parts/bulk-actions-bar.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/employee-directory-parts/network-view.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/employee-transfer-dialog.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/employee-directory-sheets.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/center-department-fields.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/employee-directory-parts/add-employee-sheet.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/employee-transfer-history.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/edit-employee/personal-info-tab.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/edit-employee/upload-doc-tab.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/edit-employee/jobrole-skill-tab.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/edit-employee/jobrole-tasks-tab.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/edit-employee/lor-tab.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/edit-employee/competency-assessment-tab.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/edit-employee/certificates-tab.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/employee-directory-parts/attendance-grid.tsx,3
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,components/domain/organization/edit-employee/custom-fields-section.tsx,3
+hooks/content-map-m1.ts,/module/organizational-management/user-management/role-and-permissions,components/domain/organization/role-permissions.tsx,0
+hooks/content-map-m1.ts,/module/organizational-management/user-management/role-and-permissions,components/domain/organization/role-permissions-view.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/user-management/role-and-permissions,components/domain/organization/role-permissions-notices.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/role-and-permissions,components/domain/organization/role-permissions-role-list.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/role-and-permissions,components/domain/organization/role-permissions-role-dialogs.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/user-management/role-and-permissions,components/domain/organization/role-permissions-matrix.tsx,2
+hooks/content-map-m1.ts,/module/organizational-management/compliance-and-discipline/compliance-library,components/domain/hrms/compliance-discipline/compliance-library-management.tsx,0
+hooks/content-map-m1.ts,/module/organizational-management/compliance-and-discipline/compliance-library,components/domain/hrms/compliance-discipline/compliance-library-management-shared.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/compliance-and-discipline/compliance-library,components/domain/hrms/compliance-discipline/compliance-library-management-toolbar.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/compliance-and-discipline/compliance-library,components/domain/hrms/compliance-discipline/compliance-library-management-dialogs.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/compliance-and-discipline/disciplinary-library,components/domain/hrms/compliance-discipline/disciplinary-management.tsx,0
+hooks/content-map-m1.ts,/module/organizational-management/compliance-and-discipline/disciplinary-library,components/domain/hrms/compliance-discipline/disciplinary-management-form.tsx,1
+hooks/content-map-m1.ts,/module/organizational-management/readiness-gates,components/domain/organization/organization-readiness.tsx,0
+hooks/content-map-m2.ts,/module/capability-intelligence/dashboard,components/domain/competency/cm-command-center.tsx,0
+hooks/content-map-m2.ts,/module/capability-intelligence/dashboard,components/domain/competency/cm-command-center-view.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/dashboard,components/domain/competency/record-readers-only.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-library,components/domain/competency/cm-competency-library.tsx,0
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-library,components/domain/competency/competency-level-descriptions.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-library,components/domain/competency/competency-taxonomy-manager.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-library,components/domain/competency/competency-form.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-library,components/domain/competency/competency-import-result-dialog.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-library,components/domain/competency/library-drawer-actions.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,components/domain/competency/cm-framework-mapping.tsx,0
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,components/domain/competency/role-requirements-panel.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,components/domain/competency/cm-reconciliation-view.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,components/domain/competency/cm-engine-settings.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,components/domain/competency/cm-group-weights.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,components/domain/competency/framework-adopt-dialog.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,components/domain/competency/task-competencies-panel.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,components/domain/competency/framework-default-levels.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,components/domain/competency/cm-role-needs-view.tsx,2
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,components/domain/competency/competency-level-descriptions.tsx,2
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,components/domain/competency/engine-settings-panel.tsx,2
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,components/domain/competency/evidence-settings-panel.tsx,2
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,components/domain/competency/group-weights-panel.tsx,2
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/cm-libraries-taxonomy.tsx,0
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/libraries/library-tab.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/libraries/work-composition-dialog.tsx,2
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/libraries/shape-grid.tsx,2
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/libraries/library-detail-modal.tsx,2
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/libraries/library-form.tsx,2
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/libraries/taxonomy-manager.tsx,2
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/libraries/library-delete-note.tsx,2
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/libraries/catalogue-adopt-dialog.tsx,2
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/load-state.tsx,3
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/libraries/course-builder-panel.tsx,3
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/libraries/task-execution-panel.tsx,3
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/libraries/eso-panel.tsx,3
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/role-competency-inline-panel.tsx,3
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,components/domain/competency/libraries/levels-of-responsibility.tsx,3
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-explorer,components/domain/competency/cm-taxonomy-ontology.tsx,0
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-explorer,components/domain/competency/cm-role-needs-view.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/audit,components/domain/competency/cm-audit.tsx,0
+hooks/content-map-m2.ts,/module/capability-intelligence/audit,components/domain/competency/audit/approval-queue.tsx,1
+hooks/content-map-m2.ts,/module/capability-intelligence/audit,components/domain/competency/audit/approval-gate-panel.tsx,2
+hooks/content-map-m2.ts,/module/capability-intelligence/audit,components/domain/competency/audit/approval-reject-dialog.tsx,2
+hooks/content-map-m2.ts,/module/talent-management/employee-profiles,components/domain/competency/cm-employee-profiles.tsx,0
+hooks/content-map-m2.ts,/module/talent-management/employee-profiles,components/domain/competency/kasba-rating-panel.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/employee-profiles,components/domain/competency/cm-self-rating-panel.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/employee-profiles,components/domain/competency/employee-notes-card.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/employee-profiles,components/domain/competency/cm-capability-progress.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/employee-profiles,components/domain/competency/ask-first.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/employee-profiles,components/domain/competency/profile-readiness-bar.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/employee-profiles,components/domain/competency/competency-level-descriptions.tsx,2
+hooks/content-map-m2.ts,/module/lms/assessments,components/domain/competency/cm-assessment-workspace.tsx,0
+hooks/content-map-m2.ts,/module/lms/assessments,components/domain/competency/cm-assessment-generator.tsx,1
+hooks/content-map-m2.ts,/module/lms/assessments,components/domain/competency/cm-assessment-author.tsx,1
+hooks/content-map-m2.ts,/module/lms/assessments,components/domain/competency/cm-assessment-console.tsx,1
+hooks/content-map-m2.ts,/module/lms/assessments,components/domain/competency/campaign-detail-tabs.tsx,1
+hooks/content-map-m2.ts,/module/lms/assessments,components/domain/competency/record-readers-only.tsx,1
+hooks/content-map-m2.ts,/module/lms/assessments,components/domain/competency/load-state.tsx,2
+hooks/content-map-m2.ts,/module/lms/training-and-records/capability-gap-inbox,components/domain/lms/gap-inbox/capability-gap-inbox.tsx,1
+hooks/content-map-m2.ts,/module/lms/training-and-records/capability-gap-inbox,components/domain/lms/gap-inbox/gap-detail-drawer.tsx,2
+hooks/content-map-m2.ts,/module/lms/training-and-records/capability-gap-inbox,components/domain/lms/gap-inbox/map-existing-course-dialog.tsx,2
+hooks/content-map-m2.ts,/module/lms/training-and-records/capability-gap-inbox,components/domain/lms/gap-inbox/dismiss-reason-dialog.tsx,2
+hooks/content-map-m2.ts,/module/lms/training-and-records/capability-gap-inbox,components/domain/lms/gap-inbox/needs-assessment-panel.tsx,2
+hooks/content-map-m2.ts,/module/lms/training-and-records/capability-gap-inbox,components/domain/lms/gap-inbox/link-assessment-dialog.tsx,3
+hooks/content-map-m2.ts,/module/talent-management/development-and-career-paths,components/domain/competency/cm-development-career.tsx,0
+hooks/content-map-m2.ts,/module/talent-management/development-and-career-paths,components/domain/competency/competency-focus-banner.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/development-and-career-paths,components/domain/competency/plan-approval-block.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/development-and-career-paths,components/domain/competency/plan-closing-block.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/development-and-career-paths,components/domain/competency/career-path-requirements-badge.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/development-and-career-paths,components/domain/competency/career-next-role.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/development-and-career-paths,components/domain/competency/plan-kpi.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/development-and-career-paths,components/domain/competency/plan-menus.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/capability-progress,components/domain/talent/development/capability-progress-record.tsx,0
+hooks/content-map-m2.ts,/module/talent-management/certifications,components/domain/competency/cm-certifications.tsx,0
+hooks/content-map-m2.ts,/module/talent-management/certifications,components/domain/competency/competency-focus-banner.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/certifications,components/domain/competency/record-readers-only.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/certifications,components/domain/competency/course-certificate-register-view.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/certifications,components/domain/competency/credential-reject-dialog.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/certifications,components/domain/competency/my-credential-parts.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/certifications,components/domain/competency/ask-first.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/certifications,components/domain/competency/certification-menus.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/my-capability,components/domain/competency/cm-my-capability-screen.tsx,0
+hooks/content-map-m2.ts,/module/talent-management/my-capability,components/domain/competency/cm-my-capability-view.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/my-capability,components/domain/competency/cm-gap-learning-panel.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/my-capability,components/domain/competency/cm-capability-progress.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/my-capability,components/domain/competency/cm-my-assessment.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/my-capability,components/domain/competency/cm-self-rating-panel.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/my-capability,components/domain/competency/assessment-paper.tsx,2
+hooks/content-map-m2.ts,/module/talent-management/my-capability,components/domain/competency/cm-assessment-result.tsx,2
+hooks/content-map-m2.ts,/module/talent-management/my-capability,components/domain/competency/competency-level-descriptions.tsx,2
+hooks/content-map-m2.ts,/module/lms/learning/my-assessment,components/domain/competency/cm-my-assessment.tsx,0
+hooks/content-map-m2.ts,/module/lms/learning/my-assessment,components/domain/competency/assessment-paper.tsx,1
+hooks/content-map-m2.ts,/module/lms/learning/my-assessment,components/domain/competency/cm-assessment-result.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/my-certifications,components/domain/competency/my-certifications.tsx,0
+hooks/content-map-m2.ts,/module/talent-management/my-certifications,components/domain/competency/my-course-certificates.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/my-certifications,components/domain/competency/my-credential-parts.tsx,1
+hooks/content-map-m2.ts,/module/talent-management/my-certifications,components/domain/competency/course-certificates-view.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/talent-dashboard,components/domain/talent/dashboard/talent-dashboard.tsx,1
+hooks/content-map-m3.ts,/module/talent-management/recruitment,components/domain/talent/recruitment/recruitment-center.tsx,1
+hooks/content-map-m3.ts,/module/talent-management/recruitment,components/domain/talent/recruitment/candidate-detail-panel.tsx,1
+hooks/content-map-m3.ts,/module/talent-management/recruitment,components/domain/talent/recruitment/candidate-kanban.tsx,1
+hooks/content-map-m3.ts,/module/talent-management/recruitment,components/domain/talent/profile/talent-profile-view.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/recruitment,components/domain/talent/recruitment/recruitment-action-drawer.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/recruitment,components/domain/talent/recruitment/poster-menu.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/recruitment,components/domain/talent/recruitment/interview-tools-drawer.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/recruitment,components/domain/talent/recruitment/recruitment-signals-tab.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/recruitment,components/domain/talent/recruitment/resume-review-block.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/recruitment,components/domain/talent/recruitment/candidate-assessment-block.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/recruitment,components/domain/talent/recruitment/job-posting-form.tsx,3
+hooks/content-map-m3.ts,/module/talent-management/recruitment,components/domain/talent/recruitment/candidate-application-form.tsx,3
+hooks/content-map-m3.ts,/module/talent-management/onboarding,components/domain/talent/onboarding/onboarding-center.tsx,1
+hooks/content-map-m3.ts,/module/talent-management/onboarding,components/domain/talent/onboarding/onboarding-shared.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/onboarding,components/domain/talent/onboarding/onboarding-sheets.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/onboarding,components/domain/talent/onboarding/onboarding-sidebar.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/onboarding,components/domain/talent/onboarding/onboarding-tabs.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/onboarding,components/domain/talent/performance/performance-shared.tsx,3
+hooks/content-map-m3.ts,/module/talent-management/performance-reviews-and-appraisals,components/domain/talent/performance/performance-center.tsx,1
+hooks/content-map-m3.ts,/module/talent-management/performance-reviews-and-appraisals,components/domain/talent/performance/performance-tabs.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/performance-reviews-and-appraisals,components/domain/talent/performance/performance-sidebar.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/performance-reviews-and-appraisals,components/domain/talent/performance/nine-box-grid.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/performance-reviews-and-appraisals,components/domain/talent/performance/performance-shared.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/performance-reviews-and-appraisals,components/domain/talent/performance/performance-review-explain.tsx,3
+hooks/content-map-m3.ts,/module/talent-management/compensation,components/domain/talent/performance/performance-center.tsx,1
+hooks/content-map-m3.ts,/module/talent-management/compensation,components/domain/talent/performance/performance-tabs.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/compensation,components/domain/talent/performance/performance-sidebar.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/compensation,components/domain/talent/performance/nine-box-grid.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/compensation,components/domain/talent/performance/performance-shared.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/compensation,components/domain/talent/performance/performance-review-explain.tsx,3
+hooks/content-map-m3.ts,/module/talent-management/mobility-and-succession,components/domain/talent/mobility-succession/mobility-center.tsx,1
+hooks/content-map-m3.ts,/module/talent-management/mobility-and-succession,components/domain/talent/mobility-succession/mobility-job-match-explain.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/mobility-and-succession,components/domain/talent/mobility-succession/mobility-succession-explain.tsx,2
+hooks/content-map-m3.ts,/module/talent-management/offboarding,components/domain/talent/offboarding/offboarding-center.tsx,1
+hooks/content-map-m3.ts,/module/talent-management/administration,components/domain/talent/administration/admin-center.tsx,1
+hooks/content-map-m3.ts,/module/talent-management/administration,components/domain/talent/administration/hiring-team-panel.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/learning-dashboard,components/domain/lms/dashboard/lms-dashboard.tsx,1
+hooks/content-map-m4.ts,/module/lms/learning/learning-dashboard,components/domain/lms/dashboard/widgets/shared.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/learning-dashboard,components/domain/lms/dashboard/widgets/course-widgets.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/learning-dashboard,components/domain/lms/dashboard/widgets/calendar-widgets.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/learning-dashboard,components/domain/lms/dashboard/widgets/insight-widgets.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/learning-dashboard,components/domain/lms/dashboard/widgets/quick-actions-widget.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/learning-dashboard,components/domain/lms/dashboard/widgets/enroll-course-sheet.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/learning-dashboard,components/domain/lms/dashboard/widgets/skill-development-explain.tsx,3
+hooks/content-map-m4.ts,/module/lms/learning/learning-catalog,components/domain/lms/catalog/course-details-sheet.tsx,1
+hooks/content-map-m4.ts,/module/lms/learning/learning-catalog,components/domain/lms/catalog/course-form-sheet.tsx,1
+hooks/content-map-m4.ts,/module/lms/learning/learning-catalog,components/domain/lms/catalog/learning-catalog.tsx,1
+hooks/content-map-m4.ts,/module/lms/learning/learning-catalog,components/domain/lms/catalog/ai-course-sheet.tsx,1
+hooks/content-map-m4.ts,/module/lms/learning/learning-catalog,components/domain/lms/catalog/course-card-grid.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/learning-catalog,components/domain/lms/shared/multi-select.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/my-learning,components/domain/lms/delivery/learning-delivery-workspace.tsx,1
+hooks/content-map-m4.ts,/module/lms/learning/my-learning,components/domain/lms/sales-training/sales-training-launcher.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/my-learning,components/domain/lms/sales-training/sales-training-course.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/my-learning,components/domain/lms/client-presentation/client-presentation-launcher.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/my-learning,components/domain/lms/delivery/course-authoring.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/my-learning,components/domain/lms/delivery/awaiting-assessment.tsx,2
+hooks/content-map-m4.ts,/module/lms/learning/my-learning,components/domain/lms/delivery/course-version-banner.tsx,2
+hooks/content-map-m4.ts,/module/lms/simulation-learning,components/domain/lms/simulations/simulation-learning.tsx,1
+hooks/content-map-m4.ts,/module/lms/simulation-learning,components/domain/lms/simulations/add-simulation-dialog.tsx,2
+hooks/content-map-m4.ts,/module/lms/simulation-learning,components/domain/lms/simulations/simulation-detail-sheet.tsx,2
+hooks/content-map-m4.ts,/module/lms/simulation-learning,components/domain/lms/simulations/simulation-gallery-card.tsx,2
+hooks/content-map-m4.ts,/module/lms/simulation-learning,components/domain/lms/simulations/simulation-player.tsx,2
+hooks/content-map-m4.ts,/module/lms/simulation-learning,components/domain/lms/simulations/create-simulation-tab.tsx,3
+hooks/content-map-m4.ts,/module/lms/simulation-learning,components/domain/lms/simulations/simulation-cover.tsx,3
+hooks/content-map-m4.ts,/module/lms/simulation-learning,components/domain/lms/simulations/simulation-bits.tsx,3
+hooks/content-map-m4.ts,/module/lms/team-learning/team-progress,components/domain/lms/team/team-learning.tsx,1
+hooks/content-map-m4.ts,/module/lms/team-learning/team-progress,components/domain/lms/team/person-drawer.tsx,2
+hooks/content-map-m4.ts,/module/lms/team-learning/team-progress,components/domain/lms/team/request-course-dialog.tsx,2
+hooks/content-map-m4.ts,/module/lms/team-learning/team-progress,components/domain/lms/team/team-attention.tsx,2
+hooks/content-map-m4.ts,/module/lms/team-learning/team-progress,components/domain/lms/team/team-overview.tsx,2
+hooks/content-map-m4.ts,/module/lms/team-learning/team-progress,components/domain/lms/team/team-people.tsx,2
+hooks/content-map-m4.ts,/module/lms/team-learning/team-progress,components/domain/lms/team/team-parts.tsx,3
+hooks/content-map-m4.ts,/module/lms/administration/course-builder,components/domain/lms/course-builder/create-course-page.tsx,0
+hooks/content-map-m4.ts,/module/lms/administration/course-builder,components/domain/lms/course-builder/course-audience-panel.tsx,1
+hooks/content-map-m4.ts,/module/lms/administration/course-builder,components/domain/lms/course-builder/course-version-panel.tsx,1
+hooks/content-map-m4.ts,/module/lms/administration/course-builder,components/domain/lms/course-builder/publish-version-dialog.tsx,1
+hooks/content-map-m4.ts,/module/lms/administration/course-builder,components/domain/lms/catalog/ai-course-sheet.tsx,1
+hooks/content-map-m4.ts,/module/lms/administration/course-builder,components/domain/lms/shared/multi-select.tsx,1
+hooks/content-map-m4.ts,/module/lms/training-and-records/assignments,components/domain/lms/assignments/learning-assignments.tsx,1
+hooks/content-map-m4.ts,/module/lms/training-and-records/sessions-and-calendar,components/domain/lms/sessions/sessions-calendar.tsx,1
+hooks/content-map-m4.ts,/module/lms/training-and-records/sessions-and-calendar,components/domain/lms/sessions/session-form-sheet.tsx,1
+hooks/content-map-m4.ts,/module/lms/training-and-records/sessions-and-calendar,components/domain/lms/sessions/teaching-panel.tsx,2
+hooks/content-map-m4.ts,/module/lms/training-and-records/sessions-and-calendar,components/domain/lms/sessions/teaching-session-sheet.tsx,3
+hooks/content-map-m4.ts,/module/lms/training-and-records/certifications-and-records,components/domain/lms/records/certifications-records.tsx,1
+hooks/content-map-m4.ts,/module/lms/administration/administration-and-governance,components/domain/lms/governance/lms-governance.tsx,1
+hooks/content-map-m4.ts,/module/lms/administration/administration-and-governance,components/domain/lms/governance/governance-panels.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/employee-ledger,components/domain/hrms/hrit/payroll-management/employee-ledger/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/employee-ledger,components/domain/hrms/hrit/expense-management/shared.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/expense-dashboard,components/domain/hrms/hrit/expense-management/expense-dashboard/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/expense-dashboard,components/domain/hrms/hrit/expense-management/shared.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/my-expenses,components/domain/hrms/hrit/expense-management/my-expenses/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/my-expenses,components/domain/hrms/hrit/expense-management/claim-form-dialog.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/my-expenses,components/domain/hrms/hrit/expense-management/shared.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/employee-advances,components/domain/hrms/hrit/expense-management/employee-advances/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/employee-advances,components/domain/hrms/hrit/expense-management/shared.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/advance-summary,components/domain/hrms/hrit/expense-management/advance-summary/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/advance-summary,components/domain/hrms/hrit/expense-management/shared.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/unpaid-expense-claims,components/domain/hrms/hrit/expense-management/unpaid-expense-claims/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/unpaid-expense-claims,components/domain/hrms/hrit/expense-management/shared.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/expense-approvals,components/domain/hrms/hrit/expense-management/expense-approvals/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/expense-approvals,components/domain/hrms/hrit/expense-management/shared.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/expense-categories,components/domain/hrms/hrit/expense-management/expense-categories/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/expense-categories,components/domain/hrms/hrit/expense-management/shared.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/attendance-tracking/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-calendar-drawer.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-history-drawer.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/shared/employee-attendance-inline.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/event-details-drawer.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/regularisation-drawer.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/regularisation-queue.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/widgets/employee-snapshot-widget.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/widgets/quick-actions-widget.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/widgets/attendance-alerts-widget.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/widgets/my-requests-widget.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/widgets/upcoming-events-widget.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/shared/attendance-day-tile.tsx,3
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,components/domain/hrms/hrit/attendance-management/shared/attendance-cell-peek.tsx,3
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,components/domain/hrms/hrit/attendance-management/attendance-reports/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/enhanced-attendance-filters.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,components/domain/hrms/hrit/attendance-management/attendance-reports/components/AttendanceReportTable.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-tabs.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-kpi-cards.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-trend-chart.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-donut-chart.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-highlights.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-grouped-table.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-drill-down-drawer.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-table-toolbar.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,components/domain/hrms/hrit/attendance-management/attendance-reports/components/AttendancePagination.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/monthly-attendance-report,components/domain/hrms/hrit/attendance-management/monthly-attendance-report/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/monthly-attendance-report,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,components/domain/hrms/hrit/attendance-management/manage-employee-attendance/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/regularisation-queue.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,components/domain/hrms/hrit/attendance-management/shared/employee-attendance-panel.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,components/domain/hrms/hrit/attendance-management/shared/attendance-correction-dialog.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,components/domain/hrms/hrit/attendance-management/manage-employee-attendance/change-history.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,components/domain/hrms/hrit/attendance-management/manage-employee-attendance/month-grid.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,components/domain/hrms/hrit/attendance-management/shared/attendance-day-tile.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,components/domain/hrms/hrit/attendance-management/manage-employee-attendance/office-hours.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,components/domain/hrms/hrit/attendance-management/shared/attendance-cell-peek.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,components/domain/hrms/hrit/attendance-management/manage-employee-attendance/office-hours-proposals.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/my-office-hours,components/domain/hrms/hrit/attendance-management/my-office-hours/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/my-office-hours,components/domain/hrms/hrit/attendance-management/my-office-hours/department-template-compare.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/components/DashboardHeader.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/components/DashboardStats.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/components/LeaveTrendChart.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/components/DepartmentChart.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/components/HolidayCard.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/components/LeaveTypeChart.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/components/PendingApprovalCard.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/components/RecentActivity.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/components/RecentLeaveRequests.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/components/LeaveBalanceSnapshot.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/components/LeaveQuickActionsCard.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-requests/components/LeaveRequestDetailsDrawer.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/components/LeaveCalendarDrawer.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-tabs.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,components/domain/hrms/hrit/leave-management/leave-requests/components/ApprovalChain.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-requests,components/domain/hrms/hrit/leave-management/leave-requests/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-requests,components/domain/hrms/hrit/leave-management/leave-requests/components/LeaveRequestDetailsDrawer.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-requests,components/domain/hrms/hrit/leave-management/leave-requests/components/LeaveApplyDrawer.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-requests,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-tabs.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-requests,components/domain/hrms/hrit/leave-management/leave-requests/components/ApprovalChain.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-reports,components/domain/hrms/hrit/leave-management/leave-reports/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-reports,components/domain/hrms/hrit/leave-management/leave-reports/components/LeaveReportsSections.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-configuration,components/domain/hrms/hrit/leave-management/leave-configuration/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-configuration,components/domain/hrms/hrit/leave-management/leave-configuration/components/LeaveTypesTab.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-configuration,components/domain/hrms/hrit/leave-management/leave-configuration/components/ApprovalWorkflowTab.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-configuration,components/domain/hrms/hrit/leave-management/leave-configuration/components/HolidayCalendarTab.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-configuration,components/domain/hrms/hrit/leave-management/leave-configuration/components/EntitlementsTab.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-configuration,components/domain/hrms/hrit/leave-management/leave-configuration/components/RolesAccessTab.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-type,components/domain/hrms/hrit/payroll-management/payroll-type/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-type,components/domain/hrms/hrit/payroll-management/payroll-type/components/PayrollTypeDialog.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-type,components/domain/hrms/hrit/payroll-management/payroll-type/components/PayrollTypeTable.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/salary-structure,components/domain/hrms/hrit/payroll-management/salary-structure/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/salary-structure,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-deduction,components/domain/hrms/hrit/payroll-management/payroll-deduction/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-deduction,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-deduction,components/domain/hrms/hrit/payroll-management/payroll-deduction/components/UnappliedAdjustmentsPanel.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/monthly-payroll-report,components/domain/hrms/hrit/payroll-management/monthly-payroll/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/monthly-payroll-report,components/domain/hrms/hrit/payroll-management/monthly-payroll/components/month-lock-card.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/monthly-payroll-report,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/salary-certificate,components/domain/hrms/hrit/payroll-management/salary-certificate/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/salary-certificate,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/form-16,components/domain/hrms/hrit/payroll-management/form-16/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/form-16,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-bank-report,components/domain/hrms/hrit/payroll-management/payroll-bank-report/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-bank-report,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-history,components/domain/hrms/hrit/payroll-management/payroll-history/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-history,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-register,components/domain/hrms/hrit/payroll-management/payroll-register/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-register,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/salary-structure-report,components/domain/hrms/hrit/payroll-management/salary-structure-report/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/salary-structure-report,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/my-hr,components/domain/hrms/hrit/my-hr/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/my-hr,components/domain/hrms/hrit/my-hr/components/MyPayBreakdown.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/my-hr,components/domain/hrms/hrit/my-hr/components/MyDocuments.tsx,1
+hooks/content-map-m5.ts,/module/hrit-solutions/my-hr,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,2
+hooks/content-map-m5.ts,/module/hrit-solutions/travel-visit,components/domain/hrms/hrit/travel-visit/page.tsx,0
+hooks/content-map-m5.ts,/module/hrit-solutions/travel-visit,components/domain/hrms/hrit/travel-visit/route-map.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-workspace.tsx,0
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/approvals/approvals-view.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/approvals/send-back-dialog.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/backlog-board.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/create-task-modal.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/dashboard-controls.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/extensions/extension-requests-view.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/my-task-details-drawer.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/ongoing-badge.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/priority-badge.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-detail/properties-list.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-reminder-toast.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-source-chip.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/workspace-bulk-action-bar.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/approvals/approval-filters.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/approvals/approval-row.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/approvals/approvals-bulk-bar.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/bulk-role-task-panel.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/bulk-csv-panel.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-documents-panel.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-duty-context.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-evidence-links-panel.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/section.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/extensions/extension-request-sheet.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-detail/task-detail-panel.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/recurrence-rule-picker.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-evidence-links-view.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/recurrence-scope-dialog.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-instructions-panel.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-detail/activity-tab.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-detail/extension-tab.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-detail/files-tab.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-detail/status-control.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-detail/subtasks-tab.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,components/domain/task/task-detail/extension-request-form.tsx,4
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/my-tasks-view.tsx,0
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/ongoing-badge.tsx,1
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/priority-badge.tsx,1
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/my-task-details-drawer.tsx,1
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/quick-add-task-bar.tsx,1
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/support-queue-panel.tsx,1
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-source-chip.tsx,1
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-reminder-toast.tsx,1
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/workspace-bulk-action-bar.tsx,1
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-detail/task-detail-panel.tsx,2
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/create-task-modal.tsx,3
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/recurrence-scope-dialog.tsx,3
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-duty-context.tsx,3
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-instructions-panel.tsx,3
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-detail/activity-tab.tsx,3
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-detail/extension-tab.tsx,3
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-detail/files-tab.tsx,3
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-detail/properties-list.tsx,3
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-detail/status-control.tsx,3
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-detail/subtasks-tab.tsx,3
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/bulk-role-task-panel.tsx,4
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/bulk-csv-panel.tsx,4
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-documents-panel.tsx,4
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-evidence-links-panel.tsx,4
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/section.tsx,4
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/task-detail/extension-request-form.tsx,4
+hooks/content-map-m6.ts,/module/task-management/my-tasks,components/domain/task/recurrence-rule-picker.tsx,4
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/projects-list-view.tsx,0
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/create-project-modal.tsx,1
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/project-detail-view.tsx,1
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/workstream-health.tsx,1
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/member-picker.tsx,2
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/priority-badge.tsx,2
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/workstream-form.tsx,2
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/project-command-bar.tsx,2
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/backlog-board.tsx,2
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/create-task-modal.tsx,2
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/my-task-details-drawer.tsx,2
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/task-source-chip.tsx,2
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/workstream-schedule.tsx,2
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/workstream-list-pane.tsx,2
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/workstream-stage.tsx,2
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/bulk-role-task-panel.tsx,3
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/bulk-csv-panel.tsx,3
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/task-documents-panel.tsx,3
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/task-duty-context.tsx,3
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/task-evidence-links-panel.tsx,3
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/section.tsx,3
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/task-detail/task-detail-panel.tsx,3
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/workstream-flow-map.tsx,3
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/workstream-detail-view.tsx,3
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/task-evidence-links-view.tsx,4
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/recurrence-scope-dialog.tsx,4
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/task-instructions-panel.tsx,4
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/task-detail/activity-tab.tsx,4
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/task-detail/extension-tab.tsx,4
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/task-detail/files-tab.tsx,4
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/task-detail/properties-list.tsx,4
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/task-detail/status-control.tsx,4
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/task-detail/subtasks-tab.tsx,4
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,components/domain/task/workstream-record-forms.tsx,4
+hooks/content-map-m6.ts,/module/task-management/dependencies-and-workstreams,components/domain/task/dependencies-view.tsx,0
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-calendar-view.tsx,0
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/create-task-modal.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/self-task-entry-modal.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/create-event-modal.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/event-details-drawer.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/my-task-details-drawer.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/ongoing-section.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-reminder-toast.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/calendar-sidebar.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/ics-import-modal.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-calendar-grid.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/activity-types-panel.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/calendar-list-view.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/bulk-role-task-panel.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/bulk-csv-panel.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-documents-panel.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-duty-context.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-evidence-links-panel.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/section.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/attendee-email-input.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/member-picker.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/recurrence-rule-picker.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/recurrence-scope-dialog.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-detail/task-detail-panel.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-source-chip.tsx,2
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-evidence-links-view.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-instructions-panel.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-detail/activity-tab.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-detail/extension-tab.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-detail/files-tab.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-detail/properties-list.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-detail/status-control.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-detail/subtasks-tab.tsx,3
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/task-detail/extension-request-form.tsx,4
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/ongoing-badge.tsx,4
+hooks/content-map-m6.ts,/module/task-management/task-calendar,components/domain/task/priority-badge.tsx,4
+hooks/content-map-m6.ts,/module/task-management/reports-and-analysis,components/domain/task/tm-reports-shell.tsx,0
+hooks/content-map-m6.ts,/module/task-management/task-status,components/domain/task/tm-status-management.tsx,0
+hooks/content-map-m6.ts,/module/task-management/task-priority,components/domain/task/tm-priority-management.tsx,0
+hooks/content-map-m6.ts,/module/task-management/task-priority,components/domain/task/priority-badge.tsx,1
+hooks/content-map-m6.ts,/module/task-management/task-permission,components/domain/task/tm-permissions.tsx,0
+hooks/content-map-m6.ts,/module/task-management/task-integrations,components/domain/task/tm-integrations.tsx,0
+hooks/content-map-m6.ts,/module/task-management/task-audit-logs,components/domain/task/tm-audit-logs.tsx,0
+hooks/content-map-m7.ts,/module/agentic-ai/agent-dashboard,components/domain/agentic/ag-agent-dashboard.tsx,0
+hooks/content-map-m7.ts,/module/agentic-ai/agent-dashboard,components/domain/agentic/shared.tsx,1
+hooks/content-map-m7.ts,/module/agentic-ai/create-agent,components/domain/agentic/ag-create-agent.tsx,0
+hooks/content-map-m7.ts,/module/agentic-ai/create-agent,components/domain/agentic/shared.tsx,1
+hooks/content-map-m7.ts,/module/agentic-ai/run-log,components/domain/agentic/ag-run-log-page.tsx,0
+hooks/content-map-m7.ts,/module/agentic-ai/run-log,components/domain/agentic/ag-run-log.tsx,1
+hooks/content-map-m7.ts,/module/agentic-ai/run-log,components/domain/agentic/shared.tsx,2
+hooks/content-map-m7.ts,/module/agentic-ai/analytics,components/domain/agentic/ag-analytics.tsx,0
+hooks/content-map-m7.ts,/module/agentic-ai/analytics,components/domain/agentic/shared.tsx,1
+hooks/content-map-m7.ts,/module/agentic-ai/multi-agent,components/domain/agentic/ag-multi-agent.tsx,0
+hooks/content-map-m7.ts,/module/agentic-ai/multi-agent,components/domain/agentic/shared.tsx,1
+hooks/content-map-m7.ts,/module/agentic-ai/reflection,components/domain/agentic/ag-reflection.tsx,0
+hooks/content-map-m7.ts,/module/agentic-ai/reflection,components/domain/agentic/shared.tsx,1
+hooks/content-map-m7.ts,/module/agentic-ai/agentic-library,components/domain/agentic/ag-agent-library.tsx,0
+hooks/content-map-m7.ts,/module/agentic-ai/agentic-library,components/domain/agentic/agent-detail.tsx,1
+hooks/content-map-m7.ts,/module/agentic-ai/agentic-library,components/domain/agentic/shared.tsx,1
+hooks/content-map-m7.ts,/module/agentic-ai/agentic-library,components/domain/agentic/agent-launch-panel.tsx,2
+hooks/content-map-m7.ts,/module/agentic-ai/agentic-library,components/domain/agentic/tool-forms.tsx,2
+hooks/content-map-m7.ts,/module/agentic-ai/agentic-library,components/domain/agentic/agent-input-form.tsx,3
+hooks/content-map-m7.ts,/module/agentic-ai/agentic-library,components/domain/agentic/agent-config-dialog.tsx,3
+hooks/content-map-m7.ts,/module/agentic-ai/agentic-library,components/domain/agentic/excel-automation-panel.tsx,3
+hooks/content-map-m7.ts,/module/agentic-ai/agent-workspace,components/domain/agentic/ag-agent-workspace.tsx,0
+hooks/content-map-m7.ts,/module/agentic-ai/agent-workspace,components/domain/agentic/agent-launch-panel.tsx,1
+hooks/content-map-m7.ts,/module/agentic-ai/agent-workspace,components/domain/agentic/agent-results.tsx,1
+hooks/content-map-m7.ts,/module/agentic-ai/agent-workspace,components/domain/agentic/shared.tsx,1
+hooks/content-map-m7.ts,/module/agentic-ai/agent-workspace,components/domain/agentic/agent-input-form.tsx,2
+hooks/content-map-m7.ts,/module/agentic-ai/agent-workspace,components/domain/agentic/agent-config-dialog.tsx,2
+hooks/content-map-m7.ts,/module/agentic-ai/agent-workspace,components/domain/agentic/excel-automation-panel.tsx,2
+hooks/content-map-reports.ts,/module/reports/lms-report/employee-analysis-report,components/domain/lms/reports/lms-reports.tsx,1
+hooks/content-map-reports.ts,/module/reports/lms-report/quiz-progress-report,components/domain/lms/reports/lms-reports.tsx,1
+hooks/content-map-reports.ts,/module/reports/lms-report/question-wise-report,components/domain/lms/reports/lms-reports.tsx,1
+app page,/ai/[capability],app/ai/[capability]/page.tsx,0
+app page,/ai/[capability],app/ai/_components/CapabilityShell.tsx,1
+app page,/ai/[capability],app/ai/_components/console-ui.tsx,1
+app page,/ai/[capability],app/ai/_components/CapabilityLiveData.tsx,2
+app page,/ai/context-graph,app/ai/context-graph/page.tsx,0
+app page,/ai/context-graph,app/ai/_components/CapabilityShell.tsx,1
+app page,/ai/context-graph,app/ai/_components/CapabilityLiveData.tsx,2
+app page,/ai/context-graph,app/ai/_components/console-ui.tsx,2
+app page,/ai/conversational-ai,app/ai/conversational-ai/page.tsx,0
+app page,/ai/conversational-ai,app/ai/_components/CapabilityShell.tsx,1
+app page,/ai/conversational-ai,app/ai/_components/CapabilityLiveData.tsx,2
+app page,/ai/conversational-ai,app/ai/_components/console-ui.tsx,2
+app page,/ai/evaluation,app/ai/evaluation/page.tsx,0
+app page,/ai/evaluation,app/ai/_components/CapabilityShell.tsx,1
+app page,/ai/evaluation,app/ai/_components/CapabilityLiveData.tsx,2
+app page,/ai/evaluation,app/ai/_components/console-ui.tsx,2
+app page,/ai/knowledge-graph,app/ai/knowledge-graph/page.tsx,0
+app page,/ai/knowledge-graph,app/ai/_components/CapabilityShell.tsx,1
+app page,/ai/knowledge-graph,app/ai/_components/CapabilityLiveData.tsx,2
+app page,/ai/knowledge-graph,app/ai/_components/console-ui.tsx,2
+app page,/ai/models,app/ai/models/page.tsx,0
+app page,/ai/models,app/ai/_components/CapabilityShell.tsx,1
+app page,/ai/models,app/ai/_components/ModelManager.tsx,1
+app page,/ai/models,app/ai/_components/CapabilityLiveData.tsx,2
+app page,/ai/models,app/ai/_components/console-ui.tsx,2
+app page,/ai,app/ai/page.tsx,0
+app page,/ai,app/ai/_components/console-ui.tsx,1
+app page,/ai/policies,app/ai/policies/page.tsx,0
+app page,/ai/policies,app/ai/_components/CapabilityShell.tsx,1
+app page,/ai/policies,app/ai/_components/CapabilityLiveData.tsx,2
+app page,/ai/policies,app/ai/_components/console-ui.tsx,2
+app page,/ai/prompts/[id]/edit,app/ai/prompts/[id]/edit/page.tsx,0
+app page,/ai/prompts/[id]/edit,app/ai/_components/TemplateForm.tsx,1
+app page,/ai/prompts/[id],app/ai/prompts/[id]/page.tsx,0
+app page,/ai/prompts/[id],app/ai/_components/TemplateForm.tsx,1
+app page,/ai/prompts/[id],app/ai/_components/TemplateView.tsx,1
+app page,/ai/prompts/new,app/ai/prompts/new/page.tsx,0
+app page,/ai/prompts/new,app/ai/_components/TemplateForm.tsx,1
+app page,/ai/prompts,app/ai/prompts/page.tsx,0
+app page,/ai/prompts,app/ai/_components/CapabilityShell.tsx,1
+app page,/ai/prompts,app/ai/_components/TemplateList.tsx,1
+app page,/ai/prompts,app/ai/_components/CapabilityLiveData.tsx,2
+app page,/ai/prompts,app/ai/_components/console-ui.tsx,2
+app page,/ai/providers,app/ai/providers/page.tsx,0
+app page,/ai/providers,app/ai/_components/CapabilityShell.tsx,1
+app page,/ai/providers,app/ai/_components/ConfigurationManager.tsx,1
+app page,/ai/providers,app/ai/_components/CapabilityLiveData.tsx,2
+app page,/ai/providers,app/ai/_components/console-ui.tsx,2
+app page,/ai/recommendations,app/ai/recommendations/page.tsx,0
+app page,/ai/recommendations,app/ai/_components/CapabilityShell.tsx,1
+app page,/ai/recommendations,app/ai/_components/CapabilityLiveData.tsx,2
+app page,/ai/recommendations,app/ai/_components/console-ui.tsx,2
+app page,/ai/reports/[id],app/ai/reports/[id]/page.tsx,0
+app page,/ai/usage-cost,app/ai/usage-cost/page.tsx,0
+app page,/ai/usage-cost,app/ai/_components/CapabilityShell.tsx,1
+app page,/ai/usage-cost,app/ai/_components/CapabilityLiveData.tsx,2
+app page,/ai/usage-cost,app/ai/_components/console-ui.tsx,2
+app page,/assessment/[token],app/assessment/[token]/page.tsx,0
+app page,/assessment/[token],components/domain/competency/assessment-paper.tsx,1
+app page,/careers/[slug]/jobs/[id],app/careers/[slug]/jobs/[id]/page.tsx,0
+app page,/careers/[slug],app/careers/[slug]/page.tsx,0
+app page,/careers/track/[token],app/careers/track/[token]/page.tsx,0
+app page,/dashboard/attendance-report,app/dashboard/attendance-report/page.tsx,0
+app page,/dashboard/attendance-report,components/domain/hrms/hrit/attendance-management/attendance-reports/page.tsx,1
+app page,/dashboard/attendance-report,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/enhanced-attendance-filters.tsx,2
+app page,/dashboard/attendance-report,components/domain/hrms/hrit/attendance-management/attendance-reports/components/AttendanceReportTable.tsx,2
+app page,/dashboard/attendance-report,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-tabs.tsx,2
+app page,/dashboard/attendance-report,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-kpi-cards.tsx,2
+app page,/dashboard/attendance-report,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-trend-chart.tsx,2
+app page,/dashboard/attendance-report,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-donut-chart.tsx,2
+app page,/dashboard/attendance-report,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-highlights.tsx,2
+app page,/dashboard/attendance-report,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-grouped-table.tsx,2
+app page,/dashboard/attendance-report,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-drill-down-drawer.tsx,2
+app page,/dashboard/attendance-report,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,2
+app page,/dashboard/attendance-report,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-table-toolbar.tsx,3
+app page,/dashboard/attendance-report,components/domain/hrms/hrit/attendance-management/attendance-reports/components/AttendancePagination.tsx,3
+app page,/dashboard/attendance,app/dashboard/attendance/page.tsx,0
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/attendance-tracking/page.tsx,1
+app page,/dashboard/attendance,components/domain/hrms/hrit/payroll-management/shared/payroll-shell.tsx,2
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-calendar-drawer.tsx,2
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-history-drawer.tsx,2
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/shared/employee-attendance-inline.tsx,2
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/event-details-drawer.tsx,2
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/regularisation-drawer.tsx,2
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/regularisation-queue.tsx,2
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/shared/employee-attendance-month.tsx,3
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/shared/attendance-month-summary.tsx,3
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/widgets/employee-snapshot-widget.tsx,3
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/widgets/quick-actions-widget.tsx,3
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/widgets/attendance-alerts-widget.tsx,3
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/widgets/my-requests-widget.tsx,3
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/widgets/upcoming-events-widget.tsx,3
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/shared/attendance-day-tile.tsx,4
+app page,/dashboard/attendance,components/domain/hrms/hrit/attendance-management/shared/attendance-cell-peek.tsx,4
+app page,/dashboard/leave-management,app/dashboard/leave-management/page.tsx,0
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-dashboard/page.tsx,1
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-dashboard/components/DashboardHeader.tsx,2
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-dashboard/components/DashboardStats.tsx,2
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-dashboard/components/LeaveTrendChart.tsx,2
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-dashboard/components/DepartmentChart.tsx,2
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-dashboard/components/HolidayCard.tsx,2
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-dashboard/components/LeaveTypeChart.tsx,2
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-dashboard/components/PendingApprovalCard.tsx,2
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-dashboard/components/RecentActivity.tsx,2
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-dashboard/components/RecentLeaveRequests.tsx,2
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-dashboard/components/LeaveBalanceSnapshot.tsx,2
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-dashboard/components/LeaveQuickActionsCard.tsx,2
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-requests/components/LeaveRequestDetailsDrawer.tsx,2
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-dashboard/components/LeaveCalendarDrawer.tsx,3
+app page,/dashboard/leave-management,components/domain/hrms/hrit/attendance-management/attendance-tracking/components/attendance-tabs.tsx,3
+app page,/dashboard/leave-management,components/domain/hrms/hrit/leave-management/leave-requests/components/ApprovalChain.tsx,3
+app page,/dashboard,app/dashboard/page.tsx,0
+app page,/documents,app/documents/page.tsx,0
+app page,/documents,components/domain/documents/document-library-view.tsx,1
+app page,/documents,components/domain/documents/document-card-grid.tsx,2
+app page,/documents,components/domain/documents/document-detail-dialog.tsx,2
+app page,/documents,components/domain/documents/document-share-dialog.tsx,2
+app page,/documents,components/domain/documents/document-folder-tree.tsx,2
+app page,/documents,components/domain/documents/document-processing-progress.tsx,2
+app page,/documents,components/domain/documents/document-batch-upload-progress.tsx,2
+app page,/documents,components/domain/documents/document-table-view.tsx,2
+app page,/documents,components/domain/documents/document-upload-dropzone.tsx,2
+app page,/documents,components/domain/documents/documents-ui.tsx,2
+app page,/documents,components/domain/documents/highlighted-snippet.tsx,3
+app page,/documents,components/domain/documents/document-processing-steps.tsx,3
+app page,/documents_new,app/documents_new/page.tsx,0
+app page,/documents_new,app/documents_new/_components/idms-library.tsx,1
+app page,/documents_new,app/documents_new/_components/idms-layout.tsx,2
+app page,/documents_new,app/documents_new/_components/document-detail-panel.tsx,2
+app page,/documents_new,app/documents_new/_components/upload-review-modal.tsx,2
+app page,/documents_new,app/documents_new/_components/trash-dialog.tsx,2
+app page,/documents_new,app/documents_new/_components/question-papers-panel.tsx,2
+app page,/documents_new,app/documents_new/_components/document-type-picker.tsx,3
+app page,/documents_new,app/documents_new/_components/question-paper-review.tsx,3
+app page,/easy_com/manage_sms_api,app/easy_com/manage_sms_api/page.tsx,0
+app page,/easy_com/sms_api,app/easy_com/sms_api/page.tsx,0
+app page,/easy_com/sms_api,app/easy_com/manage_sms_api/page.tsx,1
+app page,/easy_com/smtp,app/easy_com/smtp/page.tsx,0
+app page,/easy_com/whatsapp_api,app/easy_com/whatsapp_api/page.tsx,0
+app page,/group,app/group/page.tsx,0
+app page,/group,components/domain/group/group-overview.tsx,1
+app page,/gtm/agents,app/gtm/agents/page.tsx,0
+app page,/gtm/agents,components/domain/gtm/agents-view.tsx,1
+app page,/gtm/agents,components/domain/gtm/gtm-shared.tsx,2
+app page,/gtm/campaigns,app/gtm/campaigns/page.tsx,0
+app page,/gtm/command-center,app/gtm/command-center/page.tsx,0
+app page,/gtm/command-center,components/domain/gtm/command-center-view.tsx,1
+app page,/gtm/command-center,components/domain/gtm/deals-view.tsx,2
+app page,/gtm/command-center,components/domain/gtm/gtm-shared.tsx,2
+app page,/gtm/customers,app/gtm/customers/page.tsx,0
+app page,/gtm/customers,components/domain/gtm/customers-view.tsx,1
+app page,/gtm/customers,components/domain/gtm/gtm-shared.tsx,2
+app page,/gtm/customers,components/domain/gtm/customers-detail.tsx,2
+app page,/gtm/customers,components/domain/gtm/customers-renewals.tsx,2
+app page,/gtm/customers,components/domain/gtm/customers-agent.tsx,2
+app page,/gtm/deals,app/gtm/deals/page.tsx,0
+app page,/gtm/deals,components/domain/gtm/deals-view.tsx,1
+app page,/gtm/deals,components/domain/gtm/gtm-shared.tsx,2
+app page,/gtm/monitoring,app/gtm/monitoring/page.tsx,0
+app page,/gtm/monitoring,components/domain/gtm/monitoring-view.tsx,1
+app page,/gtm/monitoring,components/domain/gtm/gtm-shared.tsx,2
+app page,/gtm/outreach,app/gtm/outreach/page.tsx,0
+app page,/gtm,app/gtm/page.tsx,0
+app page,/gtm/playbooks,app/gtm/playbooks/page.tsx,0
+app page,/gtm/playbooks,components/domain/gtm/playbooks-view.tsx,1
+app page,/gtm/playbooks,components/domain/gtm/gtm-shared.tsx,2
+app page,/gtm/reports,app/gtm/reports/page.tsx,0
+app page,/gtm/reports,components/domain/gtm/reports-view.tsx,1
+app page,/gtm/reports,components/domain/gtm/gtm-shared.tsx,2
+app page,/gtm/workflows,app/gtm/workflows/page.tsx,0
+app page,/ingestion,app/ingestion/page.tsx,0
+app page,/ingestion,components/domain/signals/premium-page.tsx,1
+app page,/ingestion,components/domain/signals/ingestion-engine-view.tsx,1
+app page,/ingestion,components/domain/signals/signals-frame.tsx,1
+app page,/ingestion,components/domain/signals/product-match-panel.tsx,2
+app page,/ingestion,components/domain/signals/connector-category-switch.tsx,2
+app page,/ingestion,components/domain/signals/data-connectors-panel.tsx,2
+app page,/ingestion,components/domain/signals/ai-signal-connectors.tsx,2
+app page,/ingestion,components/domain/signals/signals-received.tsx,2
+app page,/ingestion,components/domain/signals/ingestion-history.tsx,2
+app page,/ingestion,components/domain/signals/product-selector.tsx,2
+app page,/ingestion,components/domain/signals/signals-header.tsx,2
+app page,/ingestion,components/domain/signals/platform-icons.tsx,3
+app page,/ingestion,components/domain/signals/connector-form-dialog.tsx,3
+app page,/ingestion,components/domain/signals/connector-token-dialog.tsx,3
+app page,/ingestion,components/domain/signals/connector-schedule-dialog.tsx,3
+app page,/ingestion,components/domain/signals/connector-monitoring-dialog.tsx,3
+app page,/ingestion,components/domain/signals/connector-sync-report.tsx,3
+app page,/ingestion,components/domain/signals/ai-file-import.tsx,3
+app page,/ingestion,components/domain/signals/received-signal-card.tsx,3
+app page,/ingestion,components/domain/signals/connector-region-scope.tsx,4
+app page,/ingestion,components/domain/signals/connector-setup-guide.tsx,4
+app page,/integration/email-smtp,app/integration/email-smtp/page.tsx,0
+app page,/integration,app/integration/page.tsx,0
+app page,/integration/sms-gateway,app/integration/sms-gateway/page.tsx,0
+app page,/integration/whatsapp-api,app/integration/whatsapp-api/page.tsx,0
+app page,/intelligence/[domain]/[area]/[insight],app/intelligence/[domain]/[area]/[insight]/page.tsx,0
+app page,/intelligence/[domain]/[area],app/intelligence/[domain]/[area]/page.tsx,0
+app page,/intelligence/[domain],app/intelligence/[domain]/page.tsx,0
+app page,/intelligence/module/[module],app/intelligence/module/[module]/page.tsx,0
+app page,/intelligence,app/intelligence/page.tsx,0
+app page,/login,app/login/page.tsx,0
+app page,/module/[moduleId]/[menuId]/[submenuId],app/module/[moduleId]/[menuId]/[submenuId]/page.tsx,0
+app page,/module/[moduleId]/[menuId],app/module/[moduleId]/[menuId]/page.tsx,0
+app page,/module/[moduleId]/ai-stack,app/module/[moduleId]/ai-stack/page.tsx,0
+app page,/module/[moduleId],app/module/[moduleId]/page.tsx,0
+app page,/module/crm/marketing/agent-runs,app/module/crm/marketing/agent-runs/page.tsx,0
+app page,/module/crm/marketing/automation-rules,app/module/crm/marketing/automation-rules/page.tsx,0
+app page,/module/crm/marketing/campaigns/[id],app/module/crm/marketing/campaigns/[id]/page.tsx,0
+app page,/module/crm/marketing/campaigns/[id],components/domain/crm/campaign-detail-page.tsx,1
+app page,/module/crm/marketing/campaigns/[id],components/domain/crm/campaign-list-view.tsx,2
+app page,/module/crm/marketing/campaigns/[id],components/domain/crm/campaign-parts.tsx,2
+app page,/module/crm/marketing/campaigns/[id],components/domain/crm/create-campaign-modal.tsx,2
+app page,/module/crm/marketing/campaigns/[id],components/domain/crm/campaign-target-manager.tsx,2
+app page,/module/crm/marketing/campaigns/[id],components/domain/crm/crm-history-tab.tsx,2
+app page,/module/crm/marketing/campaigns/[id],components/domain/crm/send-campaign-dialog.tsx,2
+app page,/module/crm/marketing/campaigns/[id],components/domain/crm/crm-bulk-action-bar.tsx,3
+app page,/module/crm/marketing/campaigns/[id],components/domain/crm/crm-export-button.tsx,3
+app page,/module/crm/marketing/campaigns/[id],components/domain/crm/crm-import-dialog.tsx,3
+app page,/module/crm/marketing/campaigns/[id],components/domain/crm/crm-recycle-bin-link.tsx,3
+app page,/module/crm/marketing/campaigns/[id],components/domain/crm/crm-saved-views.tsx,3
+app page,/module/crm/marketing/campaigns/[id],components/domain/crm/people/who-chip.tsx,3
+app page,/module/crm/marketing/campaigns,app/module/crm/marketing/campaigns/page.tsx,0
+app page,/module/crm/marketing/consent,app/module/crm/marketing/consent/page.tsx,0
+app page,/module/crm/marketing/contacts/[id],app/module/crm/marketing/contacts/[id]/page.tsx,0
+app page,/module/crm/marketing/contacts/[id],components/domain/crm/person-address-redirect.tsx,1
+app page,/module/crm/marketing/contacts,app/module/crm/marketing/contacts/page.tsx,0
+app page,/module/crm/marketing/leads/[id],app/module/crm/marketing/leads/[id]/page.tsx,0
+app page,/module/crm/marketing/leads/[id],components/domain/crm/lead-detail-screen.tsx,1
+app page,/module/crm/marketing/leads/[id],components/domain/crm/lead-detail-page.tsx,2
+app page,/module/crm/marketing/leads/[id],components/domain/crm/create-lead-modal.tsx,3
+app page,/module/crm/marketing/leads/[id],components/domain/crm/convert-lead-dialog.tsx,3
+app page,/module/crm/marketing/leads/[id],components/domain/crm/comment-thread.tsx,3
+app page,/module/crm/marketing/leads/[id],components/domain/crm/crm-document-tab.tsx,3
+app page,/module/crm/marketing/leads/[id],components/domain/crm/crm-email-tab.tsx,3
+app page,/module/crm/marketing/leads/[id],components/domain/crm/send-email-dialog.tsx,3
+app page,/module/crm/marketing/leads/[id],components/domain/crm/crm-history-tab.tsx,3
+app page,/module/crm/marketing/leads/[id],components/domain/crm/crm-activity-timeline.tsx,3
+app page,/module/crm/marketing/leads/[id],components/domain/crm/crm-ai-assistant.tsx,3
+app page,/module/crm/marketing/leads/[id],components/domain/crm/lead-evidence-tab.tsx,3
+app page,/module/crm/marketing/leads/[id],components/domain/crm/lead-parts.tsx,3
+app page,/module/crm/marketing/leads/[id],components/domain/crm/convert-cards.tsx,4
+app page,/module/crm/marketing/leads/[id],components/domain/crm/people/who-chip.tsx,4
+app page,/module/crm/marketing/leads/[id],components/domain/crm/linked-record-picker.tsx,4
+app page,/module/crm/marketing/leads/[id],components/domain/crm/fact-evidence-section.tsx,4
+app page,/module/crm/marketing/leads,app/module/crm/marketing/leads/page.tsx,0
+app page,/module/crm/marketing/organizations/[id],app/module/crm/marketing/organizations/[id]/page.tsx,0
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/organization-detail-page.tsx,1
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/create-organization-modal.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/people/company-activity-switch.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/people/people-tab.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/people/who-chip.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/organization-hierarchy.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/send-sms-dialog.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/comment-thread.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/crm-document-tab.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/crm-email-tab.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/send-email-dialog.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/crm-history-tab.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/crm-schedule-tab.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/crm-projects-tab.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/account-360.tsx,2
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/create-contact-modal.tsx,3
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/crm-duplicates-dialog.tsx,3
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/crm-import-dialog.tsx,3
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/people/gtm-people-strip.tsx,3
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/people/person-panel.tsx,3
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/people/person-rail.tsx,3
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/linked-record-picker.tsx,3
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/fact-evidence-section.tsx,3
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/org-account-360-parts.tsx,3
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/org-account-edit-form.tsx,3
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/org-account-parts.tsx,3
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/org-agent-panel.tsx,3
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/bulk-send-message-dialog.tsx,4
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/people/person-deals.tsx,4
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/people/person-overview.tsx,4
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/people/person-tabs.tsx,4
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/people/person-transfer-dialog.tsx,4
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/fact-parts.tsx,4
+app page,/module/crm/marketing/organizations/[id],components/domain/crm/org-agent-parts.tsx,4
+app page,/module/crm/marketing/organizations,app/module/crm/marketing/organizations/page.tsx,0
+app page,/module/crm/marketing/outreach-approvals,app/module/crm/marketing/outreach-approvals/page.tsx,0
+app page,/module/crm/marketing/recycle-bin,app/module/crm/marketing/recycle-bin/page.tsx,0
+app page,/module/crm/marketing/recycle-bin,components/domain/crm/recycle-bin-view.tsx,1
+app page,/module/crm/marketing/signal-inbox,app/module/crm/marketing/signal-inbox/page.tsx,0
+app page,/module/crm/master-fields,app/module/crm/master-fields/page.tsx,0
+app page,/module/crm/reports,app/module/crm/reports/page.tsx,0
+app page,/module/crm/sales/invoices/[id],app/module/crm/sales/invoices/[id]/page.tsx,0
+app page,/module/crm/sales/invoices/[id],components/domain/crm/invoice-detail-page.tsx,1
+app page,/module/crm/sales/invoices/[id],components/domain/crm/create-invoice-modal.tsx,2
+app page,/module/crm/sales/invoices/[id],components/domain/crm/crm-email-tab.tsx,2
+app page,/module/crm/sales/invoices/[id],components/domain/crm/quote-line-item-table.tsx,2
+app page,/module/crm/sales/invoices/[id],components/domain/crm/record-invoice-payment-dialog.tsx,2
+app page,/module/crm/sales/invoices/[id],components/domain/crm/send-email-dialog.tsx,2
+app page,/module/crm/sales/invoices/[id],components/domain/crm/people/who-chip.tsx,3
+app page,/module/crm/sales/invoices/[id],components/domain/crm/line-table-error.tsx,3
+app page,/module/crm/sales/invoices,app/module/crm/sales/invoices/page.tsx,0
+app page,/module/crm/sales/opportunities/[id],app/module/crm/sales/opportunities/[id]/page.tsx,0
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/opportunity-detail-page.tsx,1
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/create-opportunity-modal.tsx,2
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/create-quote-modal.tsx,2
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/send-sms-dialog.tsx,2
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/comment-thread.tsx,2
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/crm-document-tab.tsx,2
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/crm-email-tab.tsx,2
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/send-email-dialog.tsx,2
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/crm-schedule-tab.tsx,2
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/crm-projects-tab.tsx,2
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/opportunity-ai-coach-tab.tsx,2
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/opportunity-parts.tsx,2
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/opportunity-suggested-value.tsx,2
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/people/who-chip.tsx,3
+app page,/module/crm/sales/opportunities/[id],components/domain/crm/linked-record-picker.tsx,3
+app page,/module/crm/sales/opportunities,app/module/crm/sales/opportunities/page.tsx,0
+app page,/module/crm/sales/price-books/[id],app/module/crm/sales/price-books/[id]/page.tsx,0
+app page,/module/crm/sales/price-books,app/module/crm/sales/price-books/page.tsx,0
+app page,/module/crm/sales/products/[id],app/module/crm/sales/products/[id]/page.tsx,0
+app page,/module/crm/sales/products/[id],components/domain/portfolio/portfolio-redirect.tsx,1
+app page,/module/crm/sales/products/lines/[id],app/module/crm/sales/products/lines/[id]/page.tsx,0
+app page,/module/crm/sales/products/lines/[id],components/domain/portfolio/portfolio-redirect.tsx,1
+app page,/module/crm/sales/products,app/module/crm/sales/products/page.tsx,0
+app page,/module/crm/sales/quotes/[id],app/module/crm/sales/quotes/[id]/page.tsx,0
+app page,/module/crm/sales/quotes/[id],components/domain/crm/quote-detail-page.tsx,1
+app page,/module/crm/sales/quotes/[id],components/domain/crm/create-quote-modal.tsx,2
+app page,/module/crm/sales/quotes/[id],components/domain/crm/quote-line-item-table.tsx,2
+app page,/module/crm/sales/quotes/[id],components/domain/crm/line-table-error.tsx,3
+app page,/module/crm/sales/quotes,app/module/crm/sales/quotes/page.tsx,0
+app page,/module/crm/sales/sales-orders/[id],app/module/crm/sales/sales-orders/[id]/page.tsx,0
+app page,/module/crm/sales/sales-orders/[id],components/domain/crm/sales-order-detail-page.tsx,1
+app page,/module/crm/sales/sales-orders/[id],components/domain/crm/create-invoice-modal.tsx,2
+app page,/module/crm/sales/sales-orders/[id],components/domain/crm/create-sales-order-modal.tsx,2
+app page,/module/crm/sales/sales-orders/[id],components/domain/crm/sales-order-line-item-table.tsx,2
+app page,/module/crm/sales/sales-orders/[id],components/domain/crm/line-table-error.tsx,3
+app page,/module/crm/sales/sales-orders,app/module/crm/sales/sales-orders/page.tsx,0
+app page,/module/crm/sales/services/[id],app/module/crm/sales/services/[id]/page.tsx,0
+app page,/module/crm/sales/services/[id],components/domain/portfolio/portfolio-redirect.tsx,1
+app page,/module/crm/sales/services,app/module/crm/sales/services/page.tsx,0
+app page,/module/crm/sales/sms-notifier,app/module/crm/sales/sms-notifier/page.tsx,0
+app page,/module/crm/signal-review,app/module/crm/signal-review/page.tsx,0
+app page,/module/crm/signals,app/module/crm/signals/page.tsx,0
+app page,/module/crm/support/assets/[id],app/module/crm/support/assets/[id]/page.tsx,0
+app page,/module/crm/support/assets/[id],components/domain/crm/asset-detail-page.tsx,1
+app page,/module/crm/support/assets/[id],components/domain/crm/create-asset-modal.tsx,2
+app page,/module/crm/support/assets/[id],components/domain/crm/crm-history-tab.tsx,2
+app page,/module/crm/support/assets/[id],components/domain/crm/people/who-chip.tsx,3
+app page,/module/crm/support/assets,app/module/crm/support/assets/page.tsx,0
+app page,/module/crm/support/contacts/[id],app/module/crm/support/contacts/[id]/page.tsx,0
+app page,/module/crm/support/contacts/[id],components/domain/crm/person-address-redirect.tsx,1
+app page,/module/crm/support/contacts,app/module/crm/support/contacts/page.tsx,0
+app page,/module/crm/support/email-templates/[id],app/module/crm/support/email-templates/[id]/page.tsx,0
+app page,/module/crm/support/email-templates/[id],components/domain/crm/email-template-detail-page.tsx,1
+app page,/module/crm/support/email-templates/[id],components/domain/crm/create-email-template-modal.tsx,2
+app page,/module/crm/support/email-templates,app/module/crm/support/email-templates/page.tsx,0
+app page,/module/crm/support/faq/[id],app/module/crm/support/faq/[id]/page.tsx,0
+app page,/module/crm/support/faq/[id],components/domain/crm/faq-detail-page.tsx,1
+app page,/module/crm/support/faq/[id],components/domain/crm/create-faq-modal.tsx,2
+app page,/module/crm/support/faq/[id],components/domain/crm/crm-history-tab.tsx,2
+app page,/module/crm/support/faq/[id],components/domain/crm/people/who-chip.tsx,3
+app page,/module/crm/support/faq,app/module/crm/support/faq/page.tsx,0
+app page,/module/crm/support/organizations/[id],app/module/crm/support/organizations/[id]/page.tsx,0
+app page,/module/crm/support/organizations/[id],components/domain/crm/organization-detail-page.tsx,1
+app page,/module/crm/support/organizations/[id],components/domain/crm/create-organization-modal.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/people/company-activity-switch.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/people/people-tab.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/people/who-chip.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/organization-hierarchy.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/send-sms-dialog.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/comment-thread.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/crm-document-tab.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/crm-email-tab.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/send-email-dialog.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/crm-history-tab.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/crm-schedule-tab.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/crm-projects-tab.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/account-360.tsx,2
+app page,/module/crm/support/organizations/[id],components/domain/crm/create-contact-modal.tsx,3
+app page,/module/crm/support/organizations/[id],components/domain/crm/crm-duplicates-dialog.tsx,3
+app page,/module/crm/support/organizations/[id],components/domain/crm/crm-import-dialog.tsx,3
+app page,/module/crm/support/organizations/[id],components/domain/crm/people/gtm-people-strip.tsx,3
+app page,/module/crm/support/organizations/[id],components/domain/crm/people/person-panel.tsx,3
+app page,/module/crm/support/organizations/[id],components/domain/crm/people/person-rail.tsx,3
+app page,/module/crm/support/organizations/[id],components/domain/crm/linked-record-picker.tsx,3
+app page,/module/crm/support/organizations/[id],components/domain/crm/fact-evidence-section.tsx,3
+app page,/module/crm/support/organizations/[id],components/domain/crm/org-account-360-parts.tsx,3
+app page,/module/crm/support/organizations/[id],components/domain/crm/org-account-edit-form.tsx,3
+app page,/module/crm/support/organizations/[id],components/domain/crm/org-account-parts.tsx,3
+app page,/module/crm/support/organizations/[id],components/domain/crm/org-agent-panel.tsx,3
+app page,/module/crm/support/organizations/[id],components/domain/crm/bulk-send-message-dialog.tsx,4
+app page,/module/crm/support/organizations/[id],components/domain/crm/people/person-deals.tsx,4
+app page,/module/crm/support/organizations/[id],components/domain/crm/people/person-overview.tsx,4
+app page,/module/crm/support/organizations/[id],components/domain/crm/people/person-tabs.tsx,4
+app page,/module/crm/support/organizations/[id],components/domain/crm/people/person-transfer-dialog.tsx,4
+app page,/module/crm/support/organizations/[id],components/domain/crm/fact-parts.tsx,4
+app page,/module/crm/support/organizations/[id],components/domain/crm/org-agent-parts.tsx,4
+app page,/module/crm/support/organizations,app/module/crm/support/organizations/page.tsx,0
+app page,/module/crm/support/reports,app/module/crm/support/reports/page.tsx,0
+app page,/module/crm/support/service-contracts/[id],app/module/crm/support/service-contracts/[id]/page.tsx,0
+app page,/module/crm/support/service-contracts/[id],components/domain/crm/service-contract-detail-page.tsx,1
+app page,/module/crm/support/service-contracts/[id],components/domain/crm/create-service-contract-modal.tsx,2
+app page,/module/crm/support/service-contracts/[id],components/domain/crm/crm-history-tab.tsx,2
+app page,/module/crm/support/service-contracts/[id],components/domain/crm/people/who-chip.tsx,3
+app page,/module/crm/support/service-contracts,app/module/crm/support/service-contracts/page.tsx,0
+app page,/module/crm/support/sms-notifier,app/module/crm/support/sms-notifier/page.tsx,0
+app page,/module/crm/support/tickets/[id],app/module/crm/support/tickets/[id]/page.tsx,0
+app page,/module/crm/support/tickets/[id],components/domain/crm/ticket-detail-page.tsx,1
+app page,/module/crm/support/tickets/[id],components/domain/crm/create-ticket-modal.tsx,2
+app page,/module/crm/support/tickets/[id],components/domain/crm/crm-document-tab.tsx,2
+app page,/module/crm/support/tickets/[id],components/domain/crm/crm-email-tab.tsx,2
+app page,/module/crm/support/tickets/[id],components/domain/crm/send-email-dialog.tsx,2
+app page,/module/crm/support/tickets/[id],components/domain/crm/crm-schedule-tab.tsx,2
+app page,/module/crm/support/tickets/[id],components/domain/crm/ticket-sla-badge.tsx,2
+app page,/module/crm/support/tickets/[id],components/domain/crm/people/who-chip.tsx,3
+app page,/module/crm/support/tickets/[id],components/domain/crm/linked-record-picker.tsx,3
+app page,/module/crm/support/tickets,app/module/crm/support/tickets/page.tsx,0
+app page,/module/lms/learning/client-presentation/[product],app/module/lms/learning/client-presentation/[product]/page.tsx,0
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/client-presentation.tsx,1
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/presenter-view.tsx,1
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/atlas-context.tsx,2
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/ui/deck-dock.tsx,2
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/ui/deck-nav.tsx,2
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/atlas-scenes.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s01-hook.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s02-hidden-question.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s03-familiar-situation.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s04-info-to-action.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s05-introducing.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s06-ecosystem.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s07-core.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s08-learn.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s09-teacher-ai.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s10-ccb.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s11-insight.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s12-compass.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s13-connected.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s14-principals-day.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s15-invitation.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s16-see-it-work.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/s17-film.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/short-2-hidden-challenge.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/short-3-approach.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/g2g-film.tsx,4
+app page,/module/lms/learning/client-presentation/[product],components/domain/lms/client-presentation/scenes/g2g-story.tsx,4
+app page,/module/lms/learning/client-presentation/atlas/[key],app/module/lms/learning/client-presentation/atlas/[key]/page.tsx,0
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/atlas-scenes.tsx,1
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/atlas-context.tsx,1
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/atlas-shared.tsx,2
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/sketch-tour-scene.tsx,2
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/tour-scene.tsx,2
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/dash-art.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s01-hook.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s02-hidden-question.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s03-familiar-situation.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s04-info-to-action.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s05-introducing.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s06-ecosystem.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s07-core.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s08-learn.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s09-teacher-ai.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s10-ccb.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s11-insight.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s12-compass.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s13-connected.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s14-principals-day.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s15-invitation.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s16-see-it-work.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/s17-film.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/short-2-hidden-challenge.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/short-3-approach.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/g2g-film.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/g2g-story.tsx,3
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/scenes/hook-backdrop.tsx,4
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/ui/primitives.tsx,4
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/clips/clip-tile.tsx,4
+app page,/module/lms/learning/client-presentation/atlas/[key],components/domain/lms/client-presentation/clips/clip-player.tsx,4
+app page,/module/lms/learning/client-presentation/clip/[id],app/module/lms/learning/client-presentation/clip/[id]/page.tsx,0
+app page,/module/lms/learning/client-presentation/clip/[id],components/domain/lms/client-presentation/clips/clip-player.tsx,1
+app page,/module/lms/learning/client-presentation/clip/[id],components/domain/lms/client-presentation/clips/clip-scenes.tsx,2
+app page,/module/lms/learning/client-presentation/film,app/module/lms/learning/client-presentation/film/page.tsx,0
+app page,/module/lms/learning/client-presentation/film,components/domain/lms/client-presentation/film/film-player.tsx,1
+app page,/module/lms/learning/client-presentation/film,components/domain/lms/client-presentation/film/film-scenes.tsx,2
+app page,/module/lms/learning/my-learning,app/module/lms/learning/my-learning/page.tsx,0
+app page,/module/lms/learning/my-learning,components/domain/lms/delivery/learning-delivery-workspace.tsx,1
+app page,/module/lms/learning/my-learning,components/domain/lms/sales-training/sales-training-launcher.tsx,2
+app page,/module/lms/learning/my-learning,components/domain/lms/sales-training/sales-training-course.tsx,2
+app page,/module/lms/learning/my-learning,components/domain/lms/client-presentation/client-presentation-launcher.tsx,2
+app page,/module/lms/learning/my-learning,components/domain/lms/delivery/course-authoring.tsx,2
+app page,/module/lms/learning/my-learning,components/domain/lms/delivery/awaiting-assessment.tsx,2
+app page,/module/lms/learning/my-learning,components/domain/lms/delivery/course-version-banner.tsx,2
+app page,/module/lms/learning/my-learning/quiz,app/module/lms/learning/my-learning/quiz/page.tsx,0
+app page,/module/lms/learning/my-learning/quiz,components/domain/lms/delivery/course-quiz-workspace.tsx,1
+app page,/module/lms/learning/my-learning/quiz,components/domain/lms/delivery/course-quiz-panel.tsx,2
+app page,/module/lms/learning/sales-training/[product],app/module/lms/learning/sales-training/[product]/page.tsx,0
+app page,/module/lms/learning/sales-training/[product],components/domain/lms/sales-training/sales-training-player.tsx,1
+app page,/module/lms/learning/sales-training,app/module/lms/learning/sales-training/page.tsx,0
+app page,/offer/[token],app/offer/[token]/page.tsx,0
+app page,/organization/add-detail,app/organization/add-detail/page.tsx,0
+app page,/organization/compliance-management,app/organization/compliance-management/page.tsx,0
+app page,/organization/departments/[id],app/organization/departments/[id]/page.tsx,0
+app page,/organization/departments/[id],components/domain/organization/department-management/department-list.tsx,1
+app page,/organization/departments/[id],components/domain/organization/department-management/department-detail-page.tsx,1
+app page,/organization/departments/[id],components/domain/organization/components.tsx,1
+app page,/organization/departments/[id],components/domain/organization/department-management/department-pickers.tsx,2
+app page,/organization/departments/[id],components/domain/organization/department-management/edit-department-dialog.tsx,2
+app page,/organization/departments/[id],components/domain/organization/department-management/department-create-wizard.tsx,2
+app page,/organization/departments/[id],components/domain/organization/department-management/department-delete-merge-dialog.tsx,2
+app page,/organization/departments/[id],components/domain/organization/department-management/duplicate-department-dialog.tsx,2
+app page,/organization/departments/[id],components/domain/organization/department-management/department-employees-panel.tsx,2
+app page,/organization/departments/[id],components/domain/organization/department-management/department-job-roles-panel.tsx,2
+app page,/organization/departments/[id],components/domain/organization/department-management/process-tab.tsx,2
+app page,/organization/departments/[id],components/domain/organization/department-management/department-signals-panel.tsx,2
+app page,/organization/departments/[id],components/domain/organization/department-management/sops-tab.tsx,3
+app page,/organization/departments/[id],components/domain/organization/department-management/policies-tab.tsx,3
+app page,/organization/departments/[id],components/domain/organization/department-management/rules-tab.tsx,3
+app page,/organization/departments/[id],components/domain/organization/department-management/job-role-merge-dialog.tsx,3
+app page,/organization/departments/[id],components/domain/organization/department-management/process-library.tsx,3
+app page,/organization/departments/[id],components/domain/organization/department-management/signals-ui.tsx,4
+app page,/organization/departments/[id],components/domain/organization/department-management/process-mini-preview.tsx,4
+app page,/organization/departments/[id],components/domain/organization/department-management/process-canvas-builder.tsx,4
+app page,/organization/departments/[id],components/domain/organization/department-management/process-run-monitor.tsx,4
+app page,/organization/departments,app/organization/departments/page.tsx,0
+app page,/organization/employees,app/organization/employees/page.tsx,0
+app page,/organization/employees,components/domain/organization/employee-directory.tsx,1
+app page,/organization/employees,components/domain/organization/employee-avatar.tsx,2
+app page,/organization/employees,components/domain/organization/employee-directory-parts/import-employees-dialog.tsx,2
+app page,/organization/employees,components/domain/organization/employee-directory-parts/bulk-actions-bar.tsx,2
+app page,/organization/employees,components/domain/organization/employee-directory-parts/network-view.tsx,2
+app page,/organization/employees,components/domain/organization/employee-transfer-dialog.tsx,2
+app page,/organization/employees,components/domain/organization/employee-directory-sheets.tsx,2
+app page,/organization/employees,components/domain/organization/center-department-fields.tsx,3
+app page,/organization/employees,components/domain/organization/employee-directory-parts/add-employee-sheet.tsx,3
+app page,/organization/employees,components/domain/organization/employee-transfer-history.tsx,3
+app page,/organization/employees,components/domain/organization/edit-employee/personal-info-tab.tsx,3
+app page,/organization/employees,components/domain/organization/edit-employee/upload-doc-tab.tsx,3
+app page,/organization/employees,components/domain/organization/edit-employee/jobrole-skill-tab.tsx,3
+app page,/organization/employees,components/domain/organization/edit-employee/jobrole-tasks-tab.tsx,3
+app page,/organization/employees,components/domain/organization/edit-employee/lor-tab.tsx,3
+app page,/organization/employees,components/domain/organization/edit-employee/competency-assessment-tab.tsx,3
+app page,/organization/employees,components/domain/organization/edit-employee/certificates-tab.tsx,3
+app page,/organization/employees,components/domain/organization/employee-directory-parts/attendance-grid.tsx,4
+app page,/organization/employees,components/domain/organization/edit-employee/custom-fields-section.tsx,4
+app page,/organization/information,app/organization/information/page.tsx,0
+app page,/organization,app/organization/page.tsx,0
+app page,/organization/readiness,app/organization/readiness/page.tsx,0
+app page,/organization/readiness,components/domain/organization/organization-readiness.tsx,1
+app page,/organization/setup,app/organization/setup/page.tsx,0
+app page,/,app/page.tsx,0
+app page,/partners,app/partners/page.tsx,0
+app page,/platform-services/[service],app/platform-services/[service]/page.tsx,0
+app page,/platform-services/[service],app/platform-services/_components/ServiceDetail.tsx,1
+app page,/platform-services/[service],app/platform-services/_components/ServiceShell.tsx,1
+app page,/platform-services/add-process/[id],app/platform-services/add-process/[id]/page.tsx,0
+app page,/platform-services/add-process,app/platform-services/add-process/page.tsx,0
+app page,/platform-services/add-process,app/platform-services/_components/ServiceShell.tsx,1
+app page,/platform-services/add-process/runs/[runId],app/platform-services/add-process/runs/[runId]/page.tsx,0
+app page,/platform-services/ai-stack,app/platform-services/ai-stack/page.tsx,0
+app page,/platform-services/ai-stack,app/platform-services/_components/ServiceShell.tsx,1
+app page,/platform-services/audit-log,app/platform-services/audit-log/page.tsx,0
+app page,/platform-services/audit-log,app/platform-services/event-bus/_components/event-bus-console.tsx,1
+app page,/platform-services/audit-log,app/platform-services/audit-log/_components/audit-panel.tsx,1
+app page,/platform-services/audit-log,app/platform-services/audit-log/_components/tab-strip.tsx,1
+app page,/platform-services/audit-log,app/platform-services/_components/console-parts.tsx,2
+app page,/platform-services/audit-log,app/platform-services/event-bus/_components/tables.tsx,2
+app page,/platform-services/communication,app/platform-services/communication/page.tsx,0
+app page,/platform-services/communication,components/domain/communication/accounts-tab.tsx,1
+app page,/platform-services/communication,components/domain/communication/activity-tab.tsx,1
+app page,/platform-services/communication,components/domain/communication/communication-strip.tsx,1
+app page,/platform-services/communication,components/domain/communication/messages-tab.tsx,1
+app page,/platform-services/communication,components/domain/communication/rules-tab.tsx,1
+app page,/platform-services/communication,app/platform-services/_components/ServiceShell.tsx,1
+app page,/platform-services/communication,components/domain/communication/account-drawer.tsx,2
+app page,/platform-services/communication,components/domain/communication/state-badge.tsx,2
+app page,/platform-services/communication,components/domain/communication/message-drawer.tsx,2
+app page,/platform-services/communication,components/domain/communication/template-editor.tsx,2
+app page,/platform-services/decentralized-knowledge-graph,app/platform-services/decentralized-knowledge-graph/page.tsx,0
+app page,/platform-services/decentralized-knowledge-graph,app/platform-services/_components/console-parts.tsx,1
+app page,/platform-services/decentralized-knowledge-graph,app/platform-services/_components/ServiceShell.tsx,1
+app page,/platform-services/event-bus,app/platform-services/event-bus/page.tsx,0
+app page,/platform-services/event-bus,app/platform-services/_components/ServiceShell.tsx,1
+app page,/platform-services/event-bus,app/platform-services/event-bus/_components/event-bus-console.tsx,1
+app page,/platform-services/event-bus,app/platform-services/_components/console-parts.tsx,2
+app page,/platform-services/event-bus,app/platform-services/event-bus/_components/tables.tsx,2
+app page,/platform-services/fields-configuration,app/platform-services/fields-configuration/page.tsx,0
+app page,/platform-services/fields-configuration,components/domain/crm/crm-lead-capture-admin.tsx,1
+app page,/platform-services/fields-configuration,components/domain/crm/crm-lead-routing-admin.tsx,1
+app page,/platform-services/fields-configuration,components/domain/crm/crm-picklist-admin.tsx,1
+app page,/platform-services/fields-configuration,components/domain/crm/crm-sla-policy-admin.tsx,1
+app page,/platform-services/fields-configuration,components/domain/crm/crm-tax-rate-admin.tsx,1
+app page,/platform-services/fields-configuration,app/platform-services/_components/console-parts.tsx,1
+app page,/platform-services/fields-configuration,app/platform-services/_components/ServiceShell.tsx,1
+app page,/platform-services/fields-configuration,app/platform-services/fields-configuration/_components/FieldsTabs.tsx,1
+app page,/platform-services/integration,app/platform-services/integration/page.tsx,0
+app page,/platform-services/integration,app/platform-services/_components/console-parts.tsx,1
+app page,/platform-services/integration,app/platform-services/_components/ServiceShell.tsx,1
+app page,/platform-services/my-workflows,app/platform-services/my-workflows/page.tsx,0
+app page,/platform-services/my-workflows,components/domain/automation/panel/AutomationsPanel.tsx,1
+app page,/platform-services/my-workflows,components/domain/automation/panel/ClockStrip.tsx,2
+app page,/platform-services/my-workflows,components/domain/automation/panel/HistoryView.tsx,2
+app page,/platform-services/my-workflows,components/domain/automation/panel/WorkflowsView.tsx,2
+app page,/platform-services/my-workflows,components/domain/automation/panel/Notice.tsx,3
+app page,/platform-services/my-workflows,components/domain/automation/panel/RunDrawer.tsx,3
+app page,/platform-services/my-workflows,components/domain/automation/panel/StatusChip.tsx,3
+app page,/platform-services/my-workflows,components/domain/automation/builder/AutomationBuilder.tsx,3
+app page,/platform-services/my-workflows,components/domain/automation/panel/HistoryAnchor.tsx,3
+app page,/platform-services/my-workflows,components/domain/automation/panel/WorkflowDrawer.tsx,3
+app page,/platform-services/my-workflows,components/domain/automation/panel/WorkflowRow.tsx,3
+app page,/platform-services/my-workflows,components/domain/automation/panel/WorkflowsToolbar.tsx,3
+app page,/platform-services/my-workflows,components/domain/automation/builder/builder-form.tsx,4
+app page,/platform-services/my-workflows,components/domain/automation/builder/fields.tsx,4
+app page,/platform-services/my-workflows,components/domain/automation/builder/form-context.tsx,4
+app page,/platform-services/my-workflows,components/domain/automation/builder/starting-choices.tsx,4
+app page,/platform-services,app/platform-services/page.tsx,0
+app page,/platform-services/scheduler,app/platform-services/scheduler/page.tsx,0
+app page,/platform-services/scheduler,app/platform-services/_components/ServiceShell.tsx,1
+app page,/platform-services/scheduler,app/platform-services/workflow/engine/SystemJobsTab.tsx,1
+app page,/platform-services/whats-coming,app/platform-services/whats-coming/page.tsx,0
+app page,/platform-services/workflow,app/platform-services/workflow/page.tsx,0
+app page,/platform-services/workflow,app/platform-services/_components/ServiceShell.tsx,1
+app page,/platform-services/workflow,app/platform-services/workflow/_components/WorkflowTabs.tsx,1
+app page,/platform-services/workflow,app/platform-services/workflow/engine/HistoryTab.tsx,1
+app page,/platform-services/workflow,app/platform-services/workflow/engine/SystemJobsTab.tsx,1
+app page,/platform-services/workflow,app/platform-services/workflow/engine/WorkflowsTab.tsx,1
+app page,/platform-services/workflow,app/platform-services/workflow/_components/approvals/ApprovalsTab.tsx,2
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/automations-tab.tsx,2
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/runs-tab.tsx,2
+app page,/platform-services/workflow,app/platform-services/workflow/_components/approvals/FlowDrawer.tsx,3
+app page,/platform-services/workflow,app/platform-services/workflow/_components/approvals/parts.tsx,3
+app page,/platform-services/workflow,app/platform-services/workflow/_components/approvals/PointRow.tsx,3
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/native-select.tsx,3
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/automation-row.tsx,3
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/builder-drawer.tsx,3
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/recipe-gallery.tsx,3
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/status-strip.tsx,3
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/try-it-panel.tsx,3
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/run-drawer.tsx,3
+app page,/platform-services/workflow,app/platform-services/workflow/_components/StepEditor.tsx,4
+app page,/platform-services/workflow,app/platform-services/workflow/_components/approvals/ConditionEditor.tsx,4
+app page,/platform-services/workflow,app/platform-services/workflow/_components/approvals/PreviewPanel.tsx,4
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/auto-field.tsx,4
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/builder-parts.tsx,4
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/grouped-picker.tsx,4
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/param-field.tsx,4
+app page,/platform-services/workflow,app/platform-services/workflow/_components/automations/record-picker.tsx,4
+app page,/platform/organizations/new,app/platform/organizations/new/page.tsx,0
+app page,/platform/organizations/new,components/domain/platform/create-organization-form.tsx,1
+app page,/platform/organizations,app/platform/organizations/page.tsx,0
+app page,/platform/organizations,components/domain/platform/organizations-roster.tsx,1
+app page,/portfolio/[product],app/portfolio/[product]/page.tsx,0
+app page,/portfolio/[product],components/domain/signals/premium-page.tsx,1
+app page,/portfolio,app/portfolio/page.tsx,0
+app page,/portfolio/products/[id],app/portfolio/products/[id]/page.tsx,0
+app page,/portfolio/products/[id],components/domain/portfolio/sub-product-page.tsx,1
+app page,/portfolio/products/[id],components/domain/portfolio/portfolio-chips.tsx,2
+app page,/portfolio/products/[id],components/domain/portfolio/product-form-drawer.tsx,2
+app page,/portfolio/products/[id],components/domain/portfolio/move-sub-products-dialog.tsx,2
+app page,/portfolio/products/[id],components/domain/portfolio/remove-record-dialog.tsx,2
+app page,/portfolio/products/[id],components/domain/portfolio/sub-product-bundle.tsx,2
+app page,/portfolio/products/[id],components/domain/portfolio/sub-product-overview.tsx,2
+app page,/portfolio/products/[id],components/domain/portfolio/sub-product-tabs.tsx,2
+app page,/portfolio/products/[id],components/domain/portfolio/product-form-about.tsx,3
+app page,/portfolio/products/[id],components/domain/portfolio/product-form-icp.tsx,3
+app page,/portfolio/products/[id],components/domain/portfolio/product-form-sell.tsx,3
+app page,/portfolio/products/[id],components/domain/portfolio/price-card.tsx,3
+app page,/portfolio/products/[id],components/domain/portfolio/product-form-lists.tsx,4
+app page,/portfolio/products/[id],components/domain/portfolio/product-icp-section.tsx,4
+app page,/portfolio/products/[id],components/domain/portfolio/currency-select.tsx,4
+app page,/portfolio/products/[id],components/domain/portfolio/currency-badge.tsx,4
+app page,/present/[product],app/present/[product]/page.tsx,0
+app page,/present/[product],components/domain/lms/client-presentation/public-player.tsx,1
+app page,/present/[product],components/domain/lms/client-presentation/client-presentation.tsx,2
+app page,/present/[product],components/domain/lms/client-presentation/atlas-context.tsx,3
+app page,/present/[product],components/domain/lms/client-presentation/ui/deck-dock.tsx,3
+app page,/present/[product],components/domain/lms/client-presentation/ui/deck-nav.tsx,3
+app page,/profile,app/profile/page.tsx,0
+app page,/public/lead-capture/[publicKey],app/public/lead-capture/[publicKey]/page.tsx,0
+app page,/set-password/[token],app/set-password/[token]/page.tsx,0
+app page,/settings/module-configuration,app/settings/module-configuration/page.tsx,0
+app page,/settings,app/settings/page.tsx,0
+app page,/settings/portal-review,app/settings/portal-review/page.tsx,0
+app page,/share/kit/[token],app/share/kit/[token]/page.tsx,0
+app page,/share/kit/[token],app/share/kit/[token]/shared-kit-page.tsx,1
+app page,/share/kit/[token],app/share/kit/[token]/shared-kit-view.tsx,2
+app page,/signal-review,app/signal-review/page.tsx,0
+app page,/signals/outreach/[id],app/signals/outreach/[id]/page.tsx,0
+app page,/signals/outreach/[id],components/domain/signals/premium-page.tsx,1
+app page,/signals/outreach/[id],components/domain/signals/signals-frame.tsx,1
+app page,/signals/outreach/[id],components/domain/signals/outreach/outreach-company-page.tsx,1
+app page,/signals/outreach/[id],components/domain/signals/signals-header.tsx,2
+app page,/signals/outreach/[id],components/domain/signals/outreach/add-company-dialog.tsx,2
+app page,/signals/outreach/[id],components/domain/signals/outreach/assign-owner-dialog.tsx,2
+app page,/signals/outreach/[id],components/domain/signals/outreach/outreach-company-people.tsx,2
+app page,/signals/outreach/[id],components/domain/signals/outreach/outreach-parts.tsx,2
+app page,/signals/outreach/[id],components/domain/signals/outreach/reach-chip.tsx,2
+app page,/signals/outreach/[id],components/domain/signals/outreach/outreach-send.tsx,2
+app page,/signals/outreach/[id],components/domain/signals/outreach/write-message-dialog.tsx,2
+app page,/signals/outreach/[id],components/domain/signals/outreach/outreach-form-fields.tsx,3
+app page,/signals/outreach/[id],components/domain/signals/outreach/add-person-dialog.tsx,3
+app page,/signals/outreach/[id],components/domain/signals/outreach/outreach-person-panel.tsx,3
+app page,/signals/outreach/[id],components/domain/signals/outreach/outreach-person-rail.tsx,3
+app page,/signals/outreach/[id],components/domain/signals/outreach/company-picker.tsx,4
+app page,/signals/outreach/[id],components/domain/signals/outreach/consent-dialog.tsx,4
+app page,/signals/outreach/[id],components/domain/signals/outreach/outreach-person-messages.tsx,4
+app page,/signals/outreach,app/signals/outreach/page.tsx,0
+app page,/signals/outreach,components/domain/signals/premium-page.tsx,1
+app page,/signals/outreach,components/domain/signals/signals-frame.tsx,1
+app page,/signals/outreach,components/domain/signals/outreach/outreach-page.tsx,1
+app page,/signals/outreach,components/domain/signals/outreach/messages-panel.tsx,1
+app page,/signals/outreach,components/domain/signals/signals-header.tsx,2
+app page,/signals/outreach,components/domain/signals/outreach/outreach-companies.tsx,2
+app page,/signals/outreach,components/domain/signals/outreach/outreach-people.tsx,2
+app page,/signals/outreach,components/domain/signals/outreach/write-message-dialog.tsx,2
+app page,/signals/outreach,components/domain/signals/outreach/messages-sms-log.tsx,2
+app page,/signals/outreach,components/domain/signals/outreach/outreach-filter-bar.tsx,2
+app page,/signals/outreach,components/domain/signals/outreach/add-company-dialog.tsx,3
+app page,/signals/outreach,components/domain/signals/outreach/outreach-bulk-bar.tsx,3
+app page,/signals/outreach,components/domain/signals/outreach/outreach-send.tsx,3
+app page,/signals/outreach,components/domain/signals/outreach/outreach-parts.tsx,3
+app page,/signals/outreach,components/domain/signals/outreach/reach-chip.tsx,3
+app page,/signals/outreach,components/domain/signals/outreach/add-person-dialog.tsx,3
+app page,/signals/outreach,components/domain/signals/outreach/outreach-person-panel.tsx,3
+app page,/signals/outreach,components/domain/signals/outreach/outreach-form-fields.tsx,3
+app page,/signals/outreach,components/domain/signals/outreach/outreach-location-filter.tsx,3
+app page,/signals/outreach,components/domain/signals/outreach/company-picker.tsx,4
+app page,/signals/outreach,components/domain/signals/outreach/assign-owner-dialog.tsx,4
+app page,/signals/outreach,components/domain/signals/outreach/consent-dialog.tsx,4
+app page,/signals/outreach,components/domain/signals/outreach/outreach-person-messages.tsx,4
+app page,/signals/outreach,components/domain/signals/searchable-select.tsx,4
+app page,/signals,app/signals/page.tsx,0
+app page,/signals,components/domain/signals/premium-page.tsx,1
+app page,/signals,components/domain/signals/signals-page-content.tsx,1
+app page,/signals,components/domain/signals/company-opportunities.tsx,2
+app page,/signals,components/domain/signals/signals-frame.tsx,2
+app page,/signals,components/domain/signals/expandable-run-notice.tsx,3
+app page,/signals,components/domain/signals/advanced-tools.tsx,3
+app page,/signals,components/domain/signals/region-selector.tsx,3
+app page,/signals,components/domain/signals/product-selector.tsx,3
+app page,/signals,components/domain/signals/research-progress.tsx,3
+app page,/signals,components/domain/signals/run-health-button.tsx,3
+app page,/signals,components/domain/signals/signal-list.tsx,3
+app page,/signals,components/domain/signals/manual-opportunity-dialog.tsx,3
+app page,/signals,components/domain/signals/signals-header.tsx,3
+app page,/signals,components/domain/signals/location-picker.tsx,4
+app page,/signals,components/domain/signals/signal-runs-panel.tsx,4
+app page,/signals,components/domain/signals/signal-context.tsx,4
+app page,/signals,components/domain/signals/scholar-signals-view.tsx,4
+app page,/signals,components/domain/signals/fallback-signals.tsx,4
+app page,/signals,components/domain/signals/signal-export-button.tsx,4
+app page,/signals/portfolio/deck/[product],app/signals/portfolio/deck/[product]/page.tsx,0
+app page,/signals/portfolio,app/signals/portfolio/page.tsx,0
+app page,/signals/portfolio,components/domain/signals/premium-page.tsx,1
+app page,/signals/portfolio,components/domain/signals/signals-frame.tsx,1
+app page,/signals/portfolio,components/domain/signals/signals-header.tsx,2
+app page,/skill-matching,app/skill-matching/page.tsx,0
+app page,/skill-matching,components/domain/competency/skill-matching-explain.tsx,1

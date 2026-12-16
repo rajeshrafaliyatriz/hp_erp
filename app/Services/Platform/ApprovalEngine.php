@@ -46,16 +46,21 @@ use Throwable;
  *
  * ── A CHAIN THAT GOVERNS BUT CANNOT BE USED (WS-021) ─────────────────────────
  *
- * "No active chain" and "an active chain that yields no steps" both come back as an empty
- * list, and every caller reads an empty list as "nothing to enforce here". For the second
- * the reading is wrong: one step the translator cannot honour (a role this system does not
- * have, a named person who has since been switched off ...) throws the WHOLE chain away and
- * the record goes through as if nobody had configured one. THIS CLASS STILL DOES THAT, ON
- * PURPOSE: changing it is a decision about what newly blocks (see
- * `Docs/platform-services/workflows-schedules` and the WS-021 report). What it now does is
- * say so: one `platform.approval.chain_voided` audit event, with the tenant, the point, the
- * record (when there is one), the chain and the reason in words. The event is recorded
- * after the answer is decided and cannot change it (see `chainVoided()`).
+ * "No active chain" comes back as an empty list, and every caller reads an empty list as
+ * "nothing to enforce here". An ACTIVE chain that yields no usable steps is different: one
+ * step the translator cannot honour (a role this system does not have, a named person who
+ * has since been switched off ...) used to throw the WHOLE chain away, and the record went
+ * through as if nobody had configured one. THE OWNER LEFT THAT DECISION TO THE ENGINEER ON
+ * 15 DEC 2026 ("take the best decision, nothing half-done"), and it is now this: a chain
+ * somebody configured must never be silently dropped, and must never block the business
+ * either. So the record is gated by ONE step of its own, asked of an administrator
+ * ("Administrator check: the approval chain could not be read"), which an administrator can
+ * decide at once in the usual way and which shows in the approvals inbox. This is exactly
+ * what leave already does when its chain cannot be read (it falls back to the organisation's
+ * own settings: a request is never left without an approver). One
+ * `platform.approval.chain_voided` audit event still says what happened: the tenant, the
+ * point, the record (when there is one), the chain and the reason in words. The event is
+ * recorded after the answer is decided and cannot change it (see `chainVoided()`).
  */
 class ApprovalEngine
 {
@@ -71,9 +76,9 @@ class ApprovalEngine
 
     /**
      * The chain that would govern this subject right now, translated and ready
-     * to freeze — or `[]` if no active chain matches (nothing to enforce), or if
-     * one matches and cannot be used (see the class note; that second case is
-     * audited).
+     * to freeze — or `[]` if no active chain matches (nothing to enforce). A chain
+     * that matches but cannot be used gives ONE administrator step instead (see the
+     * class note; that case is audited).
      *
      * `$subjectType` and `$subjectId` are only for the audit event: the record the
      * chain was asked about, when there is one (`openFor()` passes it; the check a
@@ -95,13 +100,13 @@ class ApprovalEngine
         if (! is_array($steps)) {
             $this->chainVoided($tenantId, $flowKey, $chain, $subjectType, $subjectId, 'The chain\'s steps could not be read.');
 
-            return [];
+            return $this->administratorCheck($chain);
         }
 
         if ($steps === []) {
             $this->chainVoided($tenantId, $flowKey, $chain, $subjectType, $subjectId, 'The chain has no steps.');
 
-            return [];
+            return $this->administratorCheck($chain);
         }
 
         $translated = $this->selector->translateStepsWithReason($steps, $tenantId, (int) $chain->id);
@@ -109,14 +114,35 @@ class ApprovalEngine
         if ($translated['steps'] === null) {
             $this->chainVoided($tenantId, $flowKey, $chain, $subjectType, $subjectId, (string) $translated['reason']);
 
-            return [];
+            return $this->administratorCheck($chain);
         }
 
         return $translated['steps'];
     }
 
     /**
-     * WS-021. A chain governs this point and gave the record nothing: say so in the audit log.
+     * WS-021. The one step that stands in for a chain that cannot be read: an administrator decides. Same row shape as a translated step, so `openFor()` freezes it like
+     * any other and every domain decides it through the usual machinery (`roleMayDecide` lets an administrator always decide).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function administratorCheck(object $chain): array
+    {
+        return [[
+            'step_name' => 'Administrator check: the approval chain could not be read',
+            'sla_hours' => 0,
+            'on_breach' => 'none',
+            'require_comment' => false,
+            'source' => 'platform',
+            'workflow_id' => (int) $chain->id,
+            'approver_role' => 'administrator',
+            'approver_user_id' => null,
+            'approver_user_name' => null,
+        ]];
+    }
+
+    /**
+     * WS-021. A chain governs this point and could not be used: say so in the audit log.
      *
      * Written after the outcome is already decided and swallowing its own failure, because
      * an audit line must never be the reason an offer, a transfer or a task completion
@@ -144,7 +170,7 @@ class ApprovalEngine
                     'record_type' => $subjectType,
                     'record_id' => $subjectId,
                     'reason' => $reason,
-                    'effect' => 'No approval step was opened from this chain, so the record carried on without it.',
+                    'effect' => 'The chain could not be read, so one administrator check was opened in its place: the record waits for an administrator\'s decision.',
                 ],
             );
         } catch (Throwable $failure) {

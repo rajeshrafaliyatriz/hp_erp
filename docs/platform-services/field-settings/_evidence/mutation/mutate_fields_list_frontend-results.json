@@ -1,0 +1,129 @@
+{
+  "restored": true,
+  "results": [
+    {
+      "mutation": "H1 the answers are not asked for again when the list is read again",
+      "verdict": "KILLED",
+      "failing": [
+        "asks again only when the list was read again, not when the same people are passed in a new array",
+        "useListFields"
+      ],
+      "seconds": 29.4
+    },
+    {
+      "mutation": "H2 a list of more than 500 people is asked for in one call (the server answers for 500)",
+      "verdict": "KILLED",
+      "failing": [
+        "reads a download of more than 500 people 500 at a time",
+        "asks for at most 500 people in one call, and puts the answers together",
+        "useListFields"
+      ],
+      "seconds": 25.7
+    },
+    {
+      "mutation": "H3 a person who may see only their own record is given columns and filters",
+      "verdict": "KILLED",
+      "failing": [
+        "has nothing to read for a download when the person has no custom columns",
+        "gives a person who may see only their own record nothing, and never asks for answers",
+        "useListFields"
+      ],
+      "seconds": 17.8
+    },
+    {
+      "mutation": "H4 an answer hidden from the person is shown",
+      "verdict": "KILLED",
+      "failing": [
+        "shows \"Hidden\" for an answer this person may not read, and offers no filter on it",
+        "useListFields"
+      ],
+      "seconds": 14.7
+    },
+    {
+      "mutation": "H5 a download writes a date the way the screen does",
+      "verdict": "KILLED",
+      "failing": [
+        "reads every field for a download, for exactly the people downloaded, when it is asked to",
+        "keeps a date as it is stored for a download, so a spreadsheet can sort it",
+        "useListFields"
+      ],
+      "seconds": 11.8
+    },
+    {
+      "mutation": "H6 a failure to load the definitions is swallowed (no reason given)",
+      "verdict": "KILLED",
+      "failing": [
+        "says why custom fields are missing and leaves the list alone when the server cannot be reached",
+        "useListFields"
+      ],
+      "seconds": 10.6
+    },
+    {
+      "mutation": "H7 a typed box asks for every letter (the pause is not honoured)",
+      "verdict": "KILLED",
+      "failing": [
+        "asks once, after a pause, for what was typed in a text box (not once for every letter)",
+        "CustomFieldFilters"
+      ],
+      "seconds": 10.2
+    },
+    {
+      "mutation": "H8 a number box sends what is not a number",
+      "verdict": "KILLED",
+      "failing": [
+        "never sends a number box something that is not a number, and says so",
+        "waits while a number is half typed, and accepts a negative one",
+        "CustomFieldFilters"
+      ],
+      "seconds": 14.7
+    },
+    {
+      "mutation": "H9 a condition keyed by something that is not a field id is sent",
+      "verdict": "KILLED",
+      "failing": [
+        "does not send a condition that is empty, only spaces, or not keyed by a field id",
+        "customFilterParams: the keys a list sends the server"
+      ],
+      "seconds": 15.1
+    },
+    {
+      "mutation": "H10 what was typed is sent with its spaces",
+      "verdict": "KILLED",
+      "failing": [
+        "does not send a condition that is empty, only spaces, or not keyed by a field id",
+        "trims what was typed",
+        "customFilterParams: the keys a list sends the server"
+      ],
+      "seconds": 13.6
+    },
+    {
+      "mutation": "H11 a page load asks for every field again, not only the ones the table shows",
+      "verdict": "KILLED",
+      "failing": [
+        "gives a person who may see everyone the columns and the filters, and one answer call for the people on screen",
+        "asks only for the answers of the fields the table shows, and offers every field to a download",
+        "reads every field for a download, for exactly the people downloaded, when it is asked to",
+        "useListFields"
+      ],
+      "seconds": 15.0
+    },
+    {
+      "mutation": "H12 a download reads only the fields the table shows",
+      "verdict": "KILLED",
+      "failing": [
+        "reads every field for a download, for exactly the people downloaded, when it is asked to",
+        "useListFields"
+      ],
+      "seconds": 21.4
+    },
+    {
+      "mutation": "H13 the named fields are not sent to the server",
+      "verdict": "KILLED",
+      "failing": [
+        "asks for the answers of a list for every field, or only for the fields named",
+        "every call"
+      ],
+      "seconds": 19.1
+    }
+  ]
+}

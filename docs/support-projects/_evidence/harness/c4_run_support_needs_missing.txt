@@ -1,0 +1,38 @@
+SKIPPED  SP-02x    a_admin      expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    a_lead       expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    a_agent1     expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    a_agent2     expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    a_sales      expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    a_dev        expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    b_admin      expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    b_lead       expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    b_agent      expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    b_eng        expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    c_admin      expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    c_emp1       expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    c_emp2       expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    d_ga         expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    d_pa         expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    d_pe         expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    d2_admin     expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    d2_lead      expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    d2_agent     expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    d2_rollout   expected 404      got -     | needs d1_sp (not in the manifest yet)
+SKIPPED  SP-02x    d_ga_in_b2   expected 404      got -     | needs d1_sp (not in the manifest yet)
+{
+ "rows": 21,
+ "PASS": 0,
+ "FAIL": 0,
+ "SKIPPED": 21,
+ "controls_run": [],
+ "controls_failed_as_intended": [],
+ "skipped_reasons": {
+  "needs d1_sp (not in the manifest yet)": 21
+ },
+ "base": "http://127.0.0.1:8072",
+ "spec": "matrix_spec.json",
+ "tokens_from": [
+  "c2_session.json"
+ ]
+}
+exit=0

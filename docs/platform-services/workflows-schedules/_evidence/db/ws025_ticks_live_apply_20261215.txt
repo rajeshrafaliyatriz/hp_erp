@@ -1,0 +1,15 @@
+== live (128.199.17.97) mode=apply 2026-12-15 09:21:54 UTC
+administrator profiles: 25 (left out as other sessions' test organisations: 0)
+administrator rights rows on the six module rows: 85 (already hold all three: 1; hold no View, left alone: 0; duplicate pairs skipped: 0)
+rows to change: 84 {"/platform-services/workflow?module=organization":14,"/platform-services/workflow?module=hrms":14,"/platform-services/workflow?module=talent":14,"/platform-services/workflow?module=lms":14,"/platform-services/workflow?module=competency":14,"/platform-services/workflow?module=task":14}
+administrator profiles with NO row on a module row (nothing is inserted for them): 65
+table engine: InnoDB
+before-image: C:\Users\MILAN\Downloads\hp_erp\Docs\platform-services\workflows-schedules\_evidence\db/ws025_ticks_before_image_live_20261215_092154.json (84 rows)
+changed rows: 84
+  /platform-services/workflow?module=competency {"rows":14,"can_view":14,"can_add":14,"can_edit":14,"can_delete":14}
+  /platform-services/workflow?module=hrms {"rows":15,"can_view":15,"can_add":15,"can_edit":15,"can_delete":15}
+  /platform-services/workflow?module=lms {"rows":14,"can_view":14,"can_add":14,"can_edit":14,"can_delete":14}
+  /platform-services/workflow?module=organization {"rows":14,"can_view":14,"can_add":14,"can_edit":14,"can_delete":14}
+  /platform-services/workflow?module=talent {"rows":14,"can_view":14,"can_add":14,"can_edit":14,"can_delete":14}
+  /platform-services/workflow?module=task {"rows":14,"can_view":14,"can_add":14,"can_edit":14,"can_delete":14}
+duplicate (profile, menu) pairs on the six rows: 0

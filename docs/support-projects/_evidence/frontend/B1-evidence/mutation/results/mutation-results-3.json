@@ -1,0 +1,308 @@
+[
+  {
+    "id": "deps.ts: the day after, for finish to start",
+    "result": "KILLED",
+    "failed": 12,
+    "passed": 43
+  },
+  {
+    "id": "deps.ts: violated is strictly earlier",
+    "result": "KILLED",
+    "failed": 7,
+    "passed": 48
+  },
+  {
+    "id": "deps.ts: due-only rule is strictly before",
+    "result": "KILLED",
+    "failed": 3,
+    "passed": 52
+  },
+  {
+    "id": "deps.ts: anchor of each type",
+    "result": "KILLED",
+    "failed": 6,
+    "passed": 49
+  },
+  {
+    "id": "deps.ts: target of each type",
+    "result": "KILLED",
+    "failed": 5,
+    "passed": 50
+  },
+  {
+    "id": "deps.ts: leaving side",
+    "result": "KILLED",
+    "failed": 15,
+    "passed": 40
+  },
+  {
+    "id": "deps.ts: entering side",
+    "result": "KILLED",
+    "failed": 15,
+    "passed": 40
+  },
+  {
+    "id": "deps.ts: room for the Z",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 53
+  },
+  {
+    "id": "deps.ts: gap below or above",
+    "result": "KILLED",
+    "failed": 6,
+    "passed": 49
+  },
+  {
+    "id": "deps.ts: stub length",
+    "result": "KILLED",
+    "failed": 9,
+    "passed": 46
+  },
+  {
+    "id": "deps.ts: how far later",
+    "result": "KILLED",
+    "failed": 12,
+    "passed": 43
+  },
+  {
+    "id": "deps.ts: a task that may not move is blocked",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 53
+  },
+  {
+    "id": "deps.ts: loops are found",
+    "result": "KILLED",
+    "failed": 10,
+    "passed": 45
+  },
+  {
+    "id": "deps.ts: the batch gives the start only when there is one",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 55
+  },
+  {
+    "id": "deps.ts: the sign of a lag",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 54
+  },
+  {
+    "id": "deps.ts: repeated points are dropped",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 55
+  },
+  {
+    "id": "deps.ts: an end that moved is judged again",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 54
+  },
+  {
+    "id": "deps.ts: the feed is believed when nothing moved",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 55
+  },
+  {
+    "id": "deps.ts: only violated edges ask for a move",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 55
+  },
+  {
+    "id": "intents.ts: the start rides along with a due date",
+    "result": "KILLED",
+    "failed": 6,
+    "passed": 63
+  },
+  {
+    "id": "intents.ts: start clamp",
+    "result": "KILLED",
+    "failed": 8,
+    "passed": 61
+  },
+  {
+    "id": "intents.ts: due clamp",
+    "result": "KILLED",
+    "failed": 8,
+    "passed": 61
+  },
+  {
+    "id": "intents.ts: no change is no request",
+    "result": "KILLED",
+    "failed": 27,
+    "passed": 42
+  },
+  {
+    "id": "intents.ts: via gantt",
+    "result": "KILLED",
+    "failed": 10,
+    "passed": 144
+  },
+  {
+    "id": "intents.ts: expected is a copy",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 68
+  },
+  {
+    "id": "intents.ts: inverted dates cannot be dragged",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 68
+  },
+  {
+    "id": "intents.ts: a drop before the start",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 67
+  },
+  {
+    "id": "intents.ts: refusal code of a finished task",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 69
+  },
+  {
+    "id": "intents.ts: a marker has no start to shorten",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 67
+  },
+  {
+    "id": "intents.ts: typed dates are refused",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 68
+  },
+  {
+    "id": "intents.ts: the permission check",
+    "result": "KILLED",
+    "failed": 4,
+    "passed": 65
+  },
+  {
+    "id": "intents.ts: an end resize is clamped",
+    "result": "KILLED",
+    "failed": 5,
+    "passed": 64
+  },
+  {
+    "id": "intents.ts: a start resize is clamped",
+    "result": "KILLED",
+    "failed": 4,
+    "passed": 65
+  },
+  {
+    "id": "intents.ts: range check",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 68
+  },
+  {
+    "id": "pending.ts: a list asked before the answer",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 28
+  },
+  {
+    "id": "pending.ts: stale reads are bounded",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 29
+  },
+  {
+    "id": "pending.ts: a conflict takes no move",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 29
+  },
+  {
+    "id": "pending.ts: a second move is queued",
+    "result": "KILLED",
+    "failed": 7,
+    "passed": 23
+  },
+  {
+    "id": "pending.ts: an answer for the request in flight",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 28
+  },
+  {
+    "id": "pending.ts: a queued move equal to the answer",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 29
+  },
+  {
+    "id": "pending.ts: retry keeps the newest intent",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 29
+  },
+  {
+    "id": "pending.ts: the bar shows the newest intent",
+    "result": "KILLED",
+    "failed": 3,
+    "passed": 27
+  },
+  {
+    "id": "pending.ts: use mine against theirs",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 29
+  },
+  {
+    "id": "pending.ts: the queued move goes against the answer",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 29
+  },
+  {
+    "id": "pending.ts: the next move expects the acknowledged dates",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 29
+  },
+  {
+    "id": "pending.ts: no move while a conflict waits",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 28
+  },
+  {
+    "id": "pending.ts: the old dates again are a stale read",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 29
+  },
+  {
+    "id": "pending.ts: what a stale read is compared with",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 29
+  },
+  {
+    "id": "pending.ts: a conflict shows their dates",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 29
+  },
+  {
+    "id": "pending.ts: a failure shows nothing",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 29
+  },
+  {
+    "id": "pending.ts: the body is built by the one rule",
+    "result": "KILLED",
+    "failed": 5,
+    "passed": 25
+  }
+]

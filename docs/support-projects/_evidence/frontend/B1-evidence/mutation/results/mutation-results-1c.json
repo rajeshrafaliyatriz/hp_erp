@@ -1,0 +1,302 @@
+[
+  {
+    "id": "dates.ts: epoch offset",
+    "result": "KILLED",
+    "failed": 33,
+    "passed": 34
+  },
+  {
+    "id": "dates.ts: weekday of the epoch",
+    "result": "KILLED",
+    "failed": 13,
+    "passed": 54
+  },
+  {
+    "id": "dates.ts: last day of the month allowed",
+    "result": "KILLED",
+    "failed": 16,
+    "passed": 51
+  },
+  {
+    "id": "dates.ts: leap rule",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 65
+  },
+  {
+    "id": "dates.ts: strict end of text",
+    "result": "KILLED",
+    "failed": 4,
+    "passed": 63
+  },
+  {
+    "id": "dates.ts: wall-clock day read through UTC",
+    "result": "KILLED",
+    "failed": 4,
+    "passed": 63
+  },
+  {
+    "id": "dates.ts: week start modulo",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 66
+  },
+  {
+    "id": "dates.ts: span inside a month",
+    "result": "KILLED",
+    "failed": 3,
+    "passed": 64
+  },
+  {
+    "id": "dates.ts: whole number of days",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 66
+  },
+  {
+    "id": "dates.ts: ISO Sunday",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 66
+  },
+  {
+    "id": "dates.ts: weekend test",
+    "result": "KILLED",
+    "failed": 6,
+    "passed": 61
+  },
+  {
+    "id": "dates.ts: next month across the year",
+    "result": "KILLED",
+    "failed": 8,
+    "passed": 59
+  },
+  {
+    "id": "dates.ts: minimum year",
+    "result": "KILLED",
+    "failed": 4,
+    "passed": 63
+  },
+  {
+    "id": "dates.ts: Date for a day built in local time",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 67
+  },
+  {
+    "id": "dates.ts: words through a local zone",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 67
+  },
+  {
+    "id": "scale.ts: inclusive end day in a span",
+    "result": "KILLED",
+    "failed": 11,
+    "passed": 68
+  },
+  {
+    "id": "scale.ts: float guard in xToDay",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "scale.ts: negative zero",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 34
+  },
+  {
+    "id": "scale.ts: half rounding",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 36
+  },
+  {
+    "id": "scale.ts: left edge of a day",
+    "result": "KILLED",
+    "failed": 25,
+    "passed": 54
+  },
+  {
+    "id": "scale.ts: centre of a day",
+    "result": "KILLED",
+    "failed": 5,
+    "passed": 74
+  },
+  {
+    "id": "scale.ts: week start of the week header",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "scale.ts: last weekend band closed",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "scale.ts: fit rounds down",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "scale.ts: scale boundary",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 34
+  },
+  {
+    "id": "scale.ts: range includes today",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 34
+  },
+  {
+    "id": "scale.ts: week aligned end",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 34
+  },
+  {
+    "id": "scale.ts: today cell test",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "scale.ts: visible window right edge",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "scale.ts: dateToX checks its input",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "scale.ts: xToDate is the column of x",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "scale.ts: header cell clipping",
+    "result": "KILLED",
+    "failed": 5,
+    "passed": 31
+  },
+  {
+    "id": "feed-query.ts: one project",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 36
+  },
+  {
+    "id": "feed-query.ts: include children",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 36
+  },
+  {
+    "id": "feed-query.ts: from after to",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  },
+  {
+    "id": "feed-query.ts: include order",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 36
+  },
+  {
+    "id": "feed-query.ts: statuses are trimmed",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  },
+  {
+    "id": "feed-query.ts: a department only by id",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  },
+  {
+    "id": "schedule.ts: the 409 code",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 38
+  },
+  {
+    "id": "schedule.ts: bearer header",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  },
+  {
+    "id": "schedule.ts: a 5xx is a failure",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  },
+  {
+    "id": "schedule.ts: a batch result that says no",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  },
+  {
+    "id": "schedule.ts: edges only when asked",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  },
+  {
+    "id": "schedule.ts: the three keys in the body",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 36
+  },
+  {
+    "id": "schedule.ts: an unreadable 200",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  },
+  {
+    "id": "index.ts: page size",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  },
+  {
+    "id": "index.ts: ticket link is a post",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  },
+  {
+    "id": "index.ts: ids are checked",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 36
+  },
+  {
+    "id": "index.ts: the feed address",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  },
+  {
+    "id": "index.ts: the batch address",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  }
+]

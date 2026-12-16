@@ -1,0 +1,215 @@
+{
+  "timezone": "Asia/Kolkata",
+  "ran_at": "2026-12-15T11:14:47.103Z",
+  "cases": [
+    {
+      "key": "due_only",
+      "task_id": 4895,
+      "note": "a task with only a due date, dragged to another day",
+      "db_before": {
+        "task_date": "2026-12-18",
+        "planned_start_date": null,
+        "time_start": null,
+        "time_end": null,
+        "status": "PENDING",
+        "updated_at": "2026-12-15 11:14:32",
+        "updated_by": null
+      },
+      "events_before": 0,
+      "grabbed_cell": "2026-12-18",
+      "ms_from_drop_to_response": 4473,
+      "db_reads": [
+        {
+          "at_ms": 7788,
+          "due": "2026-12-22"
+        }
+      ],
+      "dropped_cell": "2026-12-22",
+      "writes": [
+        {
+          "method": "PUT",
+          "url": "/api/task-management/workspace/4895/schedule",
+          "body": "{\"due_date\":\"2026-12-22\",\"token\":\"***\",\"sub_institute_id\":\"99601\",\"syear\":\"2025\"}",
+          "at": "2026-12-15T11:15:23.873Z",
+          "status": 200,
+          "response": "{\"status\":1,\"message\":\"Schedule updated.\",\"data\":{\"schedule\":{\"task_id\":\"4895\",\"planned_start_date\":null,\"due_date\":\"2026-12-22\",\"time_start\":null,\"time_end\":null,\"estimated_hours\":null,\"actual_hours\":null,\"remaining_hours\":null}}}"
+        }
+      ],
+      "db_after": {
+        "task_date": "2026-12-22",
+        "planned_start_date": null,
+        "time_start": null,
+        "time_end": null,
+        "status": "PENDING",
+        "updated_at": "2026-12-15 11:15:26",
+        "updated_by": 878
+      },
+      "events_after": 1,
+      "newest_event": {
+        "id": 12434,
+        "type": "task.schedule_updated",
+        "entity_type": "task",
+        "entity_id": 4895,
+        "actor_id": 878,
+        "occurred_at": "2026-12-15 11:15:26.962",
+        "payload": "{\"event\":\"schedule_updated\",\"before\":{\"status\":null,\"task_allocated_to\":null,\"task_date\":\"2026-12-18\",\"approve_status\":null,\"detail\":\"planned_start -, due 2026-12-18, estimated -h\"}}"
+      },
+      "screen_after": "2026-12-22",
+      "screen_after_3s": "2026-12-22",
+      "get_calls_after_drop": []
+    },
+    {
+      "key": "start_and_due",
+      "task_id": 4896,
+      "note": "a task with start 16 Dec and due 18 Dec, grabbed on its middle day",
+      "db_before": {
+        "task_date": "2026-12-18",
+        "planned_start_date": "2026-12-16",
+        "time_start": null,
+        "time_end": null,
+        "status": "PENDING",
+        "updated_at": "2026-12-15 11:14:32",
+        "updated_by": null
+      },
+      "events_before": 0,
+      "grabbed_cell": "2026-12-17",
+      "ms_from_drop_to_response": 2794,
+      "db_reads": [
+        {
+          "at_ms": 8020,
+          "due": "2026-12-25"
+        }
+      ],
+      "dropped_cell": "2026-12-24",
+      "writes": [
+        {
+          "method": "PUT",
+          "url": "/api/task-management/workspace/4896/schedule",
+          "body": "{\"planned_start_date\":\"2026-12-23\",\"due_date\":\"2026-12-25\",\"token\":\"***\",\"sub_institute_id\":\"99601\",\"syear\":\"2025\"}",
+          "at": "2026-12-15T11:15:37.066Z",
+          "status": 200,
+          "response": "{\"status\":1,\"message\":\"Schedule updated.\",\"data\":{\"schedule\":{\"task_id\":\"4896\",\"planned_start_date\":\"2026-12-23\",\"due_date\":\"2026-12-25\",\"time_start\":null,\"time_end\":null,\"estimated_hours\":null,\"actual_hours\":null,\"remaining_hours\":null}}}"
+        }
+      ],
+      "db_after": {
+        "task_date": "2026-12-25",
+        "planned_start_date": "2026-12-23",
+        "time_start": null,
+        "time_end": null,
+        "status": "PENDING",
+        "updated_at": "2026-12-15 11:15:38",
+        "updated_by": 878
+      },
+      "events_after": 1,
+      "newest_event": {
+        "id": 12435,
+        "type": "task.schedule_updated",
+        "entity_type": "task",
+        "entity_id": 4896,
+        "actor_id": 878,
+        "occurred_at": "2026-12-15 11:15:38.148",
+        "payload": "{\"event\":\"schedule_updated\",\"before\":{\"status\":null,\"task_allocated_to\":null,\"task_date\":\"2026-12-18\",\"approve_status\":null,\"detail\":\"planned_start 2026-12-16, due 2026-12-18, estimated -h\"}}"
+      },
+      "screen_after": "2026-12-23",
+      "screen_after_3s": "2026-12-23",
+      "get_calls_after_drop": []
+    },
+    {
+      "key": "timed",
+      "task_id": 4897,
+      "note": "a task with 10:00-11:00, dragged in the month grid",
+      "db_before": {
+        "task_date": "2026-12-17",
+        "planned_start_date": null,
+        "time_start": "10:00:00",
+        "time_end": "11:00:00",
+        "status": "PENDING",
+        "updated_at": "2026-12-15 11:14:33",
+        "updated_by": null
+      },
+      "events_before": 0,
+      "grabbed_cell": "2026-12-17",
+      "ms_from_drop_to_response": 3196,
+      "db_reads": [
+        {
+          "at_ms": 6540,
+          "due": "2026-12-21"
+        }
+      ],
+      "dropped_cell": "2026-12-21",
+      "writes": [
+        {
+          "method": "PUT",
+          "url": "/api/task-management/workspace/4897/schedule",
+          "body": "{\"due_date\":\"2026-12-21\",\"time_start\":\"10:00\",\"time_end\":\"11:00\",\"token\":\"***\",\"sub_institute_id\":\"99601\",\"syear\":\"2025\"}",
+          "at": "2026-12-15T11:15:49.788Z",
+          "status": 200,
+          "response": "{\"status\":1,\"message\":\"Schedule updated.\",\"data\":{\"schedule\":{\"task_id\":\"4897\",\"planned_start_date\":null,\"due_date\":\"2026-12-21\",\"time_start\":\"10:00:00\",\"time_end\":\"11:00:00\",\"estimated_hours\":null,\"actual_hours\":null,\"remaining_hours\":null}}}"
+        }
+      ],
+      "db_after": {
+        "task_date": "2026-12-21",
+        "planned_start_date": null,
+        "time_start": "10:00:00",
+        "time_end": "11:00:00",
+        "status": "PENDING",
+        "updated_at": "2026-12-15 11:15:51",
+        "updated_by": 878
+      },
+      "events_after": 1,
+      "newest_event": {
+        "id": 12436,
+        "type": "task.schedule_updated",
+        "entity_type": "task",
+        "entity_id": 4897,
+        "actor_id": 878,
+        "occurred_at": "2026-12-15 11:15:51.434",
+        "payload": "{\"event\":\"schedule_updated\",\"before\":{\"status\":null,\"task_allocated_to\":null,\"task_date\":\"2026-12-17\",\"approve_status\":null,\"detail\":\"planned_start -, due 2026-12-17, estimated -h\"}}"
+      },
+      "screen_after": "2026-12-21",
+      "screen_after_3s": "2026-12-21",
+      "get_calls_after_drop": []
+    },
+    {
+      "key": "resize_end",
+      "task_id": 4896,
+      "note": "drag the right edge of the start+due task two days later",
+      "db_before": {
+        "task_date": "2026-12-25",
+        "planned_start_date": "2026-12-23",
+        "time_start": null,
+        "time_end": null,
+        "status": "PENDING",
+        "updated_at": "2026-12-15 11:15:38",
+        "updated_by": 878
+      },
+      "writes": [
+        {
+          "method": "PUT",
+          "url": "/api/task-management/workspace/4896/schedule",
+          "body": "{\"planned_start_date\":\"2026-12-23\",\"due_date\":\"2026-12-27\",\"token\":\"***\",\"sub_institute_id\":\"99601\",\"syear\":\"2025\"}",
+          "at": "2026-12-15T11:16:02.233Z",
+          "status": 200,
+          "response": "{\"status\":1,\"message\":\"Schedule updated.\",\"data\":{\"schedule\":{\"task_id\":\"4896\",\"planned_start_date\":\"2026-12-23\",\"due_date\":\"2026-12-27\",\"time_start\":null,\"time_end\":null,\"estimated_hours\":null,\"actual_hours\":null,\"remaining_hours\":null}}}"
+        }
+      ],
+      "db_after": {
+        "task_date": "2026-12-27",
+        "planned_start_date": "2026-12-23",
+        "time_start": null,
+        "time_end": null,
+        "status": "PENDING",
+        "updated_at": "2026-12-15 11:16:03",
+        "updated_by": 878
+      },
+      "handle_size": {
+        "w": 8,
+        "h": 33
+      }
+    }
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "failed_requests": [],
+  "api_calls_seen": 22
+}

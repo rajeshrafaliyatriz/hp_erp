@@ -1,0 +1,56 @@
+[
+  {
+    "id": "deps.ts: moves in the order of the rows",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 58
+  },
+  {
+    "id": "deps.ts: edges to hidden rows are not drawn",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 58
+  },
+  {
+    "id": "deps.ts: passes are enough for the worst order",
+    "result": "KILLED",
+    "failed": 7,
+    "passed": 52
+  },
+  {
+    "id": "layout.ts: milestone lock",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: inverted test",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "scale.ts: xToDate checks x",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "keyboard.ts: year of a day in a message",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 31
+  },
+  {
+    "id": "keyboard.ts: the start of a resize in words",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 30
+  },
+  {
+    "id": "keyboard.ts: the end of a resize in words",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 30
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "started": "2026-12-15T11:02:26.501Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "8d B's Add Employee has Blood group on step 1 (Personal details)",
+      "ok": true,
+      "detail": "G2G\nAgent\nAF\nAdminB FSTest\nadministrator\nORGANISATION\nWorkflows\nSchedules\nIntegrations\nCommunication\nAI Stack\nProcess bu"
+    },
+    {
+      "name": "8e C, which did not switch it on, does not have it",
+      "ok": true
+    }
+  ],
+  "steps": [
+    "8. Offer: the platform owner offers \"Blood group\"; B switches it on; C does not have it"
+  ],
+  "problems": {},
+  "finished": "2026-12-15T11:03:34.353Z",
+  "passed": 2,
+  "failed": 0
+}

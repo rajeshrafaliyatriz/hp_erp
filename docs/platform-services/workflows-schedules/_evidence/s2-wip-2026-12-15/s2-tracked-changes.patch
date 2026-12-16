@@ -1,0 +1,97 @@
+diff --git a/app/Domain/Automation/Definition/DefinitionValidator.php b/app/Domain/Automation/Definition/DefinitionValidator.php
+index fd805f1d..d7b38e25 100644
+--- a/app/Domain/Automation/Definition/DefinitionValidator.php
++++ b/app/Domain/Automation/Definition/DefinitionValidator.php
+@@ -133,6 +133,9 @@ private function trigger(array $raw, string $scopeType, string $defaultTimezone,
+ 
+         $facts = $builtins;
+         foreach ($def->fields as $field) {
++            if ($field->internal) {
++                continue;   // an action's fact, not a person's: no condition and no {{word}} may name it
++            }
+             $facts[$field->key] = ['label' => $field->label, 'type' => $field->type];
+         }
+ 
+diff --git a/app/Domain/Automation/Registry/FieldDef.php b/app/Domain/Automation/Registry/FieldDef.php
+index e440700c..5703ef8b 100644
+--- a/app/Domain/Automation/Registry/FieldDef.php
++++ b/app/Domain/Automation/Registry/FieldDef.php
+@@ -5,6 +5,10 @@
+ /**
+  * One fact a condition may test, as a trigger declares it. `path` is where the fact lives in the event's payload (dot notation); for schedule and manual
+  * triggers the engine supplies `now` and `scheduled_for` itself.
++ *
++ * `internal` is a fact for an ACTION, not for a person writing a workflow: it reaches the run's facts (so an action such as "start onboarding" can read the offer a
++ * hire came from) but it is never offered as a condition, never listed in the builder and never usable as a `{{word}}`. Nobody can be asked to type an offer's
++ * number, and a condition on it would be a rule nobody could read.
+  */
+ final class FieldDef
+ {
+@@ -18,6 +22,7 @@ public function __construct(
+         public readonly string $type = 'string',
+         public readonly array $options = [],
+         public readonly ?string $path = null,
++        public readonly bool $internal = false,
+     ) {
+     }
+ 
+diff --git a/app/Domain/Automation/Registry/Providers/HrmsProvider.php b/app/Domain/Automation/Registry/Providers/HrmsProvider.php
+index 062dfcfb..db01e39c 100644
+--- a/app/Domain/Automation/Registry/Providers/HrmsProvider.php
++++ b/app/Domain/Automation/Registry/Providers/HrmsProvider.php
+@@ -14,6 +14,10 @@
+  *                    `email`, `department_id` and `jobrole_id`. The ids are deliberately NOT offered as conditions: nobody can be asked to type a department's
+  *                    number, and the person the workflow is about is always available to the steps as "the person it is about" (their manager, their
+  *                    department head, `{{subject_name}}`).
++ *
++ *                    Two ids ARE declared, as INTERNAL facts (never offered as a condition or a word): `offer_id`, the accepted job offer the hire came from (absent for a
++ *                    person entered directly in the HR directory), and `department_id`. They exist for the Talent step "Start onboarding for the new hire", which has to
++ *                    know which offer to start the journey from; see TalentProvider.
+  */
+ final class HrmsProvider implements AutomationModuleProvider
+ {
+@@ -27,6 +31,8 @@ public function triggers(): array
+         return [
+             new TriggerDef('employee.hired', 'A new person joins', 'hrms', [
+                 new FieldDef('email', 'Their e-mail address', 'string', [], 'email'),
++                new FieldDef('offer_id', 'The accepted job offer', 'number', [], 'offer_id', true),
++                new FieldDef('department_id', 'Their department', 'number', [], 'department_id', true),
+             ], 'entity_id', 'Someone was added to the organisation as a new employee. The workflow is about that person.'),
+         ];
+     }
+diff --git a/app/Domain/Automation/Registry/TriggerDef.php b/app/Domain/Automation/Registry/TriggerDef.php
+index 28e17740..a6cb0b6d 100644
+--- a/app/Domain/Automation/Registry/TriggerDef.php
++++ b/app/Domain/Automation/Registry/TriggerDef.php
+@@ -42,7 +42,7 @@ public function toArray(): array
+             'module' => $this->module,
+             'description' => $this->description,
+             'has_subject' => $this->subjectPath !== null,
+-            'fields' => array_map(static fn (FieldDef $f) => $f->toArray(), $this->fields),
++            'fields' => array_values(array_map(static fn (FieldDef $f) => $f->toArray(), array_filter($this->fields, static fn (FieldDef $f) => ! $f->internal))),
+         ];
+     }
+ }
+diff --git a/app/Domain/Automation/Service/Templates.php b/app/Domain/Automation/Service/Templates.php
+index 5fe7ab57..29ab31cf 100644
+--- a/app/Domain/Automation/Service/Templates.php
++++ b/app/Domain/Automation/Service/Templates.php
+@@ -77,6 +77,18 @@ public function all(string $zone): array
+                     ],
+                 ],
+             ],
++            [
++                'key' => 'talent.start_onboarding',
++                'title' => 'Start onboarding when someone is hired',
++                'for' => 'HR and recruiters',
++                'about' => 'When a person joins through an accepted job offer, starts their onboarding journey. Nothing is made twice, and a person added directly in the HR directory is left alone.',
++                'scope_type' => 'tenant', 'module' => 'talent', 'name' => 'Start onboarding when someone is hired',
++                'definition' => [
++                    'trigger' => ['kind' => 'event', 'event' => 'employee.hired', 'subject' => 'any'],
++                    'conditions' => [],
++                    'steps' => [['key' => 'start_onboarding', 'type' => 'talent.start_onboarding', 'when' => [], 'params' => []]],
++                ],
++            ],
+             [
+                 'key' => 'capability.gap_review',
+                 'title' => 'Find a course for a skill gap',

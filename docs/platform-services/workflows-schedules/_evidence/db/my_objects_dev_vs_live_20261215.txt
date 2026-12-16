@@ -1,0 +1,13 @@
+object                                               | dev (mysql)            | db3 (live)            
+table g2g_automation                                 | 21 columns             | 21 columns             
+table g2g_automation_version                         | 8 columns              | 8 columns              
+table g2g_automation_schedule                        | 15 columns             | 15 columns             
+table g2g_automation_run                             | 28 columns             | 28 columns             
+table g2g_automation_run_step                        | 15 columns             | 15 columns             
+table g2g_automation_heartbeat                       | 8 columns              | 8 columns              
+dropped talent_workflows                             | gone                   | gone                   
+dropped talent_workflow_stages                       | gone                   | gone                   
+dropped talent_workflow_approvers                    | gone                   | gone                   
+menu row /platform-services/my-workflows             | id 511 status 0        | id 511 status 0        
+  grants for it                                      | 69                     | 80                     <-- differs
+menu row /platform-services/my-approvals             | id 518 status 0        | id 513 status 0        <-- differs

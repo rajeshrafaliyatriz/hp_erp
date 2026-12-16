@@ -1,0 +1,35 @@
+{
+  "started": "2026-12-15T10:34:00.037Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "1a the editor opens on the Employee record with Add employee selected",
+      "ok": false
+    },
+    {
+      "name": "1b \"Employee Identification\" shows in the list after saving",
+      "ok": true
+    },
+    {
+      "name": "1c both fields are listed",
+      "ok": true
+    },
+    {
+      "name": "1d a status line says where it shows",
+      "ok": false
+    }
+  ],
+  "steps": [
+    "1. administrator of A adds two fields in Field settings"
+  ],
+  "problems": {
+    "step1": {
+      "page": [],
+      "console": [],
+      "requests": []
+    }
+  },
+  "finished": "2026-12-15T10:35:19.270Z",
+  "passed": 2,
+  "failed": 2
+}

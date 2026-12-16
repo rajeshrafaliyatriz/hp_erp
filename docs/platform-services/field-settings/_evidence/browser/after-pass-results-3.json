@@ -1,0 +1,50 @@
+{
+  "started": "2026-12-15T10:42:55.929Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "3a the Add employee sheet is open",
+      "ok": true
+    },
+    {
+      "name": "3b A's two fields are on the last step, under \"Additional details\"",
+      "ok": true
+    },
+    {
+      "name": "3c B's field is not there",
+      "ok": true
+    },
+    {
+      "name": "3d a bad phone number is refused with a sentence and the step stays",
+      "ok": true,
+      "detail": "G2G\nAgent\nHF\nHrA FSTest\nhr_manager\nORGANISATION\nWorkflows\nSchedules\nIntegrations\nCommunication\nAI Stack\nProcess builder\n"
+    },
+    {
+      "name": "3e Review lists the organisation's own answers",
+      "ok": true
+    },
+    {
+      "name": "3f the sheet closed after Create Employee",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "3g the page says the employee was created",
+      "ok": false,
+      "detail": "G2G\nAgent\nHF\nHrA FSTest\nhr_manager\nORGANISATION\nWorkflows\nSchedules\nIntegrations\nCommunication\nAI Stack\nProcess builder\nField settings\nKnowledge Graph\nOrganisat"
+    }
+  ],
+  "steps": [
+    "3. HR person of A opens Add Employee"
+  ],
+  "problems": {
+    "step3": {
+      "page": [],
+      "console": [],
+      "requests": []
+    }
+  },
+  "finished": "2026-12-15T10:43:30.655Z",
+  "passed": 6,
+  "failed": 1
+}

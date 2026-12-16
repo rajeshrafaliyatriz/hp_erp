@@ -1,0 +1,14 @@
+of which already hold a row on My approvals (left alone): 36
+rows to insert: 0 []
+table engine: InnoDB
+deleted: 36, left as somebody changed them: 0
+  administrator {"rows":26,"can_view":26,"can_add":26,"can_edit":26,"can_delete":26}
+duplicate profiles on the My approvals row: 0
+##### DEV APPLY AGAIN
+profiles that are HR managers, department heads or reporting managers: 36 {"hr_manager":20,"reporting_manager":8,"department_head":8}
+rows to insert: 36 {"hr_manager":20,"reporting_manager":8,"department_head":8}
+inserted 36 rows; ids saved in C:\Users\MILAN\Downloads\hp_erp\Docs\platform-services\workflows-schedules\_evidence\db/my_approvals_role_door_before_image_mysql_20261215_104357.json
+  department_head {"rows":8,"can_view":8,"can_add":0,"can_edit":8,"can_delete":0}
+  hr_manager {"rows":20,"can_view":20,"can_add":0,"can_edit":20,"can_delete":0}
+  reporting_manager {"rows":8,"can_view":8,"can_add":0,"can_edit":8,"can_delete":0}
+duplicate profiles on the My approvals row: 0

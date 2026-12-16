@@ -5,6 +5,7 @@ namespace App\Domain\Automation\Definition;
 use App\Domain\Automation\Condition\ConditionEvaluator;
 use App\Domain\Automation\Registry\ActionDef;
 use App\Domain\Automation\Registry\ParamDef;
+use App\Domain\Automation\Approval\ApprovalSteps;
 use App\Domain\Automation\Registry\ProviderRegistry;
 use App\Domain\Automation\Support\InternalPath;
 use App\Domain\Automation\Support\Status;
@@ -132,6 +133,9 @@ final class DefinitionValidator
 
         $facts = $builtins;
         foreach ($def->fields as $field) {
+            if ($field->internal) {
+                continue;   // an action's fact, not a person's: no condition and no {{word}} may name it
+            }
             $facts[$field->key] = ['label' => $field->label, 'type' => $field->type];
         }
 
@@ -234,6 +238,9 @@ final class DefinitionValidator
                         $errors[$at . '.type'] = 'A personal, team or department workflow can only act on the people it is aimed at. This step changes shared records, so it needs a role or whole-organisation workflow.';
                     }
                     $params = $this->params($action, $params, $at . '.params', $scopeType, $placeholders, $errors);
+                    if ($type === 'approval' && isset($params['to']) && is_string($params['to']) && ! ApprovalSteps::deciderAllowed($params['to'])) {
+                        $errors[$at . '.params.to'] = 'An approval is decided by one named person, by a role, or by the manager or department head of the person the workflow is about.';
+                    }
                 }
             }
 

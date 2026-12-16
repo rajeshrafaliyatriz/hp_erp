@@ -1,0 +1,41 @@
+=== --only=pure
+PASS  percentile: nearest rank on known arrays
+PASS  frameStats: counts the slow frames
+PASS  shotName: stable, sanitised, ordered; refuses a missing scenario
+PASS  targetSizeVerdicts: WCAG 2.5.8 geometry with known numbers
+
+4 of 4 checks pass; written to C:/Users/MILAN/Downloads/hp_erp/Docs/support-projects/_evidence/harness/c3_proof_results-pure.json
+exit=0
+=== --only=synthetic
+PASS  axeSummary finds an image without alt, a nameless button, a missing lang and title (control: a clean page has none)
+PASS  targetSizes flags exactly C1, C2 and D (lone B and the inline link E are exempt, A is large)
+PASS  frameTimes: an idle page runs about 60 fps; a main thread blocked for 150 ms every 400 ms shows up as max >= 100 ms
+PASS  keyboardMove: three keys move a widget 70 px and say so (control: a key it ignores moves nothing)
+PASS  dragBetween mouse: real, trusted pointerdown / pointermove / pointerup; the bar is dropped on the target
+PASS  dragBetween touch (DevTools protocol): real touch becomes trusted pointer events (pointerType touch); dropped on the target
+PASS  pointercancel (touch): a REAL touchcancel gives a TRUSTED pointercancel; the page reverts and does not drop
+PASS  pointercancel (mouse): a synthetic pointercancel is delivered (reported as untrusted); the page reverts
+PASS  second pointer (tap) during a touch drag: the page sees two pointer ids; a page that checks pointerId still drops on the target
+PASS  CONTROL: the same second pointer breaks a page that does NOT check pointerId (the drop happens early, far from the target)
+PASS  Escape mid-drag: the page cancels (no drop)
+PASS  dragBetween refuses what cannot be done: a second pointer with a mouse, a missing element
+PASS  networkLog records a write with method, path, status, ms and a redacted body (token never stored)
+
+13 of 13 checks pass; written to C:/Users/MILAN/Downloads/hp_erp/Docs/support-projects/_evidence/harness/c3_proof_results-synthetic.json
+exit=0
+=== --only=calendar
+PASS  pollDb + dragBetween + networkLog + frameSampler: the due-only task dragged 18 -> 22 Dec is stored as 22 Dec (polled) and the PUT carries a date-only string; where the SCREEN puts the event is recorded
+PASS  CONTROL pollDb: a predicate that cannot hold THROWS after the timeout (and says what it saw)
+PASS  axeSummary on the live Task Calendar (a finding, not a pass/fail: it must run and say where)
+PASS  targetSizes on the live Task Calendar (a finding): which controls are under 24 x 24 CSS px
+PASS  keyboardMove on the live Task Calendar: focus the event, press ArrowRight twice: nothing moves and nothing is written (the Calendar has no keyboard move)
+PASS  pointercancel on the live Task Calendar (touch): the page really receives the cancel; what the Calendar then does is RECORDED, not assumed
+PASS  pointercancel on the live Task Calendar (mouse): the page really receives the cancel; what the Calendar then does is RECORDED, not assumed
+PASS  frameSampler around a second calendar drag (from a reset state to 24 Dec): frames, p50, p95, max are reported
+PASS  inTimezone Asia/Kolkata: the page reports the zone (local midnight 18 Dec is 2026-12-17T18:30:00.000Z) and the drag stores 22 Dec, sent as a date-only string
+PASS  inTimezone America/Los_Angeles: the page reports the zone (local midnight 18 Dec is 2026-12-18T08:00:00.000Z) and the drag stores 22 Dec, sent as a date-only string
+PASS  CONTROL inTimezone: the two zones really differ in what toISOString() would have sent (a date-only bug would show here)
+
+11 of 11 checks pass; written to C:/Users/MILAN/Downloads/hp_erp/Docs/support-projects/_evidence/harness/c3_proof_results-calendar.json
+exit=0
+all parts finished

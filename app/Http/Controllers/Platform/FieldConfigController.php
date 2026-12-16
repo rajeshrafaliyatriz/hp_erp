@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Services\Fields\ActorFactory;
+use App\Services\Fields\EntityRegistry;
+use App\Services\Fields\FieldRights;
 use App\Services\Platform\PlatformRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -51,8 +54,12 @@ class FieldConfigController extends PlatformController
     /** The types that carry a list of options. */
     private const OPTION_TYPES = ['checkbox', 'dropdown'];
 
-    public function __construct(private readonly PlatformRegistry $registry)
-    {
+    public function __construct(
+        private readonly PlatformRegistry $registry,
+        private readonly EntityRegistry $entities,
+        private readonly ActorFactory $actors,
+        private readonly FieldRights $rights,
+    ) {
     }
 
     public function index(Request $request): JsonResponse
@@ -92,6 +99,14 @@ class FieldConfigController extends PlatformController
                 ->orderBy('table_name')
                 ->orderBy('sort_order')
                 ->get();
+
+            // Only the records this person may open Field settings for: the route's own gate lets in a holder of the view verb on ANY module row (FS-022).
+            $actor = $this->actors->fromRequest($request);
+            $rows = $rows->filter(function ($row) use ($actor) {
+                $entity = $this->entities->findByTable((string) $row->table_name);
+
+                return $actor !== null && $entity !== null && $this->rights->allows($actor, 'view', $entity);
+            })->values();
 
             $options = $this->optionsFor($rows->pluck('id')->all());
 
@@ -140,6 +155,10 @@ class FieldConfigController extends PlatformController
                     422,
                     ['table_name' => ['This platform does not allow custom fields on "' . $table . '".']]
                 );
+            }
+
+            if ($denied = $this->refuseUnlessMay($request, 'add', $table)) {
+                return $denied;
             }
 
             $problem = $this->validateField($request);
@@ -211,6 +230,10 @@ class FieldConfigController extends PlatformController
                 return $this->failure('That field no longer exists.', 404);
             }
 
+            if ($denied = $this->refuseUnlessMay($request, 'edit', (string) $row->table_name)) {
+                return $denied;
+            }
+
             $problem = $this->validateField($request, $row);
 
             if ($problem !== null) {
@@ -224,24 +247,46 @@ class FieldConfigController extends PlatformController
              * orphaning its data; changing a text field to a dropdown makes every
              * existing value invalid. Delete and re-create is the honest path, and it is
              * honest precisely because it makes the data loss visible.
+             *
+             * ONLY THE COLUMNS THE REQUEST CARRIES ARE WRITTEN (FS-027). A drag-reorder sends nothing but
+             * `sort_order`; writing the other columns from the request as well erased the field's help
+             * text, its header text, its file-size limit and its minimum, maximum and pattern.
              */
-            DB::table(self::TABLE)->where('id', $id)->update([
-                'field_label' => $this->text($request, 'field_label', 50) ?? $row->field_label,
-                'column_header' => $this->text($request, 'column_header', 50),
-                'field_message' => $this->text($request, 'field_message', 50),
-                'file_size_max' => $this->text($request, 'file_size_max', 50),
-                'required' => (int) (bool) $request->input('required', (bool) $row->required),
-                // `field_type` is fixed at creation (see the note above on why), so the
-                // rule columns are always resolved against the ROW's own type, never a
-                // type the request could smuggle in on an edit.
-                ...$this->validationRuleColumns($request, $row->field_type),
-                'sort_order' => (int) $request->input('sort_order', $row->sort_order),
-                'tab_sort_order' => $request->input('tab_sort_order') === null
-                    ? $row->tab_sort_order
-                    : (int) $request->input('tab_sort_order'),
-                'updated_by' => $scope->userId,
-                'updated_at' => now(),
-            ]);
+            $set = ['updated_by' => $scope->userId, 'updated_at' => now()];
+
+            if ($request->has('field_label')) {
+                $set['field_label'] = $this->text($request, 'field_label', 50) ?? $row->field_label;
+            }
+
+            foreach (['column_header', 'field_message', 'file_size_max'] as $column) {
+                if ($request->has($column)) {
+                    $set[$column] = $this->text($request, $column, 50);
+                }
+            }
+
+            if ($request->has('required')) {
+                $set['required'] = (int) (bool) $request->input('required');
+            }
+
+            // `field_type` is fixed at creation (see the note above on why), so the rule columns are
+            // always resolved against the ROW's own type, never a type the request could smuggle in on an edit.
+            $rules = $this->validationRuleColumns($request, $row->field_type);
+
+            foreach (['min_value', 'max_value', 'validation_pattern'] as $column) {
+                if ($request->has($column)) {
+                    $set[$column] = $rules[$column];
+                }
+            }
+
+            if ($request->has('sort_order')) {
+                $set['sort_order'] = (int) $request->input('sort_order');
+            }
+
+            if ($request->input('tab_sort_order') !== null) {
+                $set['tab_sort_order'] = (int) $request->input('tab_sort_order');
+            }
+
+            DB::table(self::TABLE)->where('id', $id)->update($set);
 
             if ($request->has('options')) {
                 $this->replaceOptions($id, $request);
@@ -264,8 +309,14 @@ class FieldConfigController extends PlatformController
         try {
             $scope = $this->scope($request);
 
-            if ($this->ownRow($scope->selectedInstituteId, $id) === null) {
+            $row = $this->ownRow($scope->selectedInstituteId, $id);
+
+            if ($row === null) {
                 return $this->failure('That field no longer exists.', 404);
+            }
+
+            if ($denied = $this->refuseUnlessMay($request, 'delete', (string) $row->table_name)) {
+                return $denied;
             }
 
             DB::table(self::TABLE)->where('id', $id)->update([
@@ -279,6 +330,22 @@ class FieldConfigController extends PlatformController
         } catch (Throwable $exception) {
             return $this->handle($exception);
         }
+    }
+
+    /**
+     * May this person do `$verb` to the fields of THIS kind of record? Asked per record, not per route (FS-004, FS-022): the route's own gate needs only the `view` verb on ANY
+     * module row, so a holder of view on the CRM row could add or remove a field on the employee. The same question the new Field settings API asks (`FieldRights`).
+     */
+    private function refuseUnlessMay(Request $request, string $verb, string $table): ?JsonResponse
+    {
+        $entity = $this->entities->findByTable($table);
+        $actor = $this->actors->fromRequest($request);
+
+        if ($entity !== null && $actor !== null && $this->rights->allows($actor, $verb, $entity)) {
+            return null;
+        }
+
+        return $this->failure('Your role can look at Field settings for this record but not change them. Ask your administrator.', 403);
     }
 
     /**

@@ -36,7 +36,7 @@ ROOT = r'C:\Users\MILAN\Downloads\g2gv0'
 HP = r'C:\Users\MILAN\Downloads\hp_erp'
 OUT = os.path.join(HP, 'docs', 'platform-services', 'workflows-schedules', '_evidence', 'mutation')
 WATCHED = ['components/domain/automation', 'lib/automation', 'lib/platform', 'app/platform-services']
-FULL = ['lib/automation/**/*.test.ts', 'lib/automation/**/*.test.tsx', 'lib/platform/automations.test.ts', 'lib/platform/workflow-tabs.test.ts', 'lib/platform/workflow-tabs-screen.test.tsx']
+FULL = ['lib/automation/**/*.test.ts', 'lib/automation/**/*.test.tsx', 'lib/platform/automations.test.ts', 'lib/platform/workflow-tabs.test.ts', 'lib/platform/workflow-tabs-screen.test.tsx', 'lib/platform/my-approvals-screen.test.tsx']
 MUTATIONS_FILE = os.path.join(OUT, 'frontend-mutants.json')
 NOT_LOGIC = ('fixtures.ts', 'screen-kit.ts', 'real-server.ts', 'jobs-fixtures.ts', 'machine-zone.ts', 'builder-kit.ts', 'test-fixtures.ts')
 OPERATORS = [(' === ', ' !== '), (' !== ', ' === '), (' && ', ' || '), (' || ', ' && '), (' <= ', ' < '), (' >= ', ' > '), (' < ', ' <= '), (' > ', ' >= ')]

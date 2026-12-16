@@ -1,0 +1,19 @@
+folder,tsx_files,scanned
+components/domain,887,yes
+app,227,yes
+components/ai,1,no (outside the brief)
+components/ai-stack,22,no (outside the brief)
+components/auth,10,no (outside the brief)
+components/knowledge-graph,7,no (outside the brief)
+components/profile,1,no (outside the brief)
+components/providers,3,no (outside the brief)
+components/public,1,no (outside the brief)
+components/result,1,no (outside the brief)
+components/settings,27,no (outside the brief)
+components/shared,41,no (outside the brief)
+components/shell,35,no (outside the brief)
+components/ui,46,no (outside the brief)
+hooks,0,no (outside the brief)
+lib,1,no (outside the brief)
+packages,0,no (outside the brief)
+test files skipped under components/domain and app,1,no (tests)

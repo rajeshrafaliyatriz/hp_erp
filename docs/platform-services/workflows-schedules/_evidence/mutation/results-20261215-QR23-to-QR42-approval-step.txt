@@ -1,0 +1,46 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-15 15:43
+baseline (no mutation): OK (567 tests, 2342 assertions)
+
+QR-23 CAUGHT               two approval steps of one run collide: the question is filed under the RUN, not under its own step
+        by: test_two_approval_steps_in_one_run_are_two_separate_questions
+QR-24 CAUGHT               a rejection lets the workflow carry on
+        by: test_a_rejection_stops_the_workflow_there_and_is_not_counted_as_a_failure
+QR-25 CAUGHT               a question nobody has answered yet counts as approved
+        by: test_a_reminder_the_old_sweep_stamped_becomes_one_in_app_reminder_and_not_two; test_a_second_look_before_anybody_decides_keeps_waiting_and_opens_nothing_new; test_the_people_asked_are_told_once_in_the_app_and_a_second_look_does_not_tell_them_again
+QR-26 CAUGHT               every look at the question tells the people asked again
+        by: test_a_reminder_the_old_sweep_stamped_becomes_one_in_app_reminder_and_not_two
+QR-27 CAUGHT               the notice goes to the wrong role, not the people asked
+        by: test_a_reminder_the_old_sweep_stamped_becomes_one_in_app_reminder_and_not_two; test_the_people_asked_are_told_once_in_the_app_and_a_second_look_does_not_tell_them_again
+QR-28 CAUGHT               cancelling or archiving no longer withdraws the open question
+        by: test_archiving_the_workflow_withdraws_the_questions_of_its_waiting_runs; test_cancelling_a_waiting_run_withdraws_its_question
+QR-29 CAUGHT               a reminder the old sweep stamped is never turned into a notice
+        by: test_a_reminder_the_old_sweep_stamped_becomes_one_in_app_reminder_and_not_two
+QR-30 CAUGHT               a question asked without a reminder still gets a clock
+        by: test_no_reminder_is_asked_for_means_no_clock_on_the_request
+QR-31 CAUGHT               anybody of the organisation may answer: the per-question authority is gone
+        by: test_a_question_that_is_not_put_to_the_caller_is_not_found_not_forbidden
+QR-32 CAUGHT               another organisation's administrator may answer: the organisation filter is gone on the question AND on its run
+        by: test_another_organisations_administrator_cannot_answer_a_question
+QR-33 CAUGHT               the inbox shows another organisation's questions (the filter is gone on both tables)
+        by: test_an_administrator_sees_every_question_of_their_organisation; test_the_inbox_never_shows_another_organisations_questions
+QR-34 CAUGHT               the inbox keeps showing questions that were already answered
+        by: test_approving_records_who_and_why_wakes_the_run_and_takes_the_question_off_the_list
+QR-35 CAUGHT               the inbox shows the questions of runs that are no longer waiting
+        by: test_a_question_whose_run_is_no_longer_waiting_cannot_be_answered
+QR-36 CAUGHT               an answer does not wake the run: it waits for its next look
+        by: test_approving_records_who_and_why_wakes_the_run_and_takes_the_question_off_the_list; test_a_rejection_stops_the_workflow_there_and_is_not_counted_as_a_failure; test_an_approval_wakes_the_run_and_the_workflow_carries_on_exactly_once
+QR-37 CAUGHT               a second answer overwrites the first: the status check AND the engine's conflict answer are both gone
+        by: test_a_second_answer_to_the_same_question_is_a_conflict_and_the_first_stands; test_the_same_question_cannot_be_decided_twice
+QR-38 CAUGHT               a rejection never needs the reason the question asked for
+        by: test_a_reason_is_required_to_reject_only_when_the_question_asked_for_one
+QR-39 CAUGHT               any word is accepted as an answer
+        by: test_an_answer_that_is_neither_approve_nor_reject_is_refused_in_plain_words
+QR-40 CAUGHT               a "no" is run as a failure, so five rejections would pause the workflow
+        by: test_a_rejection_stops_the_workflow_there_and_is_not_counted_as_a_failure
+QR-41 CAUGHT               a group or the owner can be named as the one who decides
+        by: test_a_group_or_the_workflows_own_owner_cannot_be_the_decider
+QR-42 CAUGHT               answering needs only the view right (the door is weakened to the old WS-025 hole)
+        by: test_the_view_right_alone_reads_but_cannot_answer; test_every_route_asks_for_the_right_of_its_own_verb; test_the_two_inbox_routes_are_gated_by_the_my_approvals_row_alone
+
+TOTAL: CAUGHT 20, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

@@ -230,5 +230,223 @@
   "tests": [
    "lib/automation/builder/draft.test.ts"
   ]
+ },
+ {
+  "id": "FM-17",
+  "what": "a double press reaches the server twice: the in-flight guard AND the disabled buttons are both gone",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "    if (inFlight.current.has(item.id)) return\n",
+    "\n"
+   ],
+   [
+    "disabled={working} onClick={() => void answer(item, 'approved')}",
+    "onClick={() => void answer(item, 'approved')}"
+   ],
+   [
+    "disabled={working} onClick={() => void answer(item, 'rejected')}",
+    "onClick={() => void answer(item, 'rejected')}"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-18",
+  "what": "a rejection the workflow wants a reason for is sent without one",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "if (decision === 'rejected' && item.require_comment && reason === '') {",
+    "if (decision === 'rejected' && false && reason === '') {"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-19",
+  "what": "a conflict (somebody else answered first) is not treated as the question having moved on: the list is not read again",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "(cause.status === 404 || cause.status === 409)",
+    "(cause.status === 404)"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-20",
+  "what": "the reason is sent with its spaces: the screen AND the client both stop trimming",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "const reason = (reasons[item.id] ?? '').trim()",
+    "const reason = (reasons[item.id] ?? '')"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-21",
+  "what": "an answered question stays on the page",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "      setItems((previous) => previous.filter((row) => row.id !== item.id))\n",
+    "      void previous0\n"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-22",
+  "what": "a refusal about one question is shown on the page and not on the question it is about",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "note(item.id, { tone: 'error', text: info.message, signedOut: info.signedOut })",
+    "setPage({ tone: 'error', text: info.message })"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-23",
+  "what": "a refused inbox read looks like an empty inbox (\"Nothing is waiting\")",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{state === 'ready' && items.length === 0 ?",
+    "{items.length === 0 ?"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-24",
+  "what": "an answer with no reason sends an empty comment",
+  "file": "lib/platform/approvals.ts",
+  "edits": [
+   [
+    "body: text === '' ? { decision } : { decision, comment: text },",
+    "body: { decision, comment: text },"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-25",
+  "what": "the inbox is read from the wrong address",
+  "file": "lib/platform/approvals.ts",
+  "edits": [
+   [
+    "`${BASE}/inbox`",
+    "`${BASE}/inbox-list`"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-26",
+  "what": "the page never says the older requests could not be listed (a partial list looks complete)",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{state === 'ready' && olderUnavailable ? (",
+    "{state === 'ready' && false ? ("
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-27",
+  "what": "an empty list next to a failed read of the older requests still claims \"Nothing is waiting for you\"",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{olderUnavailable ? 'No workflow question is waiting for you.' : 'Nothing is waiting for you.'}",
+    "{'Nothing is waiting for you.'}"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-28",
+  "what": "an older request that is decided elsewhere is drawn with Approve and Reject, which would answer nothing",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{item.can_answer ? (\n                <>",
+    "{true ? (\n                <>"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-29",
+  "what": "an older request with no screen to open is drawn with a link that goes nowhere",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{item.open_url ? (\n                    <Link",
+    "{true ? (\n                    <Link"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-30",
+  "what": "items of different kinds with the same number are told apart by number only (answering one removes the other)",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "setItems((previous) => previous.filter((row) => row.key !== item.key))",
+    "setItems((previous) => previous.filter((row) => row.id !== item.id))"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-31",
+  "what": "an older request is headed \"From ...\", as if a workflow had asked",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "item.kind === 'workflow' ? `From “${item.workflow.name}”` : item.workflow.name",
+    "`From “${item.workflow.name}”`"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
  }
 ]

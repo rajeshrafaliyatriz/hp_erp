@@ -1,0 +1,489 @@
+{
+ "summary": {
+  "rows": 36,
+  "PASS": 0,
+  "FAIL": 0,
+  "SKIPPED": 36,
+  "controls_run": [],
+  "controls_failed_as_intended": [],
+  "skipped_reasons": {
+   "the ROUTE does not exist (the router answered 404 with no application envelope)": 20,
+   "no token for this persona in the session file(s) given": 16
+  },
+  "base": "http://127.0.0.1:8072",
+  "spec": "matrix_spec.json",
+  "tokens_from": [
+   "c2_session.json"
+  ]
+ },
+ "rows": [
+  {
+   "case": "SP-03",
+   "endpoint": "GET /api/support-projects/999999999 (no such project)",
+   "persona": "d1_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 3347,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-03",
+   "endpoint": "GET /api/support-projects/999999999 (no such project)",
+   "persona": "d1_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 2116,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-03",
+   "endpoint": "GET /api/support-projects/999999999 (no such project)",
+   "persona": "d2_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 1823,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-03",
+   "endpoint": "GET /api/support-projects/999999999 (no such project)",
+   "persona": "d_pa",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 1616,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-03",
+   "endpoint": "GET /api/support-projects/999999999 (no such project)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-03",
+   "endpoint": "GET /api/support-projects/999999999 (no such project)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d_ga",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 2235,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d_pa",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 2439,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d1_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 1833,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d1_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 2044,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d2_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 1819,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d2_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 1807,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d_ga_in_b1",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 1507,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d_ga_in_b2",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 1824,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d_pe",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 1729,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d1_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 1844,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d1_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 2040,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d1_impl",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 1781,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d1_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 2139,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d2_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 1920,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d2_rollout",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 2160,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-04",
+   "endpoint": "POST /api/support-projects (empty body)",
+   "persona": "d2_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": 404,
+   "why": "the ROUTE does not exist (the router answered 404 with no application envelope)",
+   "ms": 1984,
+   "strength": "contract"
+  }
+ ]
+}

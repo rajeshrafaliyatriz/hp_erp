@@ -1,0 +1,50 @@
+[
+  {
+    "id": "keyboard.ts: the year in a spoken date",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 31
+  },
+  {
+    "id": "keyboard.ts: no reference year, no year",
+    "result": "KILLED",
+    "failed": 3,
+    "passed": 29
+  },
+  {
+    "id": "keyboard.ts: the same year is short",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 31
+  },
+  {
+    "id": "deps.ts: the batch sends a start only for a task that has one",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 61
+  },
+  {
+    "id": "deps.ts: the batch sends a due date only for a task that has one",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 62
+  },
+  {
+    "id": "deps.ts: the batch says what the screen last saw",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 61
+  },
+  {
+    "id": "deps.ts: the batch says where it comes from",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 60
+  },
+  {
+    "id": "deps.ts: the batch keeps the moves it was given",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 60
+  }
+]

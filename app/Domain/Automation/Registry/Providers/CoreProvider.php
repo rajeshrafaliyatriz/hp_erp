@@ -2,6 +2,7 @@
 
 namespace App\Domain\Automation\Registry\Providers;
 
+use App\Domain\Automation\Approval\ApprovalSteps;
 use App\Domain\Automation\Registry\ActionContext;
 use App\Domain\Automation\Registry\ActionDef;
 use App\Domain\Automation\Registry\ActionRefused;
@@ -58,6 +59,18 @@ final class CoreProvider implements AutomationModuleProvider
                 new ParamDef('due_in_days', 'Due in (days)', 'number', false, [], 0, 365, 7),
                 new ParamDef('priority', 'Priority', 'enum', false, ['Low', 'Medium', 'High'], null, null, 'Medium'),
             ], fn (ActionContext $c, array $p) => $this->createTask($c, $p), 'Creates a task in Task Management for each person.'),
+
+            // Handled by the run executor like `wait` (the whole run must sleep until a person answers), so the runner is never called. The decision itself is made
+            // in the inbox (Approval\ApprovalInbox) by someone the question was put to; see Approval\ApprovalSteps for how the question is stored and re-read.
+            new ActionDef('approval', 'Ask someone to approve', 'platform', 'targets', [
+                new ParamDef('to', 'Who decides', 'target', true, ApprovalSteps::DECIDER_WORDS, null, null, null, 'One named person, someone\'s manager or department head, or a role (then anyone who holds the role may decide).'),
+                new ParamDef('title', 'What they are asked', 'string', true, [], null, 160),
+                new ParamDef('body', 'Details', 'text', false, [], null, 1000),
+                new ParamDef('remind_after_hours', 'Remind them after (hours)', 'number', false, [], 0, 720, 0, 'Leave 0 for no reminder. A reminder is one in-app notice.'),
+                new ParamDef('require_comment', 'A reason is needed to reject', 'bool', false, [], null, null, false),
+            ], function () {
+                throw new LogicException('`approval` is handled by the run executor and is never called as an action.');
+            }, 'Asks a person (or anyone holding a role) to approve or reject. The workflow waits for the answer, with no time limit, and carries on when they approve; a rejection stops it there.'),
 
             new ActionDef('wait', 'Wait', 'platform', 'targets', [
                 new ParamDef('amount', 'For how long', 'number', true, [], 1, 43200),

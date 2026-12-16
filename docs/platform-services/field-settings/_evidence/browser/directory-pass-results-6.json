@@ -1,0 +1,87 @@
+{
+  "started": "2026-12-15T11:57:07.449Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "HR is told it may see everybody (can_view_all)",
+      "ok": true,
+      "detail": "[\"entity\",\"surface\",\"can_manage\",\"can_view_all\",\"fields\"]"
+    },
+    {
+      "name": "an ordinary employee is told they may not see everybody",
+      "ok": true,
+      "detail": "{\"success\":true,\"message\":\"Custom fields.\",\"data\":{\"entity\":\"tbluser\",\"surface\":\"list\",\"can_manage\":false,\"can_view_all\":false,\"fields\":[{\"id\":5,\"key\":\"employee_identification\",\"label\":\"Employee Ident"
+    },
+    {
+      "name": "...and is offered no filter",
+      "ok": true,
+      "detail": "{\"success\":true,\"message\":\"Custom fields.\",\"data\":{\"entity\":\"tbluser\",\"surface\":\"filter\",\"can_manage\":false,\"can_view_all\":false,\"fields\":[]},\"errors\":null}"
+    },
+    {
+      "name": "...and a filter typed into the address is refused in a sentence (422)",
+      "ok": true,
+      "detail": "422 {\"status\":0,\"message\":\"That custom field cannot be used to filter this list. Reload the page and try again.\",\"errors\":{\"cf.5\":[\"That custom field cannot be used to filter this list. Reload the page an"
+    },
+    {
+      "name": "HR gets the one person",
+      "ok": true,
+      "detail": "200 rows=1"
+    },
+    {
+      "name": "another organisation's field id and a field that does not exist get the very same sentence",
+      "ok": true,
+      "detail": "That custom field cannot be used to filter this list. Reload the page and try again. / That custom field cannot be used to filter this list. Reload the page and try again."
+    },
+    {
+      "name": "B's administrator is not offered any of A's own fields",
+      "ok": true,
+      "detail": "[\"Professional Registration Number\",\"Blood group\"]"
+    },
+    {
+      "name": "typed as SQL it is only a value: ' OR 1=1 --",
+      "ok": true,
+      "detail": "200 rows=0"
+    },
+    {
+      "name": "typed as SQL it is only a value: '); DROP TABLE tbluser; --",
+      "ok": true,
+      "detail": "200 rows=0"
+    },
+    {
+      "name": "typed as SQL it is only a value: %",
+      "ok": true,
+      "detail": "200 rows=0"
+    },
+    {
+      "name": "typed as SQL it is only a value: _",
+      "ok": true,
+      "detail": "200 rows=0"
+    },
+    {
+      "name": "and the list is still there afterwards",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "six conditions at once are refused",
+      "ok": true,
+      "detail": "422 {\"status\":0,\"message\":\"Use at most 5 custom-field filters at a time.\",\"errors\":null}"
+    },
+    {
+      "name": "a filter that is not a list is refused",
+      "ok": true,
+      "detail": "422 {\"status\":0,\"message\":\"The custom-field filter was not understood.\",\"errors\":null}"
+    },
+    {
+      "name": "a request with no filter is unchanged (200, no error)",
+      "ok": true,
+      "detail": "200"
+    }
+  ],
+  "steps": [
+    "6. Who is NOT offered it, and what the server refuses"
+  ],
+  "problems": {},
+  "finished": "2026-12-15T11:57:31.208Z",
+  "failed": 0
+}

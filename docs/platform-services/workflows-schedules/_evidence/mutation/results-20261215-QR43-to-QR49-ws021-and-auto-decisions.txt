@@ -1,0 +1,20 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-15 16:29
+baseline (no mutation): OK (567 tests, 2342 assertions)
+
+QR-43 CAUGHT               a chain whose steps cannot be read passes the record through ungated again
+        by: test_a_chain_with_no_readable_steps_is_abandoned_the_same_way
+QR-44 CAUGHT               a chain with no steps passes the record through ungated again
+        by: test_a_chain_with_no_readable_steps_is_abandoned_the_same_way
+QR-45 CAUGHT               a chain with a step nobody can honour passes the record through ungated again
+        by: test_a_missing_event_table_changes_no_outcome_either; test_an_event_store_that_is_down_changes_no_outcome; test_one_step_that_cannot_be_honoured_voids_the_whole_chain_and_an_administrator_is_asked_instead
+QR-46 CAUGHT               the stand-in step is asked of an HR manager instead of an administrator
+        by: test_a_chain_with_no_readable_steps_is_abandoned_the_same_way; test_a_missing_event_table_changes_no_outcome_either; test_an_event_store_that_is_down_changes_no_outcome
+QR-47 CAUGHT               the stand-in step carries a clock (it would be reminded or escalated like an ordinary step)
+        by: test_the_administrator_check_is_one_ordinary_pending_step_that_says_why_it_exists
+QR-48 CAUGHT               the screen offers the automatic approve and reject again while their switch is off
+        by: test_validation_still_knows_the_automatic_ones_so_the_refusal_sentence_does_not_change; test_with_the_switch_off_the_screen_offers_only_what_works
+QR-49 CAUGHT               the screen hides the automatic approve and reject even when an operator has switched them on
+        by: test_when_an_operator_deliberately_turns_the_switch_on_the_automatic_ones_appear_again
+
+TOTAL: CAUGHT 7, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

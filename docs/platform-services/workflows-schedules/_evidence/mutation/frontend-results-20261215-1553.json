@@ -1,0 +1,108 @@
+{
+  "at": "20261215-1553",
+  "seed": 20261215,
+  "operator_pool": 0,
+  "baseline": {
+    "code": 0,
+    "tests": 1014,
+    "fail": 0,
+    "broken": false,
+    "failing": [],
+    "seconds": 103.1
+  },
+  "results": [
+    {
+      "id": "FM-17",
+      "what": "a double press reaches the server twice: the in-flight guard AND the disabled buttons are both gone",
+      "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "a double press makes one answer: both buttons are disabled while the call is out"
+      ],
+      "note": ""
+    },
+    {
+      "id": "FM-18",
+      "what": "a rejection the workflow wants a reason for is sent without one",
+      "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "a rejection the workflow wants a reason for is not sent without one, and goes through once there is one"
+      ],
+      "note": ""
+    },
+    {
+      "id": "FM-19",
+      "what": "a conflict (somebody else answered first) is not treated as the question having moved on: the list is not read again",
+      "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "somebody else answered first: the server's sentence is shown on the page and the list is read again"
+      ],
+      "note": ""
+    },
+    {
+      "id": "FM-20",
+      "what": "the reason is sent with its spaces: the screen AND the client both stop trimming",
+      "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "a rejection the workflow wants a reason for is not sent without one, and goes through once there is one"
+      ],
+      "note": ""
+    },
+    {
+      "id": "FM-21",
+      "what": "an answered question stays on the page",
+      "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "approving sends the answer, takes the question off the page and says what the server said"
+      ],
+      "note": ""
+    },
+    {
+      "id": "FM-22",
+      "what": "a refusal about one question is shown on the page and not on the question it is about",
+      "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "a refusal that says nothing about the question stays on that question and does not re-read the list"
+      ],
+      "note": ""
+    },
+    {
+      "id": "FM-23",
+      "what": "a refused inbox read looks like an empty inbox (\"Nothing is waiting\")",
+      "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "a person without the right to open the page is told so in the server's words, not shown \"nothing is waiting\""
+      ],
+      "note": ""
+    },
+    {
+      "id": "FM-24",
+      "what": "an answer with no reason sends an empty comment",
+      "file": "lib/platform/approvals.ts",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "approving sends the answer, takes the question off the page and says what the server said"
+      ],
+      "note": ""
+    },
+    {
+      "id": "FM-25",
+      "what": "the inbox is read from the wrong address",
+      "file": "lib/platform/approvals.ts",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "names itself and lists each question with what it asks, where it came from, when and about whom, and the two answers"
+      ],
+      "note": ""
+    }
+  ],
+  "tally": {
+    "CAUGHT-BY-UNIT": 9
+  }
+}

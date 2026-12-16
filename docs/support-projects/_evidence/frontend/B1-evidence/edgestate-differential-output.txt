@@ -1,0 +1,21 @@
+﻿== B1 edgeState (TypeScript, final) against DependencyScheduleRules (PHP, hp_erp): 114,688 cases
+wrote 114688 cases to C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\4b06c1db-e640-4a72-a047-1d24d31a517b\scratchpad\edgestate-cases.json
+cases=114688 mismatches=0 php_states={"ok":46272,"violated":43984,"incomplete":24432}
+php exit code: 0
+
+== The rule B1 had before this comparison (same harness, same grid): it must disagree, to show the harness can fail
+wrote 114688 cases (OLD rule) to C:\Users\MILAN\AppData\Local\Temp\claude\c--Users-MILAN-Downloads-hp-erp\4b06c1db-e640-4a72-a047-1d24d31a517b\scratchpad\edgestate-cases-old.json
+MISMATCH FS lag=-3 ps=null pd="2026-12-09" ss=null sd="2026-12-08" php=incomplete/"2026-12-07" ts=violated/"2026-12-07"
+MISMATCH FS lag=-3 ps=null pd="2026-12-10" ss=null sd="2026-12-08" php=incomplete/"2026-12-08" ts=violated/"2026-12-08"
+MISMATCH FS lag=-3 ps=null pd="2026-12-10" ss=null sd="2026-12-09" php=incomplete/"2026-12-08" ts=violated/"2026-12-08"
+MISMATCH FS lag=-3 ps=null pd="2026-12-11" ss=null sd="2026-12-08" php=incomplete/"2026-12-09" ts=violated/"2026-12-09"
+MISMATCH FS lag=-3 ps=null pd="2026-12-11" ss=null sd="2026-12-09" php=incomplete/"2026-12-09" ts=violated/"2026-12-09"
+MISMATCH FS lag=-3 ps=null pd="2026-12-11" ss=null sd="2026-12-10" php=incomplete/"2026-12-09" ts=violated/"2026-12-09"
+MISMATCH FS lag=-3 ps=null pd="2026-12-12" ss=null sd="2026-12-09" php=incomplete/"2026-12-10" ts=violated/"2026-12-10"
+MISMATCH FS lag=-3 ps=null pd="2026-12-12" ss=null sd="2026-12-10" php=incomplete/"2026-12-10" ts=violated/"2026-12-10"
+MISMATCH FS lag=-3 ps=null pd="2026-12-12" ss=null sd="2026-12-11" php=incomplete/"2026-12-10" ts=violated/"2026-12-10"
+MISMATCH FS lag=-3 ps=null pd="2026-12-13" ss=null sd="2026-12-10" php=incomplete/"2026-12-11" ts=violated/"2026-12-11"
+MISMATCH FS lag=-3 ps=null pd="2026-12-13" ss=null sd="2026-12-11" php=incomplete/"2026-12-11" ts=violated/"2026-12-11"
+MISMATCH FS lag=-3 ps=null pd="2026-12-13" ss=null sd="2026-12-12" php=incomplete/"2026-12-11" ts=violated/"2026-12-11"
+cases=114688 mismatches=1784 php_states={"ok":46272,"violated":43984,"incomplete":24432}
+php exit code: 1

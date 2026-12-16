@@ -1,0 +1,6 @@
+baseline:                      [] failed=0 of 22
+tamper unlink_branch2: ['S2', 'S3', 'S4', 'T3'] failed=4 of 22
+tamper revoke_grant: ['G1', 'T2', 'T3'] failed=3 of 22
+tamper same_department_names: ['D2'] failed=1 of 22
+tamper cross_tenant_filing: ['D3'] failed=1 of 22
+after restoring everything:    [] failed=0 of 22

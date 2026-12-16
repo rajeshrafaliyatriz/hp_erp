@@ -1,0 +1,8 @@
+STOP FILE (create it to stop cleanly): D:\dev\sp-scratch\C2\mutate-state\mutants\STOP
+holding the lock D:/g2g-wpa1-work/phpunit.lock
+baseline ScheduleRuleTest: green  OK (6 tests, 12 assertions)
+KILLED  M1-boundary (as expected)  ScheduleRuleTest::test_fs_the_day_after_is_exactly_enough, ScheduleRuleTest::test_fs_a_lag_moves_the_earliest_start, ScheduleRuleTest::test_fs_a_negative_lag_is_a_lead  [1.0s]
+KILLED  M2-lag-dropped (as expected)  ScheduleRuleTest::test_fs_a_lag_moves_the_earliest_start, ScheduleRuleTest::test_fs_a_negative_lag_is_a_lead  [0.8s]
+SURVIVED M3-equivalent (as expected)  OK (6 tests, 12 assertions)  [0.8s]
+{"mutants": 3, "killed": 2, "survived": 1, "invalid": 0, "no_tests": 0, "timeout": 0, "as_expected": 3, "files_restored_byte_for_byte": true, "stopped": false, "started": "2026-12-15T18:17:22", "finished": "2026-12-15T18:17:25"}
+result written to D:/dev/sp-scratch/C2/mut-demo/mutants-result.json

@@ -98,6 +98,10 @@ final class RunPresenter
     /** What happens next, if anything: only for a run that is still going. */
     private function next(object $run, string $zone): ?string
     {
+        if ($run->status === Status::RUN_WAITING && DB::table(Tables::STEP)->where('run_id', $run->id)->where('step_type', 'approval')->where('status', Status::STEP_WAITING)->exists()) {
+            // The wake time of an approval step is only how often it looks again: what the run waits for is an answer.
+            return 'It is waiting for a decision. It carries on as soon as someone answers.';
+        }
         if ($run->status === Status::RUN_WAITING && $run->wake_at) {
             return 'It will carry on at ' . $this->label($run->wake_at, $zone) . '.';
         }
@@ -125,7 +129,7 @@ final class RunPresenter
             $seen[$row->step_key] = true;
             $step = $byKey[$row->step_key] ?? ['type' => $row->step_type, 'params' => []];
             // A step that is asleep says when it wakes in the organisation's own zone: the stored text names UTC, which is for the engine, not for a person.
-            $result = $row->status === Status::STEP_WAITING && $row->next_attempt_at
+            $result = $row->status === Status::STEP_WAITING && $row->next_attempt_at && $row->step_type !== 'approval'
                 ? 'Waiting until ' . $this->label($row->next_attempt_at, $zone) . '.'
                 : $row->result;
             $out[] = [

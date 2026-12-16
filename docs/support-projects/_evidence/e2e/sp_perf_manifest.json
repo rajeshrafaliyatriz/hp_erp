@@ -1,0 +1,423 @@
+{
+    "purpose": "Track C performance fixture (tenant 99610)",
+    "database": "202.47.117.220/hp_erp",
+    "tenant": 99610,
+    "seed": 20261215,
+    "base": "2026-12-14",
+    "created_at": "2026-12-15T12:10:16+00:00",
+    "projects": {
+        "main": {
+            "id": 40,
+            "kind": "STANDARD",
+            "parent": null,
+            "tasks": 100
+        },
+        "sp1": {
+            "id": 41,
+            "kind": "SUPPORT",
+            "parent": "main",
+            "tasks": 126
+        },
+        "sp2": {
+            "id": 42,
+            "kind": "SUPPORT",
+            "parent": "main",
+            "tasks": 110
+        },
+        "sp3": {
+            "id": 43,
+            "kind": "SUPPORT",
+            "parent": "main",
+            "tasks": 90
+        },
+        "s1": {
+            "id": 44,
+            "kind": "STANDARD",
+            "parent": null,
+            "tasks": 60
+        },
+        "s2": {
+            "id": 45,
+            "kind": "STANDARD",
+            "parent": null,
+            "tasks": 50
+        },
+        "s3": {
+            "id": 46,
+            "kind": "STANDARD",
+            "parent": null,
+            "tasks": 40
+        },
+        "s4": {
+            "id": 47,
+            "kind": "STANDARD",
+            "parent": null,
+            "tasks": 20
+        }
+    },
+    "departments": {
+        "Implementation Desk": 2393,
+        "Client Services": 2394,
+        "Engineering": 2395,
+        "Training": 2396,
+        "Quality": 2397
+    },
+    "users": {
+        "u01": 1076,
+        "u02": 1077,
+        "u03": 1078,
+        "u04": 1079,
+        "u05": 1080,
+        "u06": 1081,
+        "u07": 1082,
+        "u08": 1083,
+        "u09": 1084,
+        "u10": 1085,
+        "u11": 1086,
+        "u12": 1087,
+        "u13": 1088,
+        "u14": 1089,
+        "u15": 1090,
+        "u16": 1091,
+        "u17": 1092,
+        "u18": 1093,
+        "u19": 1094,
+        "u20": 1095,
+        "u21": 1096,
+        "u22": 1097,
+        "u23": 1098,
+        "u24": 1099,
+        "u25": 1100,
+        "u26": 1101,
+        "u27": 1102,
+        "u28": 1103,
+        "u29": 1104,
+        "u30": 1105,
+        "u31": 1106,
+        "u32": 1107,
+        "u33": 1108,
+        "u34": 1109,
+        "u35": 1110,
+        "u36": 1111,
+        "u37": 1112,
+        "u38": 1113,
+        "u39": 1114,
+        "u40": 1115
+    },
+    "orgs": {
+        "C1": 213,
+        "C2": 214,
+        "C3": 215,
+        "C4": 216,
+        "C5": 217
+    },
+    "tickets": {
+        "SP1-1": {
+            "id": 157,
+            "org": "C1",
+            "linked_to": "sp1"
+        },
+        "SP1-2": {
+            "id": 158,
+            "org": "C1",
+            "linked_to": "sp1"
+        },
+        "SP1-3": {
+            "id": 159,
+            "org": "C1",
+            "linked_to": "sp1"
+        },
+        "SP1-4": {
+            "id": 160,
+            "org": "C1",
+            "linked_to": "sp1"
+        },
+        "SP2-1": {
+            "id": 161,
+            "org": "C2",
+            "linked_to": "sp2"
+        },
+        "SP2-2": {
+            "id": 162,
+            "org": "C2",
+            "linked_to": "sp2"
+        },
+        "SP2-3": {
+            "id": 163,
+            "org": "C2",
+            "linked_to": "sp2"
+        },
+        "SP3-1": {
+            "id": 164,
+            "org": "C3",
+            "linked_to": "sp3"
+        },
+        "SP3-2": {
+            "id": 165,
+            "org": "C3",
+            "linked_to": "sp3"
+        },
+        "SP3-3": {
+            "id": 166,
+            "org": "C3",
+            "linked_to": "sp3"
+        },
+        "X-1": {
+            "id": 167,
+            "org": "C1",
+            "linked_to": null
+        },
+        "X-2": {
+            "id": 168,
+            "org": "C1",
+            "linked_to": null
+        },
+        "X-3": {
+            "id": 169,
+            "org": "C2",
+            "linked_to": null
+        },
+        "X-4": {
+            "id": 170,
+            "org": "C2",
+            "linked_to": null
+        },
+        "X-5": {
+            "id": 171,
+            "org": "C3",
+            "linked_to": null
+        },
+        "X-6": {
+            "id": 172,
+            "org": "C3",
+            "linked_to": null
+        },
+        "X-7": {
+            "id": 173,
+            "org": "C4",
+            "linked_to": null
+        },
+        "X-8": {
+            "id": 174,
+            "org": "C4",
+            "linked_to": null
+        },
+        "X-9": {
+            "id": 175,
+            "org": "C4",
+            "linked_to": null
+        },
+        "X-10": {
+            "id": 176,
+            "org": "C4",
+            "linked_to": null
+        },
+        "X-11": {
+            "id": 177,
+            "org": "C5",
+            "linked_to": null
+        },
+        "X-12": {
+            "id": 178,
+            "org": "C5",
+            "linked_to": null
+        },
+        "X-13": {
+            "id": 179,
+            "org": "C5",
+            "linked_to": null
+        },
+        "X-14": {
+            "id": 180,
+            "org": "C5",
+            "linked_to": null
+        },
+        "X-15": {
+            "id": 181,
+            "org": null,
+            "linked_to": null
+        },
+        "X-16": {
+            "id": 182,
+            "org": null,
+            "linked_to": null
+        },
+        "X-17": {
+            "id": 183,
+            "org": null,
+            "linked_to": null
+        },
+        "X-18": {
+            "id": 184,
+            "org": null,
+            "linked_to": null
+        },
+        "X-19": {
+            "id": 185,
+            "org": "C1",
+            "linked_to": null
+        },
+        "X-20": {
+            "id": 186,
+            "org": "C2",
+            "linked_to": null
+        }
+    },
+    "samples": {
+        "due_only": [
+            6123,
+            6124,
+            6125,
+            6128,
+            6129,
+            6130,
+            6133,
+            6134
+        ],
+        "one_day": [
+            6223,
+            6224,
+            6228,
+            6236,
+            6242,
+            6243,
+            6251,
+            6263
+        ],
+        "multi_day": [
+            6225,
+            6235,
+            6241,
+            6250,
+            6268,
+            6278,
+            6291,
+            6325
+        ],
+        "undated": [
+            6229,
+            6287,
+            6307,
+            6309,
+            6311,
+            6345,
+            6346,
+            6402,
+            6445,
+            6500,
+            6560,
+            6650
+        ],
+        "timed": [
+            6159,
+            6168,
+            6196,
+            6198,
+            6208
+        ],
+        "completed": [
+            6127,
+            6131,
+            6135,
+            6141,
+            6191,
+            6199
+        ],
+        "overdue": [
+            6317,
+            6372,
+            6581,
+            6632,
+            6635
+        ],
+        "ticket_tasks": [
+            6719,
+            6720,
+            6721,
+            6722
+        ]
+    },
+    "counts": {
+        "tasks": 600,
+        "filed": 596,
+        "dependencies": 60,
+        "milestones": 12,
+        "tickets": 30,
+        "users": 40,
+        "overdue_ids": [
+            6317,
+            6372,
+            6581,
+            6632,
+            6635
+        ],
+        "edge_kinds": {
+            "both": 52,
+            "due_only_same": 3,
+            "due_only_before": 2,
+            "due_only_after": 3
+        }
+    },
+    "profiles": {
+        "admin": 362,
+        "head": 363,
+        "employee": 364
+    },
+    "workstreams": {
+        "main": [
+            89,
+            90,
+            91,
+            92,
+            93
+        ],
+        "sp1": [
+            94,
+            95,
+            96,
+            97
+        ],
+        "sp2": [
+            98,
+            99,
+            100,
+            101
+        ],
+        "sp3": [
+            102,
+            103,
+            104,
+            105
+        ],
+        "s1": [
+            106,
+            107,
+            108
+        ],
+        "s2": [
+            109,
+            110,
+            111
+        ],
+        "s3": [
+            112,
+            113,
+            114
+        ],
+        "s4": [
+            115,
+            116,
+            117
+        ]
+    },
+    "session_file": "C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/4b06c1db-e640-4a72-a047-1d24d31a517b/scratchpad/c2_perf_session.json",
+    "support": {
+        "kind_applied": false,
+        "tickets_linked": 0,
+        "pending": [
+            "project_kind / parent_project_id (migration 1 of CONTRACT section 3)",
+            "task_management_project_tickets (migration 2 of CONTRACT section 3)"
+        ]
+    },
+    "seconds": 2
+}

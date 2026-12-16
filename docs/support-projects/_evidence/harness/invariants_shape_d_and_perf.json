@@ -1,0 +1,66 @@
+{
+    "connection": "mysql",
+    "tenants": [
+        99604,
+        99605,
+        99606,
+        99610
+    ],
+    "checks": {
+        "I1 a ticket with more than one task": {
+            "result": "ok"
+        },
+        "I2 a task with more than one source": {
+            "result": "ok"
+        },
+        "I3 a ticket link pointing at a missing or deleted ticket": {
+            "result": "SKIPPED",
+            "why": "a table or column it reads does not exist on this host (not migrated yet)"
+        },
+        "I4 a ticket link whose ticket belongs to another tenant": {
+            "result": "SKIPPED",
+            "why": "a table or column it reads does not exist on this host (not migrated yet)"
+        },
+        "I5 a ticket link whose project is missing or in another tenant": {
+            "result": "SKIPPED",
+            "why": "a table or column it reads does not exist on this host (not migrated yet)"
+        },
+        "I6 a ticket link whose customer organisation differs from the project's": {
+            "result": "SKIPPED",
+            "why": "a table or column it reads does not exist on this host (not migrated yet)"
+        },
+        "I7 a task whose start date is after its due date (project tasks)": {
+            "result": "ok"
+        },
+        "I8 a task filed under a project of another tenant": {
+            "result": "ok"
+        },
+        "I9 a task of a Support Project that is also filed in another project (one home)": {
+            "result": "SKIPPED",
+            "why": "a table or column it reads does not exist on this host (not migrated yet)"
+        },
+        "I10 a Support Project without a customer organisation": {
+            "result": "SKIPPED",
+            "why": "a table or column it reads does not exist on this host (not migrated yet)"
+        },
+        "I11 a parent that is missing, in another tenant or year, archived, not a STANDARD project, or itself a child": {
+            "result": "SKIPPED",
+            "why": "a table or column it reads does not exist on this host (not migrated yet)"
+        },
+        "I12 a STANDARD project that has a parent (v1: only a Support Project hangs under a main project)": {
+            "result": "SKIPPED",
+            "why": "a table or column it reads does not exist on this host (not migrated yet)"
+        },
+        "I13 a dependency between tasks that share no project": {
+            "result": "ok"
+        },
+        "I14 a dependency that points at a deleted task": {
+            "result": "ok"
+        }
+    },
+    "summary": {
+        "violations": 0,
+        "skipped": 8,
+        "checks": 14
+    }
+}

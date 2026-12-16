@@ -1,0 +1,6 @@
+== live 2026-12-15 09:23:03 UTC
+menu rows for the link: [{"id":511,"menu_name":"My workflows","parent_id":1,"level":2,"status":0,"sort_order":25,"sub_institute_id":null}]
+rights rows: 25, administrator profiles on the server: 25, rows held by a non-administrator: 0, duplicate profile pairs: 0
+every row holds view/add/edit/delete: true
+migrations table: [{"migration":"2027_01_12_150000_add_my_workflows_menu_row","batch":540}]
+total menu rows 293, total rights rows 7416

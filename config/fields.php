@@ -1,0 +1,287 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Field settings: the entity registry (Platform Services > Field settings)
+|--------------------------------------------------------------------------
+|
+| Docs/platform-services/field-settings/CONTRACT.md section 2. ONE entry per kind of record that can carry custom fields, declared once by a developer; everything else (the editor's
+| record picker, the forms, the list columns, the filters, the guard, the generic value routes, the access checks) reads THIS and nothing else. It replaces the two hand-kept lists that
+| used to say which tables may carry a field (`platform_services.custom_field_tables` and the `match` in CustomFieldValueController), which had already drifted once. That older config
+| entry stays where it is: it is read by other code and is Workflows' file.
+|
+| WHAT "NO DEVELOPER NEEDED" HONESTLY MEANS. Defining, changing, hiding, offering, ordering and scoping a field on any entry below needs no code and no deploy. Teaching the product a NEW
+| kind of record is one entry here, the form that renders it, and (for "required" to be real) one `guard` entry; `FieldRegistryTest` fails for an entry with no owner check.
+|
+| KEYS OF AN ENTRY
+|   label / plural          the words on the screen ("Employee", "Employees")
+|   module                  the Platform Services module key (`?module=` on the Field settings page pins the editor to the records of one module; also the key of the module's rights row)
+|   module_label            the module's name as the sidebar shows it, and sub_module the sidebar path (from the menu tree: the census `entities.csv`)
+|   table / id_column       where a record lives
+|   org_column              the column that says which organisation a record belongs to (always `sub_institute_id` today)
+|   deleted_column          a soft-delete column: a deleted record is not a record (null when the table has none)
+|   exclude_when_set        a column that, when it holds a value, means "this row is not a record" (a group delegate's login in `tbluser`); only applied when the column exists on the host
+|   policy                  WHO may see and change a RECORD of this kind (see RecordPolicies): `role_set`, `menu_right` or `leave`
+|   surfaces                where a field can appear: create, edit, detail (a record's own page), list (a table column), filter, export; the value is the screen's name for a person
+|   sections                where a field can be placed on the form, in order; `default_section` is where a new field lands
+|   guard                   the host routes whose save carries `custom_fields` (method, route URI as `route:list` prints it, the surface it is, and for a create where the new id is in the reply)
+|   built_in                the entity's own fields as the form shows them (label + section), only what the editor needs to show a field's neighbours; never invented
+*/
+
+return [
+
+    /*
+    | The Platform Services modules the editor groups records under, by the SAME keys `?module=` and the modules' rights rows use (so a module's own page can pin the editor to its records).
+    | Only the label is written here; an entity's own `module_label` / `sub_module` stay what the sidebar calls the screen.
+    */
+    'modules' => [
+        'organization' => 'Organisation',
+        'hrms' => 'HR and leave',
+        'crm' => 'Sales, marketing and support',
+    ],
+
+    'entities' => [
+
+        // ── Organisation > People ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+        'tbluser' => [
+            'label' => 'Employee',
+            'plural' => 'Employees',
+            'module' => 'organization',
+            'module_label' => 'Organizational Management',
+            'sub_module' => 'User Management > Employee Directory',
+            'table' => 'tbluser',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            // The marker of a group delegate's login: nobody, not even a branch administrator, opens one as an employee (EmployeeDirectoryController::findForTenant).
+            'exclude_when_set' => 'group_home_user_id',
+            // Mirrors the host routes' `profile:admin,hr`; a person may also see their own record.
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+                'self_view' => true,
+            ],
+            'surfaces' => [
+                'create' => 'Add employee',
+                'edit' => 'Edit employee',
+                'detail' => 'Employee profile',
+                'list' => 'Employee directory',
+                'filter' => 'Employee directory filters',
+                'export' => 'Employee directory export',
+            ],
+            // The six steps of the Add employee wizard (the last, "Review", shows everything and takes no field of its own); Edit employee shows the same sections under Personal information.
+            'sections' => [
+                'personal' => 'Personal details',
+                'employment' => 'Employment',
+                'address' => 'Address',
+                'reporting_bank' => 'Reporting & bank',
+                'attendance' => 'Attendance',
+                'additional' => 'Additional details',
+            ],
+            'default_section' => 'additional',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/employees-management', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/employees-management/{id}', 'surface' => 'edit'],
+            ],
+            // Read from components/domain/organization/employee-directory-parts/add-employee-sheet.tsx (the `field(...)` calls), 15 Dec 2026.
+            'built_in' => [
+                ['label' => 'First Name', 'section' => 'personal'],
+                ['label' => 'Last Name', 'section' => 'personal'],
+                ['label' => 'Corporate Email', 'section' => 'personal'],
+                ['label' => 'Phone Number', 'section' => 'personal'],
+                ['label' => 'Date of Birth', 'section' => 'personal'],
+                ['label' => 'Employee Number', 'section' => 'employment'],
+                ['label' => 'Joined Date', 'section' => 'employment'],
+                ['label' => 'Experience (years)', 'section' => 'employment'],
+                ['label' => 'Street Address', 'section' => 'address'],
+                ['label' => 'City', 'section' => 'address'],
+                ['label' => 'Pincode / Postal Code', 'section' => 'address'],
+                ['label' => 'Bank Name', 'section' => 'reporting_bank'],
+                ['label' => 'Branch', 'section' => 'reporting_bank'],
+            ],
+        ],
+
+        // ── HR > Leave ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+        'hrms_emp_leaves' => [
+            'label' => 'Leave request',
+            'plural' => 'Leave requests',
+            'module' => 'hrms',
+            'module_label' => 'HRIT Management',
+            'sub_module' => 'Leave management > Leave Requests',
+            'table' => 'hrms_emp_leaves',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            // Who may see or change a leave request is decided by the leave role matrix (`hrms_leave_role_permissions`: scope and approve_leave), not by a role list.
+            'policy' => ['type' => 'leave'],
+            'surfaces' => [
+                'create' => 'Apply for leave',
+                'edit' => 'Review leave request',
+                'detail' => 'Leave request details',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            // Only a create: a leave request is not edited after it is made (an approver decides on it), so there is no update route. The applicant fills the fields; the guard lets the person who
+            // just made the request save them without the right to approve it (`ValueStore::persistForRecord`, `$created`).
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/leave/requests', 'surface' => 'create', 'id_from' => 'data.id'],
+            ],
+            'built_in' => [],
+        ],
+
+        // ── Sales & Marketing Intelligence ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+        // The CRM tables carry only admin-ADDED fields on top of their fixed real columns. Rights are the CRM's own: the menu matrix row of the screen (`menuright` / `platformright`).
+        'crm_leads' => [
+            'label' => 'Lead', 'plural' => 'Leads', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Marketing > Leads',
+            'table' => 'crm_leads', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'menu_ids' => [201]],
+            'surfaces' => ['create' => 'Add lead', 'edit' => 'Edit lead', 'detail' => 'Lead page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/leads', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/leads/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
+        ],
+        'crm_contacts' => [
+            'label' => 'Contact', 'plural' => 'Contacts', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Sales > Organizations',
+            'table' => 'crm_contacts', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/marketing/contacts', '/module/crm/support/contacts']],
+            'surfaces' => ['create' => 'Add contact', 'edit' => 'Edit contact', 'detail' => 'Contact page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/contacts', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/contacts/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
+        ],
+        'crm_organizations' => [
+            'label' => 'Organization', 'plural' => 'Organizations', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Sales > Organizations',
+            'table' => 'crm_organizations', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/marketing/organizations', '/module/crm/support/organizations']],
+            'surfaces' => ['create' => 'Add organization', 'edit' => 'Edit organization', 'detail' => 'Organization page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/organizations', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/organizations/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
+        ],
+        'crm_campaigns' => [
+            'label' => 'Campaign', 'plural' => 'Campaigns', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Marketing > Campaigns',
+            'table' => 'crm_campaigns', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/marketing/campaigns']],
+            'surfaces' => ['create' => 'Add campaign', 'edit' => 'Edit campaign', 'detail' => 'Campaign page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/campaigns', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/campaigns/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
+        ],
+        'crm_opportunities' => [
+            'label' => 'Opportunity', 'plural' => 'Opportunities', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Sales > Opportunities & Deals',
+            'table' => 'crm_opportunities', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/sales/opportunities']],
+            'surfaces' => ['create' => 'Add opportunity', 'edit' => 'Edit opportunity', 'detail' => 'Opportunity page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/opportunities', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/opportunities/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
+        ],
+        'crm_quotes' => [
+            'label' => 'Quote', 'plural' => 'Quotes', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Sales > Quotes',
+            'table' => 'crm_quotes', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/sales/quotes']],
+            'surfaces' => ['create' => 'Add quote', 'edit' => 'Edit quote', 'detail' => 'Quote page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/quotes', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/quotes/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
+        ],
+        // Products and services share one table; the catalogue rights are two menu rows (CrmProductController::TYPE_LINKS).
+        'crm_products' => [
+            'label' => 'Product / Service', 'plural' => 'Products and services', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Sales > Products and Services',
+            'table' => 'crm_products', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/sales/products', '/module/crm/sales/services']],
+            'surfaces' => ['create' => 'Add product or service', 'edit' => 'Edit product or service', 'detail' => 'Product page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [], 'built_in' => [],
+        ],
+        'crm_sales_orders' => [
+            'label' => 'Sales Order', 'plural' => 'Sales orders', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Sales > Sales Orders',
+            'table' => 'crm_sales_orders', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/sales/sales-orders']],
+            'surfaces' => ['create' => 'Add sales order', 'edit' => 'Edit sales order', 'detail' => 'Sales order page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/sales-orders', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/sales-orders/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
+        ],
+        'crm_invoices' => [
+            'label' => 'Invoice', 'plural' => 'Invoices', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Sales > Invoices',
+            'table' => 'crm_invoices', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/sales/invoices']],
+            'surfaces' => ['create' => 'Add invoice', 'edit' => 'Edit invoice', 'detail' => 'Invoice page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/invoices', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/invoices/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
+        ],
+        'crm_tickets' => [
+            'label' => 'Ticket', 'plural' => 'Tickets', 'module' => 'crm', 'module_label' => 'Support', 'sub_module' => 'Tickets',
+            'table' => 'crm_tickets', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/support/tickets']],
+            'surfaces' => ['create' => 'Add ticket', 'edit' => 'Edit ticket', 'detail' => 'Ticket page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/tickets', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/tickets/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
+        ],
+        'crm_faqs' => [
+            'label' => 'FAQ', 'plural' => 'FAQs', 'module' => 'crm', 'module_label' => 'Support', 'sub_module' => 'FAQ',
+            'table' => 'crm_faqs', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/support/faq']],
+            'surfaces' => ['create' => 'Add FAQ', 'edit' => 'Edit FAQ', 'detail' => 'FAQ page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/faqs', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/faqs/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
+        ],
+        'crm_service_contracts' => [
+            'label' => 'Service Contract', 'plural' => 'Service contracts', 'module' => 'crm', 'module_label' => 'Support', 'sub_module' => 'Service Contracts',
+            'table' => 'crm_service_contracts', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/support/service-contracts']],
+            'surfaces' => ['create' => 'Add service contract', 'edit' => 'Edit service contract', 'detail' => 'Service contract page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/service-contracts', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/service-contracts/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
+        ],
+        'crm_assets' => [
+            'label' => 'Asset', 'plural' => 'Assets', 'module' => 'crm', 'module_label' => 'Support', 'sub_module' => 'Assets',
+            'table' => 'crm_assets', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/support/assets']],
+            'surfaces' => ['create' => 'Add asset', 'edit' => 'Edit asset', 'detail' => 'Asset page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/assets', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/assets/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [],
+        ],
+    ],
+
+    /*
+    | Limits (decision D8, 15 Dec 2026): one screen stays light, and a choice list stays something a person can read.
+    */
+    'limits' => [
+        'fields_per_entity' => 40,
+        'choices_per_field' => 50,
+        'label' => 50,
+        'help' => 255,
+        'choice_label' => 50,
+        'choice_value' => 50,
+    ],
+
+    /*
+    | The two rights that decide who may OPEN Field settings and who may CHANGE it. Written ONCE: `routes/fields.php` builds its gate from this, and the rights check reads it back from the
+    | route being served. The first row is the hidden menu row `2027_01_16_094000_add_field_settings_menu_row` creates; the second is the Platform Services module row the old screen was
+    | gated by (so an administrator who could open the old page can still open the new one).
+    */
+    'rights' => [
+        'link' => '/platform-services/fields-configuration',
+        'module_template' => '/platform-services/workflow?module={module}',
+    ],
+];

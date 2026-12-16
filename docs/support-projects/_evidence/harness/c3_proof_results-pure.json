@@ -1,0 +1,56 @@
+{
+  "ran_at": "2026-12-15T12:54:09.997Z",
+  "seconds": 0,
+  "only": "pure",
+  "api": "http://127.0.0.1:8072",
+  "session_file": "c2_session.json",
+  "persona": "d1_agent1",
+  "summary": {
+    "checks": 4,
+    "failed": 0
+  },
+  "observations": {},
+  "results": [
+    {
+      "name": "percentile: nearest rank on known arrays",
+      "ok": true,
+      "ms": 1,
+      "detail": "p50/p95 of 1..10 = 5/10; of [16,16,17,17,100] = 17/100"
+    },
+    {
+      "name": "frameStats: counts the slow frames",
+      "ok": true,
+      "ms": 1,
+      "detail": {
+        "frames": 6,
+        "p50": 16.7,
+        "p95": 120,
+        "max": 120,
+        "avg": 46,
+        "over33ms": 2,
+        "over50ms": 2,
+        "over100ms": 1
+      }
+    },
+    {
+      "name": "shotName: stable, sanitised, ordered; refuses a missing scenario",
+      "ok": true,
+      "ms": 2,
+      "detail": "ok"
+    },
+    {
+      "name": "targetSizeVerdicts: WCAG 2.5.8 geometry with known numbers",
+      "ok": true,
+      "ms": 2,
+      "detail": {
+        "A": "ok",
+        "B": "small, exempt",
+        "C1": "FLAGGED",
+        "C2": "FLAGGED",
+        "D": "FLAGGED",
+        "big": "ok",
+        "E": "small, exempt"
+      }
+    }
+  ]
+}

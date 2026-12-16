@@ -1,0 +1,293 @@
+{
+ "summary": {
+  "rows": 21,
+  "PASS": 0,
+  "FAIL": 0,
+  "SKIPPED": 21,
+  "controls_run": [],
+  "controls_failed_as_intended": [],
+  "skipped_reasons": {
+   "needs d1_sp (not in the manifest yet)": 21
+  },
+  "base": "http://127.0.0.1:8072",
+  "spec": "matrix_spec.json",
+  "tokens_from": [
+   "c2_session.json"
+  ]
+ },
+ "rows": [
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "d_ga",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "d_pa",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "d_pe",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "d2_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "d2_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "d2_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "d2_rollout",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-02x",
+   "endpoint": "GET /api/support-projects/{d1_sp} (another tenant's project)",
+   "persona": "d_ga_in_b2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "needs d1_sp (not in the manifest yet)",
+   "ms": null,
+   "strength": "contract"
+  }
+ ]
+}

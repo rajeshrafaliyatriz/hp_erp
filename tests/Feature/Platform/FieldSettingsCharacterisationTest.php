@@ -60,8 +60,9 @@ class FieldSettingsCharacterisationTest extends TestCase
             });
         }
 
-        // The usual caller: an administrator of organisation T who holds the VIEW right on the Platform Services row of one module (the only verb these routes ask for).
-        $this->admin = $this->person('administrator', ['organization' => ['view']]);
+        // The usual caller: an administrator of organisation T who holds all four verbs on the Platform Services row of one module. The routes' own gate asks only for `view` (that is the
+        // door); since 15 Dec 2026 the controller asks again, per kind of record, for the verb the call needs (FS-004, FS-022), so a caller who may only look is refused (see the end of this file).
+        $this->admin = $this->person('administrator', ['organization' => ['view', 'add', 'edit', 'delete']]);
     }
 
     protected function tearDown(): void
@@ -152,7 +153,7 @@ class FieldSettingsCharacterisationTest extends TestCase
 
         $this->api('POST', '/fields', $this->admin, $body)->assertStatus(201);
         $this->api('POST', '/fields', $this->admin, $body)->assertStatus(422);
-        $this->api('POST', '/fields', $this->person('administrator', ['organization' => ['view']], self::T2), $body)->assertStatus(201);
+        $this->api('POST', '/fields', $this->person('administrator', ['organization' => ['view', 'add']], self::T2), $body)->assertStatus(201);
     }
 
     public function test_a_dropdown_needs_options_and_an_edit_replaces_them_as_a_whole(): void
@@ -204,120 +205,51 @@ class FieldSettingsCharacterisationTest extends TestCase
     }
 
     // ------------------------------------------------------------------ answers
+    //
+    // The pins of the older ANSWERS routes (`/fields/values/{record}/{id}`: the reply shape, 404 for a record that is not the caller's, the answers kept and the ones reported, the date and
+    // dropdown rules, the 422 when every answer is refused, a deleted record) lived here until 16 Dec 2026. Those routes are now an adapter over the new engine, which needs the new tables
+    // this old-schema world does not have, so the pins moved to `tests/Feature/Fields/FieldOlderValueRoutesTest.php` (ported, plus the tests that prove the rules are the new ones). One
+    // of them changed on purpose: FS-001, "the old value route still does not enforce required", is now "a required answer cannot be blanked through the older route either".
 
-    public function test_the_values_read_gives_the_definitions_with_this_records_answers(): void
+    // ------------------------------------------------------------------ DEFECTS that were pinned as they were on 15 Dec 2026, and what the old routes do now
+    //
+    // These tests were written BEFORE the rebuild, each asserting the defect (that is what "characterise" means), and each was changed on purpose by the fix that closed it, so the diff
+    // of this file is the list of what behaviour changed. The new Field settings API has its own tests (`tests/Feature/Fields`).
+
+    public function test_FS022_fixed_a_holder_of_only_the_crm_row_cannot_define_a_field_on_the_employee_record(): void
     {
-        $id = $this->field(['field_label' => 'Grade']);
-        $this->answer($id, $this->admin['id'], 'A1');
+        $crmOnly = $this->person('administrator', ['crm' => ['view', 'add', 'edit', 'delete']]);
+        $body = ['table_name' => 'tbluser', 'field_name' => 'x', 'field_label' => 'X', 'field_type' => 'text'];
 
-        $fields = $this->api('GET', '/fields/values/tbluser/' . $this->admin['id'], $this->admin)->assertOk()->json('data.fields');
+        $this->api('POST', '/fields', $crmOnly, $body)->assertStatus(403);
+        $this->api('POST', '/fields', $crmOnly, ['table_name' => 'crm_leads'] + $body)->assertStatus(201);
+        $this->assertSame(0, DB::table('tblcustom_fields')->where('table_name', 'tbluser')->count());
 
-        $this->assertCount(1, $fields);
-        $this->assertSame(['Grade', 'A1'], [$fields[0]['field_label'], $fields[0]['value']]);
+        // ...and the list never shows a role the records it may not open.
+        $this->field(['table_name' => 'tbluser', 'field_label' => 'Employee field']);
+        $tables = collect($this->api('GET', '/fields', $crmOnly)->assertOk()->json('data.rows'))->pluck('table_name')->unique()->values()->all();
+        $this->assertSame(['crm_leads'], $tables);
     }
 
-    public function test_a_record_of_another_organisation_reads_as_not_found(): void
+    public function test_FS004_fixed_the_view_verb_alone_is_no_longer_enough_to_create_or_to_remove_a_field(): void
     {
-        $foreignRecord = $this->person('employee', [], self::T2)['id'];
+        $viewer = $this->person('administrator', ['organization' => ['view']]);
+        $existing = $this->field();
+        $body = ['table_name' => 'tbluser', 'field_name' => 'x', 'field_label' => 'X', 'field_type' => 'text'];
 
-        $this->api('GET', "/fields/values/tbluser/{$foreignRecord}", $this->admin)->assertStatus(404);
-        $this->api('POST', "/fields/values/tbluser/{$foreignRecord}", $this->admin, ['values' => []])->assertStatus(404);
+        $this->api('GET', '/fields', $viewer)->assertOk();
+        $this->api('POST', '/fields', $viewer, $body)->assertStatus(403);
+        $this->api('PUT', "/fields/{$existing}", $viewer, ['field_label' => 'Renamed'])->assertStatus(403);
+        $this->api('DELETE', "/fields/{$existing}", $viewer)->assertStatus(403);
+        $this->assertSame(['Label', 'N'], [DB::table('tblcustom_fields')->where('id', $existing)->value('field_label'), DB::table('tblcustom_fields')->where('id', $existing)->value('is_deleted')]);
+
+        // Each verb is its own right: one that may add may not remove.
+        $adder = $this->person('administrator', ['organization' => ['view', 'add']]);
+        $id = $this->api('POST', '/fields', $adder, $body)->assertStatus(201)->json('data.id');
+        $this->api('DELETE', "/fields/{$id}", $adder)->assertStatus(403);
     }
 
-    public function test_record_zero_gives_the_definitions_of_an_unsaved_record_with_no_values(): void
-    {
-        $this->field(['field_label' => 'Grade']);
-
-        $fields = $this->api('GET', '/fields/values/tbluser/0', $this->admin)->assertOk()->json('data.fields');
-
-        $this->assertSame(['Grade', null], [$fields[0]['field_label'], $fields[0]['value']]);
-    }
-
-    public function test_saving_answers_stores_the_valid_ones_and_reports_the_ignored_and_the_invalid(): void
-    {
-        $number = $this->field(['field_type' => 'number', 'min_value' => '5', 'max_value' => '10']);
-        $code = $this->field(['field_type' => 'text', 'validation_pattern' => '^[A-Z]{2}\d{4}$']);
-        $foreign = $this->field([], self::T2);
-        $record = $this->admin['id'];
-
-        $result = $this->api('POST', "/fields/values/tbluser/{$record}", $this->admin, ['values' => [$number => '3', $code => 'AB1234', $foreign => 'x']])->assertOk()->json('data');
-
-        $this->assertSame(1, $result['saved']);
-        $this->assertSame([$foreign], $result['ignored']);
-        $this->assertSame([$number => 'Below the minimum of 5.'], $result['invalid']);
-        $this->assertSame('AB1234', DB::table('g2g_custom_field_values')->where('field_id', $code)->value('value'));
-        $this->assertSame(0, DB::table('g2g_custom_field_values')->where('field_id', $number)->count());
-    }
-
-    public function test_a_field_left_out_of_a_save_is_left_alone(): void
-    {
-        $kept = $this->field();
-        $sent = $this->field();
-        $this->answer($kept, $this->admin['id'], 'stays');
-
-        $this->api('POST', '/fields/values/tbluser/' . $this->admin['id'], $this->admin, ['values' => [$sent => 'x']])->assertOk();
-
-        $this->assertSame('stays', DB::table('g2g_custom_field_values')->where('field_id', $kept)->value('value'));
-    }
-
-    // ------------------------------------------------------------------ DEFECTS pinned as they are today (the fix changes the test on purpose)
-
-    public function test_FS001_a_required_field_can_be_saved_empty(): void
-    {
-        $required = $this->field(['required' => 1]);
-
-        $result = $this->api('POST', '/fields/values/tbluser/' . $this->admin['id'], $this->admin, ['values' => [$required => '']])->assertOk()->json('data');
-
-        $this->assertSame(1, $result['saved']);
-        $this->assertNull(DB::table('g2g_custom_field_values')->where('field_id', $required)->value('value'));
-    }
-
-    public function test_FS005_a_dropdown_answer_that_is_not_one_of_its_options_is_stored(): void
-    {
-        $dropdown = $this->field(['field_type' => 'dropdown']);
-        DB::table('tblfields_data')->insert(['field_id' => $dropdown, 'display_text' => 'A', 'display_value' => 'a']);
-
-        $this->api('POST', '/fields/values/tbluser/' . $this->admin['id'], $this->admin, ['values' => [$dropdown => 'zzz']])->assertOk();
-
-        $this->assertSame('zzz', DB::table('g2g_custom_field_values')->where('field_id', $dropdown)->value('value'));
-    }
-
-    public function test_FS020_the_save_answers_200_saved_even_when_every_answer_was_refused(): void
-    {
-        $number = $this->field(['field_type' => 'number', 'min_value' => '5']);
-
-        $response = $this->api('POST', '/fields/values/tbluser/' . $this->admin['id'], $this->admin, ['values' => [$number => '1']]);
-
-        $response->assertOk();
-        $this->assertSame('Saved.', $response->json('message'));
-        $this->assertSame(0, $response->json('data.saved'));
-    }
-
-    public function test_FS021_answers_can_be_written_to_a_record_that_was_deleted(): void
-    {
-        $field = $this->field();
-        $gone = DB::table('tbluser')->insertGetId(['user_name' => 'gone', 'sub_institute_id' => self::T, 'user_profile_id' => 1, 'status' => 1, 'deleted_at' => now()]);
-
-        $this->api('POST', "/fields/values/tbluser/{$gone}", $this->admin, ['values' => [$field => 'x']])->assertOk();
-
-        $this->assertSame(1, DB::table('g2g_custom_field_values')->where('record_id', $gone)->count());
-    }
-
-    public function test_FS022_a_holder_of_only_the_crm_row_can_define_a_field_on_the_employee_record(): void
-    {
-        $crmOnly = $this->person('administrator', ['crm' => ['view']]);
-
-        $this->api('POST', '/fields', $crmOnly, ['table_name' => 'tbluser', 'field_name' => 'x', 'field_label' => 'X', 'field_type' => 'text'])->assertStatus(201);
-    }
-
-    public function test_FS004_the_view_right_alone_is_enough_to_create_and_to_remove_a_field(): void
-    {
-        $id = $this->api('POST', '/fields', $this->admin, ['table_name' => 'tbluser', 'field_name' => 'x', 'field_label' => 'X', 'field_type' => 'text'])->assertStatus(201)->json('data.id');
-
-        $this->api('DELETE', "/fields/{$id}", $this->admin)->assertOk();
-    }
-
-    public function test_FS027_a_reorder_that_sends_only_the_new_position_wipes_the_help_text_and_the_rules(): void
+    public function test_FS027_fixed_a_reorder_that_sends_only_the_new_position_keeps_the_help_text_and_the_rules(): void
     {
         $text = $this->field(['field_message' => 'Say it in words', 'validation_pattern' => '^[A-Z]+$']);
         $number = $this->field(['field_type' => 'number', 'min_value' => '1', 'max_value' => '9', 'field_message' => 'One to nine']);
@@ -328,7 +260,12 @@ class FieldSettingsCharacterisationTest extends TestCase
 
         $a = DB::table('tblcustom_fields')->find($text);
         $b = DB::table('tblcustom_fields')->find($number);
-        $this->assertSame([3, null, null], [(int) $a->sort_order, $a->field_message, $a->validation_pattern]);
-        $this->assertSame([2, null, null, null], [(int) $b->sort_order, $b->field_message, $b->min_value, $b->max_value]);
+        $this->assertSame([3, 'Say it in words', '^[A-Z]+$'], [(int) $a->sort_order, $a->field_message, $a->validation_pattern]);
+        $this->assertSame([2, 'One to nine', '1', '9'], [(int) $b->sort_order, $b->field_message, $b->min_value, $b->max_value]);
+
+        // A column that IS sent is still written, and one that is sent empty is cleared on purpose.
+        $this->api('PUT', "/fields/{$number}", $this->admin, ['max_value' => '12', 'field_message' => ''])->assertOk();
+        $b = DB::table('tblcustom_fields')->find($number);
+        $this->assertSame(['1', '12', null], [$b->min_value, $b->max_value, $b->field_message]);
     }
 }
