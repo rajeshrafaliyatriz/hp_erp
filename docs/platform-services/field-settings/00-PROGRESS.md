@@ -189,3 +189,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Not verified (U):** audit events through a real browser on the dev database; the deploy order (back end first) was never rehearsed; the new audit rows on db3; everything in `CODEX-HANDOVER.md` section 1 "NOT done".
 
 **Owner documents written today:** `02-DECISIONS-GUJARATI.md` (6 questions waiting for his haa / na), `03-USER-GUIDE-GUJARATI.md` (not yet followed by the owner), `01-REPORT-GUJARATI.md`. **Servers:** my `artisan serve` on 8060 stopped; sentinel data (organisations 99501-99504, users 840-861, fields, answers, `platform_owners` row 3) deliberately left on dev for the remaining passes: `fs_e2e_cleanup.php` is owed at the very end (S19).
+
+## 11. 16 December 2026: S6 Leave through the real controller
+
+**S6 Status: DONE 2026-12-16.** Verified by the locked PHP feature check: `LeaveFieldsTest`, 5 tests and 3,096 assertions, exit 0. The real browser proof for organisation 99501 used API-created leave setup, opened the canonical Apply Leave route, filled all required custom questions, submitted through the real controller, read the exact new answer through the field-values API, and read the leave row through both the table and request-list API: 12 of 12 checks `ok`. Raw outputs are in `_evidence/s6-php-output-20261216.md`, `_evidence/browser/s6-browser-output-20261216.md`; the safe result is `_evidence/browser/leave-pass-results.json`.
+
+**Runner finding, fixed in the proof script:** previous attempts left required sentinel fields and a pending request behind; the final proof fills every required question and uses a fresh weekday so it exercises creation. No product code or database row was hand-inserted. Sentinel data remains until S19.
+
+**Not verified:** S7 onward; audit events through a real browser, deploy-order rehearsal, and db3 audit-row behaviour remain unverified as recorded above.
