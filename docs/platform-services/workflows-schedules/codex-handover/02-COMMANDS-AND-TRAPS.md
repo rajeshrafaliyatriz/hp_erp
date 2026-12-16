@@ -14,7 +14,8 @@ Expected on 16 Dec: the first `627 tests / 2,851 assertions`, the second `239 / 
 ## B. Front-end tests (in `C:\Users\MILAN\Downloads\g2gv0`; never `npx`)
 
 ```
-node --import tsx --test <test files>                 # pure tests and screen tests
+node --import tsx --test <test files>                 # pure tests and screen tests: name the files (e.g. lib/automation/**/*.test.ts and the screen tests under components/domain/automation/)
+node --import tsx --test "lib/**/*.test.ts" "lib/**/*.test.tsx" "packages/**/*.test.ts"   # what `npm test` runs (package.json); it does not cover the screen tests under components/
 node node_modules/typescript/bin/tsc --noEmit -p .    # the repo has old unrelated errors: read only your own files
 node node_modules/eslint/bin/eslint.js <your files>
 node scripts/dead-controls.mjs <your folders>         # read the script's first lines for its arguments; must report 0
