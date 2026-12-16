@@ -26,3 +26,12 @@ Before S3 commit — senior review:
 (e) Not run: no full regression, no mutation harness, and no diagnosis of the two unverified HTTP 500 console responses.
 (f) Files outside the step: none; only hp_erp field-settings log/evidence paths are staged by the private-index script. Other-session paths remain untouched.
 2026-12-16 | S3 | committed the explicit hp_erp field-settings log and evidence paths as `b5152d8b`; first shell attempt failed because PowerShell had no `bash`, then the installed Git Bash executable succeeded | `C:\Program Files\Git\bin\bash.exe docs/platform-services/field-settings/_evidence/tools/fs_commit_private_index.sh /c/Users/MILAN/Downloads/hp_erp Milan-2 /d/dev/fs-s3-commit-message.txt <six explicit docs paths>` | verified: commit created; unrelated worktree changes remain uncommitted and untouched
+
+Before S4 commit — senior review:
+(a) Organisation scope: this step changes progress documentation only; it grants no read or write access to any organisation.
+(b) MariaDB 10.1 / absent column: no schema, query or runtime path changed; MariaDB 10.1.48 compatibility is unaffected.
+(c) Other readers: no application table or route changed; only documentation readers consume these statements.
+(d) Failed test before change: the S4 text check would fail if FS-041, A2/S5 notes or corrected open-state wording were absent; it passed after the edit.
+(e) Not run: no PHP, front-end, browser, database, mutation or accessibility suite was run for this documentation-only step.
+(f) Files outside the step: none; only `00-PROGRESS.md` and `CODEX-LOG.md` are being committed, and other-session files remain untouched.
+2026-12-16 | S4 | added FS-041 as a reported legacy issue; corrected the stale adapter/commit/open-state wording; recorded A2 as read from prior evidence and the S5 test fix with an explicit not-rerun tag | `Select-String` required-term text check against `00-PROGRESS.md` | verified: all required corrections are present; no product code changed
