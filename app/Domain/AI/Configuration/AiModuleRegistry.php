@@ -184,6 +184,13 @@ final class AiModuleRegistry
             'wired' => true,
             'consumer' => 'App\Services\Documents\Understanding\DocumentClassificationService',
         ],
+        [
+            'key' => 'evidence_rag',
+            'label' => 'Evidence & Document RAG',
+            'description' => 'The Shared Evidence Contract\'s "ask" endpoint — answers a question over Document Library search results (and, when a job role is named, its competency graph context), citing only the evidence actually retrieved. Resolved through this configuration via EvidenceRagController::ask().',
+            'wired' => true,
+            'consumer' => 'App\Http\Controllers\AI\EvidenceRagController',
+        ],
     ];
 
     /** @return array<int, array{key:string, label:string, description:string, wired:bool, consumer:string}> */
