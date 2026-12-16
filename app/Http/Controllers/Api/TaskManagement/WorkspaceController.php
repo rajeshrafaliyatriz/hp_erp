@@ -1028,15 +1028,8 @@ class WorkspaceController extends Controller
      */
     private function canEditTask(array $context, object $task): bool
     {
-        $userId = $context['user_id'];
-
-        if ((int) $task->task_allocated_to === $userId
-            || (int) $task->task_allocated === $userId
-            || (int) $task->created_by === $userId) {
-            return true;
-        }
-
-        return SubjectAuthority::userSatisfies($userId, SubjectAuthority::TASK_PRIVILEGED);
+        // One rule for every writer of a task (Docs/support-projects/CONTRACT.md D5): the task's own people, a privileged person, and the person who runs a live project that holds it.
+        return \App\Services\TaskManagement\TaskEditAccess::can((int) $context['user_id'], $task);
     }
 
     /**
