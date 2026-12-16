@@ -1,0 +1,112 @@
+connection: mysql  host: 202.47.117.220  at: 2026-12-16 04:11:05
+
+== server ==
+{
+    "version": "10.11.9-MariaDB-log",
+    "sql_mode": "STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+    "explicit_ts": 1
+}
+
+== SHOW CREATE TABLE task_management_projects ==
+CREATE TABLE `task_management_projects` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `code` varchar(30) NOT NULL,
+  `name` varchar(191) NOT NULL,
+  `category` varchar(50) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `department_id` bigint(20) unsigned DEFAULT NULL,
+  `sponsor_id` bigint(20) unsigned DEFAULT NULL,
+  `manager_id` bigint(20) unsigned DEFAULT NULL,
+  `team_size` varchar(20) DEFAULT NULL,
+  `priority` varchar(20) NOT NULL DEFAULT 'Medium',
+  `status` varchar(30) NOT NULL DEFAULT 'PLANNING',
+  `start_date` date DEFAULT NULL,
+  `due_date` date DEFAULT NULL,
+  `budget_estimate` decimal(15,2) DEFAULT NULL,
+  `client_name` varchar(191) DEFAULT NULL,
+  `crm_organization_id` bigint(20) unsigned DEFAULT NULL,
+  `crm_opportunity_id` bigint(20) unsigned DEFAULT NULL,
+  `regulatory_flags` text DEFAULT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `syear` varchar(50) NOT NULL,
+  `created_by` bigint(20) unsigned NOT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `archived_at` timestamp NULL DEFAULT NULL,
+  `archived_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `project_kind` varchar(20) NOT NULL DEFAULT 'STANDARD',
+  `parent_project_id` bigint(20) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tm_projects_tenant_code_unique` (`sub_institute_id`,`code`),
+  KEY `task_management_projects_department_id_index` (`department_id`),
+  KEY `task_management_projects_sponsor_id_index` (`sponsor_id`),
+  KEY `task_management_projects_manager_id_index` (`manager_id`),
+  KEY `task_management_projects_sub_institute_id_index` (`sub_institute_id`),
+  KEY `task_management_projects_syear_index` (`syear`),
+  KEY `task_management_projects_created_by_index` (`created_by`),
+  KEY `task_management_projects_updated_by_index` (`updated_by`),
+  KEY `task_management_projects_archived_at_index` (`archived_at`),
+  KEY `task_management_projects_archived_by_index` (`archived_by`),
+  KEY `task_management_projects_crm_organization_id_index` (`crm_organization_id`),
+  KEY `task_management_projects_crm_opportunity_id_index` (`crm_opportunity_id`),
+  KEY `tm_projects_tenant_kind_idx` (`sub_institute_id`,`project_kind`),
+  KEY `tm_projects_parent_idx` (`parent_project_id`),
+  CONSTRAINT `task_management_projects_crm_opportunity_id_foreign` FOREIGN KEY (`crm_opportunity_id`) REFERENCES `crm_opportunities` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `task_management_projects_crm_organization_id_foreign` FOREIGN KEY (`crm_organization_id`) REFERENCES `crm_organizations` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=48 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+== SHOW CREATE TABLE task_management_project_tickets ==
+CREATE TABLE `task_management_project_tickets` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `project_id` bigint(20) unsigned NOT NULL,
+  `ticket_id` bigint(20) unsigned NOT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tm_project_ticket_unique` (`sub_institute_id`,`ticket_id`),
+  KEY `tm_project_ticket_project_idx` (`sub_institute_id`,`project_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+== task_management_projects: project_kind counts and parent pointers ==
+{
+    "by_kind": [
+        {
+            "project_kind": "STANDARD",
+            "n": 25
+        }
+    ],
+    "with_parent": 0,
+    "total": 25
+}
+
+== task_management_project_tickets: row count ==
+0
+
+== migrations of this effort ==
+[
+    {
+        "migration": "2027_01_20_090000_add_support_project_columns_to_task_management_projects",
+        "batch": 549
+    },
+    {
+        "migration": "2027_01_20_090100_create_task_management_project_tickets_table",
+        "batch": 550
+    }
+]
+
+== Support root and the Support Projects leaf ==
+[
+    {
+        "id": 456,
+        "access_link": "/module/crm/support",
+        "status": 1,
+        "sub_institute_id": "6",
+        "level": 1
+    }
+]
+
+== rights on the Support Projects leaf (profile, verbs, tenant) ==
+no leaf row yet

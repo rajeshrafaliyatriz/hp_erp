@@ -1,0 +1,46 @@
+{
+  "started": "2026-12-16T06:18:27.622Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "4a Personal Details shows \"Union member number\" (Employment maps here on Edit)",
+      "ok": true,
+      "detail": "[\"Suffix\",\"First Name\",\"Middle Name\",\"Last Name\",\"Email\",\"Birthdate\",\"Mobile\",\"Department\",\"Job Role\",\"Employee Number\",\"Joined Date\",\"Experience (years)\",\"Gender\",\"Male\",\"Female\",\"User Profile Role\","
+    },
+    {
+      "name": "4b Address shows \"Landmark\"",
+      "ok": true,
+      "detail": "[\"Street Address\",\"Address Line 2\",\"City\",\"State\",\"Pincode\",\"Landmark\"]"
+    },
+    {
+      "name": "4c Reporting shows \"Cost centre\"",
+      "ok": true,
+      "detail": "[\"Reporting Manager\",\"Reporting Method\",\"Cost centre\"]"
+    },
+    {
+      "name": "4d the save sends exactly ONE custom answer (the one that changed)",
+      "ok": false,
+      "detail": "{\"puts\":1,\"writes\":[\"PUT /api/employees-management/861?sub_institute_id=99501&type=api&token=68\"],\"has_custom_key\":false}"
+    },
+    {
+      "name": "4e the save did not end in an error sentence",
+      "ok": true,
+      "detail": "G2G\nAgent\nHF\nHrA FSTest\nhr_manager\nORGANISATION\nWorkflows\nSchedules\nIntegrations\nCommunication\nAI Stack\nProcess builder\nField settings\nKnowledge Graph\nOrganisat"
+    }
+  ],
+  "steps": [
+    "4. HR of A opens an employee: each question is on its part; only the changed answer is sent"
+  ],
+  "problems": {
+    "step4": {
+      "page": [],
+      "console": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "requests": []
+    }
+  },
+  "finished": "2026-12-16T06:19:02.359Z"
+}

@@ -171,3 +171,27 @@
 **ફોન પર (૩૯૦ px):** કાર્ડ એક નીચે એક, આડું સ્ક્રોલ નથી, બટન ૪૦ px થી મોટાં.
 
 **આ ભાગમાં શું ચકાસ્યું નથી:** Team અને Department scope નો નિયમ બ્રાઉઝરમાં નથી ચકાસ્યો (ટેસ્ટ અને સાચા ડેટા પર ફક્ત વાંચીને ચકાસ્યો છે); **Open to decide** દબાવ્યા પછી રજાના પેજ પર અરજી મળે છે કે નહીં તે જોયું નથી (પેજ ખુલે છે, 404 નથી).
+
+---
+
+## ૧૨. નવા કર્મચારી જોડાય ત્યારે onboarding આપમેળે શરૂ કરો: **Start onboarding when someone is hired** (Administrator)
+
+> ૧૬ ડિસેમ્બર ૨૦૨૬ ના રોજ સાચા બ્રાઉઝરમાં (Chromium) ટેસ્ટ સંસ્થા **A** માં ચલાવેલાં પગલાં. બટન અને ફીલ્ડનાં નામ અંગ્રેજીમાં છે. **માલિકે આ પગલાં હજુ પોતે ચલાવ્યાં નથી; live પર કોડ deploy થયો નથી.**
+
+1. **`/platform-services/workflow`** → **New workflow**. તૈયાર યાદીમાં **Start onboarding when someone is hired** દેખાશે (નીચે લખ્યું હશે: *"When a person joins through an accepted job offer, starts their onboarding journey. Nothing is made twice, and a person added directly in the HR directory is left alone."*). તે પસંદ કરો.
+2. ફોર્મ ભરેલું ખુલે છે: **Who is it for?** = **The whole organisation**, **When does it start?** = **Something happens**, **What has to happen?** = **A new person joins**. ઉપર વાક્ય: *"When a new person joins, start onboarding for the new hire."* Step **Start onboarding for the new hire** માં **ભરવા જેવું કશું નથી**.
+3. **Save and switch on**. યાદીમાં નવી પંક્તિ **On** સાથે.
+
+**શું થાય છે (સાચા database અને સાચા ઘડિયાળથી ચકાસ્યું):** offer સ્વીકારીને જોડાયેલ કર્મચારી માટે onboarding journey (૭ stage અને ૧૫ કામ) **એક જ વાર** બને છે; તેમાં offer નો manager, સ્વીકારનાર કર્મચારી અને department આવે છે, અને કોઈ વ્યક્તિનું નામ "બનાવનાર" તરીકે નથી. **Run history** માં દરેક રનનું વાક્ય:
+- *"Onboarding was started for the new hire."*
+- બીજી વાર એ જ hire: *"Onboarding had already been started for this hire, so nothing new was made."*
+- Directory માં સીધો ઉમેરેલ વ્યક્તિ (offer વગર): *"This person was not hired through an accepted job offer (or this workflow did not start from a hire), so there is no onboarding to start."*
+- બીજી સંસ્થાનો offer: *"The job offer for this hire was not found in this organisation, so no onboarding was started."*
+
+ચારેય **Done** ગણાય છે: એમાં કશું ખોટું નથી, વાક્ય જ કારણ કહે છે.
+
+**જાણવા જેવું**
+- **જૂની onboarding ઑટો-શરૂ (reactor) બંધ નથી કરી.** બંને ચાલુ હોય તો પણ journey **એક જ** બને: દરેક offer માટે તાળું (lock) મૂક્યું છે (સાચા database પર ૮ offer × ૮ જણ એક સાથે ચલાવીને જોયું: કોઈ offer માં બે journey નહીં).
+- આ step ફક્ત **The whole organisation** અને **Everyone with a role** વાળા workflow માં મળે; **One department** કે **My team** માં **નથી મળતો** (કારણ કે તે સંસ્થાના shared records બદલે છે).
+- **Only if** (શરત) માં hire વિશે ફક્ત **Their e-mail address** મળે; offer નો નંબર કે department શરતમાં વાપરી શકાતાં નથી.
+- ફોન પર (૩૯૦ px) આડું સ્ક્રોલ નથી. drawer નો **Close** (X) ફક્ત ૧૬ px નો છે: આખા product ના drawer માં એવો જ છે (finding WS-081, હજુ બદલ્યો નથી); **Cancel** બટન અને **Esc** વાપરી શકાય.

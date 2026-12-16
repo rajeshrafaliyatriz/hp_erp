@@ -212,3 +212,47 @@ DB_CONNECTION=live CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync 
 python Docs/support-projects/_evidence/e2e/sp_grep_gate.py --min-files=40
 ```
 Then read `_evidence/frontend/B1-report.md` (if it exists), `_evidence/backend/A-report.md` §7 and §9, `_evidence/harness/C-report.md`, and continue with B11 step 2. Do not start Track B2 before steps 2–5 are done.
+
+---
+
+# PART C — 16 December 2026 update (second safe stop, owner's weekly limit nearly used; supersedes Part B where they differ)
+
+Same tags as Part B. Part B's file lists (B3), commit plan (B5) and API list (B6) still hold; the state below replaces B1, B2, B4, B7 and B11.
+
+## C1. State at the stop (16 Dec ~12:15 IST)
+
+- **Git:** hp_erp `Milan-2`, g2gv0 `milan1`. Documents committed locally (never pushed): `06bc60c3`, `175673f4` (15 Dec) and the 16 Dec docs commit (`git log --oneline -6 -- docs/support-projects`). **All code is still uncommitted.** Backup: `D:/dev/sp-backup-2026-12-15/` (374 files, sha256 manifest, refreshed 16 Dec ~12:10 by `_evidence/e2e/sp_backup.sh`, whose lists now include `lib/gantt-ui`, `lib/support-projects-ui`, the seven splice-edited controllers and services, `routes/api.php`, `DB-CHANGELOG.md`, `hooks/content-map-crm.ts`, `project-detail-view.tsx`, `dependencies-view.tsx`; the patches of `routes/api.php` and `DB-CHANGELOG.md` also hold OTHER sessions' hunks).
+- **Databases:** the three migrations RAN ON DEV on 16 Dec (batches 549-551; menu leaf id 519 under `/module/crm/support`, Administrator of tenant 6 only; evidence `_evidence/db/dev-*-20261216.txt`; DB-CHANGELOG rows 129-131 say "dev: 16 Dec"). **Live: untouched** (read-only checks 15 Dec 19:12 and 16 Dec 09:35; re-check with `_evidence/db/sp_check_state.php live`). Sentinel tenants on dev: 99601-99606, 99610.
+- **Splices applied (16 Dec):** 1, 2, 4, 6, 7, 8 a-c, 9, 10 (`_evidence/e2e/sp_apply_splices.py`, idempotent). Not applied: 3, 5, 8 d, 11. Two fixes of the same day beyond the splices: `DependencyController::taskOptions` (the dependencies screen's task picker named a hidden Support Project's tasks) and `CalendarController::linkedEvents` (named its events).
+- **Servers:** my back end on 8070 is STOPPED at this stop (restart: `cd public && MAIL_MAILER=array QUEUE_CONNECTION=null CACHE_STORE=file SESSION_DRIVER=array php -S 127.0.0.1:8070 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`; dev's `.env` mail driver is smtp.gmail.com, so never start it without those overrides). The shared front end on 3050 and the back ends on 8050/8051 belong to other sessions. All three agents (B2a, B2b, A2) are stopped.
+
+## C2. What is verified now (all re-run by the lead unless marked) — SP-39..SP-49 in `00-PROGRESS.md`
+
+| Proof | Result |
+|---|---|
+| Permission matrix on the REAL routes and MariaDB (827 expectations, 30 personas) | 785 + 51 PASS; 2 controls failed as intended; one real leak (VIS-03: the dependency task picker) found and fixed |
+| Invariants (14 checks) | 0 violations on the sentinel tenants; only the 4 old real rows (SP-31) elsewhere |
+| Two writers, one task, real MariaDB | 3 of 3 rounds: one 200, one 409, stored = the winner's |
+| 14-step scenario through the real API | 50 of 50 |
+| Backend mutation proof | 31 mutants: 26 killed + 2 declared (TS8, TS9) + 3 explained and fixed or re-aimed; follow-ups 4/4; splice mutants 9/9 (`_evidence/mutation/BACKEND-MUTATION-2026-12-16.md`) |
+| PHPUnit | `tests/Feature/SupportProjects` 252 tests / 3,337 assertions (Track A2's run, agent-read; the lead's baselines of the new file: 30 tests, 1,593 assertions), Unit 35/40; 13 neighbouring suites green |
+| Front end | B1 core + real-feed test 413/413; one combined run with B2a and B2b: 799 pass, 0 fail (the agents say 413+193+263 = 869: the 70 difference is UNEXPLAINED, recount per folder) |
+| Real-browser smoke (list, detail, Gantt, one real drag; 1440 px; Asia/Kolkata; outside hosts blocked) | PASS twice; screenshot `D:/dev/sp-browser-2026-12-15/smoke-3-gantt-1440.png` looks like the approved mock-up |
+| axe on the Gantt page | 1 critical + 2 serious + 1 minor of OURS (the tray's `aria-controls`, the contrast of the assignee text in a tinted row, an empty column header) + 3 shell landmarks (not ours) |
+
+## C3. NOT done, in order of dependency
+
+1. **B2a part 3:** the axe findings above, then web-design-guidelines on every file with `file:line`, contrast tests, direct unit tests of `windowing`, `scroll-math`, `chart-model`, `text`, `filters`, a mutation pass on a mirror (never in place: B2b imports the folder), runs in America/Los_Angeles and Pacific/Auckland (PowerShell only). Known gaps: no auto-scroll while dragging; the "Move dependents" popover closes while its batch is in flight; the Today tag can overlap a month name; B2a request R1: an optional `onOpenMilestone` prop.
+2. **B2b requests:** R1 `components/domain/crm/create-ticket-modal.tsx` (another session's dirty file: ask first) needs `initialOrganizationId` and `onSaved(message, saved)` so "New ticket" is prefilled and linked; R2 `projects-list-view.tsx` reads `?project=<id>`; R3 two buttons may show twice. No edit or archive of a Support Project from its page (not in the mock-up: ask the owner).
+3. **Browser proofs still owed** (every outside host blocked, `_evidence/browser/sp_browser_lib.cjs`; the shared front end's first compile of a page takes minutes: warm it with `curl -H "Cookie: gtg-session=1" http://localhost:3050/<path>`): create a Support Project through the panel; the Tasks and Tickets tabs (link, unlink, New ticket); the main project's "Customer implementations" and Timeline with children; the Dependencies tab; resize; the typed-date popover; keyboard moves; the Unscheduled tray drop; a 409 (change the row in the database between the read and the drop); a failed save rolls back; the slow-save case (the answer delayed 7 s: the bar must stay); two time zones; 1440 and 390 px; the Calendar and My Tasks show the same dates after a Gantt move and the reverse; then the 14 steps by hand through the real screens.
+4. **Mutation not run:** `ProjectController` (create, update, parent rules), `SupportProjectTickets`, `ProjectTaskLinker::homeRefusal`, the batch rollback, the migrations; the front end's `lib/gantt-ui` and `lib/support-projects-ui`.
+5. **Owner:** decisions 5-8 in `02-DECISIONS-GUJARATI.md` (defaults stand), three testers' names, and the facts of SP-49 (the legacy bulk importer trusts `user_id` from the body; the existing Create-task form posts every task to `https://n8n.triz.co.in/webhook-test/task-assigned`; "open ticket" means "not Closed").
+6. **Live rollout, only on the owner's "go":** DB-RULES: probe tables `zz_probe_*` on 10.1.48 first, the three migrations one at a time with `--path`, evidence and a DB-CHANGELOG row each, then `_evidence/db/sp_check_state.php live`, `php artisan support-projects:integrity`, `sp_invariants.php ... live` (read-only); verify the menu row and the Administrator right through Role & Permissions.
+7. **Commit the code** (verified parts) by explicit path through a private index (B5): hp_erp = the 8 + 7 edited files + 11 app files + `routes/support_projects.php` + 3 migrations + `tests/Feature/SupportProjects` + `tests/Unit/SupportProjects` (for `routes/api.php` and `DB-CHANGELOG.md` the blob = HEAD + only our hunk); g2gv0 = `services/task/index.ts`, `services/support-projects/`, `types/support-projects.ts`, `lib/gantt/` (with `real-feeds/`), `lib/gantt-ui/`, `lib/support-projects-ui/`, `components/domain/gantt/`, `components/domain/support-projects/`, `app/module/crm/support/projects/`, `hooks/content-map-crm.ts` (+3), `project-detail-view.tsx` (+7), `dependencies-view.tsx` (-125/+6). Never push.
+8. **The final report in simple Gujarati** with exact URLs: `/module/crm/support/projects`, `/module/crm/support/projects/[id]` (tabs Timeline, Tasks, Tickets), `/module/task-management/task-calendar`, `/module/task-management/my-tasks`, `/module/task-management/projects-and-workstreams`, `/module/task-management/dependencies-and-workstreams`; step-by-step test instructions; verified versus not verified; the limits above.
+
+## C4. Exact resume point
+
+Verify the state (git status of both repos; `_evidence/db/sp_check_state.php` on dev and live; ports; the backup manifest), restart my back end on 8070 with the command in C1, rebuild the sentinel worlds if their tokens expired (`sp_reset.sh`, `sp_hier_reset.sh`), re-run `node _evidence/browser/sp_smoke_gantt.cjs` (the page must be compiled first), then start at C3 item 1 and item 3.
+
+**UPDATE 16 Dec 2026 (owner, after this part was written): the owner authorised the LIVE database and full freedom for the hand-over to Codex (his words: "nai, live database api devo che, freedom api devi che"). Item 6 of C3 (live rollout) therefore no longer waits for a separate "go"; the DB-RULES order (back up, zz_probe_ rehearsal, one migration at a time with --path, verify, DB-CHANGELOG row) still describes HOW to do it. Pushing, merging and deploying the code stays the owner's. See CODEX-HANDOVER.md.**

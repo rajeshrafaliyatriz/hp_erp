@@ -39,7 +39,7 @@ class OnboardingJourneyFactory
     use ResolvesOnboardingContext;
 
     /** How long one caller may hold an offer's lock while it checks for a journey and makes it: far longer than the work takes, so a crashed caller cannot block the offer for long. */
-    private const LOCK_SECONDS = 10;
+    private const LOCK_SECONDS = 60;
 
     /** How long a caller waits for another caller who is making the same offer's journey right now. */
     private const LOCK_WAIT_SECONDS = 20;

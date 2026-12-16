@@ -66,6 +66,12 @@ T_APPROVAL = ['tests/Feature/Automation/ApprovalStepTest.php', 'tests/Feature/Au
 DA, LA, DP = D + 'Approval/DomainApprovals.php', D + 'Approval/LeaveDecisionAuthority.php', D + 'Approval/DomainApprovalPoints.php'   # Stage B, S6: the older engines' items in the inbox
 T_OLDER = ['tests/Feature/Automation/ApprovalInboxOlderItemsTest.php', 'tests/Feature/Automation/ApprovalInboxApiTest.php']
 T_GATE = ['tests/Feature/Automation/DomainApprovalsTest.php']
+# Stage B, S2: the Talent step "Start onboarding for the new hire" (talent.start_onboarding), the internal facts it reads, and the factory methods it shares with the older reactor.
+TD, TP, TT = D + 'Registry/TriggerDef.php', D + 'Registry/Providers/TalentProvider.php', D + 'Service/Templates.php'
+FD = D + 'Registry/FieldDef.php'
+TF, OL, TC = 'app/Services/Talent/OnboardingJourneyFactory.php', 'app/Services/Events/OnboardingLauncher.php', 'config/automation.php'
+T_S2_STEP = ['tests/Feature/Automation/TalentProviderTest.php', 'tests/Feature/Automation/OnboardingStepWithReactorTest.php']
+T_S2_OLD = ['tests/Feature/Automation/OnboardingStepWithReactorTest.php', 'tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php']
 
 MUTATIONS = [
     # ── the schedule clock ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -214,6 +220,46 @@ MUTATIONS = [
     ('QR-66', 'the wrong right is asked of the leave matrix', LA, [("return $this->leaveCan($this->context(), 'approve_leave');", "return $this->leaveCan($this->context(), 'view_reports');")], T_GATE),
     ('QR-67', 'the builder is not told which words may decide, so its picker offers choices the server refuses', CP, [("new ParamDef('to', 'Who decides', 'target', true, ApprovalSteps::DECIDER_WORDS,", "new ParamDef('to', 'Who decides', 'target', true, [],")], T_APPROVAL),
     ('QR-68', 'the validator accepts a word the registry never offered to decide (a group or the owner)', AP, [("return in_array($word, self::DECIDER_WORDS, true);", "return true;")], T_APPROVAL),
+    # Stage B, S2: the Talent step, its internal facts, and the lookup the step and the older reactor now share.
+    ('QR-69', 'an internal fact (the offer number) is offered in the builder as a field of the hire', TD, [("array_filter($this->fields, static fn (FieldDef $f) => ! $f->internal)", "$this->fields")], T_S2_STEP),
+    ('QR-70', 'an internal fact can be written into a condition or a {{word}} of a workflow', DV, [("if ($field->internal) {", "if (false) {")], T_S2_STEP),
+    ('QR-71', 'the engine does not hand the internal facts to the run, so the step never sees the offer', EI, [("        foreach ($trigger->fields as $field) {\n            $value = data_get($payload, $field->path ?? $field->key);", "        foreach ($trigger->fields as $field) {\n            if ($field->internal) {\n                continue;\n            }\n            $value = data_get($payload, $field->path ?? $field->key);")], T_S2_STEP),
+    ('QR-72', 'a hire with no offer number is passed on to the factory instead of being answered at once', TP, [("if ($offerId <= 0) {", "if (false) {")], T_S2_STEP),
+    ('QR-73', 'the hire\'s department is not handed to the factory', TP, [("$c->facts['department_id'] ?? null", "null")], T_S2_STEP),
+    ('QR-74', 'the factory is asked about the wrong organisation (not the run\'s)', TP, [("fromHire($c->tenantId, $offerId", "fromHire(1, $offerId")], T_S2_STEP),
+    ('QR-75', 'the sentence for a journey that was started changes', TP, [("'Onboarding was started for the new hire.'", "'Onboarding started.'")], T_S2_STEP),
+    ('QR-76', 'a journey that was started counts no record', TP, [("'created' => new ActionResult(1,", "'created' => new ActionResult(0,")], T_S2_STEP),
+    ('QR-77', 'a journey that already existed is reported as newly started', TP, [("'exists' => new ActionResult(0, 'Onboarding had already been started for this hire, so nothing new was made.')", "'exists' => new ActionResult(1, 'Onboarding was started for the new hire.')")], T_S2_STEP),
+    ('QR-78', 'the sentence for an offer that is not in this organisation changes', TP, [("'The job offer for this hire was not found in this organisation, so no onboarding was started.'", "'No offer.'")], T_S2_STEP),
+    ('QR-79', 'a department or team workflow may use a step that changes shared records', TP, [("'talent', 'records', []", "'talent', 'targets', []")], T_S2_STEP),
+    ('QR-80', 'the Talent provider is not listed in config/automation.php, so no real organisation is ever offered the step', TC, [(r"        \App\Domain\Automation\Registry\Providers\TalentProvider::class," + "\n", "")], T_S2_STEP),
+    ('QR-81', 'the shipped template names a step that does not exist', TT, [("'type' => 'talent.start_onboarding', 'when' => [], 'params' => []", "'type' => 'talent.start', 'when' => [], 'params' => []")], T_S2_STEP),
+    ('QR-82', 'fromHire does not recognise "no offer number" and goes looking for offer 0', TF, [("        if ($offerId <= 0) {\n            return ['outcome' => 'no_offer', 'journey' => null, 'reason' => null];", "        if (false) {\n            return ['outcome' => 'no_offer', 'journey' => null, 'reason' => null];")], T_S2_OLD),
+    ('QR-83', 'fromHire reports an offer that is not in this organisation as "no offer"', TF, [("return ['outcome' => 'offer_not_found', 'journey' => null, 'reason' => null];", "return ['outcome' => 'no_offer', 'journey' => null, 'reason' => null];")], T_S2_OLD),
+    ('QR-84', 'fromHire swaps "created" and "exists"', TF, [("$result['created'] ? 'created' : 'exists'", "$result['created'] ? 'exists' : 'created'")], T_S2_OLD),
+    ('QR-85', 'fromHire drops the reason the factory gave for an existing journey', TF, [("'journey' => $result['journey'], 'reason' => $result['reason']];", "'journey' => $result['journey'], 'reason' => null];")], T_S2_OLD),
+    ('QR-86', 'fromHire makes the journey in the name of a person, not the system', TF, [("        $result = $this->fromOffer($offer, $tenant, null);\n\n        return ['outcome'", "        $result = $this->fromOffer($offer, $tenant, 1);\n\n        return ['outcome'")], T_S2_OLD),
+    ('QR-87', 'the lookup of a hire\'s offer no longer filters on the organisation: another organisation\'s offer is used', TF, [("            ->where('o.id', $offerId)\n            ->where('o.sub_institute_id', $tenant)\n            ->first([", "            ->where('o.id', $offerId)\n            ->first([")], T_S2_OLD),
+    ('QR-88', 'the lookup joins another organisation\'s candidate to the offer', TF, [("$join->on('a.id', '=', 'o.application_id')->where('a.sub_institute_id', '=', $tenant);", "$join->on('a.id', '=', 'o.application_id');")], T_S2_OLD),
+    ('QR-89', 'the lookup does not carry the hire\'s department', TF, [("$offer->department_id = $departmentId;", "$offer->department_id = null;")], T_S2_OLD),
+    ('QR-90', 'the reactor no longer hands the hire\'s department to the shared lookup', OL, [("$this->journeys->findOfferForHire($tenant, $offerId, $payload['department_id'] ?? null)", "$this->journeys->findOfferForHire($tenant, $offerId, null)")], T_S2_OLD),
+    ('QR-91', 'the reactor looks the offer up in the wrong organisation (not the event\'s)', OL, [("findOfferForHire($tenant, $offerId, $payload", "findOfferForHire(1, $offerId, $payload")], T_S2_OLD),
+    ('QR-92', 'the reactor makes the lookup INSIDE its ledgered region, so a failing lookup is written as "failed" instead of leaving dispatch', OL,
+     [("        $offer = $this->journeys->findOfferForHire($tenant, $offerId, $payload['department_id'] ?? null);\n", "        try {\n            $offer = $this->journeys->findOfferForHire($tenant, $offerId, $payload['department_id'] ?? null);\n        } catch (\\Throwable $e) {\n            $this->ledger($event, 'failed', mb_substr($e->getMessage(), 0, 500));\n\n            return;\n        }\n")], T_S2_OLD),
+    ('QR-93', 'the reactor\'s reason for an offer that is not found changes', OL, [("'offer ' . $offerId . ' not found in this tenant'", "'offer not found'")], T_S2_OLD),
+    ('QR-94', 'every fact of every trigger becomes internal by default, so the builder is offered none', FD, [("public readonly bool $internal = false,", "public readonly bool $internal = true,")], T_S2_STEP),
+    # Stage B, S2: one journey per offer even when callers arrive together (a lock shared by every process; measured on the real database: six callers at once made six journeys).
+    ('QR-95', 'the journey is made with no lock: two callers at the same moment both make one', TF, [("return Cache::lock(self::journeyLockKey($tenant, (int) $offer->id), self::LOCK_SECONDS)->block($this->lockWaitSeconds(), fn () => $this->startOnce($offer, $tenant, $actorId));", "return $this->startOnce($offer, $tenant, $actorId);")], T_S2_OLD),
+    ('QR-96', 'the lock is not one per offer: every offer of an organisation waits for every other', TF, [("return 'onboarding:journey:' . $tenant . ':' . $offerId;", "return 'onboarding:journey:' . $tenant;")], T_S2_OLD),
+    ('QR-97', 'the lock\'s name loses the organisation', TF, [("return 'onboarding:journey:' . $tenant . ':' . $offerId;", "return 'onboarding:journey:' . $offerId;")], T_S2_OLD),
+    ('QR-98', 'the lock-free look is gone: every repeat caller queues for the lock', TF, [("        $already = $this->journeyOf($tenant, (int) $offer->id);\n        if ($already !== null) {\n            return $already;\n        }\n\n        try {", "        try {")], T_S2_OLD),
+    ('QR-99', 'the check is not made again inside the lock: a caller whose first look was stale makes a second journey', TF, [("    private function startOnce(object $offer, int $tenant, ?int $actorId): array\n    {\n        $already = $this->journeyOf($tenant, (int) $offer->id);\n        if ($already !== null) {\n            return $already;\n        }\n", "    private function startOnce(object $offer, int $tenant, ?int $actorId): array\n    {\n")], T_S2_OLD),
+    ('QR-100', 'a caller waits only five seconds for the lock, so a burst of callers gives up', TF, [("private const LOCK_WAIT_SECONDS = 20;", "private const LOCK_WAIT_SECONDS = 5;")], T_S2_OLD),
+    ('QR-101', 'the lock is held for ten seconds only, less than a caller may wait for it', TF, [("private const LOCK_SECONDS = 60;", "private const LOCK_SECONDS = 10;")], T_S2_OLD),
+    ('QR-102', 'the sentence a caller gets when it gave up changes', TF, [("'Another process is starting the onboarding of offer '", "'Busy: offer '")], T_S2_OLD),
+    ('QR-103', 'a caller that gave up is not turned into a readable refusal (the raw lock timeout, with no message, escapes)', TF, [("        } catch (LockTimeoutException) {", "        } catch (\\LogicException) {")], T_S2_OLD),
+    ('QR-104', 'a deleted journey counts as the offer\'s journey, so a new one is never made', TF, [("            ->whereNull('deleted_at')\n            ->first(['id']);\n\n        if (!$existing) {", "            ->first(['id']);\n\n        if (!$existing) {")], T_S2_OLD),
+    ('QR-105', 'another organisation\'s journey of the same offer number counts as this one\'s', TF, [("            ->where('sub_institute_id', $tenant)\n            ->where('offer_id', $offerId)", "            ->where('offer_id', $offerId)")], T_S2_OLD),
 ]
 
 

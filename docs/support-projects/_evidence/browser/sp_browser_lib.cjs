@@ -55,14 +55,24 @@ async function signedIn(browser, who, width = 1440, height = 900, timezoneId = '
       isLoading: false,
     }))
   }, [userData])
+  // NOTHING MAY LEAVE THIS MACHINE (the owner's rule: nothing sends email, SMS or any message). The product's own "Create task" form posts every new task to an OUTSIDE automation host
+  // (https://n8n.triz.co.in/webhook-test/task-assigned, found 16 Dec 2026): every http(s) request whose host is not this machine is aborted here, and listed in `problems.blocked` so that
+  // a run can SHOW that the block fired. Registered before the API rewrite below, because Playwright asks the most recently registered route first and the rewrite only matches API_FROM.
+  const blocked = []
+  const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
+  await context.route((url) => /^https?:$/.test(url.protocol) && !LOCAL_HOSTS.has(url.hostname), (route) => {
+    const u = new URL(route.request().url())
+    blocked.push({ method: route.request().method(), host: u.hostname, path: u.pathname.slice(0, 80), at: new Date().toISOString() })
+    return route.abort('blockedbyclient')
+  })
   if (!process.env.SP_API_KEEP) {
     await context.route(new RegExp('^' + API_FROM.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '/'), (route) => route.continue({ url: route.request().url().replace(API_FROM, API_TO) }))
   }
   const page = await context.newPage()
-  const problems = { console: [], page: [], requests: [], calls: [], writes: [] }
+  const problems = { console: [], page: [], requests: [], calls: [], writes: [], blocked }
   const clean = (u) => redact(u.replace(/^https?:\/\/[^/]+/, '')).slice(0, 200)
   page.on('pageerror', (e) => problems.page.push(String(e).slice(0, 240)))
-  page.on('console', (m) => { if (m.type() === 'error') problems.console.push(redact(m.text()).slice(0, 240)) })
+  page.on('console', (m) => { if (m.type() === 'error' && !/ERR_BLOCKED_BY_CLIENT/.test(m.text())) problems.console.push(redact(m.text()).slice(0, 240)) })
   page.on('request', (r) => {
     if (!/\/api\//.test(r.url())) return
     problems.calls.push(`${r.method()} ${clean(r.url())}`)

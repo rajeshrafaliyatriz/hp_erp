@@ -1,0 +1,10 @@
+R1   workers=6  journeys made=6  told "created"=6  told "exists"=0  failed=0  
+R2   workers=6  journeys made=6  told "created"=6  told "exists"=0  failed=0  
+R3   workers=6  journeys made=6  told "created"=6  told "exists"=0  failed=0  
+R4   workers=6  journeys made=6  told "created"=6  told "exists"=0  failed=0  
+R5   workers=6  journeys made=6  told "created"=6  told "exists"=0  failed=0  
+R6   workers=6  journeys made=6  told "created"=6  told "exists"=0  failed=0  
+R7   workers=6  journeys made=6  told "created"=6  told "exists"=0  failed=0  
+R8   workers=6  journeys made=6  told "created"=6  told "exists"=0  failed=0  
+
+8 offers x 6 simultaneous workers: offers with MORE THAN ONE journey: 8; offers where "created" was told twice: 8; offers where a worker failed: 0

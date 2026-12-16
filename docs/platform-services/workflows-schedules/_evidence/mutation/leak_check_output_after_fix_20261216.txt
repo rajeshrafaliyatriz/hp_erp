@@ -1,0 +1,7 @@
+== hp_erp (back end) | Milan-2 8327bf67
+   files compared: 93 | identical to every ref: 91 | to look at: 2
+    HEAD=same origin/main=DIFF app/Services/Talent/OnboardingJourneyFactory.php
+    HEAD=DIFF origin/main=DIFF routes/platform.php
+== g2gv0 (front end) | milan1 0f3fd1a3
+   files compared: 162 | identical to every ref: 161 | to look at: 1
+    HEAD=DIFF origin/main=DIFF services/platform/access.ts

@@ -1,0 +1,14 @@
+mysql: 735 migrations recorded; 10.11.9-MariaDB-log
+live: 725 migrations recorded; 10.1.48-MariaDB
+migration files in origin/main: 729
+
+IN main, NOT recorded on db3 (a production migrate would RUN these) (4):
+  2026_12_04_000000_codify_g2g_graph_outbox_schema   [NOT on dev either]
+  2026_12_09_000000_create_eb_crossref_sync_state   [recorded on dev]
+  2026_12_09_000100_add_enterprise_brain_knowledge_graph_menu_entry   [recorded on dev]
+  2026_12_28_110000_drop_g2g_partners_table   [recorded on dev]
+
+IN main, NOT recorded on dev (3):
+  2026_12_04_000000_codify_g2g_graph_outbox_schema
+  2026_12_11_120000_add_automatic_capability_plan_links
+  2026_12_11_130000_create_capability_score_snapshots

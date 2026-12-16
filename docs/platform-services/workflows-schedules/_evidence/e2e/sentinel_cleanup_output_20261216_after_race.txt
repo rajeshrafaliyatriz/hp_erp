@@ -1,0 +1,23 @@
+{
+    "deleted": {
+        "personal_access_tokens": 10,
+        "tblgroupwise_rights_g2g": 378,
+        "academic_year": 2,
+        "g2g_event": 72,
+        "hrms_departments": 3,
+        "tbluser": 10,
+        "tbluserprofilemaster": 7,
+        "school_setup": 2
+    },
+    "left_behind": [],
+    "count_differences_vs_before_seeding": {
+        "g2g_event": {
+            "before": 7697,
+            "now": 7730
+        },
+        "task": {
+            "before": 4554,
+            "now": 4560
+        }
+    }
+}

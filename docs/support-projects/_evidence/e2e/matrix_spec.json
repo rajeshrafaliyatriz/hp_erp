@@ -1765,22 +1765,21 @@
    },
    "tags": [
     "existing",
-    "contract-gap",
-    "cross-tenant"
+    "generic-route-403"
    ],
-   "strength": "contract",
+   "strength": "code",
    "needs": [
     "d1_project"
    ],
-   "cross_tenant": true,
-   "basis": "CONTRACT section 6: another tenant's id is 404, never 403. ProjectController::update asks canManage() first, which is false for a foreign id, and answers 403 'You cannot manage this project.': the Support routes reuse this method, so the fix belongs to Track A",
+   "cross_tenant": false,
+   "basis": "The GENERIC project route is unchanged by this effort (CONTRACT A2, 16 Dec 2026): another organisation's id answers 403 'You cannot manage this project.' / 'You cannot archive this project.' because ProjectController::canManage() is one existence-plus-authority check, so it answers the same 403 for an id that does not exist at all: nothing leaks. The Support routes answer 404 for the same ids (rows SP-07x and SP-02x). This row PINS today's answer so that a change to it is noticed; it first expected 404 (Track C's reading of CONTRACT section 6, which is about the Support routes).",
    "expect": {
-    "d2_admin": 404,
-    "d_pa": 404,
-    "d_ga": 404,
-    "d_ga_in_b2": 404,
-    "a_admin": 404,
-    "b_admin": 404
+    "d2_admin": 403,
+    "d_pa": 403,
+    "d_ga": 403,
+    "d_ga_in_b2": 403,
+    "a_admin": 403,
+    "b_admin": 403
    }
   },
   {
@@ -1790,22 +1789,21 @@
    "path": "/api/task-management/projects/{d1_project}/archive",
    "tags": [
     "existing",
-    "contract-gap",
-    "cross-tenant"
+    "generic-route-403"
    ],
-   "strength": "contract",
+   "strength": "code",
    "needs": [
     "d1_project"
    ],
-   "cross_tenant": true,
-   "basis": "same rule and the same cause as GAP-01 (ProjectController::archive)",
+   "cross_tenant": false,
+   "basis": "The GENERIC project route is unchanged by this effort (CONTRACT A2, 16 Dec 2026): another organisation's id answers 403 'You cannot manage this project.' / 'You cannot archive this project.' because ProjectController::canManage() is one existence-plus-authority check, so it answers the same 403 for an id that does not exist at all: nothing leaks. The Support routes answer 404 for the same ids (rows SP-07x and SP-02x). This row PINS today's answer so that a change to it is noticed; it first expected 404 (Track C's reading of CONTRACT section 6, which is about the Support routes).",
    "expect": {
-    "d2_admin": 404,
-    "d_pa": 404,
-    "d_ga": 404,
-    "d_ga_in_b2": 404,
-    "a_admin": 404,
-    "b_admin": 404
+    "d2_admin": 403,
+    "d_pa": 403,
+    "d_ga": 403,
+    "d_ga_in_b2": 403,
+    "a_admin": 403,
+    "b_admin": 403
    }
   },
   {
@@ -2827,17 +2825,52 @@
     "support",
     "visibility"
    ],
-   "strength": "inferred",
+   "strength": "code",
    "needs": [
     "d1_sp"
    ],
-   "basis": "CONTRACT D12 names DependencyController among the readers that must apply ProjectVisibility; a hidden project is 'not found' (404), which is my reading of 'hide'",
+   "basis": "CONTRACT A2 / Track A question 16 (accepted 16 Dec 2026): a filter on a hidden project answers an EMPTY LIST (200), exactly like a project that is not there, so that hidden equals missing; and the pickers of the same answer name nothing of the hidden project (fixed 16 Dec 2026 after this case found that options.tasks still listed its tasks). The first version of this row expected 404 (an inferred reading); the producer's rule is the empty list",
    "expect": {
     "d1_admin": 200,
     "d1_lead": 200,
     "d1_agent1": 200,
-    "d1_plain": 404
-   }
+    "d1_plain": 200
+   },
+   "asserts": [
+    {
+     "personas": [
+      "d1_plain"
+     ],
+     "absent": [
+      {
+       "path": "data.options.tasks[*].project_id",
+       "values": [
+        "{d1_sp}"
+       ]
+      },
+      {
+       "path": "data.options.projects[*].id",
+       "values": [
+        "{d1_sp}"
+       ]
+      }
+     ]
+    },
+    {
+     "personas": [
+      "d1_admin",
+      "d1_lead"
+     ],
+     "present": [
+      {
+       "path": "data.options.tasks[*].project_id",
+       "values": [
+        "{d1_sp}"
+       ]
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "SCH-SP",

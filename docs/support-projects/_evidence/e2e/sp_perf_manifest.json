@@ -412,8 +412,8 @@
     },
     "session_file": "C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/4b06c1db-e640-4a72-a047-1d24d31a517b/scratchpad/c2_perf_session.json",
     "support": {
-        "kind_applied": false,
-        "tickets_linked": 0,
+        "kind_applied": true,
+        "tickets_linked": 10,
         "pending": [
             "project_kind / parent_project_id (migration 1 of CONTRACT section 3)",
             "task_management_project_tickets (migration 2 of CONTRACT section 3)"

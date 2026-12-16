@@ -1,0 +1,464 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (620 tests, 2814 assertions)",
+    "seconds": 271.1,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 26,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-69",
+      "what": "an internal fact (the offer number) is offered in the builder as a field of the hire",
+      "file": "app/Domain/Automation/Registry/TriggerDef.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\TalentProviderTest::test_the_hire_trigger_keeps_its_internal_facts_out_of_the_builder_and_out_of_conditions_and_words"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 33.5,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-70",
+      "what": "an internal fact can be written into a condition or a {{word}} of a workflow",
+      "file": "app/Domain/Automation/Definition/DefinitionValidator.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\TalentProviderTest::test_the_hire_trigger_keeps_its_internal_facts_out_of_the_builder_and_out_of_conditions_and_words"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 15.1,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-71",
+      "what": "the engine does not hand the internal facts to the run, so the step never sees the offer",
+      "file": "app/Domain/Automation/Engine/EventIntake.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_an_offer_of_another_organisation_is_never_used_by_the_step",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_reactor_after_the_step_makes_nothing_more_and_says_so_in_its_own_ledger",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_same_hire_twice_still_makes_one_journey_and_the_second_run_says_nothing_new_was_made",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_step_after_the_reactor_makes_nothing_more_and_says_so_in_the_runs_history"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 16.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-72",
+      "what": "a hire with no offer number is passed on to the factory instead of being answered at once",
+      "file": "app/Domain/Automation/Registry/Providers/TalentProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\TalentProviderTest::test_a_person_added_directly_has_no_offer_so_the_factory_is_never_asked_and_the_run_does_not_fail",
+        "Tests\\Feature\\Automation\\TalentProviderTest::test_a_zero_or_text_offer_id_is_no_offer"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 19.9,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-73",
+      "what": "the hire's department is not handed to the factory",
+      "file": "app/Domain/Automation/Registry/Providers/TalentProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes",
+        "Tests\\Feature\\Automation\\TalentProviderTest::test_a_hire_through_an_offer_starts_the_journey_from_that_offer_and_that_department_and_the_run_says_so"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 18.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-74",
+      "what": "the factory is asked about the wrong organisation (not the run's)",
+      "file": "app/Domain/Automation/Registry/Providers/TalentProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_reactor_after_the_step_makes_nothing_more_and_says_so_in_its_own_ledger",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_same_hire_twice_still_makes_one_journey_and_the_second_run_says_nothing_new_was_made",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_step_after_the_reactor_makes_nothing_more_and_says_so_in_the_runs_history"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 18.7,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-75",
+      "what": "the sentence for a journey that was started changes",
+      "file": "app/Domain/Automation/Registry/Providers/TalentProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_same_hire_twice_still_makes_one_journey_and_the_second_run_says_nothing_new_was_made",
+        "Tests\\Feature\\Automation\\TalentProviderTest::test_a_hire_through_an_offer_starts_the_journey_from_that_offer_and_that_department_and_the_run_says_so"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 17.6,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-76",
+      "what": "a journey that was started counts no record",
+      "file": "app/Domain/Automation/Registry/Providers/TalentProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_same_hire_twice_still_makes_one_journey_and_the_second_run_says_nothing_new_was_made",
+        "Tests\\Feature\\Automation\\TalentProviderTest::test_a_hire_through_an_offer_starts_the_journey_from_that_offer_and_that_department_and_the_run_says_so"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 21.8,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-77",
+      "what": "a journey that already existed is reported as newly started",
+      "file": "app/Domain/Automation/Registry/Providers/TalentProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_same_hire_twice_still_makes_one_journey_and_the_second_run_says_nothing_new_was_made",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_step_after_the_reactor_makes_nothing_more_and_says_so_in_the_runs_history",
+        "Tests\\Feature\\Automation\\TalentProviderTest::test_a_hire_whose_journey_already_exists_makes_nothing_and_says_so"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 12.1,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-78",
+      "what": "the sentence for an offer that is not in this organisation changes",
+      "file": "app/Domain/Automation/Registry/Providers/TalentProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_an_offer_of_another_organisation_is_never_used_by_the_step",
+        "Tests\\Feature\\Automation\\TalentProviderTest::test_an_offer_that_is_not_in_this_organisation_is_a_result_not_a_failure"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 10.4,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-79",
+      "what": "a department or team workflow may use a step that changes shared records",
+      "file": "app/Domain/Automation/Registry/Providers/TalentProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\TalentProviderTest::test_only_a_role_or_whole_organisation_workflow_may_use_it",
+        "Tests\\Feature\\Automation\\TalentProviderTest::test_the_step_is_a_records_step_of_talent_with_nothing_to_fill_in"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 10.8,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-80",
+      "what": "the Talent provider is not listed in config/automation.php, so no real organisation is ever offered the step",
+      "file": "config/automation.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_shipped_provider_list_offers_the_step_so_a_real_organisation_can_use_it"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 13.7,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-81",
+      "what": "the shipped template names a step that does not exist",
+      "file": "app/Domain/Automation/Service/Templates.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_hire_without_an_offer_makes_no_journey_and_the_run_does_not_fail",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_an_offer_of_another_organisation_is_never_used_by_the_step",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_reactor_after_the_step_makes_nothing_more_and_says_so_in_its_own_ledger",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_same_hire_twice_still_makes_one_journey_and_the_second_run_says_nothing_new_was_made"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 9.7,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-82",
+      "what": "fromHire does not recognise \"no offer number\" and goes looking for offer 0",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 22.1,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-83",
+      "what": "fromHire reports an offer that is not in this organisation as \"no offer\"",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_an_offer_of_another_organisation_is_never_used_by_the_step",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 18.4,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-84",
+      "what": "fromHire swaps \"created\" and \"exists\"",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_same_hire_twice_still_makes_one_journey_and_the_second_run_says_nothing_new_was_made",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_step_after_the_reactor_makes_nothing_more_and_says_so_in_the_runs_history"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 17.9,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-85",
+      "what": "fromHire drops the reason the factory gave for an existing journey",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 16.6,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-86",
+      "what": "fromHire makes the journey in the name of a person, not the system",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 20.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-87",
+      "what": "the lookup of a hire's offer no longer filters on the organisation: another organisation's offer is used",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_an_offer_of_another_organisation_is_never_used_by_the_step",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_offer_for_a_hire_is_looked_up_in_the_hires_organisation_only_and_carries_the_hires_department",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_reactor_alone_still_skips_a_hire_without_an_offer_and_an_unknown_offer_exactly_as_before",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_an_offer_of_another_organisation_is_skipped_and_nothing_is_created_in_either_organisation"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 17.3,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-88",
+      "what": "the lookup joins another organisation's candidate to the offer",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_offer_for_a_hire_is_looked_up_in_the_hires_organisation_only_and_carries_the_hires_department",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_an_application_of_another_organisation_is_never_joined_so_the_journey_carries_no_details_of_it"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 9.6,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-89",
+      "what": "the lookup does not carry the hire's department",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_offer_for_a_hire_is_looked_up_in_the_hires_organisation_only_and_carries_the_hires_department",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_a_journey_of_another_organisation_with_the_same_offer_number_does_not_count_as_existing_and_codes_count_per_organisation",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_a_journey_with_no_joining_date_gets_no_due_dates_and_only_the_two_stage_dates_that_do_not_need_one",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_a_real_offer_starts_one_journey_with_every_column_the_factory_fills_and_the_delivery_is_done"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 13.4,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-90",
+      "what": "the reactor no longer hands the hire's department to the shared lookup",
+      "file": "app/Services/Events/OnboardingLauncher.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_a_journey_of_another_organisation_with_the_same_offer_number_does_not_count_as_existing_and_codes_count_per_organisation",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_a_journey_with_no_joining_date_gets_no_due_dates_and_only_the_two_stage_dates_that_do_not_need_one",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_a_real_offer_starts_one_journey_with_every_column_the_factory_fills_and_the_delivery_is_done",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_an_application_of_another_organisation_is_never_joined_so_the_journey_carries_no_details_of_it",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_an_event_that_failed_or_was_skipped_before_is_tried_again_when_dispatched_again_and_attempts_counts_up"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 20.4,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-91",
+      "what": "the reactor looks the offer up in the wrong organisation (not the event's)",
+      "file": "app/Services/Events/OnboardingLauncher.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_reactor_after_the_step_makes_nothing_more_and_says_so_in_its_own_ledger",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_step_after_the_reactor_makes_nothing_more_and_says_so_in_the_runs_history",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_a_candidate_with_no_first_or_last_name_gets_the_fallback_name_from_the_application_number",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_a_done_delivery_of_another_consumer_or_of_another_event_does_not_stop_this_event",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_a_failure_after_everything_else_was_written_rolls_the_whole_journey_back_and_a_long_message_is_cut_by_characters_not_bytes"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 22.7,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-92",
+      "what": "the reactor makes the lookup INSIDE its ledgered region, so a failing lookup is written as \"failed\" instead of leaving dispatch",
+      "file": "app/Services/Events/OnboardingLauncher.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_a_lookup_of_the_offer_that_itself_fails_is_not_ledgered_it_leaves_dispatch_and_the_row_stays_as_it_was_observed_not_endorsed"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 17.2,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-93",
+      "what": "the reactor's reason for an offer that is not found changes",
+      "file": "app/Services/Events/OnboardingLauncher.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_reactor_alone_still_skips_a_hire_without_an_offer_and_an_unknown_offer_exactly_as_before",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_an_event_that_failed_or_was_skipped_before_is_tried_again_when_dispatched_again_and_attempts_counts_up",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_an_offer_id_that_does_not_exist_is_skipped_with_the_exact_reason_and_nothing_is_created",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_an_offer_of_another_organisation_is_skipped_and_nothing_is_created_in_either_organisation"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 15.3,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-94",
+      "what": "every fact of every trigger becomes internal by default, so the builder is offered none",
+      "file": "app/Domain/Automation/Registry/FieldDef.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\TalentProviderTest::test_the_hire_trigger_keeps_its_internal_facts_out_of_the_builder_and_out_of_conditions_and_words"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 7.9,
+      "restored_identical": true
+    }
+  ]
+}

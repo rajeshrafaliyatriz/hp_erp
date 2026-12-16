@@ -1,0 +1,10 @@
+R1   workers=8  journeys made=1  told "created"=1  told "exists"=7  failed=0 | making it took [470] ms; the others waited [613, 884, 1288, 1467, 1795, 2091, 2381] ms; failures gave up after [] ms 
+R2   workers=8  journeys made=1  told "created"=1  told "exists"=7  failed=0 | making it took [1007] ms; the others waited [573, 778, 855, 1291, 1930, 3700, 5838] ms; failures gave up after [] ms 
+R3   workers=8  journeys made=1  told "created"=1  told "exists"=7  failed=0 | making it took [442] ms; the others waited [725, 830, 986, 1159, 1372, 1714, 2198] ms; failures gave up after [] ms 
+R4   workers=8  journeys made=1  told "created"=1  told "exists"=7  failed=0 | making it took [7617] ms; the others waited [8742, 9170, 9493, 9886, 10149, 11522, 12652] ms; failures gave up after [] ms 
+R5   workers=8  journeys made=1  told "created"=1  told "exists"=7  failed=0 | making it took [522] ms; the others waited [775, 1149, 1486, 1940, 2161, 2530, 3046] ms; failures gave up after [] ms 
+R6   workers=8  journeys made=1  told "created"=1  told "exists"=7  failed=0 | making it took [497] ms; the others waited [625, 724, 872, 1002, 1637, 1703, 2477] ms; failures gave up after [] ms 
+R7   workers=8  journeys made=1  told "created"=1  told "exists"=7  failed=0 | making it took [579] ms; the others waited [801, 1220, 1517, 2339, 3435, 4763, 5919] ms; failures gave up after [] ms 
+R8   workers=8  journeys made=1  told "created"=1  told "exists"=7  failed=0 | making it took [348] ms; the others waited [456, 564, 753, 1018, 1332, 1588, 1920] ms; failures gave up after [] ms 
+
+8 offers x 8 simultaneous workers: offers with MORE THAN ONE journey: 0; offers where "created" was told twice: 0; offers where a worker failed: 0
