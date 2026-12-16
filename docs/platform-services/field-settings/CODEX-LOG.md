@@ -25,3 +25,4 @@ Before S3 commit — senior review:
 (d) Failed test before change: none for S3; S3 records S0-S2 evidence only. S2's named browser checks were green on the confirming run.
 (e) Not run: no full regression, no mutation harness, and no diagnosis of the two unverified HTTP 500 console responses.
 (f) Files outside the step: none; only hp_erp field-settings log/evidence paths are staged by the private-index script. Other-session paths remain untouched.
+2026-12-16 | S3 | committed the explicit hp_erp field-settings log and evidence paths as `b5152d8b`; first shell attempt failed because PowerShell had no `bash`, then the installed Git Bash executable succeeded | `C:\Program Files\Git\bin\bash.exe docs/platform-services/field-settings/_evidence/tools/fs_commit_private_index.sh /c/Users/MILAN/Downloads/hp_erp Milan-2 /d/dev/fs-s3-commit-message.txt <six explicit docs paths>` | verified: commit created; unrelated worktree changes remain uncommitted and untouched
