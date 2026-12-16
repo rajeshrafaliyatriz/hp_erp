@@ -4827,3 +4827,7 @@ Route::get('/group/visits', [\App\Http\Controllers\Api\Group\GroupController::cl
 
 // THE AUDIT LOG API (/api/audit/...): docs/platform-services/audit-log/CONTRACT.md. Its own file, so the routes of the audit log are read in one place.
 require __DIR__.'/audit.php';
+
+// SUPPORT PROJECTS AND THE GANTT (/api/support-projects/..., /api/task-management/gantt, /schedule/batch, /projects/{id}/implementations): Docs/support-projects/CONTRACT.md section 5.
+// Its own file, so the routes of this effort are read in one place. Required last: it declares its own prefixes, and the existing `/task-management/...` routes above it are untouched.
+require __DIR__.'/support_projects.php';

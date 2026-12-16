@@ -727,11 +727,13 @@ class CrmOrganizationController extends Controller
             return response()->json(['status' => 0, 'message' => 'Organization not found.'], 404);
         }
 
-        $rows = DB::table('task_management_projects')
+        $projectsQuery = DB::table('task_management_projects')
             ->where('crm_organization_id', $id)
             ->where('sub_institute_id', $identity['sub_institute_id'])
-            ->orderByDesc('updated_at')
-            ->get(['id', 'code', 'name', 'status', 'priority']);
+            ->orderByDesc('updated_at');
+        // A Support Project is named only to the people who may see it (Docs/support-projects/CONTRACT.md D12); its customer is this very organisation.
+        \App\Services\TaskManagement\ProjectVisibility::for((int) $identity['user_id'], (int) $identity['sub_institute_id'])->whereVisible($projectsQuery, 'task_management_projects');
+        $rows = $projectsQuery->get(['id', 'code', 'name', 'status', 'priority']);
 
         return response()->json([
             'status' => 1,
