@@ -1,0 +1,102 @@
+PASS J0 - the hidden 'Process builder' menu row exists at /platform-services/add-process
+PASS J0 - the row is hidden (status 0) so no sidebar twin appears
+PASS J0 - the sentinel Administrator profiles hold the row; nobody else of the cast holds it by default except the view-only viewer the seed granted
+PASS J1 - GET /catalog answers 200 with the envelope
+PASS J1 - the catalogue carries modules, departments, groups, templates, step_types, assignee_types
+PASS J1 - more than the 8 constants the old picker offered (the live menu has 10 modules; dev has its own tree)
+PASS J1 - the departments of the organisation are offered (A1, A2) and tenant B's is not
+PASS J1 - every module has a key and a label
+PASS J1 - no module is a Platform Services row (those are not places a process belongs to)
+PASS J1 - the module list is exactly what the menu table and the administrator's View rights say (the way Organization > Modules decides it): same modules, same number of sub-modules each
+PASS J1 - sub-modules are offered under their module
+PASS J1 - templates are offered (the system ones and the 14 converted procedures)
+PASS J2 - a custom group is created in place (201/200) and its key starts with u_
+PASS J2 - the group row exists in process_groups for the organisation
+PASS J2 - the same label again never silently re-uses a key (refused, or a new distinct key)
+PASS J2 - GET /groups lists system groups and the new one
+PASS J2 - another organisation does not see this group
+PASS J3 - the pasted list is read into steps (200)
+PASS J3 - every mistake is reported, not guessed: the trailing full stop after (IT) and the misspelt [aproval] each appear in issues
+PASS J3 - issues point at a line (so the screen can mark it)
+PASS J3 - a preview stores nothing (processes, runs, tasks, groups unchanged in the database)
+PASS J3 - a view-only holder cannot use the importer (it is an add action)
+PASS J4 - a process is created from a template under a module and sub-module
+PASS J4 - the database row carries the scope: module, sub-module, group, department_id 0, legacy_ref null
+PASS J4 - labels are stored with the process (a renamed menu row never orphans it)
+PASS J4 - the new process starts as a draft with start_policy 'builders'
+PASS J4 - the template's steps and edges were copied
+PASS J4 - GET detail returns steps, edges, validation and an etag
+PASS J4 - a department-head assignee is a problem outside a department (the template says who does it by department head)
+PASS J5 - publish is refused while the list has problems (422) and the reply says which
+PASS J5 - the process stays a draft
+PASS J5 - the corrected list is saved in one call and comes back with an empty validation list
+PASS J5 - the etag changed
+PASS J5 - saving with the OLD etag is refused with 409 and the plain sentence (last write no longer wins)
+PASS J5 - publish now succeeds and says version 1
+PASS J5 - the database shows status active, current version 1 and one immutable version row
+PASS J6 - with start_policy 'builders' an ordinary employee cannot start it
+PASS J6 - an administrator starts the run (201)
+PASS J6 - the same idempotency key returns the same run (no second run, no second task)
+PASS J6 - exactly ONE step is current and has a task (steps are assigned one after the other, the owner's answer)
+PASS J6 - the task belongs to the right person, is PENDING and carries the organisation's school year 2025 (not the calendar year)
+PASS J6 - the giver is the person who started the run
+PASS J6 - the assignee got the in-app bell notice and nothing was sent anywhere else
+PASS J6 - the run view reports who it is waiting on
+PASS J6 - the task is in the assignee's My Tasks for the organisation's own school year (PB-09 fixed)
+PASS J6 - linked-task switch ON: a task_links row of type process_step points at the run step
+PASS J6 - linked-task switch ON: My Tasks carries the chip 'Process: <name> ...' that opens the run
+PASS J6 - the same task is on the assignee's Task Calendar on its due date (the screen reads the same task row)
+PASS J6 - the run view shows every step with a state (done / now / next / upcoming) so 'what is pending' is always on screen
+PASS J7 - somebody who is not in the run cannot complete another person's step: the run is 'not found' to them (404, nothing is disclosed) or refused (403/422)
+PASS J7 - the assignee completes the task in My Tasks with the school year the screen sends (200)
+PASS J7 - task -> run: the run step is completed by the task completion
+PASS J7 - the NEXT step has now been assigned: exactly one new open task, for its own person, PENDING, same school year
+PASS J7 - events were recorded for the start, the activation and the completion
+PASS J7 - an administrator completing somebody else's step without a reason is refused (the reason is mandatory)
+PASS J7 - with a reason it completes
+PASS J7 - the audit trail got the engine's own process.* events from that one request and the floor stayed silent (no generic http.change on top)
+PASS J7 - run -> task: completing in the run closes the task as well (Task Management is the one place 'done' is recorded)
+PASS J7 - the override is recorded as process.step.overridden
+PASS J7 - the run moves on to its next person or finishes: no step stays open without a person
+PASS J8 - a department head creates a department-scope process through the Department Management right alone
+PASS J8 - the department's list shows it (the Department tab and the hub read the same rows)
+PASS J8 - the OLD Department route still answers in its old shape and shows the same row
+PASS J8 - the old Department route cannot open a module-scope process (404, department_id > 0)
+PASS J8 - nor can the old run route touch a module-scope run (404)
+PASS J8 - nor start one
+PASS J9 - tenant B opening tenant A's process -> 404 (never 403, never 200)
+PASS J9 - tenant B saving tenant A's process -> 404 (never 403, never 200)
+PASS J9 - tenant B publishing tenant A's process -> 404 (never 403, never 200)
+PASS J9 - tenant B deleting tenant A's process -> 404 (never 403, never 200)
+PASS J9 - tenant B starting tenant A's process -> 404 (never 403, never 200)
+PASS J9 - tenant B opening tenant A's run -> 404
+PASS J9 - tenant B cancelling tenant A's run -> 404
+PASS J9 - tenant B's list does not contain tenant A's processes
+PASS J9 - view-only holder cannot create (403)
+PASS J9 - view-only holder cannot save (403)
+PASS J9 - view-only holder cannot save the list (403)
+PASS J9 - view-only holder cannot publish (403)
+PASS J9 - view-only holder cannot delete (403)
+PASS J9 - view-only holder cannot create a group (403)
+PASS J9 - view-only holder can read the list and the detail
+PASS J9 - a person with no right to the screen cannot list processes (403)
+PASS J9 - but the start list is open to any signed-in member (token only), and holds only what they may start
+PASS J9 - an employee sees the runs where they hold a step
+PASS J9 - the personal queue answers
+PASS J9 - a holder of the HRMS module row can add a process in the HRMS module
+PASS J9 - but not in another module (organizational-management): the old flaw 'view on any one of seven rows' is gone
+PASS J9 - and not for the whole organisation
+PASS J11 - a third run starts for the reassign checks
+PASS J11 - the person who holds a step cannot hand it to somebody else unless they run the process (403/404)
+PASS J11 - a person of ANOTHER organisation cannot be given a step (422)
+PASS J11 - an administrator hands the step to another member (200)
+PASS J11 - the run step AND its task both moved to the new person (one truth), and the task is still PENDING with the same school year
+PASS J11 - the new person got the in-app bell notice
+PASS J11 - the hand-over is in the run's timeline
+PASS J10 - a second run starts
+PASS J10 - an administrator cancels the run
+PASS J10 - the run is cancelled and its open step is cancelled
+PASS J10 - its open task is closed ('Cancelled with the process'), not left PENDING for ever (the orphan problem of the old Add process)
+PASS J10 - a process that has runs is archived, never hard-deleted (its history stays)
+PASS J10 - a group that a process still uses cannot be removed (refused with a sentence)
+{"passed": 101, "failed": 0, "seconds": 111, "ids": {"group_key": "u_pb_e2e_quarterly_close_175742", "pid": 27, "rid": 21, "task1": 6728, "task2": 6729, "dept_pid": 28, "hr_pid": 29}}

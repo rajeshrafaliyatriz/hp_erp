@@ -1,0 +1,165 @@
+{
+    "connection": "live",
+    "tenant": 6,
+    "admin_profile_id": 16,
+    "root": {
+        "id": 199,
+        "menu_name": "Sales & Marketing Intelligence",
+        "access_link": "\/module\/crm",
+        "status": 1,
+        "level": 1,
+        "sub_institute_id": null
+    },
+    "children": [
+        {
+            "id": 439,
+            "menu_name": "Command Center",
+            "access_link": "\/gtm\/command-center",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": null,
+            "admin_can_view": 1
+        },
+        {
+            "id": 441,
+            "menu_name": "Platform Services",
+            "access_link": "\/platform-services\/workflow?module=crm",
+            "status": 0,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": null,
+            "admin_can_view": 1
+        },
+        {
+            "id": 465,
+            "menu_name": "Campaigns",
+            "access_link": "\/gtm\/campaigns",
+            "status": 0,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": null,
+            "admin_can_view": 1
+        },
+        {
+            "id": 488,
+            "menu_name": "Signal Review",
+            "access_link": "\/signal-review",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": null,
+            "admin_can_view": 1
+        },
+        {
+            "id": 438,
+            "menu_name": "GTM",
+            "access_link": "\/gtm",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": null,
+            "admin_can_view": 1
+        },
+        {
+            "id": 443,
+            "menu_name": "Agents",
+            "access_link": "\/gtm\/agents",
+            "status": 0,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": null,
+            "admin_can_view": 1
+        },
+        {
+            "id": 467,
+            "menu_name": "Workflows",
+            "access_link": "\/gtm\/workflows",
+            "status": 0,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": null,
+            "admin_can_view": 1
+        },
+        {
+            "id": 435,
+            "menu_name": "Contacts",
+            "access_link": "\/module\/crm\/marketing\/contacts",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        },
+        {
+            "id": 469,
+            "menu_name": "Monitoring",
+            "access_link": "\/gtm\/monitoring",
+            "status": 0,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": null,
+            "admin_can_view": 1
+        },
+        {
+            "id": 200,
+            "menu_name": "Marketing",
+            "access_link": "\/module\/crm\/marketing",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": null,
+            "admin_can_view": 1
+        },
+        {
+            "id": 482,
+            "menu_name": "Outreach Approvals",
+            "access_link": "\/module\/crm\/marketing\/outreach-approvals",
+            "status": 0,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": null,
+            "admin_can_view": 1
+        },
+        {
+            "id": 446,
+            "menu_name": "Sales",
+            "access_link": "\/module\/crm\/sales",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        },
+        {
+            "id": 449,
+            "menu_name": "Products",
+            "access_link": "\/module\/crm\/sales\/products",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        },
+        {
+            "id": 450,
+            "menu_name": "Services",
+            "access_link": "\/module\/crm\/sales\/services",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        },
+        {
+            "id": 472,
+            "menu_name": "Price Books",
+            "access_link": "\/module\/crm\/sales\/price-books",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        }
+    ]
+}

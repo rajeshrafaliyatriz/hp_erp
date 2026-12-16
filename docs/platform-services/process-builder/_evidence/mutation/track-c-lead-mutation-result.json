@@ -1,0 +1,106 @@
+{
+  "mutants": 8,
+  "caught": 7,
+  "files_restored_byte_for_byte": true,
+  "results": [
+    {
+      "mutant": "BASELINE (no mutation)",
+      "tests": 327,
+      "failed": 0,
+      "rc": 0
+    },
+    {
+      "mutant": "a save no longer carries the etag it was opened with",
+      "file": "components/domain/process/workspace/use-editor.ts",
+      "caught": true,
+      "tests": 327,
+      "failed": 2,
+      "first_failing_tests": [
+        "shows what changed since the last version, saves first, then publishes and says which version it is",
+        "publishing",
+        "sends the steps and edges with the etag it was opened with, and the next save sends the new one",
+        "saving"
+      ]
+    },
+    {
+      "mutant": "a 409 is no longer recognised as somebody else saving first",
+      "file": "lib/process/errors.ts",
+      "caught": true,
+      "tests": 311,
+      "failed": 2,
+      "first_failing_tests": [
+        "a save that lost the race is a 409 the screens can tell apart, in the server's own words",
+        "one process",
+        "lib\\\\process\\\\workspace-screen.test.tsx"
+      ]
+    },
+    {
+      "mutant": "starting a run no longer sends the idempotency key",
+      "file": "lib/process/client.ts",
+      "caught": true,
+      "tests": 319,
+      "failed": 2,
+      "first_failing_tests": [
+        "starts a run with the key that makes it idempotent, and drops what the person left blank",
+        "runs",
+        "lib\\\\process\\\\workspace-screen.test.tsx"
+      ]
+    },
+    {
+      "mutant": "a task step with nobody to do it is no longer a problem",
+      "file": "lib/process/validate.ts",
+      "caught": true,
+      "tests": 327,
+      "failed": 6,
+      "first_failing_tests": [
+        "shows the first five, says how many there are, and shows them all when asked",
+        "a long list of problems",
+        "a task with nobody is a problem that names the step by its number",
+        "a named person with no person chosen, and a role with no role chosen, are still nobody"
+      ]
+    },
+    {
+      "mutant": "a decision with only one way out passes the screen's own check",
+      "file": "lib/process/validate.ts",
+      "caught": false,
+      "tests": 327,
+      "failed": 0,
+      "first_failing_tests": []
+    },
+    {
+      "mutant": "the button that moves a step up is dead (the click alternative to dragging)",
+      "file": "components/domain/process/workspace/step-row.tsx",
+      "caught": true,
+      "tests": 327,
+      "failed": 3,
+      "first_failing_tests": [
+        "by the arrow buttons: down by one, up by one, and the ends cannot go further",
+        "moving a step and moving it back is not a change",
+        "reordering",
+        "keeps edits made while a save was running as unsaved"
+      ]
+    },
+    {
+      "mutant": "the vocabulary guard forgets the word 'workflow'",
+      "file": "lib/process/labels.ts",
+      "caught": true,
+      "tests": 327,
+      "failed": 1,
+      "first_failing_tests": [
+        "finds each of them, whole words only, in any case",
+        "the words that must not reach a first-time user"
+      ]
+    },
+    {
+      "mutant": "the head of a department is allowed as the doer of a step in a process that has no department",
+      "file": "lib/process/validate.ts",
+      "caught": true,
+      "tests": 327,
+      "failed": 1,
+      "first_failing_tests": [
+        "the head of the department only makes sense for a process that belongs to a department",
+        "who does a step"
+      ]
+    }
+  ]
+}

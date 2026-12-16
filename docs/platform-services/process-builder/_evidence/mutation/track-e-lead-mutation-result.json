@@ -1,0 +1,150 @@
+{
+  "mutants": 9,
+  "caught": 9,
+  "errors": 0,
+  "files_restored_byte_for_byte": true,
+  "results": [
+    {
+      "mutant": "BASELINE (no mutation)",
+      "returncode": 0,
+      "pass": 391,
+      "fail": 0,
+      "hung": false,
+      "seconds": 46,
+      "first_failing": []
+    },
+    {
+      "number": 1,
+      "mutant": "a draft with nothing unsaved and nothing changed keeps Publish quiet (the 'not published yet' reason is gone)",
+      "file": "process-workspace.tsx",
+      "caught": true,
+      "returncode": 1,
+      "pass": 390,
+      "fail": 1,
+      "hung": false,
+      "seconds": 47,
+      "first_failing": [
+        "Publish is loud only when there is something to publish"
+      ]
+    },
+    {
+      "number": 2,
+      "mutant": "'Your turn' marks every step of mine, not only the one that is waiting",
+      "file": "run-state.ts",
+      "caught": true,
+      "returncode": 1,
+      "pass": 390,
+      "fail": 1,
+      "hung": false,
+      "seconds": 53,
+      "first_failing": [
+        "whose turn a step is"
+      ]
+    },
+    {
+      "number": 3,
+      "mutant": "'Your turn' is still shown after the run has been cancelled or finished",
+      "file": "run-state.ts",
+      "caught": true,
+      "returncode": 1,
+      "pass": 389,
+      "fail": 2,
+      "hung": false,
+      "seconds": 54,
+      "first_failing": [
+        "whose turn it is",
+        "whose turn a step is"
+      ]
+    },
+    {
+      "number": 4,
+      "mutant": "every assigned person is told 'Waiting on you' (anybody with a person on the step counts as the viewer)",
+      "file": "run-state.ts",
+      "caught": true,
+      "returncode": 1,
+      "pass": 381,
+      "fail": 10,
+      "hung": false,
+      "seconds": 65,
+      "first_failing": [
+        "the top of a run",
+        "whose turn it is",
+        "the line at the top of a run",
+        "the line at the top of a run, for the person it is waiting on"
+      ]
+    },
+    {
+      "number": 5,
+      "mutant": "'Waiting on Ravi Nair and you' (the person looking is no longer named first)",
+      "file": "run-state.ts",
+      "caught": true,
+      "returncode": 1,
+      "pass": 389,
+      "fail": 2,
+      "hung": false,
+      "seconds": 76,
+      "first_failing": [
+        "whose turn it is",
+        "the line at the top of a run, for the person it is waiting on"
+      ]
+    },
+    {
+      "number": 6,
+      "mutant": "the Restore confirmation stops saying that runs already going are not affected",
+      "file": "history-tab.tsx",
+      "caught": true,
+      "returncode": 1,
+      "pass": 390,
+      "fail": 1,
+      "hung": false,
+      "seconds": 76,
+      "first_failing": [
+        "restoring an earlier version says what it does"
+      ]
+    },
+    {
+      "number": 7,
+      "mutant": "a department's process is placed under the name with no 'In the department'",
+      "file": "catalog.ts",
+      "caught": true,
+      "returncode": 1,
+      "pass": 389,
+      "fail": 2,
+      "hung": false,
+      "seconds": 55,
+      "first_failing": [
+        "where a process belongs, as a phrase that begins \"In\"",
+        "the line under the name of a process"
+      ]
+    },
+    {
+      "number": 8,
+      "mutant": "a person who may not add a process anywhere is still shown the New process button (the catalogue's answer is ignored)",
+      "file": "process-hub.tsx",
+      "caught": true,
+      "returncode": 1,
+      "pass": 388,
+      "fail": 3,
+      "hung": false,
+      "seconds": 56,
+      "first_failing": [
+        "the hub the first time",
+        "a person who may only read is told so once, quietly"
+      ]
+    },
+    {
+      "number": 9,
+      "mutant": "the first version's line in History reads something other than 'The first version'",
+      "file": "history-tab.tsx",
+      "caught": true,
+      "returncode": 1,
+      "pass": 390,
+      "fail": 1,
+      "hung": false,
+      "seconds": 56,
+      "first_failing": [
+        "the other tabs"
+      ]
+    }
+  ]
+}

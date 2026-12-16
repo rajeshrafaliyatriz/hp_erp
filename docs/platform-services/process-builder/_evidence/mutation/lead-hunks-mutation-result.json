@@ -1,0 +1,78 @@
+{
+  "mutants": 11,
+  "caught": 11,
+  "files_restored_byte_for_byte": true,
+  "results": [
+    {
+      "mutant": "BASELINE (no mutation)",
+      "tests_failed": false,
+      "output": "Time: 00:03.228, Memory: 82.00 MB |  | OK (13 tests, 35 assertions)"
+    },
+    {
+      "mutant": "the engine's own refusal guard removed (it would be asked about its own move)",
+      "caught_by": "test_the_engine_is_not_told_about_a_change_the_engine_itself_is_making",
+      "caught": true,
+      "output": " | ERRORS! | Tests: 1, Assertions: 3, Errors: 1."
+    },
+    {
+      "mutant": "a person's completion written as 'from the source' (approval chain and evidence skipped)",
+      "caught_by": "test_the_run_view_completes_the_task_as_the_persons_own_and_a_source_change_stays_a_source_change",
+      "caught": true,
+      "output": " | FAILURES! | Tests: 1, Assertions: 2, Failures: 1."
+    },
+    {
+      "mutant": "the engine told only when the linked-task switch is on",
+      "caught_by": "test_the_engine_is_told_a_step_task_changed_status_even_while_the_linked_task_switch_is_off",
+      "caught": true,
+      "output": " | ERRORS! | Tests: 1, Assertions: 1, Errors: 1."
+    },
+    {
+      "mutant": "the echo guard removed from the status hook",
+      "caught_by": "test_the_engine_is_not_told_about_a_change_the_engine_itself_is_making",
+      "caught": true,
+      "output": " | ERRORS! | Tests: 1, Assertions: 3, Errors: 1."
+    },
+    {
+      "mutant": "fail-open removed from the hook: an engine fault escapes it (the writer's own guard would hide this one, so the test calls the hook directly)",
+      "caught_by": "test_the_hook_itself_swallows_an_engine_fault_so_no_other_caller_can_be_broken_by_it",
+      "caught": true,
+      "output": " | ERRORS! | Tests: 1, Assertions: 1, Errors: 1."
+    },
+    {
+      "mutant": "fail-open removed from the refusal prelude: an engine fault blocks every completion",
+      "caught_by": "test_a_faulting_engine_never_turns_a_completed_task_into_an_error",
+      "caught": true,
+      "output": " | ERRORS! | Tests: 1, Assertions: 1, Errors: 1, Risky: 1."
+    },
+    {
+      "mutant": "changing a step's assignee in Task Management no longer refused",
+      "caught_by": "test_changing_who_does_a_step_in_task_management_is_refused_with_a_pointer_to_the_process",
+      "caught": true,
+      "output": " | FAILURES! | Tests: 1, Assertions: 2, Failures: 1."
+    },
+    {
+      "mutant": "the page prefetch removed (one query per task again)",
+      "caught_by": "test_a_page_of_step_tasks_is_described_without_one_query_per_row",
+      "caught": true,
+      "output": " | FAILURES! | Tests: 1, Assertions: 4, Failures: 1."
+    },
+    {
+      "mutant": "the chip label no longer names the process",
+      "caught_by": "test_a_step_task_says_which_process_it_belongs_to_and_where_that_opens",
+      "caught": true,
+      "output": " | FAILURES! | Tests: 1, Assertions: 2, Failures: 1."
+    },
+    {
+      "mutant": "the engine's refusal ignored",
+      "caught_by": "test_the_engine_may_refuse_a_completion_somebody_else_makes_and_its_sentence_is_the_one_shown",
+      "caught": true,
+      "output": " | FAILURES! | Tests: 1, Assertions: 2, Failures: 1, Risky: 1."
+    },
+    {
+      "mutant": "TaskPublisher title cut back to 255",
+      "caught_by": "test_a_step_title_longer_than_the_column_is_cut_at_191_and_the_school_year_may_be_a_string",
+      "caught": true,
+      "output": " | FAILURES! | Tests: 1, Assertions: 1, Failures: 1."
+    }
+  ]
+}

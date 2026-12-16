@@ -1,0 +1,121 @@
+start 12:07:53
+=== D. dev rehearsal of process:migrate-legacy 12:07:53
+counts before the seed:  {"processes":14,"runs":10,"tasks":18,"groups":2}
+        "department_process_runs": 1,
+        "department_process_run_steps": 2,
+        "department_process_run_events": 4
+    },
+    "new_ids_saved_in": "rehearsal-idmap.json"
+}
+counts after the seed:   {"processes":22,"runs":11,"tasks":23,"groups":2}
+  processes                    3
+  already migrated             0
+  native links                 10
+  orphan tasks                 0
+  school year mismatches       5
+  parity mismatches            0
+  errors                       0
+  school year mismatches       5
+  parity mismatches            0
+  errors                       0
+  written processes            3
+  written steps                18
+  written edges                15
+  written versions             1
+  written runs                 1
+  written run steps            5
+  written task links           14
+  written already there        0
+  written read back processes  3
+  written read back steps      18
+  written read back edges      15
+  written read back versions   1
+  written read back runs       1
+  written read back run steps  5
+  written read back task links 14
+  written read back differences 0
+counts after apply:      {"processes":25,"runs":12,"tasks":23,"groups":2}
+  already migrated             3
+  errors                       0
+  written already there        3
+  written read back differences 0
+counts after 2nd apply:  {"processes":25,"runs":12,"tasks":23,"groups":2}
+[32mScanned: 0 elapsed wait step(s) found, 0 completed. 0 step(s) flagged due soon.[39m
+[32mReconciled: 7 step(s) examined, 0 where a step and its task disagreed, 0 put right.[39m
+  errors                       0
+  removed processes            3
+  removed steps                18
+  removed edges                15
+  removed versions             1
+  removed runs                 1
+  removed run steps            5
+  removed run events           0
+  removed task links           14
+counts after rollback:   {"processes":22,"runs":11,"tasks":23,"groups":2}
+rollback leaves exactly what the seed left: YES
+  errors                       0
+  written processes            3
+  written steps                18
+  written edges                15
+  written versions             1
+  written runs                 1
+  written run steps            5
+  written task links           14
+  written already there        0
+  written read back processes  3
+  written read back steps      18
+  written read back edges      15
+  written read back versions   1
+  written read back runs       1
+  written read back run steps  5
+  written read back task links 14
+  written read back differences 0
+--- 1-dry: {'organisations': 1, 'processes': 3, 'native_links': 10, 'school_year_mismatches': 5}
+--- 2-apply: {'organisations': 1, 'processes': 3, 'native_links': 10, 'school_year_mismatches': 5, 'written_processes': 3, 'written_steps': 18, 'written_edges': 15, 'written_versions': 1, 'written_runs': 1, 'written_run_steps': 5, 'written_task_links': 14, 'written_read_back_processes': 3, 'written_read_back_steps': 18, 'written_read_back_edges': 15, 'written_read_back_versions': 1, 'written_read_back_runs': 1, 'written_read_back_run_steps': 5, 'written_read_back_task_links': 14}
+--- 3-apply-again: {'organisations': 1, 'already_migrated': 3, 'school_year_mismatches': 5, 'written_already_there': 3}
+--- 4-rollback: {'organisations': 1, 'removed_processes': 3, 'removed_steps': 18, 'removed_edges': 15, 'removed_versions': 1, 'removed_runs': 1, 'removed_run_steps': 5, 'removed_task_links': 14}
+--- 5-apply-after-rollback: {'organisations': 1, 'processes': 3, 'native_links': 10, 'school_year_mismatches': 5, 'written_processes': 3, 'written_steps': 18, 'written_edges': 15, 'written_versions': 1, 'written_runs': 1, 'written_run_steps': 5, 'written_task_links': 14, 'written_read_back_processes': 3, 'written_read_back_steps': 18, 'written_read_back_edges': 15, 'written_read_back_versions': 1, 'written_read_back_runs': 1, 'written_read_back_run_steps': 5, 'written_read_back_task_links': 14}
+  errors                       0
+  removed processes            3
+  removed steps                18
+  removed edges                15
+  removed versions             1
+  removed runs                 1
+  removed run steps            5
+  removed run events           0
+  removed task links           14
+        "g2g_process": 3,
+        "task": 5
+    }
+}
+counts after removing the rehearsal: {"processes":14,"runs":10,"tasks":18,"groups":2}
+=== C2. fresh front-end dev server and the browser passes 12:08:18
+stopped my own dev server on 3050
+warm-up /platform-services/add-process -> 404
+warm-up /platform-services/add-process/1 -> 404
+warm-up /platform-services/add-process/runs/1 -> 404
+--- pass 2 (journeys, links ON)
+FAIL J2 ran to its end without an exception  TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.
+FAIL J5a ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+FAIL J4 ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+FAIL J5b ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+FAIL J6 ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+FAIL J3 ran to its end without an exception  TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.
+FAIL J9 ran to its end without an exception  TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.
+1 ok, 7 failed; console errors 17, page errors 0, failed requests 0
+--- pass 2b (the person whose turn it is, links ON)
+--- pass 1 (screens at 1440 and 390; process  run )
+hub-admin@1440 {"error":"TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=Process builder') to 
+workspace-admin@1440 {"error":"TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=Steps') to be v
+workspace-map@1440 {"error":"TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=Map') to be visib
+workspace-history@1440 {"error":"TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=History') to 
+run-admin@1440 {"error":"TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=Waiting') to be visib
+run-assignee@1440 {"error":"TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=Waiting') to be vi
+hub-viewer@1440 {"error":"TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=Process builder') to
+hub-no-right@1440 {"error":"Error: page.waitForSelector: Target crashed \nCall log:\n\u001b[2m  - waiting for locator('text=access') to be visible\u001b[22m\n",
+pass 1 screens with an error above: 8
+--- pass 3 (keyboard and axe)
+FAIL K1-K4 ran to their end without an exception  TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.
+OK   A1 axe hub at 390: no serious or critical violation  moderate landmark-one-main x1 (html); moderate region x2 (h1)
+2 ok, 1 failed
+ALL DONE 12:46:21

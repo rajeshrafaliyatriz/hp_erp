@@ -2061,20 +2061,24 @@ Route::prefix('department-rules')->group(function () {
 // /templates is declared before /{id} for the same ORDER MATTERS reason as
 // elsewhere in this file - otherwise the router reads "templates" as an id.
 Route::prefix('department-processes')->group(function () {
-    Route::get('/templates', [DepartmentProcessController::class, 'templates']);
-    Route::post('/convert-source', [DepartmentProcessController::class, 'convertSource']);
-    Route::get('/', [DepartmentProcessController::class, 'index']);
-    Route::post('/', [DepartmentProcessController::class, 'store']);
-    Route::get('/{id}', [DepartmentProcessController::class, 'show']);
-    Route::put('/{id}', [DepartmentProcessController::class, 'update']);
-    Route::delete('/{id}', [DepartmentProcessController::class, 'destroy']);
-    Route::post('/{id}/duplicate', [DepartmentProcessController::class, 'duplicate']);
-    Route::put('/{id}/canvas', [DepartmentProcessController::class, 'updateCanvas']);
-    Route::post('/{id}/publish', [DepartmentProcessController::class, 'publish']);
-    Route::get('/{id}/history', [DepartmentProcessController::class, 'history']);
-    Route::post('/{id}/history/{version}/restore', [DepartmentProcessController::class, 'restoreVersion']);
-    Route::post('/{id}/tasks/publish', [DepartmentProcessController::class, 'publishTasks']);
-    Route::get('/{id}/runs', [DepartmentProcessRunController::class, 'index']);
+    // One right per verb (finding PB-35): a person passes with the Process builder's own row OR the Department Management row, for THAT verb, so a view-only holder never writes.
+    // Starting a run (`POST /{id}/runs`) has no gate on purpose: the people who do the work are not the people who build, so it asks for a token and then for
+    // `ProcessScopeAuthority::startRefusal` inside the controller. Every route is declared exactly where it was: the order matters (`/templates` before `/{id}`).
+    $gate = fn (string $verb) => \App\Domain\Process\Authority\OldDoors::gate($verb);
+    Route::get('/templates', [DepartmentProcessController::class, 'templates'])->middleware($gate('view'));
+    Route::post('/convert-source', [DepartmentProcessController::class, 'convertSource'])->middleware($gate('edit'));
+    Route::get('/', [DepartmentProcessController::class, 'index'])->middleware($gate('view'));
+    Route::post('/', [DepartmentProcessController::class, 'store'])->middleware($gate('add'));
+    Route::get('/{id}', [DepartmentProcessController::class, 'show'])->middleware($gate('view'));
+    Route::put('/{id}', [DepartmentProcessController::class, 'update'])->middleware($gate('edit'));
+    Route::delete('/{id}', [DepartmentProcessController::class, 'destroy'])->middleware($gate('delete'));
+    Route::post('/{id}/duplicate', [DepartmentProcessController::class, 'duplicate'])->middleware($gate('add'));
+    Route::put('/{id}/canvas', [DepartmentProcessController::class, 'updateCanvas'])->middleware($gate('edit'));
+    Route::post('/{id}/publish', [DepartmentProcessController::class, 'publish'])->middleware($gate('edit'));
+    Route::get('/{id}/history', [DepartmentProcessController::class, 'history'])->middleware($gate('view'));
+    Route::post('/{id}/history/{version}/restore', [DepartmentProcessController::class, 'restoreVersion'])->middleware($gate('edit'));
+    Route::post('/{id}/tasks/publish', [DepartmentProcessController::class, 'publishTasks'])->middleware($gate('edit'));
+    Route::get('/{id}/runs', [DepartmentProcessRunController::class, 'index'])->middleware($gate('view'));
     Route::post('/{id}/runs', [DepartmentProcessRunController::class, 'start']);
 });
 
@@ -2083,6 +2087,8 @@ Route::prefix('department-processes')->group(function () {
 // DepartmentProcessRunController for why every transition is recorded twice
 // (this run's own timeline, plus the org-wide g2g_event history).
 Route::prefix('department-process-runs')->group(function () {
+    // No menu right here, on purpose: the people who work a run hold no Platform Services row at all. What a person may see and do is decided inside the controller by
+    // `ProcessScopeAuthority` (see OldDoors): a run they may not see is "Run not found", cancel is for the people who manage the run, skip for the step's own person.
     Route::get('/', [DepartmentProcessRunController::class, 'index']);
     Route::get('/{id}', [DepartmentProcessRunController::class, 'show']);
     Route::post('/{id}/cancel', [DepartmentProcessRunController::class, 'cancel']);

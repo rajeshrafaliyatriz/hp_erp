@@ -470,6 +470,8 @@ class tblmenumasterG2gController extends Controller
                 'audit' => $this->linkGranted('/settings?s=audit', $profileId, $tenant),
                 'platform_administration' => $this->linkGranted('/platform-services', $profileId, $tenant),
                 'whats_coming' => $this->linkGranted('/platform-services/whats-coming', $profileId, $tenant),
+                // The Process builder's own row: a person who holds it and no module row would otherwise never be shown the tile that leads to it.
+                'process_builder' => $this->linkGranted('/platform-services/add-process', $profileId, $tenant),
                 'document_library' => $this->linkGranted('/documents', $profileId, $tenant),
                 'ai' => [
                     'providers' => $this->linkGranted('/ai/providers', $profileId, $tenant),

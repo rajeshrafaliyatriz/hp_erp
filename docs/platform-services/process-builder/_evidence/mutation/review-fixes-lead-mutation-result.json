@@ -1,0 +1,184 @@
+{
+  "mutants": 15,
+  "caught": 15,
+  "errors": 1,
+  "files_restored_byte_for_byte": true,
+  "results": [
+    {
+      "mutant": "BASELINE (no mutation)",
+      "rc": 0,
+      "output": "OK (85 tests, 545 assertions)",
+      "seconds": 67
+    },
+    {
+      "number": 1,
+      "mutant": "import-create: the pasted text sent as `spec` (a string, the screen's own body) is no longer read (only source_text is)",
+      "file": "ProcessStore.php",
+      "caught": true,
+      "output": "Tests: 32, Assertions: 175, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ImportTest::test_a_process_is_made_from_a_pasted_list_sent_the_way_the_screen_sends_it"
+      ],
+      "seconds": 23
+    },
+    {
+      "number": 2,
+      "mutant": "a Notify step finds nobody to tell (the person is looked for only for the steps a person does)",
+      "file": "ProcessRunEngine.php",
+      "caught": true,
+      "output": "Tests: 1, Assertions: 4, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ReviewFixesTest::test_a_notify_step_puts_a_notice_in_the_bell_of_the_person_it_names"
+      ],
+      "seconds": 3
+    },
+    {
+      "number": 3,
+      "mutant": "a Notify step never queues its notice (tell() does nothing for a person it found)",
+      "file": "ProcessRunEngine.php",
+      "caught": true,
+      "output": "Tests: 1, Assertions: 4, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ReviewFixesTest::test_a_notify_step_puts_a_notice_in_the_bell_of_the_person_it_names"
+      ],
+      "seconds": 3
+    },
+    {
+      "number": 4,
+      "mutant": "a person who has left is told nothing and the history stays silent about it",
+      "error": "the snippet to break was found 2 times, not once"
+    },
+    {
+      "number": 5,
+      "mutant": "a step that asks for a short note is completed without one (the server guard dropped)",
+      "file": "ProcessRunEngine.php",
+      "caught": true,
+      "output": "Tests: 5, Assertions: 35, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ReviewFixesTest::test_a_step_that_asks_for_a_note_is_not_completed_without_one"
+      ],
+      "seconds": 7
+    },
+    {
+      "number": 6,
+      "mutant": "the task counts only the steps a person does (humanSteps) and says 2 of 2 where the run page says 3 of 4",
+      "file": "ProcessRunEngine.php",
+      "caught": true,
+      "output": "Tests: 7, Assertions: 55, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ReviewFixesTest::test_a_task_says_the_step_number_the_run_page_says"
+      ],
+      "seconds": 8
+    },
+    {
+      "number": 7,
+      "mutant": "numberedSteps counts Start and End too",
+      "file": "ProcessGraph.php",
+      "caught": true,
+      "output": "Tests: 7, Assertions: 55, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ReviewFixesTest::test_a_task_says_the_step_number_the_run_page_says"
+      ],
+      "seconds": 11
+    },
+    {
+      "number": 8,
+      "mutant": "finishing a step's task for somebody else leaves no trace of whom it was for",
+      "file": "ProcessRunEngine.php",
+      "caught": true,
+      "output": "Tests: 8, Assertions: 61, Errors: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ReviewFixesTest::test_finishing_a_step_in_my_tasks_for_somebody_else_says_who_it_was_for"
+      ],
+      "seconds": 10
+    },
+    {
+      "number": 9,
+      "mutant": "the notice is written as a task notice (type task_assigned) instead of a process notice",
+      "file": "RunWork.php",
+      "caught": true,
+      "output": "Tests: 1, Assertions: 4, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ReviewFixesTest::test_a_notify_step_puts_a_notice_in_the_bell_of_the_person_it_names"
+      ],
+      "seconds": 3
+    },
+    {
+      "number": 10,
+      "mutant": "Publish accepts a Notify step with nobody to tell (the whole Notify rule dropped)",
+      "file": "GraphValidator.php",
+      "caught": true,
+      "output": "Tests: 74, Assertions: 470, Failures: 1",
+      "first_failing": [
+        "Tests\\Unit\\Process\\GraphValidatorTest::test_a_notify_step_needs_a_person_to_tell_and_a_role_is_not_a_person"
+      ],
+      "seconds": 67
+    },
+    {
+      "number": 11,
+      "mutant": "Publish accepts a role as the person a Notify step tells",
+      "file": "GraphValidator.php",
+      "caught": true,
+      "output": "Tests: 74, Assertions: 479, Failures: 1",
+      "first_failing": [
+        "Tests\\Unit\\Process\\GraphValidatorTest::test_a_notify_step_needs_a_person_to_tell_and_a_role_is_not_a_person"
+      ],
+      "seconds": 61
+    },
+    {
+      "number": 12,
+      "mutant": "the migrator finds differences and says nothing (the read-back result is never acted on)",
+      "file": "LegacyMigrator.php",
+      "caught": true,
+      "output": "Tests: 60, Assertions: 412, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\LegacyMigrationTest::test_a_value_the_server_cut_on_the_way_in_is_found_and_the_organisation_is_rolled_back"
+      ],
+      "seconds": 46
+    },
+    {
+      "number": 13,
+      "mutant": "the read-back never compares a step's own fields (a value the server cut passes)",
+      "file": "LegacyMigrator.php",
+      "caught": true,
+      "output": "Tests: 60, Assertions: 412, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\LegacyMigrationTest::test_a_value_the_server_cut_on_the_way_in_is_found_and_the_organisation_is_rolled_back"
+      ],
+      "seconds": 27
+    },
+    {
+      "number": 14,
+      "mutant": "an insert the server skipped passes for 'already there'",
+      "file": "LegacyMigrator.php",
+      "caught": true,
+      "output": "Tests: 61, Assertions: 416, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\LegacyMigrationTest::test_a_process_the_server_skipped_is_not_taken_for_one_that_was_already_there"
+      ],
+      "seconds": 44
+    },
+    {
+      "number": 15,
+      "mutant": "the server words the run starter in the past tense again (the catalogue label)",
+      "file": "Wording.php",
+      "caught": true,
+      "output": "Tests: 84, Assertions: 535, Failures: 1",
+      "first_failing": [
+        "Tests\\Unit\\Process\\WordingTest::test_the_person_who_starts_the_process_is_said_the_way_the_screens_say_it"
+      ],
+      "seconds": 45
+    },
+    {
+      "number": 16,
+      "mutant": "a Notify step no longer says who it tells in the server's words",
+      "file": "Wording.php",
+      "caught": true,
+      "output": "Tests: 85, Assertions: 537, Failures: 1",
+      "first_failing": [
+        "Tests\\Unit\\Process\\WordingTest::test_a_notify_step_says_who_it_tells_and_the_steps_nobody_does_say_nothing"
+      ],
+      "seconds": 48
+    }
+  ]
+}

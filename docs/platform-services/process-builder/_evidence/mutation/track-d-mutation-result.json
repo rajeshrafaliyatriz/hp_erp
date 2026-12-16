@@ -1,0 +1,268 @@
+{
+  "mutants": 16,
+  "to_be_caught": 15,
+  "caught": 15,
+  "own_test_red": 15,
+  "equivalent_expected_to_survive": 1,
+  "equivalent_survived": 1,
+  "files_restored_byte_for_byte": true,
+  "results": [
+    {
+      "mutant": "BASELINE (no mutation)",
+      "rc": 0,
+      "output": "OK (53 tests, 1012 assertions)"
+    },
+    {
+      "number": 1,
+      "mutant": "a gate is dropped: DELETE of a process asks for no right",
+      "file": "api.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_every_definition_route_asks_for_the_right_of_its_own_verb_and_a_run_route_asks_for_none",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 771, Failures: 5",
+      "failing_tests": [
+        "test_a_person_with_no_right_cannot_read_or_change_a_departments_processes",
+        "test_every_definition_route_asks_for_the_right_of_its_own_verb_and_a_run_route_asks_for_none",
+        "test_a_view_only_holder_reads_and_never_writes_on_either_row",
+        "test_a_holder_of_one_write_verb_is_let_through_for_that_verb_only",
+        "test_a_plain_employee_the_head_of_a_department_and_a_person_of_another_organisation_with_no_right_are_refused_everywhere"
+      ]
+    },
+    {
+      "number": 2,
+      "mutant": "the wrong verb on a route: the canvas save asks only for View",
+      "file": "api.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_a_view_only_holder_reads_and_never_writes_on_either_row",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 914, Failures: 3",
+      "failing_tests": [
+        "test_every_definition_route_asks_for_the_right_of_its_own_verb_and_a_run_route_asks_for_none",
+        "test_a_view_only_holder_reads_and_never_writes_on_either_row",
+        "test_a_holder_of_one_write_verb_is_let_through_for_that_verb_only"
+      ]
+    },
+    {
+      "number": 3,
+      "mutant": "the wrong verb on a route: making a process asks only for View",
+      "file": "api.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_a_view_only_holder_reads_and_never_writes_on_either_row",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 914, Failures: 3",
+      "failing_tests": [
+        "test_every_definition_route_asks_for_the_right_of_its_own_verb_and_a_run_route_asks_for_none",
+        "test_a_view_only_holder_reads_and_never_writes_on_either_row",
+        "test_a_holder_of_one_write_verb_is_let_through_for_that_verb_only"
+      ]
+    },
+    {
+      "number": 4,
+      "mutant": "the gate also lets a module's Platform Services row through",
+      "file": "OldDoors.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_the_gate_is_the_one_the_brief_gives_two_rows_and_never_a_module_row",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 985, Failures: 2",
+      "failing_tests": [
+        "test_every_definition_route_asks_for_the_right_of_its_own_verb_and_a_run_route_asks_for_none",
+        "test_the_gate_is_the_one_the_brief_gives_two_rows_and_never_a_module_row"
+      ]
+    },
+    {
+      "number": 5,
+      "mutant": "the start policy is not asked: a process only builders may start is started by anybody",
+      "file": "DepartmentProcessRunController.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_a_process_only_builders_may_start_is_refused_to_everybody_else_and_starts_nothing",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 994, Failures: 1",
+      "failing_tests": [
+        "test_a_process_only_builders_may_start_is_refused_to_everybody_else_and_starts_nothing"
+      ]
+    },
+    {
+      "number": 6,
+      "mutant": "cancel is open to everybody who can see the run",
+      "file": "DepartmentProcessRunController.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_a_run_is_cancelled_by_those_who_manage_it_and_refused_to_those_who_only_see_it",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 982, Failures: 2",
+      "failing_tests": [
+        "test_only_the_people_who_manage_a_run_can_cancel_it",
+        "test_a_run_is_cancelled_by_those_who_manage_it_and_refused_to_those_who_only_see_it"
+      ]
+    },
+    {
+      "number": 7,
+      "mutant": "skip is open to everybody who can see the run",
+      "file": "DepartmentProcessRunController.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_a_step_is_skipped_by_the_person_it_is_for_or_somebody_who_may_act_in_their_place",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 993, Failures: 2",
+      "failing_tests": [
+        "test_only_the_person_a_step_is_for_or_somebody_who_may_act_in_their_place_can_skip_it",
+        "test_a_step_is_skipped_by_the_person_it_is_for_or_somebody_who_may_act_in_their_place"
+      ]
+    },
+    {
+      "number": 8,
+      "mutant": "run visibility is not applied: every run of the organisation can be opened",
+      "file": "OldDoors.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_a_person_opens_a_run_only_when_they_have_a_part_in_it_and_otherwise_it_is_not_found",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 932, Failures: 8",
+      "failing_tests": [
+        "test_a_run_a_person_has_no_part_in_is_not_found_by_every_action",
+        "test_a_person_opens_a_run_only_when_they_have_a_part_in_it_and_otherwise_it_is_not_found",
+        "test_the_holder_of_a_role_opens_a_run_that_waits_for_it_and_only_while_it_does",
+        "test_a_run_is_cancelled_by_those_who_manage_it_and_refused_to_those_who_only_see_it",
+        "test_a_step_is_skipped_by_the_person_it_is_for_or_somebody_who_may_act_in_their_place",
+        "test_a_step_for_a_role_is_taken_by_a_holder_of_the_role_and_refused_to_everybody_else_who_can_see_the_run",
+        "test_a_step_that_names_no_role_is_taken_by_nobody_who_has_no_part_in_the_run",
+        "test_everybody_else_who_can_see_the_run_is_refused_as_they_always_were_even_with_a_reason"
+      ]
+    },
+    {
+      "number": 9,
+      "mutant": "the run list is not narrowed to what the person may see",
+      "file": "DepartmentProcessRunController.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_the_run_list_shows_the_runs_a_person_may_open_and_no_others",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 941, Failures: 4",
+      "failing_tests": [
+        "test_a_run_a_person_has_no_part_in_is_not_found_by_every_action",
+        "test_the_run_list_shows_the_runs_a_person_may_open_and_no_others",
+        "test_the_list_and_the_authority_agree_on_who_sees_what",
+        "test_the_list_counts_the_runs_a_person_may_see_before_it_cuts_it_at_200"
+      ]
+    },
+    {
+      "number": 10,
+      "mutant": "the run list forgets the departments a person heads",
+      "file": "OldDoors.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_the_run_list_shows_the_runs_a_person_may_open_and_no_others",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 964, Failures: 2",
+      "failing_tests": [
+        "test_the_run_list_shows_the_runs_a_person_may_open_and_no_others",
+        "test_the_list_and_the_authority_agree_on_who_sees_what"
+      ]
+    },
+    {
+      "number": 11,
+      "mutant": "the run list treats a holder of View on department processes like anybody else",
+      "file": "OldDoors.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_the_run_list_shows_the_runs_a_person_may_open_and_no_others",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 968, Failures: 3",
+      "failing_tests": [
+        "test_the_run_list_shows_the_runs_a_person_may_open_and_no_others",
+        "test_the_list_and_the_authority_agree_on_who_sees_what",
+        "test_the_list_counts_the_runs_a_person_may_see_before_it_cuts_it_at_200"
+      ]
+    },
+    {
+      "number": 12,
+      "mutant": "a holder of a role cannot open the run that waits for their role (so cannot take the step)",
+      "file": "OldDoors.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_the_holder_of_a_role_opens_a_run_that_waits_for_it_and_only_while_it_does",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 995, Failures: 4",
+      "failing_tests": [
+        "test_the_giver_of_every_task_is_the_person_who_started_the_run",
+        "test_the_holder_of_a_role_opens_a_run_that_waits_for_it_and_only_while_it_does",
+        "test_a_step_for_a_role_is_taken_by_a_holder_of_the_role_and_refused_to_everybody_else_who_can_see_the_run",
+        "test_a_step_nobody_holds_yet_is_completed_by_a_holder_of_its_role_as_before"
+      ]
+    },
+    {
+      "number": 13,
+      "mutant": "a step is completed in somebody else's place with no reason asked (a reason is made up)",
+      "file": "DepartmentProcessRunController.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_those_who_may_act_in_somebodys_place_complete_their_step_only_with_a_reason_and_it_is_kept",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 953, Failures: 2",
+      "failing_tests": [
+        "test_an_administrator_completes_somebody_elses_step_only_with_a_reason",
+        "test_those_who_may_act_in_somebodys_place_complete_their_step_only_with_a_reason_and_it_is_kept"
+      ]
+    },
+    {
+      "number": 14,
+      "mutant": "the head of a department is not told to the engine as somebody who may act in a step's place",
+      "file": "OldDoors.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_the_caller_says_who_may_act_in_somebodys_place",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 970, Failures: 2",
+      "failing_tests": [
+        "test_those_who_may_act_in_somebodys_place_complete_their_step_only_with_a_reason_and_it_is_kept",
+        "test_the_caller_says_who_may_act_in_somebodys_place"
+      ]
+    },
+    {
+      "number": 15,
+      "mutant": "a holder of Edit is not told to the engine as somebody who may act in a step's place",
+      "file": "OldDoors.php",
+      "caught": true,
+      "equivalent_expected": false,
+      "its_own_test": "test_the_caller_says_who_may_act_in_somebodys_place",
+      "its_own_test_failed": true,
+      "tree_clean_of_other_sweeps": true,
+      "output": "Tests: 53, Assertions: 982, Failures: 2",
+      "failing_tests": [
+        "test_those_who_may_act_in_somebodys_place_complete_their_step_only_with_a_reason_and_it_is_kept",
+        "test_the_caller_says_who_may_act_in_somebodys_place"
+      ]
+    },
+    {
+      "number": 16,
+      "mutant": "the authority's claim check is not asked first (the engine asks the same question)",
+      "file": "DepartmentProcessRunController.php",
+      "caught": false,
+      "equivalent_expected": true,
+      "its_own_test": "(none: equivalent, the engine refuses the same person in the same words)",
+      "its_own_test_failed": false,
+      "tree_clean_of_other_sweeps": true,
+      "output": "OK (53 tests, 1012 assertions)",
+      "failing_tests": []
+    }
+  ]
+}

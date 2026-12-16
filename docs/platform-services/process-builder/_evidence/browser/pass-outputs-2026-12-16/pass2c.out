@@ -1,0 +1,12 @@
+OK   D1 a_admin at 1440: the tab lists every process the server holds for the department  2 on the server; missing on screen: []
+OK   D2 the sheet inside a department fixes where it belongs and does not ask  New process Name it, say where it belongs, then write its steps. Name* Where it belongs PB Dept A1 Group No group Create a group Start from A blank process A template Paste a list A copy of another process Cancel Create and edit steps Close
+OK   D3/D4 a_admin at 1440: the page has no console error and no refused request  {"console":[],"requests":[]}
+FAIL a_head at 1440 ran to its end without an exception  TimeoutError: locator.waitFor: Timeout 280000ms exceeded.
+Call log:
+[2m  - waiting for getByText('PB Dept A1').first() to be visible[22m
+
+FAIL a_admin at 390 ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: /^process$/i }).or(getByRole('tab', { name: /^process$/i })).first()[22m
+
+3 ok, 2 failed

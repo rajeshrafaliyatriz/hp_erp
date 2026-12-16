@@ -1,0 +1,107 @@
+{
+  "started": "2026-12-15T11:48:15.632Z",
+  "name": "PB UI Onboarding 114815",
+  "group": "PB UI Group 114815",
+  "steps": [
+    {
+      "key": "J2 the New process sheet opens with four things to say",
+      "ok": true,
+      "detail": "New process Name it, say where it belongs, then write its steps. Name* Where it belongs Whole organisation One module One department Group No group Create a group Start from A blank process A template Paste a list A copy of one Cancel Create and edit steps Close"
+    },
+    {
+      "key": "J2 a module and a part of it are chosen from the menu's own list",
+      "ok": true,
+      "detail": "New process Name it, say where it belongs, then write its steps. Name* Where it belongs Whole organisation One module One department HRIT Management Any part of HRIT Management Group No group Create a group Start from A blank process A template Paste a list A copy of one Cancel Create and edit steps"
+    },
+    {
+      "key": "J2 a group can be made in place and is chosen at once",
+      "ok": true,
+      "detail": "PB UI Group 114815"
+    },
+    {
+      "key": "J2 a template is chosen and its steps are shown beside the list",
+      "ok": true,
+      "detail": "34 templates offered"
+    },
+    {
+      "key": "J2 the process is created and its steps open for editing",
+      "ok": true,
+      "detail": "process 22: G2G AP AdminA PBTest administrator PLATFORM SERVICES Workflows Schedules Integrations Communication AI Stack Process builder Field settings Knowledge Graph Platform Services Intelligence Browse every module → All processes SETUP AND CONFIGURATION Process builder PB UI Onboarding 114815 Draft · In HR"
+    },
+    {
+      "key": "J5a ran to its end without an exception",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Publish', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" aria-disabled=\"true\" title=\"Fix what is listed first\" class=\"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg"
+    },
+    {
+      "key": "J4 a named person and a due time are set in the step drawer",
+      "ok": true,
+      "detail": "Step 2 Task Details of step 2 Title* Kind of step Task · Someone does a piece of work Approval · Someone says yes or no Decision · The process goes one way or another Milestone · A point worth marking Wait · Nothing happens for a while Notify · Someone is told Reference · Point to a policy or a writ"
+    },
+    {
+      "key": "J4 a step is moved by its up and down buttons",
+      "ok": true,
+      "detail": "4 steps in the list"
+    },
+    {
+      "key": "J4 Save is stored: the server holds the named person for that step",
+      "ok": true,
+      "detail": "[[\"An offer is accepted\",null,null],[\"Raise the IT equipment request\",null,null],[\"Approve the seating allocation\",null,null],[\"Confirm the signed contract is filed\",\"specific_user\",\"813\"],[\"Send the welcome email with the first-day schedule\",null,null],[\"The joiner has a laptop, a desk and a signed contract\",null,null]]"
+    },
+    {
+      "key": "J5 nothing is left to fix",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "key": "J5 Publish asks once and says what changes",
+      "ok": true,
+      "detail": "Publish this process New runs use the published steps. Runs already going keep the version they started on. Comparing with the last version… Cancel Publish Close"
+    },
+    {
+      "key": "J5 the process is published as version 1",
+      "ok": true,
+      "detail": "[\"active\",1]"
+    },
+    {
+      "key": "J6 the run opens and says whose turn it is",
+      "ok": true,
+      "detail": "G2G AP AdminA PBTest administrator PLATFORM SERVICES Workflows Schedules Integrations Communication AI Stack Process builder Field settings Knowledge Graph Platform Services Intelligence Browse every module → All processes SETUP AND CONFIGURATION Process builder PB UI Onboarding 114815 PB UI Onboarding 114815 For PB UI hire 114815 · PB UI Onboarding 114815, version 1 · Started by AdminA PBTest on "
+    },
+    {
+      "key": "J3 each line that could not be read is marked with its number and its words",
+      "ok": true,
+      "detail": "step lands as a task for a named person. In progress Where All processes Whole organisation 0 Modules Organizational Management 0 Sales & Marketing Intelligence 0 Capability Intelligence 0 Talent Management 0 LMS 0 HRIT Management 6 Task Management 0 Agentic AI 0 Departments PB Dept A1 6 PB Dept A2 0 All groups Status All Published Draft Archived New process Processes Name Where Group Steps Running Status Updated PB UI Onboarding 114815 HRIT Management PB UI Group 114815 4 1 Published Today PB E"
+    },
+    {
+      "key": "J3 nothing was stored by reading a list",
+      "ok": true,
+      "detail": "12 processes before, 12 after"
+    },
+    {
+      "key": "J9 a person who may only look is given no way to change anything",
+      "ok": true,
+      "detail": "G2G VP ViewerA PBTest employee PLATFORM SERVICES Workflows Schedules Integrations Communication AI Stack Process builder Field settings Knowledge Graph Platform Services Intelligence Browse every module → Platform services SETUP AND CONFIGURATION Process builder Write down how recurring work gets do"
+    },
+    {
+      "key": "J9 the same person opening a process finds no Save, Publish or Start",
+      "ok": true,
+      "detail": "G2G VP ViewerA PBTest employee PLATFORM SERVICES Workflows Schedules Integrations Communication AI Stack Process builder Field settings Knowledge Graph Platform Services Intelligence Browse every module → All processes SETUP AND CONFIGURATION Process builder PB UI Onboarding 114815 Published View on"
+    }
+  ],
+  "processId": 22,
+  "runId": 16,
+  "viewerProblems": {
+    "console": [],
+    "page": [],
+    "requests": []
+  },
+  "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+  },
+  "finished": "2026-12-15T11:51:29.356Z",
+  "ok": 16,
+  "failed": 1
+}

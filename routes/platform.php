@@ -275,3 +275,7 @@ Route::prefix('api/platform')
             Route::delete('/integrations/{key}', [IntegrationController::class, 'destroy']);
         });
     });
+
+// The Process builder's own API (/api/platform/process-builder). It is declared in its own file, with its own prefix and middleware, because it is gated differently from
+// everything above: one right per verb for the people who build processes, and a token-only half for the people who work a run (CONTRACT.md sections 5 and 6).
+require __DIR__ . '/process.php';

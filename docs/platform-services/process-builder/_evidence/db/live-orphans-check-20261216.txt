@@ -1,0 +1,9 @@
+connection live, version 10.1.48-MariaDB, now 2026-12-16 09:52:07
+--- the running native run(s) and the tasks their steps hold
+  {"run_id":1,"tenant":6,"run_status":"running","run_step":2,"step_node_key":"7fd309c5-2c81-4823-8af4-56b995040a97","step_status":"in_progress","task_id":3686,"step_updated":"2026-10-05 13:06:05","task_status":"PENDING","task_assignee":49,"task_syear":"2026","task_updated":"2026-10-05 13:06:05"}
+--- organisation 16: the idempotency keys of the deleted old process 4 and the tasks they point at
+  {"idempotency_key":"process-4-step-1","task_id":4560,"task_status":"PENDING","task_assignee":480,"task_giver":480,"task_syear":"2026","deleted_at":null,"updated_at":"2026-11-19 10:51:00"}
+  {"idempotency_key":"process-4-step-2","task_id":4561,"task_status":"PENDING","task_assignee":480,"task_giver":480,"task_syear":"2026","deleted_at":null,"updated_at":"2026-11-19 10:51:00"}
+  {"idempotency_key":"process-4-step-3","task_id":4562,"task_status":"PENDING","task_assignee":480,"task_giver":480,"task_syear":"2026","deleted_at":null,"updated_at":"2026-11-19 10:51:00"}
+  {"idempotency_key":"process-4-step-4","task_id":4563,"task_status":"PENDING","task_assignee":480,"task_giver":480,"task_syear":"2026","deleted_at":null,"updated_at":"2026-11-19 10:51:00"}
+old process 4 still there? 0 row(s) in g2g_process; its task rows: 0 in g2g_process_task
