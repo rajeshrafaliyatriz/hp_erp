@@ -133,6 +133,9 @@ final class DefinitionValidator
 
         $facts = $builtins;
         foreach ($def->fields as $field) {
+            if ($field->internal) {
+                continue;   // an action's fact, not a person's: no condition and no {{word}} may name it
+            }
             $facts[$field->key] = ['label' => $field->label, 'type' => $field->type];
         }
 
