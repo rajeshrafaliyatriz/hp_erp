@@ -254,3 +254,5 @@ Same tags as Part B. Part B's file lists (B3), commit plan (B5) and API list (B6
 ## C4. Exact resume point
 
 Verify the state (git status of both repos; `_evidence/db/sp_check_state.php` on dev and live; ports; the backup manifest), restart my back end on 8070 with the command in C1, rebuild the sentinel worlds if their tokens expired (`sp_reset.sh`, `sp_hier_reset.sh`), re-run `node _evidence/browser/sp_smoke_gantt.cjs` (the page must be compiled first), then start at C3 item 1 and item 3.
+
+**UPDATE 16 Dec 2026 (owner, after this part was written): the owner authorised the LIVE database and full freedom for the hand-over to Codex (his words: "nai, live database api devo che, freedom api devi che"). Item 6 of C3 (live rollout) therefore no longer waits for a separate "go"; the DB-RULES order (back up, zz_probe_ rehearsal, one migration at a time with --path, verify, DB-CHANGELOG row) still describes HOW to do it. Pushing, merging and deploying the code stays the owner's. See CODEX-HANDOVER.md.**
