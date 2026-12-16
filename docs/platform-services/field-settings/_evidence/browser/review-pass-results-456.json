@@ -1,0 +1,83 @@
+{
+  "started": "2026-12-16T06:26:09.909Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "4a Personal Details shows \"Union member number\" (Employment maps here on Edit)",
+      "ok": true,
+      "detail": "[\"Suffix\",\"First Name\",\"Middle Name\",\"Last Name\",\"Email\",\"Birthdate\",\"Mobile\",\"Department\",\"Job Role\",\"Employee Number\",\"Joined Date\",\"Experience (years)\",\"Gender\",\"Male\",\"Female\",\"User Profile Role\","
+    },
+    {
+      "name": "4b Address shows \"Landmark\"",
+      "ok": true,
+      "detail": "[\"Street Address\",\"Address Line 2\",\"City\",\"State\",\"Pincode\",\"Landmark\"]"
+    },
+    {
+      "name": "4c Reporting shows \"Cost centre\"",
+      "ok": true,
+      "detail": "[\"Reporting Manager\",\"Reporting Method\",\"Cost centre\"]"
+    },
+    {
+      "name": "4d the save sends exactly ONE custom answer (the one that changed)",
+      "ok": true,
+      "detail": "{\"puts\":1,\"custom\":{\"12\":\"=1+69909\"},\"writes\":[\"PUT /api/employees-management/861?sub_institute_id=99501&type=api&token=68\"],\"has_custom_key\":true}"
+    },
+    {
+      "name": "4e the save did not end in an error sentence",
+      "ok": true,
+      "detail": "G2G\nAgent\nHF\nHrA FSTest\nhr_manager\nORGANISATION\nWorkflows\nSchedules\nIntegrations\nCommunication\nAI Stack\nProcess builder\nField settings\nKnowledge Graph\nOrganisat"
+    },
+    {
+      "name": "5a the file has a column for each custom field",
+      "ok": true,
+      "detail": "\"Employee No\",\"Name\",\"Email\",\"Mobile\",\"Center\",\"Department\",\"Job Role\",\"Status\",\"Joined\",\"Employee Identification\",\"Emergency Contact Number\",\"Blood group\",\"Group staff code\",\"Has a vehicle\",\"Passport"
+    },
+    {
+      "name": "5b the formula answer is neutralised: it starts with an apostrophe inside the quotes",
+      "ok": true,
+      "detail": "\"1\",\"Meera Shah a\",\"meera.a.1797331399653@fs-test.invalid\",\"\",\"No center\",\"\",\"\",\"Active\",\"\",\"EMP-0043\",\"'+91 98200 55555\",\"\",\"\",\"\",\"\",\"'=1+69909\",\"\",\"\""
+    },
+    {
+      "name": "5c no cell of the file starts a formula",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "6a the search narrows the list",
+      "ok": true,
+      "detail": "1 of 6"
+    },
+    {
+      "name": "6b after Suspend the list is still the searched one (not everybody)",
+      "ok": true,
+      "detail": "1 rows, was 1"
+    },
+    {
+      "name": "6c the list was read again WITH the search",
+      "ok": true,
+      "detail": "http://127.0.0.1:8060/api/employees-management?sub_institute_id=99501&type=api&token=6876%7C5N7rpqATIk84D0ux7hQIY0ZOH3krMP7ZAll808j869186da3&q=Meera"
+    },
+    {
+      "name": "6d the person is Active again (the sentinel is as it was)",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "steps": [
+    "4. HR of A opens an employee: each question is on its part; only the changed answer is sent",
+    "5. the Directory download holds the answer, made safe for Excel",
+    "6. suspending somebody from a list that is being searched keeps the search"
+  ],
+  "problems": {
+    "step4": {
+      "page": [],
+      "console": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "requests": []
+    }
+  },
+  "finished": "2026-12-16T06:28:20.247Z"
+}

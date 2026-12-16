@@ -1,0 +1,32 @@
+{
+  "started": "2026-12-16T05:31:59.372Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "1a the tabs are exactly \"Add employee\" and \"Edit employee\"",
+      "ok": true,
+      "detail": "[\"Add employee\",\"Edit employee\"]"
+    },
+    {
+      "name": "1b no tab for the profile or the directory",
+      "ok": true,
+      "detail": "[\"Add employee\",\"Edit employee\"]"
+    },
+    {
+      "name": "1c the Edit employee tab opens without the load-failed card",
+      "ok": false,
+      "detail": "G2G\nAF\nAdminA FSTest\nadministrator\nPLATFORM SERVICES\nWorkflows\nSchedules\nIntegrations\nCommunication\nAI Stack\nProcess bui"
+    }
+  ],
+  "steps": [
+    "1. the editor for Employee has the two forms as its tabs, and both open"
+  ],
+  "problems": {
+    "step1": {
+      "page": [],
+      "console": [],
+      "requests": []
+    }
+  },
+  "finished": "2026-12-16T05:36:09.539Z"
+}

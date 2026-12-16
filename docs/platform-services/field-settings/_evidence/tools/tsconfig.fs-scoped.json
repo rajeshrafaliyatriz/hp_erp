@@ -1,0 +1,43 @@
+{
+  "extends": "C:/Users/MILAN/Downloads/g2gv0/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "baseUrl": "C:/Users/MILAN/Downloads/g2gv0",
+    "skipLibCheck": true
+  },
+  "include": [
+    "C:/Users/MILAN/Downloads/g2gv0/next-env.d.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-asset-modal.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-campaign-modal.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-contact-modal.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-faq-modal.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-invoice-modal.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-lead-modal.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-opportunity-modal.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-organization-modal.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-quote-modal.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-sales-order-modal.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-service-contract-modal.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/crm/create-ticket-modal.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/fields/editor/copy.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/fields/editor/editor-model.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/fields/manage-fields-link.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/hrms/hrit/leave-management/leave-requests/components/LeaveApplyDrawer.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/organization/edit-employee/personal-info-tab.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/organization/employee-directory-parts/add-employee-sheet.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/hooks/use-leave.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/services/hrms/leave.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/platform/custom-field-values.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/platform/custom-field-values.test.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/fields/answers-notice.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/fields/answers-notice.test.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/fields/add-employee-sheet.test.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/fields/edit-employee-tab.test.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/fields/leave-apply-drawer.test.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/fields/leave-apply-request.test.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/fields/editor-model.test.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/crm/custom-fields-in-modals-1.test.tsx"
+  ],
+  "exclude": []
+}
