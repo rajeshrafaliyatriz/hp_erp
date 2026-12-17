@@ -17,7 +17,7 @@ use Tests\TestCase;
  * The entity registry (`config/fields.php`): the one list of what can carry a custom field. These are the tests that make "an entry with no owner check" impossible to ship: every entry
  * must name a rule that exists, a table that exists with its organisation and id columns, a default section that is one of its sections, and guard entries that name one of its screens.
  *
- * They also compare the registry with the generated census (`_evidence/census/entities.csv`): the fifteen records that could carry a field before the rebuild must still be there, under
+ * They also compare the registry with the generated census (`_evidence/census/entities.csv`): the records that could carry a field before the rebuild must still be there, under
  * the same table names, so that no stored answer is orphaned by a rename.
  */
 class FieldRegistryTest extends TestCase
@@ -31,7 +31,7 @@ class FieldRegistryTest extends TestCase
         parent::setUp();
         $this->buildFieldsWorld();
 
-        foreach (['hrms_emp_leaves', ...self::CRM] as $table) {
+        foreach (['hrms_emp_leaves', 's_competency_career_paths', ...self::CRM] as $table) {
             Schema::create($table, function ($t) {
                 $t->bigIncrements('id');
                 $t->unsignedBigInteger('sub_institute_id')->nullable();
@@ -46,12 +46,12 @@ class FieldRegistryTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_the_registry_as_shipped_is_healthy_and_holds_exactly_the_fifteen_records_that_could_carry_a_field_before(): void
+    public function test_the_registry_as_shipped_is_healthy_and_holds_exactly_the_registered_records_that_could_carry_a_field(): void
     {
         $registry = new EntityRegistry();
 
         $this->assertSame([], $registry->problems());
-        $this->assertEqualsCanonicalizing(['tbluser', 'hrms_emp_leaves', ...self::CRM], array_keys($registry->all()));
+        $this->assertEqualsCanonicalizing(['tbluser', 'hrms_emp_leaves', 's_competency_career_paths', ...self::CRM], array_keys($registry->all()));
 
         foreach ($registry->all() as $key => $entity) {
             $this->assertSame($key, $entity->table, "{$key}: the key IS the table name, so no stored row is orphaned");

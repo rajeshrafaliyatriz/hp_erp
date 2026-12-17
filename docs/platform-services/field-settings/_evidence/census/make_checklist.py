@@ -68,12 +68,24 @@ ORDER['Add'] = OK + ': the Add dialog (as for the other records); NOT BUILT: "Cr
 INVOICE = dict(CRM)
 INVOICE['Add'] = OK + ': the Add dialog (as for the other records); NOT BUILT: "Create from Sales Order" copies server-side and asks no custom question (owner decision pending)'
 
+CAREER = {
+    'Add': OK + ': the existing CareerPathForm asks the custom questions in its create dialog and sends them with the career-path request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the same existing CareerPathForm asks the custom questions in its edit dialog and sends them with the career-path update request (registry and form coverage)',
+    'Page': NO + ': the career-path screen has no read-only custom-field detail surface',
+    'List column': NO + ': the career-path list shows no custom columns',
+    'Filter': NO + ': the career-path list has no custom-field filter',
+    'Download': NO + ': the career-path list has no custom-field download',
+    'Import': NO + ': career paths have no custom-field import flow',
+    'Report': NO + ': no career-path report module reads custom fields',
+}
+
 MATRIX = {
     'tbluser': EMPLOYEE,
     'hrms_emp_leaves': LEAVE,
     'crm_products': PRODUCT,
     'crm_sales_orders': ORDER,
     'crm_invoices': INVOICE,
+    's_competency_career_paths': CAREER,
 }
 for table in ['crm_leads', 'crm_contacts', 'crm_organizations', 'crm_campaigns', 'crm_opportunities', 'crm_quotes', 'crm_tickets', 'crm_faqs', 'crm_service_contracts', 'crm_assets']:
     MATRIX[table] = CRM
@@ -83,7 +95,7 @@ def registered_tables():
     """The record tables of `config/fields.php` (the keys of 'entities'), read from the file so this script and the registry cannot disagree."""
     text = open(CONFIG, encoding='utf-8').read()
     tables = re.findall(r"^\s{8}'([a-z_]+)' => \[\s*$", text, re.M)
-    return [t for t in tables if t in MATRIX or t.startswith(('crm_', 'tbl', 'hrms_'))]
+    return [t for t in tables if t in MATRIX or t.startswith(('crm_', 'tbl', 'hrms_', 's_'))]
 
 
 def classify(row, registered):

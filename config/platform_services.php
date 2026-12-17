@@ -649,6 +649,7 @@ return [
         // with no form behind it. See CustomFieldValueController::recordBelongsToTenant()
         // for the matching tenant-ownership check this table needed.
         'hrms_emp_leaves' => ['label' => 'Leave request', 'module' => 'hrms'],
+        's_competency_career_paths' => ['label' => 'Competency career path', 'module' => 'competency'],
         // CRM Marketing migration. The system fields confirmed from the
         // legacy CRM (Lead Status, Account Type, Campaign Status, etc.) are
         // real columns on these tables, not custom fields - this entry only

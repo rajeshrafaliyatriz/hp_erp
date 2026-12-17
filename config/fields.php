@@ -37,6 +37,7 @@ return [
     'modules' => [
         'organization' => 'Organisation',
         'hrms' => 'HR and leave',
+        'competency' => 'Talent Management',
         'crm' => 'Sales, marketing and support',
     ],
 
@@ -133,6 +134,43 @@ return [
 
         // ── Sales & Marketing Intelligence ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
         // The CRM tables carry only admin-ADDED fields on top of their fixed real columns. Rights are the CRM's own: the menu matrix row of the screen (`menuright` / `platformright`).
+        // ── Talent > Development & Career Paths ───────────────────────────────────────────────────────────────────────────────────────────────
+        's_competency_career_paths' => [
+            'label' => 'Career path',
+            'plural' => 'Career paths',
+            'module' => 'competency',
+            'module_label' => 'Talent Management',
+            'sub_module' => 'Development & Career Paths',
+            'table' => 's_competency_career_paths',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Create career path',
+                'edit' => 'Edit career path',
+                'detail' => 'Career path details',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/competency/career-paths', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/competency/career-paths/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Path name', 'section' => 'details'],
+                ['label' => 'Department', 'section' => 'details'],
+                ['label' => 'Status', 'section' => 'details'],
+                ['label' => 'Description', 'section' => 'details'],
+                ['label' => 'Role steps', 'section' => 'details'],
+            ],
+        ],
+
         'crm_leads' => [
             'label' => 'Lead', 'plural' => 'Leads', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Marketing > Leads',
             'table' => 'crm_leads', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
