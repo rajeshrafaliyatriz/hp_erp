@@ -177,6 +177,7 @@ NO_FRONTEND_FORM = {
     's_user_jobrole_task': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; the only historical Next route was removed and had zero callers, so no tenant-owned user-facing record can be resolved for Field settings.',
     's_user_jobrole': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; current callers use it only as a read-only lookup, so no tenant-owned user-facing record can be resolved for Field settings.',
     'g2g_product_claims': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; the only current caller reads approved claims for the outreach gate, so no tenant-owned user-facing record can be resolved for Field settings.',
+    'g2g_product_master': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; the Product Portfolio reads master records and writes only sub-product offer records, so no tenant-owned user-facing master-record form can be resolved for Field settings.',
 }
 
 # Some census rows point at a tenant table but their current g2gv0 screen is an

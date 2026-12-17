@@ -379,3 +379,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** red-first PHP test; red-first frontend source-wiring contract; final `FieldDocumentFolderTest` + `FieldRegistryTest` + `FieldChecklistTest` 20 tests / 884 assertions; frontend source contract 1/1; scoped TypeScript exit 0; checklist generator 212 rows with 26 DONE, 68 NOT REACHED, 118 NOT APPLICABLE, 24 A4 and 5 A3. The full `tests/Feature/Fields` suite returned 197 passed and 2 unrelated pre-existing failures, so it is not claimed green. Raw evidence is `_evidence/s12-document-folders-output-20261217.md`.
 
 **Not verified:** direct document-screen browser rendering (the Node harness cannot parse the existing `folder-icon-3d.css` import), full project/frontend regression, mutation proof, MariaDB 10.1/db3/live schema, remote document storage proof, deploy rehearsal, merge, push/PR, the next S12 row, S13-S20, and reviewer/CI outcome. No schema migration or JSON column was added; test tables are in-memory only.
+
+## 34. 17 December 2026: S12 product master census closure
+
+**S12 `g2g_product_master` closure Status: DONE 2026-12-17.** The first remaining census row was checked against the current g2gv0 Product Portfolio sources. The master-product page reads master records, while current writes are for sub-product/offer records; no current g2gv0 form or frontend writer for a tenant-owned `g2g_product_master` record was found. Per the handover, the row is closed as `NOT APPLICABLE (A3)` with an explicit generator reason. No registry entry, guard, policy, migration, JSON column, frontend form, or dropdown UI was added.
+
+**Verified:** red-first `FieldChecklistTest` failed because the row was `NOT REACHED`; after the explicit `NO_FRONTEND_FORM` entry, the generator produced 212 rows with 26 DONE, 67 NOT REACHED, 119 NOT APPLICABLE, 24 A4 and 6 A3; `FieldChecklistTest` + `FieldRegistryTest` passed with 17 tests / 852 assertions. Raw evidence is `_evidence/s12-product-master-closure-output-20261217.md`.
+
+**Not verified:** full PHP/frontend regression, fresh Product Portfolio browser proof, mutation proof, MariaDB 10.1/db3, deploy rehearsal, merge, push/PR, CI/reviewer outcome, the next S12 row, and S13-S20. No schema migration or JSON column was added.

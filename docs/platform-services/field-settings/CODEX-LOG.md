@@ -524,3 +524,13 @@ Before S12 `department_policies` evidence/progress commit - senior review:
 (d) Failed test before my change: verified: the evidence preserves the red-first PHP/frontend failures and final green outputs; no assertion is weakened.
 (e) Not run: fresh browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
 (f) Files outside the step: verified: only the explicit evidence, progress, append-only log, and scoped TypeScript manifest are intended; unrelated hp paths and g2 `next-env.d.ts` remain untouched and unstaged. No push, merge, deploy, or force operation is part of this evidence commit.
+
+Before S12 `g2g_product_master` evidence/test commit - senior review:
+(a) Organisation scope: read in source: this closure changes only the generated census classification and its locked test; it does not read or write application organisation data, and no request organisation value is introduced.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, registry entry, policy, or db3 command is included; the closure is documentation/test classification only. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: only `FieldChecklistTest`, the census generator, the generated checklist/CSV, progress, evidence, and log consume these changes; no application reader is changed.
+(d) Failed test before my change: verified: the red checklist test showed `g2g_product_master` was still `NOT REACHED`; after the explicit `NO_FRONTEND_FORM` mapping, the focused checklist and registry tests passed. No assertion was weakened.
+(e) Not run: full PHP/frontend regression, fresh Product Portfolio browser proof, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit checklist test, generator, generated checklist/CSV, evidence, progress, and append-only log are intended; unrelated hp shared-session paths and g2 `next-env.d.ts` remain untouched and unstaged. No push, merge, deploy, reset, stash, or force operation is part of this commit.
+
+2026-12-17 | S12 `g2g_product_master` census closure | closed the first remaining B row as `NOT APPLICABLE (A3)` because source read found no current g2gv0 master-record form or frontend writer; the Product Portfolio writes sub-product/offer records instead | red-first `FieldChecklistTest`; source read; checklist generator; focused `FieldChecklistTest` + `FieldRegistryTest` | verified: 17 tests/852 assertions, generator 212 rows with 26 DONE/67 NOT REACHED/119 NOT APPLICABLE and 6 A3; unverified: full regression, browser/mutation/db3, deploy/merge/push/PR, next S12, S13-S20, and CI/reviewer outcome

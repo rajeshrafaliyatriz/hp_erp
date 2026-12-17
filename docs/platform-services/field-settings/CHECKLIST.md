@@ -5,8 +5,8 @@
 | Verdict | Rows | What it means |
 |---|---|---|
 | **DONE** | 26 | In the registry, forms adopted. The surface matrix below says what is proven (and how) and what is NOT built. |
-| **NOT APPLICABLE** | 118 | A reason is written on every row: legacy Blade screen (A1: 71), a setting or catalogue (A2: 18), no tenant-owned record table (A3: 5), an administration form (A4: 24). |
-| **NOT REACHED** | 68 | Stage B: business records on the new front end whose forms have not been adopted. **Not reached, said plainly**; each row lists what adopting it needs. |
+| **NOT APPLICABLE** | 119 | A reason is written on every row: legacy Blade screen (A1: 71), a setting or catalogue (A2: 18), no tenant-owned record table (A3: 6), an administration form (A4: 24). |
+| **NOT REACHED** | 67 | Stage B: business records on the new front end whose forms have not been adopted. **Not reached, said plainly**; each row lists what adopting it needs. |
 
 The prompt asked for every module and sub-module. This run closed Stage A (the employee to near full depth, Leave, and the 13 Sales and Marketing records) and left Stage B open; the engine is built so that adopting a record is one registry entry, one guard entry per write route and one hook call in its form.
 
@@ -133,11 +133,11 @@ The prompt asked for every module and sub-module. This run closed Stage A (the e
 | NOT APPLICABLE (A2) | no menu row | Smtp detail (`smtp_details`) | `smtp_details` | A setting or catalogue of the platform, not a record of a person or a company: there is nothing an organisation's own question could sensibly be asked about. |
 | NOT APPLICABLE (A2) | no menu row | Custom field (`tblcustom_fields`) | `tblcustom_fields` | A setting or catalogue of the platform, not a record of a person or a company: there is nothing an organisation's own question could sensibly be asked about. |
 
-### (no menu row) portfolio (1 not reached)
+### (no menu row) portfolio (1 not applicable)
 
 | Verdict | Sub-module | Record | Table | Why / what it needs |
 |---|---|---|---|---|
-| NOT REACHED (B) | no menu row | Product master (`g2g_product_master`) | `g2g_product_master` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `g2g_product_master`, organisation column `sub_institute_id`, a record rule); a guard entry per write route (POST api/portfolio/import; POST api/portfolio/offers; POST api/crm/recycle-bin/{type}/{id}/restore; PUT api/portfolio/offers/{id}); a form (the census found no form file for it) |
+| NOT APPLICABLE (A3) | no menu row | Product master (`g2g_product_master`) | `g2g_product_master` | No current g2gv0 form or frontend caller exists for this record or any of its write routes; the Product Portfolio reads master records and writes only sub-product offer records, so no tenant-owned user-facing master-record form can be resolved for Field settings. |
 
 ### (no menu row) product-master (1 not applicable)
 
