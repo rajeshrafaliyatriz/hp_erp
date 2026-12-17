@@ -384,3 +384,13 @@ Before S12 `org_locations` evidence-only commit - senior review:
 (d) Failed test before my change: verified: the document preserves the red-first PHP and frontend outputs and the final green outputs; no expectation was weakened.
 (e) Not run: fresh browser proof, full regression, mutation, db3 for this slice, remaining S12, and S13-S20.
 (f) Files outside the step: verified: only the explicit evidence file and this append-only review block are intended; unrelated session-modified paths remain unstaged.
+
+2026-12-17 | S12 `org_locations` push and PR record | pushed hp_erp commits `aceb5ca7`, `90fe6280` from `Milan-2` and g2gv0 commit `01f4f9c2` from `milan1`; opened hp PR https://github.com/rajeshrafaliyatriz/hp_erp/pull/660 and g2 PR https://github.com/zeeltank/g2gv0/pull/457 | `git push origin Milan-2`; `git push origin milan1`; `gh pr create` for each | verified: push output and PR URLs; unverified: reviewer/CI result, merge, deploy, browser proof, full regression, mutation, db3, remaining S12, and S13-S20
+
+Before S12 `org_locations` push/PR record commit - senior review:
+(a) Organisation scope: verified/read in source: this commit records branch and PR metadata only; it does not read or write application organisation data.
+(b) MariaDB 10.1 / absent column: verified: this commit adds no code, DDL, migration, or JSON column.
+(c) Other readers: verified: only the append-only field-settings log consumes this record; no product reader changes.
+(d) Failed test before my change: verified: the S12 red-first failures and final green checks are already recorded above; no test expectation changed here.
+(e) Not run: reviewer/CI result, merge, deploy, fresh browser proof, full regression, mutation, db3 for this slice, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only `CODEX-LOG.md` is intended for this record; shared-session paths remain untouched.
