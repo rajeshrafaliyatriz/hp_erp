@@ -157,3 +157,13 @@ Before S9b completion commit - senior review:
 (d) Failed test before change: verified: the PHP structural and functional guard tests were red before the product change; unverified: a separately captured front-end red run before implementation was not retained. The first browser audit failures were harness failures and remain recorded; after correction the resumed nine-check proof passed.
 (e) Not run: full PHP/frontend regression, mutation consolidation, MariaDB 10.1/db3, deploy rehearsal, S9c, and S12 onward. The prior stop evidence is retained as historical evidence, not counted as the final browser result.
 (f) Files outside the step: verified: this commit stages only the explicit S9b evidence, progress, and log paths. The external browser probe/session remain outside both repositories; unrelated hp status paths and g2 `next-env.d.ts` are untouched and unstaged.
+
+2026-12-17 | S9c | corrected the stale Field settings registry subtitle after S9b expanded the live conversion surfaces | red-first `lib/platform/registry-field-settings.test.ts`; scoped TypeScript | verified: red-first test failed on `two today`, focused test passed 1/1 after the smallest registry copy change, scoped tsc exit 0, no new dropdown UI or route/schema change; unverified: full regression, mutation consolidation, MariaDB 10.1/db3, and S10 onward
+
+Before S9c completion commit - senior review:
+(a) Organisation scope: verified: this is registry copy only; it does not read, write, or override organisation identity. The runtime field flows remain token-scoped from S9b.
+(b) MariaDB 10.1 / absent column: verified: S9c changes no migration, column, JSON field, query, or database behavior. No db3 command was run.
+(c) Other readers: read/grep: `packages/platform-services-core/src/registry.ts`, its `PlatformService` shape, and `ServiceDetail.tsx` where `todayInG2g` is rendered as the service subtitle. The focused test reads the exported registry entry.
+(d) Failed test before change: verified: the new registry-copy test failed before the source change because `two today` was still present; after the copy-only patch it passed 1/1. No assertion was weakened.
+(e) Not run: full frontend/PHP regression, mutation consolidation, MariaDB 10.1/db3, deploy rehearsal, and S10 onward.
+(f) Files outside the step: verified: the g2 commit stages only `packages/platform-services-core/src/registry.ts` and `lib/platform/registry-field-settings.test.ts`; the hp commit stages only the explicit S9c evidence, progress, and log paths. Existing unrelated hp status paths and g2 `next-env.d.ts` remain untouched and unstaged.

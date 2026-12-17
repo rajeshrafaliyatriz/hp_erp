@@ -238,7 +238,7 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 
 **Verified:** red-first PHP checks failed in 4 cases, then the locked PHP check passed with 224 tests and 562 assertions; red-first frontend checks failed in 4 cases, then the frontend validation/vector check passed with 302 tests; the shared vector hash check passed; scoped TypeScript check exited 0. Raw output is `_evidence/s9a-phone-output-20261217.md`.
 
-**Not verified:** S9c registry subtitle, full regression, mutation proof, MariaDB 10.1/db3, and S12 onward.
+**Not verified:** full regression, mutation proof, MariaDB 10.1/db3, and S10 onward.
 
 **Correction to the historical S11 note:** S9a and S9b are now DONE; only S9c and later work remain unverified. The older sentence saying S9 was waiting for owner decisions is superseded by the decisions recorded on 17 Dec 2026.
 
@@ -248,6 +248,14 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 
 **Verified:** PHP `FieldCrmGuardTest` passed with 9 tests and 160 assertions; the targeted front-end conversion/modal and sales-order page tests passed 37/37; scoped TypeScript exited 0; the existing project field control path was read in source and covered by the targeted tests; the resumed real-browser proof passed all 9 named checks, including both empty-answer stops and both successful guarded conversions. Raw output is `_evidence/s9b-conversion-output-20261217.md`.
 
-**Not verified:** the earlier harness failures are retained as historical stop evidence; the resumed proof corrected the harness and passed. Full regression, mutation proof, MariaDB 10.1/db3, S9c, and all later steps remain unverified.
+**Not verified:** the earlier harness failures are retained as historical stop evidence; the resumed proof corrected the harness and passed. Full regression, mutation proof, MariaDB 10.1/db3, and S10 onward remain unverified.
 
 **Historical note:** `lib/agent/a11y.ts` itself cannot attach to live Chromium because it is the jsdom-side helper; its 3-test contract is verified separately. Full regression, mutation proof, MariaDB 10.1/db3, S9c, and S12 onward remain unverified. The S9a owner decisions are recorded above; S9a and S9b are DONE.
+
+## 18. 17 December 2026: S9c registry subtitle
+
+**S9c Status: DONE 2026-12-17.** The Field settings registry subtitle no longer claims that only two records are live. It now describes the employee and leave request surfaces plus the guarded sales-order-from-quote and invoice-from-sales-order conversion dialogs. No route, schema, or dropdown component was changed.
+
+**Verified:** red-first registry-copy test failed on the stale `two today` text, then passed 1/1 after the smallest `registry.ts` copy correction; scoped TypeScript exited 0. Raw output is `_evidence/s9c-registry-output-20261217.md`.
+
+**Not verified:** full regression, mutation proof, MariaDB 10.1/db3, and S10 onward.
