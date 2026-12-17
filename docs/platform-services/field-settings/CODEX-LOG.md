@@ -376,3 +376,11 @@ Before S12 `org_locations` g2gv0 commit - senior review:
 (d) Failed test before my change: verified: `center-custom-fields.test.tsx` timed out waiting for the field because no resolver request was made; after the hook/section/payload change it passed 1/1. No test was weakened.
 (e) Not run: fresh browser Centers proof, full frontend regression, mutation proof, backend live/db3, deploy rehearsal, remaining S12, and S13-S20.
 (f) Files outside the step: yes, `services/organization/centers.ts` was updated only to type the existing `custom_fields` payload, and the named scoped tsc list/test/evidence files support the adoption. Unrelated `next-env.d.ts` remains untouched and unstaged.
+
+Before S12 `org_locations` evidence-only commit - senior review:
+(a) Organisation scope: verified/read in source: this document records test output only; it performs no application read or write and introduces no organisation input.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration or db3 write; no schema change is included.
+(c) Other readers: verified: only the field-settings progress/log/checks consume this evidence; no product reader is changed.
+(d) Failed test before my change: verified: the document preserves the red-first PHP and frontend outputs and the final green outputs; no expectation was weakened.
+(e) Not run: fresh browser proof, full regression, mutation, db3 for this slice, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence file and this append-only review block are intended; unrelated session-modified paths remain unstaged.
