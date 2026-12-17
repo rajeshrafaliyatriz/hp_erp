@@ -9,6 +9,7 @@ use App\Services\Fields\EntityRegistry;
 use App\Services\Fields\FieldRefusal;
 use App\Services\Fields\PolicyFactory;
 use App\Services\Fields\ValueStore;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -30,13 +31,125 @@ class LeaveFieldsTest extends TestCase
     {
         parent::setUp();
         $this->buildFieldsWorld();
+        DB::connection()->getPdo()->sqliteCreateFunction(
+            'CONCAT_WS',
+            fn ($separator, ...$parts) => implode((string) $separator, array_filter($parts, fn ($part) => $part !== null && $part !== '')),
+            -1
+        );
 
         Schema::create('hrms_emp_leaves', function ($t) {
             $t->bigIncrements('id');
             $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->unsignedBigInteger('department_id')->nullable();
             $t->unsignedBigInteger('user_id')->nullable();
+            $t->unsignedBigInteger('leave_type_id')->nullable();
+            $t->string('day_type')->nullable();
+            $t->string('slot')->nullable();
+            $t->date('from_date')->nullable();
+            $t->date('to_date')->nullable();
+            $t->string('comment', 255)->nullable();
+            $t->string('hod_comment', 50)->nullable();
+            $t->date('hod_comment_date')->nullable();
+            $t->string('hr_remarks', 100)->nullable();
+            $t->date('hr_remark_date')->nullable();
+            $t->string('approved_by')->nullable();
+            $t->string('status')->nullable();
+            $t->decimal('chargeable_days', 6, 2)->nullable();
+            $t->unsignedBigInteger('created_by')->nullable();
+            $t->unsignedBigInteger('updated_by')->nullable();
+            $t->unsignedBigInteger('deleted_by')->nullable();
+            $t->timestamps();
             $t->timestamp('deleted_at')->nullable();
         });
+        Schema::table('tbluser', function ($t) {
+            $t->unsignedBigInteger('department_id')->nullable();
+            $t->date('probation_period_to')->nullable();
+        });
+        Schema::create('hrms_leave_types', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('leave_type_id')->nullable();
+            $t->string('leave_type', 30)->nullable();
+            $t->integer('sort_order')->nullable();
+            $t->integer('status')->default(1);
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->timestamp('deleted_at')->nullable();
+        });
+        Schema::create('hrms_leave_allocation', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('employee_id')->nullable();
+            $t->unsignedBigInteger('department_id')->nullable();
+            $t->unsignedBigInteger('leave_type_id')->nullable();
+            $t->integer('year')->nullable();
+            $t->decimal('value', 6, 2)->default(0);
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->timestamp('deleted_at')->nullable();
+        });
+        Schema::create('hrms_weekdays', function ($t) {
+            $t->bigIncrements('id');
+            $t->string('day', 50)->nullable();
+            $t->string('day_type', 50)->nullable();
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->timestamp('deleted_at')->nullable();
+        });
+        Schema::create('hrms_holidays', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->string('holiday_name')->nullable();
+            $t->string('department')->nullable();
+            $t->date('from_date')->nullable();
+            $t->date('to_date')->nullable();
+            $t->timestamp('deleted_at')->nullable();
+        });
+        Schema::create('hrms_leave_workflow_settings', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->boolean('reporting_manager_enabled')->default(true);
+            $t->boolean('department_head_enabled')->default(true);
+            $t->boolean('hr_enabled')->default(false);
+            $t->boolean('multi_level_enabled')->default(false);
+            $t->unsignedTinyInteger('multi_level_count')->default(2);
+            $t->boolean('escalation_enabled')->default(true);
+            $t->unsignedInteger('escalation_time')->default(24);
+            $t->string('escalation_unit')->default('hours');
+            $t->string('escalate_to')->default('hr');
+            $t->unsignedBigInteger('created_by')->nullable();
+            $t->unsignedBigInteger('updated_by')->nullable();
+            $t->timestamps();
+            $t->timestamp('deleted_at')->nullable();
+        });
+        Schema::create('hrms_leave_approval_steps', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('leave_id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->unsignedTinyInteger('step_order');
+            $t->string('approver_role', 40);
+            $t->string('approver_user_id')->nullable();
+            $t->string('approver_user_name')->nullable();
+            $t->string('step_name')->nullable();
+            $t->unsignedSmallInteger('sla_hours')->nullable();
+            $t->string('on_breach')->nullable();
+            $t->boolean('require_comment')->default(false);
+            $t->string('source')->default('settings');
+            $t->unsignedBigInteger('workflow_id')->nullable();
+            $t->string('status')->default('waiting');
+            $t->unsignedBigInteger('approver_id')->nullable();
+            $t->string('approver_name')->nullable();
+            $t->string('comment')->nullable();
+            $t->timestamp('decided_at')->nullable();
+            $t->timestamp('pending_since')->nullable();
+            $t->timestamp('escalated_at')->nullable();
+            $t->string('escalated_to')->nullable();
+            $t->timestamp('created_at')->nullable();
+            $t->timestamp('updated_at')->nullable();
+        });
+        DB::table('hrms_leave_types')->insert([
+            'id'              => 1,
+            'leave_type_id'   => 'LTY001',
+            'leave_type'      => 'Casual Leave',
+            'sort_order'      => 1,
+            'status'          => 1,
+            'sub_institute_id'=> self::A,
+        ]);
         Schema::create('hrms_leave_role_permissions', function ($t) {
             $t->bigIncrements('id');
             $t->unsignedBigInteger('sub_institute_id')->nullable();
@@ -123,6 +236,45 @@ class LeaveFieldsTest extends TestCase
         }
 
         $this->assertSame(0, DB::table('g2g_custom_field_values')->count());
+    }
+
+    public function test_the_real_leave_controller_rejects_a_missing_required_field_and_saves_a_valid_answer(): void
+    {
+        $admin = $this->fieldsAdmin(self::A);
+        $field = $this->makeField($admin, [
+            'entity'   => 'hrms_emp_leaves',
+            'label'    => 'Reason detail',
+            'type'     => 'text',
+            'required' => 1,
+        ]);
+        $employee = $this->person('employee', [], self::A);
+        $date = Carbon::now()->addDay()->format('Y-m-d');
+        $payload = [
+            'leave_type_id' => 1,
+            'day_type'      => 'full',
+            'from_date'     => $date,
+            'to_date'       => $date,
+            'comment'       => 'Personal work',
+        ];
+
+        $missing = $this->withHeaders($employee['h'])
+            ->json('POST', '/api/leave/requests', $payload)
+            ->assertStatus(422);
+        $this->assertSame('This field is required.', $missing->json('errors')['custom_fields.' . $field][0]);
+        $this->assertSame(0, DB::table('hrms_emp_leaves')->count());
+
+        $response = $this->withHeaders($employee['h'])->json('POST', '/api/leave/requests', $payload + [
+            'custom_fields' => [$field => 'Working from home'],
+        ]);
+
+        $response->assertStatus(201)->assertJsonPath('data.id', fn ($id) => is_int($id) && $id > 0);
+        $leaveId = (int) $response->json('data.id');
+        $this->assertSame(1, DB::table('hrms_emp_leaves')->where('id', $leaveId)->count());
+        $this->assertSame('Working from home', DB::table('g2g_custom_field_values')->where([
+            'record_table' => 'hrms_emp_leaves',
+            'record_id'    => $leaveId,
+            'field_id'     => $field,
+        ])->value('value'));
     }
 
     public function test_the_registry_points_at_the_route_that_makes_a_leave_request_and_has_no_edit_route_because_there_is_none(): void

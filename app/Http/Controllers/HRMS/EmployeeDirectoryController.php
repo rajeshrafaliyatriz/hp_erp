@@ -246,6 +246,14 @@ class EmployeeDirectoryController extends Controller
             }
         }
 
+        if ($request->has(\App\Services\Fields\ListFilter::SORT_PARAM)) {
+            try {
+                app(\App\Services\Fields\ListFilter::class)->applySort($query, 'tbluser', $identity['user'], $request, 'u.id');
+            } catch (\App\Services\Fields\FieldRefusal $refusal) {
+                return response()->json(['status' => 0, 'message' => $refusal->getMessage(), 'errors' => $refusal->errors], $refusal->status);
+            }
+        }
+
         /*
          * F-145. This returned EVERY employee in the organisation - no
          * pagination, no LIMIT, no cap. At the largest organisation on the

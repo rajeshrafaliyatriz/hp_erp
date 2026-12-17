@@ -55,6 +55,37 @@ class ListFilterTest extends TestCase
         return $query;
     }
 
+    /** @param array{id: int} $person  @param list<int> $ids */
+    private function sorted(array $person, int $field, string $direction = 'asc', int $org = self::A, array $ids = []): array
+    {
+        $user = DB::table('tbluser')->where('id', $person['id'])->first();
+        $query = DB::table('tbluser as u')->where('u.sub_institute_id', $org)->whereNull('u.deleted_at');
+        if ($ids !== []) $query->whereIn('u.id', $ids);
+
+        app(ListFilter::class)->applySort($query, 'tbluser', $user, Request::create('/employees', 'GET', ['cf_sort' => $field . ':' . $direction]), 'u.id');
+
+        return array_map('intval', $query->pluck('u.id')->all());
+    }
+
+    /** @param array{id: int} $person */
+    private function sortRefusal(array $person, string $value, int $org = self::A): FieldRefusal
+    {
+        try {
+            $user = DB::table('tbluser')->where('id', $person['id'])->first();
+            app(ListFilter::class)->applySort(
+                DB::table('tbluser as u')->where('u.sub_institute_id', $org),
+                'tbluser',
+                $user,
+                Request::create('/employees', 'GET', ['cf_sort' => $value]),
+                'u.id',
+            );
+        } catch (FieldRefusal $refusal) {
+            return $refusal;
+        }
+
+        $this->fail('The custom-field sort was expected to be refused.');
+    }
+
     /** @param array{id: int} $person  @param array<array-key, mixed> $cf */
     private function refusal(array $person, array $cf): FieldRefusal
     {
@@ -333,5 +364,29 @@ class ListFilterTest extends TestCase
 
         $this->assertSame([], $this->listed($hr, $five), 'five conditions are fine');
         $this->assertStringContainsString('at most ' . ListFilter::MAX_CONDITIONS, $this->refusal($hr, $six)->getMessage());
+    }
+
+    public function test_custom_number_and_date_sorts_are_resolved_bound_and_tenant_scoped(): void
+    {
+        $admin = $this->fieldsAdmin(self::A);
+        $hr = $this->person('hr_manager', [], self::A);
+        $number = $this->makeField($admin, ['label' => 'Sort number', 'type' => 'number']);
+        $date = $this->makeField($admin, ['label' => 'Sort date', 'type' => 'date']);
+        [$two, $ten] = [$this->employee(self::A), $this->employee(self::A)];
+        $this->save($admin, $two, [(string) $number => '2', (string) $date => '2027-01-01']);
+        $this->save($admin, $ten, [(string) $number => '10', (string) $date => '2026-12-31']);
+
+        $this->assertSame([$two, $ten], $this->sorted($hr, $number, 'asc', self::A, [$two, $ten]), '2 must sort before 10');
+        $this->assertSame([$ten, $two], $this->sorted($hr, $date, 'asc', self::A, [$two, $ten]), 'dates must sort chronologically');
+
+        $adminB = $this->fieldsAdmin(self::B);
+        $hrB = $this->person('hr_manager', [], self::B);
+        $numberB = $this->makeField($adminB, ['label' => 'Sort number', 'type' => 'number']);
+        [$bTwo, $bTen] = [$this->employee(self::B), $this->employee(self::B)];
+        $this->save($adminB, $bTwo, [(string) $numberB => '2']);
+        $this->save($adminB, $bTen, [(string) $numberB => '10']);
+        $this->assertSame([$bTwo, $bTen], $this->sorted($hrB, $numberB, 'asc', self::B, [$bTwo, $bTen]), 'organisation B sorts its own answers');
+        $this->assertSame(422, $this->sortRefusal($hrB, $number . ':asc', self::B)->status, 'organisation B cannot sort by organisation A field');
+        $this->assertSame(422, $this->sortRefusal($hr, $number . ':asc, u.id')->status, 'the sort key is not SQL');
     }
 }

@@ -35,6 +35,9 @@ final class ListFilter
     /** The request parameter. */
     public const PARAM = 'cf';
 
+    /** The optional list sort parameter: `<field id>:asc` or `<field id>:desc`. */
+    public const SORT_PARAM = 'cf_sort';
+
     /** Most conditions one request may carry (each is one lookup per row). */
     public const MAX_CONDITIONS = 5;
 
@@ -128,6 +131,62 @@ final class ListFilter
                     ->whereRaw($sql, $bindings);
             });
         }
+    }
+
+    /**
+     * Orders a list by one custom field the actor may see on the list surface.
+     * The field id is checked against the resolver; only the fixed SQL type and
+     * direction fragments are interpolated, while the record, tenant and field
+     * values stay bindings.
+     */
+    public function applySort(Builder $query, string $entityKey, object $user, Request $request, string $recordColumn): void
+    {
+        $raw = $request->input(self::SORT_PARAM);
+
+        if ($raw === null || $raw === '') {
+            return;
+        }
+
+        if (! is_string($raw) || ! preg_match('/^(\d+):(asc|desc)$/D', trim($raw), $match)) {
+            throw new FieldRefusal('The custom-field sort was not understood.');
+        }
+
+        $fieldId = (int) $match[1];
+        $direction = $match[2] === 'desc' ? 'DESC' : 'ASC';
+        $entity = $this->registry->find($entityKey);
+        $actor = $this->actors->forUser($user);
+
+        if ($entity === null || ! $entity->hasSurface(Surface::LIST) || $actor->orgId === null) {
+            throw new FieldRefusal('This list cannot be sorted by custom fields.');
+        }
+
+        $field = null;
+
+        foreach ($this->values->resolve($entity, $actor, Surface::LIST) as $candidate) {
+            if ($candidate->definition->id === $fieldId) {
+                $field = $candidate;
+                break;
+            }
+        }
+
+        if ($field === null || $field->masked) {
+            throw FieldRefusal::field(self::SORT_PARAM, 'That custom field cannot be used to sort this list. Reload the page and try again.');
+        }
+
+        $type = $field->definition->type;
+        $cast = $type === FieldType::NUMBER ? 'DECIMAL(30, 10)' : null;
+        $value = '(SELECT cfv.value FROM ' . FieldRepository::VALUES . ' as cfv'
+            . ' WHERE cfv.record_table = ?'
+            . ' AND cfv.sub_institute_id = ?'
+            . ' AND cfv.field_id = ?'
+            . ' AND cfv.record_id = ' . $recordColumn
+            . ' LIMIT 1)';
+
+        $expression = $cast === null
+            ? $value
+            : 'CAST(' . $value . ' AS ' . $cast . ')';
+
+        $query->orderByRaw($expression . ' ' . $direction, [$entity->table, $actor->orgId, $fieldId]);
     }
 
     /**

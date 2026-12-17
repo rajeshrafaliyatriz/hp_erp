@@ -4,9 +4,9 @@
 
 | Verdict | Rows | What it means |
 |---|---|---|
-| **DONE** | 15 | In the registry, forms adopted. The surface matrix below says what is proven (and how) and what is NOT built. |
-| **NOT APPLICABLE** | 114 | A reason is written on every row: legacy Blade screen (A1: 71), a setting or catalogue (A2: 18), no tenant-owned record table (A3: 2), an administration form (A4: 23). |
-| **NOT REACHED** | 83 | Stage B: business records on the new front end whose forms have not been adopted. **Not reached, said plainly**; each row lists what adopting it needs. |
+| **DONE** | 20 | In the registry, forms adopted. The surface matrix below says what is proven (and how) and what is NOT built. |
+| **NOT APPLICABLE** | 118 | A reason is written on every row: legacy Blade screen (A1: 71), a setting or catalogue (A2: 18), no tenant-owned record table (A3: 5), an administration form (A4: 24). |
+| **NOT REACHED** | 74 | Stage B: business records on the new front end whose forms have not been adopted. **Not reached, said plainly**; each row lists what adopting it needs. |
 
 The prompt asked for every module and sub-module. This run closed Stage A (the employee to near full depth, Leave, and the 13 Sales and Marketing records) and left Stage B open; the engine is built so that adopting a record is one registry entry, one guard entry per write route and one hook call in its form.
 
@@ -30,7 +30,12 @@ The prompt asked for every module and sub-module. This run closed Stage A (the e
 | **FAQ** (`crm_faqs`, FAQ) | proven: the create dialog asks the questions and sends them in the same request (77 unit tests across the 12 dialogs on 15 Dec; Lead covered in full, the others by one whole create flow each) | proven: the edit dialog (same hook) and the record page's Custom Fields tab; a partly refused save is no longer reported as "Saved." | proven: the record page's Custom Fields tab | NOT BUILT: the CRM lists show no custom columns | NOT BUILT | NOT BUILT | NOT BUILT: the shared CRM import maps no custom-field columns | proven at the engine (`ReportFieldsTest` through `crm.leads`; `CrmContactReportModuleTest` for contacts); the other CRM report modules are not exercised one by one |
 | **Service Contract** (`crm_service_contracts`, Service Contracts) | proven: the create dialog asks the questions and sends them in the same request (77 unit tests across the 12 dialogs on 15 Dec; Lead covered in full, the others by one whole create flow each) | proven: the edit dialog (same hook) and the record page's Custom Fields tab; a partly refused save is no longer reported as "Saved." | proven: the record page's Custom Fields tab | NOT BUILT: the CRM lists show no custom columns | NOT BUILT | NOT BUILT | NOT BUILT: the shared CRM import maps no custom-field columns | proven at the engine (`ReportFieldsTest` through `crm.leads`; `CrmContactReportModuleTest` for contacts); the other CRM report modules are not exercised one by one |
 | **Ticket** (`crm_tickets`, Tickets) | proven: the create dialog asks the questions and sends them in the same request (77 unit tests across the 12 dialogs on 15 Dec; Lead covered in full, the others by one whole create flow each) | proven: the edit dialog (same hook) and the record page's Custom Fields tab; a partly refused save is no longer reported as "Saved." | proven: the record page's Custom Fields tab | NOT BUILT: the CRM lists show no custom columns | NOT BUILT | NOT BUILT | NOT BUILT: the shared CRM import maps no custom-field columns | proven at the engine (`ReportFieldsTest` through `crm.leads`; `CrmContactReportModuleTest` for contacts); the other CRM report modules are not exercised one by one |
+| **Competency career path** (`s_competency_career_paths`, no menu row) | proven: the existing CareerPathForm asks the custom questions in its create dialog and sends them with the career-path request (PHP guard test; g2gv0 jsdom form test) | proven: the same existing CareerPathForm asks the custom questions in its edit dialog and sends them with the career-path update request (registry and form coverage) | NOT BUILT: the career-path screen has no read-only custom-field detail surface | NOT BUILT: the career-path list shows no custom columns | NOT BUILT: the career-path list has no custom-field filter | NOT BUILT: the career-path list has no custom-field download | NOT BUILT: career paths have no custom-field import flow | NOT BUILT: no career-path report module reads custom fields |
+| **Competency certification requirement** (`s_competency_certification_requirements`, no menu row) | proven: the existing RequirementDialog asks the custom questions in its create dialog and sends them with the certification-requirement request (PHP guard test; g2gv0 jsdom form test) | NOT BUILT: the existing certification-requirement manager has no edit form; its PUT route is guarded for a future edit surface | NOT BUILT: certification requirements have no read-only custom-field detail surface | NOT BUILT: the certification-requirement manager shows no custom columns | NOT BUILT: the certification-requirement manager has no custom-field filter | NOT BUILT: the certification-requirement manager has no custom-field download | NOT BUILT: certification requirements have no custom-field import flow | NOT BUILT: no certification-requirement report module reads custom fields |
 | **Product / Service** (`crm_products`, no menu row) | NOT BUILT: products are made by the Product Portfolio flows, which have no guard entry (reason written in `FieldCrmGuardTest::NOT_ADOPTED`); the product page saves answers to an existing product through the generic route | proven: the edit dialog (same hook) and the record page's Custom Fields tab; a partly refused save is no longer reported as "Saved." | proven: the record page's Custom Fields tab | NOT BUILT: the CRM lists show no custom columns | NOT BUILT | NOT BUILT | NOT BUILT: the shared CRM import maps no custom-field columns | proven at the engine (`ReportFieldsTest` through `crm.leads`; `CrmContactReportModuleTest` for contacts); the other CRM report modules are not exercised one by one |
+| **Workflow** (`gtm_workflows`, no menu row) | proven: the existing BuilderDrawer asks the custom questions in its create drawer and sends them with the workflow request (PHP guard test; g2gv0 jsdom form test) | proven: the existing BuilderDrawer asks the custom questions in its edit drawer and sends them with the workflow update request (registry and form coverage) | NOT BUILT: the workflow screen has no read-only custom-field detail surface | NOT BUILT: the workflow list shows no custom columns | NOT BUILT: the workflow list has no custom-field filter | NOT BUILT: the workflow list has no custom-field download | NOT BUILT: workflows have no custom-field import flow | NOT BUILT: no workflow report module reads custom fields |
+| **Leave type** (`hrms_leave_types`, no menu row) | proven: the existing LeaveTypesTab asks the custom questions in its create dialog and sends them with the leave-type request (`FieldLeaveTypeTest`; g2gv0 jsdom form test) | proven: the existing LeaveTypesTab asks the custom questions in its edit dialog and sends them with the leave-type update request (`FieldLeaveTypeTest`; registry and guard coverage) | NOT BUILT: the leave-type manager has no read-only custom-field detail surface | NOT BUILT: the leave-type manager shows no custom columns | NOT BUILT: the leave-type manager has no custom-field filter | NOT BUILT: the leave-type manager has no custom-field download | NOT BUILT: leave types have no custom-field import flow | NOT BUILT: no leave-type report module reads custom fields |
+| **Integration credential** (`g2g_integration_credentials`, no menu row) | proven: the existing SMS and WhatsApp settings modals and the central integration credential form render the custom section and send answers with the vault save (FieldIntegrationCredentialTest; g2gv0 jsdom form test) | proven: the existing SMS and WhatsApp settings modals and the central integration credential form reuse the same vault save for edits; sender profiles are excluded because their host record is smtp_details, not this table (registry and guard coverage) | NOT BUILT: delivery and integration settings have no read-only custom-field detail surface | NOT BUILT: delivery and integration settings have no custom columns | NOT BUILT: delivery and integration settings have no custom-field filter | NOT BUILT: delivery and integration settings have no custom-field download | NOT BUILT: delivery and integration settings have no custom-field import flow | NOT BUILT: no integration-credential report module reads custom fields |
 
 ## 2. Every row, by module (DONE, then NOT APPLICABLE, then NOT REACHED within each)
 
@@ -43,12 +48,12 @@ The prompt asked for every module and sub-module. This run closed Stage A (the e
 | NOT APPLICABLE (A2) | no menu row | Ai template (`ai_templates`) | `ai_templates` | A setting or catalogue of the platform, not a record of a person or a company: there is nothing an organisation's own question could sensibly be asked about. |
 | NOT APPLICABLE (A2) | no menu row | Ai usage quota (`ai_usage_quotas`) | `ai_usage_quotas` | A setting or catalogue of the platform, not a record of a person or a company: there is nothing an organisation's own question could sensibly be asked about. |
 
-### (no menu row) competency (2 not reached)
+### (no menu row) competency (2 done)
 
 | Verdict | Sub-module | Record | Table | Why / what it needs |
 |---|---|---|---|---|
-| NOT REACHED (B) | no menu row | Competency career path (`s_competency_career_paths`) | `s_competency_career_paths` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `s_competency_career_paths`, organisation column `sub_institute_id`, a record rule); a guard entry per write route (POST api/competency/career-paths; PUT api/competency/career-paths/{id}); a form (the census found no form file for it) |
-| NOT REACHED (B) | no menu row | Competency certification requirement (`s_competency_certification_requirements`) | `s_competency_certification_requirements` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `s_competency_certification_requirements`, organisation column `sub_institute_id`, a record rule); a guard entry per write route (POST api/competency/certification-requirements; PUT api/competency/certification-requirements/{id}); a form (the census found no form file for it) |
+| DONE (registry) | no menu row | Competency career path (`s_competency_career_paths`) | `s_competency_career_paths` | In the registry (`config/fields.php`): its forms are adopted; see the surface matrix below. |
+| DONE (registry) | no menu row | Competency certification requirement (`s_competency_certification_requirements`) | `s_competency_certification_requirements` | In the registry (`config/fields.php`): its forms are adopted; see the surface matrix below. |
 
 ### (no menu row) crm (1 done)
 
@@ -74,41 +79,41 @@ The prompt asked for every module and sub-module. This run closed Stage A (the e
 |---|---|---|---|---|
 | NOT APPLICABLE (A2) | no menu row | Library map (`s_library_map`) | `s_library_map` | A setting or catalogue of the platform, not a record of a person or a company: there is nothing an organisation's own question could sensibly be asked about. |
 
-### (no menu row) gtm (1 not reached)
+### (no menu row) gtm (1 done)
 
 | Verdict | Sub-module | Record | Table | Why / what it needs |
 |---|---|---|---|---|
-| NOT REACHED (B) | no menu row | Workflow (`gtm_workflows`) | `gtm_workflows` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `gtm_workflows`, organisation column `sub_institute_id`, a record rule); a guard entry per write route (POST api/gtm/workflows; PATCH api/gtm/workflows/{id}); the hook and the section in app/platform-services/workflow/_components/automations/builder-drawer.tsx |
+| DONE (registry) | no menu row | Workflow (`gtm_workflows`) | `gtm_workflows` | In the registry (`config/fields.php`): its forms are adopted; see the surface matrix below. |
 
-### (no menu row) job-role-tasks (1 not reached)
-
-| Verdict | Sub-module | Record | Table | Why / what it needs |
-|---|---|---|---|---|
-| NOT REACHED (B) | no menu row | User jobrole task (`s_user_jobrole_task`) | `s_user_jobrole_task` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `s_user_jobrole_task`, organisation column `sub_institute_id (NULL allowed)`, a record rule); a guard entry per write route (POST api/job-role-tasks; PUT/PATCH api/job-role-tasks/{job_role_task}); a form (the census found no form file for it) |
-
-### (no menu row) jobroletexonomies (1 not reached)
+### (no menu row) job-role-tasks (1 not applicable)
 
 | Verdict | Sub-module | Record | Table | Why / what it needs |
 |---|---|---|---|---|
-| NOT REACHED (B) | no menu row | User jobrole (`s_user_jobrole`) | `s_user_jobrole` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `s_user_jobrole`, organisation column `sub_institute_id (NULL allowed)`, a record rule); a guard entry per write route (POST api/jobroletexonomies; PUT/PATCH api/jobroletexonomies/{jobroletexonomy}); a form (the census found no form file for it) |
+| NOT APPLICABLE (A3) | no menu row | User jobrole task (`s_user_jobrole_task`) | `s_user_jobrole_task` | No current g2gv0 form or frontend caller exists for this record or any of its write routes; the only historical Next route was removed and had zero callers, so no tenant-owned user-facing record can be resolved for Field settings. |
 
-### (no menu row) leave (1 not reached)
-
-| Verdict | Sub-module | Record | Table | Why / what it needs |
-|---|---|---|---|---|
-| NOT REACHED (B) | no menu row | Leave type (`hrms_leave_types`) | `hrms_leave_types` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `hrms_leave_types`, organisation column `sub_institute_id (NULL allowed)`, a record rule); a guard entry per write route (POST api/leave/leave-types; PATCH api/leave/leave-types/{id}/status; PUT api/leave/leave-types/{id}); a form (the census found no form file for it) |
-
-### (no menu row) organization (1 not reached)
+### (no menu row) jobroletexonomies (1 not applicable)
 
 | Verdict | Sub-module | Record | Table | Why / what it needs |
 |---|---|---|---|---|
-| NOT REACHED (B) | no menu row | Integration credential (`g2g_integration_credentials`) | `g2g_integration_credentials` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `g2g_integration_credentials`, organisation column `sub_institute_id`, a record rule); a guard entry per write route (POST api/organization/delivery/profiles; POST api/organization/delivery/sms; POST api/organization/delivery/whatsapp; POST api/platform/integrations/{key}; POST api/platform/integrations/{key}; PUT ap); the hook and the section in components/settings/sections/sender-profile-modal.tsx (container: no form or inputs of its own); components/settings/sections/sms-config-mod |
+| NOT APPLICABLE (A3) | no menu row | User jobrole (`s_user_jobrole`) | `s_user_jobrole` | No current g2gv0 form or frontend caller exists for this record or any of its write routes; current callers use it only as a read-only lookup, so no tenant-owned user-facing record can be resolved for Field settings. |
 
-### (no menu row) outreach (1 not reached)
+### (no menu row) leave (1 done)
 
 | Verdict | Sub-module | Record | Table | Why / what it needs |
 |---|---|---|---|---|
-| NOT REACHED (B) | no menu row | Product claim (`g2g_product_claims`) | `g2g_product_claims` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `g2g_product_claims`, organisation column `sub_institute_id`, a record rule); a guard entry per write route (POST api/outreach/claims; PUT api/outreach/claims/{id}); a form (the census found no form file for it) |
+| DONE (registry) | no menu row | Leave type (`hrms_leave_types`) | `hrms_leave_types` | In the registry (`config/fields.php`): its forms are adopted; see the surface matrix below. |
+
+### (no menu row) organization (1 done)
+
+| Verdict | Sub-module | Record | Table | Why / what it needs |
+|---|---|---|---|---|
+| DONE (registry) | no menu row | Integration credential (`g2g_integration_credentials`) | `g2g_integration_credentials` | In the registry (`config/fields.php`): its forms are adopted; see the surface matrix below. |
+
+### (no menu row) outreach (1 not applicable)
+
+| Verdict | Sub-module | Record | Table | Why / what it needs |
+|---|---|---|---|---|
+| NOT APPLICABLE (A3) | no menu row | Product claim (`g2g_product_claims`) | `g2g_product_claims` | No current g2gv0 form or frontend caller exists for this record or any of its write routes; the only current caller reads approved claims for the outreach gate, so no tenant-owned user-facing record can be resolved for Field settings. |
 
 ### (no menu row) platform (7 not applicable)
 
@@ -379,7 +384,7 @@ The prompt asked for every module and sub-module. This run closed Stage A (the e
 | NOT REACHED (B) | Learn > Sessions & Calendar | Virtual classroom (`lms_virtual_classroom`) | `lms_virtual_classroom` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `lms_virtual_classroom`, organisation column `sub_institute_id (NULL allowed)`, a record rule); a guard entry per write route (POST api/lms/sessions; PUT api/lms/sessions/{id}); a form (the census found no form file for it) |
 | NOT REACHED (B) | Learn > Simulation Learning | Simulation (`g2g_simulation`) | `g2g_simulation` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `g2g_simulation`, organisation column `sub_institute_id (NULL allowed)`, a record rule); a guard entry per write route (POST api/lms/simulations; POST api/lms/simulations/assets; POST api/lms/simulations/{id}/restore; PUT api/lms/simulations/{id}); a form (the census found no form file for it) |
 
-### Organizational Management (1 done, 5 not applicable, 10 not reached)
+### Organizational Management (1 done, 6 not applicable, 9 not reached)
 
 | Verdict | Sub-module | Record | Table | Why / what it needs |
 |---|---|---|---|---|
@@ -388,8 +393,8 @@ The prompt asked for every module and sub-module. This run closed Stage A (the e
 | NOT APPLICABLE (A4) | Field settings | Lead scoring rule (`crm_lead_scoring_rules`) | `crm_lead_scoring_rules` | An administration form (inputs only), not a record with its own page: its values are settings. |
 | NOT APPLICABLE (A4) | Field settings | Sla policy (`crm_sla_policies`) | `crm_sla_policies` | An administration form (inputs only), not a record with its own page: its values are settings. |
 | NOT APPLICABLE (A4) | Field settings | Tax rate (`crm_tax_rates`) | `crm_tax_rates` | An administration form (inputs only), not a record with its own page: its values are settings. |
+| NOT APPLICABLE (A4) | Guided Setup | Role (user profile) (`tbluserprofilemaster`) | `tbluserprofilemaster` | The current g2gv0 Role & Access screen provisions standard platform roles and edits only role administration settings (data scope, landing page and notification); it is not a user-authored business-record form. |
 | NOT APPLICABLE (A2) | Organization Setup > My Department Documents | Document library (`document_library`) | `document_library` | A setting or catalogue of the platform, not a record of a person or a company: there is nothing an organisation's own question could sensibly be asked about. |
-| NOT REACHED (B) | Guided Setup | Role (user profile) (`tbluserprofilemaster`) | `tbluserprofilemaster` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `tbluserprofilemaster`, organisation column `sub_institute_id (NULL allowed)`, a record rule); a guard entry per write route (POST api/organization/setup/roles; PUT api/organization/roles/{id}); the hook and the section in app/organization/setup/page.tsx (container: no form or inputs of its own) |
 | NOT REACHED (B) | Organization Setup > Centers | Location (`org_locations`) | `org_locations` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `org_locations`, organisation column `sub_institute_id`, a record rule); a guard entry per write route (POST api/org-locations; PUT api/org-locations/{id}); the hook and the section in organization/center-master.tsx |
 | NOT REACHED (B) | Organization Setup > Department Management | Department policy (`department_policies`) | `department_policies` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `department_policies`, organisation column `sub_institute_id`, a record rule); a guard entry per write route (POST api/department-policies; PUT api/department-policies/{id}); the hook and the section in organization/department-management/policies-tab.tsx |
 | NOT REACHED (B) | Organization Setup > Department Management | Department rule (`department_rules`) | `department_rules` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `department_rules`, organisation column `sub_institute_id`, a record rule); a guard entry per write route (POST api/department-rules; PUT api/department-rules/{id}); the hook and the section in organization/department-management/rules-tab.tsx |

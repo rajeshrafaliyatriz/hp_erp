@@ -5,7 +5,7 @@ namespace App\Domain\Fields;
 /**
  * The ready-made formats a field can be told to follow. One place, so the server and the browser agree on what "a phone number" is.
  *
- * - `phone`: an optional leading `+`, then digits, spaces, `(`, `)` and `-`; 7 to 20 characters in all (the plus counts).
+ * - `phone`: an optional leading `+`, then digits, spaces, `(`, `)` and `-`; 7 to 15 digits (formatting characters do not count).
  * - `email`: PHP's `filter_var(FILTER_VALIDATE_EMAIL)`. The server is the authority; the browser may only be stricter.
  * - `pincode`: exactly six digits 0-9.
  * - `pan`: five capital letters, four digits, one capital letter (`ABCDE1234F`). No case folding: a lower-case PAN is refused.
@@ -73,8 +73,8 @@ final class Presets
 
     private static function isPhone(string $value): bool
     {
-        $length = strlen($value);
+        $digits = preg_match_all('/[0-9]/', $value);
 
-        return $length >= 7 && $length <= 20 && preg_match('/^\+?[0-9 ()\-]+$/D', $value) === 1;
+        return $digits !== false && $digits >= 7 && $digits <= 15 && preg_match('/^\+?[0-9 ()\-]+$/D', $value) === 1;
     }
 }

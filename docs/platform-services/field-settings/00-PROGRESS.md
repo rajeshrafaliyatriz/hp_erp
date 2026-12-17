@@ -8,8 +8,8 @@ Living log. **Read this file first in any new session, then `_original/TASK-AS-P
 ## 0. Rules for this work
 
 - **Tags on every claim:** `verified` (I ran it and saw it), `read in source`, `inferred`, `unverified`, `web` (a search snippet; primary page still to be read). A sub-agent's report is `agent-read` until I check at least two of its claims (`Docs/agentic-crm/SESSION-RULES.md` step 3).
-- **Owner's answers, 15 Dec 2026** (during planning): (1) a platform field is **offered**; each organisation switches it on or off; values stay in the record's organisation. (2) Branches: a **per-field choice** ("this organisation" or "this organisation and its branches"), default this organisation. (3) **Dev and db3 together with safeguards**: each migration to dev first and to db3 once its tests pass; dry run, scratch-table probe `zz_probe_<change>`, before-image, tested undo, one file at a time with `--path=`, SELECT check, one row in `docs/agentic-crm/DB-CHANGELOG.md` per change; no deleting data, no dropping tables; the owner pushes and deploys. db3 holds real people since 14 Dec (Future Varsity): treat it as live.
-- **Commits:** small local commits per task, my own files by explicit path (lower-case `docs/...` in `git add`), `git diff --cached --name-only` before every commit; never push, no new branches or worktrees; a line in `Docs/agentic-crm/00-PROGRESS.md` for every CRM file touched (`CLAUDE.local.md`).
+- **Owner's answers, 15 Dec 2026** (during planning): (1) a platform field is **offered**; each organisation switches it on or off; values stay in the record's organisation. (2) Branches: a **per-field choice** ("this organisation" or "this organisation and its branches"), default this organisation. (3) **Dev and db3 together with safeguards**: each migration to dev first and to db3 once its tests pass; dry run, scratch-table probe `zz_probe_<change>`, before-image, tested undo, one file at a time with `--path=`, SELECT check, one row in `docs/agentic-crm/DB-CHANGELOG.md` per change; no deleting data, no dropping tables; the owner-approved amendment in `CODEX-HANDOVER.md` permits Codex to push/open a PR, but not merge or deploy. db3 holds real people since 14 Dec (Future Varsity): treat it as live.
+- **Commits:** small local commits per task, my own files by explicit path (lower-case `docs/...` in `git add`), `git diff --cached --name-only` before every commit; push/PR only under the named amendment in `CODEX-HANDOVER.md`, no merge/deploy, no new branches or worktrees; a line in `Docs/agentic-crm/00-PROGRESS.md` for every CRM file touched (`CLAUDE.local.md`).
 - **Other sessions are working in the same repos.** Files they own or froze stay untouched: Workflows' `routes/platform.php`, `config/platform_services.php`, scheduler / workflow controllers; `RequirePlatformRight`, `ReactEvents`, `EventCatalogue`, `AuditLogProjector` (frozen to everyone); the Audit session's uncommitted folder `app/Domain/Audit/**`, `routes/audit.php`, `config/audit*.php`, migrations `2027_01_15_09*`. Shared files edited last, once, as patches: `routes/api.php`, `bootstrap/app.php`, `EmployeeDirectoryController`, `UserImportController`, g2gv0 `packages/platform-services-core/src/registry.ts`, `employee-directory-sheets.tsx`. `docs/agentic-crm/DB-CHANGELOG.md` has another session's edit in the working copy (HEAD has rows 118 and 119, the working copy does not): add my row by patch, never restore theirs.
 - **Git snapshot, 15 Dec ~13:50 (re-derive before every commit; this is a hint):** hp_erp `Milan-2` is IN SYNC with origin (HEAD `dc61c3ea`); the Audit Log, Workflows and Communication sessions have committed and pushed their work (Audit Log is live: PRs #650 / #450 merged, db3 migrated with seals and append-only triggers). The shared files named above are now CLEAN in hp_erp (`EmployeeDirectoryController`, `UserImportController`, `routes/api.php`, `bootstrap/app.php`) and in g2gv0 (`packages/platform-services-core/src/registry.ts`, `employee-directory-sheets.tsx`); they are still edited last, once, as small patches. Still dirty from another session (not mine): `LinkedTaskService`, `TaskPublisher`, `TaskManagementReportModules`, `CapabilityGroupSidebarCommand`, `LmsSidebar`, the competency screens in g2gv0, and `docs/agentic-crm/DB-CHANGELOG.md`. The Audit catalogue (`app/Domain/Audit/Catalogue/*.php`) is now committed code and the documented way for a module to join; a NEW file there is additive, but I send the request first (`REQUEST-TO-AUDIT-LOG-SESSION.md`) because that session may still be answering.
 - **Ports, ids, names (CHANGED 15 Dec ~14:40 after the Process Builder session, `hp-erp-23`, told me it holds 8050 / 3050 and sentinel organisations 99401 / 99402; I verified both: 3050 and 8050 are listening, and `school_setup` has 99401 and 99402 with 7 and 2 users):** back end **8060**, front end **3060**; sentinel organisations **99501-99504** (A, B, C, and a branch of A), checked free on dev (nothing between 99403 and 99510). Taken by others: 8000 / 3000 (Roles), 8010 / 3010 (Workflows), 8020 / 3020 and 8040 (Communication, Audit), 8050 / 3050 and 99401 / 99402 (Process Builder), sentinels 99001-2, 99201-2, 99301-2, 99351-2. Scratch prefix `fs_`. Findings `FS-nnn`. Migration slot **after `2027_01_15_092000`**: mine are `2027_01_16_09nnnn_*` (Process Builder's `2027_01_16_100000..100300` are already applied on dev and sort after mine; no clash). DB scratch tables `zz_probe_<change>`. **`DB-CHANGELOG.md`: the next free row number is 122** (the Process Builder session added 121 to the working copy; HEAD has 118 and 119 from Communication; stage only my own row). The Process Builder session will add one `require` line to `routes/platform.php` and change one label in g2gv0 `registry.ts`; it does not touch custom fields, the employee screens, the import or `bootstrap/app.php` / `routes/api.php` (its message, 15 Dec ~14:30). Shared trap it reported: g2gv0 dev servers share `.next`; `.next/dev/types/routes.d.ts` is broken right now, so run `tsc` and ignore anything under `.next/`.
@@ -110,6 +110,7 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 | FS-038 | Medium | db3 now holds 21 answers (20 on employees, 18 of them empty; 1 on a leave request) and 3 definitions, all organisation 6 (M, 15 Dec); dev holds none | open (characterise on db3's rows) |
 | FS-039 | Medium | Add wizard has no slot or Review rows; no deep link | open |
 | FS-040 | Medium | Accessibility and form defects of today's page (plus, measured in a browser: 22-px Edit / Remove buttons, the list lags "Field added." by seconds, uppercase eyebrow and headers) | open |
+| FS-041 | Medium (legacy) | Edit employee shows `Attempt to read property "jobrole" on null` when the employee has no job role | **reported, not part of this build:** legacy `app/Http/Controllers/user/tbluserController.php:1344`; do not change without owner approval |
 
 ## 5. Decisions
 
@@ -125,9 +126,9 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 
 **Shared files edited (one line, or one row, each):** `bootstrap/providers.php` (the provider) and `docs/agentic-crm/DB-CHANGELOG.md` (row 123, staged against HEAD's blob because the working copy of that file belongs to other sessions' uncommitted edits). `routes/platform.php`, `config/platform_services.php`, `bootstrap/app.php` and every other session's file are untouched.
 
-**Old routes, being patched in place (section 3 of this file says why they stay until the new screens ship):** `app/Http/Controllers/Platform/FieldConfigController.php`, `CustomFieldValueController.php`, `app/Services/Platform/CustomFieldValues.php` and the defect-pin tests in `tests/Feature/Platform/FieldSettingsCharacterisationTest.php` (each pin changes on purpose, one by one).
+**Old routes, now an adapter over the new engine (verified in hp_erp `5970ce03`; kept until the new screens ship):** `app/Http/Controllers/Platform/FieldConfigController.php`, `CustomFieldValueController.php`, `app/Services/Platform/CustomFieldValues.php` and the defect-pin tests in `tests/Feature/Platform/FieldSettingsCharacterisationTest.php`.
 
-**Not mine, not touched:** the Audit, Communication, Workflows and Process Builder sessions' uncommitted files. Track A's `app/Domain/Fields/**`, `tests/Unit/Fields/**` and `_evidence/vectors/validation-vectors.json` and Track C's `g2gv0/lib/fields/**`, `components/domain/fields/**` are agent output, not committed until each report has been spot-checked.
+**Not mine, not touched:** the Audit, Communication, Workflows and Process Builder sessions' uncommitted files. Track A's `app/Domain/Fields/**`, `tests/Unit/Fields/**` and `_evidence/vectors/validation-vectors.json` and Track C's `g2gv0/lib/fields/**`, `components/domain/fields/**` were spot-checked and are committed in the field-settings series; current uncommitted paths belong to other sessions.
 
 ## 7. Test log
 
@@ -171,7 +172,9 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 - g2gv0: `saveCustomFieldValues` throws "Budget: Above the maximum of 100. The other answers were saved." when the server kept some answers and refused one (sixteen screens printed "Saved." over it); the "record made but its answers were not stored" notice (`lib/fields/answers-notice.ts`) on Add Employee, the 12 CRM dialogs and Apply Leave; `ManageFieldsLink` (one wording and address for "Add or change custom fields"); **Apply Leave now asks the organisation's questions** (a required Leave question would otherwise have locked everybody out of applying: on db3 the only real Leave definition is optional, so nobody is locked out today), with the hook and service carrying `custom_fields` and the server's per-field sentences; **Edit employee places each question on the part its place maps to** (the Add wizard already did; Edit put everything in one tab and its blurb still said "Fields Configuration"); the editor refuses `.5` / `5.` / `1e2` as limits.
 - hp_erp: **the older answers routes are an adapter over the new engine.** Cold-review gap 1: `/api/platform/fields/values/{record}/{id}` knew nothing of a field's roles, a sensitive field, "required" or the record's own rule and took the organisation from a header. The new test class `FieldOlderValueRoutesTest` ran against the OLD controller and **5 of 16 failed, all five security behaviours**: a department head with one unrelated module row could read and overwrite an employee's answer; a role could read another role's limited field; a required answer could be blanked; a platform owner's `X-AI-Institute-Id` reached another organisation's answers; an offered field was unknown there. The routes stay (the front end in production still calls them until the new one ships) in their older reply shape. The pins that lived in `FieldSettingsCharacterisationTest` moved to the new class (one changed on purpose: FS-001 "does not enforce required" is now "cannot be blanked").
 
-**Still open at the end of 16 Dec (the audit trail and the checklist are DONE, see section 10; what remains is carried step by step by `CODEX-HANDOVER.md`):** "sales order from a quote" and "invoice from a sales order" (owner decision); employee import (owner decision); sort by a custom number / date (the prompt asked for filter AND sort; only filter exists); Employee Profile / My Profile block; Apply Leave through the REAL leave controller with a sentinel employee; the module-by-module checklist and Stage B (honest "not reached" rows); the three Gujarati documents; a real-browser pass of today's screens; the Unslop ledger; clean-up.
+**Open after S3 on 16 Dec (read from the prior handover: the audit trail and the checklist are DONE, see section 10; remaining work is carried step by step by `CODEX-HANDOVER.md`):** "sales order from a quote" and "invoice from a sales order" (owner decision); employee import (owner decision); sort by a custom number / date (the prompt asked for filter AND sort; only filter exists); Employee Profile / My Profile block; Apply Leave through the REAL leave controller with a sentinel employee; the module-by-module checklist and Stage B (honest "not reached" rows); the three Gujarati documents; the Unslop ledger; clean-up. The S2 confirming browser pass is verified: 16 of 16 named checks are `ok`, with two HTTP 500 console responses still unverified.
+
+**Codex continuation, verified where run / read from prior evidence:** S0-S1 state and suites are recorded in `_evidence/s0-s1-20261216.md`; S2's 16-of-16 browser result is recorded in `_evidence/browser/s2-browser-output-20261216.md`. Read from prior mutation evidence, front-end mutant A2 is equivalent because Create is on the last step and Next is disabled while questions load; read from prior commit evidence, the S5 mutation was killed by test commit `0f3fd1a3` and its files were restored byte for byte; Codex did not rerun those mutation harnesses in S4.
 
 ## 10. 16 December 2026, evening: final state and handover to Codex
 
@@ -186,3 +189,145 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Not verified (U):** audit events through a real browser on the dev database; the deploy order (back end first) was never rehearsed; the new audit rows on db3; everything in `CODEX-HANDOVER.md` section 1 "NOT done".
 
 **Owner documents written today:** `02-DECISIONS-GUJARATI.md` (6 questions waiting for his haa / na), `03-USER-GUIDE-GUJARATI.md` (not yet followed by the owner), `01-REPORT-GUJARATI.md`. **Servers:** my `artisan serve` on 8060 stopped; sentinel data (organisations 99501-99504, users 840-861, fields, answers, `platform_owners` row 3) deliberately left on dev for the remaining passes: `fs_e2e_cleanup.php` is owed at the very end (S19).
+
+## 11. 16 December 2026: S6 Leave through the real controller
+
+**S6 Status: DONE 2026-12-16.** Verified by the locked PHP feature check: `LeaveFieldsTest`, 5 tests and 3,096 assertions, exit 0. The real browser proof for organisation 99501 used API-created leave setup, opened the canonical Apply Leave route, filled all required custom questions, submitted through the real controller, read the exact new answer through the field-values API, and read the leave row through both the table and request-list API: 12 of 12 checks `ok`. Raw outputs are in `_evidence/s6-php-output-20261216.md`, `_evidence/browser/s6-browser-output-20261216.md`; the safe result is `_evidence/browser/leave-pass-results.json`.
+
+**Runner finding, fixed in the proof script:** previous attempts left required sentinel fields and a pending request behind; the final proof fills every required question and uses a fresh weekday so it exercises creation. No product code or database row was hand-inserted. Sentinel data remains until S19.
+
+**Not verified:** S7 onward; audit events through a real browser, deploy-order rehearsal, and db3 audit-row behaviour remain unverified as recorded above.
+
+## 12. 16 December 2026: S7 Employee Profile / My Profile read-only custom fields
+
+**S7 Status: DONE 2026-12-16.** Added the token-owned `tbluser` detail-surface block to My Profile and Employee Profile. It is read-only, shows no edit controls, renders allowed answers including the non-sensitive saved answer, keeps a sensitive answer hidden from a person without the field's view role, and renders nothing when the organisation has no detail fields. The shared section now seeds read-only detail values for display without changing edit-form seeding.
+
+**Verified:** focused jsdom 2/2; related frontend profile/custom-field suite 36/36; PHP `FieldValuesApiTest` 17 tests and 188 assertions; scoped TypeScript check exit 0; browser 15/15 assertions for employee and HR at 1440px and 390px, the employee access-denied route, and an empty organisation. Screenshots are outside the repository at `D:\dev\fs-profile-shots-20261216-final3\`; raw outputs are `_evidence/s7-jsdom-output-20261216.md`, `_evidence/s7-php-output-20261216.md`, and `_evidence/browser/s7-browser-output-20261216.md`.
+
+**Known unrelated browser noise:** the HR Employee Profile cases also request `/api/competency/gap` and receive HTTP 422; the S7 block still rendered, with no page errors. **Not verified:** S8 onward, full regression, accessibility/dead-controls, mutation consolidation, and the remaining final-review steps.
+
+## 13. 16 December 2026: S8 sort by a custom number or date in lists
+
+**S8 Status: DONE 2026-12-16.** Added the `cf_sort=<field id>:<asc|desc>` list parameter beside custom filters. The server resolves the field for the token's list surface, refuses malformed or cross-organisation keys, binds the organisation/record/field values, casts numbers as `DECIMAL(30,10)`, and orders dates/text by their stored value. The Employee Directory now gives sortable buttons to number/date/text custom columns and toggles ascending/descending order.
+
+**Verified:** red-first PHP and jsdom checks; locked `ListFilterTest`, 13 tests and 179 assertions; frontend directory/list-parameter checks, 10 tests and 10 passes; scoped TypeScript exit 0; read-only dev `EXPLAIN` shows the employee lookup using `tbluser_sub_institute_id_index` and the correlated answer lookup using `g2g_cfv_record_field_unique`, one row estimated. Raw outputs are `_evidence/s8-php-output-20261216.md`, `_evidence/s8-frontend-output-20261216.md`, and `_evidence/db/s8-explain-output-20261216.md`.
+
+**Not verified:** MariaDB 10.1/db3 execution, full regression, browser rendering of the new Directory header, accessibility/dead-controls, mutation proof, and S9 onward.
+
+## 14. 17 December 2026: S10 Unslop ledger and bounded design pass
+
+**S10 Status: DONE 2026-12-17.** Read the Unslop skill and its signs/tokens/visuals/reference guidance. The first local browser attempts found an expired dev sentinel session; after minting fresh dev-only tokens outside both repositories, the required render completed at 1440, 1024, and 390. The evidence harness now captures the editor, Offered by the platform strip, and Add Employee custom step.
+
+**Changed:** Field settings opts into a neutral semantic-token header instead of the shared platform gradient and tracked uppercase eyebrow; its service icon uses the primary token. Add Employee's create action uses the primary token and its spinner opts out under reduced motion. The 19-item ledger, Direction, signs, and before/after screenshot paths are `_evidence/design/UNSLOP-LEDGER.md`.
+
+**Verified:** red-first design invariant 1/1; field tests 742/742; scoped TypeScript exit 0; before and after render each produced 15 screenshots with no horizontal scroll; editor/panel serious and critical axe findings were empty; ESLint has no new error on the changed files compared with the HEAD baseline.
+
+**Not verified:** the shared 16x16 Close target and full S11 dead-controls/axe matrix, full regression, mutation proof, MariaDB 10.1/db3, S9 owner decisions, and S11 onward.
+
+## 15. 17 December 2026: S11 accessibility and dead-control audit
+
+**S11 Status: DONE 2026-12-17 after a resumed audit.** The historical two-attempt stop was recorded, then the owner resumed the goal and the remaining contrast defects received a red-first regression and the smallest token-only fixes. The final dead-control self-test and explicit scan passed; the final real Chromium matrix covered Editor, Add Employee, Edit employee, and Apply Leave at 1440/1024/390 with zero serious or critical axe findings.
+
+**Changed:** shared employee initials and the Leave-list avatar use `text-foreground`; the Edit employee active tab uses `bg-primary/10 text-foreground`; Edit employee has a visually-hidden `SheetTitle` and explicit names for its seven custom-select triggers; Apply Leave has explicit names for its three custom-select triggers. The scoped TypeScript check exited 0 after these changes.
+
+**Verified:** dead-control self-test 6/6 rules and explicit scan total 0; `lib/agent/a11y.test.tsx` 3/3; targeted field tests 21/21; final browser matrix 12/12 with serious/critical axe 0 at every width; the editor still reports two moderate landmark findings only. Raw evidence is `_evidence/a11y/S11-A11Y-EVIDENCE.md`; the full machine-readable result remains outside the repository at `D:\dev\fs-browser-2026-12-17\s11-a11y-results.json`.
+
+## 16. 17 December 2026: S9a phone validation rule
+
+**S9a Status: DONE 2026-12-17.** The owner authorized Codex to decide the pending S9 questions. The phone preset now requires 7 to 15 ASCII digits; the existing leading-plus and formatting characters remain accepted, but punctuation-only input and values with 16 digits are refused. The PHP and TypeScript validators use the same digit-count rule, and both copies of the shared vector table carry the boundary cases.
+
+**Verified:** red-first PHP checks failed in 4 cases, then the locked PHP check passed with 224 tests and 562 assertions; red-first frontend checks failed in 4 cases, then the frontend validation/vector check passed with 302 tests; the shared vector hash check passed; scoped TypeScript check exited 0. Raw output is `_evidence/s9a-phone-output-20261217.md`.
+
+**Not verified:** full regression, mutation proof, MariaDB 10.1/db3, and S10 onward.
+
+**Correction to the historical S11 note:** S9a and S9b are now DONE; only S9c and later work remain unverified. The older sentence saying S9 was waiting for owner decisions is superseded by the decisions recorded on 17 Dec 2026.
+
+## 17. 17 December 2026: S9b conversion guards and dialogs
+
+**S9b Status: DONE 2026-12-17.** The two conversion routes are registered with `CustomFieldsGuard`: Sales Order from Quote and Invoice from Sales Order. Both dialogs ask the required organisation fields through the existing `CustomFieldsSection`/`DynamicField` controls, send the answers in the same conversion request, and the server tests prove a missing required answer prevents the host row from being created.
+
+**Verified:** PHP `FieldCrmGuardTest` passed with 9 tests and 160 assertions; the targeted front-end conversion/modal and sales-order page tests passed 37/37; scoped TypeScript exited 0; the existing project field control path was read in source and covered by the targeted tests; the resumed real-browser proof passed all 9 named checks, including both empty-answer stops and both successful guarded conversions. Raw output is `_evidence/s9b-conversion-output-20261217.md`.
+
+**Not verified:** the earlier harness failures are retained as historical stop evidence; the resumed proof corrected the harness and passed. Full regression, mutation proof, MariaDB 10.1/db3, and S10 onward remain unverified.
+
+**Historical note:** `lib/agent/a11y.ts` itself cannot attach to live Chromium because it is the jsdom-side helper; its 3-test contract is verified separately. Full regression, mutation proof, MariaDB 10.1/db3, S9c, and S12 onward remain unverified. The S9a owner decisions are recorded above; S9a and S9b are DONE.
+
+## 18. 17 December 2026: S9c registry subtitle
+
+**S9c Status: DONE 2026-12-17.** The Field settings registry subtitle no longer claims that only two records are live. It now describes the employee and leave request surfaces plus the guarded sales-order-from-quote and invoice-from-sales-order conversion dialogs. No route, schema, or dropdown component was changed.
+
+**Verified:** red-first registry-copy test failed on the stale `two today` text, then passed 1/1 after the smallest `registry.ts` copy correction; scoped TypeScript exited 0. Raw output is `_evidence/s9c-registry-output-20261217.md`.
+
+**Not verified:** full regression, mutation proof, MariaDB 10.1/db3, and S10 onward.
+
+## 19. 17 December 2026: S12 competency career path
+
+**S12 career-path entity slice Status: DONE 2026-12-17.** Adopted `s_competency_career_paths` in the registry with token-owned organisation scope, role-set policy, create/edit guards, and the existing competency career-path form. The form uses the existing project custom-field section and dropdown/control family; no new dropdown UI was introduced. The generated checklist now marks this row DONE and records Add/Edit as proven while leaving unsupported surfaces explicitly NOT BUILT. S12 continues with the next NOT REACHED entity.
+
+**Verified:** PHP `FieldCompetencyCareerPathTest` 3 tests / 17 assertions; `FieldChecklistTest` 4 tests / 717 assertions; `FieldRegistryTest` 8 tests / 105 assertions; g2gv0 jsdom form test 1/1; scoped TypeScript exit 0; checklist generator 212 rows with 16 DONE and 82 NOT REACHED. Raw evidence is `_evidence/s12-career-path-output-20261217.md`.
+
+**Not verified:** full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and S13 onward. No migration or JSON column was added; test tables are in-memory only.
+
+## 20. 17 December 2026: S12 competency certification requirement
+
+**S12 certification-requirement entity slice Status: DONE 2026-12-17.** Adopted `s_competency_certification_requirements` in the registry with token-owned organisation scope, role-set policy, create/edit guards, and the existing Certification Requirements dialog. The dialog uses the existing project custom-field section and house dropdown controls; no new dropdown UI was introduced. Its generated checklist row is DONE with Add proven and unsupported surfaces explicitly NOT BUILT. S12 remains active for the next census row.
+
+**Verified:** PHP `FieldCompetencyCertificationRequirementTest` 4 tests / 20 assertions; `FieldChecklistTest` 4 tests / 715 assertions; `FieldRegistryTest` 8 tests / 108 assertions; g2gv0 jsdom form test 1/1; scoped TypeScript exit 0; checklist generator 212 rows with 17 DONE and 81 NOT REACHED. Raw evidence is `_evidence/s12-certification-requirement-output-20261217.md`.
+
+**Not verified:** full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and later S12 entities. S13 import remains owner-gated and was not started.
+
+## 21. 17 December 2026: S12 GTM workflow
+
+**S12 workflow entity slice Status: DONE 2026-12-17.** Adopted `gtm_workflows` in the registry with token-owned organisation scope, the existing GTM administrator/executive policy split, POST/PATCH guards, and the existing workflow `BuilderDrawer`. The drawer uses the existing `CustomFieldsSection` / `DynamicField` / native project dropdown control; no new dropdown UI was introduced. The generated checklist row is DONE with Add/Edit proven and unsupported surfaces explicitly NOT BUILT. S12 remains active for the next census row.
+
+**Verified:** PHP `FieldGtmWorkflowTest` 4 tests / 20 assertions; `FieldChecklistTest` + `FieldRegistryTest` included 16 tests / 844 assertions; g2gv0 workflow jsdom test 2/2; changed-path TypeScript check exit 0; checklist generator 212 rows with 18 DONE and 80 NOT REACHED. Raw evidence is `_evidence/s12-workflow-output-20261217.md`.
+
+**Not verified:** unfiltered full-project TypeScript (unrelated pre-existing errors remain outside this slice), full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and later S12 entities. S13 import remains owner-gated and was not started.
+
+## 22. 17 December 2026: S12 no-form census closure
+
+**S12 `s_user_jobrole_task` closure Status: DONE 2026-12-17.** The next census row had no current g2gv0 form and zero frontend callers for all listed write routes. The historical Next route is documented as removed and unused. Per the handover, it is closed as `NOT APPLICABLE (A3)` with the explicit reason that no current user-facing tenant-owned record can be resolved for Field settings. No registry entry, guard, migration, JSON column, or invented UI was added.
+
+**Verified:** red-first checklist closure test; checklist generator 212 rows with 18 DONE, 79 NOT REACHED, 115 NOT APPLICABLE, and 3 A3 rows; `FieldChecklistTest` + `FieldRegistryTest` 13 tests / 828 assertions. Raw evidence is `_evidence/s12-jobrole-task-not-applicable-output-20261217.md`.
+
+**Not verified:** the next S12 census row, full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and S13-S20. No g2 change was needed for this closure.
+
+## 24. 17 December 2026: S12 Leave type
+
+**S12 `hrms_leave_types` entity slice Status: DONE 2026-12-17.** Adopted the existing Leave Types dialog with the registry entry, legacy allowlist entry, token-owned organisation scope, role-set policy, POST/PATCH/PUT guards, tenant-scoped update refusal, LeaveType payload transport and `CustomFieldsSection`. The dialog keeps the existing project custom-field controls and dropdown UI; no new dropdown visual was introduced. The checklist generator now has an explicit Leave type surface matrix, and the generated row is DONE with Add/Edit evidence and unsupported surfaces explicitly NOT BUILT. No schema migration or JSON column was added; db3 was not touched.
+
+**Verified:** red-first PHP check initially failed before registry/guard adoption; final frontend jsdom check 1/1 with exit 0; final PHP `FieldLeaveTypeTest` + `FieldRegistryTest` 12 tests / 148 assertions; checklist generator followed by `FieldLeaveTypeTest` + `FieldChecklistTest` + `FieldRegistryTest` 18 tests / 867 assertions; checklist generator 212 rows with 19 DONE, 77 NOT REACHED, 116 NOT APPLICABLE, and 4 A3 rows. Raw evidence is `_evidence/s12-leave-types-frontend-output-20261217.md`, `_evidence/s12-leave-types-php-output-20261217.md`, and `_evidence/s12-leave-types-checklist-output-20261217.md`. The existing HRMS module browser evidence is read in source at `_evidence/browser/s6-browser-output-20261216.md` (12/12 in its recorded run).
+
+**Not verified:** a fresh real-browser pass of the Leave Types dialog itself, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 for this slice (no migration was required), deploy rehearsal, later S12 entities, and S13-S20. The Leave type slice is recorded in its private-index commits; unrelated shared-session paths remain untouched.
+
+## 23. 17 December 2026: S12 read-only job-role census closure
+
+**S12 `s_user_jobrole` closure Status: DONE 2026-12-17.** The next census row has no current g2gv0 form or frontend writer; current recruitment, LMS and AI callers only read it as a lookup. Per the handover, it is closed as `NOT APPLICABLE (A3)` with the explicit reason that no current user-facing tenant-owned record can be resolved for Field settings. No registry entry, guard, migration, JSON column, or invented UI was added.
+
+**Verified:** red-first checklist closure test; checklist generator 212 rows with 18 DONE, 78 NOT REACHED, 116 NOT APPLICABLE, and 4 A3 rows; `FieldChecklistTest` + `FieldRegistryTest` 14 tests / 832 assertions. Raw evidence is `_evidence/s12-jobrole-not-applicable-output-20261217.md`.
+
+**Not verified:** the next S12 census row, full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and S13-S20. No g2 change was needed for this closure.
+
+## 25. 17 December 2026: S12 integration credentials
+
+**S12 `g2g_integration_credentials` entity slice Status: DONE 2026-12-17.** Adopted the existing encrypted integration vault with token-owned organisation scope, the existing role-set policy, SMS/WhatsApp delivery POST/status guards, and the central Platform Services integration POST guard. The existing SMS and WhatsApp settings modals and central credential form use `CustomFieldsSection` and the existing project controls; no new dropdown UI was introduced. Sender profiles remain outside this entity because their host record is `smtp_details`. The vault row id is returned without exposing encrypted configuration values, so custom answers attach to the existing row. No migration or JSON column was added; db3 was not touched.
+
+**Verified:** red-first PHP then `FieldIntegrationCredentialTest` + `FieldChecklistTest` + `FieldRegistryTest` `18 tests / 862 assertions`; frontend SMS and central credential jsdom tests `2/2`; scoped TypeScript exit 0; checklist generator `212 rows` with `20 DONE`, `76 NOT REACHED`, `116 NOT APPLICABLE`, and `4 A3` rows. Raw evidence is `_evidence/s12-integration-credentials-output-20261217.md`.
+
+**Not verified:** fresh real-browser delivery/integration settings proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, later S12 entities, and S13-S20. No secret or credential value was printed.
+
+## 26. 17 December 2026: S12 product claims census closure
+
+**S12 `g2g_product_claims` closure Status: DONE 2026-12-17.** The next census row has no current g2gv0 form or frontend writer. Laravel has the backend outreach claims API, while g2gv0 only reads approved claims for the outreach gate; there is no current claim create/approve form or POST/PUT caller. Per the handover, this row is closed as `NOT APPLICABLE (A3)` with the explicit reason that no tenant-owned user-facing record can currently be resolved for Field settings. No registry entry, guard, migration, JSON column, RecordPolicy adapter, hook, or invented UI was added; the existing project dropdown family remains unchanged.
+
+**Verified:** red-first `FieldChecklistTest` failed with 1 failure because the row was `NOT REACHED`; the explicit census closure map was added; generator output is 212 rows with 20 DONE, 75 NOT REACHED, 117 NOT APPLICABLE, and 5 A3 rows; `FieldChecklistTest` + `FieldRegistryTest` passed with 15 tests / 838 assertions. Raw evidence is `_evidence/s12-product-claims-output-20261217.md`.
+
+**Not verified:** full PHP/frontend regression, mutation proof, fresh browser proof for Outreach Claims, MariaDB 10.1/db3, deploy rehearsal, remaining S12 rows, S13-S20, and reviewer/CI outcome.
+
+## 27. 17 December 2026: S12 role administration closure
+
+**S12 `tbluserprofilemaster` closure Status: DONE 2026-12-17.** The next census row points at the organisation setup role-provisioning endpoint and the existing Role & Access administration table. The current g2gv0 controls provision the platform's standard role vocabulary and edit only role settings (`data_scope`, landing page and email notification); they do not author user/business records. Per the handover, this row is closed as `NOT APPLICABLE (A4)` because its values are administration settings. No registry entry, guard, migration, JSON column, RecordPolicy adapter, hook, or new dropdown UI was added.
+
+**Verified:** red-first `FieldChecklistTest` failed with 1 failure because the row was `NOT REACHED`; the explicit `ADMINISTRATION_ONLY` closure was added; generator output is 212 rows with 20 DONE, 74 NOT REACHED, 118 NOT APPLICABLE, 24 A4 and 5 A3 rows; `FieldChecklistTest` + `FieldRegistryTest` passed with 16 tests / 842 assertions. Raw evidence is `_evidence/s12-user-profile-master-output-20261217.md`.
+
+**Not verified:** full PHP/frontend regression, mutation proof, fresh Role & Access browser proof, MariaDB 10.1/db3, deploy rehearsal, remaining S12 rows, S13-S20, and reviewer/CI outcome.

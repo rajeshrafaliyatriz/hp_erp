@@ -37,6 +37,7 @@ return [
     'modules' => [
         'organization' => 'Organisation',
         'hrms' => 'HR and leave',
+        'competency' => 'Talent Management',
         'crm' => 'Sales, marketing and support',
     ],
 
@@ -133,6 +134,195 @@ return [
 
         // ── Sales & Marketing Intelligence ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
         // The CRM tables carry only admin-ADDED fields on top of their fixed real columns. Rights are the CRM's own: the menu matrix row of the screen (`menuright` / `platformright`).
+        // ── Talent > Development & Career Paths ───────────────────────────────────────────────────────────────────────────────────────────────
+        'hrms_leave_types' => [
+            'label' => 'Leave type',
+            'plural' => 'Leave types',
+            'module' => 'hrms',
+            'module_label' => 'HRIT Management',
+            'sub_module' => 'Leave management > Leave Configuration',
+            'table' => 'hrms_leave_types',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Add leave type',
+                'edit' => 'Edit leave type',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/leave/leave-types', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PATCH', 'uri' => 'api/leave/leave-types/{id}/status', 'surface' => 'edit'],
+                ['method' => 'PUT', 'uri' => 'api/leave/leave-types/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Leave Type Name', 'section' => 'details'],
+                ['label' => 'Annual Quota', 'section' => 'details'],
+                ['label' => 'Apply Quota To', 'section' => 'details'],
+                ['label' => 'Carry Forward', 'section' => 'details'],
+                ['label' => 'Status', 'section' => 'details'],
+            ],
+        ],
+
+        // The encrypted, one-row-per-provider tenant vault used by the delivery
+        // settings and the Platform Services integration credentials form. Sender
+        // profiles are deliberately not listed here: that form owns smtp_details,
+        // not this vault table.
+        'g2g_integration_credentials' => [
+            'label' => 'Integration credential',
+            'plural' => 'Integration credentials',
+            'module' => 'organization',
+            'module_label' => 'Organisation',
+            'sub_module' => 'Organisation > Delivery and integrations',
+            'table' => 'g2g_integration_credentials',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => null,
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Configure integration',
+                'edit' => 'Edit integration',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/organization/delivery/sms', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/organization/delivery/sms/status', 'surface' => 'edit', 'id_from' => 'data.id'],
+                ['method' => 'POST', 'uri' => 'api/organization/delivery/whatsapp', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/organization/delivery/whatsapp/status', 'surface' => 'edit', 'id_from' => 'data.id'],
+                ['method' => 'POST', 'uri' => 'api/platform/integrations/{key}', 'surface' => 'create', 'id_from' => 'data.provider.id'],
+            ],
+            'built_in' => [
+                ['label' => 'Provider', 'section' => 'details'],
+                ['label' => 'Status', 'section' => 'details'],
+                ['label' => 'Credential settings', 'section' => 'details'],
+            ],
+        ],
+
+        's_competency_career_paths' => [
+            'label' => 'Career path',
+            'plural' => 'Career paths',
+            'module' => 'competency',
+            'module_label' => 'Talent Management',
+            'sub_module' => 'Development & Career Paths',
+            'table' => 's_competency_career_paths',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Create career path',
+                'edit' => 'Edit career path',
+                'detail' => 'Career path details',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/competency/career-paths', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/competency/career-paths/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Path name', 'section' => 'details'],
+                ['label' => 'Department', 'section' => 'details'],
+                ['label' => 'Status', 'section' => 'details'],
+                ['label' => 'Description', 'section' => 'details'],
+                ['label' => 'Role steps', 'section' => 'details'],
+            ],
+        ],
+
+        's_competency_certification_requirements' => [
+            'label' => 'Certification requirement',
+            'plural' => 'Certification requirements',
+            'module' => 'competency',
+            'module_label' => 'Talent Management',
+            'sub_module' => 'Certifications',
+            'table' => 's_competency_certification_requirements',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Add certification requirement',
+                'edit' => 'Edit certification requirement',
+                'detail' => 'Certification requirement details',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/competency/certification-requirements', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/competency/certification-requirements/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Certification name', 'section' => 'details'],
+                ['label' => 'Type', 'section' => 'details'],
+                ['label' => 'Issuing authority', 'section' => 'details'],
+                ['label' => 'Job role', 'section' => 'details'],
+                ['label' => 'Department', 'section' => 'details'],
+                ['label' => 'Requirement', 'section' => 'details'],
+                ['label' => 'Validity', 'section' => 'details'],
+            ],
+        ],
+
+        'gtm_workflows' => [
+            'label' => 'Workflow',
+            'plural' => 'Workflows',
+            'module' => 'crm',
+            'module_label' => 'Sales & Marketing Intelligence',
+            'sub_module' => 'Automations > Workflows',
+            'table' => 'gtm_workflows',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => null,
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'executive'],
+                'edit' => ['administrator'],
+            ],
+            'surfaces' => [
+                'create' => 'New automation',
+                'edit' => 'Edit automation',
+                'detail' => 'Workflow details',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/gtm/workflows', 'surface' => 'create', 'id_from' => 'data.workflow.id'],
+                ['method' => 'PATCH', 'uri' => 'api/gtm/workflows/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Name', 'section' => 'details'],
+                ['label' => 'Description', 'section' => 'details'],
+                ['label' => 'Trigger event', 'section' => 'details'],
+                ['label' => 'Conditions', 'section' => 'details'],
+                ['label' => 'Actions', 'section' => 'details'],
+                ['label' => 'Approval setting', 'section' => 'details'],
+                ['label' => 'Daily run limit', 'section' => 'details'],
+            ],
+        ],
+
         'crm_leads' => [
             'label' => 'Lead', 'plural' => 'Leads', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Marketing > Leads',
             'table' => 'crm_leads', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
@@ -208,6 +398,7 @@ return [
             'surfaces' => ['create' => 'Add sales order', 'edit' => 'Edit sales order', 'detail' => 'Sales order page'],
             'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
                 ['method' => 'POST', 'uri' => 'api/crm/sales-orders', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'POST', 'uri' => 'api/crm/sales-orders/from-quote/{quoteId}', 'surface' => 'create', 'id_from' => 'data.id'],
                 ['method' => 'PUT', 'uri' => 'api/crm/sales-orders/{id}', 'surface' => 'edit'],
             ], 'built_in' => [],
         ],
@@ -218,6 +409,7 @@ return [
             'surfaces' => ['create' => 'Add invoice', 'edit' => 'Edit invoice', 'detail' => 'Invoice page'],
             'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
                 ['method' => 'POST', 'uri' => 'api/crm/invoices', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'POST', 'uri' => 'api/crm/invoices/from-sales-order/{salesOrderId}', 'surface' => 'create', 'id_from' => 'data.id'],
                 ['method' => 'PUT', 'uri' => 'api/crm/invoices/{id}', 'surface' => 'edit'],
             ], 'built_in' => [],
         ],

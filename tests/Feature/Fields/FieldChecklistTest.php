@@ -92,4 +92,44 @@ final class FieldChecklistTest extends TestCase
             $this->assertMatchesRegularExpression('/\| \*\*' . $verdict . '\*\* \| ' . ($counts[$verdict] ?? 0) . ' \|/', $markdown, "the readable file says a different number of {$verdict} rows than the rows do");
         }
     }
+
+    public function test_the_jobrole_task_candidate_is_closed_when_no_frontend_form_or_writer_exists(): void
+    {
+        $row = current(array_filter($this->csv('_evidence/checklist.csv'), static fn (array $item): bool => $item['record_table'] === 's_user_jobrole_task'));
+
+        $this->assertIsArray($row);
+        $this->assertSame('NOT APPLICABLE', $row['verdict']);
+        $this->assertSame('A3', $row['rule']);
+        $this->assertStringContainsString('no current g2gv0 form or frontend caller', strtolower($row['reason']));
+    }
+
+    public function test_the_jobrole_candidate_is_closed_when_only_read_only_lookups_exist(): void
+    {
+        $row = current(array_filter($this->csv('_evidence/checklist.csv'), static fn (array $item): bool => $item['record_table'] === 's_user_jobrole'));
+
+        $this->assertIsArray($row);
+        $this->assertSame('NOT APPLICABLE', $row['verdict']);
+        $this->assertSame('A3', $row['rule']);
+        $this->assertStringContainsString('no current g2gv0 form or frontend caller', strtolower($row['reason']));
+    }
+
+    public function test_product_claim_candidate_is_closed_when_no_frontend_form_or_writer_exists(): void
+    {
+        $row = current(array_filter($this->csv('_evidence/checklist.csv'), static fn (array $item): bool => $item['record_table'] === 'g2g_product_claims'));
+
+        $this->assertIsArray($row);
+        $this->assertSame('NOT APPLICABLE', $row['verdict']);
+        $this->assertSame('A3', $row['rule']);
+        $this->assertStringContainsString('no current g2gv0 form or frontend caller', strtolower($row['reason']));
+    }
+
+    public function test_user_profile_master_is_closed_as_administration_settings(): void
+    {
+        $row = current(array_filter($this->csv('_evidence/checklist.csv'), static fn (array $item): bool => $item['record_table'] === 'tbluserprofilemaster'));
+
+        $this->assertIsArray($row);
+        $this->assertSame('NOT APPLICABLE', $row['verdict']);
+        $this->assertSame('A4', $row['rule']);
+        $this->assertStringContainsString('administration', strtolower($row['reason']));
+    }
 }

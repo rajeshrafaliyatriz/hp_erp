@@ -51,6 +51,27 @@ LEAVE = {
     'Import': 'not applicable: leave requests are made one at a time',
     'Report': NO + ': no leave report module reads the custom fields',
 }
+LEAVE_TYPE = {
+    'Add': OK + ': the existing LeaveTypesTab asks the custom questions in its create dialog and sends them with the leave-type request (`FieldLeaveTypeTest`; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing LeaveTypesTab asks the custom questions in its edit dialog and sends them with the leave-type update request (`FieldLeaveTypeTest`; registry and guard coverage)',
+    'Page': NO + ': the leave-type manager has no read-only custom-field detail surface',
+    'List column': NO + ': the leave-type manager shows no custom columns',
+    'Filter': NO + ': the leave-type manager has no custom-field filter',
+    'Download': NO + ': the leave-type manager has no custom-field download',
+    'Import': NO + ': leave types have no custom-field import flow',
+    'Report': NO + ': no leave-type report module reads custom fields',
+}
+
+INTEGRATION = {
+    'Add': OK + ': the existing SMS and WhatsApp settings modals and the central integration credential form render the custom section and send answers with the vault save (FieldIntegrationCredentialTest; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing SMS and WhatsApp settings modals and the central integration credential form reuse the same vault save for edits; sender profiles are excluded because their host record is smtp_details, not this table (registry and guard coverage)',
+    'Page': NO + ': delivery and integration settings have no read-only custom-field detail surface',
+    'List column': NO + ': delivery and integration settings have no custom columns',
+    'Filter': NO + ': delivery and integration settings have no custom-field filter',
+    'Download': NO + ': delivery and integration settings have no custom-field download',
+    'Import': NO + ': delivery and integration settings have no custom-field import flow',
+    'Report': NO + ': no integration-credential report module reads custom fields',
+}
 CRM = {
     'Add': OK + ': the create dialog asks the questions and sends them in the same request (77 unit tests across the 12 dialogs on 15 Dec; Lead covered in full, the others by one whole create flow each)',
     'Edit': OK + ': the edit dialog (same hook) and the record page\'s Custom Fields tab; a partly refused save is no longer reported as "Saved."',
@@ -68,12 +89,66 @@ ORDER['Add'] = OK + ': the Add dialog (as for the other records); NOT BUILT: "Cr
 INVOICE = dict(CRM)
 INVOICE['Add'] = OK + ': the Add dialog (as for the other records); NOT BUILT: "Create from Sales Order" copies server-side and asks no custom question (owner decision pending)'
 
+CAREER = {
+    'Add': OK + ': the existing CareerPathForm asks the custom questions in its create dialog and sends them with the career-path request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the same existing CareerPathForm asks the custom questions in its edit dialog and sends them with the career-path update request (registry and form coverage)',
+    'Page': NO + ': the career-path screen has no read-only custom-field detail surface',
+    'List column': NO + ': the career-path list shows no custom columns',
+    'Filter': NO + ': the career-path list has no custom-field filter',
+    'Download': NO + ': the career-path list has no custom-field download',
+    'Import': NO + ': career paths have no custom-field import flow',
+    'Report': NO + ': no career-path report module reads custom fields',
+}
+
+CERTIFICATION_REQUIREMENT = {
+    'Add': OK + ': the existing RequirementDialog asks the custom questions in its create dialog and sends them with the certification-requirement request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': NO + ': the existing certification-requirement manager has no edit form; its PUT route is guarded for a future edit surface',
+    'Page': NO + ': certification requirements have no read-only custom-field detail surface',
+    'List column': NO + ': the certification-requirement manager shows no custom columns',
+    'Filter': NO + ': the certification-requirement manager has no custom-field filter',
+    'Download': NO + ': the certification-requirement manager has no custom-field download',
+    'Import': NO + ': certification requirements have no custom-field import flow',
+    'Report': NO + ': no certification-requirement report module reads custom fields',
+}
+
+# A census candidate can be closed without a field-settings adoption only when the source census proves there is no current g2gv0 form or frontend writer for any of its write routes.
+# Keep this list explicit and one-row-at-a-time: it is evidence-backed closure, not a blanket rule that hides future business records.
+NO_FRONTEND_FORM = {
+    's_user_jobrole_task': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; the only historical Next route was removed and had zero callers, so no tenant-owned user-facing record can be resolved for Field settings.',
+    's_user_jobrole': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; current callers use it only as a read-only lookup, so no tenant-owned user-facing record can be resolved for Field settings.',
+    'g2g_product_claims': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; the only current caller reads approved claims for the outreach gate, so no tenant-owned user-facing record can be resolved for Field settings.',
+}
+
+# Some census rows point at a tenant table but their current g2gv0 screen is an
+# administration surface whose inputs configure the platform rather than author
+# business records. Keep each closure explicit so a future real record form is
+# not hidden by a blanket category rule.
+ADMINISTRATION_ONLY = {
+    'tbluserprofilemaster': 'The current g2gv0 Role & Access screen provisions standard platform roles and edits only role administration settings (data scope, landing page and notification); it is not a user-authored business-record form.',
+}
+
+WORKFLOW = {
+    'Add': OK + ': the existing BuilderDrawer asks the custom questions in its create drawer and sends them with the workflow request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing BuilderDrawer asks the custom questions in its edit drawer and sends them with the workflow update request (registry and form coverage)',
+    'Page': NO + ': the workflow screen has no read-only custom-field detail surface',
+    'List column': NO + ': the workflow list shows no custom columns',
+    'Filter': NO + ': the workflow list has no custom-field filter',
+    'Download': NO + ': the workflow list has no custom-field download',
+    'Import': NO + ': workflows have no custom-field import flow',
+    'Report': NO + ': no workflow report module reads custom fields',
+}
+
 MATRIX = {
     'tbluser': EMPLOYEE,
     'hrms_emp_leaves': LEAVE,
+    'hrms_leave_types': LEAVE_TYPE,
+    'g2g_integration_credentials': INTEGRATION,
     'crm_products': PRODUCT,
     'crm_sales_orders': ORDER,
     'crm_invoices': INVOICE,
+    's_competency_career_paths': CAREER,
+    's_competency_certification_requirements': CERTIFICATION_REQUIREMENT,
+    'gtm_workflows': WORKFLOW,
 }
 for table in ['crm_leads', 'crm_contacts', 'crm_organizations', 'crm_campaigns', 'crm_opportunities', 'crm_quotes', 'crm_tickets', 'crm_faqs', 'crm_service_contracts', 'crm_assets']:
     MATRIX[table] = CRM
@@ -82,8 +157,8 @@ for table in ['crm_leads', 'crm_contacts', 'crm_organizations', 'crm_campaigns',
 def registered_tables():
     """The record tables of `config/fields.php` (the keys of 'entities'), read from the file so this script and the registry cannot disagree."""
     text = open(CONFIG, encoding='utf-8').read()
-    tables = re.findall(r"^\s{8}'([a-z_]+)' => \[\s*$", text, re.M)
-    return [t for t in tables if t in MATRIX or t.startswith(('crm_', 'tbl', 'hrms_'))]
+    tables = re.findall(r"^\s{8}'([a-z0-9_]+)' => \[\s*$", text, re.M)
+    return [t for t in tables if t in MATRIX or t.startswith(('crm_', 'tbl', 'hrms_', 's_'))]
 
 
 def classify(row, registered):
@@ -97,6 +172,10 @@ def classify(row, registered):
         return 'NOT APPLICABLE', 'A1', 'A legacy web (Blade) screen of the K-12 product, not the g2gv0 front end. It is reached through its own routes; out of scope until its screen moves to the new front end.', ''
     if row['category'] != 'business record':
         return 'NOT APPLICABLE', 'A2', 'A setting or catalogue of the platform, not a record of a person or a company: there is nothing an organisation\'s own question could sensibly be asked about.', ''
+    if table in NO_FRONTEND_FORM:
+        return 'NOT APPLICABLE', 'A3', NO_FRONTEND_FORM[table], ''
+    if table in ADMINISTRATION_ONLY:
+        return 'NOT APPLICABLE', 'A4', ADMINISTRATION_ONLY[table], ''
     if row['table_exists_on_dev'] != 'yes':
         return 'NOT APPLICABLE', 'A3', 'No tenant-owned record table could be resolved for this screen (it reads other records, or its table is not in this database): the engine has no row to attach an answer to.', ''
     if '(inputs only)' in (row['create_screen'] + row['edit_screen']):

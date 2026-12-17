@@ -35,6 +35,12 @@ class FieldCrmGuardTest extends TestCase
         'crm_products' => 'its page saves a price book and lines of its own through a controller with its own refusals; the products page uses the shared section and the generic save',
     ];
 
+    /** Conversion routes are also create routes: the guard must run before the controller and read the id from its reply. */
+    private const CONVERSION_ROUTES = [
+        'crm_sales_orders' => ['method' => 'POST', 'uri' => 'api/crm/sales-orders/from-quote/{quoteId}', 'action' => 'fromQuote'],
+        'crm_invoices' => ['method' => 'POST', 'uri' => 'api/crm/invoices/from-sales-order/{salesOrderId}', 'action' => 'fromSalesOrder'],
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -121,13 +127,15 @@ class FieldCrmGuardTest extends TestCase
             }
 
             $this->assertArrayHasKey($key, self::CONTROLLERS, "{$key} is a CRM record: say which controller saves it, or why it has no entry");
-            $this->assertCount(2, $entity->guard, "{$key} needs exactly one create entry and one edit entry");
+            $this->assertCount(2 + (array_key_exists($key, self::CONVERSION_ROUTES) ? 1 : 0), $entity->guard, "{$key} needs one create entry, one edit entry, and any approved conversion entry");
 
             foreach ($entity->guard as $entry) {
                 $route = $routes["{$entry['method']} {$entry['uri']}"] ?? null;
                 $this->assertInstanceOf(LaravelRoute::class, $route, "{$key}: no route {$entry['method']} {$entry['uri']}");
 
-                $expected = 'App\\Http\\Controllers\\Api\\Crm\\' . self::CONTROLLERS[$key] . '@' . ($entry['surface'] === 'create' ? 'store' : 'update');
+                $conversion = self::CONVERSION_ROUTES[$key] ?? null;
+                $expectedAction = $conversion !== null && $entry['uri'] === $conversion['uri'] ? $conversion['action'] : ($entry['surface'] === 'create' ? 'store' : 'update');
+                $expected = 'App\\Http\\Controllers\\Api\\Crm\\' . self::CONTROLLERS[$key] . '@' . $expectedAction;
                 $this->assertSame($expected, $route->getActionName(), "{$key}: {$entry['uri']} is not this record's own save");
 
                 if ($entry['surface'] === 'create') {
@@ -141,6 +149,35 @@ class FieldCrmGuardTest extends TestCase
         }
 
         $this->assertSame(count(self::CONTROLLERS), $checked, 'every CRM record is checked');
+    }
+
+    public function test_quote_to_order_and_order_to_invoice_require_their_custom_fields_before_the_host_runs(): void
+    {
+        Schema::create('tenant_setting', function ($t) {
+            $t->id();
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->string('setting_key');
+            $t->text('setting_value')->nullable();
+        });
+        DB::table('tblmenumaster_g2g')->insert([
+            ['id' => 463, 'menu_name' => 'Sales Orders', 'access_link' => '/module/crm/sales/sales-orders'],
+            ['id' => 464, 'menu_name' => 'Invoices', 'access_link' => '/module/crm/sales/invoices'],
+        ]);
+        \Illuminate\Support\Facades\Cache::flush();
+        $user = $this->user([
+            '/module/crm/sales/sales-orders' => ['view', 'add'],
+            '/module/crm/sales/invoices' => ['view', 'add'],
+        ]);
+        $orderField = $this->field(self::T, 'PO number', ['table_name' => 'crm_sales_orders', 'field_name' => 'po_number', 'required' => 1]);
+        $invoiceField = $this->field(self::T, 'Billing reference', ['table_name' => 'crm_invoices', 'field_name' => 'billing_reference', 'required' => 1]);
+
+        $order = $this->postJson('/api/crm/sales-orders/from-quote/999999', [], $user['h'])->assertStatus(422);
+        $this->assertArrayHasKey("custom_fields.{$orderField}", $order->json('errors'));
+        $this->assertSame(0, DB::table('crm_sales_orders')->count(), 'the sales-order host did not run');
+
+        $invoice = $this->postJson('/api/crm/invoices/from-sales-order/999999', [], $user['h'])->assertStatus(422);
+        $this->assertArrayHasKey("custom_fields.{$invoiceField}", $invoice->json('errors'));
+        $this->assertSame(0, DB::table('crm_invoices')->count(), 'the invoice host did not run');
     }
 
     // ── the host, for Contacts ─────────────────────────────────────────────────────────────────────────────────────────────────────
