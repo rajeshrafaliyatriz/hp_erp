@@ -292,3 +292,11 @@ Before S12 `g2g_integration_credentials` commit - senior review:
 (d) Failed test before my change: verified: PHP red check failed on missing registry, missing required-answer refusal and missing vault id; frontend red check failed because the SMS modal had no custom section. A later central test initially failed because `CredentialForm` was not exported, the delivery-index fixture first lacked the existing `smtp_details` table, and a final TypeScript check found the WhatsApp nested payload type; all were corrected without weakening expectations.
 (e) Not run: fresh real-browser delivery/integration pass, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, later S12 entities, S13-S20, push and PR creation.
 (f) Files outside the step: verified: only the explicit integration product/test/config/checklist/evidence/progress/log paths are intended; unrelated hp paths and g2 `next-env.d.ts` remain unstaged and untouched.
+
+Before S12 integration evidence follow-up commit - senior review:
+(a) Organisation scope: read in source: this commit adds only the raw evidence document; it performs no application read or write.
+(b) MariaDB 10.1 / absent column: read in source: the evidence records no migration or schema change; db3 was not touched.
+(c) Other readers: read in source: only the evidence document and this append-only log block are included; no product reader changes.
+(d) Failed test before my change: verified: the evidence document records the red-first PHP/frontend checks and final green checks; no expectation is changed.
+(e) Not run: fresh real-browser delivery/integration pass, full regression, mutation, MariaDB 10.1/db3, deploy rehearsal, later S12, S13-S20, push and PR.
+(f) Files outside the step: verified: only the explicit evidence path and this log block are intended; unrelated shared-session paths remain unstaged and untouched.
