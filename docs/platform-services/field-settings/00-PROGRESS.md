@@ -223,3 +223,13 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** red-first design invariant 1/1; field tests 742/742; scoped TypeScript exit 0; before and after render each produced 15 screenshots with no horizontal scroll; editor/panel serious and critical axe findings were empty; ESLint has no new error on the changed files compared with the HEAD baseline.
 
 **Not verified:** the shared 16x16 Close target and full S11 dead-controls/axe matrix, full regression, mutation proof, MariaDB 10.1/db3, S9 owner decisions, and S11 onward.
+
+## 15. 17 December 2026: S11 accessibility and dead-control audit
+
+**S11 Status: BLOCKED after two failed attempts 2026-12-17.** The dead-control self-test passed all six rules and the explicit scan of 19 named screen files found zero findings. The real Chromium matrix covered Editor, Add Employee, Edit employee, and Apply Leave at 1440/1024/390. Attempt 1 had 8 failing cases; after the bounded fixes below, attempt 2 had 5 failing cases. Per the handover rule, no third attempt was made.
+
+**Changed before the stop:** shared employee initials use `text-foreground`; Edit employee has a visually-hidden `SheetTitle` and explicit names for its seven custom-select triggers; Apply Leave has explicit names for its three custom-select triggers. The scoped TypeScript check exited 0 after these changes.
+
+**Verified:** attempt 2 editor 3/3, Add Employee 3/3, Edit employee 390px 1/1; remaining failures are serious `color-contrast` on the active Edit employee tab at 1440/1024 and on the Leave list `AvatarFallback.bg-primary/10.text-primary` at all widths. Editor’s two landmark findings are moderate only. Raw evidence is `_evidence/a11y/S11-A11Y-EVIDENCE.md`; the full machine-readable result remains outside the repository at `D:\dev\fs-browser-2026-12-17\s11-a11y-results.json`.
+
+**Not verified:** S11 completion, `lib/agent/a11y.ts` attached to live Chromium, full regression, mutation proof, MariaDB 10.1/db3, and S12 onward. S9 remains pending the owner’s decisions.
