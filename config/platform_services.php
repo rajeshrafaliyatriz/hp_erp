@@ -650,6 +650,7 @@ return [
         // for the matching tenant-ownership check this table needed.
         'hrms_emp_leaves' => ['label' => 'Leave request', 'module' => 'hrms'],
         'hrms_leave_types' => ['label' => 'Leave type', 'module' => 'hrms'],
+        'g2g_integration_credentials' => ['label' => 'Integration credential', 'module' => 'organization'],
         's_competency_career_paths' => ['label' => 'Competency career path', 'module' => 'competency'],
         's_competency_certification_requirements' => ['label' => 'Certification requirement', 'module' => 'competency'],
         'gtm_workflows' => ['label' => 'Workflow', 'module' => 'crm'],

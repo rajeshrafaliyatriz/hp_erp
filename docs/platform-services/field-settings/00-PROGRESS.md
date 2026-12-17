@@ -298,7 +298,7 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 
 **Verified:** red-first PHP check initially failed before registry/guard adoption; final frontend jsdom check 1/1 with exit 0; final PHP `FieldLeaveTypeTest` + `FieldRegistryTest` 12 tests / 148 assertions; checklist generator followed by `FieldLeaveTypeTest` + `FieldChecklistTest` + `FieldRegistryTest` 18 tests / 867 assertions; checklist generator 212 rows with 19 DONE, 77 NOT REACHED, 116 NOT APPLICABLE, and 4 A3 rows. Raw evidence is `_evidence/s12-leave-types-frontend-output-20261217.md`, `_evidence/s12-leave-types-php-output-20261217.md`, and `_evidence/s12-leave-types-checklist-output-20261217.md`. The existing HRMS module browser evidence is read in source at `_evidence/browser/s6-browser-output-20261216.md` (12/12 in its recorded run).
 
-**Not verified:** a fresh real-browser pass of the Leave Types dialog itself, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 for this slice (no migration was required), deploy rehearsal, later S12 entities, and S13-S20. The current local changes remain uncommitted.
+**Not verified:** a fresh real-browser pass of the Leave Types dialog itself, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 for this slice (no migration was required), deploy rehearsal, later S12 entities, and S13-S20. The Leave type slice is recorded in its private-index commits; unrelated shared-session paths remain untouched.
 
 ## 23. 17 December 2026: S12 read-only job-role census closure
 
@@ -307,3 +307,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** red-first checklist closure test; checklist generator 212 rows with 18 DONE, 78 NOT REACHED, 116 NOT APPLICABLE, and 4 A3 rows; `FieldChecklistTest` + `FieldRegistryTest` 14 tests / 832 assertions. Raw evidence is `_evidence/s12-jobrole-not-applicable-output-20261217.md`.
 
 **Not verified:** the next S12 census row, full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and S13-S20. No g2 change was needed for this closure.
+
+## 25. 17 December 2026: S12 integration credentials
+
+**S12 `g2g_integration_credentials` entity slice Status: DONE 2026-12-17.** Adopted the existing encrypted integration vault with token-owned organisation scope, the existing role-set policy, SMS/WhatsApp delivery POST/status guards, and the central Platform Services integration POST guard. The existing SMS and WhatsApp settings modals and central credential form use `CustomFieldsSection` and the existing project controls; no new dropdown UI was introduced. Sender profiles remain outside this entity because their host record is `smtp_details`. The vault row id is returned without exposing encrypted configuration values, so custom answers attach to the existing row. No migration or JSON column was added; db3 was not touched.
+
+**Verified:** red-first PHP then `FieldIntegrationCredentialTest` + `FieldChecklistTest` + `FieldRegistryTest` `18 tests / 862 assertions`; frontend SMS and central credential jsdom tests `2/2`; scoped TypeScript exit 0; checklist generator `212 rows` with `20 DONE`, `76 NOT REACHED`, `116 NOT APPLICABLE`, and `4 A3` rows. Raw evidence is `_evidence/s12-integration-credentials-output-20261217.md`.
+
+**Not verified:** fresh real-browser delivery/integration settings proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, later S12 entities, S13-S20, and push/PR creation. No secret or credential value was printed.

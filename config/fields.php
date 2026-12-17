@@ -171,6 +171,46 @@ return [
             ],
         ],
 
+        // The encrypted, one-row-per-provider tenant vault used by the delivery
+        // settings and the Platform Services integration credentials form. Sender
+        // profiles are deliberately not listed here: that form owns smtp_details,
+        // not this vault table.
+        'g2g_integration_credentials' => [
+            'label' => 'Integration credential',
+            'plural' => 'Integration credentials',
+            'module' => 'organization',
+            'module_label' => 'Organisation',
+            'sub_module' => 'Organisation > Delivery and integrations',
+            'table' => 'g2g_integration_credentials',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => null,
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Configure integration',
+                'edit' => 'Edit integration',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/organization/delivery/sms', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/organization/delivery/sms/status', 'surface' => 'edit', 'id_from' => 'data.id'],
+                ['method' => 'POST', 'uri' => 'api/organization/delivery/whatsapp', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/organization/delivery/whatsapp/status', 'surface' => 'edit', 'id_from' => 'data.id'],
+                ['method' => 'POST', 'uri' => 'api/platform/integrations/{key}', 'surface' => 'create', 'id_from' => 'data.provider.id'],
+            ],
+            'built_in' => [
+                ['label' => 'Provider', 'section' => 'details'],
+                ['label' => 'Status', 'section' => 'details'],
+                ['label' => 'Credential settings', 'section' => 'details'],
+            ],
+        ],
+
         's_competency_career_paths' => [
             'label' => 'Career path',
             'plural' => 'Career paths',

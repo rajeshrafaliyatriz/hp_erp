@@ -549,6 +549,7 @@ class IntegrationController extends PlatformController
         }, $meta['fields'] ?? []);
 
         return [
+            'id' => $row?->id !== null ? (int) $row->id : null,
             'status' => $row->status ?? 'not_configured',
             'fields' => $fields,
             'last_tested_at' => $row->last_tested_at ?? null,

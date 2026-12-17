@@ -125,6 +125,11 @@ class DeliveryController extends Controller
             ->first();
 
         if ($vaultSms) {
+            // Custom-field answers belong to the vault row, not the legacy
+            // sms_api_details compatibility row.
+            if ($smsData) {
+                $smsData['id'] = (string) $vaultSms->id;
+            }
             $isVaultActive = ($vaultSms->status ?? 'configured') !== 'inactive';
             if ($smsData) {
                 $smsData['is_active'] = isset($sms->is_active) ? (bool) $sms->is_active : $isVaultActive;
@@ -141,7 +146,7 @@ class DeliveryController extends Controller
                     $dec = json_decode(Crypt::decryptString($vaultSms->config), true);
                     if (!empty($dec['url'])) {
                         $smsData = [
-                            'id' => 'vault-sms',
+                            'id' => (string) $vaultSms->id,
                             'configured' => true,
                             'url' => $dec['url'] ?? '',
                             'pram' => $dec['pram'] ?? '',
@@ -187,6 +192,11 @@ class DeliveryController extends Controller
             ->first();
 
         if ($vaultWa) {
+            // Custom-field answers belong to the vault row, not the legacy
+            // whatapp_user_details compatibility row.
+            if ($waData) {
+                $waData['id'] = (string) $vaultWa->id;
+            }
             $isWaActive = ($vaultWa->status ?? 'configured') !== 'inactive';
             if ($waData) {
                 $waData['is_active'] = $isWaActive;
@@ -203,7 +213,7 @@ class DeliveryController extends Controller
                     $decWa = json_decode(Crypt::decryptString($vaultWa->config), true);
                     if (!empty($decWa['phone_number_id']) || !empty($decWa['user_whatsapp_no'])) {
                         $waData = [
-                            'id' => 'vault-wa',
+                            'id' => (string) $vaultWa->id,
                             'configured' => true,
                             'user_whatsapp_no' => $decWa['user_whatsapp_no'] ?? '',
                             'phone_number_id' => $decWa['phone_number_id'] ?? '',
@@ -287,7 +297,12 @@ class DeliveryController extends Controller
             ]
         );
 
-        return response()->json(['status' => 1, 'message' => 'SMS gateway configuration saved successfully.']);
+        $vault = DB::table('g2g_integration_credentials')
+            ->where('sub_institute_id', $tenantId)
+            ->where('provider_key', 'sms')
+            ->first(['id']);
+
+        return response()->json(['status' => 1, 'message' => 'SMS gateway configuration saved successfully.', 'data' => ['id' => $vault?->id]]);
     }
 
     /** PUT /api/organization/delivery/sms/status */
@@ -311,9 +326,15 @@ class DeliveryController extends Controller
             'updated_at' => now(),
         ]);
 
+        $vaultId = DB::table('g2g_integration_credentials')
+            ->where('sub_institute_id', $tenantId)
+            ->where('provider_key', 'sms')
+            ->value('id');
+
         return response()->json([
             'status' => 1,
             'message' => $isActive ? 'SMS gateway activated.' : 'SMS gateway deactivated.',
+            'data' => ['id' => $vaultId],
         ]);
     }
 
@@ -465,7 +486,12 @@ class DeliveryController extends Controller
             ]
         );
 
-        return response()->json(['status' => 1, 'message' => 'WhatsApp configuration saved successfully.']);
+        $vault = DB::table('g2g_integration_credentials')
+            ->where('sub_institute_id', $tenantId)
+            ->where('provider_key', 'whatsapp')
+            ->first(['id']);
+
+        return response()->json(['status' => 1, 'message' => 'WhatsApp configuration saved successfully.', 'data' => ['id' => $vault?->id]]);
     }
 
     /** PUT /api/organization/delivery/whatsapp/status */
@@ -489,9 +515,15 @@ class DeliveryController extends Controller
             'updated_at' => now(),
         ]);
 
+        $vaultId = DB::table('g2g_integration_credentials')
+            ->where('sub_institute_id', $tenantId)
+            ->where('provider_key', 'whatsapp')
+            ->value('id');
+
         return response()->json([
             'status' => 1,
             'message' => $isActive ? 'WhatsApp Business API activated.' : 'WhatsApp Business API deactivated.',
+            'data' => ['id' => $vaultId],
         ]);
     }
 

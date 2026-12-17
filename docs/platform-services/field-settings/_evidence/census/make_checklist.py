@@ -61,6 +61,17 @@ LEAVE_TYPE = {
     'Import': NO + ': leave types have no custom-field import flow',
     'Report': NO + ': no leave-type report module reads custom fields',
 }
+
+INTEGRATION = {
+    'Add': OK + ': the existing SMS and WhatsApp settings modals and the central integration credential form render the custom section and send answers with the vault save (FieldIntegrationCredentialTest; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing SMS and WhatsApp settings modals and the central integration credential form reuse the same vault save for edits; sender profiles are excluded because their host record is smtp_details, not this table (registry and guard coverage)',
+    'Page': NO + ': delivery and integration settings have no read-only custom-field detail surface',
+    'List column': NO + ': delivery and integration settings have no custom columns',
+    'Filter': NO + ': delivery and integration settings have no custom-field filter',
+    'Download': NO + ': delivery and integration settings have no custom-field download',
+    'Import': NO + ': delivery and integration settings have no custom-field import flow',
+    'Report': NO + ': no integration-credential report module reads custom fields',
+}
 CRM = {
     'Add': OK + ': the create dialog asks the questions and sends them in the same request (77 unit tests across the 12 dialogs on 15 Dec; Lead covered in full, the others by one whole create flow each)',
     'Edit': OK + ': the edit dialog (same hook) and the record page\'s Custom Fields tab; a partly refused save is no longer reported as "Saved."',
@@ -122,6 +133,7 @@ MATRIX = {
     'tbluser': EMPLOYEE,
     'hrms_emp_leaves': LEAVE,
     'hrms_leave_types': LEAVE_TYPE,
+    'g2g_integration_credentials': INTEGRATION,
     'crm_products': PRODUCT,
     'crm_sales_orders': ORDER,
     'crm_invoices': INVOICE,
@@ -136,7 +148,7 @@ for table in ['crm_leads', 'crm_contacts', 'crm_organizations', 'crm_campaigns',
 def registered_tables():
     """The record tables of `config/fields.php` (the keys of 'entities'), read from the file so this script and the registry cannot disagree."""
     text = open(CONFIG, encoding='utf-8').read()
-    tables = re.findall(r"^\s{8}'([a-z_]+)' => \[\s*$", text, re.M)
+    tables = re.findall(r"^\s{8}'([a-z0-9_]+)' => \[\s*$", text, re.M)
     return [t for t in tables if t in MATRIX or t.startswith(('crm_', 'tbl', 'hrms_', 's_'))]
 
 
