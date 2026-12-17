@@ -122,6 +122,16 @@ SOP = {
     'Import': NO + ': the SOP tab has no custom-field import flow',
     'Report': NO + ': no Department SOP report module reads custom fields',
 }
+FOLDER = {
+    'Add': OK + ': the existing MyDepartmentDocuments and DepartmentDocumentsTab New folder dialogs render the shared custom-field section and send answers with the folder request (`document-folder-custom-fields.test.tsx`; PHP guard test)',
+    'Edit': NO + ': the current folder screens expose rename/move actions but have no custom-field edit form; the PATCH/move guards are present for a future edit surface',
+    'Page': NO + ': the folder browser has no read-only custom-field detail surface',
+    'List column': NO + ': the folder browser shows no custom columns',
+    'Filter': NO + ': the folder browser has no custom-field filter',
+    'Download': NO + ': folders have no custom-field download',
+    'Import': NO + ': folders have no custom-field import flow',
+    'Report': NO + ': no folder report module reads custom fields',
+}
 CRM = {
     'Add': OK + ': the create dialog asks the questions and sends them in the same request (77 unit tests across the 12 dialogs on 15 Dec; Lead covered in full, the others by one whole create flow each)',
     'Edit': OK + ': the edit dialog (same hook) and the record page\'s Custom Fields tab; a partly refused save is no longer reported as "Saved."',
@@ -198,6 +208,7 @@ MATRIX = {
     'department_policies': POLICY,
     'department_rules': RULE,
     'department_sops': SOP,
+    'document_folders': FOLDER,
     'crm_products': PRODUCT,
     'crm_sales_orders': ORDER,
     'crm_invoices': INVOICE,
