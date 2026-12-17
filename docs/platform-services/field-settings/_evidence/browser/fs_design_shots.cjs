@@ -29,6 +29,14 @@ async function main() {
       out.measure[`editor-${width}`] = await lib.measure(page)
       if (width === 1440) out.axe.editor = (await lib.axe(page)).filter((v) => v.impact === 'serious' || v.impact === 'critical')
 
+      const offered = page.getByText('Offered by the platform', { exact: true }).first()
+      if (await offered.count()) {
+        await offered.scrollIntoViewIfNeeded()
+        await lib.sleep(300)
+        await shoot(page, 'offered-strip', width)
+        out.measure[`offered-${width}`] = await lib.measure(page)
+      }
+
       // The panel that opens on "Add field": nothing is saved, it is closed again.
       const add = page.getByRole('button', { name: /Add field to/ }).first()
       if (await add.count()) {
@@ -52,6 +60,20 @@ async function main() {
       await lib.sleep(2500)
       await shoot(page, 'directory', width)
       out.measure[`directory-${width}`] = await lib.measure(page)
+
+      const addEmployee = page.getByRole('button', { name: /^Add Employee$/i }).first()
+      if (await addEmployee.count()) {
+        await addEmployee.click()
+        await page.locator('#add-first_name').waitFor({ timeout: 60000 })
+        await page.locator('#add-first_name').fill('Design')
+        await page.locator('#add-last_name').fill('Pass')
+        await page.locator('#add-email').fill(`design.pass.${Date.now()}@fs-test.invalid`)
+        await page.getByRole('button', { name: /^Next Step$/i }).click()
+        await page.getByText('Union member number', { exact: true }).waitFor({ timeout: 60000 }).catch(() => {})
+        await lib.sleep(600)
+        await shoot(page, 'add-employee-custom-step', width)
+        out.measure[`add-employee-custom-${width}`] = await lib.measure(page)
+      }
       await page.context().close()
     }
   } finally {

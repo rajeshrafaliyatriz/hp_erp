@@ -213,3 +213,13 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** red-first PHP and jsdom checks; locked `ListFilterTest`, 13 tests and 179 assertions; frontend directory/list-parameter checks, 10 tests and 10 passes; scoped TypeScript exit 0; read-only dev `EXPLAIN` shows the employee lookup using `tbluser_sub_institute_id_index` and the correlated answer lookup using `g2g_cfv_record_field_unique`, one row estimated. Raw outputs are `_evidence/s8-php-output-20261216.md`, `_evidence/s8-frontend-output-20261216.md`, and `_evidence/db/s8-explain-output-20261216.md`.
 
 **Not verified:** MariaDB 10.1/db3 execution, full regression, browser rendering of the new Directory header, accessibility/dead-controls, mutation proof, and S9 onward.
+
+## 14. 17 December 2026: S10 Unslop ledger and bounded design pass
+
+**S10 Status: DONE 2026-12-17.** Read the Unslop skill and its signs/tokens/visuals/reference guidance. The first local browser attempts found an expired dev sentinel session; after minting fresh dev-only tokens outside both repositories, the required render completed at 1440, 1024, and 390. The evidence harness now captures the editor, Offered by the platform strip, and Add Employee custom step.
+
+**Changed:** Field settings opts into a neutral semantic-token header instead of the shared platform gradient and tracked uppercase eyebrow; its service icon uses the primary token. Add Employee's create action uses the primary token and its spinner opts out under reduced motion. The 19-item ledger, Direction, signs, and before/after screenshot paths are `_evidence/design/UNSLOP-LEDGER.md`.
+
+**Verified:** red-first design invariant 1/1; field tests 742/742; scoped TypeScript exit 0; before and after render each produced 15 screenshots with no horizontal scroll; editor/panel serious and critical axe findings were empty; ESLint has no new error on the changed files compared with the HEAD baseline.
+
+**Not verified:** the shared 16x16 Close target and full S11 dead-controls/axe matrix, full regression, mutation proof, MariaDB 10.1/db3, S9 owner decisions, and S11 onward.
