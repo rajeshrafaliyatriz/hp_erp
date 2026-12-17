@@ -82,6 +82,16 @@ CENTER = {
     'Import': NO + ': centers have no custom-field import flow',
     'Report': NO + ': no Centers report module reads custom fields',
 }
+DEPARTMENT = {
+    'Add': OK + ': the existing DepartmentCreateWizard asks the custom questions and sends them with the department request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing EditDepartmentDialog asks the custom questions and sends them with the department update request (registry and form coverage)',
+    'Page': NO + ': the Department Management screen has no read-only custom-field detail surface',
+    'List column': NO + ': the Department list shows no custom columns',
+    'Filter': NO + ': the Department list has no custom-field filter',
+    'Download': NO + ': the Department screen has no custom-field download',
+    'Import': NO + ': the Department screen has no custom-field import flow',
+    'Report': NO + ': no Department report module reads custom fields',
+}
 CRM = {
     'Add': OK + ': the create dialog asks the questions and sends them in the same request (77 unit tests across the 12 dialogs on 15 Dec; Lead covered in full, the others by one whole create flow each)',
     'Edit': OK + ': the edit dialog (same hook) and the record page\'s Custom Fields tab; a partly refused save is no longer reported as "Saved."',
@@ -154,6 +164,7 @@ MATRIX = {
     'hrms_leave_types': LEAVE_TYPE,
     'g2g_integration_credentials': INTEGRATION,
     'org_locations': CENTER,
+    'hrms_departments': DEPARTMENT,
     'crm_products': PRODUCT,
     'crm_sales_orders': ORDER,
     'crm_invoices': INVOICE,
