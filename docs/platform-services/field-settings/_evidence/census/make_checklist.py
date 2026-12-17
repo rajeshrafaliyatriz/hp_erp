@@ -72,6 +72,16 @@ INTEGRATION = {
     'Import': NO + ': delivery and integration settings have no custom-field import flow',
     'Report': NO + ': no integration-credential report module reads custom fields',
 }
+CENTER = {
+    'Add': OK + ': the existing Center Master dialog asks the custom questions and sends them with the center request (`FieldOrgLocationTest`; g2gv0 `center-custom-fields.test.tsx`)',
+    'Edit': OK + ': the existing Center Master dialog uses the edit surface and sends changed answers with the update route (`FieldOrgLocationTest`; shared custom-field hook)',
+    'Page': NO + ': the Centers screen has no read-only custom-field detail surface',
+    'List column': NO + ': the Centers list shows no custom columns',
+    'Filter': NO + ': the Centers list has no custom-field filter',
+    'Download': NO + ': the Centers screen has no custom-field download',
+    'Import': NO + ': centers have no custom-field import flow',
+    'Report': NO + ': no Centers report module reads custom fields',
+}
 CRM = {
     'Add': OK + ': the create dialog asks the questions and sends them in the same request (77 unit tests across the 12 dialogs on 15 Dec; Lead covered in full, the others by one whole create flow each)',
     'Edit': OK + ': the edit dialog (same hook) and the record page\'s Custom Fields tab; a partly refused save is no longer reported as "Saved."',
@@ -143,6 +153,7 @@ MATRIX = {
     'hrms_emp_leaves': LEAVE,
     'hrms_leave_types': LEAVE_TYPE,
     'g2g_integration_credentials': INTEGRATION,
+    'org_locations': CENTER,
     'crm_products': PRODUCT,
     'crm_sales_orders': ORDER,
     'crm_invoices': INVOICE,
