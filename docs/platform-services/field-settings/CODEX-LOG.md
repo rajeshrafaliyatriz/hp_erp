@@ -268,3 +268,10 @@ Before S12 `hrms_leave_types` commit — senior review:
 (d) Failed test before my change: verified: the red PHP check failed in 4 cases before registry/guard adoption; the frontend check failed twice waiting for the host request, and the checklist generator then failed on the missing `hrms_leave_types` surface matrix. The product tests were not weakened; the frontend test locator and generator mapping were corrected.
 (e) Not run: fresh Leave Types real-browser pass, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 execution, deploy rehearsal, later S12 entities, S13-S20, push and PR creation.
 (f) Files outside the step: verified/read in source: only the named S12 product/test files, checklist generator/output, evidence, progress/log and owner-amendment documents are intended for this commit; unrelated session-modified paths and g2 `next-env.d.ts` remain unstaged and untouched. No migration, push or deploy was performed.
+Before S12 `hrms_leave_types` evidence-only commit — senior review:
+(a) Organisation scope: read in source: these files are raw test/checklist evidence only and perform no organisation read or write.
+(b) MariaDB 10.1 / absent column: read in source: the evidence records no schema change; no db3 command is part of this commit.
+(c) Other readers: read in source: only the evidence documents and this append-only log line are included; no product reader is changed.
+(d) Failed test before my change: verified: the evidence records the earlier red PHP/frontend checks and the final green checks; this commit changes no test expectation or product code.
+(e) Not run: fresh Leave Types real-browser pass, full regression, mutation, MariaDB 10.1/db3, push and PR.
+(f) Files outside the step: verified: only the three named evidence files and this log are intended; unrelated session-modified paths remain unstaged and untouched.
