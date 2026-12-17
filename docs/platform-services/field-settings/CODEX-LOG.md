@@ -210,6 +210,16 @@ Before S12 read-only job-role closure commit - senior review:
 
 2026-12-17 | S12 read-only job-role census closure | closed `s_user_jobrole` as `NOT APPLICABLE (A3)` after verifying current callers are read-only lookups and no current g2gv0 form or frontend writer exists; regenerated the checklist and recorded the explicit reason | red-first FieldChecklistTest closure expectation; source read; generator; FieldChecklistTest + FieldRegistryTest | verified: checklist 18 DONE/78 NOT REACHED/116 NOT APPLICABLE, 14 tests/832 assertions; unverified: next S12 row, full regression, browser/mutation/db3, and S13+
 
+2026-12-17 | S12 workflow browser proof attempt stopped after two failures | tried the real Workflow field-settings screen with fresh dev-only sentinel tokens: first the initial Pick one add-field attempt left the panel with “Give the field a name” and no save request; second the corrected labelled-name attempt timed out on the hidden dropdown radio (`locator.check: Timeout 30000ms exceeded`, element remained unstable); no product source was changed and no workflow field was created by these attempts | browser probes with Playwright through `fs_browser_lib.cjs`; first failed output showed validation panel and zero API write, second raw timeout above | unverified: workflow browser proof, later S12 entities, full regression, mutation, MariaDB 10.1/db3, and S13-S20; per handover two-fail rule this slice is stopped
+
+Before recording the stopped S12 workflow browser-proof attempt - senior review:
+(a) Organisation scope: verified/read: the browser used the existing token-scoped sentinel session for organisation 99501; no organisation value was supplied by the probe, and no host or answer write succeeded.
+(b) MariaDB 10.1 / absent column: verified/read: the probe used only the existing dev UI and API; no migration, DDL, JSON column, or db3 connection was used.
+(c) Other readers: read: `fs_browser_lib.cjs`, the field-settings editor screen, and the Workflow `BuilderDrawer`; the probe did not change shared product readers.
+(d) Failed test before change: verified: this was a browser verification attempt, not a product change; the first probe failed in the field panel validation and the second failed at the unstable dropdown radio interaction.
+(e) Not run: workflow browser proof completion, full regression, mutation proof, MariaDB 10.1/db3, later S12 entities, and S13-S20.
+(f) Files outside the step: verified: only this log was changed; unrelated session-modified paths remain untouched and no push or deploy was performed.
+
 Before S12 certification-requirement completion commit - senior review:
 (a) Organisation scope: verified/read: `config/fields.php` uses `sub_institute_id`; `RoleSetPolicy` and `CustomFieldsGuard` resolve organisation scope from the authenticated token; the dialog submits only custom answers and host fields, never an organisation id.
 (b) MariaDB 10.1 / absent column: verified: no migration, JSON column, or production schema change was added; the PHP feature test creates only in-memory tables; db3 was not touched.
