@@ -228,6 +228,42 @@ return [
             ],
         ],
 
+        // Organisation > Department Management: the existing Rules tab form.
+        'department_rules' => [
+            'label' => 'Department rule',
+            'plural' => 'Department rules',
+            'module' => 'organization',
+            'module_label' => 'Organizational Management',
+            'sub_module' => 'Organization Setup > Department Management',
+            'table' => 'department_rules',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Add rule',
+                'edit' => 'Edit rule',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/department-rules', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/department-rules/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Rule Name', 'section' => 'details'],
+                ['label' => 'Rule Code', 'section' => 'details'],
+                ['label' => 'Category', 'section' => 'details'],
+                ['label' => 'Status', 'section' => 'details'],
+                ['label' => 'Rule Logic', 'section' => 'details'],
+            ],
+        ],
+
         'hrms_emp_leaves' => [
             'label' => 'Leave request',
             'plural' => 'Leave requests',

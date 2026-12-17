@@ -421,6 +421,32 @@ Before S12 `hrms_departments` evidence/progress commit - senior review:
 (e) Not run: fresh browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
 (f) Files outside the step: verified: only the explicit evidence, progress, append-only log, and scoped TypeScript manifest are intended; unrelated hp paths and g2 `next-env.d.ts` remain untouched and unstaged. No push, merge, deploy, or force operation is part of this evidence commit.
 
+2026-12-17 | S12 `department_rules` adoption | added the registry and legacy allowlist entry, guarded the existing RulesTab POST/PUT routes, wired the existing custom-field hook/section into RulesTab create/edit, and added red-first PHP/jsdom coverage; the existing SelectInput Category and Status dropdowns remain in use | red-first FieldDepartmentRuleTest and department-rule-custom-fields.test.tsx; generator; scoped tsc; combined PHP checks | verified: PHP 4 tests/33 assertions, frontend 2/2, tsc exit 0, generator 212 rows with 24 DONE/70 NOT REACHED/118 NOT APPLICABLE, combined 28 tests/957 assertions; unverified: fresh browser proof, full regression, mutation, db3/schema for this slice, next S12, S13-S20, and reviewer/CI outcome
+
+Before S12 `department_rules` hp_erp product commit - senior review:
+(a) Organisation scope: verified/read in source: `DepartmentContentController` resolves the organisation from `ResolvesApiIdentity`/the bearer token and checks department/rule ownership; the registry uses `sub_institute_id`, and the feature test proves cross-tenant update is 404. No request organisation value was introduced.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, or db3 command is included; the test creates in-memory `hrms_departments` and `department_rules` tables with existing columns. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: the census row, rules routes/controller/base controller, `RulesTab`, organization service, shared guard/registry/value code, and existing registry/allowlist tests. Only the named registry, allowlist, checklist matrix/generated checklist, fixture, and feature test change on hp.
+(d) Failed test before my change: verified: red PHP showed a missing registry, required create returning 201, no saved answer, and the expected tenant fixture refusal. No test expectation was weakened.
+(e) Not run: fresh Rules browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit registry, allowlist, census matrix/generated checklist, registry fixture, and rule feature test are intended; unrelated hp shared-session paths and g2 `next-env.d.ts` remain untouched and unstaged. No new dropdown UI, merge, deploy, or force operation was performed.
+
+Before S12 `department_rules` g2gv0 product commit - senior review:
+(a) Organisation scope: verified/read in source: the existing `apiClient`/Laravel context supplies the bearer token and tenant parameters; RulesTab sends only existing rule fields plus `custom_fields`, with no organisation value from the form.
+(b) MariaDB 10.1 / absent column: verified: the frontend change has no schema or DDL effect; backend live MariaDB behavior for this slice is unverified.
+(c) Other readers: read in source: `rules-tab.tsx`, `useDepartmentContent`, `services/organization/index.ts`, the shared hook/section/dynamic field, and existing `SelectInput`. The rule list/card/detail, Category and Status dropdowns, duplicate and delete actions remain otherwise unchanged.
+(d) Failed test before my change: verified: the red frontend test timed out in both create and edit because RulesTab did not resolve or render the custom field; after the hook/section/payload change it passed 2/2. No new dropdown visual was added.
+(e) Not run: fresh Rules browser proof, full frontend regression, mutation proof, backend live/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only RulesTab and the named frontend test are intended; the existing organization service already accepted a generic rule payload, so no unrelated service shape change was needed. `next-env.d.ts` remains untouched and unstaged.
+
+Before S12 `department_rules` evidence/progress commit - senior review:
+(a) Organisation scope: verified/read in source: the evidence, progress, generated checklist, log, and scoped TypeScript manifest record test/source facts only; they do not read or write application organisation data.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; no schema change is included in this commit.
+(c) Other readers: read in source: only field-settings documentation/tests consume these files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the red-first PHP/frontend failures and final green outputs; no assertion is weakened.
+(e) Not run: fresh browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence, progress, append-only log, and scoped TypeScript manifest are intended; unrelated hp paths and g2 `next-env.d.ts` remain untouched and unstaged. No push, merge, deploy, or force operation is part of this evidence commit.
+
 2026-12-17 | S12 `department_policies` adoption | added the registry and legacy allowlist entry, guarded the existing policy POST/PUT routes, wired the existing custom-field hook/section into PoliciesTab create/edit, and added red-first PHP/jsdom coverage; the existing SelectInput status dropdown remains in use | red-first `FieldDepartmentPolicyTest` and `department-policy-custom-fields.test.tsx`; generator; scoped tsc; combined PHP checks | verified: PHP 4 tests/33 assertions, frontend 2/2, tsc exit 0, generator 212 rows with 23 DONE/71 NOT REACHED/118 NOT APPLICABLE, combined 24 tests/923 assertions; unverified: fresh browser proof, full regression, mutation, db3/schema for this slice, next S12, S13-S20, and reviewer/CI outcome
 
 Before S12 `department_policies` hp_erp product commit - senior review:
