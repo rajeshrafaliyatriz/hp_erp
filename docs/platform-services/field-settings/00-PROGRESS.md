@@ -355,3 +355,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** red-first PHP and frontend tests; final `FieldDepartmentPolicyTest` 4 tests / 33 assertions; PoliciesTab jsdom create/edit test 2/2; scoped TypeScript exit 0; checklist generator 212 rows with 23 DONE, 71 NOT REACHED, 118 NOT APPLICABLE, 24 A4 and 5 A3; `FieldDepartmentPolicyTest` + `FieldDepartmentTest` + `FieldChecklistTest` + `FieldRegistryTest` 24 tests / 923 assertions. Raw evidence is `_evidence/s12-department-policies-output-20261217.md`.
 
 **Not verified:** a fresh real-browser Department Management Policies proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 for this slice (no migration was required), deploy rehearsal, the next S12 entity, and S13-S20. No schema migration or JSON column was added; test tables are in-memory only.
+
+## 31. 17 December 2026: S12 department rules
+
+**S12 `department_rules` entity slice Status: DONE 2026-12-17.** Adopted the existing RulesTab create/edit form with a registry entry, the legacy allowlist entry, token-owned organisation scope, the existing administrator/HR role-set policy, and POST/PUT guards. The form uses the existing `CustomFieldsSection` / `DynamicField` controls and preserves the project's existing `SelectInput` Category and Status dropdowns; no new dropdown UI was introduced. Required answers are refused before a rule is created, valid answers save with create and update, cross-tenant access is refused, role-limited fields stay limited, and sensitive answers are masked.
+
+**Verified:** red-first PHP and frontend tests; final `FieldDepartmentRuleTest` 4 tests / 33 assertions; RulesTab jsdom create/edit test 2/2; scoped TypeScript exit 0; checklist generator 212 rows with 24 DONE, 70 NOT REACHED, 118 NOT APPLICABLE, 24 A4 and 5 A3; `FieldDepartmentRuleTest` + `FieldDepartmentPolicyTest` + `FieldDepartmentTest` + `FieldChecklistTest` + `FieldRegistryTest` 28 tests / 957 assertions. Raw evidence is `_evidence/s12-department-rules-output-20261217.md`.
+
+**Not verified:** a fresh real-browser Department Management Rules proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 for this slice (no migration was required), deploy rehearsal, the next S12 entity, and S13-S20. No schema migration or JSON column was added; test tables are in-memory only.
