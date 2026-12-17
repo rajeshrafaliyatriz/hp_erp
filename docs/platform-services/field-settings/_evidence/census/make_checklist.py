@@ -90,6 +90,12 @@ CERTIFICATION_REQUIREMENT = {
     'Report': NO + ': no certification-requirement report module reads custom fields',
 }
 
+# A census candidate can be closed without a field-settings adoption only when the source census proves there is no current g2gv0 form or frontend writer for any of its write routes.
+# Keep this list explicit and one-row-at-a-time: it is evidence-backed closure, not a blanket rule that hides future business records.
+NO_FRONTEND_FORM = {
+    's_user_jobrole_task': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; the only historical Next route was removed and had zero callers, so no tenant-owned user-facing record can be resolved for Field settings.',
+}
+
 WORKFLOW = {
     'Add': OK + ': the existing BuilderDrawer asks the custom questions in its create drawer and sends them with the workflow request (PHP guard test; g2gv0 jsdom form test)',
     'Edit': OK + ': the existing BuilderDrawer asks the custom questions in its edit drawer and sends them with the workflow update request (registry and form coverage)',
@@ -133,6 +139,8 @@ def classify(row, registered):
         return 'NOT APPLICABLE', 'A1', 'A legacy web (Blade) screen of the K-12 product, not the g2gv0 front end. It is reached through its own routes; out of scope until its screen moves to the new front end.', ''
     if row['category'] != 'business record':
         return 'NOT APPLICABLE', 'A2', 'A setting or catalogue of the platform, not a record of a person or a company: there is nothing an organisation\'s own question could sensibly be asked about.', ''
+    if table in NO_FRONTEND_FORM:
+        return 'NOT APPLICABLE', 'A3', NO_FRONTEND_FORM[table], ''
     if row['table_exists_on_dev'] != 'yes':
         return 'NOT APPLICABLE', 'A3', 'No tenant-owned record table could be resolved for this screen (it reads other records, or its table is not in this database): the engine has no row to attach an answer to.', ''
     if '(inputs only)' in (row['create_screen'] + row['edit_screen']):

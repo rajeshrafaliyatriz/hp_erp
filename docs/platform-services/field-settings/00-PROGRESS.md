@@ -283,3 +283,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** PHP `FieldGtmWorkflowTest` 4 tests / 20 assertions; `FieldChecklistTest` + `FieldRegistryTest` included 16 tests / 844 assertions; g2gv0 workflow jsdom test 2/2; changed-path TypeScript check exit 0; checklist generator 212 rows with 18 DONE and 80 NOT REACHED. Raw evidence is `_evidence/s12-workflow-output-20261217.md`.
 
 **Not verified:** unfiltered full-project TypeScript (unrelated pre-existing errors remain outside this slice), full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and later S12 entities. S13 import remains owner-gated and was not started.
+
+## 22. 17 December 2026: S12 no-form census closure
+
+**S12 `s_user_jobrole_task` closure Status: DONE 2026-12-17.** The next census row had no current g2gv0 form and zero frontend callers for all listed write routes. The historical Next route is documented as removed and unused. Per the handover, it is closed as `NOT APPLICABLE (A3)` with the explicit reason that no current user-facing tenant-owned record can be resolved for Field settings. No registry entry, guard, migration, JSON column, or invented UI was added.
+
+**Verified:** red-first checklist closure test; checklist generator 212 rows with 18 DONE, 79 NOT REACHED, 115 NOT APPLICABLE, and 3 A3 rows; `FieldChecklistTest` + `FieldRegistryTest` 13 tests / 828 assertions. Raw evidence is `_evidence/s12-jobrole-task-not-applicable-output-20261217.md`.
+
+**Not verified:** the next S12 census row, full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and S13-S20. No g2 change was needed for this closure.
