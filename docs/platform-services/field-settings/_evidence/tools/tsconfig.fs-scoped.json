@@ -63,7 +63,11 @@
     "C:/Users/MILAN/Downloads/g2gv0/lib/settings/integration-custom-fields.test.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/components/domain/organization/center-master.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/services/organization/centers.ts",
-    "C:/Users/MILAN/Downloads/g2gv0/lib/organization/center-custom-fields.test.tsx"
+    "C:/Users/MILAN/Downloads/g2gv0/lib/organization/center-custom-fields.test.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/organization/department-management/department-create-wizard.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/organization/department-management/edit-department-dialog.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/services/organization/index.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/organization/department-custom-fields.test.tsx"
   ],
   "exclude": []
 }

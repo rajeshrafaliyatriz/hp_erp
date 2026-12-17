@@ -412,3 +412,11 @@ Before S12 `hrms_departments` g2gv0 product commit - senior review:
 (d) Failed test before my change: verified: the red frontend test timed out in both create and edit because neither form resolved or rendered the department custom field; after the hook/section/payload change it passed 2/2. The existing project dropdown family was preserved.
 (e) Not run: fresh browser Department Management proof, full frontend regression, mutation proof, backend live/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
 (f) Files outside the step: verified: only the two department forms, the existing organization service type/payload, and the named jsdom test are intended; unrelated `next-env.d.ts` remains untouched and unstaged. No new dropdown visual, merge, deploy, or force operation was performed.
+
+Before S12 `hrms_departments` evidence/progress commit - senior review:
+(a) Organisation scope: verified/read in source: the evidence, progress, generated checklist and scoped TypeScript manifest record test/source facts only; they do not read or write application organisation data.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; no schema change is included in this commit.
+(c) Other readers: read in source: only the field-settings checklist/progress/log and the scoped tsc manifest consume these files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the red-first PHP and frontend failures, the route-parameter diagnosis, and final green outputs; no assertion is weakened.
+(e) Not run: fresh browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, next S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence, progress, append-only log, and scoped TypeScript manifest are intended; unrelated hp paths and g2 `next-env.d.ts` remain untouched and unstaged. No push, merge, deploy, or force operation is part of this evidence commit.
