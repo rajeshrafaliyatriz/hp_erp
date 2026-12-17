@@ -139,3 +139,11 @@ Before S9b stop-record commit - senior review:
 (d) Failed test before change: verified: the PHP structural guard test first failed because each conversion route was absent from the registry, and the functional test first failed before its fixture/cache correction; unverified: a separately captured front-end red run before implementation was not retained.
 (e) Not run: a successful real-browser conversion proof (stopped after two harness failures), full regression, mutation consolidation, MariaDB 10.1/db3 checks, S14-S20, and S9c.
 (f) Files outside the step: verified: only the S9b product/test files, this field-settings evidence/progress/log files, and the external temporary browser probe were touched by this work; unrelated status paths in both repositories were not edited or staged.
+
+Before S9b evidence-only follow-up commit - senior review:
+(a) Organisation scope: verified: the evidence contains only redacted status/output and no organisation identifiers or credentials; product scope was already reviewed above.
+(b) MariaDB 10.1 / absent column: verified: this follow-up adds documentation only and no database or schema change.
+(c) Other readers: read: the evidence file is consumed only by the Field settings handoff; it is not product runtime input.
+(d) Failed test before change: verified: the underlying S9b guard structural test failure and the two browser harness failures are recorded above and in the evidence.
+(e) Not run: successful browser conversion proof, full regression, mutation consolidation, db3, and later steps remain unverified.
+(f) Files outside the step: verified: only the explicit evidence file and this log are included in the follow-up commit; no other-session path is staged.
