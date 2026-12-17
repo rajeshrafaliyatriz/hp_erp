@@ -310,3 +310,13 @@ Before recording the owner-requested branch push - senior review:
 (d) Failed test before my change: not applicable to the transport-only action; the S12 integration checks were green before the push and no test expectation changed here.
 (e) Not run: remote CI, PR review/creation, production/db3, full regression, mutation, remaining S12, and S13-S20.
 (f) Files outside the step: verified: only the two explicit branch refs were pushed; no force push, merge, deploy, or unrelated dirty file was included.
+
+2026-12-17 | Owner-requested PR creation | verified: opened hp_erp `Milan-2 -> main` at https://github.com/rajeshrafaliyatriz/hp_erp/pull/659 and g2gv0 `milan1 -> main` at https://github.com/zeeltank/g2gv0/pull/456; no merge, deploy, or release was performed | commands: `gh pr create --base main --head Milan-2`; `gh pr create --base main --head milan1` | unverified: reviewer outcome, CI, production/db3, full regression, mutation, remaining S12, and S13-S20
+
+Before recording owner-requested PR creation - senior review:
+(a) Organisation scope: verified/read in source: PR creation transported repository metadata only; no application organisation data was read or written.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, db3 command, production action, or deployment was performed.
+(c) Other readers: read in source: both PR descriptions identify only the field-settings changes already pushed; unrelated dirty worktree paths were not staged or included.
+(d) Failed test before my change: not applicable to PR metadata; the focused S12 checks were green before PR creation and no test expectation changed.
+(e) Not run: reviewer outcome, CI, production/db3, full regression, mutation, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only two PR records were created against `main`; no merge, deploy, release, force push, or unrelated file mutation was performed.
