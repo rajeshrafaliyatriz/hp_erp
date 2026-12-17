@@ -240,6 +240,16 @@ Before recording the latest S12 workflow browser-proof stop - senior review:
 (e) Not run: real-browser workflow save, full regression, mutation proof, MariaDB 10.1/db3, remaining S12 entities, and S13-S20.
 (f) Files outside the step: verified: only this log remains changed; the temporary probe was removed; the newly created dev sentinel field is intentionally left for S19 cleanup; unrelated session-modified paths remain untouched and no push or deploy was performed.
 
+2026-12-17 | S12 daily-limit checkpoint | did not start the next `hrms_leave_types` entity because five S12 entities were already processed on this date; read its checklist needs only and preserved the first TODO order; no code, schema, checklist status, or sentinel cleanup changed | `Get-Date` returned `2026-12-17 12:39:52 +05:30`; `rg` read `CHECKLIST.md` row 102; worktree status showed only unrelated session paths | verified: daily limit still active and next row is `NOT REACHED (B)`; unverified: all remaining S12 work, workflow browser save transport, regression, mutation, MariaDB 10.1/db3, and S13-S20; meaningful progress requires the date/external state to change
+
+Before recording the repeated S12 daily-limit stop - senior review:
+(a) Organisation scope: verified/read: no runtime record was read or written; the decision is based only on the handover date rule and checklist census row.
+(b) MariaDB 10.1 / absent column: verified/read: no database connection, migration, DDL, JSON column, or schema change was used.
+(c) Other readers: read: only the handover, CODEX-LOG, progress checkpoint, and CHECKLIST row named by S12; no product reader or route was changed.
+(d) Failed test before change: not applicable to this read-only daily-limit checkpoint; no product test was run or weakened.
+(e) Not run: next S12 entity tests, workflow browser proof, full regression, mutation proof, MariaDB 10.1/db3, and S13-S20.
+(f) Files outside the step: verified: only this log is changed for the checkpoint; unrelated session-modified paths remain untouched and no push or deploy was performed.
+
 Before S12 certification-requirement completion commit - senior review:
 (a) Organisation scope: verified/read: `config/fields.php` uses `sub_institute_id`; `RoleSetPolicy` and `CustomFieldsGuard` resolve organisation scope from the authenticated token; the dialog submits only custom answers and host fields, never an organisation id.
 (b) MariaDB 10.1 / absent column: verified: no migration, JSON column, or production schema change was added; the PHP feature test creates only in-memory tables; db3 was not touched.
