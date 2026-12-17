@@ -338,3 +338,13 @@ Before S12 product-claims evidence-only commit - senior review:
 (d) Failed test before my change: verified: the evidence preserves the red-first checklist failure and the final green output; no test expectation is changed.
 (e) Not run: full PHP/frontend regression, mutation proof, fresh Outreach Claims browser proof, MariaDB 10.1/db3, deploy rehearsal, remaining S12, S13-S20, and reviewer/CI outcome.
 (f) Files outside the step: verified: only the explicit evidence document and this log block are intended; unrelated session-modified paths remain untouched and unstaged.
+
+2026-12-17 | S12 `tbluserprofilemaster` administration closure | closed the next NOT REACHED row as `NOT APPLICABLE (A4)` because g2gv0's current role surface provisions platform role vocabulary and edits only administration settings; no custom-field adoption or product change was needed | red-first `FieldChecklistTest`; source read; generator; green `FieldChecklistTest` + `FieldRegistryTest` | verified: 16 tests/842 assertions, generator 212 rows with 20 DONE/74 NOT REACHED/118 NOT APPLICABLE, 24 A4 and 5 A3; unverified: full regression, mutation, fresh Role & Access browser proof, MariaDB 10.1/db3, remaining S12, S13-S20, and reviewer/CI outcome
+
+Before S12 `tbluserprofilemaster` administration-closure commit - senior review:
+(a) Organisation scope: verified/read in source: the existing role settings controller resolves `sub_institute_id` from the bearer token before tenant-scoping the profile; no application data was read or written by this closure.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, db3 command, or schema change was added; this is a checklist classification only.
+(c) Other readers: read in source: the next census row, g2gv0 `app/organization/setup/page.tsx`, `components/settings/sections/roles-access-section.tsx`, `services/organization/setup-status.ts`, Laravel `OrganizationSetupController`, `RoleSettingsController`, and the existing checklist/registry tests.
+(d) Failed test before my change: verified: the new A4 assertion failed because `tbluserprofilemaster` was `NOT REACHED`; the explicit administration-only classification then made it green. No product test was weakened.
+(e) Not run: full PHP/frontend regression, mutation proof, fresh Role & Access browser proof, MariaDB 10.1/db3, deploy rehearsal, remaining S12, S13-S20, and reviewer/CI outcome.
+(f) Files outside the step: verified: only the named checklist test, generator map, generated checklist/census output, evidence, progress, and log are intended; unrelated hp paths and g2 `next-env.d.ts` remain untouched and unstaged. No product code, new dropdown UI, merge, or deploy was performed.

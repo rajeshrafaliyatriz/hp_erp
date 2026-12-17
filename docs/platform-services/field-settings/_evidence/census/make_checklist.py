@@ -119,6 +119,14 @@ NO_FRONTEND_FORM = {
     'g2g_product_claims': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; the only current caller reads approved claims for the outreach gate, so no tenant-owned user-facing record can be resolved for Field settings.',
 }
 
+# Some census rows point at a tenant table but their current g2gv0 screen is an
+# administration surface whose inputs configure the platform rather than author
+# business records. Keep each closure explicit so a future real record form is
+# not hidden by a blanket category rule.
+ADMINISTRATION_ONLY = {
+    'tbluserprofilemaster': 'The current g2gv0 Role & Access screen provisions standard platform roles and edits only role administration settings (data scope, landing page and notification); it is not a user-authored business-record form.',
+}
+
 WORKFLOW = {
     'Add': OK + ': the existing BuilderDrawer asks the custom questions in its create drawer and sends them with the workflow request (PHP guard test; g2gv0 jsdom form test)',
     'Edit': OK + ': the existing BuilderDrawer asks the custom questions in its edit drawer and sends them with the workflow update request (registry and form coverage)',
@@ -166,6 +174,8 @@ def classify(row, registered):
         return 'NOT APPLICABLE', 'A2', 'A setting or catalogue of the platform, not a record of a person or a company: there is nothing an organisation\'s own question could sensibly be asked about.', ''
     if table in NO_FRONTEND_FORM:
         return 'NOT APPLICABLE', 'A3', NO_FRONTEND_FORM[table], ''
+    if table in ADMINISTRATION_ONLY:
+        return 'NOT APPLICABLE', 'A4', ADMINISTRATION_ONLY[table], ''
     if row['table_exists_on_dev'] != 'yes':
         return 'NOT APPLICABLE', 'A3', 'No tenant-owned record table could be resolved for this screen (it reads other records, or its table is not in this database): the engine has no row to attach an answer to.', ''
     if '(inputs only)' in (row['create_screen'] + row['edit_screen']):

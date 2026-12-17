@@ -323,3 +323,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** red-first `FieldChecklistTest` failed with 1 failure because the row was `NOT REACHED`; the explicit census closure map was added; generator output is 212 rows with 20 DONE, 75 NOT REACHED, 117 NOT APPLICABLE, and 5 A3 rows; `FieldChecklistTest` + `FieldRegistryTest` passed with 15 tests / 838 assertions. Raw evidence is `_evidence/s12-product-claims-output-20261217.md`.
 
 **Not verified:** full PHP/frontend regression, mutation proof, fresh browser proof for Outreach Claims, MariaDB 10.1/db3, deploy rehearsal, remaining S12 rows, S13-S20, and reviewer/CI outcome.
+
+## 27. 17 December 2026: S12 role administration closure
+
+**S12 `tbluserprofilemaster` closure Status: DONE 2026-12-17.** The next census row points at the organisation setup role-provisioning endpoint and the existing Role & Access administration table. The current g2gv0 controls provision the platform's standard role vocabulary and edit only role settings (`data_scope`, landing page and email notification); they do not author user/business records. Per the handover, this row is closed as `NOT APPLICABLE (A4)` because its values are administration settings. No registry entry, guard, migration, JSON column, RecordPolicy adapter, hook, or new dropdown UI was added.
+
+**Verified:** red-first `FieldChecklistTest` failed with 1 failure because the row was `NOT REACHED`; the explicit `ADMINISTRATION_ONLY` closure was added; generator output is 212 rows with 20 DONE, 74 NOT REACHED, 118 NOT APPLICABLE, 24 A4 and 5 A3 rows; `FieldChecklistTest` + `FieldRegistryTest` passed with 16 tests / 842 assertions. Raw evidence is `_evidence/s12-user-profile-master-output-20261217.md`.
+
+**Not verified:** full PHP/frontend regression, mutation proof, fresh Role & Access browser proof, MariaDB 10.1/db3, deploy rehearsal, remaining S12 rows, S13-S20, and reviewer/CI outcome.
