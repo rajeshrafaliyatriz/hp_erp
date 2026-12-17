@@ -208,6 +208,7 @@ return [
             'surfaces' => ['create' => 'Add sales order', 'edit' => 'Edit sales order', 'detail' => 'Sales order page'],
             'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
                 ['method' => 'POST', 'uri' => 'api/crm/sales-orders', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'POST', 'uri' => 'api/crm/sales-orders/from-quote/{quoteId}', 'surface' => 'create', 'id_from' => 'data.id'],
                 ['method' => 'PUT', 'uri' => 'api/crm/sales-orders/{id}', 'surface' => 'edit'],
             ], 'built_in' => [],
         ],
@@ -218,6 +219,7 @@ return [
             'surfaces' => ['create' => 'Add invoice', 'edit' => 'Edit invoice', 'detail' => 'Invoice page'],
             'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
                 ['method' => 'POST', 'uri' => 'api/crm/invoices', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'POST', 'uri' => 'api/crm/invoices/from-sales-order/{salesOrderId}', 'surface' => 'create', 'id_from' => 'data.id'],
                 ['method' => 'PUT', 'uri' => 'api/crm/invoices/{id}', 'surface' => 'edit'],
             ], 'built_in' => [],
         ],
