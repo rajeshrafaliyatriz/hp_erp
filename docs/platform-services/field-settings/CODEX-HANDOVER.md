@@ -44,7 +44,7 @@ Written 16 Dec 2026 by the Claude Code lead for the owner (Milan), who is handin
 
 I, Milan, authorize Codex to first reread this entire handover, the last 40 lines of `CODEX-LOG.md`, and the last section of `00-PROGRESS.md`, then continue the current S12 `hrms_leave_types` step after its logged frontend failures.
 
-This authorization permits recovery edits and additional checks for this named step only. Existing tests, tenant isolation, role checks, sensitive-field rules, the existing project dropdown UI, evidence capture, explicit-path commits and senior-review questions remain mandatory. Tests must not be weakened.
+This authorization permits recovery edits and additional checks for this named step, then one entity at a time for the remaining S12 Stage B rows without the five-entity-per-day cap. Existing tests, tenant isolation, role checks, sensitive-field rules, the existing project dropdown UI, evidence capture, explicit-path commits and senior-review questions remain mandatory. No parallel tracks are allowed. Tests must not be weakened.
 
 For the current `hrms_leave_types` step, db3 migration authorization is `NONE — this step requires no schema migration`. If a later step needs schema work, its exact additive migration path must be named in that step and all section 2 safeguards must pass before db3 is touched.
 
