@@ -300,3 +300,13 @@ Before S12 integration evidence follow-up commit - senior review:
 (d) Failed test before my change: verified: the evidence document records the red-first PHP/frontend checks and final green checks; no expectation is changed.
 (e) Not run: fresh real-browser delivery/integration pass, full regression, mutation, MariaDB 10.1/db3, deploy rehearsal, later S12, S13-S20, push and PR.
 (f) Files outside the step: verified: only the explicit evidence path and this log block are intended; unrelated shared-session paths remain unstaged and untouched.
+
+2026-12-17 | Owner-requested branch push | verified: `git push origin Milan-2` advanced hp_erp `Milan-2` from `aed1b4c4` to `5be3cae3`; `git push origin milan1` advanced g2gv0 `milan1` from `a7e83959` to `93544a00`; no merge, deploy, release, or PR was performed | raw commands: `git push origin Milan-2`; `git push origin milan1` | unverified: remote CI, PR review/creation, production/db3, full regression, mutation, remaining S12, and S13-S20
+
+Before recording the owner-requested branch push - senior review:
+(a) Organisation scope: verified/read in source: the push transported only already-committed repository history; no application organisation data was read or written.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, db3 command, or production action was performed by the push.
+(c) Other readers: read in source: the pushed commits are the field-settings effort commits already covered by their individual reviews; unrelated worktree paths were not staged or included.
+(d) Failed test before my change: not applicable to the transport-only action; the S12 integration checks were green before the push and no test expectation changed here.
+(e) Not run: remote CI, PR review/creation, production/db3, full regression, mutation, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the two explicit branch refs were pushed; no force push, merge, deploy, or unrelated dirty file was included.
