@@ -200,6 +200,16 @@ Before S12 no-form closure commit - senior review:
 
 2026-12-17 | S12 no-form census closure | closed `s_user_jobrole_task` as `NOT APPLICABLE (A3)` after verifying no current g2gv0 form or frontend writer exists; regenerated the checklist and recorded the explicit reason | red-first FieldChecklistTest closure expectation; census source read; generator; FieldChecklistTest + FieldRegistryTest | verified: checklist 18 DONE/79 NOT REACHED/115 NOT APPLICABLE, 13 tests/828 assertions; unverified: next S12 row, full regression, browser/mutation/db3, and S13+
 
+Before S12 read-only job-role closure commit - senior review:
+(a) Organisation scope: verified/read: no runtime record was read or written; the closure is based on token-scoped census/source facts and adds no organisation input or override.
+(b) MariaDB 10.1 / absent column: verified: no migration, query, schema change, JSON column, or db3 access was added.
+(c) Other readers: read: the census row and current g2gv0 references in recruitment, LMS and AI; they call `table_data` to look up roles and contain no write form for `s_user_jobrole`.
+(d) Failed test before change: verified: the new closure expectation failed because the row was still `NOT REACHED`; the generator then changed only this explicit row to A3. No product test or claim was weakened.
+(e) Not run: no jsdom or browser test because the source proves no current form exists; full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, later S12 entities, and S13-S20 remain unverified.
+(f) Files outside the step: verified: only the explicit checklist test, census generator/generated checklist files, evidence, progress, and log are intended for this commit; unrelated hp status paths and g2 `next-env.d.ts` remain untouched and unstaged. No push or deploy was performed.
+
+2026-12-17 | S12 read-only job-role census closure | closed `s_user_jobrole` as `NOT APPLICABLE (A3)` after verifying current callers are read-only lookups and no current g2gv0 form or frontend writer exists; regenerated the checklist and recorded the explicit reason | red-first FieldChecklistTest closure expectation; source read; generator; FieldChecklistTest + FieldRegistryTest | verified: checklist 18 DONE/78 NOT REACHED/116 NOT APPLICABLE, 14 tests/832 assertions; unverified: next S12 row, full regression, browser/mutation/db3, and S13+
+
 Before S12 certification-requirement completion commit - senior review:
 (a) Organisation scope: verified/read: `config/fields.php` uses `sub_institute_id`; `RoleSetPolicy` and `CustomFieldsGuard` resolve organisation scope from the authenticated token; the dialog submits only custom answers and host fields, never an organisation id.
 (b) MariaDB 10.1 / absent column: verified: no migration, JSON column, or production schema change was added; the PHP feature test creates only in-memory tables; db3 was not touched.

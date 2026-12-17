@@ -102,4 +102,14 @@ final class FieldChecklistTest extends TestCase
         $this->assertSame('A3', $row['rule']);
         $this->assertStringContainsString('no current g2gv0 form or frontend caller', strtolower($row['reason']));
     }
+
+    public function test_the_jobrole_candidate_is_closed_when_only_read_only_lookups_exist(): void
+    {
+        $row = current(array_filter($this->csv('_evidence/checklist.csv'), static fn (array $item): bool => $item['record_table'] === 's_user_jobrole'));
+
+        $this->assertIsArray($row);
+        $this->assertSame('NOT APPLICABLE', $row['verdict']);
+        $this->assertSame('A3', $row['rule']);
+        $this->assertStringContainsString('no current g2gv0 form or frontend caller', strtolower($row['reason']));
+    }
 }

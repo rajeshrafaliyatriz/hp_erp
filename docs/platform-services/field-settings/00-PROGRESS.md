@@ -291,3 +291,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** red-first checklist closure test; checklist generator 212 rows with 18 DONE, 79 NOT REACHED, 115 NOT APPLICABLE, and 3 A3 rows; `FieldChecklistTest` + `FieldRegistryTest` 13 tests / 828 assertions. Raw evidence is `_evidence/s12-jobrole-task-not-applicable-output-20261217.md`.
 
 **Not verified:** the next S12 census row, full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and S13-S20. No g2 change was needed for this closure.
+
+## 23. 17 December 2026: S12 read-only job-role census closure
+
+**S12 `s_user_jobrole` closure Status: DONE 2026-12-17.** The next census row has no current g2gv0 form or frontend writer; current recruitment, LMS and AI callers only read it as a lookup. Per the handover, it is closed as `NOT APPLICABLE (A3)` with the explicit reason that no current user-facing tenant-owned record can be resolved for Field settings. No registry entry, guard, migration, JSON column, or invented UI was added.
+
+**Verified:** red-first checklist closure test; checklist generator 212 rows with 18 DONE, 78 NOT REACHED, 116 NOT APPLICABLE, and 4 A3 rows; `FieldChecklistTest` + `FieldRegistryTest` 14 tests / 832 assertions. Raw evidence is `_evidence/s12-jobrole-not-applicable-output-20261217.md`.
+
+**Not verified:** the next S12 census row, full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and S13-S20. No g2 change was needed for this closure.
