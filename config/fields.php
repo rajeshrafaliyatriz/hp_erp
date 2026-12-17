@@ -209,6 +209,44 @@ return [
             ],
         ],
 
+        'gtm_workflows' => [
+            'label' => 'Workflow',
+            'plural' => 'Workflows',
+            'module' => 'crm',
+            'module_label' => 'Sales & Marketing Intelligence',
+            'sub_module' => 'Automations > Workflows',
+            'table' => 'gtm_workflows',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => null,
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'executive'],
+                'edit' => ['administrator'],
+            ],
+            'surfaces' => [
+                'create' => 'New automation',
+                'edit' => 'Edit automation',
+                'detail' => 'Workflow details',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/gtm/workflows', 'surface' => 'create', 'id_from' => 'data.workflow.id'],
+                ['method' => 'PATCH', 'uri' => 'api/gtm/workflows/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Name', 'section' => 'details'],
+                ['label' => 'Description', 'section' => 'details'],
+                ['label' => 'Trigger event', 'section' => 'details'],
+                ['label' => 'Conditions', 'section' => 'details'],
+                ['label' => 'Actions', 'section' => 'details'],
+                ['label' => 'Approval setting', 'section' => 'details'],
+                ['label' => 'Daily run limit', 'section' => 'details'],
+            ],
+        ],
+
         'crm_leads' => [
             'label' => 'Lead', 'plural' => 'Leads', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Marketing > Leads',
             'table' => 'crm_leads', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,

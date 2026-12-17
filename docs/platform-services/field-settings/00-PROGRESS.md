@@ -275,3 +275,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** PHP `FieldCompetencyCertificationRequirementTest` 4 tests / 20 assertions; `FieldChecklistTest` 4 tests / 715 assertions; `FieldRegistryTest` 8 tests / 108 assertions; g2gv0 jsdom form test 1/1; scoped TypeScript exit 0; checklist generator 212 rows with 17 DONE and 81 NOT REACHED. Raw evidence is `_evidence/s12-certification-requirement-output-20261217.md`.
 
 **Not verified:** full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and later S12 entities. S13 import remains owner-gated and was not started.
+
+## 21. 17 December 2026: S12 GTM workflow
+
+**S12 workflow entity slice Status: DONE 2026-12-17.** Adopted `gtm_workflows` in the registry with token-owned organisation scope, the existing GTM administrator/executive policy split, POST/PATCH guards, and the existing workflow `BuilderDrawer`. The drawer uses the existing `CustomFieldsSection` / `DynamicField` / native project dropdown control; no new dropdown UI was introduced. The generated checklist row is DONE with Add/Edit proven and unsupported surfaces explicitly NOT BUILT. S12 remains active for the next census row.
+
+**Verified:** PHP `FieldGtmWorkflowTest` 4 tests / 20 assertions; `FieldChecklistTest` + `FieldRegistryTest` included 16 tests / 844 assertions; g2gv0 workflow jsdom test 2/2; changed-path TypeScript check exit 0; checklist generator 212 rows with 18 DONE and 80 NOT REACHED. Raw evidence is `_evidence/s12-workflow-output-20261217.md`.
+
+**Not verified:** unfiltered full-project TypeScript (unrelated pre-existing errors remain outside this slice), full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and later S12 entities. S13 import remains owner-gated and was not started.

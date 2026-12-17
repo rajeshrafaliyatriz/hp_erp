@@ -4,9 +4,9 @@
 
 | Verdict | Rows | What it means |
 |---|---|---|
-| **DONE** | 17 | In the registry, forms adopted. The surface matrix below says what is proven (and how) and what is NOT built. |
+| **DONE** | 18 | In the registry, forms adopted. The surface matrix below says what is proven (and how) and what is NOT built. |
 | **NOT APPLICABLE** | 114 | A reason is written on every row: legacy Blade screen (A1: 71), a setting or catalogue (A2: 18), no tenant-owned record table (A3: 2), an administration form (A4: 23). |
-| **NOT REACHED** | 81 | Stage B: business records on the new front end whose forms have not been adopted. **Not reached, said plainly**; each row lists what adopting it needs. |
+| **NOT REACHED** | 80 | Stage B: business records on the new front end whose forms have not been adopted. **Not reached, said plainly**; each row lists what adopting it needs. |
 
 The prompt asked for every module and sub-module. This run closed Stage A (the employee to near full depth, Leave, and the 13 Sales and Marketing records) and left Stage B open; the engine is built so that adopting a record is one registry entry, one guard entry per write route and one hook call in its form.
 
@@ -33,6 +33,7 @@ The prompt asked for every module and sub-module. This run closed Stage A (the e
 | **Competency career path** (`s_competency_career_paths`, no menu row) | proven: the existing CareerPathForm asks the custom questions in its create dialog and sends them with the career-path request (PHP guard test; g2gv0 jsdom form test) | proven: the same existing CareerPathForm asks the custom questions in its edit dialog and sends them with the career-path update request (registry and form coverage) | NOT BUILT: the career-path screen has no read-only custom-field detail surface | NOT BUILT: the career-path list shows no custom columns | NOT BUILT: the career-path list has no custom-field filter | NOT BUILT: the career-path list has no custom-field download | NOT BUILT: career paths have no custom-field import flow | NOT BUILT: no career-path report module reads custom fields |
 | **Competency certification requirement** (`s_competency_certification_requirements`, no menu row) | proven: the existing RequirementDialog asks the custom questions in its create dialog and sends them with the certification-requirement request (PHP guard test; g2gv0 jsdom form test) | NOT BUILT: the existing certification-requirement manager has no edit form; its PUT route is guarded for a future edit surface | NOT BUILT: certification requirements have no read-only custom-field detail surface | NOT BUILT: the certification-requirement manager shows no custom columns | NOT BUILT: the certification-requirement manager has no custom-field filter | NOT BUILT: the certification-requirement manager has no custom-field download | NOT BUILT: certification requirements have no custom-field import flow | NOT BUILT: no certification-requirement report module reads custom fields |
 | **Product / Service** (`crm_products`, no menu row) | NOT BUILT: products are made by the Product Portfolio flows, which have no guard entry (reason written in `FieldCrmGuardTest::NOT_ADOPTED`); the product page saves answers to an existing product through the generic route | proven: the edit dialog (same hook) and the record page's Custom Fields tab; a partly refused save is no longer reported as "Saved." | proven: the record page's Custom Fields tab | NOT BUILT: the CRM lists show no custom columns | NOT BUILT | NOT BUILT | NOT BUILT: the shared CRM import maps no custom-field columns | proven at the engine (`ReportFieldsTest` through `crm.leads`; `CrmContactReportModuleTest` for contacts); the other CRM report modules are not exercised one by one |
+| **Workflow** (`gtm_workflows`, no menu row) | proven: the existing BuilderDrawer asks the custom questions in its create drawer and sends them with the workflow request (PHP guard test; g2gv0 jsdom form test) | proven: the existing BuilderDrawer asks the custom questions in its edit drawer and sends them with the workflow update request (registry and form coverage) | NOT BUILT: the workflow screen has no read-only custom-field detail surface | NOT BUILT: the workflow list shows no custom columns | NOT BUILT: the workflow list has no custom-field filter | NOT BUILT: the workflow list has no custom-field download | NOT BUILT: workflows have no custom-field import flow | NOT BUILT: no workflow report module reads custom fields |
 
 ## 2. Every row, by module (DONE, then NOT APPLICABLE, then NOT REACHED within each)
 
@@ -76,11 +77,11 @@ The prompt asked for every module and sub-module. This run closed Stage A (the e
 |---|---|---|---|---|
 | NOT APPLICABLE (A2) | no menu row | Library map (`s_library_map`) | `s_library_map` | A setting or catalogue of the platform, not a record of a person or a company: there is nothing an organisation's own question could sensibly be asked about. |
 
-### (no menu row) gtm (1 not reached)
+### (no menu row) gtm (1 done)
 
 | Verdict | Sub-module | Record | Table | Why / what it needs |
 |---|---|---|---|---|
-| NOT REACHED (B) | no menu row | Workflow (`gtm_workflows`) | `gtm_workflows` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `gtm_workflows`, organisation column `sub_institute_id`, a record rule); a guard entry per write route (POST api/gtm/workflows; PATCH api/gtm/workflows/{id}); the hook and the section in app/platform-services/workflow/_components/automations/builder-drawer.tsx |
+| DONE (registry) | no menu row | Workflow (`gtm_workflows`) | `gtm_workflows` | In the registry (`config/fields.php`): its forms are adopted; see the surface matrix below. |
 
 ### (no menu row) job-role-tasks (1 not reached)
 

@@ -90,6 +90,17 @@ CERTIFICATION_REQUIREMENT = {
     'Report': NO + ': no certification-requirement report module reads custom fields',
 }
 
+WORKFLOW = {
+    'Add': OK + ': the existing BuilderDrawer asks the custom questions in its create drawer and sends them with the workflow request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing BuilderDrawer asks the custom questions in its edit drawer and sends them with the workflow update request (registry and form coverage)',
+    'Page': NO + ': the workflow screen has no read-only custom-field detail surface',
+    'List column': NO + ': the workflow list shows no custom columns',
+    'Filter': NO + ': the workflow list has no custom-field filter',
+    'Download': NO + ': the workflow list has no custom-field download',
+    'Import': NO + ': workflows have no custom-field import flow',
+    'Report': NO + ': no workflow report module reads custom fields',
+}
+
 MATRIX = {
     'tbluser': EMPLOYEE,
     'hrms_emp_leaves': LEAVE,
@@ -98,6 +109,7 @@ MATRIX = {
     'crm_invoices': INVOICE,
     's_competency_career_paths': CAREER,
     's_competency_certification_requirements': CERTIFICATION_REQUIREMENT,
+    'gtm_workflows': WORKFLOW,
 }
 for table in ['crm_leads', 'crm_contacts', 'crm_organizations', 'crm_campaigns', 'crm_opportunities', 'crm_quotes', 'crm_tickets', 'crm_faqs', 'crm_service_contracts', 'crm_assets']:
     MATRIX[table] = CRM

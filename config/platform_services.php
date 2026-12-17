@@ -651,6 +651,7 @@ return [
         'hrms_emp_leaves' => ['label' => 'Leave request', 'module' => 'hrms'],
         's_competency_career_paths' => ['label' => 'Competency career path', 'module' => 'competency'],
         's_competency_certification_requirements' => ['label' => 'Certification requirement', 'module' => 'competency'],
+        'gtm_workflows' => ['label' => 'Workflow', 'module' => 'crm'],
         // CRM Marketing migration. The system fields confirmed from the
         // legacy CRM (Lead Status, Account Type, Campaign Status, etc.) are
         // real columns on these tables, not custom fields - this entry only
