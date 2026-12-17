@@ -238,16 +238,16 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 
 **Verified:** red-first PHP checks failed in 4 cases, then the locked PHP check passed with 224 tests and 562 assertions; red-first frontend checks failed in 4 cases, then the frontend validation/vector check passed with 302 tests; the shared vector hash check passed; scoped TypeScript check exited 0. Raw output is `_evidence/s9a-phone-output-20261217.md`.
 
-**Not verified:** S9b conversion-route guards/dialogs, S9c registry subtitle, full regression, browser proof for S9, mutation proof, MariaDB 10.1/db3, and S12 onward.
+**Not verified:** S9c registry subtitle, full regression, mutation proof, MariaDB 10.1/db3, and S12 onward.
 
-**Correction to the historical S11 note:** S9a is now DONE; only S9b and S9c remain unverified. The older sentence saying S9 was waiting for owner decisions is superseded by the decisions recorded on 17 Dec 2026.
+**Correction to the historical S11 note:** S9a and S9b are now DONE; only S9c and later work remain unverified. The older sentence saying S9 was waiting for owner decisions is superseded by the decisions recorded on 17 Dec 2026.
 
 ## 17. 17 December 2026: S9b conversion guards and dialogs
 
-**S9b Status: STOP 2026-12-17 after two browser-proof harness failures.** The two conversion routes are now registered with `CustomFieldsGuard`: Sales Order from Quote and Invoice from Sales Order. Both dialogs ask the required organisation fields through the existing `CustomFieldsSection`/`DynamicField` controls, send the answers in the same conversion request, and the server tests prove a missing required answer prevents the host row from being created.
+**S9b Status: DONE 2026-12-17.** The two conversion routes are registered with `CustomFieldsGuard`: Sales Order from Quote and Invoice from Sales Order. Both dialogs ask the required organisation fields through the existing `CustomFieldsSection`/`DynamicField` controls, send the answers in the same conversion request, and the server tests prove a missing required answer prevents the host row from being created.
 
-**Verified:** PHP `FieldCrmGuardTest` passed with 9 tests and 160 assertions; the targeted front-end conversion/modal and sales-order page tests passed 37/37; scoped TypeScript exited 0; the existing project field control path was read in source and covered by the targeted tests. Raw output is `_evidence/s9b-conversion-output-20261217.md`.
+**Verified:** PHP `FieldCrmGuardTest` passed with 9 tests and 160 assertions; the targeted front-end conversion/modal and sales-order page tests passed 37/37; scoped TypeScript exited 0; the existing project field control path was read in source and covered by the targeted tests; the resumed real-browser proof passed all 9 named checks, including both empty-answer stops and both successful guarded conversions. Raw output is `_evidence/s9b-conversion-output-20261217.md`.
 
-**STOP / not verified:** the real-browser conversion success path was not completed. Attempt 1 stopped on a temporary heading selector typo; attempt 2 stopped on a temporary timestamped field-label mismatch after reusing the field created by attempt 1. No conversion request was sent and no third attempt was made under the two-failure rule. S9b is not DONE and has no completion hash. S9c and all later steps remain unverified.
+**Not verified:** the earlier harness failures are retained as historical stop evidence; the resumed proof corrected the harness and passed. Full regression, mutation proof, MariaDB 10.1/db3, S9c, and all later steps remain unverified.
 
-**Not verified:** `lib/agent/a11y.ts` itself cannot attach to live Chromium because it is the jsdom-side helper; its 3-test contract is verified separately. Full regression, mutation proof, MariaDB 10.1/db3, and S12 onward remain unverified. S9 remains pending the owner’s decisions.
+**Historical note:** `lib/agent/a11y.ts` itself cannot attach to live Chromium because it is the jsdom-side helper; its 3-test contract is verified separately. Full regression, mutation proof, MariaDB 10.1/db3, S9c, and S12 onward remain unverified. The S9a owner decisions are recorded above; S9a and S9b are DONE.

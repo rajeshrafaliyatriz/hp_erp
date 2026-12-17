@@ -79,3 +79,30 @@ waiting for locator('[role=dialog]').last().getByLabel(/^S9b conversion answer 1
 ```
 
 No conversion request was sent in either attempt. Per the handover rule, no third browser attempt was made.
+
+## Resumed real-browser proof
+
+Command:
+
+```text
+$env:FS_SESSION='D:\dev\fs-session-20261217-resumed.json'; $env:FS_WEB='http://localhost:3050'; $env:FS_API='http://127.0.0.1:8060'; node D:\dev\field-settings-s9b-browser-probe-20261217.cjs
+```
+
+Raw output:
+
+```text
+page: title="GapstoGrowth — HRMS", url="http://localhost:3050/module/crm/sales/sales-orders", hasSalesOrders=true
+crm_sales_orders: fields=1, required=1, proofField=false, label="S9b conversion answer 1797486404916"
+crm_invoices: fields=1, required=1, proofField=false, label="S9b conversion answer 1797486404916"
+quote source ready: id=80
+  ok   sales-order conversion shows its required field
+  ok   sales-order conversion does not post while required field is empty
+  ok   sales-order conversion is accepted by the real route
+  ok   sales-order conversion carries the custom answer
+  ok   invoice field-settings resolve returns successfully
+  ok   invoice conversion shows its required field
+  ok   invoice conversion does not post while required field is empty
+  ok   invoice conversion is accepted by the real route
+  ok   invoice conversion carries the custom answer
+browser S9b: all named checks ok
+```
