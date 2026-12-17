@@ -330,3 +330,11 @@ Before S12 `g2g_product_claims` census-closure commit - senior review:
 (d) Failed test before my change: verified: the new checklist assertion failed because `g2g_product_claims` was `NOT REACHED`; the explicit no-frontend closure was then added. No product test was weakened.
 (e) Not run: full PHP/frontend regression, mutation proof, fresh Outreach Claims browser proof, MariaDB 10.1/db3, deploy rehearsal, remaining S12, S13-S20, and reviewer/CI outcome.
 (f) Files outside the step: verified: only the named checklist test, one census generator map, generated checklist/census output, evidence, progress, and log are intended; unrelated hp paths and g2 `next-env.d.ts` remain untouched and unstaged. No new dropdown UI, push, merge, or deploy was performed by this step.
+
+Before S12 product-claims evidence-only commit - senior review:
+(a) Organisation scope: read in source: the evidence file records source/test output only and performs no application organisation read or write.
+(b) MariaDB 10.1 / absent column: read in source: the evidence records that no migration or schema change was made; no db3 command is part of this commit.
+(c) Other readers: read in source: only the raw evidence document and this append-only review block are included; no product reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the red-first checklist failure and the final green output; no test expectation is changed.
+(e) Not run: full PHP/frontend regression, mutation proof, fresh Outreach Claims browser proof, MariaDB 10.1/db3, deploy rehearsal, remaining S12, S13-S20, and reviewer/CI outcome.
+(f) Files outside the step: verified: only the explicit evidence document and this log block are intended; unrelated session-modified paths remain untouched and unstaged.
