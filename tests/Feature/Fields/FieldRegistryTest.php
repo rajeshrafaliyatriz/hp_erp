@@ -31,7 +31,7 @@ class FieldRegistryTest extends TestCase
         parent::setUp();
         $this->buildFieldsWorld();
 
-        foreach (['hrms_emp_leaves', 's_competency_career_paths', ...self::CRM] as $table) {
+        foreach (['hrms_emp_leaves', 's_competency_career_paths', 's_competency_certification_requirements', ...self::CRM] as $table) {
             Schema::create($table, function ($t) {
                 $t->bigIncrements('id');
                 $t->unsignedBigInteger('sub_institute_id')->nullable();
@@ -51,7 +51,7 @@ class FieldRegistryTest extends TestCase
         $registry = new EntityRegistry();
 
         $this->assertSame([], $registry->problems());
-        $this->assertEqualsCanonicalizing(['tbluser', 'hrms_emp_leaves', 's_competency_career_paths', ...self::CRM], array_keys($registry->all()));
+        $this->assertEqualsCanonicalizing(['tbluser', 'hrms_emp_leaves', 's_competency_career_paths', 's_competency_certification_requirements', ...self::CRM], array_keys($registry->all()));
 
         foreach ($registry->all() as $key => $entity) {
             $this->assertSame($key, $entity->table, "{$key}: the key IS the table name, so no stored row is orphaned");

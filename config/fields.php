@@ -171,6 +171,44 @@ return [
             ],
         ],
 
+        's_competency_certification_requirements' => [
+            'label' => 'Certification requirement',
+            'plural' => 'Certification requirements',
+            'module' => 'competency',
+            'module_label' => 'Talent Management',
+            'sub_module' => 'Certifications',
+            'table' => 's_competency_certification_requirements',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Add certification requirement',
+                'edit' => 'Edit certification requirement',
+                'detail' => 'Certification requirement details',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/competency/certification-requirements', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/competency/certification-requirements/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Certification name', 'section' => 'details'],
+                ['label' => 'Type', 'section' => 'details'],
+                ['label' => 'Issuing authority', 'section' => 'details'],
+                ['label' => 'Job role', 'section' => 'details'],
+                ['label' => 'Department', 'section' => 'details'],
+                ['label' => 'Requirement', 'section' => 'details'],
+                ['label' => 'Validity', 'section' => 'details'],
+            ],
+        ],
+
         'crm_leads' => [
             'label' => 'Lead', 'plural' => 'Leads', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Marketing > Leads',
             'table' => 'crm_leads', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,

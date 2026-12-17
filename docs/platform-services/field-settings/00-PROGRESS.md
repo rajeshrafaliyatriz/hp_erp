@@ -262,8 +262,16 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 
 ## 19. 17 December 2026: S12 competency career path
 
-**S12 Status: DONE 2026-12-17.** Adopted `s_competency_career_paths` in the registry with token-owned organisation scope, role-set policy, create/edit guards, and the existing competency career-path form. The form uses the existing project custom-field section and dropdown/control family; no new dropdown UI was introduced. The generated checklist now marks this row DONE and records Add/Edit as proven while leaving unsupported surfaces explicitly NOT BUILT.
+**S12 career-path entity slice Status: DONE 2026-12-17.** Adopted `s_competency_career_paths` in the registry with token-owned organisation scope, role-set policy, create/edit guards, and the existing competency career-path form. The form uses the existing project custom-field section and dropdown/control family; no new dropdown UI was introduced. The generated checklist now marks this row DONE and records Add/Edit as proven while leaving unsupported surfaces explicitly NOT BUILT. S12 continues with the next NOT REACHED entity.
 
 **Verified:** PHP `FieldCompetencyCareerPathTest` 3 tests / 17 assertions; `FieldChecklistTest` 4 tests / 717 assertions; `FieldRegistryTest` 8 tests / 105 assertions; g2gv0 jsdom form test 1/1; scoped TypeScript exit 0; checklist generator 212 rows with 16 DONE and 82 NOT REACHED. Raw evidence is `_evidence/s12-career-path-output-20261217.md`.
 
 **Not verified:** full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and S13 onward. No migration or JSON column was added; test tables are in-memory only.
+
+## 20. 17 December 2026: S12 competency certification requirement
+
+**S12 certification-requirement entity slice Status: DONE 2026-12-17.** Adopted `s_competency_certification_requirements` in the registry with token-owned organisation scope, role-set policy, create/edit guards, and the existing Certification Requirements dialog. The dialog uses the existing project custom-field section and house dropdown controls; no new dropdown UI was introduced. Its generated checklist row is DONE with Add proven and unsupported surfaces explicitly NOT BUILT. S12 remains active for the next census row.
+
+**Verified:** PHP `FieldCompetencyCertificationRequirementTest` 4 tests / 20 assertions; `FieldChecklistTest` 4 tests / 715 assertions; `FieldRegistryTest` 8 tests / 108 assertions; g2gv0 jsdom form test 1/1; scoped TypeScript exit 0; checklist generator 212 rows with 17 DONE and 81 NOT REACHED. Raw evidence is `_evidence/s12-certification-requirement-output-20261217.md`.
+
+**Not verified:** full PHP/frontend regression, mutation proof, S12 browser proof, MariaDB 10.1/db3, deploy rehearsal, and later S12 entities. S13 import remains owner-gated and was not started.

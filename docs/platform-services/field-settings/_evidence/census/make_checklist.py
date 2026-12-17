@@ -79,6 +79,17 @@ CAREER = {
     'Report': NO + ': no career-path report module reads custom fields',
 }
 
+CERTIFICATION_REQUIREMENT = {
+    'Add': OK + ': the existing RequirementDialog asks the custom questions in its create dialog and sends them with the certification-requirement request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': NO + ': the existing certification-requirement manager has no edit form; its PUT route is guarded for a future edit surface',
+    'Page': NO + ': certification requirements have no read-only custom-field detail surface',
+    'List column': NO + ': the certification-requirement manager shows no custom columns',
+    'Filter': NO + ': the certification-requirement manager has no custom-field filter',
+    'Download': NO + ': the certification-requirement manager has no custom-field download',
+    'Import': NO + ': certification requirements have no custom-field import flow',
+    'Report': NO + ': no certification-requirement report module reads custom fields',
+}
+
 MATRIX = {
     'tbluser': EMPLOYEE,
     'hrms_emp_leaves': LEAVE,
@@ -86,6 +97,7 @@ MATRIX = {
     'crm_sales_orders': ORDER,
     'crm_invoices': INVOICE,
     's_competency_career_paths': CAREER,
+    's_competency_certification_requirements': CERTIFICATION_REQUIREMENT,
 }
 for table in ['crm_leads', 'crm_contacts', 'crm_organizations', 'crm_campaigns', 'crm_opportunities', 'crm_quotes', 'crm_tickets', 'crm_faqs', 'crm_service_contracts', 'crm_assets']:
     MATRIX[table] = CRM
