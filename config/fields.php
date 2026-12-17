@@ -104,6 +104,47 @@ return [
         ],
 
         // ── HR > Leave ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+        // Organisation > Centers: a place inside one institute, maintained from the existing Center Master dialog.
+        'org_locations' => [
+            'label' => 'Center',
+            'plural' => 'Centers',
+            'module' => 'organization',
+            'module_label' => 'Organizational Management',
+            'sub_module' => 'Organization Setup > Centers',
+            'table' => 'org_locations',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Add center',
+                'edit' => 'Edit center',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/org-locations', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/org-locations/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Center Name', 'section' => 'details'],
+                ['label' => 'Code', 'section' => 'details'],
+                ['label' => 'Address', 'section' => 'details'],
+                ['label' => 'City', 'section' => 'details'],
+                ['label' => 'State', 'section' => 'details'],
+                ['label' => 'Pincode', 'section' => 'details'],
+                ['label' => 'Phone', 'section' => 'details'],
+                ['label' => 'Email', 'section' => 'details'],
+                ['label' => 'Center Manager', 'section' => 'details'],
+                ['label' => 'Active', 'section' => 'details'],
+            ],
+        ],
+
         'hrms_emp_leaves' => [
             'label' => 'Leave request',
             'plural' => 'Leave requests',

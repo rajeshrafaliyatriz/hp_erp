@@ -331,3 +331,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** red-first `FieldChecklistTest` failed with 1 failure because the row was `NOT REACHED`; the explicit `ADMINISTRATION_ONLY` closure was added; generator output is 212 rows with 20 DONE, 74 NOT REACHED, 118 NOT APPLICABLE, 24 A4 and 5 A3 rows; `FieldChecklistTest` + `FieldRegistryTest` passed with 16 tests / 842 assertions. Raw evidence is `_evidence/s12-user-profile-master-output-20261217.md`.
 
 **Not verified:** full PHP/frontend regression, mutation proof, fresh Role & Access browser proof, MariaDB 10.1/db3, deploy rehearsal, remaining S12 rows, S13-S20, and reviewer/CI outcome.
+
+## 28. 17 December 2026: S12 organisation centers
+
+**S12 `org_locations` entity slice Status: DONE 2026-12-17.** Adopted the existing Center Master dialog with a registry entry, the legacy allowlist entry, token-owned organisation scope, the existing administrator/HR role-set policy, POST/PUT guards, and the `CustomFieldsSection` hook. The form preserves the existing project controls, including `SearchableSelect` for Center Manager; no new dropdown UI was introduced. Required answers are refused before the center row is created, valid answers save with create and update, another organisation cannot update the row, role-limited fields stay limited, and sensitive answers are masked.
+
+**Verified:** red-first PHP and frontend tests; final `FieldOrgLocationTest` 5 tests / 35 assertions; Center Master jsdom test 1/1; scoped TypeScript exit 0; checklist generator 212 rows with 21 DONE, 73 NOT REACHED, 118 NOT APPLICABLE, 24 A4 and 5 A3; `FieldOrgLocationTest` + `FieldChecklistTest` + `FieldRegistryTest` 21 tests / 878 assertions. Raw evidence is `_evidence/s12-org-locations-output-20261217.md`.
+
+**Not verified:** a fresh real-browser Centers proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 for this slice (no migration was required), deploy rehearsal, the next S12 entity (`hrms_departments`), and S13-S20. The owner-gated import decision remains not reached.
