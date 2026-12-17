@@ -112,4 +112,14 @@ final class FieldChecklistTest extends TestCase
         $this->assertSame('A3', $row['rule']);
         $this->assertStringContainsString('no current g2gv0 form or frontend caller', strtolower($row['reason']));
     }
+
+    public function test_product_claim_candidate_is_closed_when_no_frontend_form_or_writer_exists(): void
+    {
+        $row = current(array_filter($this->csv('_evidence/checklist.csv'), static fn (array $item): bool => $item['record_table'] === 'g2g_product_claims'));
+
+        $this->assertIsArray($row);
+        $this->assertSame('NOT APPLICABLE', $row['verdict']);
+        $this->assertSame('A3', $row['rule']);
+        $this->assertStringContainsString('no current g2gv0 form or frontend caller', strtolower($row['reason']));
+    }
 }

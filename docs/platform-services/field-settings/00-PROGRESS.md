@@ -314,4 +314,12 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 
 **Verified:** red-first PHP then `FieldIntegrationCredentialTest` + `FieldChecklistTest` + `FieldRegistryTest` `18 tests / 862 assertions`; frontend SMS and central credential jsdom tests `2/2`; scoped TypeScript exit 0; checklist generator `212 rows` with `20 DONE`, `76 NOT REACHED`, `116 NOT APPLICABLE`, and `4 A3` rows. Raw evidence is `_evidence/s12-integration-credentials-output-20261217.md`.
 
-**Not verified:** fresh real-browser delivery/integration settings proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, later S12 entities, S13-S20, and push/PR creation. No secret or credential value was printed.
+**Not verified:** fresh real-browser delivery/integration settings proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, later S12 entities, and S13-S20. No secret or credential value was printed.
+
+## 26. 17 December 2026: S12 product claims census closure
+
+**S12 `g2g_product_claims` closure Status: DONE 2026-12-17.** The next census row has no current g2gv0 form or frontend writer. Laravel has the backend outreach claims API, while g2gv0 only reads approved claims for the outreach gate; there is no current claim create/approve form or POST/PUT caller. Per the handover, this row is closed as `NOT APPLICABLE (A3)` with the explicit reason that no tenant-owned user-facing record can currently be resolved for Field settings. No registry entry, guard, migration, JSON column, RecordPolicy adapter, hook, or invented UI was added; the existing project dropdown family remains unchanged.
+
+**Verified:** red-first `FieldChecklistTest` failed with 1 failure because the row was `NOT REACHED`; the explicit census closure map was added; generator output is 212 rows with 20 DONE, 75 NOT REACHED, 117 NOT APPLICABLE, and 5 A3 rows; `FieldChecklistTest` + `FieldRegistryTest` passed with 15 tests / 838 assertions. Raw evidence is `_evidence/s12-product-claims-output-20261217.md`.
+
+**Not verified:** full PHP/frontend regression, mutation proof, fresh browser proof for Outreach Claims, MariaDB 10.1/db3, deploy rehearsal, remaining S12 rows, S13-S20, and reviewer/CI outcome.

@@ -5,8 +5,8 @@
 | Verdict | Rows | What it means |
 |---|---|---|
 | **DONE** | 20 | In the registry, forms adopted. The surface matrix below says what is proven (and how) and what is NOT built. |
-| **NOT APPLICABLE** | 116 | A reason is written on every row: legacy Blade screen (A1: 71), a setting or catalogue (A2: 18), no tenant-owned record table (A3: 4), an administration form (A4: 23). |
-| **NOT REACHED** | 76 | Stage B: business records on the new front end whose forms have not been adopted. **Not reached, said plainly**; each row lists what adopting it needs. |
+| **NOT APPLICABLE** | 117 | A reason is written on every row: legacy Blade screen (A1: 71), a setting or catalogue (A2: 18), no tenant-owned record table (A3: 5), an administration form (A4: 23). |
+| **NOT REACHED** | 75 | Stage B: business records on the new front end whose forms have not been adopted. **Not reached, said plainly**; each row lists what adopting it needs. |
 
 The prompt asked for every module and sub-module. This run closed Stage A (the employee to near full depth, Leave, and the 13 Sales and Marketing records) and left Stage B open; the engine is built so that adopting a record is one registry entry, one guard entry per write route and one hook call in its form.
 
@@ -109,11 +109,11 @@ The prompt asked for every module and sub-module. This run closed Stage A (the e
 |---|---|---|---|---|
 | DONE (registry) | no menu row | Integration credential (`g2g_integration_credentials`) | `g2g_integration_credentials` | In the registry (`config/fields.php`): its forms are adopted; see the surface matrix below. |
 
-### (no menu row) outreach (1 not reached)
+### (no menu row) outreach (1 not applicable)
 
 | Verdict | Sub-module | Record | Table | Why / what it needs |
 |---|---|---|---|---|
-| NOT REACHED (B) | no menu row | Product claim (`g2g_product_claims`) | `g2g_product_claims` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `g2g_product_claims`, organisation column `sub_institute_id`, a record rule); a guard entry per write route (POST api/outreach/claims; PUT api/outreach/claims/{id}); a form (the census found no form file for it) |
+| NOT APPLICABLE (A3) | no menu row | Product claim (`g2g_product_claims`) | `g2g_product_claims` | No current g2gv0 form or frontend caller exists for this record or any of its write routes; the only current caller reads approved claims for the outreach gate, so no tenant-owned user-facing record can be resolved for Field settings. |
 
 ### (no menu row) platform (7 not applicable)
 

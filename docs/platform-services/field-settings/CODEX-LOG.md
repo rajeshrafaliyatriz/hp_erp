@@ -320,3 +320,13 @@ Before recording owner-requested PR creation - senior review:
 (d) Failed test before my change: not applicable to PR metadata; the focused S12 checks were green before PR creation and no test expectation changed.
 (e) Not run: reviewer outcome, CI, production/db3, full regression, mutation, remaining S12, and S13-S20.
 (f) Files outside the step: verified: only two PR records were created against `main`; no merge, deploy, release, force push, or unrelated file mutation was performed.
+
+2026-12-17 | S12 `g2g_product_claims` census closure | closed the next NOT REACHED row as `NOT APPLICABLE (A3)` because source inspection found no current g2gv0 claim form or frontend writer; the g2gv0 outreach service only reads approved claims; no registry, guard, RecordPolicy adapter, hook, section, migration, JSON column, or UI was added | red-first `FieldChecklistTest`; generator; green `FieldChecklistTest` + `FieldRegistryTest` | verified: 15 tests/838 assertions, generator 212 rows with 20 DONE/75 NOT REACHED/117 NOT APPLICABLE and 5 A3; unverified: full regression, mutation, fresh Outreach Claims browser proof, MariaDB 10.1/db3, remaining S12, S13-S20, and reviewer/CI outcome
+
+Before S12 `g2g_product_claims` census-closure commit - senior review:
+(a) Organisation scope: verified/read in source: no application record was read or written; the inspected Laravel controller resolves organisation from the bearer token, and no new request organisation input was introduced.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, db3 command, or schema change was added; this is a checklist closure only.
+(c) Other readers: read in source: `OutreachClaimsController`, `routes/outreach_gate.php`, g2gv0 `services/outreach/gate-service.ts`, the census row, and the existing `FieldChecklistTest`; the current g2gv0 service only performs the approved-claims GET read.
+(d) Failed test before my change: verified: the new checklist assertion failed because `g2g_product_claims` was `NOT REACHED`; the explicit no-frontend closure was then added. No product test was weakened.
+(e) Not run: full PHP/frontend regression, mutation proof, fresh Outreach Claims browser proof, MariaDB 10.1/db3, deploy rehearsal, remaining S12, S13-S20, and reviewer/CI outcome.
+(f) Files outside the step: verified: only the named checklist test, one census generator map, generated checklist/census output, evidence, progress, and log are intended; unrelated hp paths and g2 `next-env.d.ts` remain untouched and unstaged. No new dropdown UI, push, merge, or deploy was performed by this step.
