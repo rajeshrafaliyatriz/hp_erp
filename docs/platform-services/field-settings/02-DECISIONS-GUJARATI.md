@@ -1,6 +1,6 @@
 # Field settings: tamara nirnay (saral Gujarati, English akshar ma)
 
-16 Dec 2026. Aa nirnayo mate database ma kai pan badalvanu nathi. Push ane deploy tame j karo. Darek mudda ma: **shu chhe**, **udaharan**, **mari salah**, **tamare shu kehvanu**.
+16 Dec 2026. Aa nirnayo mate database ma kai pan badalvanu nathi. CODEX-HANDOVER.md na 17 Dec owner-approved amendment pramane Codex private-index commits push kari ane PR banavi shake chhe; merge ane deploy Milan j karse. Darek mudda ma: **shu chhe**, **udaharan**, **mari salah**, **tamare shu kehvanu**.
 
 ---
 

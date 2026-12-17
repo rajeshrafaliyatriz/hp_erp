@@ -51,6 +51,16 @@ LEAVE = {
     'Import': 'not applicable: leave requests are made one at a time',
     'Report': NO + ': no leave report module reads the custom fields',
 }
+LEAVE_TYPE = {
+    'Add': OK + ': the existing LeaveTypesTab asks the custom questions in its create dialog and sends them with the leave-type request (`FieldLeaveTypeTest`; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing LeaveTypesTab asks the custom questions in its edit dialog and sends them with the leave-type update request (`FieldLeaveTypeTest`; registry and guard coverage)',
+    'Page': NO + ': the leave-type manager has no read-only custom-field detail surface',
+    'List column': NO + ': the leave-type manager shows no custom columns',
+    'Filter': NO + ': the leave-type manager has no custom-field filter',
+    'Download': NO + ': the leave-type manager has no custom-field download',
+    'Import': NO + ': leave types have no custom-field import flow',
+    'Report': NO + ': no leave-type report module reads custom fields',
+}
 CRM = {
     'Add': OK + ': the create dialog asks the questions and sends them in the same request (77 unit tests across the 12 dialogs on 15 Dec; Lead covered in full, the others by one whole create flow each)',
     'Edit': OK + ': the edit dialog (same hook) and the record page\'s Custom Fields tab; a partly refused save is no longer reported as "Saved."',
@@ -111,6 +121,7 @@ WORKFLOW = {
 MATRIX = {
     'tbluser': EMPLOYEE,
     'hrms_emp_leaves': LEAVE,
+    'hrms_leave_types': LEAVE_TYPE,
     'crm_products': PRODUCT,
     'crm_sales_orders': ORDER,
     'crm_invoices': INVOICE,

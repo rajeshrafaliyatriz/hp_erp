@@ -4,9 +4,9 @@
 
 | Verdict | Rows | What it means |
 |---|---|---|
-| **DONE** | 18 | In the registry, forms adopted. The surface matrix below says what is proven (and how) and what is NOT built. |
+| **DONE** | 19 | In the registry, forms adopted. The surface matrix below says what is proven (and how) and what is NOT built. |
 | **NOT APPLICABLE** | 116 | A reason is written on every row: legacy Blade screen (A1: 71), a setting or catalogue (A2: 18), no tenant-owned record table (A3: 4), an administration form (A4: 23). |
-| **NOT REACHED** | 78 | Stage B: business records on the new front end whose forms have not been adopted. **Not reached, said plainly**; each row lists what adopting it needs. |
+| **NOT REACHED** | 77 | Stage B: business records on the new front end whose forms have not been adopted. **Not reached, said plainly**; each row lists what adopting it needs. |
 
 The prompt asked for every module and sub-module. This run closed Stage A (the employee to near full depth, Leave, and the 13 Sales and Marketing records) and left Stage B open; the engine is built so that adopting a record is one registry entry, one guard entry per write route and one hook call in its form.
 
@@ -34,6 +34,7 @@ The prompt asked for every module and sub-module. This run closed Stage A (the e
 | **Competency certification requirement** (`s_competency_certification_requirements`, no menu row) | proven: the existing RequirementDialog asks the custom questions in its create dialog and sends them with the certification-requirement request (PHP guard test; g2gv0 jsdom form test) | NOT BUILT: the existing certification-requirement manager has no edit form; its PUT route is guarded for a future edit surface | NOT BUILT: certification requirements have no read-only custom-field detail surface | NOT BUILT: the certification-requirement manager shows no custom columns | NOT BUILT: the certification-requirement manager has no custom-field filter | NOT BUILT: the certification-requirement manager has no custom-field download | NOT BUILT: certification requirements have no custom-field import flow | NOT BUILT: no certification-requirement report module reads custom fields |
 | **Product / Service** (`crm_products`, no menu row) | NOT BUILT: products are made by the Product Portfolio flows, which have no guard entry (reason written in `FieldCrmGuardTest::NOT_ADOPTED`); the product page saves answers to an existing product through the generic route | proven: the edit dialog (same hook) and the record page's Custom Fields tab; a partly refused save is no longer reported as "Saved." | proven: the record page's Custom Fields tab | NOT BUILT: the CRM lists show no custom columns | NOT BUILT | NOT BUILT | NOT BUILT: the shared CRM import maps no custom-field columns | proven at the engine (`ReportFieldsTest` through `crm.leads`; `CrmContactReportModuleTest` for contacts); the other CRM report modules are not exercised one by one |
 | **Workflow** (`gtm_workflows`, no menu row) | proven: the existing BuilderDrawer asks the custom questions in its create drawer and sends them with the workflow request (PHP guard test; g2gv0 jsdom form test) | proven: the existing BuilderDrawer asks the custom questions in its edit drawer and sends them with the workflow update request (registry and form coverage) | NOT BUILT: the workflow screen has no read-only custom-field detail surface | NOT BUILT: the workflow list shows no custom columns | NOT BUILT: the workflow list has no custom-field filter | NOT BUILT: the workflow list has no custom-field download | NOT BUILT: workflows have no custom-field import flow | NOT BUILT: no workflow report module reads custom fields |
+| **Leave type** (`hrms_leave_types`, no menu row) | proven: the existing LeaveTypesTab asks the custom questions in its create dialog and sends them with the leave-type request (`FieldLeaveTypeTest`; g2gv0 jsdom form test) | proven: the existing LeaveTypesTab asks the custom questions in its edit dialog and sends them with the leave-type update request (`FieldLeaveTypeTest`; registry and guard coverage) | NOT BUILT: the leave-type manager has no read-only custom-field detail surface | NOT BUILT: the leave-type manager shows no custom columns | NOT BUILT: the leave-type manager has no custom-field filter | NOT BUILT: the leave-type manager has no custom-field download | NOT BUILT: leave types have no custom-field import flow | NOT BUILT: no leave-type report module reads custom fields |
 
 ## 2. Every row, by module (DONE, then NOT APPLICABLE, then NOT REACHED within each)
 
@@ -95,11 +96,11 @@ The prompt asked for every module and sub-module. This run closed Stage A (the e
 |---|---|---|---|---|
 | NOT APPLICABLE (A3) | no menu row | User jobrole (`s_user_jobrole`) | `s_user_jobrole` | No current g2gv0 form or frontend caller exists for this record or any of its write routes; current callers use it only as a read-only lookup, so no tenant-owned user-facing record can be resolved for Field settings. |
 
-### (no menu row) leave (1 not reached)
+### (no menu row) leave (1 done)
 
 | Verdict | Sub-module | Record | Table | Why / what it needs |
 |---|---|---|---|---|
-| NOT REACHED (B) | no menu row | Leave type (`hrms_leave_types`) | `hrms_leave_types` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `hrms_leave_types`, organisation column `sub_institute_id (NULL allowed)`, a record rule); a guard entry per write route (POST api/leave/leave-types; PATCH api/leave/leave-types/{id}/status; PUT api/leave/leave-types/{id}); a form (the census found no form file for it) |
+| DONE (registry) | no menu row | Leave type (`hrms_leave_types`) | `hrms_leave_types` | In the registry (`config/fields.php`): its forms are adopted; see the surface matrix below. |
 
 ### (no menu row) organization (1 not reached)
 

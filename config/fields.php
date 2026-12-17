@@ -135,6 +135,42 @@ return [
         // ── Sales & Marketing Intelligence ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
         // The CRM tables carry only admin-ADDED fields on top of their fixed real columns. Rights are the CRM's own: the menu matrix row of the screen (`menuright` / `platformright`).
         // ── Talent > Development & Career Paths ───────────────────────────────────────────────────────────────────────────────────────────────
+        'hrms_leave_types' => [
+            'label' => 'Leave type',
+            'plural' => 'Leave types',
+            'module' => 'hrms',
+            'module_label' => 'HRIT Management',
+            'sub_module' => 'Leave management > Leave Configuration',
+            'table' => 'hrms_leave_types',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Add leave type',
+                'edit' => 'Edit leave type',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/leave/leave-types', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PATCH', 'uri' => 'api/leave/leave-types/{id}/status', 'surface' => 'edit'],
+                ['method' => 'PUT', 'uri' => 'api/leave/leave-types/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Leave Type Name', 'section' => 'details'],
+                ['label' => 'Annual Quota', 'section' => 'details'],
+                ['label' => 'Apply Quota To', 'section' => 'details'],
+                ['label' => 'Carry Forward', 'section' => 'details'],
+                ['label' => 'Status', 'section' => 'details'],
+            ],
+        ],
+
         's_competency_career_paths' => [
             'label' => 'Career path',
             'plural' => 'Career paths',
