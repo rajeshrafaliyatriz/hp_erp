@@ -112,6 +112,16 @@ RULE = {
     'Import': NO + ': the Rules tab has no custom-field import flow',
     'Report': NO + ': no Department Rule report module reads custom fields',
 }
+SOP = {
+    'Add': OK + ': the existing SopsTab upload form asks the custom questions and sends them with the SOP request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing SopsTab edit form asks the custom questions and sends them with the SOP update request (registry and form coverage)',
+    'Page': NO + ': the SOP detail view has no read-only custom-field section',
+    'List column': NO + ': the SOP tab shows no custom columns',
+    'Filter': NO + ': the SOP tab has no custom-field filter',
+    'Download': NO + ': the SOP download has no custom-field data',
+    'Import': NO + ': the SOP tab has no custom-field import flow',
+    'Report': NO + ': no Department SOP report module reads custom fields',
+}
 CRM = {
     'Add': OK + ': the create dialog asks the questions and sends them in the same request (77 unit tests across the 12 dialogs on 15 Dec; Lead covered in full, the others by one whole create flow each)',
     'Edit': OK + ': the edit dialog (same hook) and the record page\'s Custom Fields tab; a partly refused save is no longer reported as "Saved."',
@@ -187,6 +197,7 @@ MATRIX = {
     'hrms_departments': DEPARTMENT,
     'department_policies': POLICY,
     'department_rules': RULE,
+    'department_sops': SOP,
     'crm_products': PRODUCT,
     'crm_sales_orders': ORDER,
     'crm_invoices': INVOICE,

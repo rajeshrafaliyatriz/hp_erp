@@ -31,7 +31,7 @@ class FieldRegistryTest extends TestCase
         parent::setUp();
         $this->buildFieldsWorld();
 
-        foreach (['hrms_emp_leaves', 'hrms_leave_types', 'g2g_integration_credentials', 'org_locations', 'hrms_departments', 'department_policies', 'department_rules', 's_competency_career_paths', 's_competency_certification_requirements', 'gtm_workflows', ...self::CRM] as $table) {
+        foreach (['hrms_emp_leaves', 'hrms_leave_types', 'g2g_integration_credentials', 'org_locations', 'hrms_departments', 'department_policies', 'department_rules', 'department_sops', 's_competency_career_paths', 's_competency_certification_requirements', 'gtm_workflows', ...self::CRM] as $table) {
             Schema::create($table, function ($t) {
                 $t->bigIncrements('id');
                 $t->unsignedBigInteger('sub_institute_id')->nullable();
@@ -51,7 +51,7 @@ class FieldRegistryTest extends TestCase
         $registry = new EntityRegistry();
 
         $this->assertSame([], $registry->problems());
-        $this->assertEqualsCanonicalizing(['tbluser', 'hrms_emp_leaves', 'hrms_leave_types', 'g2g_integration_credentials', 'org_locations', 'hrms_departments', 'department_policies', 'department_rules', 's_competency_career_paths', 's_competency_certification_requirements', 'gtm_workflows', ...self::CRM], array_keys($registry->all()));
+        $this->assertEqualsCanonicalizing(['tbluser', 'hrms_emp_leaves', 'hrms_leave_types', 'g2g_integration_credentials', 'org_locations', 'hrms_departments', 'department_policies', 'department_rules', 'department_sops', 's_competency_career_paths', 's_competency_certification_requirements', 'gtm_workflows', ...self::CRM], array_keys($registry->all()));
 
         foreach ($registry->all() as $key => $entity) {
             $this->assertSame($key, $entity->table, "{$key}: the key IS the table name, so no stored row is orphaned");
