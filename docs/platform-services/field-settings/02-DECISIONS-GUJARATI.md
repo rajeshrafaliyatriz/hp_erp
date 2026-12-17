@@ -11,33 +11,39 @@
 *Udaharan:* tame Sales Order ma "PO number" field ne **Required** karyu. Quote ma thi Sales Order banavo to PO number puchhatu j nathi, ane e khali rahi jay chhe.
 *Mari salah:* **Haa**, fakt Required field mate: banne raste server ma check umerva ane e dialog ma "Additional details" section batavvo.
 *Tamare:* "haa" ke "na".
+*Codex no nirnay (17 Dec 2026):* **haa**. Required custom fields banne conversion routes par server-side check thashe ane existing project dialog pattern ma "Additional details" batavાશે.
 
 **2. Employee import ma custom field na column.**
 *Shu chhe:* Excel/CSV thi ek sathe employees import thay chhe; aaje tema custom field na column nathi.
 *Udaharan:* 200 employees ni "Emergency contact number" ek sathe bharvi.
 *Mari salah:* **Pachhi**, alag kaam tarike. Tene darek row nu result joiye (kai row ma kayu field khotu) ane e nano kaam nathi.
 *Tamare:* "pachhi" ke "aaje j".
+*Codex no nirnay (17 Dec 2026):* **pachhi**. Import ne alag, per-row result vala kaam tarike rakhyu.
 
 **3. Directory ma "Columns" chooser.**
 *Shu chhe:* aaje custom field na column window ni width pramane dekhay chhe (motu window 3, madhyam 2, nanu 1, mobile 0). Export CSV ma badha field aave j chhe. Chooser = darek manas potani pasand na column pasand kare.
 *Mari salah:* **Aaje width no niyam j rakho.** Chooser pachhi.
 *Tamare:* "rakho" ke "chooser joiye".
+*Codex no nirnay (17 Dec 2026):* **rakho**. Haju chooser nahi; jo pachhi chooser aave to project ma already vaprati dropdown/select UI j reuse thashe, navi visual pattern nahi.
 
 **4. Launcher no juno subtitle.**
 *Shu chhe:* 9-grid ma Field settings tile nu lakhan juna jamana nu chhe ("Add the fields this organisation needs to records the product ships..."). Te file `packages/platform-services-core/src/registry.ts` ma chhe, jema biji session na na-commit karela pheraphar chhe, etle hu bijani file ne aadi na aavun.
 *Mari salah:* **Haa**, hu chhelle ek nano patch tarike badalish.
 *Tamare:* "haa" ke "na".
+*Codex no nirnay (17 Dec 2026):* **haa**, pan S9c ma registry file anya session thi clean hoy tyare j nano patch karishu.
 
 **5. Phone no niyam: 7 thi 15 digit.**
 *Shu chhe:* aaje ek pan digit vagar nu lakhan ("N/A") pan phone number gaNay chhe.
 *Mari salah:* **Haa**: 7 thi 15 digit (+, space, - chale). PHP, TypeScript ane test na udaharan ek sathe badlish.
 *Tamare:* "haa" ke "na".
+*Codex no nirnay (17 Dec 2026):* **haa**. 7–15 digits; `+`, space ane `-` allowed. PHP, TypeScript ane shared vectors sathe badlase.
 
 **6. Pancha manas (5 outsiders) ane ek platform-owner login.**
 *Shu chhe:* "navo manas ekla ekla kari shake?" nu sacha praman te j chhe. Hu nahi.
 *Udaharan:* HR / office na 5 manas jemne aa screen kyarey joyi nathi; ek bija pase platform-owner login (field "All organisations" ne offer karva mate).
 *Mari salah:* tame vyavastha karo. Goal-card, observer script ane result table hu taiyar karish (aa kaam haju baki chhe).
 *Tamare:* manas nu naam / samay.
+*Codex no nirnay (17 Dec 2026):* outsiders na naam/time hu kalpish nahi. Test kit taiyar karvanu chhe; actual five-person test owner participants male tyare j pending rehse.
 
 ---
 

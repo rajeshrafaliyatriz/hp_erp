@@ -119,3 +119,13 @@ Before S11 completion commit - senior review:
 (d) Failed test before change: verified: the new contrast regression first failed on the old active-tab token. The earlier real-browser audit also recorded the exact serious contrast targets; no assertion was removed or downgraded. The final regression and browser matrix passed.
 (e) Not run: full frontend/PHP regression, mutation consolidation, MariaDB 10.1/db3, deploy rehearsal, S9 owner decisions, and S12 onward. `lib/agent/a11y.ts` is a jsdom-side helper with contrast disabled; its 3-test contract ran separately, while the live contrast proof used axe-core in the browser harness.
 (f) Files outside the step: verified: only the named g2 screen/test files and hp evidence, progress, log, and scoped-tsconfig files were touched; the unrelated `next-env.d.ts` and hp paths shown by `git status` were not staged or edited. The temporary DOM diagnostic remains deleted.
+
+2026-12-17 | S9a | recorded the six owner-gated decisions and changed PHP/TypeScript phone validation to 7-15 ASCII digits with shared boundary vectors | red-first locked PHP tests; frontend validation/vector tests; scoped tsc | verified: PHP 224 tests/562 assertions, frontend 302 tests, vectors match, tsc exit 0; unverified: S9b/S9c, full regression, browser/mutation/db3, S12 onward
+
+Before S9a completion commit - senior review:
+(a) Organisation scope: verified: this slice is pure validation and vector logic; it reads no organisation data and performs no route or database operation. The existing token-owned organisation rules are unchanged.
+(b) MariaDB 10.1 / absent column: verified: no migration, query, schema change, JSON column, or database access was added.
+(c) Other readers: verified by `rg` and source reading: PHP `Presets::matches` is consumed by `AnswerValidator` and `ValidatorVectorsTest`; TypeScript `phoneOk` is consumed by `presetProblem`/`validateAnswer` and the validation-vector tests. The shared vectors are hash-checked by the frontend test.
+(d) Failed test before my change: verified: the new 16-digit and punctuation-only cases produced 4 PHP failures and 4 frontend failures before implementation.
+(e) Not run: full PHP/frontend regression, browser proof, mutation harnesses, MariaDB 10.1/db3, S9b, S9c, and S12 onward.
+(f) Files outside the step: verified: besides the S9a named PHP/TypeScript/vector files, I touched the owner decision file, S9a evidence, progress, and this log; no other-session file was edited or staged. The existing unrelated hp paths and g2 `next-env.d.ts` remain untouched.

@@ -232,4 +232,14 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 
 **Verified:** dead-control self-test 6/6 rules and explicit scan total 0; `lib/agent/a11y.test.tsx` 3/3; targeted field tests 21/21; final browser matrix 12/12 with serious/critical axe 0 at every width; the editor still reports two moderate landmark findings only. Raw evidence is `_evidence/a11y/S11-A11Y-EVIDENCE.md`; the full machine-readable result remains outside the repository at `D:\dev\fs-browser-2026-12-17\s11-a11y-results.json`.
 
+## 16. 17 December 2026: S9a phone validation rule
+
+**S9a Status: DONE 2026-12-17.** The owner authorized Codex to decide the pending S9 questions. The phone preset now requires 7 to 15 ASCII digits; the existing leading-plus and formatting characters remain accepted, but punctuation-only input and values with 16 digits are refused. The PHP and TypeScript validators use the same digit-count rule, and both copies of the shared vector table carry the boundary cases.
+
+**Verified:** red-first PHP checks failed in 4 cases, then the locked PHP check passed with 224 tests and 562 assertions; red-first frontend checks failed in 4 cases, then the frontend validation/vector check passed with 302 tests; the shared vector hash check passed; scoped TypeScript check exited 0. Raw output is `_evidence/s9a-phone-output-20261217.md`.
+
+**Not verified:** S9b conversion-route guards/dialogs, S9c registry subtitle, full regression, browser proof for S9, mutation proof, MariaDB 10.1/db3, and S12 onward.
+
+**Correction to the historical S11 note:** S9a is now DONE; only S9b and S9c remain unverified. The older sentence saying S9 was waiting for owner decisions is superseded by the decisions recorded on 17 Dec 2026.
+
 **Not verified:** `lib/agent/a11y.ts` itself cannot attach to live Chromium because it is the jsdom-side helper; its 3-test contract is verified separately. Full regression, mutation proof, MariaDB 10.1/db3, and S12 onward remain unverified. S9 remains pending the owner’s decisions.
