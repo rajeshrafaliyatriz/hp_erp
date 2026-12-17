@@ -220,6 +220,16 @@ Before recording the stopped S12 workflow browser-proof attempt - senior review:
 (e) Not run: workflow browser proof completion, full regression, mutation proof, MariaDB 10.1/db3, later S12 entities, and S13-S20.
 (f) Files outside the step: verified: only this log was changed; unrelated session-modified paths remain untouched and no push or deploy was performed.
 
+2026-12-17 | S12 workflow browser proof resumed then stopped | after the owner resumed the work, retried once with the visible project-style `Pick one` label interaction; the corrected run reached the real field editor but failed before any save because `getByLabel('Choice 1')` matched two elements (the choice input and the choice-remove button), causing Playwright strict-mode failure; an earlier command-path error did not run the browser; no workflow field or workflow was created by the failed run | command: `node C:\Users\MILAN\Downloads\hp_erp\docs\platform-services\field-settings\_evidence\browser\fs_s12_workflow_pass.cjs`; raw error: `locator.fill: strict mode violation: getByRole('dialog').getByLabel('Choice 1') resolved to 2 elements`; experimental uncommitted script removed after recording | unverified: workflow browser proof, remaining S12 entities, full regression, mutation, MariaDB 10.1/db3, and S13-S20; stopped under the handover two-failure rule after this resumed attempt
+
+Before recording the resumed S12 workflow browser-proof stop - senior review:
+(a) Organisation scope: verified/read: the probe used the fresh token-scoped sentinel session for organisation 99501 and supplied no organisation id; no field or workflow save request completed.
+(b) MariaDB 10.1 / absent column: verified/read: this attempt used only the dev browser UI; no migration, DDL, JSON column, or db3 connection was used.
+(c) Other readers: read: `field-panel.tsx`, `type-tiles.tsx`, `choices-editor.tsx`, and the temporary browser probe; no shared product reader was changed.
+(d) Failed test before change: verified: the browser proof itself failed at the locator before the first field save; no product test was weakened and no product change was made.
+(e) Not run: completed workflow browser proof, remaining S12 entities, full regression, mutation proof, MariaDB 10.1/db3, and S13-S20.
+(f) Files outside the step: verified: only this log remains changed; the temporary probe was removed, unrelated session-modified paths remain untouched, and no push or deploy was performed.
+
 Before S12 certification-requirement completion commit - senior review:
 (a) Organisation scope: verified/read: `config/fields.php` uses `sub_institute_id`; `RoleSetPolicy` and `CustomFieldsGuard` resolve organisation scope from the authenticated token; the dialog submits only custom answers and host fields, never an organisation id.
 (b) MariaDB 10.1 / absent column: verified: no migration, JSON column, or production schema change was added; the PHP feature test creates only in-memory tables; db3 was not touched.
