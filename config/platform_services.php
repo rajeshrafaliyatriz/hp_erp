@@ -653,6 +653,7 @@ return [
         'g2g_integration_credentials' => ['label' => 'Integration credential', 'module' => 'organization'],
         'org_locations' => ['label' => 'Center', 'module' => 'organization'],
         'hrms_departments' => ['label' => 'Department', 'module' => 'organization'],
+        'department_policies' => ['label' => 'Department policy', 'module' => 'organization'],
         's_competency_career_paths' => ['label' => 'Competency career path', 'module' => 'competency'],
         's_competency_certification_requirements' => ['label' => 'Certification requirement', 'module' => 'competency'],
         'gtm_workflows' => ['label' => 'Workflow', 'module' => 'crm'],

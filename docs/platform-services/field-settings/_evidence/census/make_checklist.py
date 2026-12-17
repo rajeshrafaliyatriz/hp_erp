@@ -92,6 +92,16 @@ DEPARTMENT = {
     'Import': NO + ': the Department screen has no custom-field import flow',
     'Report': NO + ': no Department report module reads custom fields',
 }
+POLICY = {
+    'Add': OK + ': the existing PoliciesTab form asks the custom questions and sends them with the policy request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing PoliciesTab form asks the custom questions and sends them with the policy update request (registry and form coverage)',
+    'Page': NO + ': the Policy detail view has no read-only custom-field section',
+    'List column': NO + ': the Policies tab shows no custom columns',
+    'Filter': NO + ': the Policies tab has no custom-field filter',
+    'Download': NO + ': the Policies tab has no custom-field download',
+    'Import': NO + ': the Policies tab has no custom-field import flow',
+    'Report': NO + ': no Department Policy report module reads custom fields',
+}
 CRM = {
     'Add': OK + ': the create dialog asks the questions and sends them in the same request (77 unit tests across the 12 dialogs on 15 Dec; Lead covered in full, the others by one whole create flow each)',
     'Edit': OK + ': the edit dialog (same hook) and the record page\'s Custom Fields tab; a partly refused save is no longer reported as "Saved."',
@@ -165,6 +175,7 @@ MATRIX = {
     'g2g_integration_credentials': INTEGRATION,
     'org_locations': CENTER,
     'hrms_departments': DEPARTMENT,
+    'department_policies': POLICY,
     'crm_products': PRODUCT,
     'crm_sales_orders': ORDER,
     'crm_invoices': INVOICE,

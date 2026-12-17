@@ -193,6 +193,41 @@ return [
             ],
         ],
 
+        // Organisation > Department Management: the existing Policies tab form.
+        'department_policies' => [
+            'label' => 'Department policy',
+            'plural' => 'Department policies',
+            'module' => 'organization',
+            'module_label' => 'Organizational Management',
+            'sub_module' => 'Organization Setup > Department Management',
+            'table' => 'department_policies',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Add policy',
+                'edit' => 'Edit policy',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/department-policies', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/department-policies/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Policy Name', 'section' => 'details'],
+                ['label' => 'Policy Code', 'section' => 'details'],
+                ['label' => 'Status', 'section' => 'details'],
+                ['label' => 'Description', 'section' => 'details'],
+            ],
+        ],
+
         'hrms_emp_leaves' => [
             'label' => 'Leave request',
             'plural' => 'Leave requests',
