@@ -40,7 +40,7 @@ scan_files=19
 }
 ```
 
-## Browser matrix — verified, failed twice
+## Browser matrix — initial audit (historical)
 
 Runner: `docs/platform-services/field-settings/_evidence/browser/fs_s11_a11y.cjs`
 
@@ -107,6 +107,95 @@ Remaining findings from the raw JSON are `verified`:
 - Apply Leave, 1440, 1024, and 390: serious `color-contrast`, first target `tr:nth-child(1) > td:nth-child(2) > .gap-3.items-center > .group\\/avatar.after\\:absolute.after\\:inset-0 > .size-full.group-data-\\[size\\=sm\\]\\/avatar\\:text-xs[data-slot="avatar-fallback"]` (the leave-list initials avatar, still using `AvatarFallback.bg-primary/10.text-primary`).
 - Editor’s two moderate landmark findings are outside the S11 serious/critical threshold: `landmark-banner-is-top-level` and `landmark-main-is-top-level`.
 
-## Stop condition
+## Historical stop condition
+
+## Resumed audit — verified
+
+The owner resumed the goal, so S11 received a fresh audit. This resumed result supersedes the historical stop sentence that follows this section. A red-first static regression was added for the two remaining contrast tokens and failed on the old source. The smallest fixes changed the Edit employee active tab to `bg-primary/10 text-foreground` and the Leave-list `AvatarFallback` to `bg-primary/10 text-foreground`.
+
+Red-first regression raw result:
+
+```text
+TAP version 13
+# Subtest: Field settings visual direction
+    # Subtest: keeps the named screens on a quiet header and semantic action tokens
+    not ok 1 - keeps the named screens on a quiet header and semantic action tokens
+1..1
+# tests 1
+# pass 0
+# fail 1
+```
+
+Final regression raw result:
+
+```text
+TAP version 13
+# Subtest: Field settings visual direction
+    # Subtest: keeps the named screens on a quiet header and semantic action tokens
+    ok 1 - keeps the named screens on a quiet header and semantic action tokens
+1..1
+# tests 1
+# pass 1
+# fail 0
+```
+
+Command:
+
+```text
+node --import tsx --test lib/agent/a11y.test.tsx
+```
+
+Raw output:
+
+```text
+1..1
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+```
+
+Final dead-control scan raw output:
+
+```text
+  caught  unwired-input        2 hit(s)
+  caught  inert-handler        2 hit(s)
+  caught  derived-tab-id       1 hit(s)
+  caught  literal-in-map       2 hit(s)
+  caught  coming-soon          2 hit(s)
+  caught  silent-status-check  1 hit(s)
+  clean   known-negatives     0 false positive(s)
+
+Self-test passed: all 6 rules still catch a known positive, and none flags the known negatives.
+```
+
+```text
+{
+  "total": 0,
+  "findings": []
+}
+```
+
+Final browser matrix raw output:
+
+```text
+  ok  editor 1440px axe serious/critical=0 all=2
+  ok  add-employee 1440px axe serious/critical=0 all=0
+  ok  edit-employee 1440px axe serious/critical=0 all=0
+  ok  apply-leave 1440px axe serious/critical=0 all=0
+  ok  editor 1024px axe serious/critical=0 all=2
+  ok  add-employee 1024px axe serious/critical=0 all=0
+  ok  edit-employee 1024px axe serious/critical=0 all=0
+  ok  apply-leave 1024px axe serious/critical=0 all=0
+  ok  editor 390px axe serious/critical=0 all=2
+  ok  add-employee 390px axe serious/critical=0 all=0
+  ok  edit-employee 390px axe serious/critical=0 all=0
+  ok  apply-leave 390px axe serious/critical=0 all=0
+
+12 cases; 0 failed; raw results: D:/dev/fs-browser-2026-12-17/s11-a11y-results.json
+```
+
+The editor's two remaining axe findings are moderate landmark findings, not serious or critical: `landmark-banner-is-top-level` and `landmark-main-is-top-level`.
 
 S11 is `BLOCKED after two failed attempts` and is not marked `DONE`. The next action requires Milan’s direction on the active-tab and Leave-list avatar color tokens. No third implementation or browser attempt was made. The full machine-readable browser result remains outside the repository at `D:/dev/fs-browser-2026-12-17/s11-a11y-results.json`.
