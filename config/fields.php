@@ -304,6 +304,40 @@ return [
             ],
         ],
 
+        // Organisation > My Department Documents: folder creation and the
+        // existing folder write routes use DocumentAccess as their ACL.
+        'document_folders' => [
+            'label' => 'Document folder',
+            'plural' => 'Document folders',
+            'module' => 'organization',
+            'module_label' => 'Organizational Management',
+            'sub_module' => 'Organization Setup > My Department Documents',
+            'table' => 'document_folders',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => ['type' => 'document_folder'],
+            'surfaces' => [
+                'create' => 'New folder',
+                'edit' => 'Edit folder',
+            ],
+            'sections' => ['details' => 'Folder details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/departments-management/{id}/documents/folders', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'POST', 'uri' => 'api/documents/folders', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'POST', 'uri' => 'api/documents/folders/{id}/duplicate', 'surface' => 'create', 'id_from' => 'data.folder_id'],
+                ['method' => 'PATCH', 'uri' => 'api/documents/folders/{id}', 'surface' => 'edit'],
+                ['method' => 'POST', 'uri' => 'api/documents/folders/{id}/move', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Folder name', 'section' => 'details'],
+                ['label' => 'Visibility', 'section' => 'details'],
+                ['label' => 'Parent folder', 'section' => 'details'],
+            ],
+        ],
+
         'hrms_emp_leaves' => [
             'label' => 'Leave request',
             'plural' => 'Leave requests',

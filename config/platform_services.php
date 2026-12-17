@@ -656,6 +656,7 @@ return [
         'department_policies' => ['label' => 'Department policy', 'module' => 'organization'],
         'department_rules' => ['label' => 'Department rule', 'module' => 'organization'],
         'department_sops' => ['label' => 'Department SOP', 'module' => 'organization'],
+        'document_folders' => ['label' => 'Document folder', 'module' => 'organization'],
         's_competency_career_paths' => ['label' => 'Competency career path', 'module' => 'competency'],
         's_competency_certification_requirements' => ['label' => 'Certification requirement', 'module' => 'competency'],
         'gtm_workflows' => ['label' => 'Workflow', 'module' => 'crm'],
