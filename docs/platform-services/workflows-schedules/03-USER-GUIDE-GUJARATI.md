@@ -211,3 +211,13 @@
 - જૂની requests વાંચવામાં અત્યારે તકલીફ હોય તો પીળી notice દેખાશે અને **Refresh** દબાવવાથી ફરી પ્રયાસ કરી શકાય.
 
 નાનું ઉદાહરણ: “Approve the purchase” પર **Approve** દબાવશો તો question અહીંથી દૂર થશે અને workflow આગળ ચાલશે; “Leave request” પર **Open to decide** દબાવશો તો Leave Requests screen ખુલશે.
+
+## ભાગ 15. Workflow builderમાં approval અને onboarding step
+
+**New workflow** ખોલ્યા પછી ready-made cardની નીચે બે ટૂંકી માહિતી વાંચો: `For ... · Reaches ...`.
+
+Approval step ઉમેરો ત્યારે **Who decides**માં server માન્ય લોકો જ આવે છે, જેમ કે **A specific person** અથવા **Everyone with a role**. આ listમાં જે શબ્દ ન દેખાય તે પસંદ કરી શકાતો નથી.
+
+Talentનું **Start onboarding for the new hire** step પસંદ કરો ત્યારે તેમાં ભરવા માટે કોઈ extra field નથી. Trigger **A new person joins** અને scope સાચો હોય તો સીધું **Save and switch on** કરી શકો.
+
+નાનું ઉદાહરણ: accepted job offerથી નવી વ્યક્તિ જોડાય ત્યારે whole organisation માટે onboarding workflow બનાવો. Talent step ઉમેર્યા પછી ખાલી field શોધશો નહીં; step પોતે પૂરતો છે.

@@ -373,3 +373,18 @@ My approvals screenમાં મોટો explanatory intro હતો. Desktop �
 Evidence: `_evidence/codex/card3-unslop-20261218.md`, `_evidence/design/unslop-my-approvals-audit.md`, અને 16 before/after screenshots. DEV sentinel organisations cleanup પછી final scanમાં 490 tablesમાંથી **0** sentinel rows, tokens **0**, automations **0**, runs **0**.
 
 નાનું ઉદાહરણ: પહેલાં employee ને “Everything that is waiting…” વાળો paragraph વાંચવો પડતો; હવે તે સીધું “My approvals” પછી કયા પ્રશ્નનો જવાબ અહીં આપવો અને જૂની request ક્યાં ખોલવી તે એક lineમાં સમજે છે. આ cardમાં behavior, rights અથવા API બદલ્યાં નથી.
+
+## ભાગ 24. 18 ડિસેમ્બર: Card 4 — builder approval અને Talent stepનું Unslop કામ
+
+આ cardમાં `New workflow` drawerના બે ભાગ ચકાસ્યા: approval stepનું **Who decides** અને Talentનું **Start onboarding for the new hire**.
+
+- Screenshot અને source auditમાં એક નાની copy સમસ્યા મળી: દરેક ready-made workflow cardમાં `Suits: ... . Reaches: ... .` બે તૂટેલા label જેવા લાગતા હતા અને છેલ્લે અનાવશ્યક full stop હતો.
+- તેને માત્ર builderમાં બદલીને `For ... · Reaches ...` કર્યું. ઉદાહરણ: `For HR and recruiters · Reaches the whole organisation`.
+- Approvalનું **Who decides** બદલ્યું નથી. તે server સ્વીકારી શકે તેવા બે શબ્દો જ બતાવે છે: **A specific person** અને **Everyone with a role**.
+- Talent stepમાં ભરવા માટે કોઈ parameter નથી: `fields: 0`. એટલે વ્યક્તિએ ખાલી form ભરવાની જરૂર નથી.
+
+**ચકાસાયેલું:** પહેલાં strict test `17 tests, 16 pass, 1 fail`; fix પછી `17 tests, 17 pass, 0 fail`; ખોટો `Audience` mutant મૂકતાં ફરી `17 માંથી 16 pass, 1 fail`; restore પછી green. Builder neighbour suite `500/500` pass. Real Chromiumમાં 1440 અને 390 px પર approval અને Talent — કુલ 4/4 pass, axe `0`, overflow `false`, console/request errors `0`.
+
+Cleanup પછી 490 tablesમાં sentinel rows `0`, tokens `0`, automations `0`, runs `0`. Live deploy કે migration કરવામાં આવ્યું નથી. સંપૂર્ણ evidence: `_evidence/codex/card4-unslop-20261218.md` અને `_evidence/design/unslop-builder-audit.md`.
+
+નાનું ઉદાહરણ: Milan **New workflow** ખોલે, Talent card નીચે `For HR and recruiters · Reaches the whole organisation` વાંચે, card પસંદ કરે અને પછી stepમાં કંઈ ભર્યા વગર **Save and switch on** કરી શકે.
