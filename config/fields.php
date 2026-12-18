@@ -145,6 +145,45 @@ return [
             ],
         ],
 
+        // Organisation > Organization Profile: the existing API upserts the singleton statutory row.
+        'org_details' => [
+            'label' => 'Organization profile',
+            'plural' => 'Organization profiles',
+            'module' => 'organization',
+            'module_label' => 'Organizational Management',
+            'sub_module' => 'Organization Setup > Organization Profile',
+            'table' => 'org_details',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => null,
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Add organization profile',
+                'edit' => 'Edit organization profile',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/organization/profile', 'surface' => 'create', 'id_from' => 'data.id', 'record_lookup' => 'organisation'],
+            ],
+            'built_in' => [
+                ['label' => 'Company Name', 'section' => 'details'],
+                ['label' => 'Company Code', 'section' => 'details'],
+                ['label' => 'Registration Number', 'section' => 'details'],
+                ['label' => 'Industry', 'section' => 'details'],
+                ['label' => 'Organization Type', 'section' => 'details'],
+                ['label' => 'Website', 'section' => 'details'],
+                ['label' => 'Email Address', 'section' => 'details'],
+                ['label' => 'Phone Number', 'section' => 'details'],
+                ['label' => 'Registered Address', 'section' => 'details'],
+            ],
+        ],
+
         // Organisation > Department Management: the existing department wizard and edit dialog.
         'hrms_departments' => [
             'label' => 'Department',

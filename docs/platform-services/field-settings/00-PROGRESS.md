@@ -387,3 +387,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** red-first `FieldChecklistTest` failed because the row was `NOT REACHED`; after the explicit `NO_FRONTEND_FORM` entry, the generator produced 212 rows with 26 DONE, 67 NOT REACHED, 119 NOT APPLICABLE, 24 A4 and 6 A3; `FieldChecklistTest` + `FieldRegistryTest` passed with 17 tests / 852 assertions. Raw evidence is `_evidence/s12-product-master-closure-output-20261217.md`.
 
 **Not verified:** full PHP/frontend regression, fresh Product Portfolio browser proof, mutation proof, MariaDB 10.1/db3, deploy rehearsal, merge, push/PR, CI/reviewer outcome, the next S12 row, and S13-S20. No schema migration or JSON column was added.
+
+## 35. 18 December 2026: S12 organisation profile
+
+**S12 `org_details` entity slice Status: DONE 2026-12-18.** Adopted the existing Organization Information edit panel and token-authenticated organization profile upsert. Added the registry and legacy allowlist entries, an organisation-aware guard path for the singleton row, and the existing shared custom-field section and hook. The existing Industry and Organization Type project dropdown controls remain in use; no new dropdown UI was introduced. Missing required answers are refused before the profile row is created, valid answers save with the profile row, another organisation cannot read the row's answers, role-limited fields stay limited, and sensitive answers are masked.
+
+**Verified:** red-first PHP and frontend tests; final `FieldOrgDetailsTest` + `FieldRegistryTest` + `FieldChecklistTest` 22 tests / 895 assertions; Organization Information jsdom test 1/1; scoped TypeScript exit 0; checklist generator 212 rows with 27 DONE, 66 NOT REACHED, 119 NOT APPLICABLE, 24 A4 and 6 A3. Raw evidence is `_evidence/s12-org-details-output-20261218.md`.
+
+**Not verified:** fresh real-browser Organization Profile proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 for this slice (no migration was required), deploy rehearsal, the next S12 entity, S13-S20, and reviewer/CI outcome. No schema migration or JSON column was added; test tables are in-memory only.

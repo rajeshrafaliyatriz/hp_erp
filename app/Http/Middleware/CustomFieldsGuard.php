@@ -42,6 +42,7 @@ class CustomFieldsGuard
     public function __construct(
         private readonly EntityRegistry $registry,
         private readonly ActorFactory $actors,
+        private readonly \App\Services\Fields\RecordLocator $records,
         private readonly ValueStore $values,
     ) {
     }
@@ -63,7 +64,7 @@ class CustomFieldsGuard
 
         /** @var Entity $entity */
         $entity = $match['entity'];
-        $entry = $match['entry'];
+        $entry = $this->entryForRecord($entity, $match['entry'], $actor);
         $surface = (string) $entry['surface'];
 
         try {
@@ -72,7 +73,7 @@ class CustomFieldsGuard
             return $this->refuse($refusal->getMessage(), [self::INPUT => [$refusal->getMessage()]]);
         }
 
-        $check = $this->values->validate($entity, $actor, $surface, $answers, $surface === 'edit' ? $this->routeRecordId($request, $entry) : null);
+        $check = $this->values->validate($entity, $actor, $surface, $answers, $surface === 'edit' ? $this->recordIdForValidation($entity, $request, $entry, $actor) : null);
 
         if ($check['errors'] !== []) {
             $errors = [];
@@ -174,6 +175,29 @@ class CustomFieldsGuard
         $id = $request->route((string) ($entry['id_param'] ?? 'id'));
 
         return is_numeric($id) && (int) $id > 0 ? (int) $id : null;
+    }
+
+    /** A singleton host route may create its organisation row on the first save and edit it thereafter. */
+    private function entryForRecord(Entity $entity, array $entry, Actor $actor): array
+    {
+        if (($entry['record_lookup'] ?? null) !== 'organisation' || $actor->orgId === null) {
+            return $entry;
+        }
+
+        if ($this->records->firstIdInOrg($entity, $actor->orgId) !== null) {
+            $entry['surface'] = (string) ($entry['existing_surface'] ?? 'edit');
+        }
+
+        return $entry;
+    }
+
+    private function recordIdForValidation(Entity $entity, Request $request, array $entry, Actor $actor): ?int
+    {
+        if (($entry['record_lookup'] ?? null) === 'organisation' && $actor->orgId !== null) {
+            return $this->records->firstIdInOrg($entity, $actor->orgId);
+        }
+
+        return $this->routeRecordId($request, $entry);
     }
 
     /** @param array<string, string> $entry */
