@@ -1,0 +1,31 @@
+# Brief B1 — front-end core (g2gv0, Next 16 / React 19 / TypeScript)
+
+Read first: `briefs/COMMON-RULES.md`, `PROMPT.md`, `CONTRACT.md` (sections 2, 4, 5, 7), findings SP-13, SP-24..SP-30 in `00-PROGRESS.md`, and `_evidence/research/C-design-a11y.md` (Parts 2 and 3: the repo's design system and the WCAG / ARIA checklist). Research A (Gantt engines) is still running and the design mock-up is awaiting the owner's OK, so **this brief builds only the parts that do not depend on either: the headless Gantt core, the typed API client, and their tests.** No React components, no pages, no styling.
+
+Work log: `Docs/support-projects/briefs/B1-worklog.md` (update after each package). Final report: `Docs/support-projects/_evidence/frontend/B1-report.md`.
+
+## Hard limits
+
+- g2gv0 is at `C:\Users\MILAN\Downloads\g2gv0` (branch `milan1`). Other sessions have uncommitted work there (`packages/platform-services-core/src/registry.ts`, `lib/intelligence-center/coverage-registry.ts`, `components/domain/organization/department-management/process-tab.tsx`, `components/domain/process/`, `lib/process/`, `app/platform-services/add-process/`, `next-env.d.ts`): **do not edit them.** Do not run `next dev`, `next build`, `npm install` or `npx` (use the tools already in `node_modules`: `node --import tsx --test`, `node node_modules/typescript/bin/tsc`, `node node_modules/eslint/bin/eslint.js`; plain `npx eslint` runs the wrong eslint here). No servers, no ports.
+- Files you own: `lib/gantt/**` (new), `services/support-projects/**` (new), `types/support-projects.ts` (new), and tests beside them (`lib/**/*.test.ts` is the glob `npm test` uses). One small edit allowed in `services/task/index.ts`: add the optional `expected` and `via` fields to `updateTaskSchedule`'s payload type and body, plus typed `getGanttFeed` and `batchSchedule` functions (new functions only; leave every existing function byte-identical).
+- Dates are dates: local calendar days as `yyyy-MM-dd`. Never `toISOString()`, never `new Date('yyyy-MM-dd')` (that is UTC midnight and shifts the day west of Greenwich). Use `date-fns` and local constructors.
+- No department or role literals. No Gantt library (the engine is undecided; this package is engine-free).
+- Follow the repo's conventions: look at `components/domain/task/calendar-event-mapping.ts` and `lib/**/*.test.ts` for style; tests use `node:test` + `node:assert/strict` (never `assert.equal` on DOM nodes).
+
+## Work packages
+
+**WP-B1 Types and client.** `types/support-projects.ts`: the exact JSON shapes of CONTRACT section 5 (feed, rows, dependencies, schedule 409, batch, Support Projects list / detail / options, tickets). `services/support-projects/index.ts`: a typed client in the style of `services/task/index.ts` (look at how `apiClient`, `getLaravelContext` and token / `sub_institute_id` / `syear` are sent). Unit tests with fixtures copied from the contract. Note any shape in the contract that is ambiguous or inconsistent in the report ("Contract questions").
+
+**WP-B2 Dates and scales** (`lib/gantt/dates.ts`, `scale.ts`). Parse and format `yyyy-MM-dd` in local time; `addDays`, `diffDays` that survive daylight-saving changes; weekend and week-start (Monday = 1, as the Task Calendar's `firstDay`); the three scales (Day, Week, Month): pixel width per day, header labels, `dateToX` and `xToDate`, snapping to whole days, "fit to range". Tests must pass under the machine's time zone and under `TZ=America/Los_Angeles` and `TZ=Asia/Kolkata` (run the suite three times with the variable set, in PowerShell `$env:TZ='America/Los_Angeles'; node --import tsx --test <file>`; Node on Windows may ignore a runtime `TZ` change, so set it before the process starts and report what you observed).
+
+**WP-B3 Layout** (`layout.ts`). From a feed (`rows[]` with `parent`, `order`, collapsed set) compute the visible row list and each row's geometry: bar `x,width` for a task with start and due; the deadline-diamond for a due-only task; the milestone; group summary spans; the "outside project dates" flag; the Unscheduled list. Pure functions over plain data.
+
+**WP-B4 Dependencies** (`deps.ts`). Orthogonal routing of an edge between two bars (finish→start, start→start, finish→finish, start→finish) with the three states `ok` / `violated` / `incomplete`; routes that go around when the successor starts before the predecessor ends; a function that, given the feed's `implied_date`, proposes the "Move dependents" batch (never silently applied).
+
+**WP-B5 Interaction model** (`pending.ts`, `intents.ts`). A pure reducer for pending moves keyed by task id with a sequence number: apply an optimistic move; accept the server's answer; roll back on failure; a refetch result never overwrites a task that has a move in flight (SP-29: write the test that failed in the real run); a 409 yields a conflict state with the current dates; a second move of the same task while the first is in flight is queued or replaced (decide and document, test it). Drag intents: body move by Δ days, resize start, resize end, "add a start date" from a due-only marker, drop an Unscheduled task on a day. For each, the exact `schedule` request body (only date keys; never time keys; `expected` from the row's `version`; `via: "gantt"`), matching DT-01..DT-07, DT-24. Clamp rules (start ≤ due) as pure functions with tests.
+
+**WP-B6 Keyboard** (`keyboard.ts`). The map from a key (with modifiers) to an intent for a focused bar: Left / Right move one day; Shift+Left / Right resize the end; Alt+Shift+Left / Right resize the start; Enter opens the date popover; Escape cancels; plus the roving-focus order for the tree (WAI-ARIA treegrid keys from research C, Part 3). The live-region message for every outcome ("Moved to 22 Dec", "Could not save: <server sentence>"). Pure, tested.
+
+## Report (`_evidence/frontend/B1-report.md`)
+
+Per package: files, tests (names, counts), the commands run and their last lines, the three time-zone runs, `tsc` and `eslint` results for your files only (the repo has 13 known `tsc` errors elsewhere: `lib/signals/*`, `lib/intelligence-center/*`; report whether you added any), decisions where the contract was silent, contract questions, what you could not verify. Tag every claim. Your report is `agent-read` until the lead re-runs the tests and spot-checks two claims.

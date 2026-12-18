@@ -1,0 +1,101 @@
+Track A - mutation proof, 15 Dec 2026 (run against the FINAL code; each mutation applied to one file Track A owns, only the named test run, file restored and compared byte for byte)
+
+How: a harness test kept outside the repository, run ONCE through `bash D:/g2g-wpa1-work/phpunit-lock.sh` so the whole pass held the shared lock (no other track ever saw a mutated file),
+applies one replacement, runs `phpunit --filter <test>` in a child process, restores the file in a `finally` and asserts the file is identical again. 'RED' = the named test failed.
+A first sweep (one lock queue per mutant) got through 9 mutants RED before I stopped it to finish the last code changes; every mutant below was therefore run again on the final code.
+
+id    result what was changed  |  file  |  the test that went red
+1-1   RED
+      mutation : the hook ignores a step that is already completed (echo / double completion)
+      file     : ProcessRunEngine.php
+      red test : TaskSyncTest.php::test_a_step_the_person_finishes_in_my_tasks_is_not_completed_twice
+1-2   RED
+      mutation : the run lock drops the tenant where
+      file     : ProcessRunEngine.php
+      red test : EngineTest.php::test_a_step_that_is_not_waiting_a_run_that_is_over_and_a_run_of_another_organisation_are_refused
+1-3   RED
+      mutation : outcome optional (a decision no longer has to say which way)
+      file     : ProcessGraph.php
+      red test : EngineTest.php::test_a_decision_refuses_to_finish_without_a_way_and_says_which_ways_there_are
+1-4   RED
+      mutation : calendar-year fallback for a task's school year
+      file     : ProcessRunEngine.php
+      red test : EngineTest.php::test_with_no_school_year_anywhere_nothing_is_raised_the_step_waits_and_is_flagged_once_and_never_the_calendar_year
+1-5   RED
+      mutation : a join no longer waits for the other branch
+      file     : ProcessGraph.php
+      red test : GraphJoinTest.php::test_a_join_waits_for_every_branch_and_then_starts_once
+1-8   RED
+      mutation : the old run routes reach a process that belongs to no department (department_id > 0 -> >= 0)
+      file     : DepartmentProcessRunController.php
+      red test : CharacterizationFixedOnPurposeTest.php::test_a_process_that_belongs_to_no_department_is_not_reachable_through_the_department_routes
+1-9   RED
+      mutation : the validator stops looking for loops
+      file     : GraphValidator.php
+      red test : GraphValidatorTest.php::test_a_loop_is_refused_and_a_step_caught_in_one_with_no_way_out_is_named
+2-1   RED
+      mutation : a dry-run reconcile writes
+      file     : ProcessRunEngine.php
+      red test : EngineReconcileTest.php::test_a_task_finished_by_a_writer_that_never_told_the_engine_completes_its_step
+2-2   SURVIVED the first time (the unique key hid it; the test only compared run ids) -> test strengthened (a replay must not touch the school year, tasks, steps or events) -> RED
+      mutation : a replay of a start key goes on to write (the lookup before the insert is removed)
+      file     : ProcessRunEngine.php
+      red test : EngineTest.php::test_a_second_start_with_the_same_key_returns_the_first_run_and_changes_nothing
+2-3   RED
+      mutation : a person of another organisation counts as an active member
+      file     : AssigneeResolver.php
+      red test : EngineTest.php::test_only_an_active_member_of_the_organisation_is_given_a_step
+2-4   RED
+      mutation : an override needs no reason
+      file     : ProcessRunEngine.php
+      red test : EngineTest.php::test_somebody_elses_step_is_refused_unless_the_caller_may_override_and_says_why
+2-5   RED
+      mutation : the giver of a task is the assignee, not whoever started the run
+      file     : ProcessTasks.php
+      red test : TaskSyncTest.php::test_a_step_a_person_does_always_has_a_task_and_the_step_knows_it
+2-6   RED
+      mutation : cancelling leaves the tasks open
+      file     : ProcessRunEngine.php
+      red test : CharacterizationFixedOnPurposeTest.php::test_cancelling_a_run_cancels_its_open_steps_and_finishes_their_tasks_from_the_source
+2-7   RED
+      mutation : a line about a process leaves out the process name
+      file     : ProcessRunEngine.php
+      red test : EngineEventsTest.php::test_every_kind_of_line_says_what_the_process_the_run_and_the_step_were_called
+2-8   RED
+      mutation : a line about a step leaves out the step's title and node key
+      file     : ProcessRunEngine.php
+      red test : EngineEventsTest.php::test_every_kind_of_line_says_what_the_process_the_run_and_the_step_were_called
+2-9   RED
+      mutation : the step title in history is not cut at 120 characters
+      file     : ProcessRunEngine.php
+      red test : EngineEventsTest.php::test_a_long_step_title_is_cut_at_a_hundred_and_twenty_characters_and_nothing_else_is
+2-10  RED
+      mutation : addresses and phone numbers are no longer scrubbed out of history
+      file     : ProcessRunEngine.php
+      red test : EngineEventsTest.php::test_a_why_cannot_put_an_address_or_a_phone_number_into_the_history_and_is_cut_at_two_hundred_characters
+2-11  RED
+      mutation : a person's first name is put into the payload
+      file     : ProcessRunEngine.php
+      red test : EngineEventsTest.php::test_no_line_holds_a_name_an_address_or_a_number_and_people_are_ids
+2-12  RED
+      mutation : an action reads the run without taking the lock
+      file     : ProcessRunEngine.php
+      red test : EngineTest.php::test_every_action_that_moves_a_run_takes_the_run_row_lock_before_it_reads_or_writes
+2-13  RED
+      mutation : a task reopened after its run has finished reopens the step
+      file     : ProcessRunEngine.php
+      red test : TaskSyncTest.php::test_a_task_reopened_after_its_run_has_finished_leaves_the_finished_run_alone
+2-14  RED
+      mutation : a step with several ways out takes only the first (no split)
+      file     : ProcessGraph.php
+      red test : GraphJoinTest.php::test_which_ways_a_finished_step_takes
+2-15  RED
+      mutation : the person a step is given to is not told
+      file     : ProcessRunEngine.php
+      red test : TaskSyncTest.php::test_reassigning_the_step_in_the_run_moves_its_task_with_it
+2-16  RED
+      mutation : reconcile looks at every finished step again (the limit is used up by steps that are fine)
+      file     : ProcessRunEngine.php
+      red test : EngineReconcileTest.php::test_finished_steps_with_finished_tasks_do_not_use_up_the_limit
+
+23 mutants, 23 red (22 on the first try, 1 after strengthening its test).

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Platform\AutomationApprovalController;
 use App\Http\Controllers\Platform\AutomationController;
 use App\Http\Controllers\Platform\AutomationRunController;
 use App\Http\Controllers\Platform\CustomFieldValueController;
@@ -151,6 +152,12 @@ Route::prefix('api/platform')
             Route::middleware($workflowGate('delete'))->group(function () {
                 Route::delete('/{id}', [AutomationController::class, 'archive'])->whereNumber('id');
             });
+
+            // Stage B, S1: the questions a workflow put to people. A different door: the right to open "My approvals" (view reads the inbox, edit answers). That is
+            // only the door; WHICH questions are the caller's is decided per question inside ApprovalInbox (the old approval engine's own rule), and one that is not
+            // theirs is "not found".
+            Route::middleware('platformright:/platform-services/my-approvals,view')->get('/inbox', [AutomationApprovalController::class, 'inbox']);
+            Route::middleware('platformright:/platform-services/my-approvals,edit')->post('/approvals/{id}/decide', [AutomationApprovalController::class, 'decide'])->whereNumber('id');
         });
 
         /*
@@ -268,3 +275,7 @@ Route::prefix('api/platform')
             Route::delete('/integrations/{key}', [IntegrationController::class, 'destroy']);
         });
     });
+
+// The Process builder's own API (/api/platform/process-builder). It is declared in its own file, with its own prefix and middleware, because it is gated differently from
+// everything above: one right per verb for the people who build processes, and a token-only half for the people who work a run (CONTRACT.md sections 5 and 6).
+require __DIR__ . '/process.php';

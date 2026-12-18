@@ -1,0 +1,29 @@
+{
+  "_about": "The scope rules R1-R5 of CONTRACT.md as a hand-written truth table. Run against BOTH resolvers (PHP: tests/Unit/Fields, TypeScript: lib/fields). Organisations: P = a group (parent), B1 and B2 = branches of P, O = a standalone organisation, X = another standalone organisation. An organisation 'owns' a definition when its id equals the definition's owner. 'platform' definitions have owner null and are visible only where an org-state row says on. 'legacy' = the old common_to_all = 1 flag: on for everyone. A definition is identified by its id; 'key' is what people see.",
+  "hierarchy": { "P": null, "B1": "P", "B2": "P", "O": null, "X": null },
+  "cases": [
+    { "id": "own_private", "defs": [{ "id": 1, "key": "emp_id", "scope": "org", "owner": "O" }], "orgState": {}, "asks": { "O": [1], "X": [], "P": [], "B1": [] } },
+    { "id": "private_never_crosses", "defs": [{ "id": 1, "key": "reg_no", "scope": "org", "owner": "X" }], "orgState": {}, "asks": { "O": [], "X": [1] } },
+    { "id": "group_reaches_its_branches", "defs": [{ "id": 2, "key": "staff_code", "scope": "group", "owner": "P" }], "orgState": {}, "asks": { "P": [2], "B1": [2], "B2": [2], "O": [] } },
+    { "id": "branch_field_stays_in_the_branch", "defs": [{ "id": 3, "key": "room", "scope": "org", "owner": "B1" }], "orgState": {}, "asks": { "B1": [3], "B2": [], "P": [] } },
+    { "id": "platform_field_is_offered_not_shown", "defs": [{ "id": 4, "key": "emergency", "scope": "platform", "owner": null }], "orgState": {}, "asks": { "O": [], "X": [], "P": [] } },
+    { "id": "platform_field_on_only_where_switched_on", "defs": [{ "id": 4, "key": "emergency", "scope": "platform", "owner": null }], "orgState": { "O": { "4": true }, "X": { "4": false } }, "asks": { "O": [4], "X": [], "P": [] } },
+    { "id": "origin_keeps_a_promoted_field", "defs": [{ "id": 5, "key": "blood", "scope": "platform", "owner": null, "origin": "O" }], "orgState": { "O": { "5": true } }, "asks": { "O": [5], "X": [] } },
+    { "id": "legacy_common_to_all_is_on_for_everyone", "defs": [{ "id": 6, "key": "old_flag", "scope": "org", "owner": "X", "legacyCommonToAll": true }], "orgState": {}, "asks": { "O": [6], "X": [6], "P": [6], "B1": [6] } },
+    { "id": "own_key_wins_a_clash_with_a_platform_field", "defs": [{ "id": 7, "key": "emergency", "scope": "platform", "owner": null }, { "id": 8, "key": "emergency", "scope": "org", "owner": "O" }], "orgState": { "O": { "7": true } }, "asks": { "O": [8] } },
+    { "id": "own_key_wins_a_clash_with_a_group_field", "defs": [{ "id": 9, "key": "staff_code", "scope": "group", "owner": "P" }, { "id": 10, "key": "staff_code", "scope": "org", "owner": "B1" }], "orgState": {}, "asks": { "B1": [10], "B2": [9], "P": [9] } },
+    { "id": "hidden_and_removed_are_never_offered", "defs": [{ "id": 11, "key": "a", "scope": "org", "owner": "O", "state": "hidden" }, { "id": 12, "key": "b", "scope": "org", "owner": "O", "state": "removed" }, { "id": 13, "key": "c", "scope": "org", "owner": "O", "state": "active" }], "orgState": {}, "asks": { "O": [13] } },
+    { "id": "order_is_sort_then_id", "defs": [{ "id": 20, "key": "c", "scope": "org", "owner": "O", "sort": 2 }, { "id": 21, "key": "a", "scope": "org", "owner": "O", "sort": 1 }, { "id": 22, "key": "b", "scope": "org", "owner": "O", "sort": 1 }], "orgState": {}, "asks": { "O": [21, 22, 20] } },
+    { "id": "tenantless_account_sees_nothing", "defs": [{ "id": 1, "key": "x", "scope": "org", "owner": "O" }, { "id": 4, "key": "y", "scope": "platform", "owner": null }], "orgState": { "O": { "4": true } }, "asks": { "_none": [] } }
+  ],
+  "canEdit": [
+    { "id": "org_owner_edits_own", "def": { "id": 1, "scope": "org", "owner": "O" }, "request": { "org": "O", "platformOwner": false, "delegate": false }, "expect": true },
+    { "id": "other_org_cannot_edit", "def": { "id": 1, "scope": "org", "owner": "O" }, "request": { "org": "X", "platformOwner": false, "delegate": false }, "expect": false },
+    { "id": "branch_admin_cannot_edit_group_field", "def": { "id": 2, "scope": "group", "owner": "P" }, "request": { "org": "B1", "platformOwner": false, "delegate": false }, "expect": false },
+    { "id": "group_admin_inside_a_branch_cannot_edit_group_field", "def": { "id": 2, "scope": "group", "owner": "P" }, "request": { "org": "B1", "platformOwner": false, "delegate": true }, "expect": false },
+    { "id": "parent_context_edits_group_field", "def": { "id": 2, "scope": "group", "owner": "P" }, "request": { "org": "P", "platformOwner": false, "delegate": false }, "expect": true },
+    { "id": "org_cannot_edit_platform_field", "def": { "id": 4, "scope": "platform", "owner": null }, "request": { "org": "O", "platformOwner": false, "delegate": false }, "expect": false },
+    { "id": "platform_owner_edits_platform_field", "def": { "id": 4, "scope": "platform", "owner": null }, "request": { "org": "O", "platformOwner": true, "delegate": false }, "expect": true },
+    { "id": "legacy_common_to_all_is_read_only_everywhere", "def": { "id": 6, "scope": "org", "owner": "X", "legacyCommonToAll": true }, "request": { "org": "X", "platformOwner": false, "delegate": false }, "expect": false }
+  ]
+}

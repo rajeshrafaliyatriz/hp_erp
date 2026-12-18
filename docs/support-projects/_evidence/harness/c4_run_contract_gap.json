@@ -1,0 +1,176 @@
+{
+ "summary": {
+  "rows": 12,
+  "PASS": 0,
+  "FAIL": 8,
+  "SKIPPED": 4,
+  "controls_run": [],
+  "controls_failed_as_intended": [],
+  "skipped_reasons": {
+   "no token for this persona in the session file(s) given": 4
+  },
+  "base": "http://127.0.0.1:8072",
+  "spec": "matrix_spec.json",
+  "tokens_from": [
+   "c2_session.json"
+  ]
+ },
+ "rows": [
+  {
+   "case": "GAP-01",
+   "endpoint": "PUT /api/task-management/projects/{d1_project} (another tenant's project, by a privileged stranger)",
+   "persona": "d2_admin",
+   "outcome": "FAIL",
+   "expected": [
+    404
+   ],
+   "got": 403,
+   "why": "You cannot manage this project.",
+   "ms": 2065,
+   "strength": "contract"
+  },
+  {
+   "case": "GAP-01",
+   "endpoint": "PUT /api/task-management/projects/{d1_project} (another tenant's project, by a privileged stranger)",
+   "persona": "d_pa",
+   "outcome": "FAIL",
+   "expected": [
+    404
+   ],
+   "got": 403,
+   "why": "You cannot manage this project.",
+   "ms": 2257,
+   "strength": "contract"
+  },
+  {
+   "case": "GAP-01",
+   "endpoint": "PUT /api/task-management/projects/{d1_project} (another tenant's project, by a privileged stranger)",
+   "persona": "d_ga",
+   "outcome": "FAIL",
+   "expected": [
+    404
+   ],
+   "got": 403,
+   "why": "You cannot manage this project.",
+   "ms": 4596,
+   "strength": "contract"
+  },
+  {
+   "case": "GAP-01",
+   "endpoint": "PUT /api/task-management/projects/{d1_project} (another tenant's project, by a privileged stranger)",
+   "persona": "d_ga_in_b2",
+   "outcome": "FAIL",
+   "expected": [
+    404
+   ],
+   "got": 403,
+   "why": "You cannot manage this project.",
+   "ms": 3809,
+   "strength": "contract"
+  },
+  {
+   "case": "GAP-01",
+   "endpoint": "PUT /api/task-management/projects/{d1_project} (another tenant's project, by a privileged stranger)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "GAP-01",
+   "endpoint": "PUT /api/task-management/projects/{d1_project} (another tenant's project, by a privileged stranger)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "GAP-02",
+   "endpoint": "PATCH /api/task-management/projects/{d1_project}/archive (another tenant's project, by a privileged stranger)",
+   "persona": "d2_admin",
+   "outcome": "FAIL",
+   "expected": [
+    404
+   ],
+   "got": 403,
+   "why": "You cannot archive this project.",
+   "ms": 1862,
+   "strength": "contract"
+  },
+  {
+   "case": "GAP-02",
+   "endpoint": "PATCH /api/task-management/projects/{d1_project}/archive (another tenant's project, by a privileged stranger)",
+   "persona": "d_pa",
+   "outcome": "FAIL",
+   "expected": [
+    404
+   ],
+   "got": 403,
+   "why": "You cannot archive this project.",
+   "ms": 2291,
+   "strength": "contract"
+  },
+  {
+   "case": "GAP-02",
+   "endpoint": "PATCH /api/task-management/projects/{d1_project}/archive (another tenant's project, by a privileged stranger)",
+   "persona": "d_ga",
+   "outcome": "FAIL",
+   "expected": [
+    404
+   ],
+   "got": 403,
+   "why": "You cannot archive this project.",
+   "ms": 2060,
+   "strength": "contract"
+  },
+  {
+   "case": "GAP-02",
+   "endpoint": "PATCH /api/task-management/projects/{d1_project}/archive (another tenant's project, by a privileged stranger)",
+   "persona": "d_ga_in_b2",
+   "outcome": "FAIL",
+   "expected": [
+    404
+   ],
+   "got": 403,
+   "why": "You cannot archive this project.",
+   "ms": 2503,
+   "strength": "contract"
+  },
+  {
+   "case": "GAP-02",
+   "endpoint": "PATCH /api/task-management/projects/{d1_project}/archive (another tenant's project, by a privileged stranger)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "GAP-02",
+   "endpoint": "PATCH /api/task-management/projects/{d1_project}/archive (another tenant's project, by a privileged stranger)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  }
+ ]
+}

@@ -41,6 +41,10 @@ VI, SA = D + 'Policy/Visibility.php', D + 'Policy/ScopeAuthority.php'
 AS = D + 'Service/AutomationService.php'
 AC = 'app/Http/Controllers/Platform/AutomationController.php'
 AQ = D + 'Service/AutomationQuery.php'
+WC = 'app/Http/Controllers/Platform/WorkflowController.php'   # the OLD approval chains' controller (WS-025)
+AP, AI = D + 'Approval/ApprovalSteps.php', D + 'Approval/ApprovalInbox.php'   # Stage B, S1: the approval step (run side) and the inbox (person side)
+ROUTES = 'routes/platform.php'
+AE, REG = 'app/Services/Platform/ApprovalEngine.php', 'app/Services/Platform/PlatformRegistry.php'   # the OLD approval engine and its registry (WS-021, automatic decisions)
 ARC = 'app/Http/Controllers/Platform/AutomationRunController.php'
 RT = 'routes/platform.php'
 
@@ -54,8 +58,21 @@ T_DV = ['tests/Unit/Automation/DefinitionValidatorTest.php', 'tests/Feature/Auto
 T_CS = ['tests/Feature/Automation/CoreStepsTest.php']
 T_MP = ['tests/Feature/Automation/ModuleProvidersTest.php']
 T_API = ['tests/Feature/Automation/AutomationApiTest.php', 'tests/Feature/Automation/TargetsAndAuthorityTest.php']
+T_WS25 = ['tests/Feature/Platform/Ws025ChainWriteGateTest.php']
+T_WS21 = ['tests/Feature/Platform/Ws021ChainVoidedTest.php', 'tests/Feature/Platform/OfferedEscalationActionsTest.php']
+T_APPROVAL = ['tests/Feature/Automation/ApprovalStepTest.php', 'tests/Feature/Automation/ApprovalInboxApiTest.php', 'tests/Unit/Automation/ApprovalValidatorTest.php', 'tests/Feature/Automation/AutomationRouteGateTest.php']
 
 # (id, what is put back to its dangerous state, file, [(exact text, replacement)], targeted tests)
+DA, LA, DP = D + 'Approval/DomainApprovals.php', D + 'Approval/LeaveDecisionAuthority.php', D + 'Approval/DomainApprovalPoints.php'   # Stage B, S6: the older engines' items in the inbox
+T_OLDER = ['tests/Feature/Automation/ApprovalInboxOlderItemsTest.php', 'tests/Feature/Automation/ApprovalInboxApiTest.php']
+T_GATE = ['tests/Feature/Automation/DomainApprovalsTest.php']
+# Stage B, S2: the Talent step "Start onboarding for the new hire" (talent.start_onboarding), the internal facts it reads, and the factory methods it shares with the older reactor.
+TD, TP, TT = D + 'Registry/TriggerDef.php', D + 'Registry/Providers/TalentProvider.php', D + 'Service/Templates.php'
+FD = D + 'Registry/FieldDef.php'
+TF, OL, TC = 'app/Services/Talent/OnboardingJourneyFactory.php', 'app/Services/Events/OnboardingLauncher.php', 'config/automation.php'
+T_S2_STEP = ['tests/Feature/Automation/TalentProviderTest.php', 'tests/Feature/Automation/OnboardingStepWithReactorTest.php']
+T_S2_OLD = ['tests/Feature/Automation/OnboardingStepWithReactorTest.php', 'tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php']
+
 MUTATIONS = [
     # ── the schedule clock ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
     ('SM-1', 'a slot a few minutes late is no longer "on time"', SM, [("private const ON_TIME_SECONDS = 300;", "private const ON_TIME_SECONDS = 0;")], T_SM),
@@ -144,6 +161,105 @@ MUTATIONS = [
     ('QR-15', 'a role is said with the wrong article again ("a employee", "a HR manager")', D + 'Definition/Summary.php', [("return (preg_match('/^(HR|[aeiou])/', $words) === 1 ? 'an ' : 'a ') . $words;", "return 'a ' . $words;")], ['tests/Unit/Automation/SummaryWordsTest.php']),
     ('QR-16', 'HR is written in lower case again ("an hr manager")', D + 'Definition/Summary.php', [("'HR', str_replace('_', ' ', $roleKey)", "'hr', str_replace('_', ' ', $roleKey)")], ['tests/Unit/Automation/SummaryWordsTest.php']),
     ('QR-12', 'the page of runs no longer carries the server time', AQ, [("'zone' => $zone, 'now' => $this->serverNow()]", "'zone' => $zone]")], T_API),
+    # WS-025, the write gate of the old approval chains (owner's word 15 Dec: strict). One break per verb, one per question the gate asks.
+    ('QR-17', 'adding a chain no longer asks for the Add right (the old view-only hole)', WC, [("if (($refusal = $this->refusedWrite($request, $scope, $flowKey, 'add')) !== null) {", "if (false && ($refusal = $this->refusedWrite($request, $scope, $flowKey, 'add')) !== null) {")], T_WS25),
+    ('QR-18', 'changing a chain asks only for the View right', WC, [("$this->refusedWrite($request, $scope, $row->flow_key, 'edit')", "$this->refusedWrite($request, $scope, $row->flow_key, 'view')")], T_WS25),
+    ('QR-19', 'removing a chain asks only for the View right', WC, [("$this->refusedWrite($request, $scope, $row->flow_key, 'delete')", "$this->refusedWrite($request, $scope, $row->flow_key, 'view')")], T_WS25),
+    ('QR-20', 'the module the person says they are in is no longer compared with the approval point\'s own', WC, [("if ($actingIn !== '' && $actingIn !== $module) {", "if (false) {")], T_WS25),
+    ('QR-21', 'the right is read from another module\'s row (Sales & Marketing, which every administrator holds in full) instead of the point\'s own', WC, [("MenuRight::idForAccessLink('/platform-services/workflow?module=' . $module)", "MenuRight::idForAccessLink('/platform-services/workflow?module=crm')")], T_WS25),
+    ('QR-22', 'a refused write answers 200 instead of 403', WC, [("right on Platform Services for {$label}.\", 403);", "right on Platform Services for {$label}.\", 200);")], T_WS25),
+    # Stage B, S1: the approval step and the inbox. Where two layers protect the same thing (the organisation filter on the question AND on its run, the status check AND
+    # the engine's compare-and-set), BOTH are broken in one mutant: one alone would be hidden by the other (the lesson of WS-025 and of RT-1).
+    ('QR-23', 'two approval steps of one run collide: the question is filed under the RUN, not under its own step', AP, [("'subject_id' => (int) $step->id,", "'subject_id' => $c->runId,")], T_APPROVAL),
+    ('QR-24', 'a rejection lets the workflow carry on', AP, [("return ['state' => 'stopped', 'text' => ($row->status === 'sent_back'", "return ['state' => 'approved', 'text' => ($row->status === 'sent_back'")], T_APPROVAL),
+    ('QR-25', 'a question nobody has answered yet counts as approved', AP, [("                return $this->waiting($c, $row);\n            case 'approved':", "                return ['state' => 'approved', 'text' => 'x', 'wake' => null];\n            case 'approved':")], T_APPROVAL),
+    ('QR-26', 'every look at the question tells the people asked again', AP, [("$key = 'automation:approval:' . $kind . ':' . $c->idempotencyKey;", "$key = 'automation:approval:' . $kind . ':' . $c->idempotencyKey . uniqid();")], T_APPROVAL),
+    ('QR-27', 'the notice goes to the wrong role, not the people asked', AP, [("$c->people('role:' . $row->approver_role)", "$c->people('role:employee')")], T_APPROVAL),
+    ('QR-28', 'cancelling or archiving no longer withdraws the open question', AP, [("->where('step_type', 'approval')->pluck('id')->all();", "->where('step_type', 'approval_x')->pluck('id')->all();")], T_APPROVAL),
+    ('QR-29', 'a reminder the old sweep stamped is never turned into a notice', AP, [("if ($row->reminded_at !== null) {", "if (false) {")], T_APPROVAL),
+    ('QR-30', 'a question asked without a reminder still gets a clock', AP, [("'on_breach' => $hours > 0 ? 'remind' : 'none',", "'on_breach' => 'remind',")], T_APPROVAL),
+    ('QR-31', 'anybody of the organisation may answer: the per-question authority is gone', AI, [("if ($row === null || $run === null || ! $this->engine()->roleMayDecide((array) $row, $by->role, $by->userId)) {", "if ($row === null || $run === null) {")], T_APPROVAL),
+    ('QR-32', 'another organisation\'s administrator may answer: the organisation filter is gone on the question AND on its run', AI, [("DB::table(ApprovalSteps::TABLE)->where('id', $id)->where('sub_institute_id', $by->tenantId)", "DB::table(ApprovalSteps::TABLE)->where('id', $id)"), ("->where('id', $step->run_id)->where('sub_institute_id', $by->tenantId)->first();", "->where('id', $step->run_id)->first();")], T_APPROVAL),
+    ('QR-33', 'the inbox shows another organisation\'s questions (the filter is gone on both tables)', AI, [("            ->where('a.sub_institute_id', $by->tenantId)\n            ->where('r.sub_institute_id', $by->tenantId)\n", "")], T_APPROVAL),
+    ('QR-34', 'the inbox keeps showing questions that were already answered', AI, [("            ->where('a.status', 'pending')\n", "")], T_APPROVAL),
+    ('QR-35', 'the inbox shows the questions of runs that are no longer waiting', AI, [("            ->where('r.status', Status::RUN_WAITING)\n            ->orderBy", "            ->orderBy")], T_APPROVAL),
+    ('QR-36', 'an answer does not wake the run: it waits for its next look', AI, [("->update(['wake_at' => $now, 'updated_at' => $now]);", "->update(['updated_at' => $now]);")], T_APPROVAL),
+    ('QR-37', 'a second answer overwrites the first: the status check AND the engine\'s conflict answer are both gone', AI, [("if ($row->status !== 'pending' || $run->status !== Status::RUN_WAITING) {", "if ($run->status !== Status::RUN_WAITING) {"), ("if (! empty($result['conflict'])) {", "if (false) {")], T_APPROVAL),
+    ('QR-38', 'a rejection never needs the reason the question asked for', AI, [("if ($decision === 'rejected' && ! empty($row->require_comment)", "if (false && ! empty($row->require_comment)")], T_APPROVAL),
+    ('QR-39', 'any word is accepted as an answer', AI, [("if (! in_array($decision, ['approved', 'rejected'], true)) {", "if (false) {")], T_APPROVAL),
+    ('QR-40', 'a "no" is run as a failure, so five rejections would pause the workflow', RE, [("if ($outcome === 'stopped') {", "if (false) {")], T_APPROVAL),
+    ('QR-41', 'a group or the owner can be named as the one who decides', DV, [("! ApprovalSteps::deciderAllowed($params['to'])", "false")], T_APPROVAL),
+    ('QR-42', 'answering needs only the view right (the door is weakened to the old WS-025 hole)', ROUTES, [("platformright:/platform-services/my-approvals,edit", "platformright:/platform-services/my-approvals,view")], T_APPROVAL),
+    # WS-021 (the owner left the decision to the engineer, 15 Dec 2026): an unreadable chain is gated by ONE administrator step, never passed through. One mutant per way out.
+    ('QR-43', 'a chain whose steps cannot be read passes the record through ungated again', AE, [("'The chain\\'s steps could not be read.');\n\n            return $this->administratorCheck($chain);", "'The chain\\'s steps could not be read.');\n\n            return [];")], T_WS21),
+    ('QR-44', 'a chain with no steps passes the record through ungated again', AE, [("'The chain has no steps.');\n\n            return $this->administratorCheck($chain);", "'The chain has no steps.');\n\n            return [];")], T_WS21),
+    ('QR-45', 'a chain with a step nobody can honour passes the record through ungated again', AE, [("(string) $translated['reason']);\n\n            return $this->administratorCheck($chain);", "(string) $translated['reason']);\n\n            return [];")], T_WS21),
+    ('QR-46', 'the stand-in step is asked of an HR manager instead of an administrator', AE, [("'workflow_id' => (int) $chain->id,\n            'approver_role' => 'administrator',", "'workflow_id' => (int) $chain->id,\n            'approver_role' => 'hr_manager',")], T_WS21),
+    ('QR-47', 'the stand-in step carries a clock (it would be reminded or escalated like an ordinary step)', AE, [("'sla_hours' => 0,\n            'on_breach' => 'none',\n            'require_comment' => false,\n            'source' => 'platform',\n            'workflow_id' => (int) $chain->id,", "'sla_hours' => 24,\n            'on_breach' => 'escalate',\n            'require_comment' => false,\n            'source' => 'platform',\n            'workflow_id' => (int) $chain->id,")], T_WS21),
+    ('QR-48', 'the screen offers the automatic approve and reject again while their switch is off', REG, [("return ApprovalEngine::autoDecisionsEnabled() ? $all : array_diff_key($all, array_flip(['auto_approve', 'auto_reject']));", "return $all;")], T_WS21),
+    ('QR-49', 'the screen hides the automatic approve and reject even when an operator has switched them on', REG, [("return ApprovalEngine::autoDecisionsEnabled() ? $all : array_diff_key(", "return false ? $all : array_diff_key(")], T_WS21),
+    # Stage B, S6: the older engines' pending items in "My approvals" (read only), and the leave module's gate on the two points decided through it.
+    ('QR-50', 'the older items are no longer limited to the places the questions left: the page can hold more than 200', AI, [("self::LIMIT - count($items)", "self::LIMIT")], T_OLDER),
+    ('QR-51', 'the page is cut oldest-first over BOTH sources, so a pile of old leave steps pushes the workflow question off', AI,
+     [("self::LIMIT - count($items)", "self::LIMIT"), (r"return ['items' => $items, 'total' => count($items), 'zone' => $zone, 'now' => gmdate('Y-m-d\TH:i:s\Z'), 'older_unavailable' => $olderUnavailable];",
+                                                       r"$items = array_slice($items, 0, self::LIMIT); return ['items' => $items, 'total' => count($items), 'zone' => $zone, 'now' => gmdate('Y-m-d\TH:i:s\Z'), 'older_unavailable' => $olderUnavailable];")], T_OLDER),
+    ('QR-52', 'the two sources are not put in one order: oldest-waiting first is gone', AI, [("[$a['asked_at']['utc'] ?? '9999', $a['key']] <=> [$b['asked_at']['utc'] ?? '9999', $b['key']]", "0")], T_OLDER),
+    ('QR-53', 'a failure of the older engines takes the whole inbox down (the questions that can be answered are lost too)', AI, [("return [[], true];", "throw $e;")], T_OLDER),
+    ('QR-54', 'when the older engines cannot be read the page does not say so (a partial list looks complete)', AI, [("return [[], true];", "return [[], false];")], T_OLDER),
+    ('QR-55', 'the failure to read the older engines is not logged', AI, [("Log::warning('automation.inbox_older_unavailable', ['tenant' => $by->tenantId, 'error' => mb_substr($e->getMessage(), 0, 200)]);", "")], T_OLDER),
+    ('QR-56', 'a workflow question no longer says it can be answered here (no Approve and Reject on the screen)', AI, [("'can_answer' => true,", "'can_answer' => false,")], T_OLDER),
+    ('QR-57', 'a workflow question\'s key is no longer its own: it can be mistaken for an older item with the same number', AI, [("'key' => 'wf:' . (int) $row->id,", "'key' => 'point:' . (int) $row->id,")], T_OLDER),
+    ('QR-58', 'a role without approve_leave is shown leave and attendance requests the leave screen would refuse', DA, [("if (! $authority->mayDecide() || ($person !== null && ! $authority->covers($person))) {", "if ($person !== null && ! $authority->covers($person)) {")], T_GATE),
+    ('QR-59', 'a Team or Department role is shown requests of people outside its scope', DA, [("if (! $authority->mayDecide() || ($person !== null && ! $authority->covers($person))) {", "if (! $authority->mayDecide()) {")], T_GATE),
+    ('QR-60', 'a request whose person cannot be read vanishes (scope is judged on a person nobody could name)', DA, [("($person !== null && ! $authority->covers($person))", "(! $authority->covers((int) $person))")], T_GATE),
+    ('QR-61', 'a person is shown their own leave or attendance request, which the screen refuses', DA, [("if ($person === $by->userId) {", "if (false) {")], T_GATE),
+    ('QR-62', 'the leave gate is asked of every point, so an offer or a task is hidden by the leave matrix', DA, [("if (DomainApprovalPoints::usesLeaveGate($flow)) {", "if (true) {")], T_GATE),
+    ('QR-63', 'attendance corrections are no longer decided through the leave gate', DP, [("private const LEAVE_GATE = [self::LEAVE, 'hrms.attendance.regularisation'];", "private const LEAVE_GATE = [self::LEAVE];")], T_GATE),
+    ('QR-64', 'the scope of a role means nothing: every person is covered', LA, [("return $this->covered === null || in_array($subjectUserId, $this->covered, true);", "return true;")], T_GATE),
+    ('QR-65', 'the right to decide means nothing: every role may', LA, [("return $this->leaveCan($this->context(), 'approve_leave');", "return true;")], T_GATE),
+    ('QR-66', 'the wrong right is asked of the leave matrix', LA, [("return $this->leaveCan($this->context(), 'approve_leave');", "return $this->leaveCan($this->context(), 'view_reports');")], T_GATE),
+    ('QR-67', 'the builder is not told which words may decide, so its picker offers choices the server refuses', CP, [("new ParamDef('to', 'Who decides', 'target', true, ApprovalSteps::DECIDER_WORDS,", "new ParamDef('to', 'Who decides', 'target', true, [],")], T_APPROVAL),
+    ('QR-68', 'the validator accepts a word the registry never offered to decide (a group or the owner)', AP, [("return in_array($word, self::DECIDER_WORDS, true);", "return true;")], T_APPROVAL),
+    # Stage B, S2: the Talent step, its internal facts, and the lookup the step and the older reactor now share.
+    ('QR-69', 'an internal fact (the offer number) is offered in the builder as a field of the hire', TD, [("array_filter($this->fields, static fn (FieldDef $f) => ! $f->internal)", "$this->fields")], T_S2_STEP),
+    ('QR-70', 'an internal fact can be written into a condition or a {{word}} of a workflow', DV, [("if ($field->internal) {", "if (false) {")], T_S2_STEP),
+    ('QR-71', 'the engine does not hand the internal facts to the run, so the step never sees the offer', EI, [("        foreach ($trigger->fields as $field) {\n            $value = data_get($payload, $field->path ?? $field->key);", "        foreach ($trigger->fields as $field) {\n            if ($field->internal) {\n                continue;\n            }\n            $value = data_get($payload, $field->path ?? $field->key);")], T_S2_STEP),
+    ('QR-72', 'a hire with no offer number is passed on to the factory instead of being answered at once', TP, [("if ($offerId <= 0) {", "if (false) {")], T_S2_STEP),
+    ('QR-73', 'the hire\'s department is not handed to the factory', TP, [("$c->facts['department_id'] ?? null", "null")], T_S2_STEP),
+    ('QR-74', 'the factory is asked about the wrong organisation (not the run\'s)', TP, [("fromHire($c->tenantId, $offerId", "fromHire(1, $offerId")], T_S2_STEP),
+    ('QR-75', 'the sentence for a journey that was started changes', TP, [("'Onboarding was started for the new hire.'", "'Onboarding started.'")], T_S2_STEP),
+    ('QR-76', 'a journey that was started counts no record', TP, [("'created' => new ActionResult(1,", "'created' => new ActionResult(0,")], T_S2_STEP),
+    ('QR-77', 'a journey that already existed is reported as newly started', TP, [("'exists' => new ActionResult(0, 'Onboarding had already been started for this hire, so nothing new was made.')", "'exists' => new ActionResult(1, 'Onboarding was started for the new hire.')")], T_S2_STEP),
+    ('QR-78', 'the sentence for an offer that is not in this organisation changes', TP, [("'The job offer for this hire was not found in this organisation, so no onboarding was started.'", "'No offer.'")], T_S2_STEP),
+    ('QR-79', 'a department or team workflow may use a step that changes shared records', TP, [("'talent', 'records', []", "'talent', 'targets', []")], T_S2_STEP),
+    ('QR-80', 'the Talent provider is not listed in config/automation.php, so no real organisation is ever offered the step', TC, [(r"        \App\Domain\Automation\Registry\Providers\TalentProvider::class," + "\n", "")], T_S2_STEP),
+    ('QR-81', 'the shipped template names a step that does not exist', TT, [("'type' => 'talent.start_onboarding', 'when' => [], 'params' => []", "'type' => 'talent.start', 'when' => [], 'params' => []")], T_S2_STEP),
+    ('QR-82', 'fromHire does not recognise "no offer number" and goes looking for offer 0', TF, [("        if ($offerId <= 0) {\n            return ['outcome' => 'no_offer', 'journey' => null, 'reason' => null];", "        if (false) {\n            return ['outcome' => 'no_offer', 'journey' => null, 'reason' => null];")], T_S2_OLD),
+    ('QR-83', 'fromHire reports an offer that is not in this organisation as "no offer"', TF, [("return ['outcome' => 'offer_not_found', 'journey' => null, 'reason' => null];", "return ['outcome' => 'no_offer', 'journey' => null, 'reason' => null];")], T_S2_OLD),
+    ('QR-84', 'fromHire swaps "created" and "exists"', TF, [("$result['created'] ? 'created' : 'exists'", "$result['created'] ? 'exists' : 'created'")], T_S2_OLD),
+    ('QR-85', 'fromHire drops the reason the factory gave for an existing journey', TF, [("'journey' => $result['journey'], 'reason' => $result['reason']];", "'journey' => $result['journey'], 'reason' => null];")], T_S2_OLD),
+    ('QR-86', 'fromHire makes the journey in the name of a person, not the system', TF, [("        $result = $this->fromOffer($offer, $tenant, null);\n\n        return ['outcome'", "        $result = $this->fromOffer($offer, $tenant, 1);\n\n        return ['outcome'")], T_S2_OLD),
+    ('QR-87', 'the lookup of a hire\'s offer no longer filters on the organisation: another organisation\'s offer is used', TF, [("            ->where('o.id', $offerId)\n            ->where('o.sub_institute_id', $tenant)\n            ->first([", "            ->where('o.id', $offerId)\n            ->first([")], T_S2_OLD),
+    ('QR-88', 'the lookup joins another organisation\'s candidate to the offer', TF, [("$join->on('a.id', '=', 'o.application_id')->where('a.sub_institute_id', '=', $tenant);", "$join->on('a.id', '=', 'o.application_id');")], T_S2_OLD),
+    ('QR-89', 'the lookup does not carry the hire\'s department', TF, [("$offer->department_id = $departmentId;", "$offer->department_id = null;")], T_S2_OLD),
+    ('QR-90', 'the reactor no longer hands the hire\'s department to the shared lookup', OL, [("$this->journeys->findOfferForHire($tenant, $offerId, $payload['department_id'] ?? null)", "$this->journeys->findOfferForHire($tenant, $offerId, null)")], T_S2_OLD),
+    ('QR-91', 'the reactor looks the offer up in the wrong organisation (not the event\'s)', OL, [("findOfferForHire($tenant, $offerId, $payload", "findOfferForHire(1, $offerId, $payload")], T_S2_OLD),
+    ('QR-92', 'the reactor makes the lookup INSIDE its ledgered region, so a failing lookup is written as "failed" instead of leaving dispatch', OL,
+     [("        $offer = $this->journeys->findOfferForHire($tenant, $offerId, $payload['department_id'] ?? null);\n", "        try {\n            $offer = $this->journeys->findOfferForHire($tenant, $offerId, $payload['department_id'] ?? null);\n        } catch (\\Throwable $e) {\n            $this->ledger($event, 'failed', mb_substr($e->getMessage(), 0, 500));\n\n            return;\n        }\n")], T_S2_OLD),
+    ('QR-93', 'the reactor\'s reason for an offer that is not found changes', OL, [("'offer ' . $offerId . ' not found in this tenant'", "'offer not found'")], T_S2_OLD),
+    ('QR-94', 'every fact of every trigger becomes internal by default, so the builder is offered none', FD, [("public readonly bool $internal = false,", "public readonly bool $internal = true,")], T_S2_STEP),
+    # Stage B, S2: one journey per offer even when callers arrive together (a lock shared by every process; measured on the real database: six callers at once made six journeys).
+    ('QR-95', 'the journey is made with no lock: two callers at the same moment both make one', TF, [("return Cache::lock(self::journeyLockKey($tenant, (int) $offer->id), self::LOCK_SECONDS)->block($this->lockWaitSeconds(), fn () => $this->startOnce($offer, $tenant, $actorId));", "return $this->startOnce($offer, $tenant, $actorId);")], T_S2_OLD),
+    ('QR-96', 'the lock is not one per offer: every offer of an organisation waits for every other', TF, [("return 'onboarding:journey:' . $tenant . ':' . $offerId;", "return 'onboarding:journey:' . $tenant;")], T_S2_OLD),
+    ('QR-97', 'the lock\'s name loses the organisation', TF, [("return 'onboarding:journey:' . $tenant . ':' . $offerId;", "return 'onboarding:journey:' . $offerId;")], T_S2_OLD),
+    ('QR-98', 'the lock-free look is gone: every repeat caller queues for the lock', TF, [("        $already = $this->journeyOf($tenant, (int) $offer->id);\n        if ($already !== null) {\n            return $already;\n        }\n\n        try {", "        try {")], T_S2_OLD),
+    ('QR-99', 'the check is not made again inside the lock: a caller whose first look was stale makes a second journey', TF, [("    private function startOnce(object $offer, int $tenant, ?int $actorId): array\n    {\n        $already = $this->journeyOf($tenant, (int) $offer->id);\n        if ($already !== null) {\n            return $already;\n        }\n", "    private function startOnce(object $offer, int $tenant, ?int $actorId): array\n    {\n")], T_S2_OLD),
+    ('QR-100', 'a caller waits only five seconds for the lock, so a burst of callers gives up', TF, [("private const LOCK_WAIT_SECONDS = 20;", "private const LOCK_WAIT_SECONDS = 5;")], T_S2_OLD),
+    ('QR-101', 'the lock is held for ten seconds only, less than a caller may wait for it', TF, [("private const LOCK_SECONDS = 60;", "private const LOCK_SECONDS = 10;")], T_S2_OLD),
+    ('QR-102', 'the sentence a caller gets when it gave up changes', TF, [("'Another process is starting the onboarding of offer '", "'Busy: offer '")], T_S2_OLD),
+    ('QR-103', 'a caller that gave up is not turned into a readable refusal (the raw lock timeout, with no message, escapes)', TF, [("        } catch (LockTimeoutException) {", "        } catch (\\LogicException) {")], T_S2_OLD),
+    ('QR-104', 'a deleted journey counts as the offer\'s journey, so a new one is never made', TF, [("            ->whereNull('deleted_at')\n            ->first(['id']);\n\n        if (!$existing) {", "            ->first(['id']);\n\n        if (!$existing) {")], T_S2_OLD),
+    ('QR-105', 'another organisation\'s journey of the same offer number counts as this one\'s', TF, [("            ->where('sub_institute_id', $tenant)\n            ->where('offer_id', $offerId)", "            ->where('offer_id', $offerId)")], T_S2_OLD),
 ]
 
 

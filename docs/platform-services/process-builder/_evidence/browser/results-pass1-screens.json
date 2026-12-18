@@ -1,0 +1,1405 @@
+{
+  "started": "2026-12-15T11:35:44.886Z",
+  "process": "15",
+  "run": "9",
+  "screens": {
+    "hub-admin@1440": {
+      "who": "a_admin",
+      "width": 1440,
+      "route": "/platform-services/add-process",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "Platform services SETUP AND CONFIGURATION Process builder Write down how recurring work gets done, then run it so every step lands as a task for a named person. In progress Where All processes Whole organisation 0 Modules Organizational Management 0 Sales & Marketing Intelligence 0 Capability Intelligence 0 Talent Management 0 LMS 0 HRIT Management 5 Task Management 0 Agentic AI 0 Departments PB Dept A1 6 PB Dept A2 0 All groups Status All Published Draft Archived New process Processes Name Where Group Steps Running Status Updated PB E2E HR only HRIT Management No group No steps yet 0 Draft Today PB E2E Department handover Department: PB Dept A1 No group No steps yet 0 Draft Today PB E2E HR only HRIT Management No group No steps yet 0 Draft Today PB E2E Department handover Department: PB Dept A1 No group No steps yet 0 Draft Today PB E2E Onboarding HRIT Management › Attendance Management PB E2E Quarterly close 151640 4 1 Published Today PB E2E HR only HRIT Management No group No steps yet 0 Draft Today PB E2E Department handover Department: PB Dept A1 No group No steps yet 0 Draft Today PB E2E HR only HRIT Management No group No steps yet 0 Draft Today PB E2E Department handover Department: PB Dept A1 No group No steps yet 0 Draft Today PB E2E Department handover Department: PB Dept A1 No group No steps yet 0 Draft Today PB-07 probe Department: PB Dept A1 Onboarding 4 2 Publish",
+      "extra": {
+        "rows": 11,
+        "newButton": 1
+      },
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-hub-admin-1440.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "header"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Expand sidebar\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "118x16 a \"Platform services\"",
+          "200x32 button \"All processes\"",
+          "200x32 button \"Whole organisation0\"",
+          "24x24 button \"Show the parts of Organizational Managem\"",
+          "200x32 button \"Organizational Management0\"",
+          "24x24 button \"Show the parts of Sales & Marketing Inte\"",
+          "200x32 button \"Sales & Marketing Intelligence0\"",
+          "24x24 button \"Show the parts of Capability Intelligenc\"",
+          "200x32 button \"Capability Intelligence0\"",
+          "24x24 button \"Show the parts of Talent Management\"",
+          "200x32 button \"Talent Management0\"",
+          "24x24 button \"Show the parts of LMS\"",
+          "200x32 button \"LMS0\"",
+          "24x24 button \"Show the parts of HRIT Management\"",
+          "200x32 button \"HRIT Management5\"",
+          "24x24 button \"Show the parts of Task Management\"",
+          "200x32 button \"Task Management0\"",
+          "24x24 button \"Show the parts of Agentic AI\"",
+          "200x32 button \"Agentic AI0\"",
+          "200x32 button \"PB Dept A16\"",
+          "200x32 button \"PB Dept A20\"",
+          "256x32 input \"Search processes\"",
+          "208x36 button \"Filter by group\"",
+          "1x1 input \"INPUT\"",
+          "1x1 input \"INPUT\"",
+          "1x1 input \"INPUT\"",
+          "1x1 input \"INPUT\"",
+          "133x32 button \"New process\"",
+          "101x20 a \"PB E2E HR only\"",
+          "195x20 a \"PB E2E Department handover\"",
+          "101x20 a \"PB E2E HR only\"",
+          "195x20 a \"PB E2E Department handover\"",
+          "128x20 a \"PB E2E Onboarding\"",
+          "101x20 a \"PB E2E HR only\"",
+          "195x20 a \"PB E2E Department handover\"",
+          "101x20 a \"PB E2E HR only\"",
+          "195x20 a \"PB E2E Department handover\"",
+          "195x20 a \"PB E2E Department handover\"",
+          "82x20 a \"PB-07 probe\""
+        ],
+        "smallCount": 50,
+        "horizontalScroll": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      }
+    },
+    "workspace-admin@1440": {
+      "who": "a_admin",
+      "width": 1440,
+      "route": "/platform-services/add-process/15",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "All processes SETUP AND CONFIGURATION Process builder PB E2E Onboarding Published Version 2 · In HRIT Management › Attendance Management · Group: PB E2E Quarterly close 151640 Save Publish Start a run Steps Map Runs History Starts here 1 Prepare workstation & access Emp1A PBTest · Due 3 days after it starts (default) 2 Share onboarding SOP Reference 3 Day-one orientation Emp2A PBTest · Due 3 days after it starts (default) 4 First week check-in Milestone Emp1A PBTest · Due 3 days after it starts (default) Add a step Ends here",
+      "extra": {
+        "tabs": [
+          "Steps",
+          "Map",
+          "Runs",
+          "History"
+        ]
+      },
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-workspace-admin-1440.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": ".md\\:px-6"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Expand sidebar\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "95x16 a \"All processes\"",
+          "82x32 button \"Save\"",
+          "74x32 button \"Publish\"",
+          "119x32 button \"Start a run\"",
+          "32x32 button \"More actions\"",
+          "62x38 button \"Steps\"",
+          "53x38 button \"Map\"",
+          "57x38 button \"Runs\"",
+          "71x38 button \"History\"",
+          "194x20 button \"Edit step 1: Prepare workstation & acces\"",
+          "28x28 button \"Move step 1 up\"",
+          "28x28 button \"Move step 1 down\"",
+          "28x28 button \"Add a step after step 1\"",
+          "148x20 button \"Edit step 2: Share onboarding SOP\"",
+          "28x28 button \"Move step 2 up\"",
+          "28x28 button \"Move step 2 down\"",
+          "28x28 button \"Add a step after step 2\"",
+          "129x20 button \"Edit step 3: Day-one orientation\"",
+          "28x28 button \"Move step 3 up\"",
+          "28x28 button \"Move step 3 down\"",
+          "28x28 button \"Add a step after step 3\"",
+          "129x20 button \"Edit step 4: First week check-in\"",
+          "28x28 button \"Move step 4 up\"",
+          "28x28 button \"Move step 4 down\"",
+          "28x28 button \"Add a step after step 4\"",
+          "120x32 button \"Add a step\""
+        ],
+        "smallCount": 37,
+        "horizontalScroll": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      }
+    },
+    "workspace-map@1440": {
+      "who": "a_admin",
+      "width": 1440,
+      "route": "/platform-services/add-process/15?tab=map",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "All processes SETUP AND CONFIGURATION Process builder PB E2E Onboarding Published Version 2 · In HRIT Management › Attendance Management · Group: PB E2E Quarterly close 151640 Save Publish Start a run Steps Map Runs History Start 1 Prepare workstation & access Emp1A PBTest 2 Share onboarding SOP 3 Day-one orientation Emp2A PBTest 4 First week check-in Emp1A PBTest End Read this map as text",
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-workspace-map-1440.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": ".md\\:px-6"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Expand sidebar\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "95x16 a \"All processes\"",
+          "82x32 button \"Save\"",
+          "74x32 button \"Publish\"",
+          "119x32 button \"Start a run\"",
+          "32x32 button \"More actions\"",
+          "62x38 button \"Steps\"",
+          "53x38 button \"Map\"",
+          "57x38 button \"Runs\"",
+          "71x38 button \"History\"",
+          "26x26 button \"Zoom in\"",
+          "26x26 button \"Zoom out\"",
+          "26x26 button \"Show the whole map\""
+        ],
+        "smallCount": 23,
+        "horizontalScroll": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      }
+    },
+    "workspace-history@1440": {
+      "who": "a_admin",
+      "width": 1440,
+      "route": "/platform-services/add-process/15?tab=history",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "All processes SETUP AND CONFIGURATION Process builder PB E2E Onboarding Published Version 2 · In HRIT Management › Attendance Management · Group: PB E2E Quarterly close 151640 Save Publish Start a run Steps Map Runs History Version 2 Current 15 Dec, 3:16 pm by AdminA PBTest 3 steps changed. What changed Version 1 15 Dec, 3:16 pm by AdminA PBTest Restore this version First version. What changed",
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-workspace-history-1440.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": ".md\\:px-6"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Expand sidebar\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "95x16 a \"All processes\"",
+          "82x32 button \"Save\"",
+          "74x32 button \"Publish\"",
+          "119x32 button \"Start a run\"",
+          "32x32 button \"More actions\"",
+          "62x38 button \"Steps\"",
+          "53x38 button \"Map\"",
+          "57x38 button \"Runs\"",
+          "71x38 button \"History\"",
+          "137x28 button \"Restore version 1\""
+        ],
+        "smallCount": 21,
+        "horizontalScroll": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      }
+    },
+    "run-admin@1440": {
+      "who": "a_admin",
+      "width": 1440,
+      "route": "/platform-services/add-process/runs/9",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "All processes SETUP AND CONFIGURATION Process builder PB E2E Onboarding PB E2E Onboarding For E2E hire · PB E2E Onboarding, version 2 · Started by AdminA PBTest on 15 Dec Cancel the run Waiting on Emp1A PBTest, due 18 Dec 1 2 3 4 0 of 4 steps done In progress 1 Prepare workstation & access Now Emp1A PBTest · Due 18 Dec Open task Complete for them Give to someone else 2 Share onboarding SOP Reference Next 3 Day-one orientation Upcoming Emp2A PBTest 4 First week check-in Milestone Upcoming Emp1A PBTest",
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-run-admin-1440.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": ".md\\:px-6"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Expand sidebar\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "95x16 a \"All processes\"",
+          "148x20 a \"PB E2E Onboarding\"",
+          "122x32 button \"Cancel the run\"",
+          "106x28 a \"Open the task for step 1: Prepare workst\"",
+          "130x28 button \"Complete for them step 1: Prepare workst\"",
+          "144x28 button \"Give step 1 to someone else: Prepare wor\""
+        ],
+        "smallCount": 17,
+        "horizontalScroll": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      }
+    },
+    "run-assignee@1440": {
+      "who": "a_emp1",
+      "width": 1440,
+      "route": "/platform-services/add-process/runs/9",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "All processes SETUP AND CONFIGURATION Process builder PB E2E Onboarding PB E2E Onboarding For E2E hire · PB E2E Onboarding, version 2 · Started by AdminA PBTest on 15 Dec Waiting on you, due 18 Dec 1 2 3 4 0 of 4 steps done In progress 1 Prepare workstation & access Now Your turn You · Due 18 Dec Open task Complete 2 Share onboarding SOP Reference Next 3 Day-one orientation Upcoming Emp2A PBTest 4 First week check-in Milestone Upcoming Emp1A PBTest",
+      "extra": {
+        "buttons": [
+          "Complete"
+        ]
+      },
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-run-assignee-1440.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": ".md\\:px-6"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Expand sidebar\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "95x16 a \"All processes\"",
+          "148x20 a \"PB E2E Onboarding\"",
+          "106x28 a \"Open the task for step 1: Prepare workst\"",
+          "79x28 button \"Complete step 1: Prepare workstation & a\""
+        ],
+        "smallCount": 15,
+        "horizontalScroll": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      }
+    },
+    "hub-viewer@1440": {
+      "who": "a_viewer",
+      "width": 1440,
+      "route": "/platform-services/add-process",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "Platform services SETUP AND CONFIGURATION Process builder Write down how recurring work gets done, then run it so every step lands as a task for a named person. In progress Where All processes Whole organisation 0 Modules Organizational Management 0 Sales & Marketing Intelligence 0 Capability Intelligence 0 Talent Management 0 LMS 0 HRIT Management 5 Task Management 0 Agentic AI 0 Departments PB Dept A1 6 PB Dept A2 0 All groups Status All Published Draft Archived View only Processes Name Where Group Steps Running Status Updated PB E2E HR only HRIT Management No group No steps yet 0 Draft Today PB E2E Department handover Department: PB Dept A1 No group No steps yet 0 Draft Today PB E2E HR only HRIT Management No group No steps yet 0 Draft Today PB E2E Department handover Department: PB Dept A1 No group No steps yet 0 Draft Today PB E2E Onboarding HRIT Management › Attendance Management PB E2E Quarterly close 151640 4 1 Published Today PB E2E HR only HRIT Management No group No steps yet 0 Draft Today PB E2E Department handover Department: PB Dept A1 No group No steps yet 0 Draft Today PB E2E HR only HRIT Management No group No steps yet 0 Draft Today PB E2E Department handover Department: PB Dept A1 No group No steps yet 0 Draft Today PB E2E Department handover Department: PB Dept A1 No group No steps yet 0 Draft Today PB-07 probe Department: PB Dept A1 Onboarding 4 2 Published",
+      "extra": {
+        "newButton": 0,
+        "rows": 11
+      },
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-hub-viewer-1440.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "header"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Expand sidebar\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "118x16 a \"Platform services\"",
+          "200x32 button \"All processes\"",
+          "200x32 button \"Whole organisation0\"",
+          "24x24 button \"Show the parts of Organizational Managem\"",
+          "200x32 button \"Organizational Management0\"",
+          "24x24 button \"Show the parts of Sales & Marketing Inte\"",
+          "200x32 button \"Sales & Marketing Intelligence0\"",
+          "24x24 button \"Show the parts of Capability Intelligenc\"",
+          "200x32 button \"Capability Intelligence0\"",
+          "24x24 button \"Show the parts of Talent Management\"",
+          "200x32 button \"Talent Management0\"",
+          "24x24 button \"Show the parts of LMS\"",
+          "200x32 button \"LMS0\"",
+          "24x24 button \"Show the parts of HRIT Management\"",
+          "200x32 button \"HRIT Management5\"",
+          "24x24 button \"Show the parts of Task Management\"",
+          "200x32 button \"Task Management0\"",
+          "24x24 button \"Show the parts of Agentic AI\"",
+          "200x32 button \"Agentic AI0\"",
+          "200x32 button \"PB Dept A16\"",
+          "200x32 button \"PB Dept A20\"",
+          "256x32 input \"Search processes\"",
+          "208x36 button \"Filter by group\"",
+          "1x1 input \"INPUT\"",
+          "1x1 input \"INPUT\"",
+          "1x1 input \"INPUT\"",
+          "1x1 input \"INPUT\"",
+          "101x20 a \"PB E2E HR only\"",
+          "195x20 a \"PB E2E Department handover\"",
+          "101x20 a \"PB E2E HR only\"",
+          "195x20 a \"PB E2E Department handover\"",
+          "128x20 a \"PB E2E Onboarding\"",
+          "101x20 a \"PB E2E HR only\"",
+          "195x20 a \"PB E2E Department handover\"",
+          "101x20 a \"PB E2E HR only\"",
+          "195x20 a \"PB E2E Department handover\"",
+          "195x20 a \"PB E2E Department handover\"",
+          "82x20 a \"PB-07 probe\""
+        ],
+        "smallCount": 49,
+        "horizontalScroll": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      }
+    },
+    "hub-no-right@1440": {
+      "who": "a_plain",
+      "width": 1440,
+      "route": "/platform-services/add-process",
+      "problems": {
+        "console": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+        ],
+        "page": [],
+        "requests": [
+          "403 GET /api/platform/process-builder/catalog",
+          "403 GET /api/platform/process-builder/processes?limit=25",
+          "403 GET /api/platform/process-builder/catalog",
+          "403 GET /api/platform/process-builder/processes?limit=25"
+        ]
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "Platform services SETUP AND CONFIGURATION Process builder Write down how recurring work gets done, then run it so every step lands as a task for a named person. In progress You do not have access to the Process builder Your role has no right to see processes here. Ask an administrator to give it to your role.",
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-hub-no-right-1440.png",
+      "axe": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "nodes": 1,
+          "first": "h3"
+        },
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "header"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Expand sidebar\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "118x16 a \"Platform services\""
+        ],
+        "smallCount": 12,
+        "horizontalScroll": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      }
+    },
+    "hub-tenant-b@1440": {
+      "who": "b_admin",
+      "width": 1440,
+      "route": "/platform-services/add-process",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "Platform services SETUP AND CONFIGURATION Process builder Write down how recurring work gets done, then run it so every step lands as a task for a named person. In progress No processes yet A process is a list of steps. Each step goes to a person, with a date it is due. New process Or start from one of these Recruitment & Hiring 5 steps Screen resumes, Phone screening, Technical interview and 2 more Use this template Onboarding 4 steps Prepare workstation & access, Share onboarding SOP, Day-one orientation and 1 more Use this template Offboarding 4 steps Knowledge transfer handover, Revoke access & collect assets, Full and final settlement approval and 1 more Use this template",
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-hub-tenant-b-1440.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "header"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Expand sidebar\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "118x16 a \"Platform services\"",
+          "133x32 button \"New process\"",
+          "125x28 button \"Use this template: Recruitment & Hiring\"",
+          "125x28 button \"Use this template: Onboarding\"",
+          "125x28 button \"Use this template: Offboarding\""
+        ],
+        "smallCount": 16,
+        "horizontalScroll": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      }
+    },
+    "my-tasks-assignee@1440": {
+      "who": "a_emp1",
+      "width": 1440,
+      "route": "/module/task-management/my-tasks",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "Home > Task Management > My Tasks My Tasks Your assigned work and verified reporting-line tasks Add Due Today 0 Requires action today On Hold 0 Waiting for progress In Progress 0 Currently being worked Completed 7 Finished this month All Tasks Today Today Due Upcoming Recent Subordinate Tasks Ongoing responsibilities 0 All Statuses All Priorities TASK ASSIGNED BY DEPARTMENT START DATE DUE DATE PRIORITY STATUS Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 AdminA PBTest PB Dept A1 — Dec 18, 2026 Medium COMPLETED First week check-in Process: PB E2E Onboarding · step 3 of 3 AdminA PBTest PB Dept A1 — Dec 18, 2026 Medium PENDING Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 AdminA PBTest PB Dept A1 — Dec 18, 2026 Medium COMPLETED Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 AdminA PBTest PB Dept A1 — Dec 18, 2026 Medium COMPLETED First week check-in Process: PB E2E Onboarding · step 3 of 3 AdminA PBTest PB Dept A1 — Dec 18, 2026 Medium PENDING Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 AdminA PBTest PB Dept A1 — Dec 18, 2026 Medium COMPLETED Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 AdminA PBTest PB Dept A1 — Dec 18, 2026 Medium PENDING Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 AdminA PBTest PB Dept A1 — Dec 18, 2026 Medium COMPL",
+      "extra": {
+        "mentionsStep": true
+      },
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-my-tasks-assignee-1440.png",
+      "axe": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "nodes": 2,
+          "first": ".sm\\:w-44"
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 4,
+          "first": "tr:nth-child(1) > .sm\\:table-cell.hidden:nth-child(7) > .capitalize.leading-none.border-warning\\/40"
+        },
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "header"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        },
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "nodes": 1,
+          "first": ".mb-4"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Expand sidebar\"",
+          "86x32 button \"Open AI Agent\"",
+          "36x32 button \"AI Quick Actions\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "256x32 a \"Task Management Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "35x20 a \"Home\"",
+          "1219x36 input \"Add a task for today… press Enter\"",
+          "47x28 button \"Add\"",
+          "176x32 button \"All Statuses\"",
+          "160x32 button \"All Priorities\"",
+          "32x32 button \"List view\"",
+          "32x32 button \"Board view\"",
+          "13x13 input \"Select all tasks on this page\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select First week check-in\"",
+          "129x20 button \"First week check-in\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select First week check-in\"",
+          "129x20 button \"First week check-in\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select First week check-in\"",
+          "129x20 button \"First week check-in\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "74x28 button \"Previous\"",
+          "53x28 button \"Next\""
+        ],
+        "smallCount": 47,
+        "horizontalScroll": false,
+        "scrollWidth": 1440,
+        "clientWidth": 1440
+      }
+    },
+    "hub-admin@390": {
+      "who": "a_admin",
+      "width": 390,
+      "route": "/platform-services/add-process",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "Platform services SETUP AND CONFIGURATION Process builder Write down how recurring work gets done, then run it so every step lands as a task for a named person. In progress Where All processes Whole organisation (0) Organizational Management (0) Guided Setup (0) Organization Setup (0) User Management (0) Compliance & Discipline (0) Readiness Gates (0) Knowledge Graph — Enterprise Brain (0) Sales & Marketing Intelligence (0) Command Center (0) Signal Review (0) GTM (0) Contacts (0) Marketing (0) Sales (0) Products (0) Services (0) Capability Intelligence (0) Dashboard (0) Capability Model (0) Assess & Review (0) Gaps & Development (0) Approvals & Audit Trail (0) My Growth (0) Talent Management (0) Talent Dashboard (0) Recruitment (0) Onboarding (0) Mobility & Succession (0) Offboarding (0) Administration (0) LMS (0) Learn (0) Team Learning (0) Training Operations (0) Administration (0) HRIT Management (5) Attendance Management (1) Leave management (0) Payroll Management (0) My HR (0) Expense Management (0) Travel Visit (0) Task Management (0) Task Management Dashboard (0) My Tasks (0) Projects & Workstreams (0) Dependencies & Workstreams (0) Task Calendar (0) Reports & Analysis (0) Administration (0) Agentic AI (0) Agentic Library (0) Agent Workspace (0) Agent Dashboard (0) Create Agent (0) Run Log (0) Analytics (0) Multi-Agent (0) Reflection (0) PB Dept A1 (6) PB Dept A2 (0) Al",
+      "extra": {
+        "rows": 11,
+        "newButton": 1
+      },
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-hub-admin-390.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "header"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Close navigation\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "118x16 a \"Platform services\"",
+          "342x32 select \"All processesWhole organisation (0)Organ\"",
+          "342x32 input \"Search processes\"",
+          "342x36 button \"Filter by group\"",
+          "1x1 input \"INPUT\"",
+          "1x1 input \"INPUT\"",
+          "1x1 input \"INPUT\"",
+          "1x1 input \"INPUT\"",
+          "133x32 button \"New process\"",
+          "101x20 a \"PB E2E HR only\"",
+          "136x20 a \"PB E2E Department handover\"",
+          "101x20 a \"PB E2E HR only\"",
+          "136x20 a \"PB E2E Department handover\"",
+          "128x20 a \"PB E2E Onboarding\"",
+          "101x20 a \"PB E2E HR only\"",
+          "136x20 a \"PB E2E Department handover\"",
+          "101x20 a \"PB E2E HR only\"",
+          "136x20 a \"PB E2E Department handover\"",
+          "136x20 a \"PB E2E Department handover\"",
+          "82x20 a \"PB-07 probe\""
+        ],
+        "smallCount": 31,
+        "horizontalScroll": false,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "workspace-admin@390": {
+      "who": "a_admin",
+      "width": 390,
+      "route": "/platform-services/add-process/15",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "All processes SETUP AND CONFIGURATION Process builder PB E2E Onboarding Published Version 2 · In HRIT Management › Attendance Management · Group: PB E2E Quarterly close 151640 Save Publish Start a run Steps Map Runs History Starts here 1 Prepare workstation & access Emp1A PBTest · Due 3 days after it starts (default) 2 Share onboarding SOP Reference 3 Day-one orientation Emp2A PBTest · Due 3 days after it starts (default) 4 First week check-in Milestone Emp1A PBTest · Due 3 days after it starts (default) Add a step Ends here",
+      "extra": {
+        "tabs": [
+          "Steps",
+          "Map",
+          "Runs",
+          "History"
+        ]
+      },
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-workspace-admin-390.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": ".md\\:px-6"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Close navigation\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "95x16 a \"All processes\"",
+          "82x32 button \"Save\"",
+          "74x32 button \"Publish\"",
+          "119x32 button \"Start a run\"",
+          "32x32 button \"More actions\"",
+          "62x38 button \"Steps\"",
+          "53x38 button \"Map\"",
+          "57x38 button \"Runs\"",
+          "71x38 button \"History\"",
+          "28x28 button \"Move step 1 up\"",
+          "28x28 button \"Move step 1 down\"",
+          "28x28 button \"Add a step after step 1\"",
+          "28x28 button \"Move step 2 up\"",
+          "28x28 button \"Move step 2 down\"",
+          "28x28 button \"Add a step after step 2\"",
+          "129x20 button \"Edit step 3: Day-one orientation\"",
+          "28x28 button \"Move step 3 up\"",
+          "28x28 button \"Move step 3 down\"",
+          "28x28 button \"Add a step after step 3\"",
+          "28x28 button \"Move step 4 up\"",
+          "28x28 button \"Move step 4 down\"",
+          "28x28 button \"Add a step after step 4\"",
+          "120x32 button \"Add a step\""
+        ],
+        "smallCount": 34,
+        "horizontalScroll": false,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "workspace-map@390": {
+      "who": "a_admin",
+      "width": 390,
+      "route": "/platform-services/add-process/15?tab=map",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "All processes SETUP AND CONFIGURATION Process builder PB E2E Onboarding Published Version 2 · In HRIT Management › Attendance Management · Group: PB E2E Quarterly close 151640 Save Publish Start a run Steps Map Runs History Show the progress of a run No run, just the steps PB E2E Onboarding Start 1 Prepare workstation & access Emp1A PBTest 2 Share onboarding SOP 3 Day-one orientation Emp2A PBTest 4 First week check-in Emp1A PBTest End Read this map as text",
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-workspace-map-390.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": ".md\\:px-6"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Close navigation\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "95x16 a \"All processes\"",
+          "82x32 button \"Save\"",
+          "74x32 button \"Publish\"",
+          "119x32 button \"Start a run\"",
+          "32x32 button \"More actions\"",
+          "62x38 button \"Steps\"",
+          "53x38 button \"Map\"",
+          "57x38 button \"Runs\"",
+          "71x38 button \"History\"",
+          "342x32 select \"No run, just the stepsPB E2E Onboarding\"",
+          "26x26 button \"Zoom in\"",
+          "26x26 button \"Zoom out\"",
+          "26x26 button \"Show the whole map\""
+        ],
+        "smallCount": 24,
+        "horizontalScroll": false,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "workspace-history@390": {
+      "who": "a_admin",
+      "width": 390,
+      "route": "/platform-services/add-process/15?tab=history",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "All processes SETUP AND CONFIGURATION Process builder PB E2E Onboarding Published Version 2 · In HRIT Management › Attendance Management · Group: PB E2E Quarterly close 151640 Save Publish Start a run Steps Map Runs History Version 2 Current 15 Dec, 3:16 pm by AdminA PBTest 3 steps changed. What changed Version 1 15 Dec, 3:16 pm by AdminA PBTest Restore this version First version. What changed",
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-workspace-history-390.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": ".md\\:px-6"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Close navigation\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "95x16 a \"All processes\"",
+          "82x32 button \"Save\"",
+          "74x32 button \"Publish\"",
+          "119x32 button \"Start a run\"",
+          "32x32 button \"More actions\"",
+          "62x38 button \"Steps\"",
+          "53x38 button \"Map\"",
+          "57x38 button \"Runs\"",
+          "71x38 button \"History\"",
+          "137x28 button \"Restore version 1\""
+        ],
+        "smallCount": 21,
+        "horizontalScroll": false,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "run-admin@390": {
+      "who": "a_admin",
+      "width": 390,
+      "route": "/platform-services/add-process/runs/9",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "All processes SETUP AND CONFIGURATION Process builder PB E2E Onboarding PB E2E Onboarding For E2E hire · PB E2E Onboarding, version 2 · Started by AdminA PBTest on 15 Dec Cancel the run Waiting on Emp1A PBTest, due 18 Dec 1 2 3 4 0 of 4 steps done In progress 1 Prepare workstation & access Now Emp1A PBTest · Due 18 Dec Open task Complete for them Give to someone else 2 Share onboarding SOP Reference Next 3 Day-one orientation Upcoming Emp2A PBTest 4 First week check-in Milestone Upcoming Emp1A PBTest",
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-run-admin-390.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": ".md\\:px-6"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Close navigation\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "95x16 a \"All processes\"",
+          "148x20 a \"PB E2E Onboarding\"",
+          "122x32 button \"Cancel the run\"",
+          "106x28 a \"Open the task for step 1: Prepare workst\"",
+          "130x28 button \"Complete for them step 1: Prepare workst\"",
+          "144x28 button \"Give step 1 to someone else: Prepare wor\""
+        ],
+        "smallCount": 17,
+        "horizontalScroll": false,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "run-assignee@390": {
+      "who": "a_emp1",
+      "width": 390,
+      "route": "/platform-services/add-process/runs/9",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "All processes SETUP AND CONFIGURATION Process builder PB E2E Onboarding PB E2E Onboarding For E2E hire · PB E2E Onboarding, version 2 · Started by AdminA PBTest on 15 Dec Waiting on you, due 18 Dec 1 2 3 4 0 of 4 steps done In progress 1 Prepare workstation & access Now Your turn You · Due 18 Dec Open task Complete 2 Share onboarding SOP Reference Next 3 Day-one orientation Upcoming Emp2A PBTest 4 First week check-in Milestone Upcoming Emp1A PBTest",
+      "extra": {
+        "buttons": [
+          "Complete"
+        ]
+      },
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-run-assignee-390.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": ".md\\:px-6"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Close navigation\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "95x16 a \"All processes\"",
+          "148x20 a \"PB E2E Onboarding\"",
+          "106x28 a \"Open the task for step 1: Prepare workst\"",
+          "79x28 button \"Complete step 1: Prepare workstation & a\""
+        ],
+        "smallCount": 15,
+        "horizontalScroll": false,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "hub-viewer@390": {
+      "who": "a_viewer",
+      "width": 390,
+      "route": "/platform-services/add-process",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "Platform services SETUP AND CONFIGURATION Process builder Write down how recurring work gets done, then run it so every step lands as a task for a named person. In progress Where All processes Whole organisation (0) Organizational Management (0) Guided Setup (0) Organization Setup (0) User Management (0) Compliance & Discipline (0) Readiness Gates (0) Knowledge Graph — Enterprise Brain (0) Sales & Marketing Intelligence (0) Command Center (0) Signal Review (0) GTM (0) Contacts (0) Marketing (0) Sales (0) Products (0) Services (0) Capability Intelligence (0) Dashboard (0) Capability Model (0) Assess & Review (0) Gaps & Development (0) Approvals & Audit Trail (0) My Growth (0) Talent Management (0) Talent Dashboard (0) Recruitment (0) Onboarding (0) Mobility & Succession (0) Offboarding (0) Administration (0) LMS (0) Learn (0) Team Learning (0) Training Operations (0) Administration (0) HRIT Management (5) Attendance Management (1) Leave management (0) Payroll Management (0) My HR (0) Expense Management (0) Travel Visit (0) Task Management (0) Task Management Dashboard (0) My Tasks (0) Projects & Workstreams (0) Dependencies & Workstreams (0) Task Calendar (0) Reports & Analysis (0) Administration (0) Agentic AI (0) Agentic Library (0) Agent Workspace (0) Agent Dashboard (0) Create Agent (0) Run Log (0) Analytics (0) Multi-Agent (0) Reflection (0) PB Dept A1 (6) PB Dept A2 (0) Al",
+      "extra": {
+        "newButton": 0,
+        "rows": 11
+      },
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-hub-viewer-390.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "header"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Close navigation\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "118x16 a \"Platform services\"",
+          "342x32 select \"All processesWhole organisation (0)Organ\"",
+          "342x32 input \"Search processes\"",
+          "342x36 button \"Filter by group\"",
+          "1x1 input \"INPUT\"",
+          "1x1 input \"INPUT\"",
+          "1x1 input \"INPUT\"",
+          "1x1 input \"INPUT\"",
+          "101x20 a \"PB E2E HR only\"",
+          "136x20 a \"PB E2E Department handover\"",
+          "101x20 a \"PB E2E HR only\"",
+          "136x20 a \"PB E2E Department handover\"",
+          "128x20 a \"PB E2E Onboarding\"",
+          "101x20 a \"PB E2E HR only\"",
+          "136x20 a \"PB E2E Department handover\"",
+          "101x20 a \"PB E2E HR only\"",
+          "136x20 a \"PB E2E Department handover\"",
+          "136x20 a \"PB E2E Department handover\"",
+          "82x20 a \"PB-07 probe\""
+        ],
+        "smallCount": 30,
+        "horizontalScroll": false,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "hub-no-right@390": {
+      "who": "a_plain",
+      "width": 390,
+      "route": "/platform-services/add-process",
+      "problems": {
+        "console": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+        ],
+        "page": [],
+        "requests": [
+          "403 GET /api/platform/process-builder/catalog",
+          "403 GET /api/platform/process-builder/processes?limit=25",
+          "403 GET /api/platform/process-builder/catalog",
+          "403 GET /api/platform/process-builder/processes?limit=25"
+        ]
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "Platform services SETUP AND CONFIGURATION Process builder Write down how recurring work gets done, then run it so every step lands as a task for a named person. In progress You do not have access to the Process builder Your role has no right to see processes here. Ask an administrator to give it to your role.",
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-hub-no-right-390.png",
+      "axe": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "nodes": 1,
+          "first": "h3"
+        },
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "header"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Close navigation\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "118x16 a \"Platform services\""
+        ],
+        "smallCount": 12,
+        "horizontalScroll": false,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "hub-tenant-b@390": {
+      "who": "b_admin",
+      "width": 390,
+      "route": "/platform-services/add-process",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "Platform services SETUP AND CONFIGURATION Process builder Write down how recurring work gets done, then run it so every step lands as a task for a named person. In progress No processes yet A process is a list of steps. Each step goes to a person, with a date it is due. New process Or start from one of these Recruitment & Hiring 5 steps Screen resumes, Phone screening, Technical interview and 2 more Use this template Onboarding 4 steps Prepare workstation & access, Share onboarding SOP, Day-one orientation and 1 more Use this template Offboarding 4 steps Knowledge transfer handover, Revoke access & collect assets, Full and final settlement approval and 1 more Use this template",
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-hub-tenant-b-390.png",
+      "axe": [
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "header"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Close navigation\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "253x32 a \"Platform Services Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "118x16 a \"Platform services\"",
+          "133x32 button \"New process\"",
+          "125x28 button \"Use this template: Recruitment & Hiring\"",
+          "125x28 button \"Use this template: Onboarding\"",
+          "125x28 button \"Use this template: Offboarding\""
+        ],
+        "smallCount": 16,
+        "horizontalScroll": false,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "my-tasks-assignee@390": {
+      "who": "a_emp1",
+      "width": 390,
+      "route": "/module/task-management/my-tasks",
+      "problems": {
+        "console": [],
+        "page": [],
+        "requests": []
+      },
+      "title": "GapstoGrowth — HRMS",
+      "text": "Home > Task Management > My Tasks My Tasks Your assigned work and verified reporting-line tasks Add Due Today 0 Requires action today On Hold 0 Waiting for progress In Progress 0 Currently being worked Completed 7 Finished this month All Tasks Today Today Due Upcoming Recent Subordinate Tasks Ongoing responsibilities 0 All Statuses All Priorities TASK STATUS Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 Dec 18, 2026 Medium COMPLETED First week check-in Process: PB E2E Onboarding · step 3 of 3 Dec 18, 2026 Medium PENDING Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 Dec 18, 2026 Medium COMPLETED Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 Dec 18, 2026 Medium COMPLETED First week check-in Process: PB E2E Onboarding · step 3 of 3 Dec 18, 2026 Medium PENDING Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 Dec 18, 2026 Medium COMPLETED Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 Dec 18, 2026 Medium PENDING Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 Dec 18, 2026 Medium COMPLETED First week check-in Process: PB E2E Onboarding · step 3 of 3 Dec 18, 2026 Medium PENDING Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 Dec 18, 2026 Medium COMPLETED Prepare workstation & access Process: PB E2E Onboarding · step 1 of 3 Dec ",
+      "extra": {
+        "mentionsStep": true
+      },
+      "shot": "D:\\dev\\pb-browser-2026-12-15\\after-my-tasks-assignee-390.png",
+      "axe": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "nodes": 2,
+          "first": ".sm\\:w-44"
+        },
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "header"
+        },
+        {
+          "id": "landmark-main-is-top-level",
+          "impact": "moderate",
+          "help": "Main landmark should not be contained in another landmark",
+          "nodes": 1,
+          "first": "main"
+        },
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "nodes": 1,
+          "first": ".mb-4"
+        }
+      ],
+      "measure": {
+        "smallTargets": [
+          "36x36 button \"Close navigation\"",
+          "230x36 button \"Task Management Dashboard\"",
+          "230x36 button \"My Tasks\"",
+          "230x36 button \"Projects & Workstreams\"",
+          "230x36 button \"Dependencies & Workstreams\"",
+          "230x36 button \"Task Calendar\"",
+          "230x36 button \"Reports & Analysis\"",
+          "86x32 button \"Open AI Agent\"",
+          "36x32 button \"AI Quick Actions\"",
+          "126x32 a \"Workflows\"",
+          "125x32 a \"Schedules\"",
+          "135x32 a \"Integrations\"",
+          "159x32 a \"Communication\"",
+          "111x32 a \"AI Stack\"",
+          "158x32 a \"Process builder\"",
+          "144x32 a \"Field settings\"",
+          "172x32 a \"Knowledge Graph\"",
+          "256x32 a \"Task Management Intelligence\"",
+          "159x20 a \"Browse every module→\"",
+          "35x20 a \"Home\"",
+          "241x36 input \"Add a task for today… press Enter\"",
+          "47x28 button \"Add\"",
+          "315x32 button \"All Statuses\"",
+          "315x32 button \"All Priorities\"",
+          "32x32 button \"List view\"",
+          "32x32 button \"Board view\"",
+          "13x13 input \"Select all tasks on this page\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select First week check-in\"",
+          "129x20 button \"First week check-in\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select First week check-in\"",
+          "129x20 button \"First week check-in\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select First week check-in\"",
+          "129x20 button \"First week check-in\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "13x13 input \"Select Prepare workstation & access\"",
+          "194x20 button \"Prepare workstation & access\"",
+          "74x28 button \"Previous\"",
+          "53x28 button \"Next\""
+        ],
+        "smallCount": 53,
+        "horizontalScroll": false,
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    }
+  },
+  "finished": "2026-12-15T11:48:13.035Z"
+}

@@ -1,0 +1,25 @@
+entity_key,field,value,reason
+crm_leads,route_prefix,api/crm/leads,[M routes-write.csv] CrmLeadController serves this prefix; [M routes-io.csv] its import and export live under it
+crm_contacts,route_prefix,api/crm/contacts,[M routes-write.csv] CrmContactController; also the People tab of an organisation
+crm_organizations,route_prefix,api/crm/organizations,[M routes-write.csv] CrmOrganizationController (the Organization 360 routes under api/org-accounts also write this table and are listed as other_writers)
+crm_campaigns,route_prefix,api/crm/campaigns,[M routes-write.csv] CrmCampaignController
+crm_opportunities,route_prefix,api/crm/opportunities,[M routes-write.csv] CrmOpportunityController
+crm_quotes,route_prefix,api/crm/quotes,[M routes-write.csv] CrmQuoteController
+crm_products,route_prefix,api/crm/products,[M routes-write.csv] CrmProductController (the Product Portfolio and Product Master routes also write products and are other_writers)
+crm_sales_orders,route_prefix,api/crm/sales-orders,[M routes-write.csv] CrmSalesOrderController
+crm_invoices,route_prefix,api/crm/invoices,[M routes-write.csv] CrmInvoiceController
+crm_tickets,route_prefix,api/crm/tickets,[M routes-write.csv] CrmTicketController
+crm_faqs,route_prefix,api/crm/faqs,[M routes-write.csv] CrmFaqController
+crm_service_contracts,route_prefix,api/crm/service-contracts,[M routes-write.csv] CrmServiceContractController
+crm_assets,route_prefix,api/crm/assets,[M routes-write.csv] CrmAssetController
+tbluser,route_prefix,api/employees-management,"[M routes-write.csv] EmployeeDirectoryController: store, update, invite, status, transfer (an LMS user import and a sign-up form also write tbluser and are other_writers)"
+tbluser,route_prefix,api/import-users,[M routes-write.csv] UserImportController: the employee import
+hrms_emp_leaves,route_prefix,api/leave/requests,"[M routes-write.csv] LeaveRequestApiController: create, decide, cancel; there is no PUT edit route"
+s_competency_career_path_steps,record_table,s_competency_career_paths,"[S app/Http/Controllers/Api/Competency/CareerPathController.php:41,200] the career path is inserted into PATHS; STEPS is its child table"
+talent_onboarding_journey_stages,record_table,talent_onboarding_journeys,[S app/Http/Controllers/Api/Onboarding/OnboardingJourneyController.php:703] OnboardingJourney::create makes the journey; its stages are seeded children (line 772)
+org_designation,record_table,s_mobility_promotions,[S app/Http/Controllers/Api/Mobility/MobilityPromotionController.php:115] MobilityPromotion::create (model table s_mobility_promotions); org_designation is a side write at lines 323-337
+lms_course_enroll,note,Mixed group: LmsCourseController (the Course Builder) writes lms_course_settings and sub_std_map instead [S app/Http/Controllers/Api/LmsCourseController.php:265 and :855]; the other controllers in this group write enrolments,census review
+tbluserprofilemaster,label,Role (user profile),"a role is the record; the derived label was ""Userprofilemaster"""
+tbluser,route_exclude,api/employees-management/{id}/documents,"[M routes-write.csv] DocumentLibraryController serves the employee's documents under this prefix; those routes write document_library, not tbluser"
+crm_products,note,No menu row of its own: the old Product Portfolio row redirects to a tab of Market Signals and the product page is the dynamic route /portfolio/products/[id] [S g2gv0 app/portfolio/page.tsx:5-11],census review
+document_history,record_table,document_master,"[S app/Http/Controllers/Idms/IdmsDocumentController.php:117] DocumentMaster::create makes the record (model table document_master, app/Models/Idms/DocumentMaster.php:15); document_history is its audit trail written by DocumentAuditService"

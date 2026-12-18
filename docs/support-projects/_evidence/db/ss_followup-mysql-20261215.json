@@ -1,0 +1,872 @@
+{
+    "connection": "mysql",
+    "host": "202.47.117.220",
+    "projects": [
+        {
+            "id": 1,
+            "tenant": 3,
+            "code": "PRJ-00001",
+            "name": "project 1",
+            "status": "PLANNING",
+            "syear": "2025",
+            "start_date": "2026-07-30",
+            "due_date": "2026-10-10",
+            "department_id": 80,
+            "manager_id": 88,
+            "crm_organization_id": null,
+            "archived_at": null,
+            "task_links": 1,
+            "workstreams": 1,
+            "members": 13,
+            "departments": 1
+        },
+        {
+            "id": 2,
+            "tenant": 3,
+            "code": "PRJ-00002",
+            "name": "project 2",
+            "status": "COMPLETED",
+            "syear": "2025",
+            "start_date": "2026-08-09",
+            "due_date": "2026-11-01",
+            "department_id": 84,
+            "manager_id": 6,
+            "crm_organization_id": null,
+            "archived_at": null,
+            "task_links": 11,
+            "workstreams": 1,
+            "members": 3,
+            "departments": 1
+        },
+        {
+            "id": 3,
+            "tenant": 3,
+            "code": "PRJ-00003",
+            "name": "Hospital Digital Patient Management System",
+            "status": "PLANNING",
+            "syear": "2025",
+            "start_date": "2026-07-30",
+            "due_date": "2026-07-31",
+            "department_id": 84,
+            "manager_id": 88,
+            "crm_organization_id": null,
+            "archived_at": null,
+            "task_links": 0,
+            "workstreams": 0,
+            "members": 4,
+            "departments": 1
+        },
+        {
+            "id": 4,
+            "tenant": 3,
+            "code": "PRJ-00004",
+            "name": "test",
+            "status": "PLANNING",
+            "syear": "2025",
+            "start_date": "2026-08-03",
+            "due_date": "2026-08-04",
+            "department_id": 34,
+            "manager_id": 163,
+            "crm_organization_id": null,
+            "archived_at": null,
+            "task_links": 0,
+            "workstreams": 0,
+            "members": 3,
+            "departments": 1
+        },
+        {
+            "id": 5,
+            "tenant": 3,
+            "code": "PRJ-00005",
+            "name": "rgf",
+            "status": "PLANNING",
+            "syear": "2025",
+            "start_date": "2026-08-04",
+            "due_date": "2026-08-09",
+            "department_id": 84,
+            "manager_id": 163,
+            "crm_organization_id": null,
+            "archived_at": null,
+            "task_links": 0,
+            "workstreams": 0,
+            "members": 3,
+            "departments": 1
+        },
+        {
+            "id": 6,
+            "tenant": 6,
+            "code": "PRJ-00001",
+            "name": "K-12",
+            "status": "IN PROGRESS",
+            "syear": "2025",
+            "start_date": "2026-07-12",
+            "due_date": "2026-10-31",
+            "department_id": 117,
+            "manager_id": 29,
+            "crm_organization_id": null,
+            "archived_at": null,
+            "task_links": 36,
+            "workstreams": 4,
+            "members": 9,
+            "departments": 3
+        },
+        {
+            "id": 7,
+            "tenant": 6,
+            "code": "PRJ-00007",
+            "name": "G2G",
+            "status": "IN PROGRESS",
+            "syear": "2025",
+            "start_date": "2026-07-13",
+            "due_date": "2026-09-05",
+            "department_id": 117,
+            "manager_id": 63,
+            "crm_organization_id": null,
+            "archived_at": null,
+            "task_links": 22,
+            "workstreams": 4,
+            "members": 6,
+            "departments": 5
+        },
+        {
+            "id": 8,
+            "tenant": 6,
+            "code": "PRJ-00008",
+            "name": "Enterprise Brain",
+            "status": "PLANNING",
+            "syear": "2025",
+            "start_date": "2026-07-12",
+            "due_date": "2026-08-31",
+            "department_id": 319,
+            "manager_id": 61,
+            "crm_organization_id": null,
+            "archived_at": null,
+            "task_links": 0,
+            "workstreams": 0,
+            "members": 3,
+            "departments": 1
+        },
+        {
+            "id": 9,
+            "tenant": 6,
+            "code": "PRJ-00009",
+            "name": "Universalization",
+            "status": "PLANNING",
+            "syear": "2025",
+            "start_date": "2026-08-03",
+            "due_date": "2026-09-03",
+            "department_id": null,
+            "manager_id": 49,
+            "crm_organization_id": null,
+            "archived_at": null,
+            "task_links": 3,
+            "workstreams": 1,
+            "members": 3,
+            "departments": 0
+        },
+        {
+            "id": 10,
+            "tenant": 6,
+            "code": "PRJ-00010",
+            "name": "Fund Raising",
+            "status": "PLANNING",
+            "syear": "2025",
+            "start_date": "2026-10-01",
+            "due_date": "2026-12-31",
+            "department_id": 2196,
+            "manager_id": 384,
+            "crm_organization_id": null,
+            "archived_at": null,
+            "task_links": 0,
+            "workstreams": 0,
+            "members": 1,
+            "departments": 1
+        },
+        {
+            "id": 11,
+            "tenant": 7,
+            "code": "PRJ-SABON",
+            "name": "Curriculum Alignment & Modernization 2026",
+            "status": "Active",
+            "syear": "2025",
+            "start_date": null,
+            "due_date": null,
+            "department_id": 2215,
+            "manager_id": 44,
+            "crm_organization_id": null,
+            "archived_at": null,
+            "task_links": 6,
+            "workstreams": 2,
+            "members": 0,
+            "departments": 0
+        },
+        {
+            "id": 12,
+            "tenant": 7,
+            "code": "PRJ-ZI2TG",
+            "name": "Campus Safety & Access Control Upgrade",
+            "status": "Active",
+            "syear": "2025",
+            "start_date": null,
+            "due_date": null,
+            "department_id": 2215,
+            "manager_id": 44,
+            "crm_organization_id": null,
+            "archived_at": null,
+            "task_links": 6,
+            "workstreams": 2,
+            "members": 0,
+            "departments": 0
+        },
+        {
+            "id": 13,
+            "tenant": 7,
+            "code": "PRJ-FIJBY",
+            "name": "1:1 Digital Device Rollout",
+            "status": "Active",
+            "syear": "2025",
+            "start_date": null,
+            "due_date": null,
+            "department_id": 2215,
+            "manager_id": 44,
+            "crm_organization_id": null,
+            "archived_at": null,
+            "task_links": 6,
+            "workstreams": 2,
+            "members": 0,
+            "departments": 0
+        }
+    ],
+    "workstreams": [
+        {
+            "id": 1,
+            "project_id": 1,
+            "name": "abc",
+            "kind": "DELIVERY",
+            "status": "PLANNING",
+            "start_date": "2026-07-30",
+            "due_date": "2026-10-10",
+            "parent_id": null
+        },
+        {
+            "id": 2,
+            "project_id": 2,
+            "name": "project 2 ws",
+            "kind": "DELIVERY",
+            "status": "PLANNING",
+            "start_date": "2026-08-09",
+            "due_date": "2026-11-01",
+            "parent_id": null
+        },
+        {
+            "id": 18,
+            "project_id": 6,
+            "name": "Product & Requirements",
+            "kind": "DELIVERY",
+            "status": "PLANNING",
+            "start_date": "2026-10-10",
+            "due_date": "2026-10-31",
+            "parent_id": null
+        },
+        {
+            "id": 19,
+            "project_id": 6,
+            "name": "Engineering & AI Delivery",
+            "kind": "DELIVERY",
+            "status": "PLANNING",
+            "start_date": "2026-10-10",
+            "due_date": "2026-10-31",
+            "parent_id": null
+        },
+        {
+            "id": 20,
+            "project_id": 6,
+            "name": "Project Delivery & Governance",
+            "kind": "GOVERNANCE",
+            "status": "PLANNING",
+            "start_date": "2026-10-10",
+            "due_date": "2026-10-31",
+            "parent_id": null
+        },
+        {
+            "id": 21,
+            "project_id": 6,
+            "name": "Quality, Release & Adoption",
+            "kind": "DELIVERY",
+            "status": "PLANNING",
+            "start_date": "2026-10-10",
+            "due_date": "2026-10-31",
+            "parent_id": null
+        },
+        {
+            "id": 7,
+            "project_id": 7,
+            "name": "Product & Requirements",
+            "kind": "DELIVERY",
+            "status": "IN PROGRESS",
+            "start_date": "2026-07-13",
+            "due_date": "2026-09-05",
+            "parent_id": null
+        },
+        {
+            "id": 8,
+            "project_id": 7,
+            "name": "Engineering & AI Delivery",
+            "kind": "DELIVERY",
+            "status": "IN PROGRESS",
+            "start_date": "2026-07-13",
+            "due_date": "2026-09-05",
+            "parent_id": null
+        },
+        {
+            "id": 9,
+            "project_id": 7,
+            "name": "Project Delivery & Governance",
+            "kind": "GOVERNANCE",
+            "status": "IN PROGRESS",
+            "start_date": "2026-07-13",
+            "due_date": "2026-09-05",
+            "parent_id": null
+        },
+        {
+            "id": 10,
+            "project_id": 7,
+            "name": "Quality, Release & Adoption",
+            "kind": "DELIVERY",
+            "status": "IN PROGRESS",
+            "start_date": "2026-07-13",
+            "due_date": "2026-09-05",
+            "parent_id": null
+        },
+        {
+            "id": 11,
+            "project_id": 9,
+            "name": "template mengement",
+            "kind": "DELIVERY",
+            "status": "PLANNING",
+            "start_date": "2026-08-03",
+            "due_date": "2026-09-03",
+            "parent_id": null
+        },
+        {
+            "id": 12,
+            "project_id": 11,
+            "name": "Curriculum Design & Mapping",
+            "kind": "DELIVERY",
+            "status": "Active",
+            "start_date": null,
+            "due_date": null,
+            "parent_id": null
+        },
+        {
+            "id": 13,
+            "project_id": 11,
+            "name": "Teacher Professional Development",
+            "kind": "DELIVERY",
+            "status": "Active",
+            "start_date": null,
+            "due_date": null,
+            "parent_id": null
+        },
+        {
+            "id": 14,
+            "project_id": 12,
+            "name": "Physical Security Audit",
+            "kind": "DELIVERY",
+            "status": "Active",
+            "start_date": null,
+            "due_date": null,
+            "parent_id": null
+        },
+        {
+            "id": 15,
+            "project_id": 12,
+            "name": "System Installation & Testing",
+            "kind": "DELIVERY",
+            "status": "Active",
+            "start_date": null,
+            "due_date": null,
+            "parent_id": null
+        },
+        {
+            "id": 16,
+            "project_id": 13,
+            "name": "Procurement & IT Setup",
+            "kind": "DELIVERY",
+            "status": "Active",
+            "start_date": null,
+            "due_date": null,
+            "parent_id": null
+        },
+        {
+            "id": 17,
+            "project_id": 13,
+            "name": "Digital Citizenship & Parent Engagement",
+            "kind": "DELIVERY",
+            "status": "Active",
+            "start_date": null,
+            "due_date": null,
+            "parent_id": null
+        }
+    ],
+    "effort_and_time_coverage_project_linked": [
+        {
+            "tenant": 3,
+            "linked_tasks": 12,
+            "with_estimated_hours": "0",
+            "with_time_of_day": "0",
+            "with_assignee": "12"
+        },
+        {
+            "tenant": 6,
+            "linked_tasks": 56,
+            "with_estimated_hours": "2",
+            "with_time_of_day": "3",
+            "with_assignee": "56"
+        },
+        {
+            "tenant": 7,
+            "linked_tasks": 18,
+            "with_estimated_hours": "0",
+            "with_time_of_day": "0",
+            "with_assignee": "18"
+        }
+    ],
+    "effort_coverage_all_tasks": {
+        "tasks": 3899,
+        "with_estimated_hours": "30",
+        "with_time_of_day": "711"
+    },
+    "task_status_vocabulary_tenants_with_projects": [
+        {
+            "tenant": 3,
+            "status": "PENDING",
+            "n": 904
+        },
+        {
+            "tenant": 3,
+            "status": "(NULL)",
+            "n": 31
+        },
+        {
+            "tenant": 3,
+            "status": "COMPLETED",
+            "n": 8
+        },
+        {
+            "tenant": 3,
+            "status": "IN-PROGRESS",
+            "n": 2
+        },
+        {
+            "tenant": 6,
+            "status": "COMPLETED",
+            "n": 969
+        },
+        {
+            "tenant": 6,
+            "status": "PENDING",
+            "n": 499
+        },
+        {
+            "tenant": 6,
+            "status": "(NULL)",
+            "n": 111
+        },
+        {
+            "tenant": 6,
+            "status": "IN-PROGRESS",
+            "n": 49
+        },
+        {
+            "tenant": 6,
+            "status": "IN PROGRESS",
+            "n": 8
+        },
+        {
+            "tenant": 6,
+            "status": "ON HOLD",
+            "n": 4
+        },
+        {
+            "tenant": 7,
+            "status": "PENDING",
+            "n": 1023
+        }
+    ],
+    "project_linked_task_status_vocabulary": [
+        {
+            "status": "PENDING",
+            "n": 74
+        },
+        {
+            "status": "COMPLETED",
+            "n": 11
+        },
+        {
+            "status": "ON HOLD",
+            "n": 1
+        }
+    ],
+    "dependencies_detail": [
+        {
+            "id": 1,
+            "tenant": 3,
+            "project_id": null,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-04-24",
+            "pred_start": null,
+            "succ_due": "2026-04-24",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 2,
+            "tenant": 3,
+            "project_id": 2,
+            "dependency_type": "SS",
+            "lag_days": 6,
+            "pred_due": "2025-11-25",
+            "pred_start": null,
+            "succ_due": "2026-04-24",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 3,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 4,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 5,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 6,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 7,
+            "tenant": 6,
+            "project_id": 7,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 8,
+            "tenant": 6,
+            "project_id": 7,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-09-02",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 9,
+            "tenant": 6,
+            "project_id": 7,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 10,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 11,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 12,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 13,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 14,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 15,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 16,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 17,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 18,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 19,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 20,
+            "tenant": 6,
+            "project_id": 6,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-08-27",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 21,
+            "tenant": 6,
+            "project_id": 7,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-09-01",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 22,
+            "tenant": 6,
+            "project_id": 7,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-08-27",
+            "pred_start": null,
+            "succ_due": "2026-09-01",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "PENDING"
+        },
+        {
+            "id": 23,
+            "tenant": 6,
+            "project_id": 7,
+            "dependency_type": "FS",
+            "lag_days": 0,
+            "pred_due": "2026-09-02",
+            "pred_start": null,
+            "succ_due": "2026-09-02",
+            "succ_start": null,
+            "pred_status": "PENDING",
+            "succ_status": "COMPLETED"
+        }
+    ],
+    "assignees_per_project_tenant_of_projects": [
+        {
+            "project_id": 1,
+            "distinct_assignees": 1
+        },
+        {
+            "project_id": 2,
+            "distinct_assignees": 2
+        },
+        {
+            "project_id": 6,
+            "distinct_assignees": 7
+        },
+        {
+            "project_id": 7,
+            "distinct_assignees": 4
+        },
+        {
+            "project_id": 9,
+            "distinct_assignees": 3
+        },
+        {
+            "project_id": 11,
+            "distinct_assignees": 1
+        },
+        {
+            "project_id": 12,
+            "distinct_assignees": 1
+        },
+        {
+            "project_id": 13,
+            "distinct_assignees": 1
+        }
+    ],
+    "priority_values": [
+        {
+            "priority": "Medium",
+            "n": 2367
+        },
+        {
+            "priority": "High",
+            "n": 846
+        },
+        {
+            "priority": "Low",
+            "n": 248
+        },
+        {
+            "priority": null,
+            "n": 122
+        },
+        {
+            "priority": "project",
+            "n": 18
+        },
+        {
+            "priority": "weekly task",
+            "n": 7
+        }
+    ]
+}

@@ -1,0 +1,29 @@
+FAIL     GAP-01    d2_admin     expected 404      got 403   | You cannot manage this project.
+FAIL     GAP-01    d_pa         expected 404      got 403   | You cannot manage this project.
+FAIL     GAP-01    d_ga         expected 404      got 403   | You cannot manage this project.
+FAIL     GAP-01    d_ga_in_b2   expected 404      got 403   | You cannot manage this project.
+SKIPPED  GAP-01    a_admin      expected 404      got -     | no token for this persona in the session file(s) given
+SKIPPED  GAP-01    b_admin      expected 404      got -     | no token for this persona in the session file(s) given
+FAIL     GAP-02    d2_admin     expected 404      got 403   | You cannot archive this project.
+FAIL     GAP-02    d_pa         expected 404      got 403   | You cannot archive this project.
+FAIL     GAP-02    d_ga         expected 404      got 403   | You cannot archive this project.
+FAIL     GAP-02    d_ga_in_b2   expected 404      got 403   | You cannot archive this project.
+SKIPPED  GAP-02    a_admin      expected 404      got -     | no token for this persona in the session file(s) given
+SKIPPED  GAP-02    b_admin      expected 404      got -     | no token for this persona in the session file(s) given
+{
+ "rows": 12,
+ "PASS": 0,
+ "FAIL": 8,
+ "SKIPPED": 4,
+ "controls_run": [],
+ "controls_failed_as_intended": [],
+ "skipped_reasons": {
+  "no token for this persona in the session file(s) given": 4
+ },
+ "base": "http://127.0.0.1:8072",
+ "spec": "matrix_spec.json",
+ "tokens_from": [
+  "c2_session.json"
+ ]
+}
+exit=1

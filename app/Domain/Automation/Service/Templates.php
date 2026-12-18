@@ -78,6 +78,18 @@ final class Templates
                 ],
             ],
             [
+                'key' => 'talent.start_onboarding',
+                'title' => 'Start onboarding when someone is hired',
+                'for' => 'HR and recruiters',
+                'about' => 'When a person joins through an accepted job offer, starts their onboarding journey. Nothing is made twice, and a person added directly in the HR directory is left alone.',
+                'scope_type' => 'tenant', 'module' => 'talent', 'name' => 'Start onboarding when someone is hired',
+                'definition' => [
+                    'trigger' => ['kind' => 'event', 'event' => 'employee.hired', 'subject' => 'any'],
+                    'conditions' => [],
+                    'steps' => [['key' => 'start_onboarding', 'type' => 'talent.start_onboarding', 'when' => [], 'params' => []]],
+                ],
+            ],
+            [
                 'key' => 'capability.gap_review',
                 'title' => 'Find a course for a skill gap',
                 'for' => 'HR and learning leads',

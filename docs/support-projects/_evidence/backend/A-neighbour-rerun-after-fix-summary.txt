@@ -1,0 +1,5 @@
+tests/Feature/SupportQueueAndProjectLinkTest.php | exit=0 | OK (28 tests, 151 assertions) 
+tests/Feature/TaskDetailCanFlagsTest.php | exit=0 | OK (5 tests, 26 assertions) 
+tests/Feature/WorkspaceOngoingAndVisibilityTest.php | exit=0 | OK (20 tests, 112 assertions) 
+tests/Feature/TaskListAndSearchVisibilityTest.php | exit=0 | OK (8 tests, 56 assertions) 
+DONE

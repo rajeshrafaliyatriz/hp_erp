@@ -37,7 +37,16 @@ DB::transaction(function () use (&$deleted) {
 
     $userIds = DB::table('tbluser')->whereIn('sub_institute_id', SENTINELS)->pluck('id')->all();
     $profileIds = DB::table('tbluserprofilemaster')->whereIn('sub_institute_id', SENTINELS)->pluck('id')->all();
-    $fieldIds = Schema::hasTable('tblcustom_fields') ? DB::table('tblcustom_fields')->whereIn('sub_institute_id', SENTINELS)->pluck('id')->all() : [];
+    // A sentinel organisation's fields, AND any field a sentinel person made or that came from a sentinel organisation: a field OFFERED to the platform has no owner organisation (NULL), so
+    // keying on the organisation alone would leave it behind, and its `created_by` foreign key would then block removing the person.
+    $fieldIds = [];
+    if (Schema::hasTable('tblcustom_fields')) {
+        $fieldIds = DB::table('tblcustom_fields')->whereIn('sub_institute_id', SENTINELS)->orWhereIn('created_by', $userIds)->pluck('id')->all();
+
+        if (Schema::hasTable('g2g_field_meta') && Schema::hasColumn('g2g_field_meta', 'origin_sub_institute_id')) {
+            $fieldIds = array_values(array_unique(array_merge($fieldIds, DB::table('g2g_field_meta')->whereIn('origin_sub_institute_id', SENTINELS)->pluck('field_id')->all())));
+        }
+    }
 
     // custom-field data first (the options point at the definitions by a foreign key)
     if (Schema::hasTable('g2g_custom_field_values')) {

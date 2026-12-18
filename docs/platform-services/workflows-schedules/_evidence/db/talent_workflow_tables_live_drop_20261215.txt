@@ -1,0 +1,23 @@
+##### 1. DB3 before-image
+== live (128.199.17.97) mode=image 2026-12-15 10:47:55 UTC
+  talent_workflows             8 rows, checksum e17276cb0ee753ccd55c9f40f180d994
+  talent_workflow_stages       5 rows, checksum 8ff58a9a28f499d7a4cda445ea0b70a4
+  talent_workflow_approvers    3 rows, checksum 06ac0111f630595ccc55c7d50b42ab6b
+image written: C:\Users\MILAN\Downloads\hp_erp\Docs\platform-services\workflows-schedules\_evidence\db/talent_workflow_tables_image_live_20261215_104756.json
+image=docs/platform-services/workflows-schedules/_evidence/db/talent_workflow_tables_image_live_20261215_104756.json
+##### 2. DB3 probe (scratch copies on MariaDB 10.1)
+== live (128.199.17.97) mode=probe 2026-12-15 10:47:57 UTC
+  talent_workflows             scratch copy: 8 rows in, dropped, gone
+  talent_workflow_stages       scratch copy: 5 rows in, dropped, gone
+  talent_workflow_approvers    scratch copy: 3 rows in, dropped, gone
+##### 3. DB3 migration (one file)
+  2027_01_16_120000_drop_dead_talent_workflow_tables ................................................... 356.32ms DONE
+
+##### 4. DB3 read back
+  talent_workflows             exists=no rows=0 engine=-
+  talent_workflow_stages       exists=no rows=0 engine=-
+  talent_workflow_approvers    exists=no rows=0 engine=-
+== live (128.199.17.97) mode=verify 2026-12-15 10:48:12 UTC
+  talent_workflows             DIFFERENT (image e17276cb0ee753ccd55c9f40f180d994, now missing)
+  talent_workflow_stages       DIFFERENT (image 8ff58a9a28f499d7a4cda445ea0b70a4, now missing)
+  talent_workflow_approvers    DIFFERENT (image 06ac0111f630595ccc55c7d50b42ab6b, now missing)

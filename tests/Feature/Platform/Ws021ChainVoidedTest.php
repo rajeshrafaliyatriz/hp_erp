@@ -15,13 +15,17 @@ use Tests\Support\RecordingEventRecorder;
 use Tests\TestCase;
 
 /**
- * WS-021: when ONE step of an active approval chain cannot be turned into an approver, the whole chain is abandoned, nothing is frozen onto the record, and the record goes
- * through as if no chain had been configured. The person who built the chain is never told, and neither is anyone else.
+ * WS-021: when ONE step of an active approval chain cannot be turned into an approver, the chain cannot be used.
  *
- * THIS FILE CHANGES NO BEHAVIOUR. It does two things:
+ * HISTORY. Until 15 Dec 2026 the whole chain was then abandoned, nothing was frozen onto the record, and the record went through as if no chain had been configured: nobody was
+ * told. This file first PINNED that (a "characterisation": a later change had to be a deliberate edit of these tests and not an accident). The owner then left the decision to the
+ * engineer ("take the best decision, nothing half-done"), and the tests below were edited ON PURPOSE to the new behaviour:
  *
- *   1. CHARACTERISATION: it pins what happens today, cause by cause, so a later change (the lead's fail-closed design) is a deliberate edit of these tests and not an accident.
- *   2. THE AUDIT EVENT: when it happens, one `platform.approval.chain_voided` event says which organisation, which workflow point, which record, which chain and WHY. It is
+ *   NOW: a chain somebody configured is never silently dropped and never blocks the business. The record is gated by ONE step of its own, asked of an administrator
+ *   ("Administrator check: the approval chain could not be read"); an administrator decides it in the usual way. Leave already behaves like this (pinned last).
+ *
+ *   1. THE NEW BEHAVIOUR, cause by cause, and what the fallback step is and who may decide it.
+ *   2. THE AUDIT EVENT, unchanged in shape: one `platform.approval.chain_voided` event says which organisation, which workflow point, which record, which chain and WHY. It is
  *      recorded after the decision is made and can change nothing: an event store that is down must leave the outcome as it was (pinned below).
  *
  * Where the fall-through is: `ApprovalEngine::chainFor()` ends in `translateSteps(...) ?? []`, and `translateSteps()` returns null for the first step `translateOneStep()`
@@ -79,7 +83,7 @@ class Ws021ChainVoidedTest extends TestCase
 
     // ─── 1. today's behaviour, cause by cause ──────────────────────────────────────────────────────────────────────────────────────────
 
-    public function test_one_step_that_cannot_be_honoured_voids_the_whole_chain_and_the_record_gets_no_approval(): void
+    public function test_one_step_that_cannot_be_honoured_voids_the_whole_chain_and_an_administrator_is_asked_instead(): void
     {
         $this->recorder();
         $engine = new ApprovalEngine();
@@ -91,9 +95,11 @@ class Ws021ChainVoidedTest extends TestCase
             $steps = isset($bad['__not_a_step__']) ? [$this->step(), 'garbage'] : [$this->step(), $this->step($bad + ['id' => 'stp_bad', 'order' => 2, 'name' => 'Second'])];
             $this->chain(self::OFFER, $steps, 'active');
 
-            $this->assertSame([], $engine->chainFor(self::T, self::OFFER), "{$cause}: the chain is abandoned");
-            $this->assertSame([], $engine->openFor(self::T, self::OFFER, 'talent_offer', 41), "{$cause}: the record gets no approver");
-            $this->assertSame(0, DB::table('g2g_platform_approval_steps')->count(), "{$cause}: not even the good first step is frozen onto the record");
+            $this->assertSame(['administrator'], array_column($engine->chainFor(self::T, self::OFFER), 'approver_role'), "{$cause}: the chain is abandoned, one administrator step stands in");
+            $this->assertSame(['administrator'], $engine->openFor(self::T, self::OFFER, 'talent_offer', 41), "{$cause}: the record gets an administrator to decide it, not nobody");
+            $rows = DB::table('g2g_platform_approval_steps')->get();
+            $this->assertCount(1, $rows, "{$cause}: not even the good first step is frozen onto the record: only the administrator check");
+            $this->assertSame('pending', $rows[0]->status);
         }
     }
 
@@ -140,9 +146,9 @@ class Ws021ChainVoidedTest extends TestCase
         $engine = new ApprovalEngine();
 
         $empty = $this->chain(self::OFFER, [], 'active');
-        $this->assertSame([], $engine->openFor(self::T, self::OFFER, 'talent_offer', 1));
+        $this->assertSame(['administrator'], $engine->openFor(self::T, self::OFFER, 'talent_offer', 1));
         DB::table('g2g_platform_workflows')->where('id', $empty)->update(['steps' => 'this is not json']);
-        $this->assertSame([], $engine->openFor(self::T, self::OFFER, 'talent_offer', 2));
+        $this->assertSame(['administrator'], $engine->openFor(self::T, self::OFFER, 'talent_offer', 2));
 
         $lines = $recorder->of('platform.approval.chain_voided');
         $this->assertCount(2, $lines, 'both are audited: the chain governs, and gives the record nothing');
@@ -194,6 +200,7 @@ class Ws021ChainVoidedTest extends TestCase
         $this->assertSame('talent_offer', $payload['record_type']);
         $this->assertSame(41, $payload['record_id']);
         $this->assertSame('Step 2 ("HR") cannot be used: it names the role "hr_manger", which this system does not have.', $payload['reason']);
+        $this->assertStringContainsString('administrator check was opened in its place', $payload['effect'], 'the event says what was done about it, not that nothing was');
     }
 
     public function test_each_cause_is_put_in_words(): void
@@ -222,7 +229,7 @@ class Ws021ChainVoidedTest extends TestCase
         $chain = $this->chain('talent.recruitment.requisition', [$this->step(['approver_type' => 'role', 'approver' => 'ghost', 'name' => 'Boss'])], 'active');
 
         // the posting does not exist yet: this is the question `store()` asks to decide between 'Requested' and 'Active'
-        $this->assertFalse((new RequisitionApprovalWorkflow())->wouldApply(self::T), 'the posting goes live: ungated');
+        $this->assertTrue((new RequisitionApprovalWorkflow())->wouldApply(self::T), 'the posting is held for an administrator: it is no longer ungated');
 
         $lines = $recorder->of('platform.approval.chain_voided');
         $this->assertCount(1, $lines);
@@ -255,8 +262,8 @@ class Ws021ChainVoidedTest extends TestCase
         $recorder->failWith = 'the event store is down';
         $this->chain(self::OFFER, [$this->step(['approver_type' => 'role', 'approver' => 'ghost'])], 'active');
 
-        $this->assertSame([], (new ApprovalEngine())->openFor(self::T, self::OFFER, 'talent_offer', 41), 'same answer as when the event is written');
-        $this->assertSame(0, DB::table('g2g_platform_approval_steps')->count());
+        $this->assertSame(['administrator'], (new ApprovalEngine())->openFor(self::T, self::OFFER, 'talent_offer', 41), 'same answer as when the event is written');
+        $this->assertSame(1, DB::table('g2g_platform_approval_steps')->count(), 'the administrator check is still opened');
     }
 
     public function test_a_missing_event_table_changes_no_outcome_either(): void
@@ -264,7 +271,53 @@ class Ws021ChainVoidedTest extends TestCase
         // no recorder bound, no g2g_event table in this world: the real recorder throws on the insert
         $this->chain(self::OFFER, [$this->step(['approver_type' => 'role', 'approver' => 'ghost'])], 'active');
 
-        $this->assertSame([], (new ApprovalEngine())->openFor(self::T, self::OFFER, 'talent_offer', 41));
+        $this->assertSame(['administrator'], (new ApprovalEngine())->openFor(self::T, self::OFFER, 'talent_offer', 41));
+    }
+
+    // ─── the administrator check: what it is and who may decide it ─────────────────────────────────────────────────────────────────────
+
+    public function test_the_administrator_check_is_one_ordinary_pending_step_that_says_why_it_exists(): void
+    {
+        $chain = $this->chain(self::OFFER, [$this->step(['approver_type' => 'role', 'approver' => 'ghost'])], 'active');
+
+        (new ApprovalEngine())->openFor(self::T, self::OFFER, 'talent_offer', 41);
+
+        $row = DB::table('g2g_platform_approval_steps')->first();
+        $this->assertSame('Administrator check: the approval chain could not be read', $row->step_name);
+        $this->assertSame('administrator', $row->approver_role);
+        $this->assertNull($row->approver_user_id);
+        $this->assertSame(1, (int) $row->step_order);
+        $this->assertSame($chain, (int) $row->workflow_id, 'it points at the chain that could not be read, so a person can find and fix it');
+        $this->assertSame(self::OFFER, $row->flow_key);
+        $this->assertSame('none', $row->on_breach, 'no clock: it simply waits for an administrator');
+        $this->assertNotNull($row->pending_since);
+    }
+
+    public function test_only_an_administrator_may_decide_it_and_deciding_it_finishes_the_approval(): void
+    {
+        $this->chain(self::OFFER, [$this->step(['approver_type' => 'role', 'approver' => 'ghost'])], 'active');
+        $engine = new ApprovalEngine();
+        $engine->openFor(self::T, self::OFFER, 'talent_offer', 41);
+        $step = $engine->currentStep('talent_offer', 41);
+
+        $this->assertTrue($engine->roleMayDecide($step, 'administrator', 1));
+        $this->assertFalse($engine->roleMayDecide($step, 'hr_manager', 2), 'an HR manager does not stand in for the broken chain');
+        $this->assertFalse($engine->roleMayDecide($step, 'employee', 3));
+
+        // recordDecision builds the approver's name with MySQL's CONCAT_WS, which sqlite does not have.
+        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT_WS', fn ($separator, ...$parts) => implode($separator, array_filter($parts, fn ($p) => $p !== null && $p !== '')), -1);
+        $result = $engine->recordDecision('talent_offer', 41, $step, 'approved', ['user_id' => $this->user()]);
+        $this->assertTrue($result['final'], 'one administrator decision completes the approval');
+        $this->assertSame('approved', $result['status']);
+    }
+
+    public function test_a_chain_that_can_be_read_is_not_replaced_and_no_chain_still_means_nothing_to_enforce(): void
+    {
+        $engine = new ApprovalEngine();
+        $this->assertSame([], $engine->openFor(self::T, self::OFFER, 'talent_offer', 1), 'no chain: nothing is enforced, exactly as before');
+
+        $this->chain(self::OFFER, [$this->step()], 'active');
+        $this->assertSame(['reporting_manager'], $engine->openFor(self::T, self::OFFER, 'talent_offer', 2), 'a good chain is used as it is');
     }
 
     // ─── leave is the one point that is NOT ungated ────────────────────────────────────────────────────────────────────────────────────

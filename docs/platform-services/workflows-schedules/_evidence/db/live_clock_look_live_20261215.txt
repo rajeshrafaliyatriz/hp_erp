@@ -1,0 +1,12 @@
+== live 2026-12-15 09:23:50 UTC (now)
+engine heartbeat rows: [{"host":"lms.triz.co.in","last_tick_at":"2026-12-15 07:29:17.105","ticks":1,"last_error":null}]
+task-ledger rows in the last 24 h: 3
+   host lms.triz.co.in: 3 rows, 2026-12-15 07:29:15.165 to 2026-12-15 07:29:17.214
+the 6 newest ledger rows: 
+   #7 communications:dispatch 2026-12-15 07:29:17.214 ok lms.triz.co.in
+   #6 automations:tick 2026-12-15 07:29:16.236 ok lms.triz.co.in
+   #5 signals:connectors:sync-scheduled 2026-12-15 07:29:15.165 ok lms.triz.co.in
+   #4 signals:connectors:sync-scheduled 2026-12-09 11:32:41.515 ok lms.triz.co.in
+   #3 g2g:graph-drain 2026-12-09 11:32:41.485 skipped lms.triz.co.in
+   #2 leave.escalate 2026-09-28 10:29:58.775 ok LAPTOP-M6T4LHH9
+newest ledger start: 2026-12-15 07:29:17.214 (1.9 hours ago)

@@ -1,0 +1,344 @@
+{
+    "connection": "live",
+    "host": "128.199.17.97",
+    "database": "hp_erp",
+    "version": "10.1.48-MariaDB",
+    "started": "2026-12-15T12:22:10+00:00",
+    "budget_ms_p95": 300,
+    "runs_per_query": 25,
+    "answers": 100000,
+    "people": 2500,
+    "sanity_number_filter": {
+        "number": "52.8",
+        "people_by_text": 5,
+        "people_by_cast": 5,
+        "agree": true
+    },
+    "queries": {
+        "list, no custom filter (the baseline: today's list)": {
+            "rows_returned": 2000,
+            "server_ms": {
+                "p50": 0.19,
+                "p95": 0.56,
+                "max": 9.89
+            },
+            "wall_ms": {
+                "p50": 78.94,
+                "p95": 212.82,
+                "max": 407.58
+            },
+            "plan": [
+                {
+                    "table": "u",
+                    "type": "ref",
+                    "key": "idx_org",
+                    "rows": 1999,
+                    "extra": "Using where; Using filesort",
+                    "select_type": "SIMPLE"
+                }
+            ],
+            "budget_ms": 300,
+            "within_budget": true
+        },
+        "list, 1 condition: text contains": {
+            "rows_returned": 100,
+            "server_ms": {
+                "p50": 0.15,
+                "p95": 0.21,
+                "max": 54.09
+            },
+            "wall_ms": {
+                "p50": 55.98,
+                "p95": 98.15,
+                "max": 112
+            },
+            "plan": [
+                {
+                    "table": "u",
+                    "type": "ref",
+                    "key": "idx_org",
+                    "rows": 1999,
+                    "extra": "Using where; Using filesort",
+                    "select_type": "PRIMARY"
+                },
+                {
+                    "table": "cfv",
+                    "type": "eq_ref",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 1,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "PRIMARY"
+                }
+            ],
+            "budget_ms": 300,
+            "within_budget": true
+        },
+        "list, 1 condition: pick one is any of two": {
+            "rows_returned": 1004,
+            "server_ms": {
+                "p50": 0.17,
+                "p95": 0.21,
+                "max": 20.4
+            },
+            "wall_ms": {
+                "p50": 58.1,
+                "p95": 83.48,
+                "max": 96.09
+            },
+            "plan": [
+                {
+                    "table": "u",
+                    "type": "ref",
+                    "key": "idx_org",
+                    "rows": 1999,
+                    "extra": "Using where; Using filesort",
+                    "select_type": "PRIMARY"
+                },
+                {
+                    "table": "cfv",
+                    "type": "eq_ref",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 1,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "PRIMARY"
+                }
+            ],
+            "budget_ms": 300,
+            "within_budget": true
+        },
+        "list, 1 condition: number equals": {
+            "rows_returned": 5,
+            "server_ms": {
+                "p50": 0.14,
+                "p95": 0.2,
+                "max": 21.13
+            },
+            "wall_ms": {
+                "p50": 58.05,
+                "p95": 90.51,
+                "max": 100.14
+            },
+            "plan": [
+                {
+                    "table": "u",
+                    "type": "ref",
+                    "key": "idx_org",
+                    "rows": 1999,
+                    "extra": "Using where; Using filesort",
+                    "select_type": "PRIMARY"
+                },
+                {
+                    "table": "cfv",
+                    "type": "eq_ref",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 1,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "PRIMARY"
+                }
+            ],
+            "budget_ms": 300,
+            "within_budget": true
+        },
+        "list, 3 conditions together": {
+            "rows_returned": 0,
+            "server_ms": {
+                "p50": 0.16,
+                "p95": 0.24,
+                "max": 58.71
+            },
+            "wall_ms": {
+                "p50": 57.86,
+                "p95": 90.07,
+                "max": 132.79
+            },
+            "plan": [
+                {
+                    "table": "u",
+                    "type": "ref",
+                    "key": "idx_org",
+                    "rows": 1999,
+                    "extra": "Using where; Using filesort",
+                    "select_type": "PRIMARY"
+                },
+                {
+                    "table": "cfv",
+                    "type": "eq_ref",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 1,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "PRIMARY"
+                },
+                {
+                    "table": "cfv",
+                    "type": "eq_ref",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 1,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "PRIMARY"
+                },
+                {
+                    "table": "cfv",
+                    "type": "eq_ref",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 1,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "PRIMARY"
+                }
+            ],
+            "budget_ms": 300,
+            "within_budget": true
+        },
+        "list, 5 conditions together (the most one request may carry)": {
+            "rows_returned": 0,
+            "server_ms": {
+                "p50": 0.18,
+                "p95": 0.27,
+                "max": 34.77
+            },
+            "wall_ms": {
+                "p50": 57.57,
+                "p95": 95.96,
+                "max": 102.71
+            },
+            "plan": [
+                {
+                    "table": "u",
+                    "type": "ref",
+                    "key": "idx_org",
+                    "rows": 1999,
+                    "extra": "Using where; Using filesort",
+                    "select_type": "PRIMARY"
+                },
+                {
+                    "table": "cfv",
+                    "type": "eq_ref",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 1,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "PRIMARY"
+                },
+                {
+                    "table": "cfv",
+                    "type": "eq_ref",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 1,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "PRIMARY"
+                },
+                {
+                    "table": "cfv",
+                    "type": "eq_ref",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 1,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "PRIMARY"
+                },
+                {
+                    "table": "cfv",
+                    "type": "eq_ref",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 1,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "PRIMARY"
+                },
+                {
+                    "table": "cfv",
+                    "type": "eq_ref",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 1,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "PRIMARY"
+                }
+            ],
+            "budget_ms": 300,
+            "within_budget": true
+        },
+        "count of a filtered list (the total in the reply)": {
+            "rows_returned": 1,
+            "server_ms": {
+                "p50": 0.15,
+                "p95": 0.22,
+                "max": 17.53
+            },
+            "wall_ms": {
+                "p50": 58.38,
+                "p95": 97.92,
+                "max": 115.36
+            },
+            "plan": [
+                {
+                    "table": "u",
+                    "type": "ref",
+                    "key": "idx_org",
+                    "rows": 1999,
+                    "extra": "Using where",
+                    "select_type": "PRIMARY"
+                },
+                {
+                    "table": "cfv",
+                    "type": "eq_ref",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 1,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "PRIMARY"
+                }
+            ],
+            "budget_ms": 300,
+            "within_budget": true
+        },
+        "the answers of a page of 500 people, the 3 fields the table shows as columns (every page load)": {
+            "rows_returned": 1500,
+            "server_ms": {
+                "p50": 0.22,
+                "p95": 0.29,
+                "max": 9.68
+            },
+            "wall_ms": {
+                "p50": 84.79,
+                "p95": 109.75,
+                "max": 114.18
+            },
+            "plan": [
+                {
+                    "table": "zz_probe_fs_scale_values",
+                    "type": "range",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 1500,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "SIMPLE"
+                }
+            ],
+            "budget_ms": 300,
+            "within_budget": true
+        },
+        "the answers of 500 people, all 40 fields (one of four calls of a download of 2,000 people, on demand)": {
+            "rows_returned": 20000,
+            "server_ms": {
+                "p50": 103.53,
+                "p95": 180.92,
+                "max": 373.46
+            },
+            "wall_ms": {
+                "p50": 364.33,
+                "p95": 609.46,
+                "max": 844.23
+            },
+            "plan": [
+                {
+                    "table": "zz_probe_fs_scale_values",
+                    "type": "ref",
+                    "key": "g2g_cfv_record_field_unique",
+                    "rows": 49787,
+                    "extra": "Using index condition; Using where",
+                    "select_type": "SIMPLE"
+                }
+            ],
+            "budget_ms": 1000,
+            "within_budget": true
+        }
+    },
+    "worst_server_p95_ms": 0.56,
+    "verdict": "every query is within its budget",
+    "scratch_tables_left": [],
+    "finished": "2026-12-15T12:23:07+00:00"
+}

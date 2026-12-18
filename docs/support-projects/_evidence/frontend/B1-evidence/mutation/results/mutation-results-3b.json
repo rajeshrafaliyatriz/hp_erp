@@ -1,0 +1,146 @@
+[
+  {
+    "id": "deps.ts: the feed is believed when nothing moved",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 56
+  },
+  {
+    "id": "deps.ts: only violated edges ask for a move",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 56
+  },
+  {
+    "id": "intents.ts: refusal code of a finished task",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 72
+  },
+  {
+    "id": "intents.ts: milestone: a finished one is not moved",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 72
+  },
+  {
+    "id": "intents.ts: milestone: the target",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 72
+  },
+  {
+    "id": "intents.ts: milestone: no change",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 72
+  },
+  {
+    "id": "deps.ts: arrow direction",
+    "result": "KILLED",
+    "failed": 6,
+    "passed": 51
+  },
+  {
+    "id": "deps.ts: because: strictest first",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 56
+  },
+  {
+    "id": "deps.ts: moves in the order of the rows",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 57
+  },
+  {
+    "id": "deps.ts: incomplete wording",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 56
+  },
+  {
+    "id": "deps.ts: edges to hidden rows are not drawn",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 57
+  },
+  {
+    "id": "deps.ts: the lag counts",
+    "result": "KILLED",
+    "failed": 5,
+    "passed": 52
+  },
+  {
+    "id": "pending.ts: retry takes a new sequence number",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 28
+  },
+  {
+    "id": "pending.ts: a settled move is remembered until the next list",
+    "result": "KILLED",
+    "failed": 7,
+    "passed": 23
+  },
+  {
+    "id": "pending.ts: failure message is kept",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 28
+  },
+  {
+    "id": "pending.ts: the conflict names who",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 29
+  },
+  {
+    "id": "intents.ts: a changed start key",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 72
+  },
+  {
+    "id": "intents.ts: a changed due key",
+    "result": "KILLED",
+    "failed": 8,
+    "passed": 65
+  },
+  {
+    "id": "intents.ts: a drop on a dated task",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 72
+  },
+  {
+    "id": "keyboard.ts: home in a cell",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 30
+  },
+  {
+    "id": "keyboard.ts: roving default",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 29
+  },
+  {
+    "id": "keyboard.ts: focus clamp cell",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 30
+  },
+  {
+    "id": "keyboard.ts: conflict names who",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 30
+  },
+  {
+    "id": "keyboard.ts: year in a message",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 31
+  }
+]

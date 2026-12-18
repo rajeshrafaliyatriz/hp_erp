@@ -1,0 +1,125 @@
+start 11:11:52
+=== A. per-file front-end run (my own check of Track H)
+front-end per-file run started 11:04:46, g2gv0 HEAD 919b3fc2
+catalog.test.ts                    exit=0      3s  # tests 27 # pass 27 # fail 0 # cancelled 0 
+client.test.ts                     exit=0     13s  # tests 28 # pass 28 # fail 0 # cancelled 0 
+diff.test.ts                       exit=0      5s  # tests 14 # pass 14 # fail 0 # cancelled 0 
+format.test.ts                     exit=0      9s  # tests 6 # pass 6 # fail 0 # cancelled 0 
+hub-query.test.ts                  exit=0      4s  # tests 10 # pass 10 # fail 0 # cancelled 0 
+labels.test.ts                     exit=0      6s  # tests 14 # pass 14 # fail 0 # cancelled 0 
+launcher-tile.test.ts              exit=0      4s  # tests 3 # pass 3 # fail 0 # cancelled 0 
+map-layout.test.ts                 exit=0      3s  # tests 7 # pass 7 # fail 0 # cancelled 0 
+rail.test.ts                       exit=0      4s  # tests 19 # pass 19 # fail 0 # cancelled 0 
+run-state.test.ts                  exit=0      6s  # tests 31 # pass 31 # fail 0 # cancelled 0 
+steps.test.ts                      exit=0      4s  # tests 33 # pass 33 # fail 0 # cancelled 0 
+validate.test.ts                   exit=0      5s  # tests 25 # pass 25 # fail 0 # cancelled 0 
+controls-screen.test.tsx           exit=0     66s  # tests 32 # pass 32 # fail 0 # cancelled 0 
+create-sheet-screen.test.tsx       exit=0     39s  # tests 23 # pass 23 # fail 0 # cancelled 0 
+hub-screen.test.tsx                exit=0     35s  # tests 33 # pass 33 # fail 0 # cancelled 0 
+map-screen.test.tsx                exit=0     18s  # tests 7 # pass 7 # fail 0 # cancelled 0 
+run-screen.test.tsx                exit=0     41s  # tests 54 # pass 54 # fail 0 # cancelled 0 
+workspace-screen.test.tsx          exit=0    110s  # tests 102 # pass 102 # fail 0 # cancelled 0 
+done 11:11:20
+
+[exited with code 0]
+=== B. front-end mutation sweep 11:11:52
+BASELINE {'returncode': 0, 'pass': 314, 'fail': 0, 'hung': False, 'seconds': 134, 'first_failing': []}
+CAUGHT 1/15 - F-02: when the page is clean and published, Start a run is no longer the one filled button ['is Start a run for a published process that is saved and has nothing to publish, with Publish switched off', 'the header has one filled button: the one t
+CAUGHT 2/15 - F-01: closing the tab or refreshing with unsaved steps no longer asks (the unsaved guard i ['asks the browser to ask before the page is closed or reloaded, only while there is something unsaved', 'the mark that says there is work that is not save
+CAUGHT 3/15 - F-01: Start a run, Make a copy, Delete and the back link never ask, even with unsaved edit ['asks before Start a run, says what is lost, and opens the run only when the person says so', 'asks before Make a copy, which is made from the saved proce
+CAUGHT 4/15 - Notify: 'Anyone with a role' is offered again for the person a Notify step tells ['is told to a named person or a way of finding one, and never to "Anyone with a role", which has no single person to tell', 'a Notify step and a step given to a rol
+CAUGHT 5/15 - F-08: 'Open my tasks' is shown to every viewer who can see a task, not only the holder ['whoever started the run may skip the step, give it to someone else and cancel the run, but not complete it for the holder', 'somebody else is given no button
+CAUGHT 6/15 - Notify: the screen's own check no longer asks for a person to tell ['is a problem while nobody is named, in the words the server uses for it, and stops being one when somebody is', 'a Notify step and a step given to a role', "a Notify step needs 
+CAUGHT 7/15 - F-22: the sentence about what was just done never clears itself ['clears itself after a few seconds, and at once when the person does something else', 'the sentence about what was just done', 'clears itself after a few seconds, and at the next ed
+MISSED 8/15 - F-04: a long step title is cut in the middle of a word again [] fail=0  (1 s)
+CAUGHT 9/15 - F-07: a run is titled by its process name before the person or thing it is about ['is titled by what it is about, and says the name it was given by hand first in the line under it, then the process and its version, then who started it and when', 
+CAUGHT 10/15 - F-12: the paste-a-list count says 'not read' for every note as well as every problem ['counts only the lines that were not read as steps: a line read with a caveat was read', 'says nothing is wrong, and lets the list be opened, when every line w
+CAUGHT 11/15 - F-03: the title of a step no longer stretches over the whole card ['opens as a whole: its title is the one button, stretched over the card, and the buttons that move the step sit above it', 'a step card'] fail=1  (104 s)
+CAUGHT 12/15 - F-06: the administrator's 'Complete for them' is the loudest button again ['makes "Complete for them" an outline button: done for somebody else, it is not the loudest thing on the page', 'what is said beside the title of a step'] fail=1  (25 s)
+CAUGHT 13/15 - F-06: the person whose turn it is sees 'Now' and 'Your turn' together again ['says "Waiting on you" to the person it is waiting on, and puts "Your turn" in place of the state of their step', 'whose turn it is', 'is one quiet "Your turn" for the 
+CAUGHT 14/15 - F-10: the Map frame is a fixed 512 px again whatever the number of steps ['is as tall as its steps, never under 512 px and never over 960 px, so a long process is not squeezed into a fixed box', 'the picture of the map'] fail=1  (18 s)
+CAUGHT 15/15 - the role-step line no longer tells people that nobody is told by themselves ['says under "Anyone with a role" that nobody is told by themselves, and says it for that kind only', 'a Notify step and a step given to a role'] fail=1  (31 s)
+{"mutants": 15, "caught": 14, "errors": 0, "files_restored_byte_for_byte": true}
+MUTANT-like leftovers in g2gv0: 0
+=== C. browser passes 11:27:29
+pass 2c reads the department id from the sentinel manifest
+--- pass 2 (journeys, links ON)
+FAIL J2 ran to its end without an exception  TimeoutError: page.goto: Timeout 170000ms exceeded.
+FAIL J5a ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+FAIL J4 ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+FAIL J5b ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+FAIL J6 ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+FAIL J3 ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+2 ok, 6 failed; console errors 0, page errors 0, failed requests 0
+--- pass 2b (the person whose turn it is, links ON)
+--- pass 1 (screens at 1440 and 390; process  run )
+hub-admin@1440 {"shot":"D:\\dev\\pb-browser-2026-12-16\\after-hub-admin-1440.png","axe":["landmark-banner-is-top-level:moderate:1","landmark-main-is-top-level:moderate:1"],"small":51,"hscroll":false,"console":0,"requests":[]}
+workspace-admin@1440 {"error":"TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=Steps') to be visible\u001b[22m\n","shot":"D:\\dev\\pb-browser-2026-12-16\\after-work
+workspace-map@1440 {"shot":"D:\\dev\\pb-browser-2026-12-16\\after-workspace-map-1440.png","axe":["heading-order:moderate:1","landmark-banner-is-top-level:moderate:1","landmark-main-is-top-level:moderate:1"],"small":13,"hscroll":fa
+workspace-history@1440 {"error":"TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=History') to be visible\u001b[22m\n","shot":"D:\\dev\\pb-browser-2026-12-16\\after-
+run-admin@1440 {"error":"TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=Waiting') to be visible\u001b[22m\n","shot":"D:\\dev\\pb-browser-2026-12-16\\after-run-admi
+run-assignee@1440 {"error":"TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=Waiting') to be visible\u001b[22m\n","shot":"D:\\dev\\pb-browser-2026-12-16\\after-run-a
+hub-viewer@1440 {"shot":"D:\\dev\\pb-browser-2026-12-16\\after-hub-viewer-1440.png","axe":["landmark-banner-is-top-level:moderate:1","landmark-main-is-top-level:moderate:1"],"small":50,"hscroll":false,"console":0,"requests":[]}
+hub-no-right@1440 {"shot":"D:\\dev\\pb-browser-2026-12-16\\after-hub-no-right-1440.png","axe":["landmark-banner-is-top-level:moderate:1","landmark-main-is-top-level:moderate:1"],"small":13,"hscroll":false,"console":4,"requests":["
+hub-tenant-b@1440 {"shot":"D:\\dev\\pb-browser-2026-12-16\\after-hub-tenant-b-1440.png","axe":["landmark-banner-is-top-level:moderate:1","landmark-main-is-top-level:moderate:1"],"small":16,"hscroll":false,"console":0,"requests":[]
+my-tasks-assignee@1440 {"shot":"D:\\dev\\pb-browser-2026-12-16\\after-my-tasks-assignee-1440.png","axe":["button-name:critical:2","color-contrast:serious:3","landmark-banner-is-top-level:moderate:1","landmark-main-is-top-level:mod
+hub-admin@390 {"shot":"D:\\dev\\pb-browser-2026-12-16\\after-hub-admin-390.png","axe":["landmark-banner-is-top-level:moderate:1","landmark-main-is-top-level:moderate:1"],"small":30,"hscroll":false,"console":0,"requests":[]}
+workspace-admin@390 {"error":"TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=Steps') to be visible\u001b[22m\n","shot":"D:\\dev\\pb-browser-2026-12-16\\after-works
+workspace-map@390 {"shot":"D:\\dev\\pb-browser-2026-12-16\\after-workspace-map-390.png","axe":["heading-order:moderate:1","landmark-banner-is-top-level:moderate:1","landmark-main-is-top-level:moderate:1"],"small":13,"hscroll":fals
+workspace-history@390 {"error":"Error: page.waitForSelector: Target crashed \nCall log:\n\u001b[2m  - waiting for locator('text=History') to be visible\u001b[22m\n","shot":null,"axe":[],"console":2,"requests":["404 GET /api/platfo
+--- pass 2c (the Department tab)
+FAIL a_head at 1440 ran to its end without an exception  TimeoutError: locator.waitFor: Timeout 280000ms exceeded.
+FAIL a_admin at 390 ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+3 ok, 2 failed
+--- pass 3 (keyboard and axe)
+FAIL K1 Tab reaches "New process" on the hub within 12 presses  20 presses; nextjs-portal "" > button "Expand sidebar" > button "Main Dashboard. Click to open Main Dashboard." > button "Organizational Management. Click to open Org
+OK   K4 every control passed on the way shows a visible focus indicator  []
+OK   A1 axe new-process-sheet at 1440: no serious or critical violation  none
+OK   A1 axe hub at 1440: no serious or critical violation  moderate landmark-banner-is-top-level x1 (header); moderate landmark-main-is-top-level x1 (main)
+FAIL K1-K4 ran to their end without an exception  TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.
+OK   A1 axe hub at 390: no serious or critical violation  moderate landmark-banner-is-top-level x1 (header); moderate landmark-main-is-top-level x1 (main)
+10 ok, 2 failed
+=== D. dev rehearsal of process:migrate-legacy 12:05:20
+counts before the seed:  {"processes":14,"runs":10,"tasks":18,"groups":2}
+FAILED, nothing written: SQLSTATE[23000]: Integrity constraint violation: 1452 Cannot add or update a child row: a foreign key constraint fails (`hp_erp`.`task`, CONSTRAINT `task_created_by_foreign` F
+counts after the seed:   {"processes":14,"runs":10,"tasks":18,"groups":2}
+  parity mismatches            0
+  errors                       0
+Parity report: C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/7dc3d503-9087-4296-a357-0570d9c09f52/scratchpad/rehearsal/1-dry.json
+  written read back task links 9
+  written read back differences 0
+Parity report: C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/7dc3d503-9087-4296-a357-0570d9c09f52/scratchpad/rehearsal/2-apply.json
+counts after apply:      {"processes":14,"runs":10,"tasks":18,"groups":2}
+  written read back differences 0
+Parity report: C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/7dc3d503-9087-4296-a357-0570d9c09f52/scratchpad/rehearsal/3-apply-again.
+counts after 2nd apply:  {"processes":14,"runs":10,"tasks":18,"groups":2}
+[32mScanned: 0 elapsed wait step(s) found, 0 completed. 0 step(s) flagged due soon.[39m
+[32mReconciled: 2 step(s) examined, 0 where a step and its task disagreed, 0 put right.[39m
+  removed run events           0
+  removed task links           9
+Parity report: C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/7dc3d503-9087-4296-a357-0570d9c09f52/scratchpad/rehearsal/4-rollback.jso
+counts after rollback:   {"processes":14,"runs":10,"tasks":18,"groups":2}
+rollback leaves exactly what the seed left: YES
+  written read back task links 9
+  written read back differences 0
+Parity report: C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/7dc3d503-9087-4296-a357-0570d9c09f52/scratchpad/rehearsal/5-apply-after-
+--- 1-dry totals:
+{ "totals": {  "organisations": 1,  "processes": 0,  "already_migrated": 0,  "native_links": 9,  "orphan_tasks": 0,  "school_year_mismatches": 0,  "parity_mismatches": 0,  "errors": 0 }}
+
+--- 2-apply totals:
+{ "totals": {  "organisations": 1,  "processes": 0,  "already_migrated": 0,  "native_links": 9,  "orphan_tasks": 0,  "school_year_mismatches": 0,  "parity_mismatches": 0,  "errors": 0,  "written_processes": 0,  "written_steps": 0,  "written_edges": 0,  "written_versions": 0,  "written_runs": 0,  "written_run_steps": 0,  "written_task_links": 9,  "written_already_there": 0,  "written_read_back_proces
+
+--- 3-apply-again totals:
+{ "totals": {  "organisations": 1,  "processes": 0,  "already_migrated": 0,  "native_links": 0,  "orphan_tasks": 0,  "school_year_mismatches": 0,  "parity_mismatches": 0,  "errors": 0,  "written_processes": 0,  "written_steps": 0,  "written_edges": 0,  "written_versions": 0,  "written_runs": 0,  "written_run_steps": 0,  "written_task_links": 0,  "written_already_there": 0,  "written_read_back_proces
+
+--- 4-rollback totals:
+{ "totals": {  "organisations": 1,  "processes": 0,  "already_migrated": 0,  "native_links": 0,  "orphan_tasks": 0,  "school_year_mismatches": 0,  "parity_mismatches": 0,  "errors": 0,  "removed_processes": 0,  "removed_steps": 0,  "removed_edges": 0,  "removed_versions": 0,  "removed_runs": 0,  "removed_run_steps": 0,  "removed_run_events": 0,  "removed_task_links": 9 }}
+
+--- 5-apply-after-rollback totals:
+{ "totals": {  "organisations": 1,  "processes": 0,  "already_migrated": 0,  "native_links": 9,  "orphan_tasks": 0,  "school_year_mismatches": 0,  "parity_mismatches": 0,  "errors": 0,  "written_processes": 0,  "written_steps": 0,  "written_edges": 0,  "written_versions": 0,  "written_runs": 0,  "written_run_steps": 0,  "written_task_links": 9,  "written_already_there": 0,  "written_read_back_proces
+
+  removed task links           9
+Parity report: C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/7dc3d503-9087-4296-a357-0570d9c09f52/scratchpad/rehearsal/6-final-rollba
+nothing to remove: no id map
+counts after removing the rehearsal: {"processes":14,"runs":10,"tasks":18,"groups":2}
+ALL DONE 12:06:07

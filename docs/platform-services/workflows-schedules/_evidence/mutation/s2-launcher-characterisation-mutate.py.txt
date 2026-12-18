@@ -1,0 +1,243 @@
+"""Mutation proof for the characterisation tests of the old onboarding launcher (track S2-GM, 15 Dec 2026).
+
+My own copy of the idea in docs/platform-services/workflows-schedules/_evidence/mutation/mutate_automation_backend.py (that file is not touched). Each mutant puts ONE safeguard of
+App\\Services\\Events\\OnboardingLauncher or App\\Services\\Talent\\OnboardingJourneyFactory back to the dangerous state it exists to prevent and requires the test file to fail.
+
+    python s2gm_mutate.py check          # applies every mutant in memory and lints it; touches no file under app/, takes no lock
+    python s2gm_mutate.py run [ID ...]   # no ids: all of them
+
+Safety, because other people work in this tree:
+  - the PHPUnit lock directory (D:\\g2g-wpa1-work\\phpunit.lock, the one the wrapper uses) is held for the WHOLE of "break the file, run the tests, put the file back";
+  - the original bytes are read UNDER the lock, compared with the SHA-256 taken before the first mutant, and a file that someone else changed is never overwritten (the mutant is skipped);
+  - the original bytes are written back in a `finally` and again at exit, and every restore is checked against the SHA-256;
+  - the baseline (no mutation) must be green, so a red run always means "caught".
+Results go to this scratchpad folder only.
+"""
+import atexit
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = r'C:\Users\MILAN\Downloads\hp_erp'
+PHP = r'C:\xampp\php\php.exe'
+LOCK = r'D:\g2g-wpa1-work\phpunit.lock'
+OUT = os.path.dirname(os.path.abspath(__file__))
+TEST = 'tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php'
+
+LA = 'app/Services/Events/OnboardingLauncher.php'
+FA = 'app/Services/Talent/OnboardingJourneyFactory.php'
+
+# (id, what is put back to its dangerous state, file, [(exact text found once, replacement)])
+MUTATIONS = [
+    # ── the launcher ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    ('LA-01', 'the done short-circuit is gone: a delivered event is processed again', LA, [("        if ($done) {", "        if (false) {")]),
+    ('LA-02', 'the done check ignores WHICH consumer finished (another consumer\'s done row stops this one)', LA, [("            ->where('consumer', self::CONSUMER)\n            ->where('status', 'done')", "            ->where('status', 'done')")]),
+    ('LA-03', 'the done check ignores WHICH event finished', LA, [("            ->where('event_id', (int) $event->id)\n            ->where('consumer', self::CONSUMER)\n            ->where('status', 'done')", "            ->where('consumer', self::CONSUMER)\n            ->where('status', 'done')")]),
+    ('LA-04', 'ANY delivery row (failed, skipped) counts as done, so a failed event is never retried', LA, [("            ->where('status', 'done')\n            ->exists();", "            ->exists();")]),
+    ('LA-05', 'the no-offer skip is gone: a hire with no offer goes on to look up offer 0', LA, [("        if ($offerId <= 0) {", "        if (false) {")]),
+    ('LA-06', 'the no-offer skip is recorded as done, not skipped', LA, [("$this->ledger($event, 'skipped', 'no offer_id on the hire (direct entry, not an offer acceptance)');", "$this->ledger($event, 'done', 'no offer_id on the hire (direct entry, not an offer acceptance)');")]),
+    ('LA-07', 'the no-offer reason text changes', LA, [("'no offer_id on the hire (direct entry, not an offer acceptance)'", "'no offer'")]),
+    ('LA-08', 'the offer lookup no longer filters on the organisation (another organisation\'s offer is used)', LA, [("            ->where('o.id', $offerId)\n            ->where('o.sub_institute_id', $tenant)\n", "            ->where('o.id', $offerId)\n")]),
+    ('LA-09', 'the application join no longer filters on the organisation (another organisation\'s candidate is joined)', LA, [("$join->on('a.id', '=', 'o.application_id')->where('a.sub_institute_id', '=', $tenant);", "$join->on('a.id', '=', 'o.application_id');")]),
+    ('LA-10', 'an offer that is not found carries on (no return after the skip)', LA, [("' not found in this tenant');\n\n            return;", "' not found in this tenant');")]),
+    ('LA-11', 'the not-found reason text changes', LA, [("'offer ' . $offerId . ' not found in this tenant'", "'offer not found'")]),
+    ('LA-12', 'the department of the hire is not handed to the factory', LA, [("$offer->department_id = $payload['department_id'] ?? null;", "$offer->department_id = null;")]),
+    ('LA-13', 'the actor is no longer the system (NULL): a person is named on what nobody pressed', LA, [("$this->journeys->fromOffer($offer, $tenant, null);", "$this->journeys->fromOffer($offer, $tenant, 1);")]),
+    ('LA-14', 'a failure is no longer written to the ledger (the row stays as it was)', LA, [("$this->ledger($event, 'failed', mb_substr($e->getMessage(), 0, 500));", "// not written")]),
+    ('LA-15', 'a failure is written but as done', LA, [("$this->ledger($event, 'failed', mb_substr($e->getMessage(), 0, 500));", "$this->ledger($event, 'done', mb_substr($e->getMessage(), 0, 500));")]),
+    ('LA-16', 'a failure message is cut to 250, not 500', LA, [("mb_substr($e->getMessage(), 0, 500)", "mb_substr($e->getMessage(), 0, 250)")]),
+    ('LA-17', 'a failure message is cut in bytes, not characters', LA, [("mb_substr($e->getMessage(), 0, 500)", "substr($e->getMessage(), 0, 500)")]),
+    ('LA-18', 'an error that is not an exception escapes the ledger (catch Exception, not Throwable)', LA, [("        } catch (\\Throwable $e) {\n            $this->ledger($event, 'failed'", "        } catch (\\Exception $e) {\n            $this->ledger($event, 'failed'")]),
+    ('LA-19', 'the replay guard is gone', LA, [("        ReplayMode::assertNotReplaying(self::CONSUMER);", "        // no replay guard")]),
+    ('LA-20', 'the "already existed" reason is not written (done with no note)', LA, [("'journey already existed (' . ($result['reason'] ?? 'unknown') . ')'", "null")]),
+    ('LA-21', 'the "already existed" reason text changes', LA, [("'journey already existed ('", "'journey exists ('")]),
+    ('LA-22', 'every event type is handled', LA, [("return in_array($type, self::HANDLES, true);", "return true;")]),
+    ('LA-23', 'a payload that arrives as an array is no longer understood', LA, [("if (is_array($event->payload)) {", "if (false) {")]),
+    ('LA-24', 'the delivery time is written for every outcome, not only done', LA, [("'completed_at' => $status === 'done' ? now() : null,", "'completed_at' => now(),")]),
+    ('LA-25', 'attempts no longer counts up', LA, [("'attempts'     => DB::raw('attempts + 1'),", "'attempts'     => 1,")]),
+    # ── the factory ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    ('FA-01', 'the existing-journey check ignores the organisation (another organisation\'s journey of the same offer number blocks this one)', FA, [("            ->where('sub_institute_id', $tenant)\n            ->where('offer_id', $offer->id)\n            ->whereNull('deleted_at')\n            ->first(['id']);", "            ->where('offer_id', $offer->id)\n            ->whereNull('deleted_at')\n            ->first(['id']);")]),
+    ('FA-02', 'a deleted journey still counts as existing', FA, [("            ->whereNull('deleted_at')\n            ->first(['id']);", "            ->first(['id']);")]),
+    ('FA-03', 'the "already exists" answer says created', FA, [("                'created' => false,\n                'reason'  => 'already_exists',", "                'created' => true,\n                'reason'  => 'already_exists',")]),
+    ('FA-04', 'the "already exists" reason word changes', FA, [("'reason'  => 'already_exists',", "'reason'  => 'exists',")]),
+    ('FA-05', 'a new journey says created = false', FA, [("return ['journey' => $journey, 'created' => true, 'reason' => null];", "return ['journey' => $journey, 'created' => false, 'reason' => null];")]),
+    ('FA-06', 'the employee link ignores the organisation of the answer', FA, [("            ->where('offer_id', $offer->id)\n            ->where('sub_institute_id', $tenant)\n            ->where('decision', 'accepted')", "            ->where('offer_id', $offer->id)\n            ->where('decision', 'accepted')")]),
+    ('FA-07', 'the employee link takes an answer that is not accepted', FA, [("            ->where('decision', 'accepted')\n            ->whereNull('deleted_at')", "            ->whereNull('deleted_at')")]),
+    ('FA-08', 'the employee link takes a deleted answer', FA, [("            ->where('decision', 'accepted')\n            ->whereNull('deleted_at')\n            ->value('accepted_employee_id');", "            ->where('decision', 'accepted')\n            ->value('accepted_employee_id');")]),
+    ('FA-09', 'the fallback name loses its "#"', FA, [("'Candidate #' . ($offer->application_id ?? $offer->id)", "'Candidate ' . ($offer->application_id ?? $offer->id)")]),
+    ('FA-10', 'the name is no longer trimmed (a blank name is a name, a missing last name leaves a space)', FA, [("$name = trim(($offer->first_name ?? '') . ' ' . ($offer->last_name ?? ''));", "$name = (($offer->first_name ?? '') . ' ' . ($offer->last_name ?? ''));")]),
+    ('FA-11', 'the fallback name is built from the offer number, not the application number', FA, [("'Candidate #' . ($offer->application_id ?? $offer->id)", "'Candidate #' . ($offer->id ?? $offer->application_id)")]),
+    ('FA-12', 'the department of the offer object is not written to the journey', FA, [("'department_id'   => !empty($offer->department_id) ? (int) $offer->department_id : null,", "'department_id'   => null,")]),
+    ('FA-13', 'the report manager is not written to the journey', FA, [("'manager_id'      => !empty($offer->reportmanager) ? (int) $offer->reportmanager : null,", "'manager_id'      => null,")]),
+    ('FA-14', 'the candidate\'s location is not written to the journey', FA, [("'location'        => $offer->current_location ?? null,", "'location'        => null,")]),
+    ('FA-15', 'the task due dates count backwards from the joining date', FA, [("$joining->copy()->addDays($task['day_offset'])->toDateString()", "$joining->copy()->subDays($task['day_offset'])->toDateString()")]),
+    ('FA-16', 'a journey with no joining date gets invented due dates (counted from today)', FA, [("'due_date'         => $joining\n                    ? $joining->copy()->addDays($task['day_offset'])->toDateString()\n                    : null,", "'due_date'         => ($joining ?? $now)->copy()->addDays($task['day_offset'])->toDateString(),")]),
+    ('FA-17', 'the offer-accepted step is not marked completed', FA, [("'status'           => $stage['stage_key'] === 'offer_accepted' ? 'completed' : 'pending',", "'status'           => 'pending',")]),
+    ('FA-18', 'the first-day step is not dated', FA, [("'first_day'        => [optional($joining)->toDateString(), optional($joining)->toDateString()],", "'first_day'        => [null, null],")]),
+    ('FA-19', 'the steps lose their order', FA, [("'completed_at'     => $stage['stage_key'] === 'offer_accepted' ? $now : null,\n                'sort_order'       => $index,", "'completed_at'     => $stage['stage_key'] === 'offer_accepted' ? $now : null,\n                'sort_order'       => 0,")]),
+    ('FA-20', 'the journey_started event is recorded under another name', FA, [("                'onboarding.journey_started',", "                'onboarding.journey_start',")]),
+    ('FA-21', 'the journey_started event is recorded without the department', FA, [("'department_id' => $journey->department_id ? (int) $journey->department_id : null,", "'department_id' => null,")]),
+    ('FA-22', 'the activity line is written under another action word', FA, [("                'created_journey',", "                'journey_created',")]),
+    ('FA-23', 'the actor is not written on the journey', FA, [("'created_by'          => $actorId,", "'created_by'          => null,")]),
+    ('FA-24', 'the whole creation is no longer one transaction (a failure leaves half a journey)', FA, [
+        ("return DB::transaction(function () use ($tenant, $actorId, $attributes, $seedStages) {", "return (function () use ($tenant, $actorId, $attributes, $seedStages) {"),
+        ("            return $journey;\n        });\n    }", "            return $journey;\n        })();\n    }"),
+    ]),
+    ('FA-25', 'the template tasks are not seeded', FA, [("                $this->seedTasks($journey, $actorId);", "                // no tasks")]),
+    ('FA-26', 'the seven steps are not seeded', FA, [("                $this->seedStages($journey, $actorId);", "                // no steps")]),
+]
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def read(path):
+    with open(os.path.join(ROOT, path), 'rb') as f:
+        return f.read()
+
+
+def write(path, data):
+    with open(os.path.join(ROOT, path), 'wb') as f:
+        f.write(data)
+
+
+ORIGINAL = {}   # path -> (bytes, sha256), taken before the first change
+
+
+def restore_all():
+    for path, (data, digest) in ORIGINAL.items():
+        if sha(read(path)) != digest:
+            write(path, data)
+
+
+atexit.register(restore_all)
+
+
+class Lock:
+    """The directory lock the PHPUnit wrapper (D:/g2g-wpa1-work/phpunit-lock.sh) uses: whoever holds it is the only one running PHPUnit in this tree."""
+
+    def __enter__(self):
+        for _ in range(720):
+            try:
+                os.mkdir(LOCK)
+                return self
+            except FileExistsError:
+                try:
+                    if time.time() - os.path.getmtime(LOCK) > 1200:   # a stale lock, as the wrapper treats it
+                        os.rmdir(LOCK)
+                except OSError:
+                    pass
+                time.sleep(5)
+        raise RuntimeError('could not get the PHPUnit lock in an hour')
+
+    def __exit__(self, *exc):
+        try:
+            os.rmdir(LOCK)
+        except OSError:
+            pass
+
+
+def phpunit(tests, timeout=900):
+    started = time.time()
+    try:
+        done = subprocess.run([PHP, 'vendor/phpunit/phpunit/phpunit', '--colors=never', '--no-progress', *tests], cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+        code, out = done.returncode, (done.stdout or '') + (done.stderr or '')
+    except subprocess.TimeoutExpired as e:
+        code, out = 'timeout', (e.stdout.decode() if isinstance(e.stdout, bytes) else (e.stdout or ''))
+    failed = re.findall(r'^\d+\) (\S+::\S+)', out, flags=re.M)
+    summary = re.findall(r'^(OK \(.*\)|Tests: .*)$', out, flags=re.M)
+    return {'code': code, 'failed': sorted(set(failed)), 'summary': summary[-1] if summary else '', 'seconds': round(time.time() - started, 1)}
+
+
+def lint(data):
+    """php -l on the mutated text, written to a temp file in this scratchpad (never under app/)."""
+    fd, path = tempfile.mkstemp(suffix='.php', prefix='s2gm_lint_', dir=OUT)
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(data)
+        done = subprocess.run([PHP, '-l', path], capture_output=True, text=True)
+        return done.returncode == 0, (done.stdout + done.stderr).strip()
+    finally:
+        os.remove(path)
+
+
+def apply(path, edits, original):
+    text = original.decode('utf-8')
+    for old, new in edits:
+        n = text.count(old)
+        if n != 1:
+            return None, 'the text to break was found %d times (needs exactly 1): %r' % (n, old[:90])
+        text = text.replace(old, new)
+    return text.encode('utf-8'), None
+
+
+def load_originals(chosen):
+    for _, _, path, _ in chosen:
+        if path not in ORIGINAL:
+            data = read(path)
+            ORIGINAL[path] = (data, sha(data))
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else 'check'
+    wanted = set(sys.argv[2:])
+    chosen = [m for m in MUTATIONS if not wanted or m[0] in wanted]
+    load_originals(chosen)
+
+    if mode == 'check':
+        bad = 0
+        for mid, what, path, edits in chosen:
+            data, problem = apply(path, edits, ORIGINAL[path][0])
+            ok, msg = (False, problem) if problem else lint(data)
+            bad += 0 if ok else 1
+            print('%-6s %s %s' % (mid, 'ok     ' if ok else 'INVALID', '' if ok else msg))
+        print('mutants: %d, invalid: %d' % (len(chosen), bad))
+        return 1 if bad else 0
+
+    results = []
+    with Lock():
+        base = phpunit([TEST])
+        print('BASELINE (no mutation): code=%s  %s  (%ss)' % (base['code'], base['summary'], base['seconds']), flush=True)
+        if base['code'] != 0:
+            print('The baseline is not green: nothing below would mean anything. Stopping.')
+            return 2
+    for mid, what, path, edits in chosen:
+        with Lock():
+            current = read(path)
+            if sha(current) != ORIGINAL[path][1]:
+                results.append({'id': mid, 'what': what, 'file': path, 'verdict': 'SKIPPED', 'detail': 'the file was changed by someone else since the run began; not touched'})
+                print('%-6s SKIPPED   file changed by someone else' % mid, flush=True)
+                continue
+            data, problem = apply(path, edits, current)
+            valid, lint_msg = (False, problem) if problem else lint(data)
+            if not valid:
+                results.append({'id': mid, 'what': what, 'file': path, 'verdict': 'INVALID', 'detail': lint_msg})
+                print('%-6s INVALID   %s: %s' % (mid, what, lint_msg), flush=True)
+                continue
+            try:
+                write(path, data)
+                run = phpunit([TEST])
+            finally:
+                write(path, ORIGINAL[path][0])
+            back = sha(read(path)) == ORIGINAL[path][1]
+        verdict = 'CAUGHT' if run['code'] != 0 and run['failed'] else ('INVALID' if run['code'] != 0 else 'SURVIVED')
+        results.append({'id': mid, 'what': what, 'file': path, 'verdict': verdict, 'summary': run['summary'], 'caught_by': run['failed'], 'seconds': run['seconds'], 'restored_identical': back})
+        print('%-6s %-9s %-95s %s%s' % (mid, verdict, what[:95], ('%d tests: ' % len(run['failed'])) + ', '.join(c.split('::')[-1][:44] for c in run['failed'][:2]), '' if back else '   !!! FILE NOT RESTORED'), flush=True)
+
+    still_changed = [p for p, (d, h) in ORIGINAL.items() if sha(read(p)) != h]
+    summary = {v: sum(1 for r in results if r['verdict'] == v) for v in ('CAUGHT', 'SURVIVED', 'INVALID', 'SKIPPED')}
+    with open(os.path.join(OUT, 's2gm_results.json'), 'w', encoding='utf-8') as f:
+        json.dump({'baseline': base, 'summary': summary, 'files_changed_after_run': still_changed, 'hashes': {p: h for p, (d, h) in ORIGINAL.items()}, 'results': results}, f, indent=2)
+    print('\nTOTAL: %s' % ', '.join('%s %d' % (k, v) for k, v in summary.items()))
+    print('files still different from before the run: %s' % (still_changed or 'none (every file restored byte for byte)'))
+    return 0 if not still_changed and summary['SURVIVED'] == 0 and summary['INVALID'] == 0 and summary['SKIPPED'] == 0 else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

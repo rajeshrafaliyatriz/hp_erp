@@ -1,0 +1,4 @@
+tblgroupwise_rights_g2g: dev 16 columns, live 16 columns; only on dev: []; only on live: []
+tblmenumaster_g2g: dev 14 columns, live 14 columns; only on dev: []; only on live: []
+live migrations row for my_workflows: []
+live menu row for my-workflows: []

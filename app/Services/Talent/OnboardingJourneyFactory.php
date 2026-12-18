@@ -5,6 +5,8 @@ namespace App\Services\Talent;
 use App\Http\Controllers\Api\Onboarding\Concerns\ResolvesOnboardingContext;
 use App\Models\Onboarding\OnboardingJourney;
 use App\Services\Events\EventRecorder;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -35,6 +37,12 @@ class OnboardingJourneyFactory
     // nextJourneyCode(), logOnboardingActivity() and DEFAULT_STAGES already live
     // in this trait, so nothing had to move to make them reachable here.
     use ResolvesOnboardingContext;
+
+    /** How long one caller may hold an offer's lock while it checks for a journey and makes it: far longer than the work takes, so a crashed caller cannot block the offer for long. */
+    private const LOCK_SECONDS = 60;
+
+    /** How long a caller waits for another caller who is making the same offer's journey right now. */
+    private const LOCK_WAIT_SECONDS = 20;
 
     public function __construct(private EventRecorder $events)
     {
@@ -132,18 +140,70 @@ class OnboardingJourneyFactory
      */
     public function fromOffer(object $offer, int $tenant, ?int $actorId): array
     {
+        /*
+         * ONE CALLER AT A TIME PER OFFER, AND THAT IS WHAT MAKES "IDEMPOTENT" TRUE.
+         *
+         * Looking for a journey and then making one are two steps, and nothing in the database forbids a second journey for the same offer (the journeys table has no unique key
+         * on it, and a deleted journey must not block a new one, which a plain unique key could not say on the oldest host). Two callers who arrive at the same moment would both
+         * find none and both make one. That is not a thought experiment: the reactor (`events:react`, every ten minutes) and the workflow step (`automations:tick`, every minute)
+         * meet every tenth minute, and measured on the real database with six callers at once, every offer ended with six journeys.
+         *
+         * So making one is done under a lock that is shared by every process (the database cache), one per offer, and the check is made AGAIN inside it. A caller who finds the
+         * journey already there never touches the lock; a caller who must make it takes the lock, and one who arrives meanwhile waits, then finds that journey and says
+         * `already_exists`. A caller that cannot get the lock in time throws a RuntimeException that says why: the reactor writes it to its ledger as `failed`, a workflow run
+         * retries the step, and nothing is ever made twice.
+         */
+        // The common case needs no lock at all: the journey is already there (a repeat, a retry, the other caller got there first), so there is nothing to make and nothing to protect.
+        $already = $this->journeyOf($tenant, (int) $offer->id);
+        if ($already !== null) {
+            return $already;
+        }
+
+        try {
+            return Cache::lock(self::journeyLockKey($tenant, (int) $offer->id), self::LOCK_SECONDS)->block($this->lockWaitSeconds(), fn () => $this->startOnce($offer, $tenant, $actorId));
+        } catch (LockTimeoutException) {
+            throw new \RuntimeException('Another process is starting the onboarding of offer ' . (int) $offer->id . ' at this moment; this attempt waited for it and gave up, and the other process makes the journey.');
+        }
+    }
+
+    /** The lock one caller holds while it looks for the journey of an offer and makes it. One key for one organisation and one offer, the same for every caller. */
+    public static function journeyLockKey(int $tenant, int $offerId): string
+    {
+        return 'onboarding:journey:' . $tenant . ':' . $offerId;
+    }
+
+    /** Seconds a caller waits for the lock; a test makes it 0 to see the refusal without waiting. */
+    protected function lockWaitSeconds(): int
+    {
+        return self::LOCK_WAIT_SECONDS;
+    }
+
+    /** The journey an offer already has, in the shape `fromOffer` answers with, or null when it has none (a deleted journey does not count). @return ?array{journey: ?OnboardingJourney, created: bool, reason: ?string} */
+    protected function journeyOf(int $tenant, int $offerId): ?array
+    {
         $existing = DB::table('talent_onboarding_journeys')
             ->where('sub_institute_id', $tenant)
-            ->where('offer_id', $offer->id)
+            ->where('offer_id', $offerId)
             ->whereNull('deleted_at')
             ->first(['id']);
 
-        if ($existing) {
-            return [
-                'journey' => OnboardingJourney::find($existing->id),
-                'created' => false,
-                'reason'  => 'already_exists',
-            ];
+        if (!$existing) {
+            return null;
+        }
+
+        return [
+            'journey' => OnboardingJourney::find($existing->id),
+            'created' => false,
+            'reason'  => 'already_exists',
+        ];
+    }
+
+    /** What `fromOffer` does under the lock: look AGAIN for the offer's journey (another caller may have made it while this one waited), and make it when there is none. @return array{journey: ?OnboardingJourney, created: bool, reason: ?string} */
+    private function startOnce(object $offer, int $tenant, ?int $actorId): array
+    {
+        $already = $this->journeyOf($tenant, (int) $offer->id);
+        if ($already !== null) {
+            return $already;
         }
 
         /*
@@ -178,6 +238,67 @@ class OnboardingJourneyFactory
         ]);
 
         return ['journey' => $journey, 'created' => true, 'reason' => null];
+    }
+
+    /**
+     * The offer a hire came from, in the shape `fromOffer` takes: the offer row joined to its application OF THE SAME ORGANISATION, with the department the hire carried; or
+     * null when this organisation has no such offer.
+     *
+     * This is the lookup the reactor (App\Services\Events\OnboardingLauncher) made inline. It lives here so that the reactor and the workflow step
+     * `talent.start_onboarding` (through `fromHire`) read a hire's offer in exactly the same way. Another organisation's offer does not exist for this hire, and another
+     * organisation's candidate is never joined to it.
+     *
+     * `$departmentId` is whatever the hire event carried, untouched (a number, a number written as text, or nothing): `fromOffer` decides what counts as a department.
+     */
+    public function findOfferForHire(int $tenant, int $offerId, mixed $departmentId): ?object
+    {
+        $offer = DB::table('talent_offers as o')
+            ->leftJoin('talent_job_applications as a', function ($join) use ($tenant) {
+                $join->on('a.id', '=', 'o.application_id')->where('a.sub_institute_id', '=', $tenant);
+            })
+            ->where('o.id', $offerId)
+            ->where('o.sub_institute_id', $tenant)
+            ->first([
+                'o.id', 'o.application_id', 'o.position', 'o.start_date', 'o.reportmanager',
+                'a.first_name', 'a.last_name', 'a.email', 'a.mobile', 'a.current_location',
+            ]);
+
+        if (!$offer) {
+            return null;
+        }
+
+        // The department is on the hire, not the offer - EmployeeFactory resolves
+        // it while creating the employee, so the event carries the resolved value.
+        $offer->department_id = $departmentId;
+
+        return $offer;
+    }
+
+    /**
+     * Start the onboarding of a person who has just been hired, from the offer they accepted: what the workflow step `talent.start_onboarding` does. It is the reactor's
+     * work (lookup, then `fromOffer`) as one call that SAYS what happened instead of writing a delivery ledger, because a workflow step has no ledger row of this kind.
+     *
+     * The actor is NULL, meaning SYSTEM, exactly as when the reactor does it: nobody pressed a button, the hire did this. Safe to call twice, and safe beside the reactor:
+     * `fromOffer` never makes a second journey for one offer.
+     *
+     * @return array{outcome: 'created'|'exists'|'no_offer'|'offer_not_found', journey: ?OnboardingJourney, reason: ?string}
+     *         `no_offer`: the hire had no accepted offer (a person added directly); `offer_not_found`: this organisation has no such offer; `exists`: a journey already
+     *         existed for the offer (`reason` is `fromOffer`'s word for it)
+     */
+    public function fromHire(int $tenant, int $offerId, mixed $departmentId = null): array
+    {
+        if ($offerId <= 0) {
+            return ['outcome' => 'no_offer', 'journey' => null, 'reason' => null];
+        }
+
+        $offer = $this->findOfferForHire($tenant, $offerId, $departmentId);
+        if ($offer === null) {
+            return ['outcome' => 'offer_not_found', 'journey' => null, 'reason' => null];
+        }
+
+        $result = $this->fromOffer($offer, $tenant, null);
+
+        return ['outcome' => $result['created'] ? 'created' : 'exists', 'journey' => $result['journey'], 'reason' => $result['reason']];
     }
 
     /**

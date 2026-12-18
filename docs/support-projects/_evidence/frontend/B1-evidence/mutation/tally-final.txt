@@ -1,0 +1,7 @@
+distinct mutants: 249 | killed: 245 | survived: 4
+new mutants by the first file that ran them: {'mutation-results-1c.json': 50, 'mutation-results-2.json': 51, 'mutation-results-2b.json': 24, 'mutation-results-3.json': 51, 'mutation-results-3b.json': 21, 'mutation-results-p3.json': 4, 'mutation-results-p4.json': 3, 'mutation-results-p5.json': 26, 'mutation-results-p6.json': 8, 'mutation-results-p7.json': 3, 'mutation-results-p8.json': 8}
+survived once, killed by a later run (a test was added): 16
+  not killed: deps.ts: repeated points are dropped ['mutation-results-3.json:SURVIVED', 'mutation-results-final-a.json:SURVIVED']
+  not killed: deps.ts: the batch gives the start only when there is one ['mutation-results-3.json:SURVIVED', 'mutation-results-final-a.json:INVALID']
+  not killed: keyboard.ts: year in a message ['mutation-results-3b.json:SURVIVED', 'mutation-results-final-b.json:INVALID']
+  not killed: model.ts: order then feed position ['mutation-results-2.json:SURVIVED', 'mutation-results-final-a.json:SURVIVED']

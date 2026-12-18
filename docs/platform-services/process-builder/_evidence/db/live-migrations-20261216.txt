@@ -1,0 +1,23 @@
+Process Builder live migration evidence (verified 16 Dec 2026)
+
+L0 read-only
+- Live host: 128.199.17.97; MariaDB 10.1.48.
+- Before image: D:/dev/pb-live-images/live-before-image-tenant6-20261216-081637.json.
+- Tenant 6 before-image counts: g2g_process 3; g2g_process_task 4; department_processes 8; department_process_steps 43; department_process_edges 38; department_process_versions 5; department_process_runs 1; department_process_run_steps 2; department_process_run_events 4; task_links 0; process idempotency keys 310; process_groups absent; pointed tasks 5.
+- Before migration: all four 2027_01_16_1000* rows absent; scope_type absent; process_groups absent.
+
+L1 zz_probe rehearsal
+- Dry run found 25 administrator profiles, no existing Process Builder menu row, and no scope columns.
+- Confirmed rehearsal: all four DDL/INSERT shapes accepted; duplicate process-group key was refused; scratch_tables_left_behind = [].
+- Full JSON: live-probe-20261216.json. (The script used its built-in date filename; it is the confirm-live output.)
+
+L2-L5 one-file-at-a-time migrations
+- 100000 department processes: applied, migration batch 543; scope columns and indexes present.
+- 100100 department process runs: applied, migration batch 544; scope columns, unique keys and run-step task index applied.
+- 100200 process groups: applied, migration batch 545; table present.
+- 100300 Process Builder menu row: applied, migration batch 546; menu migration present and menu row was previously absent.
+
+L5 SHOW CREATE comparison
+- schema-live-20261216.sql was generated read-only outside the repository at D:/dev/pb-live-images/.
+- department_processes, department_process_runs, department_process_run_steps, tblmenumaster_g2g and tblgroupwise_rights_g2g match schema-mysql-20261215-AFTER-migrations.sql after expected MySQL/MariaDB formatting normalization (COLLATE display, numeric default quoting, AUTO_INCREMENT value, nullable text display).
+- process_groups is not in the saved dev dump because the original pb_measure TABLES list omitted it; its live CREATE was accepted and recorded by live-probe-20261216.json and matches migration 2027_01_16_100200_create_process_groups_table.php.

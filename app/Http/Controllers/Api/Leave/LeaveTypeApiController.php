@@ -148,6 +148,14 @@ class LeaveTypeApiController extends Controller
             ], 422);
         }
 
+        if ($id && ! DB::table('hrms_leave_types')
+            ->where('id', $id)
+            ->where('sub_institute_id', $context['sub_institute_id'])
+            ->whereNull('deleted_at')
+            ->exists()) {
+            return response()->json(['status' => 0, 'message' => 'Leave type not found'], 404);
+        }
+
         $payload = [
             'leave_type'       => $name,
             'sort_order'       => (int) $request->input('sort_order', 0),

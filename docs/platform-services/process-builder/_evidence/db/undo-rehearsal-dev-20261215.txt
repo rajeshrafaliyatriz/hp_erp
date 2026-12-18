@@ -1,0 +1,19 @@
+Tested undo of the four Process Builder migrations on DEV, 13:23:03. Each rollback uses --step=1 --path=<file> in reverse order; state is checked read-only after each step.
+--- before: dp.scope_type=Y dpr.start_key=Y run_steps.dprs_task_idx=Y process_groups=Y menuRow=Y migrationsRecorded=4
+   INFO  Rolling back migrations.  
+  2027_01_16_100300_add_process_builder_menu_row ....................................................... 668.92ms DONE
+--- after rollback of 2027_01_16_100300_add_process_builder_menu_row: dp.scope_type=Y dpr.start_key=Y run_steps.dprs_task_idx=Y process_groups=Y menuRow=n migrationsRecorded=3
+   INFO  Rolling back migrations.  
+  2027_01_16_100200_create_process_groups_table ........................................................ 235.81ms DONE
+--- after rollback of 2027_01_16_100200_create_process_groups_table: dp.scope_type=Y dpr.start_key=Y run_steps.dprs_task_idx=Y process_groups=n menuRow=n migrationsRecorded=2
+   INFO  Rolling back migrations.  
+  2027_01_16_100100_add_scope_columns_to_department_process_runs ............................................. 2s DONE
+--- after rollback of 2027_01_16_100100_add_scope_columns_to_department_process_runs: dp.scope_type=Y dpr.start_key=n run_steps.dprs_task_idx=n process_groups=n menuRow=n migrationsRecorded=1
+   INFO  Rolling back migrations.  
+  2027_01_16_100000_add_scope_columns_to_department_processes ................................................ 2s DONE
+--- after rollback of 2027_01_16_100000_add_scope_columns_to_department_processes: dp.scope_type=n dpr.start_key=n run_steps.dprs_task_idx=n process_groups=n menuRow=n migrationsRecorded=0
+  2027_01_16_100000_add_scope_columns_to_department_processes ................................................ 1s DONE
+  2027_01_16_100100_add_scope_columns_to_department_process_runs ............................................. 2s DONE
+  2027_01_16_100200_create_process_groups_table ........................................................ 102.48ms DONE
+  2027_01_16_100300_add_process_builder_menu_row ............................................................. 2s DONE
+--- after re-applying all four: dp.scope_type=Y dpr.start_key=Y run_steps.dprs_task_idx=Y process_groups=Y menuRow=Y migrationsRecorded=4

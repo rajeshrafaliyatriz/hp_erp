@@ -1,0 +1,62 @@
+{
+  "started": "2026-12-15T11:54:50.384Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "HR is told it may see everybody (can_view_all)",
+      "ok": true,
+      "detail": "[\"entity\",\"surface\",\"can_manage\",\"can_view_all\",\"fields\"]"
+    },
+    {
+      "name": "the file has a column \"Employee Identification\"",
+      "ok": true,
+      "detail": "\"Employee No\",\"Name\",\"Email\",\"Mobile\",\"Center\",\"Department\",\"Job Role\",\"Status\",\"Joined\",\"Employee Identification\",\"Emergency Contact Number\",\"Blood group\",\"Group staff code\",\"Has a vehicle\",\"Passport expiry\""
+    },
+    {
+      "name": "the file has a column \"Emergency Contact Number\"",
+      "ok": true,
+      "detail": "\"Employee No\",\"Name\",\"Email\",\"Mobile\",\"Center\",\"Department\",\"Job Role\",\"Status\",\"Joined\",\"Employee Identification\",\"Emergency Contact Number\",\"Blood group\",\"Group staff code\",\"Has a vehicle\",\"Passport expiry\""
+    },
+    {
+      "name": "the file has a column \"Blood group\"",
+      "ok": true,
+      "detail": "\"Employee No\",\"Name\",\"Email\",\"Mobile\",\"Center\",\"Department\",\"Job Role\",\"Status\",\"Joined\",\"Employee Identification\",\"Emergency Contact Number\",\"Blood group\",\"Group staff code\",\"Has a vehicle\",\"Passport expiry\""
+    },
+    {
+      "name": "the file has a column \"Group staff code\"",
+      "ok": true,
+      "detail": "\"Employee No\",\"Name\",\"Email\",\"Mobile\",\"Center\",\"Department\",\"Job Role\",\"Status\",\"Joined\",\"Employee Identification\",\"Emergency Contact Number\",\"Blood group\",\"Group staff code\",\"Has a vehicle\",\"Passport expiry\""
+    },
+    {
+      "name": "the file has a column \"Has a vehicle\"",
+      "ok": true,
+      "detail": "\"Employee No\",\"Name\",\"Email\",\"Mobile\",\"Center\",\"Department\",\"Job Role\",\"Status\",\"Joined\",\"Employee Identification\",\"Emergency Contact Number\",\"Blood group\",\"Group staff code\",\"Has a vehicle\",\"Passport expiry\""
+    },
+    {
+      "name": "the file has a column \"Passport expiry\"",
+      "ok": true,
+      "detail": "\"Employee No\",\"Name\",\"Email\",\"Mobile\",\"Center\",\"Department\",\"Job Role\",\"Status\",\"Joined\",\"Employee Identification\",\"Emergency Contact Number\",\"Blood group\",\"Group staff code\",\"Has a vehicle\",\"Passport expiry\""
+    },
+    {
+      "name": "the answers are in the line (number, choice as its label)",
+      "ok": true,
+      "detail": "\"\",\"AdminA FSTest\",\"fs_e2e_a_admin@fs-test.invalid\",\"\",\"No center\",\"\",\"\",\"Active\",\"\",\"EMP-0044\",\"\",\"A positive\",\"\",\"Yes\",\"2026-04-01\""
+    },
+    {
+      "name": "a date is written as stored, so a spreadsheet can sort it",
+      "ok": true,
+      "detail": "\"\",\"AdminA FSTest\",\"fs_e2e_a_admin@fs-test.invalid\",\"\",\"No center\",\"\",\"\",\"Active\",\"\",\"EMP-0044\",\"\",\"A positive\",\"\",\"Yes\",\"2026-04-01\""
+    },
+    {
+      "name": "yes / no is written as Yes",
+      "ok": true,
+      "detail": "\"\",\"AdminA FSTest\",\"fs_e2e_a_admin@fs-test.invalid\",\"\",\"No center\",\"\",\"\",\"Active\",\"\",\"EMP-0044\",\"\",\"A positive\",\"\",\"Yes\",\"2026-04-01\""
+    }
+  ],
+  "steps": [
+    "4. Export: a column for every custom field, read from the downloaded file"
+  ],
+  "problems": {},
+  "finished": "2026-12-15T11:55:27.097Z",
+  "failed": 0
+}

@@ -1,0 +1,291 @@
+source,access_link,menu_id,submenu_id,component,root_file,files,form,modal_form,table,detail,import,export,custom_fields,filter,search
+app page,/,,,app,app/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/ai,,,ai,app/ai/page.tsx,2,0,0,1,0,0,0,0,0,0
+app page,/ai/[capability],,,[capability],app/ai/[capability]/page.tsx,4,0,0,1,0,0,0,0,0,0
+app page,/ai/context-graph,,,context-graph,app/ai/context-graph/page.tsx,4,0,0,1,0,0,0,0,0,0
+app page,/ai/conversational-ai,,,conversational-ai,app/ai/conversational-ai/page.tsx,4,1,0,1,0,0,0,0,0,0
+app page,/ai/evaluation,,,evaluation,app/ai/evaluation/page.tsx,4,1,0,1,0,0,0,0,0,0
+app page,/ai/knowledge-graph,,,knowledge-graph,app/ai/knowledge-graph/page.tsx,4,0,0,1,0,0,0,0,0,1
+app page,/ai/models,,,models,app/ai/models/page.tsx,5,1,0,1,0,0,0,0,0,0
+app page,/ai/policies,,,policies,app/ai/policies/page.tsx,4,1,0,1,0,0,0,0,0,0
+app page,/ai/prompts,,,prompts,app/ai/prompts/page.tsx,5,0,0,1,0,0,0,0,0,0
+app page,/ai/prompts/[id],,,[id],app/ai/prompts/[id]/page.tsx,3,1,0,0,1,0,0,0,0,0
+app page,/ai/prompts/[id]/edit,,,edit,app/ai/prompts/[id]/edit/page.tsx,2,1,0,0,1,0,0,0,0,0
+app page,/ai/prompts/new,,,new,app/ai/prompts/new/page.tsx,2,1,0,0,0,0,0,0,0,0
+app page,/ai/providers,,,providers,app/ai/providers/page.tsx,5,1,0,1,0,0,0,0,0,0
+app page,/ai/recommendations,,,recommendations,app/ai/recommendations/page.tsx,4,0,0,1,0,0,0,0,1,0
+app page,/ai/reports/[id],,,[id],app/ai/reports/[id]/page.tsx,1,0,0,0,1,0,0,0,0,0
+app page,/ai/usage-cost,,,usage-cost,app/ai/usage-cost/page.tsx,4,1,0,1,0,0,0,0,0,0
+app page,/assessment/[token],,,[token],app/assessment/[token]/page.tsx,2,0,0,0,0,0,0,0,0,0
+app page,/careers/[slug],,,[slug],app/careers/[slug]/page.tsx,1,0,0,0,0,0,0,0,0,1
+app page,/careers/[slug]/jobs/[id],,,[id],app/careers/[slug]/jobs/[id]/page.tsx,1,1,0,0,1,0,0,0,0,0
+app page,/careers/track/[token],,,[token],app/careers/track/[token]/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/dashboard,,,dashboard,app/dashboard/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/dashboard/attendance,,,attendance,app/dashboard/attendance/page.tsx,18,0,1,1,1,0,1,0,1,1
+app page,/dashboard/attendance-report,,,attendance-report,app/dashboard/attendance-report/page.tsx,14,0,0,1,0,0,1,0,1,1
+app page,/dashboard/leave-management,,,leave-management,app/dashboard/leave-management/page.tsx,17,0,1,1,1,0,0,1,0,0
+app page,/documents,,,documents,app/documents/page.tsx,13,0,1,1,1,0,0,0,1,1
+app page,/documents_new,,,documents_new,app/documents_new/page.tsx,9,0,0,0,1,0,0,0,1,1
+app page,/easy_com/manage_sms_api,,,manage_sms_api,app/easy_com/manage_sms_api/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/easy_com/sms_api,,,sms_api,app/easy_com/sms_api/page.tsx,2,0,0,0,0,0,0,0,0,0
+app page,/easy_com/smtp,,,smtp,app/easy_com/smtp/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/easy_com/whatsapp_api,,,whatsapp_api,app/easy_com/whatsapp_api/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/group,,,group,app/group/page.tsx,2,0,0,1,0,0,0,0,0,0
+app page,/gtm,,,gtm,app/gtm/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/gtm/agents,,,agents,app/gtm/agents/page.tsx,3,0,0,1,0,0,0,0,0,0
+app page,/gtm/campaigns,,,campaigns,app/gtm/campaigns/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/gtm/command-center,,,command-center,app/gtm/command-center/page.tsx,4,0,1,1,0,0,0,0,0,0
+app page,/gtm/customers,,,customers,app/gtm/customers/page.tsx,6,0,1,1,1,0,0,0,0,0
+app page,/gtm/deals,,,deals,app/gtm/deals/page.tsx,3,0,1,1,0,0,0,0,0,0
+app page,/gtm/monitoring,,,monitoring,app/gtm/monitoring/page.tsx,3,0,0,1,0,0,0,0,0,0
+app page,/gtm/outreach,,,outreach,app/gtm/outreach/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/gtm/playbooks,,,playbooks,app/gtm/playbooks/page.tsx,3,0,1,0,0,0,0,0,1,0
+app page,/gtm/reports,,,reports,app/gtm/reports/page.tsx,3,0,0,1,0,0,1,0,1,0
+app page,/gtm/workflows,,,workflows,app/gtm/workflows/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/ingestion,,,ingestion,app/ingestion/page.tsx,22,1,1,1,0,1,0,0,1,1
+app page,/integration,,,integration,app/integration/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/integration/email-smtp,,,email-smtp,app/integration/email-smtp/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/integration/sms-gateway,,,sms-gateway,app/integration/sms-gateway/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/integration/whatsapp-api,,,whatsapp-api,app/integration/whatsapp-api/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/intelligence,,,intelligence,app/intelligence/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/intelligence/[domain],,,[domain],app/intelligence/[domain]/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/intelligence/[domain]/[area],,,[area],app/intelligence/[domain]/[area]/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/intelligence/[domain]/[area]/[insight],,,[insight],app/intelligence/[domain]/[area]/[insight]/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/intelligence/module/[module],,,[module],app/intelligence/module/[module]/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/login,,,login,app/login/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/[moduleId],,,[moduleId],app/module/[moduleId]/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/[moduleId]/[menuId],,,[menuId],app/module/[moduleId]/[menuId]/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/[moduleId]/[menuId]/[submenuId],,,[submenuId],app/module/[moduleId]/[menuId]/[submenuId]/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/[moduleId]/ai-stack,,,ai-stack,app/module/[moduleId]/ai-stack/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/marketing/agent-runs,,,agent-runs,app/module/crm/marketing/agent-runs/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/marketing/automation-rules,,,automation-rules,app/module/crm/marketing/automation-rules/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/marketing/campaigns,,,campaigns,app/module/crm/marketing/campaigns/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/marketing/campaigns/[id],,,[id],app/module/crm/marketing/campaigns/[id]/page.tsx,14,0,1,1,1,1,1,1,0,1
+app page,/module/crm/marketing/consent,,,consent,app/module/crm/marketing/consent/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/marketing/contacts,,,contacts,app/module/crm/marketing/contacts/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/marketing/contacts/[id],,,[id],app/module/crm/marketing/contacts/[id]/page.tsx,2,0,0,0,1,0,0,0,0,0
+app page,/module/crm/marketing/leads,,,leads,app/module/crm/marketing/leads/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/marketing/leads/[id],,,[id],app/module/crm/marketing/leads/[id]/page.tsx,18,0,1,0,1,0,0,1,0,0
+app page,/module/crm/marketing/organizations,,,organizations,app/module/crm/marketing/organizations/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/marketing/organizations/[id],,,[id],app/module/crm/marketing/organizations/[id]/page.tsx,35,1,1,0,1,1,1,1,1,1
+app page,/module/crm/marketing/outreach-approvals,,,outreach-approvals,app/module/crm/marketing/outreach-approvals/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/marketing/recycle-bin,,,recycle-bin,app/module/crm/marketing/recycle-bin/page.tsx,2,0,0,0,0,0,0,0,0,0
+app page,/module/crm/marketing/signal-inbox,,,signal-inbox,app/module/crm/marketing/signal-inbox/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/master-fields,,,master-fields,app/module/crm/master-fields/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/reports,,,reports,app/module/crm/reports/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/sales/invoices,,,invoices,app/module/crm/sales/invoices/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/sales/invoices/[id],,,[id],app/module/crm/sales/invoices/[id]/page.tsx,9,0,1,1,1,0,0,1,0,0
+app page,/module/crm/sales/opportunities,,,opportunities,app/module/crm/sales/opportunities/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/sales/opportunities/[id],,,[id],app/module/crm/sales/opportunities/[id]/page.tsx,16,1,1,0,1,0,0,1,0,0
+app page,/module/crm/sales/price-books,,,price-books,app/module/crm/sales/price-books/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/sales/price-books/[id],,,[id],app/module/crm/sales/price-books/[id]/page.tsx,1,0,0,0,1,0,0,0,0,0
+app page,/module/crm/sales/products,,,products,app/module/crm/sales/products/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/sales/products/[id],,,[id],app/module/crm/sales/products/[id]/page.tsx,2,0,0,0,1,0,0,0,0,0
+app page,/module/crm/sales/products/lines/[id],,,[id],app/module/crm/sales/products/lines/[id]/page.tsx,2,0,0,0,1,0,0,0,0,0
+app page,/module/crm/sales/quotes,,,quotes,app/module/crm/sales/quotes/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/sales/quotes/[id],,,[id],app/module/crm/sales/quotes/[id]/page.tsx,5,0,1,1,1,0,0,1,0,0
+app page,/module/crm/sales/sales-orders,,,sales-orders,app/module/crm/sales/sales-orders/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/sales/sales-orders/[id],,,[id],app/module/crm/sales/sales-orders/[id]/page.tsx,6,0,1,1,1,0,0,1,0,0
+app page,/module/crm/sales/services,,,services,app/module/crm/sales/services/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/sales/services/[id],,,[id],app/module/crm/sales/services/[id]/page.tsx,2,0,0,0,1,0,0,0,0,0
+app page,/module/crm/sales/sms-notifier,,,sms-notifier,app/module/crm/sales/sms-notifier/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/signal-review,,,signal-review,app/module/crm/signal-review/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/signals,,,signals,app/module/crm/signals/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/support/assets,,,assets,app/module/crm/support/assets/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/support/assets/[id],,,[id],app/module/crm/support/assets/[id]/page.tsx,5,0,1,0,1,0,0,1,0,0
+app page,/module/crm/support/contacts,,,contacts,app/module/crm/support/contacts/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/support/contacts/[id],,,[id],app/module/crm/support/contacts/[id]/page.tsx,2,0,0,0,1,0,0,0,0,0
+app page,/module/crm/support/email-templates,,,email-templates,app/module/crm/support/email-templates/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/support/email-templates/[id],,,[id],app/module/crm/support/email-templates/[id]/page.tsx,3,0,1,0,1,0,0,0,0,0
+app page,/module/crm/support/faq,,,faq,app/module/crm/support/faq/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/support/faq/[id],,,[id],app/module/crm/support/faq/[id]/page.tsx,5,0,1,0,1,0,0,1,0,0
+app page,/module/crm/support/organizations,,,organizations,app/module/crm/support/organizations/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/support/organizations/[id],,,[id],app/module/crm/support/organizations/[id]/page.tsx,35,1,1,0,1,1,1,1,1,1
+app page,/module/crm/support/reports,,,reports,app/module/crm/support/reports/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/support/service-contracts,,,service-contracts,app/module/crm/support/service-contracts/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/support/service-contracts/[id],,,[id],app/module/crm/support/service-contracts/[id]/page.tsx,5,0,1,0,1,0,0,1,0,0
+app page,/module/crm/support/sms-notifier,,,sms-notifier,app/module/crm/support/sms-notifier/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/support/tickets,,,tickets,app/module/crm/support/tickets/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/crm/support/tickets/[id],,,[id],app/module/crm/support/tickets/[id]/page.tsx,10,0,1,0,1,0,0,1,0,0
+app page,/module/lms/learning/client-presentation/[product],,,[product],app/module/lms/learning/client-presentation/[product]/page.tsx,28,0,0,0,0,0,0,0,0,0
+app page,/module/lms/learning/client-presentation/atlas/[key],,,[key],app/module/lms/learning/client-presentation/atlas/[key]/page.tsx,32,0,0,0,0,0,0,0,1,0
+app page,/module/lms/learning/client-presentation/clip/[id],,,[id],app/module/lms/learning/client-presentation/clip/[id]/page.tsx,3,0,0,0,1,0,0,0,0,0
+app page,/module/lms/learning/client-presentation/film,,,film,app/module/lms/learning/client-presentation/film/page.tsx,3,0,0,0,0,0,0,0,0,0
+app page,/module/lms/learning/my-learning,,,my-learning,app/module/lms/learning/my-learning/page.tsx,8,0,1,0,0,0,0,0,0,0
+app page,/module/lms/learning/my-learning/quiz,,,quiz,app/module/lms/learning/my-learning/quiz/page.tsx,3,0,0,0,0,0,0,0,0,0
+app page,/module/lms/learning/sales-training,,,sales-training,app/module/lms/learning/sales-training/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/module/lms/learning/sales-training/[product],,,[product],app/module/lms/learning/sales-training/[product]/page.tsx,2,0,0,0,0,0,0,0,0,0
+app page,/offer/[token],,,[token],app/offer/[token]/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/organization,,,organization,app/organization/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/organization/add-detail,,,add-detail,app/organization/add-detail/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/organization/compliance-management,,,compliance-management,app/organization/compliance-management/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/organization/departments,,,departments,app/organization/departments/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/organization/departments/[id],,,[id],app/organization/departments/[id]/page.tsx,22,1,1,1,1,0,1,0,1,1
+app page,/organization/employees,,,employees,app/organization/employees/page.tsx,20,1,1,1,0,1,1,1,1,1
+app page,/organization/information,,,information,app/organization/information/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/organization/readiness,,,readiness,app/organization/readiness/page.tsx,2,0,0,0,0,0,0,0,0,0
+app page,/organization/setup,,,setup,app/organization/setup/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/partners,,,partners,app/partners/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/platform-services,,,platform-services,app/platform-services/page.tsx,1,0,0,1,0,0,0,0,0,0
+app page,/platform-services/[service],,,[service],app/platform-services/[service]/page.tsx,3,0,0,0,1,0,0,0,0,0
+app page,/platform-services/add-process,,,add-process,app/platform-services/add-process/page.tsx,2,0,0,0,0,0,0,0,1,1
+app page,/platform-services/add-process/[id],,,[id],app/platform-services/add-process/[id]/page.tsx,1,0,0,0,1,0,0,0,0,0
+app page,/platform-services/add-process/runs/[runId],,,[runId],app/platform-services/add-process/runs/[runId]/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/platform-services/ai-stack,,,ai-stack,app/platform-services/ai-stack/page.tsx,2,0,0,0,0,0,0,0,0,0
+app page,/platform-services/audit-log,,,audit-log,app/platform-services/audit-log/page.tsx,6,0,0,1,0,0,1,0,1,1
+app page,/platform-services/communication,,,communication,app/platform-services/communication/page.tsx,11,1,1,1,0,0,0,0,1,1
+app page,/platform-services/decentralized-knowledge-graph,,,decentralized-knowledge-graph,app/platform-services/decentralized-knowledge-graph/page.tsx,3,0,0,0,0,0,0,0,0,1
+app page,/platform-services/event-bus,,,event-bus,app/platform-services/event-bus/page.tsx,5,0,0,1,0,0,0,0,1,1
+app page,/platform-services/fields-configuration,,,fields-configuration,app/platform-services/fields-configuration/page.tsx,9,0,0,1,0,0,0,0,0,0
+app page,/platform-services/integration,,,integration,app/platform-services/integration/page.tsx,3,0,0,0,0,0,0,0,0,0
+app page,/platform-services/my-workflows,,,my-workflows,app/platform-services/my-workflows/page.tsx,17,0,0,0,0,0,0,0,1,1
+app page,/platform-services/scheduler,,,scheduler,app/platform-services/scheduler/page.tsx,3,0,0,0,0,0,0,0,0,0
+app page,/platform-services/whats-coming,,,whats-coming,app/platform-services/whats-coming/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/platform-services/workflow,,,workflow,app/platform-services/workflow/page.tsx,27,1,1,0,0,0,0,0,1,1
+app page,/platform/organizations,,,organizations,app/platform/organizations/page.tsx,2,0,0,1,0,0,0,0,0,0
+app page,/platform/organizations/new,,,new,app/platform/organizations/new/page.tsx,2,0,0,0,0,0,0,0,0,0
+app page,/portfolio,,,portfolio,app/portfolio/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/portfolio/[product],,,[product],app/portfolio/[product]/page.tsx,2,0,0,0,0,0,0,0,0,0
+app page,/portfolio/products/[id],,,[id],app/portfolio/products/[id]/page.tsx,17,1,1,1,1,0,0,1,1,0
+app page,/present/[product],,,[product],app/present/[product]/page.tsx,6,0,0,0,0,0,0,0,0,0
+app page,/profile,,,profile,app/profile/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/public/lead-capture/[publicKey],,,[publicKey],app/public/lead-capture/[publicKey]/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/set-password/[token],,,[token],app/set-password/[token]/page.tsx,1,1,0,0,0,0,0,0,0,0
+app page,/settings,,,settings,app/settings/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/settings/module-configuration,,,module-configuration,app/settings/module-configuration/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/settings/portal-review,,,portal-review,app/settings/portal-review/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/share/kit/[token],,,[token],app/share/kit/[token]/page.tsx,3,0,0,0,0,0,0,0,0,0
+app page,/signal-review,,,signal-review,app/signal-review/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/signals,,,signals,app/signals/page.tsx,20,1,1,1,0,0,1,0,1,1
+app page,/signals/outreach,,,outreach,app/signals/outreach/page.tsx,25,1,1,1,0,0,1,0,1,1
+app page,/signals/outreach/[id],,,[id],app/signals/outreach/[id]/page.tsx,19,1,0,1,1,0,0,0,0,1
+app page,/signals/portfolio,,,portfolio,app/signals/portfolio/page.tsx,4,0,0,0,0,0,0,0,0,0
+app page,/signals/portfolio/deck/[product],,,[product],app/signals/portfolio/deck/[product]/page.tsx,1,0,0,0,0,0,0,0,0,0
+app page,/skill-matching,,,skill-matching,app/skill-matching/page.tsx,2,0,0,0,0,0,0,0,0,0
+hooks/content-map-crm.ts,/gtm/agents,,,AgentsView,components/domain/gtm/agents-view.tsx,2,0,0,1,0,0,0,0,0,0
+hooks/content-map-crm.ts,/gtm/campaigns,,,CampaignsView,components/domain/gtm/campaigns-view.tsx,5,0,1,1,1,0,0,0,1,1
+hooks/content-map-crm.ts,/gtm/command-center,,,CommandCenterView,components/domain/gtm/command-center-view.tsx,3,0,1,1,0,0,0,0,0,0
+hooks/content-map-crm.ts,/gtm/customers,,,CustomersView,components/domain/gtm/customers-view.tsx,5,0,1,1,1,0,0,0,0,0
+hooks/content-map-crm.ts,/gtm/deals,,,OpportunityListView,components/domain/crm/opportunity-list-view.tsx,9,1,1,1,0,1,1,0,0,1
+hooks/content-map-crm.ts,/gtm/monitoring,,,MonitoringView,components/domain/gtm/monitoring-view.tsx,2,0,0,1,0,0,0,0,0,0
+hooks/content-map-crm.ts,/gtm/playbooks,,,PlaybooksView,components/domain/gtm/playbooks-view.tsx,2,0,1,0,0,0,0,0,1,0
+hooks/content-map-crm.ts,/gtm/reports,,,CrmReportsShell,components/domain/crm/crm-reports-shell.tsx,1,0,0,0,0,0,0,0,0,0
+hooks/content-map-crm.ts,/module/crm/agents,,,AgentsView,components/domain/gtm/agents-view.tsx,2,0,0,1,0,0,0,0,0,0
+hooks/content-map-crm.ts,/module/crm/command-center,,,CommandCenterView,components/domain/gtm/command-center-view.tsx,3,0,1,1,0,0,0,0,0,0
+hooks/content-map-crm.ts,/module/crm/customers,,,CustomersView,components/domain/gtm/customers-view.tsx,5,0,1,1,1,0,0,0,0,0
+hooks/content-map-crm.ts,/module/crm/marketing/campaigns,,,CampaignListView,components/domain/crm/campaign-list-view.tsx,8,0,1,1,0,1,1,0,0,1
+hooks/content-map-crm.ts,/module/crm/marketing/consent,,,ConsentListView,components/domain/crm/consent-list-view.tsx,1,0,0,0,0,0,0,0,0,0
+hooks/content-map-crm.ts,/module/crm/marketing/leads,,,LeadListView,components/domain/crm/lead-list-view.tsx,12,0,1,1,0,1,1,0,1,1
+hooks/content-map-crm.ts,/module/crm/marketing/organizations,,,OrganizationListView,components/domain/crm/organization-list-view.tsx,28,1,1,1,0,1,1,1,1,1
+hooks/content-map-crm.ts,/module/crm/marketing/signal-inbox,,,MarketSignalsView,components/domain/crm/market-signals-view.tsx,1,0,0,0,0,0,0,0,0,0
+hooks/content-map-crm.ts,/module/crm/monitoring,,,MonitoringView,components/domain/gtm/monitoring-view.tsx,2,0,0,1,0,0,0,0,0,0
+hooks/content-map-crm.ts,/module/crm/playbooks,,,PlaybooksView,components/domain/gtm/playbooks-view.tsx,2,0,1,0,0,0,0,0,1,0
+hooks/content-map-crm.ts,/module/crm/reports,,,CrmReportsShell,components/domain/crm/crm-reports-shell.tsx,1,0,0,0,0,0,0,0,0,0
+hooks/content-map-crm.ts,/module/crm/sales/invoices,,,InvoiceListView,components/domain/crm/invoice-list-view.tsx,7,0,1,1,0,1,1,0,0,1
+hooks/content-map-crm.ts,/module/crm/sales/opportunities,,,OpportunityListView,components/domain/crm/opportunity-list-view.tsx,9,1,1,1,0,1,1,0,0,1
+hooks/content-map-crm.ts,/module/crm/sales/quotes,,,QuoteListView,components/domain/crm/quote-list-view.tsx,7,0,1,1,0,1,1,0,0,1
+hooks/content-map-crm.ts,/module/crm/sales/sales-orders,,,SalesOrderListView,components/domain/crm/sales-order-list-view.tsx,7,0,1,1,0,1,1,0,0,1
+hooks/content-map-crm.ts,/module/crm/signals,,,MarketSignalsView,components/domain/crm/market-signals-view.tsx,1,0,0,0,0,0,0,0,0,0
+hooks/content-map-crm.ts,/module/crm/support/assets,,,AssetListView,components/domain/crm/asset-list-view.tsx,8,0,1,1,0,1,1,0,0,1
+hooks/content-map-crm.ts,/module/crm/support/email-templates,,,EmailTemplateListView,components/domain/crm/email-template-list-view.tsx,4,0,1,1,0,0,1,0,0,1
+hooks/content-map-crm.ts,/module/crm/support/faq,,,FaqListView,components/domain/crm/faq-list-view.tsx,6,0,1,1,0,1,1,0,0,1
+hooks/content-map-crm.ts,/module/crm/support/organizations,,,OrganizationListView,components/domain/crm/organization-list-view.tsx,28,1,1,1,0,1,1,1,1,1
+hooks/content-map-crm.ts,/module/crm/support/reports,,,CrmReportsView,components/domain/crm/crm-reports-view.tsx,1,0,0,0,0,0,0,0,0,0
+hooks/content-map-crm.ts,/module/crm/support/service-contracts,,,ServiceContractListView,components/domain/crm/service-contract-list-view.tsx,7,0,1,1,0,1,1,0,0,1
+hooks/content-map-crm.ts,/module/crm/support/tickets,,,TicketListView,components/domain/crm/ticket-list-view.tsx,8,0,1,1,0,1,1,0,0,1
+hooks/content-map-crm.ts,/signals,,,MarketSignalsView,components/domain/crm/market-signals-view.tsx,1,0,0,0,0,0,0,0,0,0
+hooks/content-map-m0.ts,(menuId  / submenuId ),,,MainDashboard,components/domain/main-dashboard/index.ts,3,0,0,0,0,0,0,0,1,0
+hooks/content-map-m1.ts,/module/organizational-management/compliance-and-discipline/compliance-library,,,ComplianceLibraryManagement,components/domain/hrms/compliance-discipline/compliance-library-management.tsx,4,0,0,1,0,0,1,0,1,1
+hooks/content-map-m1.ts,/module/organizational-management/compliance-and-discipline/disciplinary-library,,,DisciplinaryManagement,components/domain/hrms/compliance-discipline/disciplinary-management.tsx,2,0,0,1,0,0,1,0,1,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/centers,,,CenterMaster,components/domain/organization/center-master.tsx,1,1,1,1,0,0,0,0,0,0
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/department-management,,,DepartmentList,components/domain/organization/department-management/department-list.tsx,13,1,1,1,0,0,1,0,1,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/my-department-documents,,,MyDepartmentDocuments,components/domain/documents/my-department-documents.tsx,11,0,1,1,1,0,0,0,0,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/organization-profile,,,OrganizationProfileTabs,components/domain/organization/organization-profile-tabs.tsx,8,0,1,0,1,0,0,0,0,1
+hooks/content-map-m1.ts,/module/organizational-management/organization-setup/shift-master,,,ShiftMaster,components/domain/organization/shift-master.tsx,1,1,1,1,0,0,0,0,0,0
+hooks/content-map-m1.ts,/module/organizational-management/readiness-gates,,,OrganizationReadiness,components/domain/organization/organization-readiness.tsx,1,0,0,0,0,0,0,0,0,0
+hooks/content-map-m1.ts,/module/organizational-management/user-management/employee-directory,,,EmployeeDirectory,components/domain/organization/employee-directory.tsx,19,1,1,1,0,1,1,1,1,1
+hooks/content-map-m1.ts,/module/organizational-management/user-management/role-and-permissions,,,RolePermissions,components/domain/organization/role-permissions.tsx,6,1,0,1,0,0,0,0,0,1
+hooks/content-map-m2.ts,/module/capability-intelligence/audit,,208,CmAudit,components/domain/competency/cm-audit.tsx,4,0,1,1,0,0,1,0,1,1
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-explorer,,43,CmTaxonomyOntology,components/domain/competency/cm-taxonomy-ontology.tsx,2,0,0,0,0,0,0,0,0,1
+hooks/content-map-m2.ts,/module/capability-intelligence/capability-library,,223,CmLibrariesTaxonomy,components/domain/competency/cm-libraries-taxonomy.tsx,15,0,1,1,1,0,1,0,1,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-framework,,154,CmFrameworkMapping,components/domain/competency/cm-framework-mapping.tsx,13,0,1,1,0,1,1,0,1,1
+hooks/content-map-m2.ts,/module/capability-intelligence/competency-library,,34,CmCompetencyLibrary,components/domain/competency/cm-competency-library.tsx,6,0,1,1,0,1,1,0,1,1
+hooks/content-map-m2.ts,/module/capability-intelligence/dashboard,,,CmCommandCenter,components/domain/competency/cm-command-center.tsx,3,0,0,0,0,0,0,0,1,0
+hooks/content-map-m2.ts,/module/lms/assessments,,155,CmAssessmentWorkspace,components/domain/competency/cm-assessment-workspace.tsx,7,0,1,1,1,0,0,0,1,1
+hooks/content-map-m2.ts,/module/lms/learning/my-assessment,,301,CmMyAssessmentScreen,components/domain/competency/cm-my-assessment.tsx,3,0,0,0,0,0,0,0,0,0
+hooks/content-map-m2.ts,/module/lms/training-and-records/capability-gap-inbox,,,CapabilityGapInbox,components/domain/lms/gap-inbox/index.ts,6,0,1,1,1,0,0,0,1,1
+hooks/content-map-m2.ts,/module/talent-management/capability-progress,,303,CapabilityProgressRecord,components/domain/talent/development/capability-progress-record.tsx,1,0,0,0,0,0,0,0,0,1
+hooks/content-map-m2.ts,/module/talent-management/certifications,,158,CmCertifications,components/domain/competency/cm-certifications.tsx,8,1,1,1,0,0,1,0,1,1
+hooks/content-map-m2.ts,/module/talent-management/development-and-career-paths,,157,CmDevelopmentCareer,components/domain/competency/cm-development-career.tsx,8,0,1,1,0,0,0,0,1,1
+hooks/content-map-m2.ts,/module/talent-management/employee-profiles,,156,CmEmployeeProfiles,components/domain/competency/cm-employee-profiles.tsx,8,0,1,1,1,0,1,0,1,0
+hooks/content-map-m2.ts,/module/talent-management/my-capability,,404,CmMyCapabilityScreen,components/domain/competency/cm-my-capability-screen.tsx,9,0,0,0,0,0,0,0,0,0
+hooks/content-map-m2.ts,/module/talent-management/my-certifications,,401,MyCertifications,components/domain/competency/my-certifications.tsx,4,0,1,0,0,0,0,0,0,0
+hooks/content-map-m3.ts,/module/talent-management/administration,178,,AdminCenter,components/domain/talent/administration/index.ts,2,0,1,1,0,0,0,0,1,1
+hooks/content-map-m3.ts,/module/talent-management/compensation,50,,PerformanceCenter,components/domain/talent/performance/index.ts,6,0,1,1,0,0,0,0,1,1
+hooks/content-map-m3.ts,/module/talent-management/mobility-and-succession,52,,MobilityCenter,components/domain/talent/mobility-succession/index.ts,3,1,1,1,0,0,1,0,1,1
+hooks/content-map-m3.ts,/module/talent-management/offboarding,171,,OffboardingCenter,components/domain/talent/offboarding/index.ts,1,1,1,1,0,0,1,0,1,1
+hooks/content-map-m3.ts,/module/talent-management/onboarding,48,,OnboardingCenter,components/domain/talent/onboarding/index.ts,6,0,1,1,0,0,1,0,1,1
+hooks/content-map-m3.ts,/module/talent-management/performance-reviews-and-appraisals,49,,PerformanceCenter,components/domain/talent/performance/index.ts,6,0,1,1,0,0,0,0,1,1
+hooks/content-map-m3.ts,/module/talent-management/recruitment,47,,RecruitmentCenter,components/domain/talent/recruitment/index.ts,12,1,1,1,1,0,0,0,1,1
+hooks/content-map-m3.ts,/module/talent-management/talent-dashboard,46,,TalentDashboard,components/domain/talent/dashboard/index.ts,1,0,0,0,0,0,0,0,1,0
+hooks/content-map-m4.ts,/module/lms/administration/administration-and-governance,,85,LmsGovernance,components/domain/lms/governance/index.ts,2,0,0,1,0,1,0,0,1,1
+hooks/content-map-m4.ts,/module/lms/administration/course-builder,,84,CreateCoursePage,components/domain/lms/course-builder/create-course-page.tsx,6,1,1,0,0,0,1,0,0,1
+hooks/content-map-m4.ts,/module/lms/learning/learning-catalog,,182,LearningCatalog,components/domain/lms/catalog/index.ts,6,0,1,1,1,0,1,0,1,1
+hooks/content-map-m4.ts,/module/lms/learning/learning-dashboard,,80,LmsDashboard,components/domain/lms/dashboard/index.ts,8,0,0,0,0,0,0,0,0,1
+hooks/content-map-m4.ts,/module/lms/learning/my-learning,,209,LearningDeliveryWorkspace,components/domain/lms/delivery/index.ts,7,0,1,0,0,0,0,0,0,0
+hooks/content-map-m4.ts,/module/lms/simulation-learning,,,SimulationLearning,components/domain/lms/simulations/index.ts,8,0,0,1,1,1,0,0,1,1
+hooks/content-map-m4.ts,/module/lms/team-learning/team-progress,,,TeamLearning,components/domain/lms/team/index.ts,7,1,1,1,0,0,0,0,1,1
+hooks/content-map-m4.ts,/module/lms/training-and-records/assignments,,81,LearningAssignments,components/domain/lms/assignments/index.ts,1,1,1,1,0,1,0,0,1,1
+hooks/content-map-m4.ts,/module/lms/training-and-records/certifications-and-records,,83,CertificationsRecords,components/domain/lms/records/index.ts,1,0,0,1,0,0,1,0,1,1
+hooks/content-map-m4.ts,/module/lms/training-and-records/sessions-and-calendar,,82,SessionsCalendar,components/domain/lms/sessions/index.ts,4,0,1,1,0,0,1,0,1,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-reports,,101,AttendanceReportsPage,components/domain/hrms/hrit/attendance-management/attendance-reports/page.tsx,13,0,0,1,0,0,1,0,1,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/attendance-tracking,,100,AttendanceDashboard,components/domain/hrms/hrit/attendance-management/attendance-tracking/page.tsx,17,0,1,1,1,0,1,0,1,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/manage-employee-attendance,,433,ManageEmployeeAttendancePage,components/domain/hrms/hrit/attendance-management/manage-employee-attendance/page.tsx,13,0,1,1,0,0,1,0,0,1
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/monthly-attendance-report,,309,MonthlyAttendanceReportPage,components/domain/hrms/hrit/attendance-management/monthly-attendance-report/page.tsx,2,0,0,1,0,0,1,0,0,0
+hooks/content-map-m5.ts,/module/hrit-solutions/attendance-management/my-office-hours,,434,MyOfficeHoursPage,components/domain/hrms/hrit/attendance-management/my-office-hours/page.tsx,2,0,0,1,0,0,0,0,0,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/advance-summary,,,AdvanceSummaryPage,components/domain/hrms/hrit/expense-management/advance-summary/page.tsx,2,0,1,1,0,0,1,0,0,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/employee-advances,,,EmployeeAdvancesPage,components/domain/hrms/hrit/expense-management/employee-advances/page.tsx,2,1,1,1,0,0,1,0,1,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/expense-approvals,,,ExpenseApprovalsPage,components/domain/hrms/hrit/expense-management/expense-approvals/page.tsx,2,0,1,1,0,0,1,0,1,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/expense-categories,,,ExpenseCategoriesPage,components/domain/hrms/hrit/expense-management/expense-categories/page.tsx,2,1,1,1,0,0,1,0,0,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/expense-dashboard,,,ExpenseDashboardPage,components/domain/hrms/hrit/expense-management/expense-dashboard/page.tsx,2,0,1,1,0,0,1,0,0,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/my-expenses,,,MyExpensesPage,components/domain/hrms/hrit/expense-management/my-expenses/page.tsx,3,0,1,1,0,0,1,0,1,0
+hooks/content-map-m5.ts,/module/hrit-solutions/expense-management/unpaid-expense-claims,,,UnpaidExpenseClaimsPage,components/domain/hrms/hrit/expense-management/unpaid-expense-claims/page.tsx,2,0,1,1,0,0,1,0,0,0
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-configuration,,165,LeaveConfigurationPage,components/domain/hrms/hrit/leave-management/leave-configuration/page.tsx,6,0,1,1,0,0,0,0,0,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-dashboard,,102,LeaveManagementDashboard,components/domain/hrms/hrit/leave-management/leave-dashboard/page.tsx,16,0,1,1,1,0,0,1,0,0
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-reports,,104,LeaveReportsPage,components/domain/hrms/hrit/leave-management/leave-reports/page.tsx,2,0,0,1,0,0,1,0,1,1
+hooks/content-map-m5.ts,/module/hrit-solutions/leave-management/leave-requests,,103,LeaveRequestsPage,components/domain/hrms/hrit/leave-management/leave-requests/page.tsx,5,1,1,1,1,0,1,1,1,1
+hooks/content-map-m5.ts,/module/hrit-solutions/my-hr,,,MyHrPage,components/domain/hrms/hrit/my-hr/page.tsx,4,0,0,1,0,0,1,0,0,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/employee-ledger,,,EmployeeLedgerPage,components/domain/hrms/hrit/payroll-management/employee-ledger/page.tsx,2,1,1,1,0,0,1,0,0,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/form-16,,109,Form16Page,components/domain/hrms/hrit/payroll-management/form-16/page.tsx,2,0,0,1,0,0,1,0,1,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/monthly-payroll-report,,140,MonthlyPayrollPage,components/domain/hrms/hrit/payroll-management/monthly-payroll/page.tsx,3,0,0,1,0,0,1,0,0,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-bank-report,,307,PayrollBankReportPage,components/domain/hrms/hrit/payroll-management/payroll-bank-report/page.tsx,2,0,0,1,0,0,1,0,0,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-deduction,,108,PayrollDeductionPage,components/domain/hrms/hrit/payroll-management/payroll-deduction/page.tsx,3,0,0,1,0,0,1,0,0,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-history,,308,PayrollHistoryPage,components/domain/hrms/hrit/payroll-management/payroll-history/page.tsx,2,0,0,1,0,0,1,0,0,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-register,,310,PayrollRegisterPage,components/domain/hrms/hrit/payroll-management/payroll-register/page.tsx,2,0,0,1,0,0,1,0,0,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/payroll-type,,105,PayrollTypePage,components/domain/hrms/hrit/payroll-management/payroll-type/page.tsx,3,0,1,1,0,0,0,0,1,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/salary-certificate,,110,SalaryCertificatePage,components/domain/hrms/hrit/payroll-management/salary-certificate/page.tsx,2,0,0,0,0,0,1,0,0,0
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/salary-structure,,106,SalaryStructurePage,components/domain/hrms/hrit/payroll-management/salary-structure/page.tsx,2,0,0,1,0,0,1,0,1,1
+hooks/content-map-m5.ts,/module/hrit-solutions/payroll-management/salary-structure-report,,311,SalaryStructureReportPage,components/domain/hrms/hrit/payroll-management/salary-structure-report/page.tsx,2,0,0,1,0,0,1,0,0,0
+hooks/content-map-m5.ts,/module/hrit-solutions/travel-visit,,,TravelVisitPage,components/domain/hrms/hrit/travel-visit/page.tsx,2,0,1,1,0,0,0,0,1,0
+hooks/content-map-m6.ts,/module/task-management/dependencies-and-workstreams,213,,DependenciesView,components/domain/task/dependencies-view.tsx,1,0,1,0,0,0,0,0,1,0
+hooks/content-map-m6.ts,/module/task-management/my-tasks,211,,MyTasksView,components/domain/task/my-tasks-view.tsx,27,1,1,1,1,1,0,0,1,1
+hooks/content-map-m6.ts,/module/task-management/projects-and-workstreams,212,,ProjectsListView,components/domain/task/projects-list-view.tsx,34,1,1,1,1,1,0,0,1,1
+hooks/content-map-m6.ts,/module/task-management/reports-and-analysis,215,,TmReportsShell,components/domain/task/tm-reports-shell.tsx,1,0,0,0,0,0,0,0,0,0
+hooks/content-map-m6.ts,/module/task-management/task-audit-logs,,221,TmAuditLogs,components/domain/task/tm-audit-logs.tsx,1,0,0,0,0,0,1,0,1,1
+hooks/content-map-m6.ts,/module/task-management/task-calendar,214,,TaskCalendarView,components/domain/task/task-calendar-view.tsx,36,1,1,1,1,1,1,0,1,1
+hooks/content-map-m6.ts,/module/task-management/task-integrations,,220,TmIntegrations,components/domain/task/tm-integrations.tsx,1,0,0,0,0,0,0,0,0,0
+hooks/content-map-m6.ts,/module/task-management/task-management-dashboard,210,,TaskWorkspace,components/domain/task/task-workspace.tsx,35,1,1,1,1,1,1,0,1,1
+hooks/content-map-m6.ts,/module/task-management/task-permission,,219,TmPermissions,components/domain/task/tm-permissions.tsx,1,0,0,0,0,0,0,0,0,0
+hooks/content-map-m6.ts,/module/task-management/task-priority,,218,TmPriorityManagement,components/domain/task/tm-priority-management.tsx,2,0,0,0,0,0,0,0,0,0
+hooks/content-map-m6.ts,/module/task-management/task-status,,217,TmStatusManagement,components/domain/task/tm-status-management.tsx,1,0,0,0,0,0,0,0,0,0
+hooks/content-map-m7.ts,/module/agentic-ai/agent-dashboard,188,,AgAgentDashboard,components/domain/agentic/ag-agent-dashboard.tsx,2,0,0,0,0,0,0,0,0,0
+hooks/content-map-m7.ts,/module/agentic-ai/agent-workspace,195,,AgAgentWorkspace,components/domain/agentic/ag-agent-workspace.tsx,7,0,0,1,0,1,0,0,0,0
+hooks/content-map-m7.ts,/module/agentic-ai/agentic-library,194,,AgAgentLibrary,components/domain/agentic/ag-agent-library.tsx,8,0,0,1,1,1,0,0,1,1
+hooks/content-map-m7.ts,/module/agentic-ai/analytics,191,,AgAnalytics,components/domain/agentic/ag-analytics.tsx,2,0,0,1,0,0,1,0,0,0
+hooks/content-map-m7.ts,/module/agentic-ai/create-agent,189,,AgCreateAgent,components/domain/agentic/ag-create-agent.tsx,2,0,0,0,0,0,0,0,0,0
+hooks/content-map-m7.ts,/module/agentic-ai/multi-agent,192,,AgMultiAgent,components/domain/agentic/ag-multi-agent.tsx,2,0,1,0,0,0,0,0,0,0
+hooks/content-map-m7.ts,/module/agentic-ai/reflection,193,,AgReflection,components/domain/agentic/ag-reflection.tsx,2,0,0,0,0,0,0,0,1,0
+hooks/content-map-m7.ts,/module/agentic-ai/run-log,190,,AgRunLog,components/domain/agentic/ag-run-log-page.tsx,3,0,0,0,0,0,0,0,1,1
+hooks/content-map-reports.ts,/module/reports/lms-report/employee-analysis-report,,151,LmsEmployeeAnalysisReport,components/domain/lms/reports/index.ts,1,0,0,1,0,0,1,0,0,0
+hooks/content-map-reports.ts,/module/reports/lms-report/question-wise-report,,153,LmsQuestionWiseReport,components/domain/lms/reports/index.ts,1,0,0,1,0,0,1,0,0,0
+hooks/content-map-reports.ts,/module/reports/lms-report/quiz-progress-report,,152,LmsQuizProgressReport,components/domain/lms/reports/index.ts,1,0,0,1,0,0,1,0,0,0

@@ -1,0 +1,164 @@
+{
+    "connection": "live",
+    "tenant": 6,
+    "admin_profile_id": 16,
+    "level1_rows": [
+        {
+            "id": 300,
+            "menu_name": "Main Dashboard",
+            "access_link": "\/dashboard",
+            "status": 1,
+            "menu_tenant": null,
+            "visible_children": 0,
+            "children_any_tenant": 0,
+            "admin_can_view": 1
+        },
+        {
+            "id": 1,
+            "menu_name": "Organizational Management",
+            "access_link": "\/module\/organizational-management",
+            "status": 1,
+            "menu_tenant": null,
+            "visible_children": 5,
+            "children_any_tenant": 5,
+            "admin_can_view": 1
+        },
+        {
+            "id": 199,
+            "menu_name": "Sales & Marketing Intelligence",
+            "access_link": "\/module\/crm",
+            "status": 1,
+            "menu_tenant": null,
+            "visible_children": 4,
+            "children_any_tenant": 9,
+            "admin_can_view": 1
+        },
+        {
+            "id": 2,
+            "menu_name": "Capability Intelligence",
+            "access_link": "\/module\/capability-intelligence",
+            "status": 1,
+            "menu_tenant": null,
+            "visible_children": 6,
+            "children_any_tenant": 6,
+            "admin_can_view": 1
+        },
+        {
+            "id": 3,
+            "menu_name": "Talent Management",
+            "access_link": "\/module\/talent-management",
+            "status": 1,
+            "menu_tenant": null,
+            "visible_children": 6,
+            "children_any_tenant": 6,
+            "admin_can_view": 1
+        },
+        {
+            "id": 4,
+            "menu_name": "LMS",
+            "access_link": "\/module\/lms",
+            "status": 1,
+            "menu_tenant": null,
+            "visible_children": 4,
+            "children_any_tenant": 4,
+            "admin_can_view": 1
+        },
+        {
+            "id": 5,
+            "menu_name": "HRIT Management",
+            "access_link": "\/module\/hrit-solutions",
+            "status": 1,
+            "menu_tenant": null,
+            "visible_children": 6,
+            "children_any_tenant": 6,
+            "admin_can_view": 1
+        },
+        {
+            "id": 6,
+            "menu_name": "Reports",
+            "access_link": "\/module\/reports",
+            "status": 0,
+            "menu_tenant": null,
+            "visible_children": 2,
+            "children_any_tenant": 2,
+            "admin_can_view": null
+        },
+        {
+            "id": 204,
+            "menu_name": "Task Management",
+            "access_link": "\/module\/task-management",
+            "status": 1,
+            "menu_tenant": null,
+            "visible_children": 7,
+            "children_any_tenant": 7,
+            "admin_can_view": 1
+        },
+        {
+            "id": 186,
+            "menu_name": "Agentic AI",
+            "access_link": "\/module\/agentic-ai",
+            "status": 1,
+            "menu_tenant": null,
+            "visible_children": 8,
+            "children_any_tenant": 8,
+            "admin_can_view": 1
+        },
+        {
+            "id": 456,
+            "menu_name": "Support",
+            "access_link": "\/module\/crm\/support",
+            "status": 1,
+            "menu_tenant": "6",
+            "visible_children": 0,
+            "children_any_tenant": 9,
+            "admin_can_view": 1
+        }
+    ],
+    "catalogue_modules": [
+        {
+            "key": "organizational-management",
+            "label": "Organizational Management",
+            "submodules": 5
+        },
+        {
+            "key": "crm",
+            "label": "Sales & Marketing Intelligence",
+            "submodules": 9
+        },
+        {
+            "key": "capability-intelligence",
+            "label": "Capability Intelligence",
+            "submodules": 6
+        },
+        {
+            "key": "talent-management",
+            "label": "Talent Management",
+            "submodules": 6
+        },
+        {
+            "key": "lms",
+            "label": "LMS",
+            "submodules": 4
+        },
+        {
+            "key": "hrit-solutions",
+            "label": "HRIT Management",
+            "submodules": 6
+        },
+        {
+            "key": "task-management",
+            "label": "Task Management",
+            "submodules": 7
+        },
+        {
+            "key": "agentic-ai",
+            "label": "Agentic AI",
+            "submodules": 8
+        },
+        {
+            "key": "crm\/support",
+            "label": "Support",
+            "submodules": 9
+        }
+    ]
+}

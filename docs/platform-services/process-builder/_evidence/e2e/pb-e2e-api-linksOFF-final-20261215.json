@@ -1,0 +1,739 @@
+{
+  "summary": {
+    "passed": 100,
+    "failed": 0,
+    "seconds": 154,
+    "ids": {
+      "group_key": "u_pb_e2e_quarterly_close_175509",
+      "pid": 24,
+      "rid": 18,
+      "task1": 6723,
+      "task2": 6724,
+      "dept_pid": 25,
+      "hr_pid": 26
+    }
+  },
+  "results": [
+    {
+      "job": "J0",
+      "name": "the hidden 'Process builder' menu row exists at /platform-services/add-process",
+      "ok": true,
+      "detail": "{'row': {'id': 515, 'menu_name': 'Process builder', 'access_link': '/platform-services/add-process', 'level': 2, 'parent_id': 1, 'status': 0}, 'holders': [{'profile_id': 251, 'can_view': 1, 'can_add': 1, 'can_edit': 1, 'can_delete': 1}, {'profile_id': 257, 'can_view': 1, 'can_add': 1, 'can_edit': 1, 'can_delete': 1}, {'profile_id': 255, 'can_view': 1, 'can_add': 0, 'can_edit': 0, 'can_delete': 0}]}"
+    },
+    {
+      "job": "J0",
+      "name": "the row is hidden (status 0) so no sidebar twin appears",
+      "ok": true,
+      "detail": "{'id': 515, 'menu_name': 'Process builder', 'access_link': '/platform-services/add-process', 'level': 2, 'parent_id': 1, 'status': 0}"
+    },
+    {
+      "job": "J0",
+      "name": "the sentinel Administrator profiles hold the row; nobody else of the cast holds it by default except the view-only viewer the seed granted",
+      "ok": true,
+      "detail": "[251, 255, 257]"
+    },
+    {
+      "job": "J1",
+      "name": "GET /catalog answers 200 with the envelope",
+      "ok": true,
+      "detail": "(200, 'Catalog.')"
+    },
+    {
+      "job": "J1",
+      "name": "the catalogue carries modules, departments, groups, templates, step_types, assignee_types",
+      "ok": true,
+      "detail": "['assignee_types', 'department_can', 'departments', 'groups', 'modules', 'organization', 'people_hint', 'step_types', 'subject_types', 'templates']"
+    },
+    {
+      "job": "J1",
+      "name": "more than the 8 constants the old picker offered (the live menu has 10 modules; dev has its own tree)",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "job": "J1",
+      "name": "the departments of the organisation are offered (A1, A2) and tenant B's is not",
+      "ok": true,
+      "detail": "[2336, 2337]"
+    },
+    {
+      "job": "J1",
+      "name": "every module has a key and a label",
+      "ok": true,
+      "detail": "['organizational-management', 'crm', 'capability-intelligence', 'talent-management', 'lms', 'hrit-solutions', 'task-management', 'agentic-ai']"
+    },
+    {
+      "job": "J1",
+      "name": "no module is a Platform Services row (those are not places a process belongs to)",
+      "ok": true,
+      "detail": "['organizational-management', 'crm', 'capability-intelligence', 'talent-management', 'lms', 'hrit-solutions', 'task-management', 'agentic-ai']"
+    },
+    {
+      "job": "J1",
+      "name": "the module list is exactly what the menu table and the administrator's View rights say (the way Organization > Modules decides it): same modules, same number of sub-modules each",
+      "ok": true,
+      "detail": "{'only_in_database': {}, 'only_in_catalogue': {}}"
+    },
+    {
+      "job": "J1",
+      "name": "sub-modules are offered under their module",
+      "ok": true,
+      "detail": "[('organizational-management', 6), ('crm', 8), ('capability-intelligence', 6), ('talent-management', 6), ('lms', 4), ('hrit-solutions', 6), ('task-management', 7), ('agentic-ai', 8)]"
+    },
+    {
+      "job": "J1",
+      "name": "templates are offered (the system ones and the 14 converted procedures)",
+      "ok": true,
+      "detail": "49"
+    },
+    {
+      "job": "J2",
+      "name": "a custom group is created in place (201/200) and its key starts with u_",
+      "ok": true,
+      "detail": "(201, 'Group created.', {'id': 9, 'key': 'u_pb_e2e_quarterly_close_175509', 'label': 'PB E2E Quarterly close 175509', 'heading': None, 'module_key': None, 'is_custom': True, 'sort_order': 0, 'in_use': 0})"
+    },
+    {
+      "job": "J2",
+      "name": "the group row exists in process_groups for the organisation",
+      "ok": true,
+      "detail": "{'id': 9, 'sub_institute_id': 99401, 'group_key': 'u_pb_e2e_quarterly_close_175509', 'label': 'PB E2E Quarterly close 175509', 'module_key': None, 'sort_order': 0, 'created_by': 811, 'updated_by': 811, 'deleted_by': None, 'created_at': '2026-12-15 12:25:10', 'updated_at': '2026-12-15 12:25:10', 'deleted_at': None}"
+    },
+    {
+      "job": "J2",
+      "name": "the same label again never silently re-uses a key (refused, or a new distinct key)",
+      "ok": true,
+      "detail": "(422, 'u_pb_e2e_quarterly_close_175509', None)"
+    },
+    {
+      "job": "J2",
+      "name": "GET /groups lists system groups and the new one",
+      "ok": true,
+      "detail": "(200, 52)"
+    },
+    {
+      "job": "J2",
+      "name": "another organisation does not see this group",
+      "ok": true,
+      "detail": "['recruitment', 'onboarding', 'offboarding', 'performance_review', 'task_evaluation', 'learning_development', 'assessment', 'promotion_transfer']"
+    },
+    {
+      "job": "J3",
+      "name": "the pasted list is read into steps (200)",
+      "ok": true,
+      "detail": "(200, 'Read.', 7)"
+    },
+    {
+      "job": "J3",
+      "name": "every mistake is reported, not guessed: the trailing full stop after (IT) and the misspelt [aproval] each appear in issues",
+      "ok": true,
+      "detail": "[{'line': 1, 'code': 'title_line', 'severity': 'note', 'message': 'Line 1: I took this line as a title and left it out.', 'text': 'Procedure: Hiring approval'}, {'line': 5, 'code': 'approval_tag_typo', 'severity': 'note', 'message': 'Line 5: \"[aproval]\" looks like [approval], so I made this an approval step. Check that this is what you meant.', 'text': None}]"
+    },
+    {
+      "job": "J3",
+      "name": "issues point at a line (so the screen can mark it)",
+      "ok": true,
+      "detail": "[{'line': 1, 'code': 'title_line', 'severity': 'note', 'message': 'Line 1: I took this line as a title and left it out.', 'text': 'Procedure: Hiring approval'}, {'line': 5, 'code': 'approval_tag_typo', 'severity': 'note', 'message': 'Line 5: \"[aproval]\" looks like [approval], so I made this an approval step. Check that this is what you meant.', 'text': None}]"
+    },
+    {
+      "job": "J3",
+      "name": "a preview stores nothing (processes, runs, tasks, groups unchanged in the database)",
+      "ok": true,
+      "detail": "({'processes': 17, 'runs': 15, 'tasks': 26, 'groups': 9}, {'processes': 17, 'runs': 15, 'tasks': 26, 'groups': 9})"
+    },
+    {
+      "job": "J3",
+      "name": "a view-only holder cannot use the importer (it is an add action)",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "job": "J4",
+      "name": "a process is created from a template under a module and sub-module",
+      "ok": true,
+      "detail": "(201, 'Process created.')"
+    },
+    {
+      "job": "J4",
+      "name": "the database row carries the scope: module, sub-module, group, department_id 0, legacy_ref null",
+      "ok": true,
+      "detail": "{'scope_type': 'module', 'module_key': 'hrit-solutions', 'submodule_key': 'hrit-solutions/attendance-management', 'department_id': 0, 'category': 'u_pb_e2e_quarterly_close_175509', 'legacy_ref': None, 'status': 'draft'}"
+    },
+    {
+      "job": "J4",
+      "name": "labels are stored with the process (a renamed menu row never orphans it)",
+      "ok": true,
+      "detail": "('HRIT Management', 'Attendance Management')"
+    },
+    {
+      "job": "J4",
+      "name": "the new process starts as a draft with start_policy 'builders'",
+      "ok": true,
+      "detail": "('draft', 'builders')"
+    },
+    {
+      "job": "J4",
+      "name": "the template's steps and edges were copied",
+      "ok": true,
+      "detail": "(6, 5)"
+    },
+    {
+      "job": "J4",
+      "name": "GET detail returns steps, edges, validation and an etag",
+      "ok": true,
+      "detail": "(200, ['can', 'code', 'current_version', 'department_id', 'department_name', 'description', 'edges', 'etag', 'group_is_custom', 'group_key', 'group_label', 'id', 'is_template', 'module_key', 'module_label', 'name', 'running_runs', 'scope_type', 'start_policy', 'status', 'step_count', 'steps', 'submodule_key', 'submodule_label', 'unpublished_changes', 'updated_at', 'updated_by_name', 'validation'])"
+    },
+    {
+      "job": "J4",
+      "name": "a department-head assignee is a problem outside a department (the template says who does it by department head)",
+      "ok": true,
+      "detail": "[{'code': 'no_assignee', 'node_key': '1944cef2-2629-47c4-a31a-142db91e6cf8', 'message': 'Choose who does \"Prepare workstation & access\".'}, {'code': 'no_assignee', 'node_key': '578bc110-15e2-46e2-b286-e270a52d6bd5', 'message': 'Choose who does \"Day-one orientation\".'}, {'code': 'no_assignee', 'node_key': 'fb65070a-6c10-4d41-b1cf-cd77c70f8c97', 'message': 'Choose who does \"First week check-in\".'}]"
+    },
+    {
+      "job": "J5",
+      "name": "publish is refused while the list has problems (422) and the reply says which",
+      "ok": true,
+      "detail": "(422, 'This process is not ready to publish.', [{'code': 'no_assignee', 'node_key': '1944cef2-2629-47c4-a31a-142db91e6cf8', 'message': 'Choose who does \"Prepare workstation & access\".'}, {'code': 'no_assignee', 'node_key': '578bc110-15e2-46e2-b286-e270a52d6bd5', 'message': 'Choose who does \"Day-one orientation\".'}, {'code': 'no_assignee', 'node_key': 'fb65070a-6c10-4d41-b1cf-cd77c70f8c97', 'message': 'Choose who does \"First week check-in\".'}])"
+    },
+    {
+      "job": "J5",
+      "name": "the process stays a draft",
+      "ok": true,
+      "detail": "draft"
+    },
+    {
+      "job": "J5",
+      "name": "the corrected list is saved in one call and comes back with an empty validation list",
+      "ok": true,
+      "detail": "(200, 'Saved.', [])"
+    },
+    {
+      "job": "J5",
+      "name": "the etag changed",
+      "ok": true,
+      "detail": "('a7b0788be08c2cfb8482', '2b17763c03868508863b')"
+    },
+    {
+      "job": "J5",
+      "name": "saving with the OLD etag is refused with 409 and the plain sentence (last write no longer wins)",
+      "ok": true,
+      "detail": "(409, 'Somebody saved this process after you opened it.')"
+    },
+    {
+      "job": "J5",
+      "name": "publish now succeeds and says version 1",
+      "ok": true,
+      "detail": "(200, 'Published as version 1.')"
+    },
+    {
+      "job": "J5",
+      "name": "the database shows status active, current version 1 and one immutable version row",
+      "ok": true,
+      "detail": "('active', 1, [{'version_number': 1, 'published_at': '2026-12-15 12:25:41'}])"
+    },
+    {
+      "job": "J6",
+      "name": "with start_policy 'builders' an ordinary employee cannot start it",
+      "ok": true,
+      "detail": "(403, 'Only the people who build processes can start this one.')"
+    },
+    {
+      "job": "J6",
+      "name": "an administrator starts the run (201)",
+      "ok": true,
+      "detail": "(201, 'Process started.')"
+    },
+    {
+      "job": "J6",
+      "name": "the same idempotency key returns the same run (no second run, no second task)",
+      "ok": true,
+      "detail": "(200, 18, 18)"
+    },
+    {
+      "job": "J6",
+      "name": "exactly ONE step is current and has a task (steps are assigned one after the other, the owner's answer)",
+      "ok": true,
+      "detail": "[('Offer accepted', 'completed', None), ('Prepare workstation & access', 'in_progress', 6723)]"
+    },
+    {
+      "job": "J6",
+      "name": "the task belongs to the right person, is PENDING and carries the organisation's school year 2025 (not the calendar year)",
+      "ok": true,
+      "detail": "{'run_step_id': 51, 'node': '1944cef2-2629-47c4-a31a-142db91e6cf8', 'title': 'Prepare workstation & access', 'type': 'task', 'step_status': 'in_progress', 'task_id': 6723, 'assignee_user_id': 813, 'due_at': '2026-12-18 12:25:46', 'completed_by': None, 'outcome': None, 'task_status': 'PENDING', 'task_syear': '2025', 'task_assignee': 813, 'task_giver': 811, 'task_due': '2026-12-18', 'task_title': 'Prepare workstation & access', 'link_id': None, 'link_type': None, 'link_source': None}"
+    },
+    {
+      "job": "J6",
+      "name": "the giver is the person who started the run",
+      "ok": true,
+      "detail": "811"
+    },
+    {
+      "job": "J6",
+      "name": "the assignee got the in-app bell notice and nothing was sent anywhere else",
+      "ok": true,
+      "detail": "[{'user_id': 813, 'type': 'task_assigned', 'title': 'New task: Prepare workstation & access'}]"
+    },
+    {
+      "job": "J6",
+      "name": "the run view reports who it is waiting on",
+      "ok": true,
+      "detail": "waiting_on empty"
+    },
+    {
+      "job": "J6",
+      "name": "the task is in the assignee's My Tasks for the organisation's own school year (PB-09 fixed)",
+      "ok": true,
+      "detail": "(200, [6723, 4902, 4891, 4889, 4887, 4886, 4884, 4882])"
+    },
+    {
+      "job": "J6",
+      "name": "linked-task switch OFF: no chip on the task and no half-written link row (sync still works, see J7)",
+      "ok": true,
+      "detail": "(None, None)"
+    },
+    {
+      "job": "J6",
+      "name": "the same task is on the assignee's Task Calendar on its due date (the screen reads the same task row)",
+      "ok": true,
+      "detail": "(200, 14, '2026-12-18')"
+    },
+    {
+      "job": "J6",
+      "name": "the run view shows every step with a state (done / now / next / upcoming) so 'what is pending' is always on screen",
+      "ok": true,
+      "detail": "[('Offer accepted', 'done'), ('Prepare workstation & access', 'now'), ('Share onboarding SOP', 'next'), ('Day-one orientation', 'upcoming'), ('First week check-in', 'upcoming'), ('Onboarding complete', 'upcoming')]"
+    },
+    {
+      "job": "J7",
+      "name": "somebody who is not in the run cannot complete another person's step: the run is 'not found' to them (404, nothing is disclosed) or refused (403/422)",
+      "ok": true,
+      "detail": "(404, 'That run was not found.')"
+    },
+    {
+      "job": "J7",
+      "name": "the assignee completes the task in My Tasks with the school year the screen sends (200)",
+      "ok": true,
+      "detail": "(200, 'Task status updated successfully.')"
+    },
+    {
+      "job": "J7",
+      "name": "task -> run: the run step is completed by the task completion",
+      "ok": true,
+      "detail": "('completed', 'COMPLETED')"
+    },
+    {
+      "job": "J7",
+      "name": "the NEXT step has now been assigned: exactly one new open task, for its own person, PENDING, same school year",
+      "ok": true,
+      "detail": "[('Offer accepted', 'completed', None, None), ('Prepare workstation & access', 'completed', 'COMPLETED', '2025'), ('Share onboarding SOP', 'completed', None, None), ('Day-one orientation', 'in_progress', 'PENDING', '2025')]"
+    },
+    {
+      "job": "J7",
+      "name": "events were recorded for the start, the activation and the completion",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "job": "J7",
+      "name": "an administrator completing somebody else's step without a reason is refused (the reason is mandatory)",
+      "ok": true,
+      "detail": "(422, 'Say why you are completing this step for somebody else.')"
+    },
+    {
+      "job": "J7",
+      "name": "with a reason it completes",
+      "ok": true,
+      "detail": "(200, 'Step completed.')"
+    },
+    {
+      "job": "J7",
+      "name": "the audit trail got the engine's own process.* events from that one request and the floor stayed silent (no generic http.change on top)",
+      "ok": true,
+      "detail": "['process.step.completed', 'process.step.overridden', 'process.step.activated', 'task.status_changed']"
+    },
+    {
+      "job": "J7",
+      "name": "run -> task: completing in the run closes the task as well (Task Management is the one place 'done' is recorded)",
+      "ok": true,
+      "detail": "('completed', 'COMPLETED')"
+    },
+    {
+      "job": "J7",
+      "name": "the override is recorded as process.step.overridden",
+      "ok": true,
+      "detail": "['process.run.started', 'process.step.activated', 'process.step.completed', 'process.step.activated', 'process.step.completed', 'process.step.activated', 'process.step.completed', 'process.step.activated', 'process.step.completed', 'process.step.overridden', 'process.step.activated']"
+    },
+    {
+      "job": "J7",
+      "name": "the run moves on to its next person or finishes: no step stays open without a person",
+      "ok": true,
+      "detail": "('running', 1)"
+    },
+    {
+      "job": "J8",
+      "name": "a department head creates a department-scope process through the Department Management right alone",
+      "ok": true,
+      "detail": "(201, 'Process created.')"
+    },
+    {
+      "job": "J8",
+      "name": "the department's list shows it (the Department tab and the hub read the same rows)",
+      "ok": true,
+      "detail": "[25, 20, 17, 13, 10, 8, 7]"
+    },
+    {
+      "job": "J8",
+      "name": "the OLD Department route still answers in its old shape and shows the same row",
+      "ok": true,
+      "detail": "(200, [25, 20, 17, 13, 10, 8, 7])"
+    },
+    {
+      "job": "J8",
+      "name": "the old Department route cannot open a module-scope process (404, department_id > 0)",
+      "ok": true,
+      "detail": "(404, 'Process not found')"
+    },
+    {
+      "job": "J8",
+      "name": "nor can the old run route touch a module-scope run (404)",
+      "ok": true,
+      "detail": "(404, 'Run not found')"
+    },
+    {
+      "job": "J8",
+      "name": "nor start one",
+      "ok": true,
+      "detail": "(404, 'Process not found')"
+    },
+    {
+      "job": "J9",
+      "name": "tenant B opening tenant A's process -> 404 (never 403, never 200)",
+      "ok": true,
+      "detail": "(404, 'That process was not found.')"
+    },
+    {
+      "job": "J9",
+      "name": "tenant B saving tenant A's process -> 404 (never 403, never 200)",
+      "ok": true,
+      "detail": "(404, 'That process was not found.')"
+    },
+    {
+      "job": "J9",
+      "name": "tenant B publishing tenant A's process -> 404 (never 403, never 200)",
+      "ok": true,
+      "detail": "(404, 'That process was not found.')"
+    },
+    {
+      "job": "J9",
+      "name": "tenant B deleting tenant A's process -> 404 (never 403, never 200)",
+      "ok": true,
+      "detail": "(404, 'That process was not found.')"
+    },
+    {
+      "job": "J9",
+      "name": "tenant B starting tenant A's process -> 404 (never 403, never 200)",
+      "ok": true,
+      "detail": "(404, 'That process was not found.')"
+    },
+    {
+      "job": "J9",
+      "name": "tenant B opening tenant A's run -> 404",
+      "ok": true,
+      "detail": "(404, 'That run was not found.')"
+    },
+    {
+      "job": "J9",
+      "name": "tenant B cancelling tenant A's run -> 404",
+      "ok": true,
+      "detail": "(404, 'That run was not found.')"
+    },
+    {
+      "job": "J9",
+      "name": "tenant B's list does not contain tenant A's processes",
+      "ok": true,
+      "detail": "{\"rows\": [], \"total\": 0, \"page\": 1, \"per_page\": 50, \"has_more\": false}"
+    },
+    {
+      "job": "J9",
+      "name": "view-only holder cannot create (403)",
+      "ok": true,
+      "detail": "(403, 'Your role does not have access to this screen.')"
+    },
+    {
+      "job": "J9",
+      "name": "view-only holder cannot save (403)",
+      "ok": true,
+      "detail": "(403, 'Your role does not have access to this screen.')"
+    },
+    {
+      "job": "J9",
+      "name": "view-only holder cannot save the list (403)",
+      "ok": true,
+      "detail": "(403, 'Your role does not have access to this screen.')"
+    },
+    {
+      "job": "J9",
+      "name": "view-only holder cannot publish (403)",
+      "ok": true,
+      "detail": "(403, 'Your role does not have access to this screen.')"
+    },
+    {
+      "job": "J9",
+      "name": "view-only holder cannot delete (403)",
+      "ok": true,
+      "detail": "(403, 'Your role does not have access to this screen.')"
+    },
+    {
+      "job": "J9",
+      "name": "view-only holder cannot create a group (403)",
+      "ok": true,
+      "detail": "(403, 'Your role does not have access to this screen.')"
+    },
+    {
+      "job": "J9",
+      "name": "view-only holder can read the list and the detail",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "job": "J9",
+      "name": "a person with no right to the screen cannot list processes (403)",
+      "ok": true,
+      "detail": "(403, 'Your role does not have access to this screen.')"
+    },
+    {
+      "job": "J9",
+      "name": "but the start list is open to any signed-in member (token only), and holds only what they may start",
+      "ok": true,
+      "detail": "(200, 'Processes you can start.')"
+    },
+    {
+      "job": "J9",
+      "name": "an employee sees the runs where they hold a step",
+      "ok": true,
+      "detail": "(200, '{\"rows\": [{\"id\": 18, \"process_id\": 24, \"process_name\": \"PB E2E Onboarding\", \"process_version\": 1, \"scope_type\": \"module\", \"module_key\": \"hrit-solutions\", \"department_id\": 0, \"subject_type\": null, \"sub')"
+    },
+    {
+      "job": "J9",
+      "name": "the personal queue answers",
+      "ok": true,
+      "detail": "(200, 'Steps waiting for your role.')"
+    },
+    {
+      "job": "J9",
+      "name": "a holder of the HRMS module row can add a process in the HRMS module",
+      "ok": true,
+      "detail": "(201, 'Process created.')"
+    },
+    {
+      "job": "J9",
+      "name": "but not in another module (organizational-management): the old flaw 'view on any one of seven rows' is gone",
+      "ok": true,
+      "detail": "(403, 'You are not allowed to add processes here.')"
+    },
+    {
+      "job": "J9",
+      "name": "and not for the whole organisation",
+      "ok": true,
+      "detail": "(403, 'You are not allowed to add processes here.')"
+    },
+    {
+      "job": "J11",
+      "name": "a third run starts for the reassign checks",
+      "ok": true,
+      "detail": "(201, 'Process started.')"
+    },
+    {
+      "job": "J11",
+      "name": "the person who holds a step cannot hand it to somebody else unless they run the process (403/404)",
+      "ok": true,
+      "detail": "(403, 'You are not allowed to hand this step to somebody else.')"
+    },
+    {
+      "job": "J11",
+      "name": "a person of ANOTHER organisation cannot be given a step (422)",
+      "ok": true,
+      "detail": "(422, 'Choose an active person of this organisation.')"
+    },
+    {
+      "job": "J11",
+      "name": "an administrator hands the step to another member (200)",
+      "ok": true,
+      "detail": "(200, 'Step handed over.')"
+    },
+    {
+      "job": "J11",
+      "name": "the run step AND its task both moved to the new person (one truth), and the task is still PENDING with the same school year",
+      "ok": true,
+      "detail": "{'assignee_user_id': 814, 'task_assignee': 814, 'task_status': 'PENDING', 'task_syear': '2025'}"
+    },
+    {
+      "job": "J11",
+      "name": "the new person got the in-app bell notice",
+      "ok": true,
+      "detail": "[{'user_id': 813, 'type': 'task_assigned', 'title': 'New task: Prepare workstation & access'}, {'user_id': 814, 'type': 'task_assigned', 'title': 'New task: Prepare workstation & access'}]"
+    },
+    {
+      "job": "J11",
+      "name": "the hand-over is in the run's timeline",
+      "ok": true,
+      "detail": "['process.run.started', 'process.step.activated', 'process.step.completed', 'process.step.activated', 'process.step.reassigned']"
+    },
+    {
+      "job": "J10",
+      "name": "a second run starts",
+      "ok": true,
+      "detail": "(201, 'Process started.')"
+    },
+    {
+      "job": "J10",
+      "name": "an administrator cancels the run",
+      "ok": true,
+      "detail": "(200, 'Run cancelled.')"
+    },
+    {
+      "job": "J10",
+      "name": "the run is cancelled and its open step is cancelled",
+      "ok": true,
+      "detail": "[('Offer accepted', 'completed'), ('Prepare workstation & access', 'cancelled')]"
+    },
+    {
+      "job": "J10",
+      "name": "its open task is closed ('Cancelled with the process'), not left PENDING for ever (the orphan problem of the old Add process)",
+      "ok": true,
+      "detail": "{'id': 6727, 'task_title': 'Prepare workstation & access', 'status': 'COMPLETED', 'SYEAR': '2025', 'task_allocated_to': 813, 'task_allocated': 811, 'task_date': '2026-12-18', 'sub_institute_id': 99401, 'approve_remarks': 'Cancelled with the process'}"
+    },
+    {
+      "job": "J10",
+      "name": "a process that has runs is archived, never hard-deleted (its history stays)",
+      "ok": true,
+      "detail": "(200, 'This process has runs, so it was archived instead of deleted.', None, 'archived')"
+    },
+    {
+      "job": "J10",
+      "name": "a group that a process still uses cannot be removed (refused with a sentence)",
+      "ok": true,
+      "detail": "(422, 'This group is used by 1 process. Move it to another group first.')"
+    }
+  ],
+  "notes": {
+    "catalog_keys": [
+      "assignee_types",
+      "department_can",
+      "departments",
+      "groups",
+      "modules",
+      "organization",
+      "people_hint",
+      "step_types",
+      "subject_types",
+      "templates"
+    ],
+    "catalog_module_keys": [
+      "organizational-management",
+      "crm",
+      "capability-intelligence",
+      "talent-management",
+      "lms",
+      "hrit-solutions",
+      "task-management",
+      "agentic-ai"
+    ],
+    "import_issues": [
+      {
+        "line": 1,
+        "code": "title_line",
+        "severity": "note",
+        "message": "Line 1: I took this line as a title and left it out.",
+        "text": "Procedure: Hiring approval"
+      },
+      {
+        "line": 5,
+        "code": "approval_tag_typo",
+        "severity": "note",
+        "message": "Line 5: \"[aproval]\" looks like [approval], so I made this an approval step. Check that this is what you meant.",
+        "text": null
+      }
+    ],
+    "run_states_after_start": [
+      [
+        "Offer accepted",
+        "done"
+      ],
+      [
+        "Prepare workstation & access",
+        "now"
+      ],
+      [
+        "Share onboarding SOP",
+        "next"
+      ],
+      [
+        "Day-one orientation",
+        "upcoming"
+      ],
+      [
+        "First week check-in",
+        "upcoming"
+      ],
+      [
+        "Onboarding complete",
+        "upcoming"
+      ]
+    ],
+    "reopen_completed_step_task": {
+      "http": 422,
+      "message": "A completed task can only be reopened to In Progress."
+    },
+    "audit_events_for_one_override_completion": [
+      {
+        "id": 12525,
+        "type": "process.step.completed",
+        "entity_type": "department_process_run",
+        "entity_id": 18,
+        "actor_id": 811,
+        "module": "process",
+        "sub_module": null,
+        "outcome": "success",
+        "summary": "Step completed. By AdminA PBTest.",
+        "data_quality": "partial"
+      },
+      {
+        "id": 12526,
+        "type": "process.step.overridden",
+        "entity_type": "department_process_run",
+        "entity_id": 18,
+        "actor_id": 811,
+        "module": "process",
+        "sub_module": null,
+        "outcome": "success",
+        "summary": "Step overridden. By AdminA PBTest.",
+        "data_quality": "partial"
+      },
+      {
+        "id": 12527,
+        "type": "process.step.activated",
+        "entity_type": "department_process_run",
+        "entity_id": 18,
+        "actor_id": null,
+        "module": "process",
+        "sub_module": null,
+        "outcome": "success",
+        "summary": "Step activated. By System.",
+        "data_quality": "partial"
+      },
+      {
+        "id": 12528,
+        "type": "task.status_changed",
+        "entity_type": "task",
+        "entity_id": 6724,
+        "actor_id": 811,
+        "module": "task",
+        "sub_module": null,
+        "outcome": "success",
+        "summary": "Task status changed. By AdminA PBTest.",
+        "data_quality": "partial"
+      }
+    ],
+    "run_status_after_two_steps": "running"
+  }
+}

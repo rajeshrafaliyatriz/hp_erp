@@ -2,6 +2,7 @@
 
 namespace App\Domain\Automation\Engine;
 
+use App\Domain\Automation\Approval\ApprovalSteps;
 use App\Domain\Automation\Condition\ConditionEvaluator;
 use App\Domain\Automation\Registry\ActionContext;
 use App\Domain\Automation\Registry\ActionDef;
@@ -48,6 +49,7 @@ final class RunExecutor
         private readonly ProviderRegistry $registry,
         private readonly RunAsGuard $guard = new RunAsGuard(),
         private readonly ConditionEvaluator $conditions = new ConditionEvaluator(),
+        private readonly ApprovalSteps $approvals = new ApprovalSteps(),
     ) {
         // host:pid:random, so two workers on one host (or one worker after a restart) can never mistake each other's claim for their own.
         $this->worker = mb_substr((string) (gethostname() ?: 'host') . ':' . getmypid() . ':' . Str::lower(Str::random(6)), 0, 120);
@@ -191,6 +193,21 @@ final class RunExecutor
                 continue;
             }
 
+            if (($step['type'] ?? '') === 'approval') {
+                $outcome = $this->approvalStep($run, $automation, $row, $step, $facts, $settings);
+                if ($outcome === 'stopped') {
+                    $this->succeed($run);   // a "no" is an answer, not an error: the run ends here as done, with the sentence that says who said no
+
+                    return 'succeeded';
+                }
+                if ($outcome !== 'done') {
+                    return $outcome;   // waiting for the answer, failed (nobody could be asked) or released
+                }
+                $this->refreshLease($run);
+
+                continue;
+            }
+
             // A step waiting for its next attempt is not tried early.
             if ($row->status === Status::STEP_RETRY_WAIT && $row->next_attempt_at !== null && Utc::parse($row->next_attempt_at)->greaterThan(Utc::now())) {
                 $this->sleep($run, Utc::parse($row->next_attempt_at));
@@ -314,6 +331,60 @@ final class RunExecutor
         $this->sleep($run, $wake);
 
         return 'waiting';
+    }
+
+    /**
+     * A question put to a person. First arrival: the question is opened, the people asked are told, the step goes `waiting` and the run sleeps for a short look
+     * (`approval.poll_minutes`). Later arrivals read the answer: approved = the step is done and the run carries on, rejected = the step is done and the run ends
+     * here ("stopped"), still open = sleep again. The decision itself wakes the run at once (Approval\ApprovalInbox), so the look is only for what nothing wakes.
+     *
+     * @param  array<string, mixed>  $step
+     * @param  array<string, mixed>  $facts
+     * @param  array<string, mixed>  $settings
+     * @return string waiting, done, stopped, failed or released
+     */
+    private function approvalStep(object $run, object $automation, object $row, array $step, array $facts, array $settings): string
+    {
+        $action = $this->registry->action('approval');
+        $params = $action === null ? (array) ($step['params'] ?? []) : $this->render((array) ($step['params'] ?? []), $action, $facts);
+        $maxAttempts = max(1, (int) ($settings['retries'] ?? 3) + 1);
+
+        try {
+            $answer = $this->approvals->arrive($this->context($run, $automation, (string) $row->step_key, $facts), $row, $params);
+        } catch (ActionRefused $e) {
+            $this->closeStep($row, Status::STEP_FAILED, 0, null, $e->getMessage());
+
+            return $this->fail($run, $automation, $e->getMessage(), $settings);
+        } catch (Throwable $e) {
+            $attempt = (int) $row->attempt + 1;
+            if ($this->transient($e) && $attempt < $maxAttempts) {
+                DB::table(Tables::STEP)->where('id', $row->id)->update(['attempt' => $attempt]);
+                $this->sleep($run, Utc::now()->addMinutes($this->backoffMinutes($attempt)));
+
+                return 'waiting';
+            }
+            $message = $e instanceof RetryableActionException ? $e->getMessage() : 'This step could not be completed. The problem has been recorded for the team.';
+            if (! ($e instanceof RetryableActionException)) {
+                report($e);
+            }
+            $this->closeStep($row, Status::STEP_FAILED, 0, null, $message, $attempt);
+
+            return $this->fail($run, $automation, $message, $settings);
+        }
+
+        if ($answer['state'] === 'waiting') {
+            DB::table(Tables::STEP)->where('id', $row->id)->update([
+                'status' => Status::STEP_WAITING, 'next_attempt_at' => Utc::str($answer['wake']), 'started_at' => $row->started_at ?? Utc::ms(Utc::now()),
+                'result' => mb_substr($answer['text'], 0, 1000), 'error' => null,
+            ]);
+            $this->sleep($run, $answer['wake']);
+
+            return 'waiting';
+        }
+
+        $this->closeStep($row, Status::STEP_SUCCEEDED, 0, $answer['text']);
+
+        return $answer['state'] === 'approved' ? 'done' : 'stopped';
     }
 
     // ─── run-level exits ───────────────────────────────────────────────────────────────────────────────────────────────────────────────

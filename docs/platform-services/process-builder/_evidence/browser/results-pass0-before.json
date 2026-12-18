@@ -1,0 +1,235 @@
+{
+  "started": "2026-12-15T07:58:51.733Z",
+  "widths": {
+    "390": {
+      "addProcess": {
+        "problems": {
+          "console": [],
+          "page": [],
+          "requests": []
+        },
+        "notes": [],
+        "loadMs": 17229,
+        "title": "Add process",
+        "bodyStart": "Platform services\n\nSETUP AND CONFIGURATION\n\nAdd process\n\nTurn a written procedure into a process, its workflow and its tasks.\n\nIn progress\n\n1 process. 1 published.\n\nRefresh\nNew process\nHRMS (1)\nPB-09 probe\n2 steps, 2 tasks\n0 of 2 tasks done\nHistory",
+        "shotList": "D:\\dev\\pb-browser-2026-12-15\\before-add-process-list-390.png",
+        "dropdowns": [
+          {
+            "label": "Module",
+            "options": [
+              "Organisation",
+              "HRMS",
+              "Talent",
+              "Learning",
+              "Capability",
+              "Task management",
+              "Sales & Marketing",
+              "Platform"
+            ]
+          },
+          {
+            "label": "Process group",
+            "options": [
+              "Department Lifecycle"
+            ]
+          },
+          {
+            "label": "Procedure — loads its text below",
+            "options": [
+              "Closing a department",
+              "Standing up a new department"
+            ]
+          }
+        ],
+        "shotForm": "D:\\dev\\pb-browser-2026-12-15\\before-add-process-new-form-390.png",
+        "crmDropdownsAfterChoosingCrm": [
+          "Module"
+        ],
+        "shotCrm": "D:\\dev\\pb-browser-2026-12-15\\before-add-process-crm-390.png",
+        "readerOutput": "New process Name Module Organisation HRMS Talent Learning Capability Task management Sales & Marketing Platform Process group Onboarding & Offboarding Leave Management Procedure — loads its text below New joiner onboarding The procedure Number the steps, or start them with a dash. Put who does it in brackets at the end — (HR). Mark a sign-off with [approval]. Read it Save as draft Save & Publish Cancel 2. Process Objective Probe the reader Trigger Not stated Completion Not stated 3. Workflow Steps (2) — 1 become tasks Tag a sign-off step with a real Workflow point by naming its key — [approval:talent.recruitment.offer], for example — to cross-reference it. This is a reference only: the step still just raises a task on publish, the same as any other. 1 Raise the IT equipment request (IT). nobody named 2 Confirm the signed contract is filed HR 4. Tasks — who each one is for Publishing crea",
+        "shotRead": "D:\\dev\\pb-browser-2026-12-15\\before-add-process-read-it-390.png",
+        "axe": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": 1,
+            "first": "div:nth-child(2) > dd > .text-muted-foreground\\/60"
+          },
+          {
+            "id": "landmark-banner-is-top-level",
+            "impact": "moderate",
+            "help": "Banner landmark should not be contained in another landmark",
+            "nodes": 1,
+            "first": "header"
+          },
+          {
+            "id": "landmark-main-is-top-level",
+            "impact": "moderate",
+            "help": "Main landmark should not be contained in another landmark",
+            "nodes": 1,
+            "first": "main"
+          }
+        ],
+        "measure": {
+          "smallTargets": [
+            "36x36 button \"Close navigation\"",
+            "126x32 a \"Workflows\"",
+            "125x32 a \"Schedules\"",
+            "135x32 a \"Integrations\"",
+            "159x32 a \"Communication\"",
+            "111x32 a \"AI Stack\"",
+            "138x32 a \"Add process\"",
+            "144x32 a \"Field settings\"",
+            "172x32 a \"Knowledge Graph\"",
+            "253x32 a \"Platform Services Intelligence\"",
+            "159x20 a \"Browse every module→\"",
+            "118x16 a \"Platform services\"",
+            "88x30 button \"Refresh\"",
+            "117x30 button \"New process\"",
+            "300x34 input \"Taken from the objective if left empty\"",
+            "300x34 select \"OrganisationHRMSTalentLearningCapability\"",
+            "300x34 select \"Onboarding & OffboardingLeave Management\"",
+            "300x34 select \"New joiner onboarding\"",
+            "80x38 button \"Read it\"",
+            "121x38 button \"Save as draft\"",
+            "128x38 button \"Save & Publish\"",
+            "80x38 button \"Cancel\"",
+            "224x32 select \"Assignee for Confirm the signed contract\"",
+            "124x37 button \"PB-09 probe2 steps, 2 tasks\"",
+            "54x23 button \"History\""
+          ],
+          "smallCount": 25,
+          "horizontalScroll": false,
+          "scrollWidth": 390,
+          "clientWidth": 390
+        }
+      }
+    },
+    "1440": {
+      "addProcess": {
+        "problems": {
+          "console": [],
+          "page": [],
+          "requests": []
+        },
+        "notes": [],
+        "loadMs": 44534,
+        "title": "Add process",
+        "bodyStart": "Platform services\n\nSETUP AND CONFIGURATION\n\nAdd process\n\nTurn a written procedure into a process, its workflow and its tasks.\n\nIn progress\nLoading processes…",
+        "shotList": "D:\\dev\\pb-browser-2026-12-15\\before-add-process-list-1440.png",
+        "dropdowns": [
+          {
+            "label": "Module",
+            "options": [
+              "Organisation",
+              "HRMS",
+              "Talent",
+              "Learning",
+              "Capability",
+              "Task management",
+              "Sales & Marketing",
+              "Platform"
+            ]
+          },
+          {
+            "label": "Process group",
+            "options": [
+              "Department Lifecycle"
+            ]
+          },
+          {
+            "label": "Procedure — loads its text below",
+            "options": [
+              "Closing a department",
+              "Standing up a new department"
+            ]
+          }
+        ],
+        "shotForm": "D:\\dev\\pb-browser-2026-12-15\\before-add-process-new-form-1440.png",
+        "crmDropdownsAfterChoosingCrm": [
+          "Module"
+        ],
+        "shotCrm": "D:\\dev\\pb-browser-2026-12-15\\before-add-process-crm-1440.png",
+        "readerOutput": "New process Name Module Organisation HRMS Talent Learning Capability Task management Sales & Marketing Platform Process group Onboarding & Offboarding Leave Management Procedure — loads its text below New joiner onboarding The procedure Number the steps, or start them with a dash. Put who does it in brackets at the end — (HR). Mark a sign-off with [approval]. Read it Save as draft Save & Publish Cancel 2. Process Objective Probe the reader Trigger Not stated Completion Not stated 3. Workflow Steps (2) — 1 become tasks Tag a sign-off step with a real Workflow point by naming its key — [approval:talent.recruitment.offer], for example — to cross-reference it. This is a reference only: the step still just raises a task on publish, the same as any other. 1 Raise the IT equipment request (IT). nobody named 2 Confirm the signed contract is filed HR 4. Tasks — who each one is for Publishing crea",
+        "shotRead": "D:\\dev\\pb-browser-2026-12-15\\before-add-process-read-it-1440.png",
+        "axe": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "nodes": 2,
+            "first": "div:nth-child(2) > dd > .text-muted-foreground\\/60"
+          },
+          {
+            "id": "landmark-banner-is-top-level",
+            "impact": "moderate",
+            "help": "Banner landmark should not be contained in another landmark",
+            "nodes": 1,
+            "first": "header"
+          },
+          {
+            "id": "landmark-main-is-top-level",
+            "impact": "moderate",
+            "help": "Main landmark should not be contained in another landmark",
+            "nodes": 1,
+            "first": "main"
+          }
+        ],
+        "measure": {
+          "smallTargets": [
+            "36x36 button \"Expand sidebar\"",
+            "126x32 a \"Workflows\"",
+            "125x32 a \"Schedules\"",
+            "135x32 a \"Integrations\"",
+            "159x32 a \"Communication\"",
+            "111x32 a \"AI Stack\"",
+            "138x32 a \"Add process\"",
+            "144x32 a \"Field settings\"",
+            "172x32 a \"Knowledge Graph\"",
+            "253x32 a \"Platform Services Intelligence\"",
+            "159x20 a \"Browse every module→\"",
+            "118x16 a \"Platform services\"",
+            "88x30 button \"Refresh\"",
+            "117x30 button \"New process\"",
+            "633x34 input \"Taken from the objective if left empty\"",
+            "633x34 select \"OrganisationHRMSTalentLearningCapability\"",
+            "633x34 select \"Onboarding & OffboardingLeave Management\"",
+            "633x34 select \"New joiner onboarding\"",
+            "80x38 button \"Read it\"",
+            "121x38 button \"Save as draft\"",
+            "128x38 button \"Save & Publish\"",
+            "80x38 button \"Cancel\"",
+            "224x32 select \"Assignee for Confirm the signed contract\"",
+            "1102x37 button \"PB-09 probe2 steps, 2 tasks\"",
+            "54x23 button \"History\""
+          ],
+          "smallCount": 25,
+          "horizontalScroll": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440
+        }
+      },
+      "departmentTab": {
+        "problems": {
+          "console": [],
+          "page": [],
+          "requests": []
+        },
+        "notes": [],
+        "error": "TimeoutError: page.waitForSelector: Timeout 180000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=Department') to be visible\u001b[22m\n\u001b[2m    26 × locator resolved to 3 elements. Proceeding with the first one: <span class=\"min-w-0 flex-1 truncate\">Department Management</span>\u001b[22m\n\u001b[2m    6 × locator resolved to 13 elements. Proceeding with the first one: <span class=\"min-w-0 flex-1 truncate\"",
+        "shotError": "D:\\dev\\pb-browser-2026-12-15\\before-department-error-1440.png"
+      },
+      "myTasks": {
+        "problems": {
+          "console": [],
+          "page": [],
+          "requests": []
+        },
+        "error": "TimeoutError: page.waitForSelector: Timeout 180000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=My Tasks') to be visible\u001b[22m\n\u001b[2m    31 × locator resolved to 2 elements. Proceeding with the first one: <span class=\"min-w-0 flex-1 truncate\">My Tasks</span>\u001b[22m\n\u001b[2m    313 × locator resolved to 3 elements. Proceeding with the first one: <span class=\"min-w-0 flex-1 truncate\">My Tasks</spa",
+        "shotError": "D:\\dev\\pb-browser-2026-12-15\\before-my-tasks-error-1440.png"
+      }
+    }
+  },
+  "finished": "2026-12-15T08:06:29.045Z"
+}

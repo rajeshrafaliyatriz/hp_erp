@@ -1,0 +1,32 @@
+Track A, step A1 - characterization tests on the UNMODIFIED controllers
+Run at: 2026-12-15 13:38:48
+
+== git status of the production files this track will change (empty = identical to HEAD) ==
+== git hash-object (blob ids; HEAD blobs are the same) ==
+e27ecd4b699f51192aa570129ecc06eb52178bf9
+1f18be968502675786395445254fad0af51aa01a
+9915fb4945a8c60db338df844a13521dcbcf7ad6
+100644 blob 9915fb4945a8c60db338df844a13521dcbcf7ad6	app/Console/Commands/ScanDepartmentProcessDueSteps.php
+100644 blob 1f18be968502675786395445254fad0af51aa01a	app/Http/Controllers/HRMS/DepartmentProcessController.php
+100644 blob e27ecd4b699f51192aa570129ecc06eb52178bf9	app/Http/Controllers/HRMS/DepartmentProcessRunController.php
+HEAD: dc61c3ea Audit Log: reports, tests and previews are reads, not changes (floor fix), plus the db3 follow-up (seals verified, old trails copied, append-only triggers)
+
+== bash D:/g2g-wpa1-work/phpunit-lock.sh tests/Feature/ProcessBuilder/CharacterizationTest.php ==
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:08.717, Memory: 104.00 MB
+
+OK (45 tests, 432 assertions)
+
+== bash D:/g2g-wpa1-work/phpunit-lock.sh tests/Feature/ProcessBuilder/CharacterizationFixedOnPurposeTest.php ==
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:03.565, Memory: 92.00 MB
+
+OK (17 tests, 106 assertions)

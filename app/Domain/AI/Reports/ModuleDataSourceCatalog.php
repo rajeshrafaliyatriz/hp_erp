@@ -604,36 +604,6 @@ final class ModuleDataSourceCatalog
                 },
             ],
             [
-                'name' => 'talent.workflows',
-                'module' => 'talent_administration',
-                'label' => 'Hiring and talent workflows',
-                'description' => 'Talent workflows with the process they govern, status, version and how many stages each has.',
-                'arguments' => [
-                    self::arg('module', 'string', 'Recruitment, Onboarding, Offboarding, Mobility or Performance.'),
-                    self::arg('status', 'string', 'Active or Draft.'),
-                    $limitArg,
-                ],
-                'query' => function (AiRequestScope $scope, array $a): Builder {
-                    $q = DB::table('talent_workflows as w')
-                        ->where('w.sub_institute_id', $scope->selectedInstituteId)
-                        ->whereNull('w.deleted_at')
-                        ->select(['w.id as workflow_id', 'w.name as workflow', 'w.module as process', 'w.status', 'w.version'])
-                        ->selectRaw('(SELECT COUNT(*) FROM talent_workflow_stages s WHERE s.workflow_id = w.id) as stages')
-                        ->addSelect('w.updated_at')
-                        ->orderBy('w.module')
-                        ->orderBy('w.name');
-
-                    if (($m = $this->text($a, 'module')) !== null) {
-                        $q->where('w.module', $m);
-                    }
-                    if (($s = $this->text($a, 'status')) !== null) {
-                        $q->where('w.status', $s);
-                    }
-
-                    return $q;
-                },
-            ],
-            [
                 'name' => 'tasks.my_tasks',
                 'module' => 'task_my_tasks',
                 'label' => 'Tasks',

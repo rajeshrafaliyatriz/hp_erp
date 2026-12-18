@@ -1,0 +1,340 @@
+[
+ {
+  "check": "the registry answers",
+  "expected": 200,
+  "actual": 200,
+  "pass": true
+ },
+ {
+  "check": "the step is offered: module talent, changes shared records, nothing to fill in, in plain words",
+  "expected": [
+   "talent",
+   "records",
+   [],
+   "Start onboarding for the new hire"
+  ],
+  "actual": [
+   "talent",
+   "records",
+   [],
+   "Start onboarding for the new hire"
+  ],
+  "pass": true
+ },
+ {
+  "check": "the builder is offered only the e-mail address of a hire as a fact: the offer and the department stay internal",
+  "expected": [
+   "email"
+  ],
+  "actual": [
+   "email"
+  ],
+  "pass": true
+ },
+ {
+  "check": "the shipped template is offered",
+  "expected": "Start onboarding when someone is hired",
+  "actual": "Start onboarding when someone is hired",
+  "pass": true
+ },
+ {
+  "check": "preview of the template for the whole organisation has no problems",
+  "expected": {},
+  "actual": {},
+  "pass": true
+ },
+ {
+  "check": "and says what it does in words",
+  "expected": true,
+  "actual": true,
+  "pass": true
+ },
+ {
+  "check": "a department workflow may not use it (it changes shared records)",
+  "expected": true,
+  "actual": true,
+  "pass": true
+ },
+ {
+  "check": "nobody can write a condition on the offer number (an internal fact)",
+  "expected": "Choose one of the facts this workflow knows about.",
+  "actual": "Choose one of the facts this workflow knows about.",
+  "pass": true
+ },
+ {
+  "check": "the workflow is saved",
+  "expected": 201,
+  "actual": 201,
+  "pass": true
+ },
+ {
+  "check": "and switched on",
+  "expected": 200,
+  "actual": 200,
+  "pass": true
+ },
+ {
+  "check": "fixtures: one posting, three applications, three accepted offers, three acceptances (A1 and A2 in A, B1 in B)",
+  "expected": {
+   "postings": 2,
+   "applications": 3,
+   "offers": 3,
+   "acceptances": 3
+  },
+  "actual": {
+   "postings": 2,
+   "applications": 3,
+   "offers": 3,
+   "acceptances": 3
+  },
+  "pass": true
+ },
+ {
+  "check": "the hire started one run and it succeeded",
+  "expected": [
+   [
+    12848,
+    "succeeded"
+   ]
+  ],
+  "actual": [
+   [
+    12848,
+    "succeeded"
+   ]
+  ],
+  "pass": true
+ },
+ {
+  "check": "the run says a journey was started",
+  "expected": "Onboarding was started for the new hire.",
+  "actual": "Onboarding was started for the new hire.",
+  "pass": true
+ },
+ {
+  "check": "exactly one journey for the offer, in organisation A",
+  "expected": 1,
+  "actual": 1,
+  "pass": true
+ },
+ {
+  "check": "it carries the department of the hire, the offer's manager and the accepted employee, and nobody's name as its maker",
+  "expected": [
+   2418,
+   1173,
+   1176,
+   null,
+   "A"
+  ],
+  "actual": [
+   2418,
+   1173,
+   1176,
+   null,
+   "A"
+  ],
+  "pass": true
+ },
+ {
+  "check": "with its seven steps and fifteen template tasks",
+  "expected": [
+   7,
+   15
+  ],
+  "actual": [
+   7,
+   15
+  ],
+  "pass": true
+ },
+ {
+  "check": "and a journey_started event was recorded once",
+  "expected": 1,
+  "actual": 1,
+  "pass": true
+ },
+ {
+  "check": "a second hire event for the same offer is a second run, and succeeded",
+  "expected": [
+   [
+    12848,
+    "succeeded"
+   ],
+   [
+    12851,
+    "succeeded"
+   ]
+  ],
+  "actual": [
+   [
+    12848,
+    "succeeded"
+   ],
+   [
+    12851,
+    "succeeded"
+   ]
+  ],
+  "pass": true
+ },
+ {
+  "check": "it says nothing new was made",
+  "expected": "Onboarding had already been started for this hire, so nothing new was made.",
+  "actual": "Onboarding had already been started for this hire, so nothing new was made.",
+  "pass": true
+ },
+ {
+  "check": "still one journey for the offer",
+  "expected": 1,
+  "actual": 1,
+  "pass": true
+ },
+ {
+  "check": "the older reactor, dispatched for the same hire, finds the journey and says so in its own ledger",
+  "expected": [
+   "done",
+   "journey already existed (already_exists)"
+  ],
+  "actual": [
+   "done",
+   "journey already existed (already_exists)"
+  ],
+  "pass": true
+ },
+ {
+  "check": "and made nothing: still one journey, with its seven steps and fifteen tasks",
+  "expected": [
+   [
+    1,
+    7,
+    15
+   ]
+  ],
+  "actual": [
+   [
+    1,
+    7,
+    15
+   ]
+  ],
+  "pass": true
+ },
+ {
+  "check": "the older reactor, first, makes the journey of the second offer and its ledger is done with no note",
+  "expected": [
+   "done",
+   null
+  ],
+  "actual": [
+   "done",
+   null
+  ],
+  "pass": true
+ },
+ {
+  "check": "then the step, for that same hire, finds the journey and makes nothing",
+  "expected": "Onboarding had already been started for this hire, so nothing new was made.",
+  "actual": "Onboarding had already been started for this hire, so nothing new was made.",
+  "pass": true
+ },
+ {
+  "check": "exactly one journey for the second offer (made by the reactor, found by the step)",
+  "expected": 1,
+  "actual": 1,
+  "pass": true
+ },
+ {
+  "check": "a hire with no offer: the run succeeds (a result, not a failure) and says why there is nothing to start",
+  "expected": [
+   "succeeded",
+   "This person was not hired through an accepted job offer (or this workflow did not start from a hire), so there is no onboarding to start."
+  ],
+  "actual": [
+   "succeeded",
+   "This person was not hired through an accepted job offer (or this workflow did not start from a hire), so there is no onboarding to start."
+  ],
+  "pass": true
+ },
+ {
+  "check": "and the older reactor skips it with its own reason",
+  "expected": [
+   "skipped",
+   "no offer_id on the hire (direct entry, not an offer acceptance)"
+  ],
+  "actual": [
+   "skipped",
+   "no offer_id on the hire (direct entry, not an offer acceptance)"
+  ],
+  "pass": true
+ },
+ {
+  "check": "a hire of organisation A that names organisation B's offer: the step does not use it",
+  "expected": [
+   "succeeded",
+   "The job offer for this hire was not found in this organisation, so no onboarding was started."
+  ],
+  "actual": [
+   "succeeded",
+   "The job offer for this hire was not found in this organisation, so no onboarding was started."
+  ],
+  "pass": true
+ },
+ {
+  "check": "the older reactor does not use it either",
+  "expected": [
+   "skipped",
+   "offer 141 not found in this tenant"
+  ],
+  "actual": [
+   "skipped",
+   "offer 141 not found in this tenant"
+  ],
+  "pass": true
+ },
+ {
+  "check": "nothing was made for B's offer in either organisation",
+  "expected": 0,
+  "actual": 0,
+  "pass": true
+ },
+ {
+  "check": "in total: exactly two journeys (one per accepted offer that was hired), both in organisation A, 7 steps and 15 tasks each",
+  "expected": [
+   [
+    99201,
+    7,
+    15
+   ],
+   [
+    99201,
+    7,
+    15
+   ]
+  ],
+  "actual": [
+   [
+    99201,
+    7,
+    15
+   ],
+   [
+    99201,
+    7,
+    15
+   ]
+  ],
+  "pass": true
+ },
+ {
+  "check": "another organisation's administrator sees none of these runs",
+  "expected": 0,
+  "actual": 0,
+  "pass": true
+ },
+ {
+  "check": "and cannot open one: \"not found\"",
+  "expected": 404,
+  "actual": 404,
+  "pass": true
+ }
+]

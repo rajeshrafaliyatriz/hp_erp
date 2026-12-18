@@ -1,0 +1,57 @@
+{
+  "started": "2026-12-16T05:36:29.593Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "1a the tabs are exactly \"Add employee\" and \"Edit employee\"",
+      "ok": true,
+      "detail": "[\"Add employee\",\"Edit employee\"]"
+    },
+    {
+      "name": "1b no tab for the profile or the directory",
+      "ok": true,
+      "detail": "[\"Add employee\",\"Edit employee\"]"
+    },
+    {
+      "name": "1c the Edit employee tab opens without the load-failed card",
+      "ok": true,
+      "detail": "G2G\nAF\nAdminA FSTest\nadministrator\nPLATFORM SERVICES\nWorkflows\nSchedules\nIntegrations\nCommunication\nAI Stack\nProcess bui"
+    },
+    {
+      "name": "2 \"Landmark\" is saved and the panel says where it now shows",
+      "ok": true,
+      "detail": "Change field It shows on Add employee and Edit employee. Name* What people read on the form. 8 of 50 Type Short text a word or one line Long text several lines Number an amount you add up Date pick a day Yes / No one tick box Pick one choose from your list Pick several tick any that apply Phone numb"
+    },
+    {
+      "name": "2 \"Union member number\" is saved and the panel says where it now shows",
+      "ok": true,
+      "detail": "Change field It shows on Add employee and Edit employee. Name* What people read on the form. 19 of 50 Type Short text a word or one line Long text several lines Number an amount you add up Date pick a day Yes / No one tick box Pick one choose from your list Pick several tick any that apply Phone num"
+    },
+    {
+      "name": "2 \"Cost centre\" is saved and the panel says where it now shows",
+      "ok": true,
+      "detail": "Change field It shows on Add employee and Edit employee. Name* What people read on the form. 11 of 50 Type Short text a word or one line Long text several lines Number an amount you add up Date pick a day Yes / No one tick box Pick one choose from your list Pick several tick any that apply Phone num"
+    },
+    {
+      "name": "2d all three are listed under their own places",
+      "ok": true
+    }
+  ],
+  "steps": [
+    "1. the editor for Employee has the two forms as its tabs, and both open",
+    "2. A's administrator makes three fields through the panel, each in a different place"
+  ],
+  "problems": {
+    "step1": {
+      "page": [],
+      "console": [],
+      "requests": []
+    },
+    "step2": {
+      "page": [],
+      "console": [],
+      "requests": []
+    }
+  },
+  "finished": "2026-12-16T05:44:28.316Z"
+}

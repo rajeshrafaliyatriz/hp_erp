@@ -1,0 +1,135 @@
+{
+  "mode": "apply",
+  "database": "live",
+  "generated_at": "2026-12-16T08:21:48+00:00",
+  "tenant_filter": 6,
+  "totals": {
+    "organisations": 1,
+    "processes": 3,
+    "already_migrated": 0,
+    "native_links": 1,
+    "orphan_tasks": 0,
+    "school_year_mismatches": 5,
+    "parity_mismatches": 0,
+    "errors": 0,
+    "written_processes": 3,
+    "written_steps": 18,
+    "written_edges": 15,
+    "written_versions": 1,
+    "written_runs": 1,
+    "written_run_steps": 5,
+    "written_task_links": 5,
+    "written_already_there": 0,
+    "written_read_back_processes": 3,
+    "written_read_back_steps": 18,
+    "written_read_back_edges": 15,
+    "written_read_back_versions": 1,
+    "written_read_back_runs": 1,
+    "written_read_back_run_steps": 5,
+    "written_read_back_task_links": 5,
+    "written_read_back_differences": 0
+  },
+  "tenants": [
+    {
+      "tenant": 6,
+      "error": null,
+      "processes": [
+        {
+          "legacy_ref": "g2g_process:1",
+          "old_status": "draft",
+          "action": "created",
+          "becomes": {
+            "status": "draft",
+            "scope_type": "module",
+            "module_key": "hrit-solutions"
+          },
+          "steps": 6,
+          "has_run": false,
+          "run_steps": 0,
+          "version_1": false,
+          "parity": {
+            "s1_steps": 4,
+            "s2_steps": 4,
+            "s1_tasks": 0,
+            "run_steps_with_task": 0,
+            "task_links": 0,
+            "version_1": false,
+            "match": true
+          },
+          "issues": 0
+        },
+        {
+          "legacy_ref": "g2g_process:2",
+          "old_status": "published",
+          "action": "created",
+          "becomes": {
+            "status": "active",
+            "scope_type": "module",
+            "module_key": "task-management"
+          },
+          "steps": 6,
+          "has_run": true,
+          "run_steps": 5,
+          "version_1": true,
+          "parity": {
+            "s1_steps": 4,
+            "s2_steps": 4,
+            "s1_tasks": 4,
+            "run_steps_with_task": 4,
+            "task_links": 4,
+            "version_1": true,
+            "match": true
+          },
+          "issues": 0
+        },
+        {
+          "legacy_ref": "g2g_process:3",
+          "old_status": "draft",
+          "action": "created",
+          "becomes": {
+            "status": "draft",
+            "scope_type": "module",
+            "module_key": "organizational-management"
+          },
+          "steps": 6,
+          "has_run": false,
+          "run_steps": 0,
+          "version_1": false,
+          "parity": {
+            "s1_steps": 4,
+            "s2_steps": 4,
+            "s1_tasks": 0,
+            "run_steps_with_task": 0,
+            "task_links": 0,
+            "version_1": false,
+            "match": true
+          },
+          "issues": 0
+        }
+      ],
+      "native_links": 1,
+      "orphans_reported_not_touched": 0,
+      "school_year_mismatch_reported_not_restamped": 5,
+      "written": {
+        "processes": 3,
+        "steps": 18,
+        "edges": 15,
+        "versions": 1,
+        "runs": 1,
+        "run_steps": 5,
+        "task_links": 5,
+        "already_there": 0,
+        "read_back_processes": 3,
+        "read_back_steps": 18,
+        "read_back_edges": 15,
+        "read_back_versions": 1,
+        "read_back_runs": 1,
+        "read_back_run_steps": 5,
+        "read_back_task_links": 5,
+        "read_back_differences": 0
+      },
+      "removed": null,
+      "note": null
+    }
+  ]
+}

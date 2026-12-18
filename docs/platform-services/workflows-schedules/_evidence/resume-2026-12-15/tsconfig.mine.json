@@ -18,7 +18,10 @@
     "C:/Users/MILAN/Downloads/g2gv0/lib/platform/workflow-tabs*.ts*",
     "C:/Users/MILAN/Downloads/g2gv0/app/platform-services/my-workflows/**/*",
     "C:/Users/MILAN/Downloads/g2gv0/lib/platform/my-workflows-screen.test.tsx",
-    "C:/Users/MILAN/Downloads/g2gv0/app/platform-services/workflow/**/*"
+    "C:/Users/MILAN/Downloads/g2gv0/app/platform-services/workflow/**/*",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/platform/approvals.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/platform/my-approvals-screen.test.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/app/platform-services/my-approvals/page.tsx"
   ],
   "exclude": [
     "C:/Users/MILAN/Downloads/g2gv0/node_modules",

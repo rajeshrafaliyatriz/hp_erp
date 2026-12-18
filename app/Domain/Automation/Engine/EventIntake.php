@@ -156,7 +156,8 @@ final class EventIntake
 
     /**
      * The facts a condition or a `{{word}}` may name: only what the trigger DECLARES (never the whole payload), scalars only, and capped so the run's context stays
-     * small by construction.
+     * small by construction. A field marked `internal` is handed to the run too, because a step reads it (the Talent step reads the accepted offer of a hire), but the
+     * validator never lets a person's condition or `{{word}}` name it.
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>

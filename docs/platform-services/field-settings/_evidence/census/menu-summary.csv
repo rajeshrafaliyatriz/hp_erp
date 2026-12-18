@@ -1,0 +1,18 @@
+root_module,rows,active,hidden,leaves,active_leaves,visible_leaves
+"Main Dashboard",1,1,0,1,1,1
+"Organizational Management",59,16,43,52,12,12
+"Sales & Marketing Intelligence",36,27,9,31,22,22
+"Capability Intelligence",21,20,1,16,15,15
+"Talent Management",14,7,7,12,6,6
+LMS,26,22,4,18,17,10
+"HRIT Management",52,39,13,42,34,29
+Reports,45,33,12,35,31,0
+"Task Management",14,13,1,12,11,11
+"Agentic AI",10,9,1,9,8,8
+Support,10,10,0,9,9,9
+"(orphan: parent 35 missing)",1,1,0,1,1,0
+"(orphan: parent 36 missing)",1,1,0,1,1,0
+"(orphan: parent 51 missing)",2,2,0,2,2,0
+"(orphan: parent 173 missing)",1,0,1,1,0,0
+"(orphan: parent 176 missing)",1,0,1,1,0,0
+TOTAL,294,201,93,243,170,123

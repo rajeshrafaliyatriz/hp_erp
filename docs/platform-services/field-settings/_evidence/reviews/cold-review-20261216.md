@@ -1,0 +1,95 @@
+# Cold review of the Field settings code, 16 December 2026
+
+> **Status: agent report, saved UNEDITED** (the harness's uniform indentation was removed; no word was changed). It was written by a fresh agent that was given only the approved prompt (`PROMPT-V2-APPROVED.md`) and the committed code, read-only, with the brief `briefs/COLD-REVIEW-2026-12-16.md`. It is a supplement to proof, never the proof. **My own check of its claims is in the section "My verification" at the end of this file, below the line; nothing above the line was touched.**
+
+---
+
+COLD REVIEW - Field settings, 16 Dec 2026. Input: the approved prompt and committed code only. Nothing run, nothing written. hp = hp_erp (Milan-2), fe = g2gv0 (milan1). Uncommitted edits to fe field-panel.tsx ignored.
+
+1. REQUIREMENTS (MET / PARTLY / NOT MET / CANNOT TELL)
+Opening, define once; appears, saves, validates, filters, imports, exports where placed: PARTLY. Appears/saves/validates MET (hp app/Http/Middleware/CustomFieldsGuard.php:49-94); filter and export exist only on the Employee Directory (hp app/Services/Fields/ListFilter.php:64-131; fe components/domain/organization/employee-directory.tsx:363-385); import NOT MET (fe employee-directory-parts/import-employees-dialog.tsx:27-29); "where placed" fails on Edit and Leave Apply (gaps 2, 7).
+Opening, a first-time non-technical person can do all of it from the screen: CANNOT TELL (plain copy in fe components/domain/fields/editor/copy.ts; needs people).
+Scope A, engine + Field settings screen + in-context link: PARTLY. hp routes/fields.php:35-67; fe fields-editor.tsx:64. The link exists only in Add employee (add-employee-sheet.tsx:329-334): none on Edit, CRM, Leave; app/platform-services/fields-configuration/page.tsx:64 never passes screenHref.
+Scope A, the 15 records: MET. hp config/fields.php:46-263, pinned by tests/Feature/Fields/FieldRegistryTest.php:49-60.
+Scope A, employee Add wizard, Directory column + filter, download: MET. fe add-employee-sheet.tsx:104-116,241; lib/fields/use-list-fields.ts:98-114; hp ListFilter.php:64-131.
+Scope A, employee Edit: PARTLY (all custom fields in one "Additional Details" tab, section ignored: fe edit-employee/personal-info-tab.tsx:145-157,482-489). Profile (the detail surface): NOT MET, no screen calls it. Import mapping: NOT MET.
+Scope A, Leave: PARTLY. Server side hp config/fields.php:106-132 and Services/Fields/Policies/LeavePolicy.php; details drawer saves answers (fe LeaveRequestDetailsDrawer.tsx:151-163); the Apply form has no field (LeaveApplyDrawer.tsx:353-364).
+Scope A, CRM records: PARTLY. 12 create modals send custom_fields (fe create-lead-modal.tsx:53,327); crm_products has no guard (hp config/fields.php:202); no CRM list column or filter.
+Scope B, every other module + checklist: NOT MET in code (registry is still exactly the 15). Whether each row has a written reason: CANNOT TELL (docs not read).
+Scope, no deleting data: PARTLY. New path only hides (hp FieldService.php:189-200,762-766); the older PUT /api/platform/fields/{id} deletes and re-inserts choice rows (app/Http/Controllers/Platform/FieldConfigController.php:452-469).
+Part 1 raw material, Part 2 mechanism table and Gujarati decisions: CANNOT TELL (evidence/docs off limits). Owner's "offered + on/off" and "org or org+branches": MET (FieldService.php:299-353,397-411,513-531; Domain/Fields/FieldResolver.php:223).
+Part 3 entities: PARTLY. Registry served by the Catalogue API; a test fails for an entry with no owner check (FieldRegistryTest.php:85-105). Census test compares table names only and skips if the CSV is absent (:62-83); module text is hand-typed, not compared to the menu tree; a second hand-kept list remains (config/platform_services.php:643) with no equality test.
+Part 3 definitions: PARTLY. Types, immutable key/type, stable choice values, presets, roles, sensitive, scope MET (Domain/Fields/FieldType.php:45-48; FieldService.php:123-128,726-767). Number bound ".5" unenforced (gap 9); up/down wrong across sections (gap 7).
+Part 3 one resolver: PARTLY. Used by forms, filter, reports, editor (ValueStore.php:61; ListFilter.php:107; ReportFields.php:40; Catalogue.php:92); the older value route reads definitions itself (app/Services/Platform/CustomFieldValues.php:54-100); no import.
+Part 3 values: PARTLY. Org predicate MET (ValueStore.php:294-299); no DDL; hiding keeps answers; number filter by CAST (ListFilter.php:215). Sort by number/date: NOT MET (none exists). A taken-away choice reads as its raw stored text, label not sent (FieldPresenter.php:69-72).
+Part 3 guard: MET. CustomFieldsGuard.php:49-94; FieldGuardTest.php:81-113 pins 422 and no host row.
+Part 3 rights: PARTLY. Own hidden row MET (database/migrations/2027_01_16_094000_add_field_settings_menu_row.php:70-93; FieldRights.php:40-63). RecordPolicy + field rule MET on the new routes (ValueStore.php:246-264; FieldResolver.php:236-270), NOT on the older value routes (gap 1). Offer = platform owner only, previewed, reversible MET (FieldService.php:299-394). Audit NOT MET (gap 6). Masking in lists/downloads MET (FieldResolver.php:250-265).
+Part 3 hierarchy: PARTLY. Real tables read (ActorFactory.php:75-93; app/Services/Group/GroupAccess.php:85; GroupDelegates.php:163). Truth table runs on PHP only (gap 10).
+Part 4 build: PARTLY. One hook + component with the old import path kept: MET (fe lib/fields/use-custom-fields.ts; edit-employee/custom-fields-section.tsx:39-74). Editor code matches the description and each control calls the client (fields-editor.tsx, field-panel.tsx), but two of four tabs cannot load (gap 4) and personal-info-tab.tsx:479-480 still says "Fields Configuration". FS findings, skills, widths: CANNOT TELL.
+Part 5 proofs: PARTLY. Endpoint matrix is generated from routes but covers the new API only (FieldRouteMatrixTest.php:106-208), not /api/platform/fields*. Guard tests use a stand-in host (FieldGuardTest.php:26-45); only Contacts runs a real route (FieldCrmGuardTest.php:148); employee and leave routes are matched by URI string. Byte-identical reply MET (FieldGuardTest.php:207-215). Sentinel runs, mutation proof, 100k scale, browser/axe, five people: CANNOT TELL.
+Part 6: PARTLY. Branches MET; nothing pushed (ahead 29 / 8); frozen files and UserImportController untouched, EmployeeDirectoryController patched once (git log); migrations additive, idempotent, reversible, no JSON (2027_01_16_09*). "Small local commits per task" NOT MET: c9f0e560 = 68 files, edb01b11 = 38, 169b85f5 = 33 incl. a shared controller. db3 rehearsal: CANNOT TELL.
+Part 7 deliverables: CANNOT TELL (not read).
+
+2. TOP GAPS (ranked: security, data loss, usability)
+1. Second door for answers with weaker rules. routes/platform.php:168,238-241 gates the older value routes by view on ANY Platform Services module row; CustomFieldValueController.php:57,81,141-146 checks only the tenant; CustomFieldValues.php:107-121,153-162,196-209 ignores view_roles/edit_roles/sensitive/required; app/Services/Ai/AiScopeResolver.php:89-113 lets a platform owner pick the org by header. Pinned as intended (tests/Feature/Platform/FieldSettingsCharacterisationTest.php:269-278), though fe fetchCustomFieldForm has no caller.
+Scenario: a role given view of one module row to open Workflows calls GET /api/platform/fields/values/tbluser/<any employee id>, reads an HR-only sensitive answer in clear, and POST overwrites it or blanks a required one.
+2. Leave lockout. config/fields.php:128-130 guards POST api/leave/requests on create; CustomFieldsGuard.php:75-85 answers 422 for a missing required answer; fe LeaveApplyDrawer.tsx has no custom-field box and services/hrms/leave.ts:568-579 sends none.
+Scenario: an administrator marks a Leave request field required; every Apply for leave (drawer or chat action) is refused with nothing to fill in, so nobody can apply.
+3. Silent loss. fe add-employee-sheet.tsx:243-262 and the 12 CRM modals never read the reply's custom_fields.error/ignored (no reader outside tests), so a failed after-save write (CustomFieldsGuard.php:140-166) reads as "created". CRM detail pages and the Leave drawer print "Saved." after a 200 that carries invalid entries (lead-detail-page.tsx:165-166; LeaveRequestDetailsDrawer.tsx:156-157; FieldValueController.php:83).
+Scenario: Budget (max 100) = 500 and Source = Web edited together: Source is saved, Budget dropped, the page says Saved.
+4. Dead tabs (by reading, not run). hp Catalogue.php:81-83 refuses every surface but create/edit, yet Catalogue.php:23,143-153 advertises detail and list (pinned FieldDefinitionApiTest.php:52) and fe fields-editor.tsx:104,341-352 loads a form per tab; fe lib/fields/fake-client.ts:33-36 lists only create/edit, so no front-end test can see it.
+Scenario: Field settings > Employee > "Employee profile" or "Employee directory" shows the load-failed card ("That screen has no custom fields."); same for the "details" tab of every Lead, Leave and other CRM record.
+5. Import not built. fe import-employees-dialog.tsx:27-29 says it maps no columns; app/Http/Controllers/Api/UserImportController.php has no custom-field code.
+Scenario: HR uploads 200 employees with an "Emergency Contact Number" column: the column is ignored without a word and the field stays empty, even if required.
+6. No audit trail. No Audit call in app/Services/Fields, Api/Fields or the guard; no Domain/Audit catalogue entry names a custom field; the floor writes only a content-free http.change (config/audit.php:143-152) and stays silent when the host wrote its own event (ChangeFloor.php:52; EmployeeDirectoryController.php:722-729).
+Scenario: an admin turns sensitive off, or HR edits an employee's PAN in the Edit save: the Audit Log shows no field, no before, no after.
+7. Placement and order. personal-info-tab.tsx:145-157,482-489 shows every field in one tab though config/fields.php:73 says sections carry over; FieldService.php:244-284 swaps with the owner's next field whatever its section while the editor announces a place within the section (copy.ts:99); the test uses one section (FieldDefinitionApiTest.php:266-285).
+Scenario: a field placed in "Personal details" appears under "Additional Details" on Edit; "Up" on the second Address field swaps with a Personal field, nothing moves, the screen says moved.
+8. Required has holes. config/fields.php:202 (crm_products guard is empty); create-sales-order-modal.tsx:67,125 and create-invoice-modal.tsx:58 skip the hook for from-quote / from-sales-order routes that are not guarded; edit enforces required only when the key is sent (GuardValidation.php:61-66).
+Scenario: "Contract reference" is required on Sales order; "Create from Quote" saves an order without it.
+9. Limits silently unenforced. fe editor-model.ts:12 and FieldService.php:643-646 (is_numeric) accept ".5", "5.", "1e2"; AnswerValidator.php:33,399-408 and fe lib/fields/validate.ts:104 accept only digits[.digits], so bound() returns null.
+Scenario: "Highest number allowed = .5" saves and shows, and limits nothing.
+10. Half-run truth table, weak registry check. tests/Unit/Fields/ScopeVectorsTest.php:14 says the TypeScript resolver runs the same file; fe has no scope-vectors file and no scope resolver; FieldRegistryTest.php:62-83 checks table names only and skips when the CSV is absent.
+Scenario: a hierarchy rule changed on one side drifts with no test failing.
+
+3. CLAIMS I CHECKED MYSELF
+1. Employee guard URIs exist and create replies carry data.id: opened hp routes/api.php:1952,1991-1992 and EmployeeDirectoryController.php:580-598.
+2. New controllers never take the org from a header or input: Grep for ->scope(, ->header(, selectedInstituteId in Api/Fields and Services/Fields; only ActorFactory.php:36 reads the token.
+3. No runtime DDL and raw SQL is bound: Grep for Schema::, ALTER TABLE, DB::statement over the feature code is empty; the 4 raw uses are bound (ListFilter.php:122-128; FieldService.php:857; FieldRepository.php:112).
+4. A cross-org id reads as not found: read FieldService.php:436-466, ValueStore.php:246-264 and the assertions of FieldRouteMatrixTest.php:162-188 (403/404, no leaked text, table checksum unchanged).
+5. Frozen files untouched, shared files patched once: git log --grep "^Field settings:" over routes/platform.php, config/platform_services.php, RequirePlatformRight, app/Domain/Audit, routes/api.php, bootstrap/app.php, UserImportController is empty; EmployeeDirectoryController shows one commit.
+6. Nothing pushed: git status -sb shows hp ahead 29, fe ahead 8; git branch -r --contains is empty.
+7. The older value route is weaker: read routes/platform.php:168,238-241, all of CustomFieldValueController.php and CustomFieldValues.php.
+8. No audit code in the feature: Grep for Audit in Services/Fields, Api/Fields, the guard: 0 hits; Grep for custom-field table names in app/Domain/Audit: 0 hits.
+9. No TypeScript scope resolver: Glob **/scope-vectors* and Grep scope-vectors in g2gv0: nothing.
+10. Leave Apply has no box and the dead tabs: Grep "custom" in LeaveApplyDrawer.tsx = 0; read Catalogue.php:23,77-87,143-153 against fields-editor.tsx:104,341-352 and fake-client.ts:33-36.
+
+4. NOT JUDGEABLE FROM SOURCE
+Browser: whether the dead-tab reading holds on screen; wizard step placement; 1440/1024/390 layouts, axe, focus order, dead controls, design-token fit; whether copy reads plainly; the five-person tasks and the Gujarati guide.
+Database: columns present on dev/db3/live (deleted_at on CRM tables, group_home_user_id, preset); migration rehearsal and undo on a db3 clone; the hidden-row grant for organisations created after migration 094000; menu id 201 on each host; cost of the per-request information_schema probes on MariaDB 10.1.
+Scale: p95 and EXPLAIN at 100,000 answers; a Directory of more than 500 people.
+Off limits by the brief: evidence, census and Stage B rows, FS findings, mutation results, sentinel runs, Gujarati documents, the progress and CRM log lines.
+
+---
+
+## My verification (added by me, after the agent's report; the agent's text above is unchanged)
+
+Checked by me on 16 Dec 2026 (about 10:40 to 11:15), each against the source, and where it matters the data. Tags: **verified** = I read the lines or ran the query and saw it; **read** = confirmed in source only, not run.
+
+| Gap | Verdict | What I saw |
+|---|---|---|
+| 1 second door | **verified (read)**; real | `CustomFieldValueController` (older route, `routes/platform.php:238-241`, group `platformright:...?module={module},view`) checks only the organisation and that the record exists; the older service `CustomFieldValues` knows nothing of `view_roles`, `edit_roles`, sensitive or required. **No front-end caller is left**: `saveCustomFieldValues` posts to the NEW route (its own comment says so) and `fetchCustomFieldForm` has no caller. So the weaker door can be closed without breaking a screen. |
+| 2 Leave lockout | **verified (read)**; latent | The guard entry for `POST api/leave/requests` exists and `LeaveApplyDrawer.tsx` has no custom-field code. **Data check (SELECT, dev and db3):** the only real Leave definition (org 6 `cost_center`) is NOT required, so nobody is locked out on the day of deployment; it becomes a trap the first time an administrator marks a Leave field required. |
+| 3 silent loss | **verified (read)** for the detail pages | `lead-detail-page.tsx:162-166` and `LeaveRequestDetailsDrawer.tsx:152-158` `await saveCustomFieldValues(...)`, throw the result away, and print `Saved.` The route answers 200 when at least one answer is kept, so a partly refused save reads as saved. Add Employee and the 12 modals never read `custom_fields.error` (my own known open item 2). |
+| 4 dead tabs | **verified (read + screenshot)** | `Catalogue::surfaces()` advertises `create, edit, detail, list` (a test pins it, `FieldDefinitionApiTest.php:52`), the editor draws a tab for each (my own screenshot `design-after/editor-1440.png` shows "Add employee / Edit employee / Employee profile / Employee directory"), and `Catalogue::form()` answers 404 "That screen has no custom fields." for anything but create/edit. I have not clicked the two tabs in a browser. |
+| 5 import | **verified**; known | the import dialog maps no columns. Decision pending (the owner). |
+| 6 audit | **verified** | no `Audit` reference anywhere in `app/Services/Fields`, `Api/Fields`, `app/Domain/Fields` or the guard. The Audit catalogue is committed code with a documented way to join (one file under `app/Domain/Audit/Catalogue/` plus one `Audit::event(...)->write()` at the action). My approved prompt required it. |
+| 7 placement and order | **verified (read)**, both halves | (a) Edit employee has one separate "Additional Details" tab holding every field (`personal-info-tab.tsx:138-162,470-495`; its blurb still says "Fields Configuration"), so the "Where it shows" choice is honoured on Add and ignored on Edit. (b) `FieldService::move()` chooses its neighbour from the whole record's list with no section filter (`:246-284`), so Up can swap with a field of another section, change nothing visible, and still say "moved". The test uses one section. |
+| 8 required has holes | **verified (read)**; partly known | from-quote and from-sales-order creates, and `crm_products`, have no guard entry (known, owner decision pending for the first two). Edit enforcing "required" only when the key is sent is my decision D6 (never retroactive). |
+| 9 limits | **verified (read)** | `FieldService::cleanNumbers` uses `is_numeric` (accepts `.5`, `5.`, `1e2`), the editor's `NUMBER` accepts `.5` and `5.`, while the answer validator's `DECIMAL` is `^[+-]?[0-9]+(\.[0-9]+)?$` and `bound()` turns anything else into "no bound": a limit of `.5` limits nothing. |
+| 10 half-run truth table | **verified** | `ScopeVectorsTest`'s docblock says the TypeScript resolver runs the same file; there is no TypeScript scope resolver (by design: the contract says the client renders what the server resolved), so the sentence is false. The census test reads `Docs/...` (capital D) and **skips** when the file is not there, which is exactly what a case-sensitive checkout would do. |
+| Part 6 small commits | **true**, a process miss | my commits of 15 Dec were large (68, 38 and 33 files). Cannot be undone; from today each fix is its own small commit. |
+
+Also true and already on my list: no sort by a custom number or date (the prompt asked for filter AND sort; only filter was built), no in-context link on Edit / CRM / Leave, `screenHref` is never passed by the page (the saved line cannot offer "Open Add employee").
+
+**Triage, in the order I will work (security, data loss, then usability):** 1 close the weaker door; 2 dead tabs; 3 move within a section; 4 number limits; 5 stale comment and a census test that cannot be skipped; 6 honest save results (detail pages, Add Employee, modals); 7 Leave Apply form; 8 Edit employee by section; 9 audit trail; then the owner's pending decisions (from-quote creates, import, columns chooser, subtitle, phone rule, outsiders). Each fix gets a test that fails without it, and its own commit.

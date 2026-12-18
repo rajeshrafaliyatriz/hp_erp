@@ -1,0 +1,466 @@
+MANIFEST of the Process builder session, end of day 15 Dec 2026 (generated 2026-12-16 13:38 by make_manifest.py)
+Nothing in this list is committed or pushed. Paths are repository-relative; in hp_erp the docs folder is `docs/` in git (the working tree shows `Docs/`).
+
+=== hp_erp  branch Milan-2 (expected Milan-2)  HEAD 9404013e
+
+-- A. new files, all of them this session's (261):
+   app/Console/Commands/ProcessMigrateLegacy.php
+   app/Domain/Process/Authority/Actor.php
+   app/Domain/Process/Authority/OldDoors.php
+   app/Domain/Process/Authority/ProcessForbidden.php
+   app/Domain/Process/Authority/ProcessScopeAuthority.php
+   app/Domain/Process/Authority/ProcessVisibility.php
+   app/Domain/Process/Engine/AssigneeResolver.php
+   app/Domain/Process/Engine/ProcessCaller.php
+   app/Domain/Process/Engine/ProcessRefusal.php
+   app/Domain/Process/Engine/ProcessRunEngine.php
+   app/Domain/Process/Engine/ProcessTasks.php
+   app/Domain/Process/Engine/RunResult.php
+   app/Domain/Process/Engine/RunWork.php
+   app/Domain/Process/Graph/GraphValidator.php
+   app/Domain/Process/Graph/Problem.php
+   app/Domain/Process/Graph/ProcessGraph.php
+   app/Domain/Process/Import/ListImporter.php
+   app/Domain/Process/Legacy/LegacyMigrator.php
+   app/Domain/Process/Library/GraphInput.php
+   app/Domain/Process/Library/GraphShape.php
+   app/Domain/Process/Library/GroupRepository.php
+   app/Domain/Process/Library/PersonNames.php
+   app/Domain/Process/Library/PlainText.php
+   app/Domain/Process/Library/ProcessConflict.php
+   app/Domain/Process/Library/ProcessInvalid.php
+   app/Domain/Process/Library/ProcessNotFound.php
+   app/Domain/Process/Library/ProcessQuery.php
+   app/Domain/Process/Library/ProcessStore.php
+   app/Domain/Process/Library/RunQuery.php
+   app/Domain/Process/Library/Snapshot.php
+   app/Domain/Process/Library/TemplateLibrary.php
+   app/Domain/Process/Library/VersionComparer.php
+   app/Domain/Process/Library/Wording.php
+   app/Domain/Process/Scope/ModuleKeys.php
+   app/Domain/Process/Scope/ScopeCatalog.php
+   app/Http/Controllers/Platform/ProcessBuilder/CatalogController.php
+   app/Http/Controllers/Platform/ProcessBuilder/DefinitionController.php
+   app/Http/Controllers/Platform/ProcessBuilder/GroupController.php
+   app/Http/Controllers/Platform/ProcessBuilder/ProcessBuilderController.php
+   app/Http/Controllers/Platform/ProcessBuilder/Reply.php
+   app/Http/Controllers/Platform/ProcessBuilder/RunController.php
+   config/process_builder_templates.php
+   database/migrations/2027_01_16_100000_add_scope_columns_to_department_processes.php
+   database/migrations/2027_01_16_100100_add_scope_columns_to_department_process_runs.php
+   database/migrations/2027_01_16_100200_create_process_groups_table.php
+   database/migrations/2027_01_16_100300_add_process_builder_menu_row.php
+   docs/platform-services/process-builder/00-PROGRESS.md
+   docs/platform-services/process-builder/01-REPORT-GUJARATI.md
+   docs/platform-services/process-builder/02-DECISIONS-GUJARATI.md
+   docs/platform-services/process-builder/03-USER-GUIDE-GUJARATI.md
+   docs/platform-services/process-builder/CODEX-PROMPT-2026-12-16.md
+   docs/platform-services/process-builder/CODEX-RUNBOOK-2026-12-16.md
+   docs/platform-services/process-builder/COMPLETION-REPORT.md
+   docs/platform-services/process-builder/CONTRACT.md
+   docs/platform-services/process-builder/HANDOVER-process-builder-2026-12-15.md
+   docs/platform-services/process-builder/PROMPT.md
+   docs/platform-services/process-builder/REQUEST-TO-AUDIT-LOG-SESSION.md
+   docs/platform-services/process-builder/REQUEST-TO-WORKFLOWS-SESSION.md
+   docs/platform-services/process-builder/RESUME-PROMPT-2026-12-16.md
+   docs/platform-services/process-builder/_evidence/MANIFEST-2026-12-15-end-of-day.txt
+   docs/platform-services/process-builder/_evidence/PLAN-APPROVED-2026-12-15.md
+   docs/platform-services/process-builder/_evidence/agent-reports/REVIEW-NOTES-while-running-2026-12-15.md
+   docs/platform-services/process-builder/_evidence/agent-reports/track-A-report-2026-12-15.md
+   docs/platform-services/process-builder/_evidence/agent-reports/track-B-report-2026-12-15.md
+   docs/platform-services/process-builder/_evidence/agent-reports/track-C-report-2026-12-15.md
+   docs/platform-services/process-builder/_evidence/agent-reports/track-D-report-2026-12-15.md
+   docs/platform-services/process-builder/_evidence/agent-reports/track-E-report-2026-12-15.md
+   docs/platform-services/process-builder/_evidence/browser/BEFORE-observations.md
+   docs/platform-services/process-builder/_evidence/browser/pass-outputs-2026-12-16-second/pass1.out
+   docs/platform-services/process-builder/_evidence/browser/pass-outputs-2026-12-16-second/pass2.out
+   docs/platform-services/process-builder/_evidence/browser/pass-outputs-2026-12-16-second/pass2b.out
+   docs/platform-services/process-builder/_evidence/browser/pass-outputs-2026-12-16-second/pass3.out
+   docs/platform-services/process-builder/_evidence/browser/pass-outputs-2026-12-16/pass1.out
+   docs/platform-services/process-builder/_evidence/browser/pass-outputs-2026-12-16/pass2.out
+   docs/platform-services/process-builder/_evidence/browser/pass-outputs-2026-12-16/pass2b.out
+   docs/platform-services/process-builder/_evidence/browser/pass-outputs-2026-12-16/pass2c.out
+   docs/platform-services/process-builder/_evidence/browser/pass-outputs-2026-12-16/pass3.out
+   docs/platform-services/process-builder/_evidence/browser/pass0c.log
+   docs/platform-services/process-builder/_evidence/browser/pb_browser_lib.cjs
+   docs/platform-services/process-builder/_evidence/browser/pb_pass_0_before.cjs
+   docs/platform-services/process-builder/_evidence/browser/pb_pass_0b_before.cjs
+   docs/platform-services/process-builder/_evidence/browser/pb_pass_0c_before.cjs
+   docs/platform-services/process-builder/_evidence/browser/pb_pass_1_screens.cjs
+   docs/platform-services/process-builder/_evidence/browser/pb_pass_2_journeys.cjs
+   docs/platform-services/process-builder/_evidence/browser/pb_pass_2b_assignee.cjs
+   docs/platform-services/process-builder/_evidence/browser/pb_pass_2c_department.cjs
+   docs/platform-services/process-builder/_evidence/browser/pb_pass_3_keyboard_axe.cjs
+   docs/platform-services/process-builder/_evidence/browser/results-pass0-before.json
+   docs/platform-services/process-builder/_evidence/browser/results-pass0b-before.json
+   docs/platform-services/process-builder/_evidence/browser/results-pass0c-before.json
+   docs/platform-services/process-builder/_evidence/browser/results-pass1-screens.json
+   docs/platform-services/process-builder/_evidence/browser/results-pass2-journeys-linksOFF-run1.json
+   docs/platform-services/process-builder/_evidence/browser/results-pass2-journeys-linksON-final.json
+   docs/platform-services/process-builder/_evidence/browser/results-pass2-journeys.json
+   docs/platform-services/process-builder/_evidence/browser/results-pass2b-assignee.json
+   docs/platform-services/process-builder/_evidence/browser/results-pass2c-department.json
+   docs/platform-services/process-builder/_evidence/browser/results-pass3-keyboard-axe-before-focus-fix.json
+   docs/platform-services/process-builder/_evidence/browser/results-pass3-keyboard-axe.json
+   docs/platform-services/process-builder/_evidence/db/1-dry-summary.json
+   docs/platform-services/process-builder/_evidence/db/2-apply-summary.json
+   docs/platform-services/process-builder/_evidence/db/3-apply-again-summary.json
+   docs/platform-services/process-builder/_evidence/db/4-rollback-summary.json
+   docs/platform-services/process-builder/_evidence/db/5-apply-after-rollback-summary.json
+   docs/platform-services/process-builder/_evidence/db/dev-after-migrations-check-20261215.txt
+   docs/platform-services/process-builder/_evidence/db/live-admin-profile-check-20261216.txt
+   docs/platform-services/process-builder/_evidence/db/live-orphans-check-20261216.txt
+   docs/platform-services/process-builder/_evidence/db/live-probe-dryrun-20261215.json
+   docs/platform-services/process-builder/_evidence/db/live_admin_profile_check.php
+   docs/platform-services/process-builder/_evidence/db/live_before_image.php
+   docs/platform-services/process-builder/_evidence/db/live_orphans_check.php
+   docs/platform-services/process-builder/_evidence/db/live_probe_migrations.php
+   docs/platform-services/process-builder/_evidence/db/pb_measure-live-20261215.json
+   docs/platform-services/process-builder/_evidence/db/pb_measure-mysql-20261215-BEFORE-migrations.json
+   docs/platform-services/process-builder/_evidence/db/pb_measure-mysql-20261215.json
+   docs/platform-services/process-builder/_evidence/db/pb_measure.php
+   docs/platform-services/process-builder/_evidence/db/schema-live-20261215.sql
+   docs/platform-services/process-builder/_evidence/db/schema-mysql-20261215-AFTER-migrations.sql
+   docs/platform-services/process-builder/_evidence/db/schema-mysql-20261215-BEFORE-migrations.sql
+   docs/platform-services/process-builder/_evidence/db/schema-mysql-20261215.sql
+   docs/platform-services/process-builder/_evidence/db/scope-children-live-tenant6-root199-20261215.json
+   docs/platform-services/process-builder/_evidence/db/scope-children-live-tenant6-root456-20261215.json
+   docs/platform-services/process-builder/_evidence/db/scope-probe-live-tenant6-20261215.json
+   docs/platform-services/process-builder/_evidence/db/scope-probe-live-tenant6-AFTER-fix-20261215.json
+   docs/platform-services/process-builder/_evidence/db/scope_children_probe.php
+   docs/platform-services/process-builder/_evidence/db/scope_probe.php
+   docs/platform-services/process-builder/_evidence/db/summarise_parity.py
+   docs/platform-services/process-builder/_evidence/db/undo-rehearsal-dev-20261215.txt
+   docs/platform-services/process-builder/_evidence/design/FINDINGS-2026-12-15.md
+   docs/platform-services/process-builder/_evidence/design/impeccable-critique-2026-12-15.md
+   docs/platform-services/process-builder/_evidence/design/unslop-audit-2026-12-15.md
+   docs/platform-services/process-builder/_evidence/design/web-design-guidelines-review-2026-12-15.md
+   docs/platform-services/process-builder/_evidence/e2e/g0-baseline-frontend-20261215.txt
+   docs/platform-services/process-builder/_evidence/e2e/g0-baseline-phpunit-20261215.txt
+   docs/platform-services/process-builder/_evidence/e2e/legacy-rehearsal-seed-dryrun-20261215.json
+   docs/platform-services/process-builder/_evidence/e2e/legacy_rehearsal_seed.php
+   docs/platform-services/process-builder/_evidence/e2e/pb-e2e-api-linksOFF-20261216.json
+   docs/platform-services/process-builder/_evidence/e2e/pb-e2e-api-linksOFF-20261216.log
+   docs/platform-services/process-builder/_evidence/e2e/pb-e2e-api-linksOFF-final-20261215.json
+   docs/platform-services/process-builder/_evidence/e2e/pb-e2e-api-linksOFF-final-20261215.log
+   docs/platform-services/process-builder/_evidence/e2e/pb-e2e-api-linksOFF-run4-20261215.json
+   docs/platform-services/process-builder/_evidence/e2e/pb-e2e-api-linksOFF-run4-20261215.log
+   docs/platform-services/process-builder/_evidence/e2e/pb-e2e-api-linksON-20261216.json
+   docs/platform-services/process-builder/_evidence/e2e/pb-e2e-api-linksON-20261216.log
+   docs/platform-services/process-builder/_evidence/e2e/pb-e2e-api-linksON-final-20261215.json
+   docs/platform-services/process-builder/_evidence/e2e/pb-e2e-api-linksON-final-20261215.log
+   docs/platform-services/process-builder/_evidence/e2e/pb-e2e-api-linksON-run5-20261215.json
+   docs/platform-services/process-builder/_evidence/e2e/pb-e2e-api-linksON-run5-20261215.log
+   docs/platform-services/process-builder/_evidence/e2e/pb07-probe-before-20261215.err
+   docs/platform-services/process-builder/_evidence/e2e/pb07-probe-before-20261215.json
+   docs/platform-services/process-builder/_evidence/e2e/pb07-rows-before-20261215.json
+   docs/platform-services/process-builder/_evidence/e2e/pb07_probe.py
+   docs/platform-services/process-builder/_evidence/e2e/pb07_rows.php
+   docs/platform-services/process-builder/_evidence/e2e/pb09-probe-result-20261215.json
+   docs/platform-services/process-builder/_evidence/e2e/pb09_probe.py
+   docs/platform-services/process-builder/_evidence/e2e/pb_db_read.php
+   docs/platform-services/process-builder/_evidence/e2e/pb_e2e_api.py
+   docs/platform-services/process-builder/_evidence/e2e/sentinel_cleanup.php
+   docs/platform-services/process-builder/_evidence/e2e/sentinel_manifest.json
+   docs/platform-services/process-builder/_evidence/e2e/sentinel_seed.php
+   docs/platform-services/process-builder/_evidence/explorer-reports-2026-12-15/A-add-process.md
+   docs/platform-services/process-builder/_evidence/explorer-reports-2026-12-15/B-department-process.md
+   docs/platform-services/process-builder/_evidence/explorer-reports-2026-12-15/C-integration-collisions.md
+   docs/platform-services/process-builder/_evidence/explorer-reports-2026-12-15/D-design-critic.md
+   docs/platform-services/process-builder/_evidence/finish-log-2026-12-16.txt
+   docs/platform-services/process-builder/_evidence/finish2-log-2026-12-16.txt
+   docs/platform-services/process-builder/_evidence/mutation/lead-hunks-mutation-result.json
+   docs/platform-services/process-builder/_evidence/mutation/mutant8-rerun-20261216-2.err
+   docs/platform-services/process-builder/_evidence/mutation/mutant8-rerun-20261216-2.log
+   docs/platform-services/process-builder/_evidence/mutation/mutate_lead_hunks.py
+   docs/platform-services/process-builder/_evidence/mutation/mutate_review_fixes.py
+   docs/platform-services/process-builder/_evidence/mutation/mutate_track_a.py
+   docs/platform-services/process-builder/_evidence/mutation/mutate_track_b.py
+   docs/platform-services/process-builder/_evidence/mutation/mutate_track_c.py
+   docs/platform-services/process-builder/_evidence/mutation/mutate_track_d.py
+   docs/platform-services/process-builder/_evidence/mutation/mutate_track_d_lead.py
+   docs/platform-services/process-builder/_evidence/mutation/mutate_track_e.py
+   docs/platform-services/process-builder/_evidence/mutation/mutate_track_g.py
+   docs/platform-services/process-builder/_evidence/mutation/review-fixes-lead-mutation-result-mutant4.json
+   docs/platform-services/process-builder/_evidence/mutation/review-fixes-lead-mutation-result.json
+   docs/platform-services/process-builder/_evidence/mutation/track-a-lead-mutation-result-run1-CONTAMINATED-by-track-B-mutants.json
+   docs/platform-services/process-builder/_evidence/mutation/track-a-lead-mutation-result.json
+   docs/platform-services/process-builder/_evidence/mutation/track-b-lead-mutation-result-round2.json
+   docs/platform-services/process-builder/_evidence/mutation/track-b-lead-mutation-result-round3.json
+   docs/platform-services/process-builder/_evidence/mutation/track-b-lead-mutation-result.json
+   docs/platform-services/process-builder/_evidence/mutation/track-c-lead-mutation-result.json
+   docs/platform-services/process-builder/_evidence/mutation/track-d-lead-mutation-result-round2.json
+   docs/platform-services/process-builder/_evidence/mutation/track-d-lead-mutation-result.json
+   docs/platform-services/process-builder/_evidence/mutation/track-d-mutation-result.json
+   docs/platform-services/process-builder/_evidence/mutation/track-e-lead-mutation-result.json
+   docs/platform-services/process-builder/_evidence/mutation/track-g-lead-mutation-result-mutant8.json
+   docs/platform-services/process-builder/_evidence/mutation/track-g-lead-mutation-result.json
+   docs/platform-services/process-builder/_evidence/oracle/A-mutants-20261215.txt
+   docs/platform-services/process-builder/_evidence/oracle/A1-characterization-before-change.txt
+   docs/platform-services/process-builder/_evidence/oracle/A3-A4-first-run-after-extraction.txt
+   docs/platform-services/process-builder/_evidence/oracle/A5-oracle-run-20261215.txt
+   docs/platform-services/process-builder/_evidence/oracle/gen_graphs.py
+   docs/platform-services/process-builder/_evidence/scripts/README.md
+   docs/platform-services/process-builder/_evidence/scripts/commit_private.py
+   docs/platform-services/process-builder/_evidence/scripts/compare_manifest.py
+   docs/platform-services/process-builder/_evidence/scripts/dept390_check.cjs
+   docs/platform-services/process-builder/_evidence/scripts/e2e_fresh.sh
+   docs/platform-services/process-builder/_evidence/scripts/fe_each.sh
+   docs/platform-services/process-builder/_evidence/scripts/final_e2e.sh
+   docs/platform-services/process-builder/_evidence/scripts/final_e2e_16dec.sh
+   docs/platform-services/process-builder/_evidence/scripts/head_check.cjs
+   docs/platform-services/process-builder/_evidence/scripts/live_migrations_check.php
+   docs/platform-services/process-builder/_evidence/scripts/make_manifest.py
+   docs/platform-services/process-builder/_evidence/scripts/patch_migrator.py
+   docs/platform-services/process-builder/_evidence/scripts/pu.sh
+   docs/platform-services/process-builder/_evidence/scripts/verify_A.sh
+   docs/platform-services/process-builder/_evidence/scripts/verify_B.sh
+   docs/platform-services/process-builder/_evidence/scripts/verify_FE.sh
+   docs/platform-services/process-builder/_evidence/scripts/verify_all.sh
+   docs/platform-services/process-builder/_evidence/web-reports/01-sources-and-design-skills.md
+   docs/platform-services/process-builder/_original/END-OF-DAY-SAFE-STOP-INSTRUCTION-2026-12-15.md
+   docs/platform-services/process-builder/_original/TASK-AS-PASTED.md
+   docs/platform-services/process-builder/briefs/A-engine.md
+   docs/platform-services/process-builder/briefs/B-api.md
+   docs/platform-services/process-builder/briefs/C-frontend.md
+   docs/platform-services/process-builder/briefs/COLD-REVIEW.md
+   docs/platform-services/process-builder/briefs/COMMON-RULES.md
+   docs/platform-services/process-builder/briefs/D-old-doors.md
+   docs/platform-services/process-builder/briefs/E-first-time-polish.md
+   docs/platform-services/process-builder/briefs/F-design-audit.md
+   docs/platform-services/process-builder/briefs/G-design-fixes.md
+   docs/platform-services/process-builder/briefs/H-front-end-tests.md
+   routes/process.php
+   tests/Feature/ProcessBuilder/AccessFlagTest.php
+   tests/Feature/ProcessBuilder/ApiAuthorityTest.php
+   tests/Feature/ProcessBuilder/ApiDefinitionTest.php
+   tests/Feature/ProcessBuilder/ApiEngineTest.php
+   tests/Feature/ProcessBuilder/ApiRunTest.php
+   tests/Feature/ProcessBuilder/CatalogTest.php
+   tests/Feature/ProcessBuilder/CharacterizationFixedOnPurposeTest.php
+   tests/Feature/ProcessBuilder/CharacterizationTest.php
+   tests/Feature/ProcessBuilder/EngineEventsTest.php
+   tests/Feature/ProcessBuilder/EngineGuardsTest.php
+   tests/Feature/ProcessBuilder/EngineParallelTest.php
+   tests/Feature/ProcessBuilder/EngineReconcileTest.php
+   tests/Feature/ProcessBuilder/EngineTest.php
+   tests/Feature/ProcessBuilder/GraphJoinTest.php
+   tests/Feature/ProcessBuilder/GraphOracleTest.php
+   tests/Feature/ProcessBuilder/GroupsTemplatesTest.php
+   tests/Feature/ProcessBuilder/GroupsTest.php
+   tests/Feature/ProcessBuilder/ImportTest.php
+   tests/Feature/ProcessBuilder/LegacyMigrationTest.php
+   tests/Feature/ProcessBuilder/LinkedTaskProcessStepTest.php
+   tests/Feature/ProcessBuilder/OldDoorsTest.php
+   tests/Feature/ProcessBuilder/OldRoutesTest.php
+   tests/Feature/ProcessBuilder/ProcessBuilderMigrationsTest.php
+   tests/Feature/ProcessBuilder/ProcessEngineScenarios.php
+   tests/Feature/ProcessBuilder/ReviewFixesTest.php
+   tests/Feature/ProcessBuilder/RouteGateTest.php
+   tests/Feature/ProcessBuilder/TaskSyncTest.php
+   tests/Feature/ProcessBuilder/TemplateParityTest.php
+   tests/Feature/ProcessBuilder/TenantTest.php
+   tests/Fixtures/process_graphs/sample-300.json
+   tests/Support/BuildsProcessApiWorld.php
+   tests/Support/BuildsProcessWorld.php
+   tests/Unit/Process/GraphValidatorTest.php
+   tests/Unit/Process/WordingTest.php
+
+-- B. tracked files with this session's hunks (11):
+   app/Console/Commands/ScanDepartmentProcessDueSteps.php   [whole file is this session's (Track A)]   1 file changed, 27 insertions(+), 37 deletions(-)
+   app/Domain/Reports/TaskManagement/TaskManagementReportModules.php   [one label hunk (process_step)]   1 file changed, 1 insertion(+), 1 deletion(-)
+   app/Http/Controllers/HRMS/DepartmentProcessController.php   [whole file (Tracks A, D)]   1 file changed, 42 insertions(+), 119 deletions(-)
+   app/Http/Controllers/HRMS/DepartmentProcessRunController.php   [whole file (Tracks A, D)]   1 file changed, 123 insertions(+), 505 deletions(-)
+   app/Http/Controllers/Platform/ProcessController.php   [whole file (old Add process frozen read-only)]   1 file changed, 26 insertions(+), 286 deletions(-)
+   app/Http/Controllers/user/tblmenumasterG2gController.php   [one hunk (process_builder access flag)]   1 file changed, 2 insertions(+)
+   app/Services/TaskManagement/LinkedTaskService.php   [this session's hunks only (process_step); checked: no other session's hunk]   1 file changed, 117 insertions(+), 5 deletions(-)
+   app/Services/Tasks/TaskPublisher.php   [hunk: title cut at 191]   1 file changed, 6 insertions(+), 2 deletions(-)
+   docs/agentic-crm/DB-CHANGELOG.md   [COMMIT AS A BLOB = HEAD's file + only row 124 (the working copy also holds another session's rows 111 and 111b); re-check the row number]   1 file changed, 6 insertions(+), 1 deletion(-)
+   routes/api.php   [two blocks of OldDoors gates (CRLF file)]   1 file changed, 24 insertions(+), 14 deletions(-)
+   routes/platform.php   [4 lines: the require of routes/process.php]   1 file changed, 4 insertions(+)
+
+-- C. NOT this session's (other sessions; never stage, never copy) (71 entries):
+    M app/Http/Controllers/Api/Crm/CrmOpportunityController.php
+    M app/Http/Controllers/Api/Crm/CrmOrganizationController.php
+    M app/Http/Controllers/Api/TaskManagement/CalendarController.php
+    M app/Http/Controllers/Api/TaskManagement/Concerns/BuildsProjectOptions.php
+    M app/Http/Controllers/Api/TaskManagement/DependencyController.php
+    M app/Http/Controllers/Api/TaskManagement/GlobalSearchController.php
+    M app/Http/Controllers/Api/TaskManagement/ProjectController.php
+    M app/Http/Controllers/Api/TaskManagement/TaskScheduleController.php
+    M app/Http/Controllers/Api/TaskManagement/WorkspaceController.php
+    M app/Http/Controllers/Api/TaskManagement/WorkstreamController.php
+    M app/Http/Controllers/front_desk/BulkTaskController.php
+    M app/Services/TaskManagement/CalendarFeedService.php
+    M app/Services/TaskManagement/ProjectTaskLinker.php
+    M app/Services/TaskManagement/TaskAuditService.php
+    M app/Services/TaskManagement/TaskEditAccess.php
+    M docs/multi-institute-hierarchy/00-PROGRESS.md
+    M docs/support-projects/00-PROGRESS.md
+    M docs/support-projects/CODEX-LOG.md
+   ?? Docs/multi-institute-hierarchy/HANDOVER-fv-group-fix-and-employee-onboarding-2026-12-14.md
+   ?? Docs/multi-institute-hierarchy/_evidence/fv-employee-onboarding-2026-12-14/
+   ?? Docs/platform-services/audit-log/_evidence/coverage/route-universe-dev.json
+   ?? Docs/platform-services/audit-log/_evidence/screens/01-auditor-list-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/02-auditor-drawer-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/03-employee-my-activity-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/04-viewer-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/05-auditor-list-390.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/06-hub-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/07-settings-audit-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/08-filter-module-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/09-pipeline-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/10-auditor-list-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/11-drawer-keyboard-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/12-technical-details-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/13-search-esha-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/14-done-by-automatic-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/15-employee-my-activity-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/16-viewer-empty-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/17-auditor-list-390.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/18-employee-390.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/19-stub-list-oldlog-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/20-stub-oldlog-drawer-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/21-stub-partial-drawer-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/22-employee-directory-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/23-employee-history-tab-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/24-employee-history-entry-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/25-roles-admin-1440.png
+   ?? Docs/platform-services/audit-log/_evidence/screens/28-roles-history-drawer-1440.png
+   ?? Docs/support-projects/_evidence/browser/proof_gantt_failures_result_20261216.txt
+   ?? Docs/support-projects/_evidence/browser/sp_proof_gantt_edit.cjs
+   ?? Docs/support-projects/_evidence/browser/sp_proof_gantt_failures.cjs
+   ?? Docs/support-projects/_evidence/browser/sp_proof_gantt_keys_tray.cjs
+   ?? Docs/support-projects/_evidence/browser/sp_proof_gantt_parity.cjs
+   ?? Docs/support-projects/_evidence/e2e/sp_task_add_undated.php
+   ?? Docs/support-projects/_evidence/e2e/sp_task_set.php
+   ?? app/Console/Commands/SupportProjectsIntegrity.php
+   ?? app/Http/Controllers/Api/TaskManagement/GanttController.php
+   ?? app/Http/Controllers/Api/TaskManagement/ScheduleBatchController.php
+   ?? app/Http/Controllers/Api/TaskManagement/SupportProjectTicketController.php
+   ?? app/Services/TaskManagement/DependencyScheduleRules.php
+   ?? app/Services/TaskManagement/GanttFeedService.php
+   ?? app/Services/TaskManagement/ProjectVisibility.php
+   ?? app/Services/TaskManagement/SupportProjectPresenter.php
+   ?? app/Services/TaskManagement/SupportProjectTickets.php
+   ?? app/Services/TaskManagement/SupportProjects.php
+   ?? app/Services/TaskManagement/TaskScheduleService.php
+   ?? database/migrations/2027_01_20_090000_add_support_project_columns_to_task_management_projects.php
+   ?? database/migrations/2027_01_20_090100_create_task_management_project_tickets_table.php
+   ?? database/migrations/2027_01_20_090200_add_support_projects_menu_row.php
+   ?? routes/support_projects.php
+   ?? tests/Feature/SupportProjects/
+   ?? tests/Unit/SupportProjects/
+
+=== g2gv0  branch milan1 (expected milan1)  HEAD 0f3fd1a3
+
+-- A. new files, all of them this session's (78):
+   app/platform-services/add-process/[id]/page.tsx
+   app/platform-services/add-process/runs/[runId]/page.tsx
+   components/domain/organization/department-management/department-processes.tsx
+   components/domain/process/action-dialog.tsx
+   components/domain/process/chips.tsx
+   components/domain/process/glyph.tsx
+   components/domain/process/hub/choice-chips.tsx
+   components/domain/process/hub/empty-hub.tsx
+   components/domain/process/hub/group-field.tsx
+   components/domain/process/hub/import-dialog.tsx
+   components/domain/process/hub/new-process-sheet.tsx
+   components/domain/process/hub/process-hub.tsx
+   components/domain/process/hub/process-table.tsx
+   components/domain/process/hub/template-picker.tsx
+   components/domain/process/hub/waiting-list.tsx
+   components/domain/process/hub/where-field.tsx
+   components/domain/process/hub/where-nav.tsx
+   components/domain/process/index.ts
+   components/domain/process/no-access.tsx
+   components/domain/process/notice.tsx
+   components/domain/process/people.ts
+   components/domain/process/run/process-run-view.tsx
+   components/domain/process/run/run-dialogs.tsx
+   components/domain/process/step-rail.tsx
+   components/domain/process/tone.ts
+   components/domain/process/use-load.ts
+   components/domain/process/use-notice.ts
+   components/domain/process/workspace/add-step-menu.tsx
+   components/domain/process/workspace/assignee-editor.tsx
+   components/domain/process/workspace/details-sheet.tsx
+   components/domain/process/workspace/history-tab.tsx
+   components/domain/process/workspace/map-tab.tsx
+   components/domain/process/workspace/next-steps-editor.tsx
+   components/domain/process/workspace/problems-panel.tsx
+   components/domain/process/workspace/process-map.tsx
+   components/domain/process/workspace/process-workspace.tsx
+   components/domain/process/workspace/publish-dialog.tsx
+   components/domain/process/workspace/runs-tab.tsx
+   components/domain/process/workspace/start-run-dialog.tsx
+   components/domain/process/workspace/step-drawer.tsx
+   components/domain/process/workspace/step-row.tsx
+   components/domain/process/workspace/steps-tab.tsx
+   components/domain/process/workspace/use-editor.ts
+   lib/process/catalog.test.ts
+   lib/process/catalog.ts
+   lib/process/client.test.ts
+   lib/process/client.ts
+   lib/process/controls-screen.test.tsx
+   lib/process/create-sheet-screen.test.tsx
+   lib/process/diff.test.ts
+   lib/process/diff.ts
+   lib/process/errors.ts
+   lib/process/fixtures.ts
+   lib/process/format.test.ts
+   lib/process/format.ts
+   lib/process/hub-query.test.ts
+   lib/process/hub-query.ts
+   lib/process/hub-screen.test.tsx
+   lib/process/labels.test.ts
+   lib/process/labels.ts
+   lib/process/launcher-tile.test.ts
+   lib/process/map-layout.test.ts
+   lib/process/map-layout.ts
+   lib/process/map-screen.test.tsx
+   lib/process/rail.test.ts
+   lib/process/rail.ts
+   lib/process/read.ts
+   lib/process/run-screen.test.tsx
+   lib/process/run-state.test.ts
+   lib/process/run-state.ts
+   lib/process/screen-kit.ts
+   lib/process/steps.test.ts
+   lib/process/steps.ts
+   lib/process/types.ts
+   lib/process/validate.test.ts
+   lib/process/validate.ts
+   lib/process/viewer.ts
+   lib/process/workspace-screen.test.tsx
+
+-- B. tracked files with this session's hunks (8):
+   app/platform-services/add-process/page.tsx   [whole file (the hub page)]   1 file changed, 34 insertions(+), 1025 deletions(-)
+   components/domain/organization/department-management/process-tab.tsx   [whole file (embeds the hub)]   1 file changed, 2 insertions(+), 4 deletions(-)
+   components/shell/gtg-platform-services-launcher.tsx   [access flag + tile (CRLF kept)]   1 file changed, 3 insertions(+), 1 deletion(-)
+   hooks/use-platform-services-access.ts   [process_builder flag]   1 file changed, 2 insertions(+)
+   lib/intelligence-center/coverage-registry.ts   [one label hunk]   1 file changed, 1 insertion(+), 1 deletion(-)
+   lib/ui-regression/platform-launcher-panel.test.tsx   [launcher test]   1 file changed, 1 insertion(+), 1 deletion(-)
+   packages/platform-services-core/src/registry.ts   [ONLY the Process builder hunk (other sessions edit this file); status 'in-progress' must flip to 'live' last]   1 file changed, 6 insertions(+), 12 deletions(-)
+   services/platform/access.ts   [process_builder flag]   1 file changed, 2 insertions(+)
+
+-- C. NOT this session's (other sessions; never stage, never copy) (17 entries):
+    M components/domain/crm/create-ticket-modal.tsx
+    M components/domain/task/dependencies-view.tsx
+    M components/domain/task/project-detail-view.tsx
+    M components/domain/task/projects-list-view.tsx
+    M hooks/content-map-crm.ts
+    M next-env.d.ts
+    M services/task/index.ts
+   ?? app/module/crm/support/projects/
+   ?? components/domain/gantt/
+   ?? components/domain/support-projects/
+   ?? components/domain/task/project-link.ts
+   ?? lib/crm/ticket-modal-initial-organization.test.tsx
+   ?? lib/gantt-ui/
+   ?? lib/gantt/
+   ?? lib/support-projects-ui/
+   ?? services/support-projects/
+   ?? types/support-projects.ts
+
+Backup copy (outside both repositories): D:/dev/pb-backup-2026-12-15  (358 files + shared-files-hunks.patch per repository).

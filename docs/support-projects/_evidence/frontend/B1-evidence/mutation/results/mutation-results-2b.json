@@ -1,0 +1,170 @@
+[
+  {
+    "id": "layout.ts: inverted test",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: extent is work only",
+    "result": "KILLED",
+    "failed": 5,
+    "passed": 38
+  },
+  {
+    "id": "scale.ts: dateToX checks its input",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "scale.ts: xToDate is the column of x",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "scale.ts: xToDate checks x",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 36
+  },
+  {
+    "id": "layout.ts: end handle position",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: start handle position",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: add-start zone position",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: anchor height",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 41
+  },
+  {
+    "id": "layout.ts: summary basis",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: also in: the other project's name",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 41
+  },
+  {
+    "id": "layout.ts: tray path order",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: completed wording",
+    "result": "KILLED",
+    "failed": 4,
+    "passed": 39
+  },
+  {
+    "id": "layout.ts: one day late",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: tray follows the feed",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 41
+  },
+  {
+    "id": "layout.ts: milestone lock",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 43
+  },
+  {
+    "id": "model.ts: week starts on Monday by default",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 52
+  },
+  {
+    "id": "model.ts: progress lower bound",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 53
+  },
+  {
+    "id": "model.ts: a ticket's task is a task",
+    "result": "KILLED",
+    "failed": 6,
+    "passed": 91
+  },
+  {
+    "id": "model.ts: unscheduled list entries resolve to rows",
+    "result": "KILLED",
+    "failed": 4,
+    "passed": 50
+  },
+  {
+    "id": "model.ts: a task listed under every row it is on",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 53
+  },
+  {
+    "id": "model.ts: parent given as a bare id of a group",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 53
+  },
+  {
+    "id": "scale.ts: day containment",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "scale.ts: clamp low end",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "scale.ts: snap",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "scale.ts: narrowest fit",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 35
+  },
+  {
+    "id": "feed-query.ts: a blank department is no filter",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 37
+  },
+  {
+    "id": "feed-query.ts: three keys",
+    "result": "KILLED",
+    "failed": 3,
+    "passed": 35
+  }
+]

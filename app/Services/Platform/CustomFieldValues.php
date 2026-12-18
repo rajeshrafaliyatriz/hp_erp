@@ -2,6 +2,9 @@
 
 namespace App\Services\Platform;
 
+use App\Domain\Fields\AnswerValidator;
+use App\Domain\Fields\FieldDefinition;
+use App\Support\ColumnExists;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -75,7 +78,7 @@ class CustomFieldValues
             return [];
         }
 
-        $values = $this->valuesFor($recordTable, $recordId);
+        $values = $this->valuesFor($recordTable, $recordId, $tenantId);
         $options = $this->optionsFor($fields->pluck('id')->all());
 
         return $fields->map(fn ($field) => [
@@ -101,7 +104,7 @@ class CustomFieldValues
      *
      * @return array<int, string|null>
      */
-    public function valuesFor(string $recordTable, int $recordId): array
+    public function valuesFor(string $recordTable, int $recordId, ?int $tenantId = null): array
     {
         if (! Schema::hasTable(self::VALUES)) {
             return [];
@@ -110,6 +113,8 @@ class CustomFieldValues
         return DB::table(self::VALUES)
             ->where('record_table', $recordTable)
             ->where('record_id', $recordId)
+            // An answer carries its record's organisation; a read that names the organisation never returns another's (a record id is a guessable number).
+            ->when($tenantId !== null, fn ($query) => $query->where('sub_institute_id', $tenantId))
             ->pluck('value', 'field_id')
             ->mapWithKeys(fn ($value, $fieldId) => [(int) $fieldId => $value])
             ->all();
@@ -153,8 +158,12 @@ class CustomFieldValues
             ->where('table_name', $recordTable)
             ->where('status', 1)
             ->where('is_deleted', 'N')
-            ->get(['id', 'field_type', 'min_value', 'max_value', 'validation_pattern'])
+            ->get(['id', 'field_name', 'field_type', 'min_value', 'max_value', 'validation_pattern'])
             ->keyBy(fn ($field) => (int) $field->id);
+
+        // Every answer is checked by the same rules the new Field settings uses (type, choices, dates, limits, formats): a dropdown answer that is not one of its choices, or a date
+        // that is not a date, used to be stored as typed (FS-005). The choices are read once, with their "taken away" flag.
+        $choices = $this->choicesFor($allowed->keys()->all());
 
         $saved = 0;
         $ignored = [];
@@ -170,12 +179,15 @@ class CustomFieldValues
                 continue;
             }
 
-            $reason = $this->invalidReason($field, $value);
+            $definition = $this->definitionOf($field, $recordTable, $tenantId, $choices[$fieldId] ?? []);
+            $reason = $this->invalidReason($definition, $value);
 
             if ($reason !== null) {
                 $invalid[$fieldId] = $reason;
                 continue;
             }
+
+            $value = AnswerValidator::normalise($definition, $value);
 
             /*
              * An upsert on the unique key, so two saves race into one row rather
@@ -209,42 +221,73 @@ class CustomFieldValues
      * question this service does not answer, and a min/max/pattern rule on an
      * unanswered field would wrongly block clearing it.
      */
-    private function invalidReason(object $field, mixed $value): ?string
+    private function invalidReason(FieldDefinition $field, mixed $value): ?string
     {
-        if ($value === null || $value === '') {
-            return null;
+        // One set of rules for every kind of answer, shared with the new Field settings (App\Domain\Fields\AnswerValidator): an empty answer is always acceptable here (whether a field is
+        // required is the form's question), a number is held to its limits, a date must be a date, a choice must be one of the field's live choices, and a free-form pattern that does not
+        // compile REFUSES the answer instead of letting it through.
+        return AnswerValidator::validate($field, $value);
+    }
+
+    /**
+     * A definition of the old kind, as the shared validator wants to see it. Only what the rules look at is filled in; who may see or change the field is not this service's question.
+     *
+     * @param  list<array{value: string, label: string, active: bool}>  $choices
+     */
+    private function definitionOf(object $field, string $recordTable, int $tenantId, array $choices): FieldDefinition
+    {
+        $text = static fn (mixed $v): ?string => trim((string) ($v ?? '')) === '' ? null : trim((string) $v);
+
+        return new FieldDefinition(
+            id: (int) $field->id,
+            entity: $recordTable,
+            key: (string) ($field->field_name ?? ''),
+            label: '',
+            type: (string) $field->field_type,
+            scope: 'org',
+            ownerOrgId: $tenantId,
+            state: 'active',
+            required: false,
+            sortOrder: 0,
+            helpText: null,
+            options: $choices,
+            numberMin: $text($field->min_value ?? null),
+            numberMax: $text($field->max_value ?? null),
+            preset: null,
+            pattern: $text($field->validation_pattern ?? null),
+            viewRoles: [],
+            editRoles: [],
+            sensitive: false,
+            section: null,
+            legacyCommonToAll: false,
+            originOrgId: null,
+        );
+    }
+
+    /**
+     * The choices of these fields WITH their "taken away" flag, for validation: a choice that was taken away still reads in an old answer but is refused for a new one.
+     *
+     * @param  array<int, mixed>  $fieldIds
+     * @return array<int, list<array{value: string, label: string, active: bool}>>
+     */
+    private function choicesFor(array $fieldIds): array
+    {
+        if ($fieldIds === [] || ! Schema::hasTable(self::OPTIONS)) {
+            return [];
         }
 
-        if ($field->field_type === 'number') {
-            if (! is_numeric($value)) {
-                return 'Not a number.';
-            }
+        $hasFlag = ColumnExists::has(self::OPTIONS, 'is_active');
+        $out = [];
 
-            $number = (float) $value;
-
-            if ($field->min_value !== null && $field->min_value !== '' && $number < (float) $field->min_value) {
-                return 'Below the minimum of ' . $field->min_value . '.';
-            }
-
-            if ($field->max_value !== null && $field->max_value !== '' && $number > (float) $field->max_value) {
-                return 'Above the maximum of ' . $field->max_value . '.';
-            }
-
-            return null;
+        foreach (DB::table(self::OPTIONS)->whereIn('field_id', $fieldIds)->orderBy('id')->get() as $row) {
+            $out[(int) $row->field_id][] = [
+                'value' => (string) $row->display_value,
+                'label' => (string) $row->display_text,
+                'active' => ! $hasFlag || (int) ($row->is_active ?? 1) === 1,
+            ];
         }
 
-        if (in_array($field->field_type, ['text', 'textarea'], true) && ! empty($field->validation_pattern)) {
-            $pattern = '#' . str_replace('#', '\#', $field->validation_pattern) . '#u';
-
-            // A pattern that no longer compiles (edited into something invalid by a
-            // route this service does not control) is not this value's fault — it is
-            // treated as "no rule" rather than rejecting every answer to the field.
-            if (@preg_match($pattern, (string) $value) === 0) {
-                return "Does not match the required pattern.";
-            }
-        }
-
-        return null;
+        return $out;
     }
 
     /**
@@ -274,7 +317,14 @@ class CustomFieldValues
 
         $out = [];
 
-        foreach (DB::table(self::OPTIONS)->whereIn('field_id', $fieldIds)->get() as $row) {
+        $hasFlag = ColumnExists::has(self::OPTIONS, 'is_active');
+
+        foreach (DB::table(self::OPTIONS)->whereIn('field_id', $fieldIds)->orderBy('id')->get() as $row) {
+            // A form offers only the live choices; one that was taken away is not offered again.
+            if ($hasFlag && (int) ($row->is_active ?? 1) !== 1) {
+                continue;
+            }
+
             $out[(int) $row->field_id][] = [
                 'display_text' => $row->display_text,
                 'display_value' => $row->display_value,

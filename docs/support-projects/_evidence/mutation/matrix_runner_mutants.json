@@ -1,0 +1,102 @@
+{
+  "root": "C:/Users/MILAN/Downloads/hp_erp",
+  "runner": "command",
+  "scan_dirs": ["Docs/support-projects/_evidence/e2e"],
+  "lock": "D:/dev/sp-scratch/C2/mut-selftest/matrix.lock",
+  "state_dir": "D:/dev/sp-scratch/C2/mutate-state/matrix_runner",
+  "timeout_s": 300,
+  "_about": "Mutation proof of sp_matrix.py by its own self-test (sp_matrix_selftest.py): each mutant breaks one decision of the runner; the self-test must go red. The target is a harness file, not product code, so a scratch lock is used instead of the shared PHPUnit lock.",
+  "mutants": [
+    {
+      "id": "MX1-router-404-never-recognised",
+      "description": "a missing route is no longer told apart from a protected record: a router 404 would be reported as PASS for a cross-tenant probe",
+      "file": "Docs/support-projects/_evidence/e2e/sp_matrix.py",
+      "find": "    return bool(ROUTER_404.search(msg or \"\")) or j is None",
+      "replace": "    return False",
+      "tests": "matrix selftest",
+      "cmd": ["python", "-I", "C:/Users/MILAN/Downloads/hp_erp/Docs/support-projects/_evidence/e2e/sp_matrix_selftest.py"]
+    },
+    {
+      "id": "MX2-every-answer-is-ok",
+      "description": "the comparison of the status is dropped: every answer passes",
+      "file": "Docs/support-projects/_evidence/e2e/sp_matrix.py",
+      "find": "            ok = resp[\"status\"] in wants",
+      "replace": "            ok = True",
+      "tests": "matrix selftest",
+      "cmd": ["python", "-I", "C:/Users/MILAN/Downloads/hp_erp/Docs/support-projects/_evidence/e2e/sp_matrix_selftest.py"]
+    },
+    {
+      "id": "MX3-write-guard-off",
+      "description": "a request that is expected to SUCCEED and writes is sent for any tenant (the lead's sentinels would be written)",
+      "file": "Docs/support-projects/_evidence/e2e/sp_matrix.py",
+      "find": "            if writes and tk[\"tenant\"] not in write_tenants:",
+      "replace": "            if False and writes and tk[\"tenant\"] not in write_tenants:",
+      "tests": "matrix selftest",
+      "cmd": ["python", "-I", "C:/Users/MILAN/Downloads/hp_erp/Docs/support-projects/_evidence/e2e/sp_matrix_selftest.py"]
+    },
+    {
+      "id": "MX4-lint-lets-403-through-for-cross-tenant",
+      "description": "the lint no longer rejects a cross-tenant case that expects 403",
+      "file": "Docs/support-projects/_evidence/e2e/sp_matrix.py",
+      "find": "            bad = {p: w for p, w in (c.get(\"expect\") or {}).items() if w != 404}",
+      "replace": "            bad = {}",
+      "tests": "matrix selftest",
+      "cmd": ["python", "-I", "C:/Users/MILAN/Downloads/hp_erp/Docs/support-projects/_evidence/e2e/sp_matrix_selftest.py"]
+    },
+    {
+      "id": "MX5-one-token-for-everybody",
+      "description": "every persona is sent with the first persona's token (a matrix that tests one person many times)",
+      "file": "Docs/support-projects/_evidence/e2e/sp_matrix.py",
+      "find": "            tk = tokens.get(persona)",
+      "replace": "            tk = next(iter(tokens.values()), None)",
+      "tests": "matrix selftest",
+      "cmd": ["python", "-I", "C:/Users/MILAN/Downloads/hp_erp/Docs/support-projects/_evidence/e2e/sp_matrix_selftest.py"]
+    },
+    {
+      "id": "MX6-leak-assertion-off",
+      "description": "the 'this id must NOT be in the list' assertion is never raised",
+      "file": "Docs/support-projects/_evidence/e2e/sp_matrix.py",
+      "find": "                        if spec_pa in a.get(\"absent\", []) and (wanted & vals):",
+      "replace": "                        if False:",
+      "tests": "matrix selftest",
+      "cmd": ["python", "-I", "C:/Users/MILAN/Downloads/hp_erp/Docs/support-projects/_evidence/e2e/sp_matrix_selftest.py"]
+    },
+    {
+      "id": "MX7-capture-off",
+      "description": "an id captured from a 201 is never kept for the next case",
+      "file": "Docs/support-projects/_evidence/e2e/sp_matrix.py",
+      "find": "                    variables[var] = got[0] if got else None",
+      "replace": "                    pass",
+      "tests": "matrix selftest",
+      "cmd": ["python", "-I", "C:/Users/MILAN/Downloads/hp_erp/Docs/support-projects/_evidence/e2e/sp_matrix_selftest.py"]
+    },
+    {
+      "id": "MX8-broken-control-not-called-out",
+      "description": "a deliberately wrong expectation that PASSES is no longer reported as RUNNER BROKEN",
+      "file": "Docs/support-projects/_evidence/e2e/sp_matrix.py",
+      "find": "    if broken_controls:",
+      "replace": "    if False:",
+      "tests": "matrix selftest",
+      "cmd": ["python", "-I", "C:/Users/MILAN/Downloads/hp_erp/Docs/support-projects/_evidence/e2e/sp_matrix_selftest.py"]
+    },
+    {
+      "id": "MX9-text-hidden-assertion-off",
+      "description": "'this text must be hidden from this person' is never raised (a ticket title shown to an employee would pass)",
+      "file": "Docs/support-projects/_evidence/e2e/sp_matrix.py",
+      "find": "                        if t in raw:",
+      "replace": "                        if False:",
+      "tests": "matrix selftest",
+      "cmd": ["python", "-I", "C:/Users/MILAN/Downloads/hp_erp/Docs/support-projects/_evidence/e2e/sp_matrix_selftest.py"]
+    },
+    {
+      "id": "MX10-status-429-not-allowed",
+      "description": "429 leaves the list of statuses a spec may expect. NO scenario of the self-test expects 429, so this is a real gap in the self-test (harmless: no case expects 429); it is declared 'survived' so the result says so plainly",
+      "file": "Docs/support-projects/_evidence/e2e/sp_matrix.py",
+      "find": "ALLOWED_CODES = {200, 201, 204, 400, 401, 403, 404, 405, 409, 422, 429}",
+      "replace": "ALLOWED_CODES = {200, 201, 204, 400, 401, 403, 404, 405, 409, 422}",
+      "tests": "matrix selftest",
+      "expect": "survived",
+      "cmd": ["python", "-I", "C:/Users/MILAN/Downloads/hp_erp/Docs/support-projects/_evidence/e2e/sp_matrix_selftest.py"]
+    }
+  ]
+}

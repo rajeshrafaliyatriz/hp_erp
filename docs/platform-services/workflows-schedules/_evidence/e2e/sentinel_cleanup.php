@@ -45,7 +45,7 @@ DB::transaction(function () use (&$deleted) {
     if ($has('g2g_automation_run_step')) {
         $step('g2g_automation_run_step', DB::table('g2g_automation_run_step')->whereIn('sub_institute_id', SENTINELS));
     }
-    foreach (['g2g_automation_run', 'g2g_automation_schedule', 'g2g_automation_version', 'g2g_automation'] as $table) {
+    foreach (['g2g_platform_approval_steps', 'g2g_automation_run', 'g2g_automation_schedule', 'g2g_automation_version', 'g2g_automation'] as $table) {
         if ($has($table)) {
             $step($table, DB::table($table)->whereIn('sub_institute_id', SENTINELS));
         }

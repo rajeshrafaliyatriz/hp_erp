@@ -1,0 +1,45 @@
+{
+    "organisations": [
+        99401,
+        99402
+    ],
+    "profiles": [
+        422,
+        423,
+        424,
+        425,
+        426,
+        427,
+        428,
+        429
+    ],
+    "users": {
+        "a_head": 1193,
+        "a_admin": 1194,
+        "a_hr": 1195,
+        "a_emp1": 1196,
+        "a_emp2": 1197,
+        "a_viewer": 1198,
+        "a_plain": 1199,
+        "b_admin": 1200,
+        "b_emp": 1201
+    },
+    "departments": {
+        "PB Dept A1": 2424,
+        "PB Dept A2": 2425,
+        "PB Dept B1": 2426
+    },
+    "created_at": "2026-12-16T07:42:50+00:00",
+    "process_builder_menu_id": 515,
+    "department_management_menu_id": 13,
+    "profile_ids": {
+        "A_admin": 422,
+        "A_hr": 423,
+        "A_head": 424,
+        "A_emp": 425,
+        "A_viewer": 426,
+        "A_plain": 427,
+        "B_admin": 428,
+        "B_emp": 429
+    }
+}

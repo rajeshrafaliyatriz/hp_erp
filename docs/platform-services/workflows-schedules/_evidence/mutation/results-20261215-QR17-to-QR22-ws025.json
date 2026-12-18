@@ -1,0 +1,119 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (528 tests, 2091 assertions)",
+    "seconds": 48.9,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 6,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-17",
+      "what": "adding a chain no longer asks for the Add right (the old view-only hole)",
+      "file": "app/Http/Controllers/Platform/WorkflowController.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_a_module_nobody_declared_is_not_a_way_round_it",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_a_person_who_can_only_view_cannot_add_a_chain",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_a_point_whose_module_has_no_platform_services_row_cannot_be_written_by_anyone",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_an_administrator_whose_row_holds_view_only_is_refused_like_anyone_else",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_each_verb_is_its_own_right",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_every_right_on_one_module_does_not_let_a_person_write_another_modules_chain"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws025ChainWriteGateTest.php"
+      ],
+      "seconds": 4.6,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-18",
+      "what": "changing a chain asks only for the View right",
+      "file": "app/Http/Controllers/Platform/WorkflowController.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_each_verb_is_its_own_right",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_the_edit_right_of_one_module_does_not_change_another_modules_chain"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws025ChainWriteGateTest.php"
+      ],
+      "seconds": 5.7,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-19",
+      "what": "removing a chain asks only for the View right",
+      "file": "app/Http/Controllers/Platform/WorkflowController.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_each_verb_is_its_own_right"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws025ChainWriteGateTest.php"
+      ],
+      "seconds": 4.6,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-20",
+      "what": "the module the person says they are in is no longer compared with the approval point's own",
+      "file": "app/Http/Controllers/Platform/WorkflowController.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_a_module_nobody_declared_is_not_a_way_round_it",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_the_module_a_person_says_they_work_in_must_be_the_chains_own_when_changing_or_removing",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_working_in_one_module_but_naming_another_modules_point_is_refused_even_with_the_right_for_both"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws025ChainWriteGateTest.php"
+      ],
+      "seconds": 4.9,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-21",
+      "what": "the right is read from another module's row (Sales & Marketing, which every administrator holds in full) instead of the point's own",
+      "file": "app/Http/Controllers/Platform/WorkflowController.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_a_person_with_the_right_for_the_points_own_module_can_add_change_and_remove_a_chain",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_a_point_whose_module_has_no_platform_services_row_cannot_be_written_by_anyone",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_an_administrator_whose_row_holds_view_only_is_refused_like_anyone_else",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_each_verb_is_its_own_right",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_the_module_a_person_says_they_work_in_may_be_the_points_own"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws025ChainWriteGateTest.php"
+      ],
+      "seconds": 8.5,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-22",
+      "what": "a refused write answers 200 instead of 403",
+      "file": "app/Http/Controllers/Platform/WorkflowController.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_a_person_who_can_only_view_cannot_add_a_chain",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_a_point_whose_module_has_no_platform_services_row_cannot_be_written_by_anyone",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_an_administrator_whose_row_holds_view_only_is_refused_like_anyone_else",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_each_verb_is_its_own_right",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_every_right_on_one_module_does_not_let_a_person_write_another_modules_chain",
+        "Tests\\Feature\\Platform\\Ws025ChainWriteGateTest::test_the_delete_right_of_one_module_does_not_remove_another_modules_chain"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/Ws025ChainWriteGateTest.php"
+      ],
+      "seconds": 5.6,
+      "restored_identical": true
+    }
+  ]
+}

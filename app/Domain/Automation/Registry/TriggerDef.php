@@ -42,7 +42,7 @@ final class TriggerDef
             'module' => $this->module,
             'description' => $this->description,
             'has_subject' => $this->subjectPath !== null,
-            'fields' => array_map(static fn (FieldDef $f) => $f->toArray(), $this->fields),
+            'fields' => array_values(array_map(static fn (FieldDef $f) => $f->toArray(), array_filter($this->fields, static fn (FieldDef $f) => ! $f->internal))),
         ];
     }
 }

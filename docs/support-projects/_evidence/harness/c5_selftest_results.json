@@ -1,0 +1,119 @@
+{
+  "ran_at": "2026-12-15T18:24:00",
+  "scenarios": 16,
+  "failed": 0,
+  "results": [
+    {
+      "id": "S01",
+      "title": "a `find` that is not in the file stops the run before anything is touched (exit 2)",
+      "ok": true,
+      "seconds": 0.3,
+      "detail": "exit 2, file and lock untouched"
+    },
+    {
+      "id": "S02",
+      "title": "a `find` that occurs twice stops the run (exit 2): an ambiguous mutation is refused, not guessed",
+      "ok": true,
+      "seconds": 0.3,
+      "detail": "exit 2"
+    },
+    {
+      "id": "S03",
+      "title": "a MUTANT marker already in the tree: refuse to start (exit 3); no lock, no mutation",
+      "ok": true,
+      "seconds": 0.3,
+      "detail": "exit 3, names src/Foreign.php"
+    },
+    {
+      "id": "S04",
+      "title": "a red baseline: nothing is mutated (exit 5), the lock is released",
+      "ok": true,
+      "seconds": 1.6,
+      "detail": "exit 5, lock released"
+    },
+    {
+      "id": "S05",
+      "title": "the stale-lock rule: a lock nobody touched for 25 minutes is taken over",
+      "ok": true,
+      "seconds": 2.2,
+      "detail": "exit 0, took over, released"
+    },
+    {
+      "id": "S06",
+      "title": "a FRESH lock held by someone else is waited for, then given up (exit 4); the other holder's lock is left alone and nothing is mutated",
+      "ok": true,
+      "seconds": 2.6,
+      "detail": "exit 4, foreign lock left in place"
+    },
+    {
+      "id": "S07",
+      "title": "a mutant that does not compile is INVALID, not 'caught' (exit 1), and the file is restored",
+      "ok": true,
+      "seconds": 1.7,
+      "detail": "INVALID, file restored"
+    },
+    {
+      "id": "S08",
+      "title": "a test selection that matches no test is not a pass: baseline NO_TESTS (exit 5)",
+      "ok": true,
+      "seconds": 0.9,
+      "detail": "exit 5, NO_TESTS"
+    },
+    {
+      "id": "S09",
+      "title": "a mutant that was expected to be killed but survives (an equivalent mutant not declared as such) fails the run (exit 1)",
+      "ok": true,
+      "seconds": 1.1,
+      "detail": "exit 1"
+    },
+    {
+      "id": "S10",
+      "title": "the STOP file ends the run cleanly after the current mutant (exit 7): file restored, lock released",
+      "ok": true,
+      "seconds": 6.4,
+      "detail": "exit 7 after 1 of 4 mutants, restored, released"
+    },
+    {
+      "id": "S11",
+      "title": "a run killed mid-mutant: the file stays mutated, the journal refuses a new start, --recover restores the exact bytes",
+      "ok": true,
+      "seconds": 1.5,
+      "detail": "left mutated, refused, recovered byte for byte"
+    },
+    {
+      "id": "S12",
+      "title": "the lock is TOUCHED before every mutant: a rival that takes over any lock older than 3 s never gets it during the run; the same rival DOES take an untouched lock",
+      "ok": true,
+      "seconds": 16.6,
+      "detail": "5 mutants x 2 s (about 12 s in total) and the rival never got the lock; the control rival got an untouched one"
+    },
+    {
+      "id": "S13",
+      "title": "a CRLF file and a multi-line `find` written with LF: the match is adapted and the file comes back byte for byte (CRLF kept)",
+      "ok": true,
+      "seconds": 1.8,
+      "detail": "killed, CRLF restored"
+    },
+    {
+      "id": "S14",
+      "title": "a file with a byte-order mark comes back with its mark",
+      "ok": true,
+      "seconds": 1.6,
+      "detail": "BOM kept"
+    },
+    {
+      "id": "S15",
+      "title": "--check validates and prints the plan: no lock, no change",
+      "ok": true,
+      "seconds": 0.2,
+      "detail": "ok"
+    },
+    {
+      "id": "S16",
+      "title": "TypeScript through the node runner: a mutant is KILLED by `node --import tsx --test` and restored",
+      "ok": true,
+      "seconds": 0.9,
+      "detail": "KILLED: the same day is allowed"
+    }
+  ]
+}

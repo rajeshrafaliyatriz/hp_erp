@@ -1,0 +1,54 @@
+SKIPPED  SP-03     d1_admin     expected 404      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-03     d1_agent1    expected 404      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-03     d2_admin     expected 404      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-03     d_pa         expected 404      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-03     a_admin      expected 404      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-03     b_agent      expected 404      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     a_admin      expected 422      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     a_lead       expected 422      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     b_admin      expected 422      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     b_lead       expected 422      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     c_admin      expected 422      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     d_ga         expected 422      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d_pa         expected 422      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d1_admin     expected 422      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d1_lead      expected 422      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d2_admin     expected 422      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d2_lead      expected 422      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d_ga_in_b1   expected 422      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d_ga_in_b2   expected 422      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     a_agent1     expected 403      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     a_agent2     expected 403      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     a_sales      expected 403      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     a_dev        expected 403      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     a_plain      expected 403      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     b_agent      expected 403      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     b_eng        expected 403      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     c_emp1       expected 403      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     c_emp2       expected 403      got -     | no token for this persona in the session file(s) given
+SKIPPED  SP-04     d_pe         expected 403      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d1_agent1    expected 403      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d1_agent2    expected 403      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d1_impl      expected 403      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d1_plain     expected 403      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d2_agent     expected 403      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d2_rollout   expected 403      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+SKIPPED  SP-04     d2_plain     expected 403      got 404   | the ROUTE does not exist (the router answered 404 with no application envelope)
+{
+ "rows": 36,
+ "PASS": 0,
+ "FAIL": 0,
+ "SKIPPED": 36,
+ "controls_run": [],
+ "controls_failed_as_intended": [],
+ "skipped_reasons": {
+  "the ROUTE does not exist (the router answered 404 with no application envelope)": 20,
+  "no token for this persona in the session file(s) given": 16
+ },
+ "base": "http://127.0.0.1:8072",
+ "spec": "matrix_spec.json",
+ "tokens_from": [
+  "c2_session.json"
+ ]
+}
+exit=0

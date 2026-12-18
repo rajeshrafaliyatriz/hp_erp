@@ -127,7 +127,7 @@ trait BuildsAutomationWorld
 
         Cache::flush();
         $menus = [['Platform Services', '/platform-services/workflow?module=lms'], ['Platform Services', '/platform-services/workflow?module=hrms'],
-            ['Platform Services', '/platform-services/workflow?module=crm'], ['My workflows', '/platform-services/my-workflows']];
+            ['Platform Services', '/platform-services/workflow?module=crm'], ['My workflows', '/platform-services/my-workflows'], ['My approvals', '/platform-services/my-approvals']];
         foreach ($menus as $i => [$name, $link]) {
             DB::table('tblmenumaster_g2g')->insert(['id' => 700 + $i, 'menu_name' => $name, 'access_link' => $link, 'status' => 0]);
         }
@@ -266,6 +266,17 @@ trait BuildsAutomationWorld
             $t->timestamp('created_at');
             $t->unique(['sub_institute_id', 'idempotency_key'], 'tm_idem_tenant_key_unique');
         });
+    }
+
+    /**
+     * The OLD approval engine's table, through its real migration file (the approval step writes its rows there, so the real unique key and column widths are
+     * what the tests run against). Opt-in: most of the engine's tests never ask anybody to approve.
+     */
+    protected function buildApprovalTables(): void
+    {
+        (require base_path('database/migrations/2026_09_29_150000_create_g2g_platform_approval_steps_table.php'))->up();
+        // ApprovalEngine::recordDecision builds the approver's name with MySQL's CONCAT_WS, which sqlite does not have.
+        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT_WS', fn ($separator, ...$parts) => implode($separator, array_filter($parts, fn ($p) => $p !== null && $p !== '')), -1);
     }
 
     /** A step definition for workflow(). @param  array<string, mixed>  $params */

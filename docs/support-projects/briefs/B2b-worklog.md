@@ -1,0 +1,34 @@
+# B2b worklog (the Support Projects screens, g2gv0, branch milan1)
+
+Owner of this file: track B2b. 16 Dec 2026. Tags: verified / read in source / inferred / unverified. Report: `Docs/support-projects/_evidence/frontend/B2b-report.md`. Scratch outside both repos: `D:\dev\sp-scratch\b2b\` (tsconfigs, fix scripts, final tsc / eslint / test outputs `b2b_*_final.txt`).
+
+## STATE: SAFE STOP (the lead's order, 16 Dec ~11:15). Every file is valid; the last full run of all B2b tests is in `b2b_tests_final.txt`.
+
+All eight parts of the assignment are BUILT: 1 list + filters in the address; 2 "New Support Project" side panel; 3 detail header + tabs + the `[id]` route; 4 Tasks tab; 5 Tickets tab + Link ticket + New ticket; 6 main-project "Customer implementations" section + Timeline with its Support Projects; 7 Dependencies Timeline tab swapped for the shared Gantt; 8 wiring (two route stubs, content-map entry, barrel).
+NOT done (honest list): the self-mutation check (planned: a harness over a mirror of the tree; its design is in "Resume point", nothing was run); the three-zone runs (only the machine zone, Asia/Calcutta, was run); a whole-project `tsc` count (only the targeted `tsc`); any real browser or real server (B2a's real `GanttView` was not yet in place when I tested: every test uses stand-ins behind the `parts` seam). Two requests to the lead (R1, R2) complete two small features; both fall back safely.
+
+## Files (g2gv0)
+
+`components/domain/support-projects/`: `index.ts`, `look.ts`, `words.ts`, `routes.ts`, `list-model.ts`, `menu-rights.ts`, `marks.tsx`, `support-projects-list-view.tsx`, `form-model.ts`, `customer-picker.tsx`, `new-support-project-panel.tsx`, `notices.tsx`, `parts.tsx`, `timeline-url.ts`, `timeline-tab.tsx`, `tasks-model.ts`, `tasks-tab.tsx`, `link-ticket-popover.tsx`, `tickets-tab.tsx`, `support-project-detail-view.tsx`, `support-project-detail-route.tsx`, `customer-implementations.tsx`, `main-project-timeline.tsx`, `dependencies-timeline.tsx`.
+`app/module/crm/support/projects/page.tsx` (a copy of the Tickets stub), `app/module/crm/support/projects/[id]/page.tsx` (renders `SupportProjectDetailRoute`).
+`lib/support-projects-ui/`: test support `fixtures.ts`, `screen-kit.ts` (fake browser, sidebar with `can_*`, router, fake server behind `fetch`), `parts-kit.ts`; tests `words`, `list-model`, `form-model`, `timeline-url`, `tasks-model` (pure), `list-view`, `new-panel`, `detail`, `tasks-tab`, `tickets-tab`, `implementations` (screens), `wiring`, `design-rules`.
+Edited (the three of the list, each additive, `git status` clean before each, CRLF kept, no bare LF): `hooks/content-map-crm.ts` (+3), `components/domain/task/project-detail-view.tsx` (+7: two imports, the section under the command bar, the Timeline's second block), `components/domain/task/dependencies-view.tsx` (-125 / +6: the old read-only Timeline block out; `<DependenciesTimeline projectIds={filterProject ? [filterProject] : projectOptions.map((project) => project.id)} />` and its import in). No other existing file was touched.
+
+## What is proved (see the report for counts and last lines)
+
+List, panel, detail, Tasks, Tickets, implementations and the Dependencies host: behaviour, requests (exact bodies and query names), the address, every state (default, hover and focus classes, disabled with reason, loading skeleton, empty that teaches, error with Retry, read-only), axe on markup, no technical word on screen. The wiring and the design rules (no raw colour, gradient, blur, transition-all, UTC date conversion, emoji, role or department literal) are gated by `wiring.test.ts` and `design-rules.test.ts`.
+
+## Requests to the lead (each worked around)
+
+R1. `components/domain/crm/create-ticket-modal.tsx` is dirty in another session (Field settings, `answersNotice`), so I did not touch it. "New ticket ... organisation filled in and linked after creation" needs two optional additions to it: a prop `initialOrganizationId?: string | null` used by `emptyForm` for a NEW ticket, and `onSaved(message, saved?: CrmTicket)` called as `onSaved(response.message + answersNotice(response), response.data)` (about 4 lines). `parts.tsx` already passes the prop and reads the second argument; until then the Tickets tab opens the "Link ticket" picker (the customer's own tickets first) after a ticket is raised, and nothing is guessed. A limit of that form: its organisation box lists the first 100 organisations.
+R2. `components/domain/task/projects-list-view.tsx` (clean): read `?project=<id>` once as the initial `selectedId`, so the header's "Main project" link (`routes.ts`, `mainProjectHref`) opens that project. Harmless until then (it opens the Projects list).
+R3. (B2a / lead) my Timeline tab passes `actions` (Link ticket, Add a task) and an `empty` node that repeats the same two buttons; if the Gantt keeps drawing its toolbar for an empty feed, they show twice. Say which you want.
+R4. (lead) `components/domain/crm/people/people-rights.ts` could take its access links as an argument; `menu-rights.ts` is the same reader for any rows.
+
+## RESUME POINT
+
+1. Re-run: `node --import tsx --test lib/support-projects-ui/*.test.ts lib/support-projects-ui/*.test.tsx` (about 4 minutes); `node node_modules/typescript/bin/tsc -p D:/dev/sp-scratch/b2b/b2b_tsconfig_edits.json` (about 7 minutes; it includes the three edited files and the route pages); `node node_modules/eslint/bin/eslint.js components/domain/support-projects lib/support-projects-ui app/module/crm/support/projects hooks/content-map-crm.ts components/domain/task/project-detail-view.tsx components/domain/task/dependencies-view.tsx` (about 2 minutes).
+2. Swap in B2a's real `GanttView` (it is a default of `parts.tsx`, `main-project-timeline.tsx` and `dependencies-timeline.tsx`; nothing to change) and look at the three hosts in a real browser: toolbar `actions` and `empty` (R3), the scale and filters in the address, the Dependencies tab at 500 px height.
+3. Self-mutation check: build a mirror of g2gv0 outside the repo (real copies of `components/domain/support-projects` and `lib/support-projects-ui`, junctions for everything else including `node_modules`), then for each mutant change one line, run the one test file that guards it, restore. Mutants worth trying first: `customerId: filters.organisation` to `filters.main` (list-model), `taskMark` order (words), `disabled={!canAdd}` (list view), `setShake` after a failed validation (panel), `withMember` (Tasks tab), the confirm answer of Unlink (Tickets tab), `includeChildren` (main-project timeline), a banned class added to `look.ts` (design-rules).
+4. Three-zone run: `$env:TZ='America/Los_Angeles'` then `'Pacific/Auckland'` before `node` (PowerShell), the same test command.
+5. Apply R1 and R2 when the lead decides; then one assertion each in `tickets-tab.test.tsx` ("links the new ticket by itself") already covers R1 with the stand-in.

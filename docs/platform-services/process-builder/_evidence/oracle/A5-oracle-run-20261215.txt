@@ -1,0 +1,28 @@
+Track A, step A5 - the validator against networkx (15 Dec 2026)
+
+Generator   : docs/platform-services/process-builder/_evidence/oracle/gen_graphs.py   (python 3.13.1, networkx 3.6.1, run with `python -I`)
+Judge       : networkx only (descendants, ancestors, strongly connected components, is_directed_acyclic_graph, degrees). Nothing of the validator's own walk is re-implemented.
+Properties  : one Start / no Start / many Starts, an End, steps not reachable from Start, steps with no way on, steps nothing leads to, a loop anywhere, steps trapped in a loop
+              with no way out to an End, decisions without two named ways out, "every step can reach an End", and "publishable".
+Regenerate  : python -I gen_graphs.py --count 5200 --seed 20261215 --out <full.json> --sample 300 --sample-out tests/Fixtures/process_graphs/sample-300.json
+              (deterministic: running it again gives byte-identical files; checked by SHA-1 on 15 Dec 2026)
+
+The 5,200-graph file is NOT in the repository (9.6 MB). It is at
+  C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/7dc3d503-9087-4296-a357-0570d9c09f52/scratchpad/process-graphs-full-5200.json      (SHA-1 03b4ba33bd32943f6ccef7d3f7b061ca95efae7b since the regeneration below; 75f7ff4a6d141ac2454afa20374334b0edf1e006 before)
+and is rebuilt in about three seconds by the command above.
+REGENERATED 15 Dec 2026 ~18:40 (the cold review made a Notify step name a person: the validator now asks for one, `no_one_told`): the generator names a person for Notify steps, as it
+always did for the steps a person does. The graphs and every networkx verdict are unchanged (same seed, same statistics); only those steps' assignee fields differ.
+The repository holds tests/Fixtures/process_graphs/sample-300.json (SHA-1 1ca055dac4030e1d94b53fef52c6500833426d61; 300 graphs drawn from the same set: 60 publishable, the rest spread over every combination of verdicts).
+
+What the graphs look like (full set): 5,200 graphs, 1,740 publishable; 608 with no Start, 740 with several Starts, 603 with no End, 1,320 with steps not reachable from Start,
+1,894 with a step that has no way on, 1,920 with a step nothing leads to, 1,849 with a loop, 828 with steps trapped in a loop with no exit, 832 with a decision that lacks
+two named ways out.
+
+Result (tests/Feature/ProcessBuilder/GraphOracleTest.php, through `bash D:/g2g-wpa1-work/phpunit-lock.sh`):
+  sample only (what the repository runs)  : [oracle] the validator agreed with networkx on 300 graphs (60 of them publishable)     OK (2 tests)
+  PROCESS_GRAPHS_FULL=<full file> + sample: [oracle] the validator agreed with networkx on 5200 graphs (1740 of them publishable)  OK (2 tests)
+  (a graph that is in both files is judged once, so the full run is 5,200 graphs, not 5,500)
+
+Every graph is checked property by property (the test names the graph, the property, what networkx says and what the validator says), not only "valid or not".
+
+The test can fail: with the loop check switched off the oracle test, GraphValidatorTest and CharacterizationTest all go red (A-mutants-20261215.txt, mutant 1-9).

@@ -1,0 +1,23 @@
+FRONT-END MUTATION PROOF 20261215-1553   baseline: 1014 tests, 0 fail
+
+FM-17   CAUGHT-BY-UNIT       a double press reaches the server twice: the in-flight guard AND the disabled buttons are both gone
+        by: a double press makes one answer: both buttons are disabled while the call is out
+FM-18   CAUGHT-BY-UNIT       a rejection the workflow wants a reason for is sent without one
+        by: a rejection the workflow wants a reason for is not sent without one, and goes through once there is one
+FM-19   CAUGHT-BY-UNIT       a conflict (somebody else answered first) is not treated as the question having moved on: the list is not read again
+        by: somebody else answered first: the server's sentence is shown on the page and the list is read again
+FM-20   CAUGHT-BY-UNIT       the reason is sent with its spaces: the screen AND the client both stop trimming
+        by: a rejection the workflow wants a reason for is not sent without one, and goes through once there is one
+FM-21   CAUGHT-BY-UNIT       an answered question stays on the page
+        by: approving sends the answer, takes the question off the page and says what the server said
+FM-22   CAUGHT-BY-UNIT       a refusal about one question is shown on the page and not on the question it is about
+        by: a refusal that says nothing about the question stays on that question and does not re-read the list
+FM-23   CAUGHT-BY-UNIT       a refused inbox read looks like an empty inbox ("Nothing is waiting")
+        by: a person without the right to open the page is told so in the server's words, not shown "nothing is waiting"
+FM-24   CAUGHT-BY-UNIT       an answer with no reason sends an empty comment
+        by: approving sends the answer, takes the question off the page and says what the server said
+FM-25   CAUGHT-BY-UNIT       the inbox is read from the wrong address
+        by: names itself and lists each question with what it asks, where it came from, when and about whom, and the two answers
+
+TOTAL: CAUGHT-BY-UNIT 9
+SURVIVORS (a missing test or an equivalent change; a person decides which):

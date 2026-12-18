@@ -31,8 +31,8 @@ class CalendarFeedService
         $entries = [
             ...$this->tasks($from, $to, $subInstituteId, $syear, $visibleOwners, $viewerId),
             ...$this->events($from, $to, $subInstituteId, $syear, $visibleOwners, $viewerId),
-            ...$this->milestones($from, $to, $subInstituteId, $syear, $visibleOwners),
-            ...$this->checkpoints($from, $to, $subInstituteId, $syear, $visibleOwners),
+            ...$this->milestones($from, $to, $subInstituteId, $syear, $visibleOwners, $viewerId),
+            ...$this->checkpoints($from, $to, $subInstituteId, $syear, $visibleOwners, $viewerId),
         ];
 
         usort($entries, fn ($a, $b) => strcmp($a['start'], $b['start']));
@@ -235,7 +235,7 @@ class CalendarFeedService
     }
 
     /** @param array<int>|null $visibleOwners */
-    private function milestones(string $from, string $to, int $subInstituteId, string $syear, ?array $visibleOwners): array
+    private function milestones(string $from, string $to, int $subInstituteId, string $syear, ?array $visibleOwners, int $viewerId): array
     {
         // No owner_id of its own — a milestone is a project-level event, not
         // an individually-owned one. created_by stands in for "owner" for
@@ -255,6 +255,9 @@ class CalendarFeedService
                 DB::raw('COALESCE(proj_department.id, creator_department.id) as department_id'),
                 DB::raw('COALESCE(proj_department.department, creator_department.department) as department_name'),
             ]);
+
+        // A Support Project's milestones are shown only to the people who may see the project (Docs/support-projects/CONTRACT.md D12).
+        ProjectVisibility::for($viewerId, $subInstituteId)->whereVisible($query, 'proj');
 
         if ($visibleOwners !== null) {
             $query->whereIn('m.created_by', $visibleOwners);
@@ -277,7 +280,7 @@ class CalendarFeedService
     }
 
     /** @param array<int>|null $visibleOwners */
-    private function checkpoints(string $from, string $to, int $subInstituteId, string $syear, ?array $visibleOwners): array
+    private function checkpoints(string $from, string $to, int $subInstituteId, string $syear, ?array $visibleOwners, int $viewerId): array
     {
         // Tenancy is inherited checkpoint -> workstream -> project, same as
         // every other workstream child table (none of them carry their own
@@ -298,6 +301,9 @@ class CalendarFeedService
                 'department.id as department_id', 'department.department as department_name',
                 DB::raw('COALESCE(w.owner_id, c.created_by) as effective_owner_id'),
             ]);
+
+        // A Support Project's checkpoints are shown only to the people who may see the project (Docs/support-projects/CONTRACT.md D12).
+        ProjectVisibility::for($viewerId, $subInstituteId)->whereVisible($query, 'p');
 
         if ($visibleOwners !== null) {
             $query->whereIn(DB::raw('COALESCE(w.owner_id, c.created_by)'), $visibleOwners);

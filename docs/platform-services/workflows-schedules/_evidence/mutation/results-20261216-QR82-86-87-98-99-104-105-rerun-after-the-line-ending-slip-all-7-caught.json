@@ -1,0 +1,129 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (50 tests, 382 assertions)",
+    "seconds": 35.8,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 7,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-82",
+      "what": "fromHire does not recognise \"no offer number\" and goes looking for offer 0",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 35.3,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-86",
+      "what": "fromHire makes the journey in the name of a person, not the system",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 39.9,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-87",
+      "what": "the lookup of a hire's offer no longer filters on the organisation: another organisation's offer is used",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_an_offer_of_another_organisation_is_never_used_by_the_step",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_offer_for_a_hire_is_looked_up_in_the_hires_organisation_only_and_carries_the_hires_department",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_reactor_alone_still_skips_a_hire_without_an_offer_and_an_unknown_offer_exactly_as_before",
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_an_offer_of_another_organisation_is_skipped_and_nothing_is_created_in_either_organisation"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 32.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-98",
+      "what": "the lock-free look is gone: every repeat caller queues for the lock",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_caller_who_finds_the_journey_already_there_never_waits_for_the_lock",
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_check_is_made_again_inside_the_lock_so_a_caller_whose_first_look_was_stale_makes_no_second_journey"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 28.6,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-99",
+      "what": "the check is not made again inside the lock: a caller whose first look was stale makes a second journey",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_the_check_is_made_again_inside_the_lock_so_a_caller_whose_first_look_was_stale_makes_no_second_journey"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 46.4,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-104",
+      "what": "a deleted journey counts as the offer's journey, so a new one is never made",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_from_offer_does_not_count_a_deleted_journey_as_existing_and_the_new_one_does_not_reuse_its_code"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 56.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-105",
+      "what": "another organisation's journey of the same offer number counts as this one's",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Talent\\OnboardingLauncherCharacterisationTest::test_a_journey_of_another_organisation_with_the_same_offer_number_does_not_count_as_existing_and_codes_count_per_organisation"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php",
+        "tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php"
+      ],
+      "seconds": 36.6,
+      "restored_identical": true
+    }
+  ]
+}

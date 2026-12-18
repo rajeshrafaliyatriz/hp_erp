@@ -1,0 +1,42 @@
+# B2b report: the Support Projects screens (g2gv0, branch milan1)
+16 Dec 2026, SAFE STOP ordered by the lead (~11:15). Provenance: agent-read (my own reading and runs; nobody has checked it). Nothing committed, pushed or deployed; no server, port, database, e-mail or message. Worklog: `Docs/support-projects/briefs/B2b-worklog.md`. Tags: [verified] I ran it; [source] I read the code; [inferred]; [unverified].
+
+## Five lines
+1. All eight parts of the assignment are built (list, panel, detail + tabs, Tasks, Tickets, main-project section + Timeline, Dependencies swap, wiring): 24 component files, 2 route stubs, 3 small edits to existing files. [verified by the tests below]
+2. 263 `node:test` tests in 13 files (jsdom, a fake server behind `fetch`, the real scaffolds, service client and sidebar hook) are green in the machine zone (Asia/Calcutta); eslint is clean; targeted tsc shows no error in any file I own or edited (only 8 unrelated `<style jsx>` ones from my scratch config).
+3. The product's own pieces are reused, not copied (ListPage, useListQuery, DetailPage, PageTabs, RecordDrawer, Field, the task panel, the task form, the ticket form); the Gantt, the task panel and both forms are reached through a `parts` seam whose default is the real piece.
+4. NOT done: the self-mutation check, three-zone runs, a whole-project tsc, a real browser, and B2a's real `GanttView` (stand-ins only). Two requests (R1 ticket form, R2 `?project=`) finish two small features; both fall back safely.
+5. Resume point and the exact commands: the worklog.
+
+## Built (components/domain/support-projects unless noted) [verified]
+- List `/module/crm/support/projects`: `support-projects-list-view.tsx`, `list-model.ts`. Search, Organisation, Main project, Department (absent for a flat company), Status and page live in the address; table (progress "N of M", Due, Late, Open tickets); skeleton, dimmed refetch, empty that teaches, error + Retry, create button disabled with its reason.
+- "New Support Project" panel: `new-support-project-panel.tsx`, `form-model.ts`, `customer-picker.tsx` (asks the server as you type). Name, Organisation, Main project (+ soft "may run past it" note), Manager (the person asking is offered), Department, Team (+ "Add everyone from X (n)"), dates; the server's sentence under its own field; closing with changes asks first.
+- Detail `[id]`: `support-project-detail-view.tsx`, `-route.tsx`, `timeline-tab.tsx`, `timeline-url.ts`, `notices.tsx`, `parts.tsx`, `menu-rights.ts`. Header (organisation, main project, manager, department, dates, "2 of 11 tasks done, 1 late, 2 tickets open"), Timeline | Tasks | Tickets with tab, scale and filters in the address, the shared Gantt hosted with `params={{ projectId }}`.
+- Tasks tab (`tasks-tab.tsx`, `tasks-model.ts`: the Gantt's own feed; "Not on the team" with a one-press add through `syncProjectMembers`; filter in the address). Tickets tab (`tickets-tab.tsx`, `link-ticket-popover.tsx`: the customer's own tickets first, unlink asks first, New ticket opens the product's form).
+- Main project: `customer-implementations.tsx` + `main-project-timeline.tsx` (`includeChildren`), +7 lines in `components/domain/task/project-detail-view.tsx`. Dependencies tab: `dependencies-timeline.tsx`, `dependencies-view.tsx` -125/+6 (old chart gone, other tabs untouched). Wiring: `app/module/crm/support/projects/page.tsx` (same file as the Tickets stub), `[id]/page.tsx`, `hooks/content-map-crm.ts` (+3), `index.ts`.
+
+## NOT built or open
+- R1 (the lead): `create-ticket-modal.tsx` is dirty in another session (Field settings), so I did not touch it. "New ticket, organisation filled in, linked after creation" needs a prop `initialOrganizationId` and `onSaved(message, saved)` (about 4 lines); `parts.tsx` already passes and reads both. Until then the Tickets tab opens the picker after a ticket is raised; nothing is guessed.
+- R2: `projects-list-view.tsx` should read `?project=<id>`, so the header's "Main project" link opens that project (today it opens the list). R3: my Timeline `actions` and `empty` repeat two buttons; they may show twice if the Gantt draws its toolbar for an empty feed.
+- No edit or archive of a Support Project from its page (not in the approved mock-up). The Tasks table is not windowed (the largest real project has 74 tasks).
+- Not run: the self-mutation check (design in the worklog, nothing run), the three-zone runs, a whole-project `tsc`, anything in a real browser.
+
+## Tests and tools [verified]
+- `node --import tsx --test lib/support-projects-ui/*.test.ts lib/support-projects-ui/*.test.tsx`: words 14, list-model 19, form-model 19, timeline-url 12, tasks-model 13, list-view 30, new-panel 27, detail 30, tasks-tab 23, tickets-tab 31, implementations 25, wiring 9, design-rules 11. Last lines: `# tests 263  # suites 52  # pass 263  # fail 0  # cancelled 0  # skipped 0` (76 s).
+- eslint (both folders, the stubs, the content map, the two edited task views): one run found 1 error and 1 warning in two of my files (`wiring.test.ts` variable `module`; a `useMemo` in `support-project-detail-route.tsx`); both fixed, those two re-linted clean (exit 0), wiring re-run 9/9; no finding elsewhere.
+- tsc: `node node_modules/typescript/bin/tsc -p D:/dev/sp-scratch/b2b/b2b_tsconfig_edits.json` (my files, route pages, content map, the two edited views and all they import; 7 min 24 s): exit 2 with exactly 8 error lines, all `<style jsx>` typing in 8 unrelated files (7 HRMS report pages and `organization-structure-graph.tsx`), an artefact of my scratch config, which does not load `next-env.d.ts` (its generated routes file is broken by another session's dev run): none in my files, the route pages, the content map or the two edited views. It ran before two trivial lint fixes (an unused `useMemo` removed in the route, a variable renamed in `wiring.test.ts`); not re-run.
+- Guards: `design-rules.test.ts` (no raw colour, gradient, blur, transition-all, uppercase, emoji, `toISOString`, role or department literal in these files); `wiring.test.ts` (stubs, content-map entry, the three edits, CRLF kept).
+
+## web-design-guidelines (pattern search over every new file, plus reading) [source]
+- Fixed: `support-projects-list-view.tsx:168` placeholder ends with …, `:236` motion-reduce; overscroll-contain at `customer-picker.tsx:153`, `link-ticket-popover.tsx:142`, `customer-implementations.tsx:123`; date inputs autocomplete off (`new-support-project-panel.tsx:274,278`); the reason of a disabled button is also read through `aria-describedby` (`tickets-tab.tsx:151,240`, `link-ticket-popover.tsx:107`); ticket numbers `translate="no"` (`tickets-tab.tsx:216`, `link-ticket-popover.tsx:175`).
+- Kept: `support-projects-list-view.tsx:260` row click as a mouse convenience (the name at `:263` is the real link); `customer-picker.tsx:140` autoFocus (an opened list must take typing); `new-support-project-panel.tsx:226` the product's Select puts its id on a wrapper (named by aria-label); `tasks-tab.tsx:154` not windowed; straight apostrophes (`link-ticket-popover.tsx:148`); no `touch-action` or `text-wrap: balance`.
+- Not mine: `components/ui/select.tsx:472,491,492` (transition-all, backdrop-blur), `table.tsx:79` (uppercase; overridden in `look.ts`). Every other new file: no finding.
+
+## Differences from the mock-up
+- Titles are `text-xl font-semibold` (the Support siblings and the scaffolds), not 24/500; filters are 32 px (40 on a phone) native selects, not 36 px buttons; people chips are neutral; a Tasks filter (All, Late, Not done, Done) was added for the first-click test FC8; the main-project section is folded by default and its Timeline block sits under the workstream timeline, not instead of it.
+
+## Contract questions
+- "Link ticket" needs Projects EDIT + Tickets VIEW (A2) but `can.edit` also needs creator, manager or sponsor: the buttons follow the menu rights and the server decides; "Add to team" follows `can.edit`. The Tasks tab asks the feed with `include=none` and relies on workstream and task rows still coming [inferred from B1, GanttFeedService not re-read]. "Archived" = `archived_at` set or status ARCHIVED (front end only).
+
+## Could not verify
+- A real browser: layout, focus rings, the product's Select popover inside the Sheet, the Popover over the Gantt toolbar, 390 px, dark mode, the Dependencies tab at 500 px high. A real server: every answer is a fake in the producer's shape read from the PHP. B2a's real `GanttView`: every host test uses the stand-ins (`lib/support-projects-ui/parts-kit.ts`).

@@ -1,0 +1,7 @@
+﻿(machine zone)         offset=-330  # tests 403  # pass 403  # fail 0  # cancelled 0  # skipped 0
+America/Los_Angeles    offset=480   # tests 403  # pass 403  # fail 0  # cancelled 0  # skipped 0
+Asia/Kolkata           offset=-330  # tests 403  # pass 403  # fail 0  # cancelled 0  # skipped 0
+America/Havana         offset=300   # tests 403  # pass 403  # fail 0  # cancelled 0  # skipped 0
+Pacific/Auckland       offset=-780  # tests 403  # pass 403  # fail 0  # cancelled 0  # skipped 0
+Australia/Lord_Howe    offset=-660  # tests 403  # pass 403  # fail 0  # cancelled 0  # skipped 0
+UTC                    offset=0     # tests 403  # pass 403  # fail 0  # cancelled 0  # skipped 0

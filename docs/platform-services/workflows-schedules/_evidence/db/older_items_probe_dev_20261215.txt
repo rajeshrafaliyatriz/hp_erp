@@ -1,0 +1,26 @@
+== mysql 2026-12-15 12:09:43 UTC
+server: 10.11.9-MariaDB-log
+
+1. tables and columns
+   ok            g2g_platform_approval_steps
+   ok            hrms_leave_approval_steps
+   ok            hrms_emp_leaves
+   ok            hrms_leave_role_permissions
+   ok            hrms_attendance_regularisations
+   ok            talent_offers
+   ok            talent_job_postings
+   ok            talent_offboarding_cases
+   ok            s_mobility_transfers
+   ok            s_competency_mapping_reviews
+   ok            task
+   ok            tbluser
+   => 0 missing
+
+2. pending, by point (all organisations)
+   hrms.leave.approval (step and request both pending): 38 in 2 organisations
+
+3. the list, for one administrator of each of the busiest organisations
+   organisation 3: 37 pending in the engines -> 31 listed for an administrator ({"leave":31}), 0 by their point's name only, 0 with no screen to open, 0.13s
+   organisation 6: 1 pending in the engines -> 1 listed for an administrator ({"leave":1}), 0 by their point's name only, 0 with no screen to open, 0.05s
+
+done (read only)

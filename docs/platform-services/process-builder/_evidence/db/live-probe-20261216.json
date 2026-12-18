@@ -1,0 +1,56 @@
+{
+    "host": "128.199.17.97",
+    "database": "hp_erp",
+    "mode": "LIVE (scratch tables only)",
+    "at": "2026-12-16T08:16:52+00:00",
+    "server_version": "10.1.48-MariaDB",
+    "administrator_profiles_the_menu_migration_would_grant": 25,
+    "menu_row_already_exists": null,
+    "menu_root_1_exists": {
+        "id": 1,
+        "menu_name": "Organizational Management"
+    },
+    "production_tables_present": {
+        "department_processes": true,
+        "department_process_runs": true,
+        "department_process_run_steps": true,
+        "process_groups (must be absent)": false
+    },
+    "already_applied_on_live": {
+        "scope columns on department_processes": false
+    },
+    "result": "all four DDL\/INSERT shapes accepted by live",
+    "scratch_tables_left_behind": [],
+    "show_create_table": {
+        "100000_department_processes": "CREATE TABLE `zz_probe_department_processes` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `department_id` bigint(20) unsigned NOT NULL,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `name` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `code` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `category` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `description` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('draft','active','archived') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',\n  `current_version` int(10) unsigned NOT NULL DEFAULT '0',\n  `trigger_type` enum('manual','event','scheduled') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'manual',\n  `trigger_config` longtext COLLATE utf8mb4_unicode_ci,\n  `canvas_meta` longtext COLLATE utf8mb4_unicode_ci,\n  `created_by` bigint(20) unsigned DEFAULT NULL,\n  `updated_by` bigint(20) unsigned DEFAULT NULL,\n  `deleted_by` bigint(20) unsigned DEFAULT NULL,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  `deleted_at` timestamp NULL DEFAULT NULL,\n  `scope_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'department',\n  `module_key` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `submodule_key` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `module_label` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `submodule_label` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `start_policy` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'everyone',\n  `is_template` tinyint(1) NOT NULL DEFAULT '0',\n  `legacy_ref` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `dp_legacy_unique` (`sub_institute_id`,`legacy_ref`),\n  KEY `department_processes_tenant_dept_index` (`sub_institute_id`,`department_id`,`deleted_at`),\n  KEY `department_processes_department_id_index` (`department_id`),\n  KEY `department_processes_sub_institute_id_index` (`sub_institute_id`),\n  KEY `department_processes_category_index` (`category`),\n  KEY `department_processes_created_by_index` (`created_by`),\n  KEY `dp_scope_idx` (`sub_institute_id`,`scope_type`,`module_key`,`deleted_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "100100_department_process_runs": "CREATE TABLE `zz_probe_department_process_runs` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `process_id` bigint(20) unsigned NOT NULL,\n  `process_version` int(10) unsigned NOT NULL,\n  `department_id` bigint(20) unsigned NOT NULL,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `subject_type` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `subject_id` bigint(20) unsigned DEFAULT NULL,\n  `name` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `status` enum('running','completed','cancelled') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'running',\n  `current_step_node_keys` longtext COLLATE utf8mb4_unicode_ci,\n  `context` longtext COLLATE utf8mb4_unicode_ci,\n  `started_by` bigint(20) unsigned DEFAULT NULL,\n  `started_at` timestamp NULL DEFAULT NULL,\n  `completed_at` timestamp NULL DEFAULT NULL,\n  `created_by` bigint(20) unsigned DEFAULT NULL,\n  `updated_by` bigint(20) unsigned DEFAULT NULL,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  `scope_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'department',\n  `module_key` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `submodule_key` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `subject_label` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `syear` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `start_key` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `legacy_ref` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `dpr_legacy_unique` (`sub_institute_id`,`legacy_ref`),\n  UNIQUE KEY `dpr_start_key_unique` (`sub_institute_id`,`start_key`),\n  KEY `department_process_runs_tenant_dept_status_index` (`sub_institute_id`,`department_id`,`status`),\n  KEY `department_process_runs_process_id_index` (`process_id`),\n  KEY `department_process_runs_department_id_index` (`department_id`),\n  KEY `department_process_runs_sub_institute_id_index` (`sub_institute_id`),\n  KEY `dpr_scope_idx` (`sub_institute_id`,`scope_type`,`status`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "100100_department_process_run_steps": "CREATE TABLE `zz_probe_department_process_run_steps` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `run_id` bigint(20) unsigned NOT NULL,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `step_node_key` varchar(36) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `step_title_snapshot` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `step_type_snapshot` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `assignee_user_id` bigint(20) unsigned DEFAULT NULL,\n  `status` enum('pending','in_progress','completed','skipped','cancelled') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',\n  `task_id` bigint(20) unsigned DEFAULT NULL,\n  `due_at` timestamp NULL DEFAULT NULL,\n  `started_at` timestamp NULL DEFAULT NULL,\n  `completed_at` timestamp NULL DEFAULT NULL,\n  `completed_by` bigint(20) unsigned DEFAULT NULL,\n  `outcome` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `notes` text COLLATE utf8mb4_unicode_ci,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `department_process_run_steps_run_node_unique` (`run_id`,`step_node_key`),\n  KEY `department_process_run_steps_run_id_index` (`run_id`),\n  KEY `department_process_run_steps_sub_institute_id_index` (`sub_institute_id`),\n  KEY `department_process_run_steps_assignee_user_id_index` (`assignee_user_id`),\n  KEY `dprs_task_idx` (`task_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "100200_process_groups": "CREATE TABLE `zz_probe_process_groups` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `group_key` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `label` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `module_key` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `sort_order` int(10) unsigned NOT NULL DEFAULT '0',\n  `created_by` bigint(20) unsigned DEFAULT NULL,\n  `updated_by` bigint(20) unsigned DEFAULT NULL,\n  `deleted_by` bigint(20) unsigned DEFAULT NULL,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  `deleted_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `process_groups_tenant_key` (`sub_institute_id`,`group_key`),\n  KEY `process_groups_tenant_idx` (`sub_institute_id`,`deleted_at`)\n) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "100200_unique_key_proof": "refused as it must be: SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '6-u_probe",
+        "100300_menu_row_as_stored": {
+            "id": 1,
+            "menu_name": "Process builder",
+            "status": 0,
+            "level": 2,
+            "sub_institute_id": null
+        },
+        "100300_rights_row_as_stored": {
+            "id": 1,
+            "menu_id": 1,
+            "profile_id": 16,
+            "can_view": 1,
+            "can_add": 1,
+            "can_edit": 1,
+            "can_delete": 1,
+            "dashboard_right": 0,
+            "is_mobile": 0,
+            "sub_institute_id": "6",
+            "created_at": "2026-12-16 08:16:56",
+            "right_view": null,
+            "right_add": null,
+            "right_edit": null,
+            "right_delete": null,
+            "right_dashboard": null
+        }
+    }
+}

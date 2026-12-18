@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\HRMS;
 
+use App\Domain\Process\Graph\GraphValidator;
+use App\Domain\Process\Graph\Problem;
+use App\Domain\Process\Graph\ProcessGraph;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Services\HRMS\DepartmentProcedureAiNormalizer;
@@ -933,130 +936,45 @@ class DepartmentProcessController extends Controller
      */
     protected function validateGraph($steps, $edges): array
     {
-        $errors = [];
+        // The check itself lives in App\Domain\Process\Graph\GraphValidator (one validator for this route and the Process Builder API); this keeps the flat list of
+        // sentences this route has always answered with. A rule that did not exist when these sentences were written speaks in its own words.
+        $problems = app(GraphValidator::class)->validate($steps->all(), $edges->all(), 'department');
+        $titles = $steps->pluck('title', 'node_key')->all();
 
-        if ($steps->isEmpty()) {
-            return ['Add at least a Start and an End step before publishing.'];
-        }
-
-        $byKey = $steps->keyBy('node_key');
-        $starts = $steps->where('step_type', 'start');
-        $ends   = $steps->where('step_type', 'end');
-
-        if ($starts->count() !== 1) {
-            $errors[] = 'A process must have exactly one Start step (found ' . $starts->count() . ').';
-        }
-        if ($ends->count() < 1) {
-            $errors[] = 'A process must have at least one End step.';
-        }
-
-        $outgoing = [];
-        $incoming = [];
-        foreach ($edges as $edge) {
-            $outgoing[$edge->source_node_key][] = $edge;
-            $incoming[$edge->target_node_key][] = $edge;
-        }
-
-        foreach ($steps as $step) {
-            $hasOutgoing = !empty($outgoing[$step->node_key]);
-            $hasIncoming = !empty($incoming[$step->node_key]);
-
-            if ($step->step_type !== 'end' && !$hasOutgoing) {
-                $errors[] = '"' . $step->title . '" has no outgoing connection.';
-            }
-            if ($step->step_type !== 'start' && !$hasIncoming) {
-                $errors[] = '"' . $step->title . '" is not connected from any step.';
-            }
-
-            if ($step->step_type === 'decision') {
-                $branches = $outgoing[$step->node_key] ?? [];
-                $labeled  = collect($branches)->filter(fn ($e) => trim((string) $e->label) !== '');
-                if (count($branches) < 2 || $labeled->count() < count($branches)) {
-                    $errors[] = 'Decision step "' . $step->title . '" needs at least two labeled branches.';
-                }
-            }
-
-            if (in_array($step->step_type, ['approval', 'task'], true) && !$step->assignee_type) {
-                $errors[] = '"' . $step->title . '" needs an assignee before publishing.';
-            }
-        }
-
-        // Reachability from Start - a disconnected island is not caught by
-        // the per-node incoming/outgoing checks above when it forms its own
-        // small loop.
-        if ($starts->count() === 1) {
-            $reachable = [];
-            $queue = [$starts->first()->node_key];
-            while ($queue) {
-                $key = array_pop($queue);
-                if (isset($reachable[$key])) {
-                    continue;
-                }
-                $reachable[$key] = true;
-                foreach ($outgoing[$key] ?? [] as $edge) {
-                    $queue[] = $edge->target_node_key;
-                }
-            }
-            foreach ($steps as $step) {
-                if (!isset($reachable[$step->node_key])) {
-                    $errors[] = '"' . $step->title . '" is not reachable from Start.';
-                }
-            }
-        }
-
-        /*
-         * No loops. The run engine (DepartmentProcessRunController) creates
-         * at most one department_process_run_steps row per (run, node) - a
-         * cycle would mean a step tries to activate a second time mid-run,
-         * which the unique constraint silently absorbs rather than loops: the
-         * run would just stall on the first pass with nothing visibly wrong.
-         * Caught here instead, at publish time, with a clear message.
-         *
-         * Standard white/grey/black DFS: grey means "on the current path" -
-         * reaching a grey node again is the back-edge that proves a cycle.
-         */
-        $color = [];
-        foreach ($steps as $step) {
-            $color[$step->node_key] = 0;
-        }
-        $hasCycle = false;
-        $visit = function (string $key) use (&$visit, &$color, $outgoing, &$hasCycle) {
-            if ($hasCycle) {
-                return;
-            }
-            $color[$key] = 1;
-            foreach ($outgoing[$key] ?? [] as $edge) {
-                $target = $edge->target_node_key;
-                if (!isset($color[$target])) {
-                    continue; // dangling edge - already reported above
-                }
-                if ($color[$target] === 1) {
-                    $hasCycle = true;
-                    return;
-                }
-                if ($color[$target] === 0) {
-                    $visit($target);
-                }
-            }
-            $color[$key] = 2;
-        };
-        foreach ($steps as $step) {
-            if ($hasCycle) {
-                break;
-            }
-            if ($color[$step->node_key] === 0) {
-                $visit($step->node_key);
-            }
-        }
-        if ($hasCycle) {
-            $errors[] = 'The process contains a loop - steps must flow forward from Start to an End without looping back.';
-        }
-
-        return array_values(array_unique($errors));
+        return array_values(array_unique(array_filter(array_map(fn (Problem $problem) => $this->legacySentence($problem, $titles), $problems))));
     }
 
-    /** Step types publish() requires an assignee on - see validateGraph(). */
-    private const ASSIGNABLE_TYPES = ['task', 'approval'];
+    /**
+     * The sentence this route has always used for a problem the old check already knew; `$titles` maps a step's node key to its title. Null = this route has nothing to add:
+     * `dead_end` (a step caught in a loop it cannot leave) only ever appears next to `cycle`, which this route already says.
+     *
+     * @param  array<string, string>  $titles
+     */
+    private function legacySentence(Problem $problem, array $titles): ?string
+    {
+        $title = (string) ($titles[$problem->nodeKey] ?? '');
+
+        return match ($problem->code) {
+            'dead_end'          => null,
+            'empty'             => 'Add at least a Start and an End step before publishing.',
+            'no_start', 'many_starts' => 'A process must have exactly one Start step (found ' . (int) ($problem->context['found'] ?? 0) . ').',
+            'no_end'            => 'A process must have at least one End step.',
+            'no_outgoing'       => '"' . $title . '" has no outgoing connection.',
+            'no_incoming'       => '"' . $title . '" is not connected from any step.',
+            'decision_branches' => 'Decision step "' . $title . '" needs at least two labeled branches.',
+            'no_assignee'       => '"' . $title . '" needs an assignee before publishing.',
+            'unreachable'       => '"' . $title . '" is not reachable from Start.',
+            'cycle'             => 'The process contains a loop - steps must flow forward from Start to an End without looping back.',
+            default             => $problem->message,
+        };
+    }
+
+    /**
+     * Step types publish() requires an assignee on - the steps a person does, the same list the validator and the run engine use. A decision and a milestone joined a task
+     * and an approval here when the validator began to ask for somebody on every step a person does; without them a process seeded from a template would not publish
+     * until somebody edited those steps.
+     */
+    private const ASSIGNABLE_TYPES = ProcessGraph::HUMAN_TYPES;
 
     /**
      * Seed a new process's graph from config/department_processes.php's flat
@@ -1132,11 +1050,16 @@ class DepartmentProcessController extends Controller
         }
     }
 
+    /**
+     * A process of a DEPARTMENT in the caller's organisation. A process that belongs to no department (`department_id` 0: an organisation- or module-level process of the
+     * Process Builder) is not reachable here, so a token that can use these routes cannot read, edit or delete one by guessing its id.
+     */
     protected function findForTenant($id, int $tenantId)
     {
         return DB::table('department_processes')
             ->where('id', $id)
             ->where('sub_institute_id', $tenantId)
+            ->where('department_id', '>', 0)
             ->whereNull('deleted_at')
             ->first();
     }

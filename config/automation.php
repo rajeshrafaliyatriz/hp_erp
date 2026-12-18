@@ -15,6 +15,7 @@ return [
         \App\Domain\Automation\Registry\Providers\HrmsProvider::class,
         \App\Domain\Automation\Registry\Providers\CompetencyProvider::class,
         \App\Domain\Automation\Registry\Providers\LmsProvider::class,
+        \App\Domain\Automation\Registry\Providers\TalentProvider::class,
         // A module joins by adding ONE class here, with its own tests: a class is listed only once it exists (CRM's catalogue is the next).
     ],
 
@@ -46,6 +47,14 @@ return [
         'max_manual_retries' => 5,
         'max_name_length' => 160,
         'max_text_length' => 2000,
+    ],
+
+    /*
+     * The `approval` step: the run sleeps while a person decides. A decision wakes it at once; this is how often it looks again on its own (to send a reminder
+     * the old `approvals:escalate` sweep has stamped, and to notice a question somebody withdrew).
+     */
+    'approval' => [
+        'poll_minutes' => 10,
     ],
 
     /*

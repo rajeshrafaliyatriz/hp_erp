@@ -1,0 +1,9 @@
+== mysql (202.47.117.220) 2026-12-15 10:08:15 UTC
+engine of tblmenumaster_g2g: InnoDB
+engine of tblgroupwise_rights_g2g: InnoDB
+before: {"menu":0,"rights":9828,"menu_rows_total":294}
+the parent row (id 1): {"id":1,"menu_name":"Organizational Management","access_link":"\/module\/organizational-management","status":1}
+highest sort_order under it: 27
+up() wrote: {"menu_row":{"name":"My approvals","parent_id":1,"level":2,"status":0,"sort_order":28},"rights_rows":26,"every_grant_is_all_four_ticks":true,"distinct_profiles":26}
+after the roll-back: {"menu":0,"rights":9828,"menu_rows_total":294}
+nothing left behind

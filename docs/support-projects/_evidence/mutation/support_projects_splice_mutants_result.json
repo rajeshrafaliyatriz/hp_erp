@@ -1,0 +1,234 @@
+{
+  "spec": "C:\\Users\\MILAN\\Downloads\\hp_erp\\Docs\\support-projects\\_evidence\\mutation\\support_projects_splice_mutants.json",
+  "root": "D:\\dev\\spm\\hp_erp",
+  "runner": "phpunit",
+  "summary": {
+    "mutants": 9,
+    "killed": 9,
+    "survived": 0,
+    "invalid": 0,
+    "no_tests": 0,
+    "timeout": 0,
+    "as_expected": 9,
+    "files_restored_byte_for_byte": true,
+    "stopped": false,
+    "started": "2026-12-16T11:23:28",
+    "finished": "2026-12-16T11:29:08"
+  },
+  "results": [
+    {
+      "mutant": "BASELINE (test_a_search_by_name_or_by_code), no mutation",
+      "status": "GREEN",
+      "summary": "OK (1 test, 89 assertions)",
+      "seconds": 5.8
+    },
+    {
+      "mutant": "BASELINE (test_the_linked_projects_of_an_organisation), no mutation",
+      "status": "GREEN",
+      "summary": "OK (1 test, 129 assertions)",
+      "seconds": 4.9
+    },
+    {
+      "mutant": "BASELINE (test_a_milestone_and_a_checkpoint), no mutation",
+      "status": "GREEN",
+      "summary": "OK (1 test, 84 assertions)",
+      "seconds": 4.1
+    },
+    {
+      "mutant": "BASELINE (test_an_event_can_be_linked), no mutation",
+      "status": "GREEN",
+      "summary": "OK (1 test, 77 assertions)",
+      "seconds": 4.2
+    },
+    {
+      "mutant": "BASELINE (test_a_row_that_names), no mutation",
+      "status": "GREEN",
+      "summary": "OK (2 tests, 221 assertions)",
+      "seconds": 4.7
+    },
+    {
+      "mutant": "BASELINE (test_the_dashboards_save), no mutation",
+      "status": "GREEN",
+      "summary": "OK (1 test, 70 assertions)",
+      "seconds": 4.3
+    },
+    {
+      "mutant": "BASELINE (test_the_events_linked_to_a_support_project), no mutation",
+      "status": "GREEN",
+      "summary": "OK (1 test, 43 assertions)",
+      "seconds": 4.8
+    },
+    {
+      "number": 1,
+      "id": "SPL4-search-names-hidden-project",
+      "description": "global search names a hidden Support Project again",
+      "file": "app/Http/Controllers/Api/TaskManagement/GlobalSearchController.php",
+      "expect": "killed",
+      "tests": "test_a_search_by_name_or_by_code",
+      "marker_added": true,
+      "status": "KILLED",
+      "failing": [
+        "Tests\\Feature\\SupportProjects\\SpliceReadersTest::test_a_search_by_name_or_by_code_finds_a_support_project_for_the_people_who_may_see_it_and_nobody_else"
+      ],
+      "summary": "Tests: 1, Assertions: 38, Failures: 1.",
+      "kill_kind": "assertion",
+      "seconds": 4.5,
+      "other_markers_during_run": [],
+      "restored": true,
+      "as_expected": true
+    },
+    {
+      "number": 2,
+      "id": "SPL7a-crm-organisation-tab-leaks",
+      "description": "the organisation's linked projects name a hidden Support Project",
+      "file": "app/Http/Controllers/Api/Crm/CrmOrganizationController.php",
+      "expect": "killed",
+      "tests": "test_the_linked_projects_of_an_organisation",
+      "marker_added": true,
+      "status": "KILLED",
+      "failing": [
+        "Tests\\Feature\\SupportProjects\\SpliceReadersTest::test_the_linked_projects_of_an_organisation_and_of_an_opportunity_name_a_support_project_to_the_people_who_may_see_it_and_nobody_else"
+      ],
+      "summary": "Tests: 1, Assertions: 64, Failures: 1.",
+      "kill_kind": "assertion",
+      "seconds": 6.3,
+      "other_markers_during_run": [],
+      "restored": true,
+      "as_expected": true
+    },
+    {
+      "number": 3,
+      "id": "SPL7b-crm-opportunity-tab-leaks",
+      "description": "the opportunity's linked projects name a hidden Support Project",
+      "file": "app/Http/Controllers/Api/Crm/CrmOpportunityController.php",
+      "expect": "killed",
+      "tests": "test_the_linked_projects_of_an_organisation",
+      "marker_added": true,
+      "status": "KILLED",
+      "failing": [
+        "Tests\\Feature\\SupportProjects\\SpliceReadersTest::test_the_linked_projects_of_an_organisation_and_of_an_opportunity_name_a_support_project_to_the_people_who_may_see_it_and_nobody_else"
+      ],
+      "summary": "Tests: 1, Assertions: 123, Failures: 1.",
+      "kill_kind": "assertion",
+      "seconds": 5.5,
+      "other_markers_during_run": [],
+      "restored": true,
+      "as_expected": true
+    },
+    {
+      "number": 4,
+      "id": "SPL8b-calendar-milestones-leak",
+      "description": "the calendar draws a hidden Support Project's milestones",
+      "file": "app/Services/TaskManagement/CalendarFeedService.php",
+      "expect": "killed",
+      "tests": "test_a_milestone_and_a_checkpoint",
+      "marker_added": true,
+      "status": "KILLED",
+      "failing": [
+        "Tests\\Feature\\SupportProjects\\SpliceReadersTest::test_a_milestone_and_a_checkpoint_of_a_support_project_are_drawn_for_the_people_who_may_see_it_and_nobody_else"
+      ],
+      "summary": "Tests: 1, Assertions: 46, Failures: 1.",
+      "kill_kind": "assertion",
+      "seconds": 4.8,
+      "other_markers_during_run": [],
+      "restored": true,
+      "as_expected": true
+    },
+    {
+      "number": 5,
+      "id": "SPL8c-calendar-checkpoints-leak",
+      "description": "the calendar draws a hidden Support Project's checkpoints",
+      "file": "app/Services/TaskManagement/CalendarFeedService.php",
+      "expect": "killed",
+      "tests": "test_a_milestone_and_a_checkpoint",
+      "marker_added": true,
+      "status": "KILLED",
+      "failing": [
+        "Tests\\Feature\\SupportProjects\\SpliceReadersTest::test_a_milestone_and_a_checkpoint_of_a_support_project_are_drawn_for_the_people_who_may_see_it_and_nobody_else"
+      ],
+      "summary": "Tests: 1, Assertions: 47, Failures: 1.",
+      "kill_kind": "assertion",
+      "seconds": 5.5,
+      "other_markers_during_run": [],
+      "restored": true,
+      "as_expected": true
+    },
+    {
+      "number": 6,
+      "id": "SPL9-event-link-to-hidden-project",
+      "description": "an event can be linked to a hidden Support Project",
+      "file": "app/Http/Controllers/Api/TaskManagement/CalendarController.php",
+      "expect": "killed",
+      "tests": "test_an_event_can_be_linked",
+      "marker_added": true,
+      "status": "KILLED",
+      "failing": [
+        "Tests\\Feature\\SupportProjects\\SpliceReadersTest::test_an_event_can_be_linked_to_a_support_project_or_its_workstream_only_by_the_people_who_may_see_it"
+      ],
+      "summary": "Tests: 1, Assertions: 38, Failures: 1.",
+      "kill_kind": "assertion",
+      "seconds": 4.3,
+      "other_markers_during_run": [],
+      "restored": true,
+      "as_expected": true
+    },
+    {
+      "number": 7,
+      "id": "SPL10-bulk-import-into-hidden-project",
+      "description": "the bulk import files tasks into a hidden Support Project",
+      "file": "app/Http/Controllers/front_desk/BulkTaskController.php",
+      "expect": "killed",
+      "tests": "test_a_row_that_names",
+      "marker_added": true,
+      "status": "KILLED",
+      "failing": [
+        "Tests\\Feature\\SupportProjects\\SpliceReadersTest::test_a_row_that_names_a_support_project_by_its_code_or_its_name_files_a_task_only_for_the_people_who_may_see_it",
+        "Tests\\Feature\\SupportProjects\\SpliceReadersTest::test_a_row_that_names_a_hidden_project_is_skipped_in_the_words_of_a_project_that_is_not_there"
+      ],
+      "summary": "Tests: 2, Assertions: 118, Failures: 2.",
+      "kill_kind": "assertion",
+      "seconds": 5.1,
+      "other_markers_during_run": [],
+      "restored": true,
+      "as_expected": true
+    },
+    {
+      "number": 8,
+      "id": "SPL2-dashboard-save-old-rule",
+      "description": "the Dashboard's save forgets the project manager (and the privileged person)",
+      "file": "app/Http/Controllers/Api/TaskManagement/WorkspaceController.php",
+      "expect": "killed",
+      "tests": "test_the_dashboards_save",
+      "marker_added": true,
+      "status": "KILLED",
+      "failing": [
+        "Tests\\Feature\\SupportProjects\\SpliceReadersTest::test_the_dashboards_save_lets_the_people_who_run_the_project_and_the_tasks_own_people_re_date_the_task_and_nobody_else"
+      ],
+      "summary": "Tests: 1, Assertions: 76, Failures: 1.",
+      "kill_kind": "assertion",
+      "seconds": 6.2,
+      "other_markers_during_run": [],
+      "restored": true,
+      "as_expected": true
+    },
+    {
+      "number": 9,
+      "id": "LE1-linked-events-leak",
+      "description": "the calendar's linked-events list names a hidden Support Project's events again (the leak found by A2's probe)",
+      "file": "app/Http/Controllers/Api/TaskManagement/CalendarController.php",
+      "expect": "killed",
+      "tests": "test_the_events_linked_to_a_support_project",
+      "marker_added": true,
+      "status": "KILLED",
+      "failing": [
+        "Tests\\Feature\\SupportProjects\\SpliceReadersTest::test_the_events_linked_to_a_support_project_or_its_workstream_are_listed_only_to_the_people_who_may_see_it"
+      ],
+      "summary": "Tests: 1, Assertions: 26, Failures: 1.",
+      "kill_kind": "assertion",
+      "seconds": 4.7,
+      "other_markers_during_run": [],
+      "restored": true,
+      "as_expected": true
+    }
+  ]
+}

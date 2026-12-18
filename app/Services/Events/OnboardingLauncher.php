@@ -110,26 +110,16 @@ class OnboardingLauncher
             return;
         }
 
-        $offer = DB::table('talent_offers as o')
-            ->leftJoin('talent_job_applications as a', function ($join) use ($tenant) {
-                $join->on('a.id', '=', 'o.application_id')->where('a.sub_institute_id', '=', $tenant);
-            })
-            ->where('o.id', $offerId)
-            ->where('o.sub_institute_id', $tenant)
-            ->first([
-                'o.id', 'o.application_id', 'o.position', 'o.start_date', 'o.reportmanager',
-                'a.first_name', 'a.last_name', 'a.email', 'a.mobile', 'a.current_location',
-            ]);
+        // The lookup lives in the factory so that the workflow step "Start onboarding for the new hire" (OnboardingJourneyFactory::fromHire) reads a hire's offer in exactly
+        // the same way. It is still made OUTSIDE the try below, as it always was. The department is on the hire, not the offer: EmployeeFactory resolves it while creating the
+        // employee, so the event carries the resolved value.
+        $offer = $this->journeys->findOfferForHire($tenant, $offerId, $payload['department_id'] ?? null);
 
         if (!$offer) {
             $this->ledger($event, 'skipped', 'offer ' . $offerId . ' not found in this tenant');
 
             return;
         }
-
-        // The department is on the hire, not the offer - EmployeeFactory resolves
-        // it while creating the employee, so the event carries the resolved value.
-        $offer->department_id = $payload['department_id'] ?? null;
 
         try {
             /*

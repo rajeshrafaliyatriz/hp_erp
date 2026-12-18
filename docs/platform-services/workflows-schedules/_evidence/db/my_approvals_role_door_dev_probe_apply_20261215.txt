@@ -1,0 +1,22 @@
+##### DEV PROBE
+table engine: InnoDB
+{
+    "probe": "inserted into a scratch copy",
+    "inserted": 36,
+    "expected": 36,
+    "rows_in_copy": 36,
+    "scratch_table_left_behind": 0
+}
+##### DEV APPLY
+== mysql (202.47.117.220) mode=apply 2026-12-15 10:43:55 UTC
+menu row id: 518
+profiles that are HR managers, department heads or reporting managers: 36 {"hr_manager":20,"reporting_manager":8,"department_head":8}
+of which already hold a row on My approvals (left alone): 0
+rows to insert: 36 {"hr_manager":20,"reporting_manager":8,"department_head":8}
+table engine: InnoDB
+inserted 36 rows; ids saved in C:\Users\MILAN\Downloads\hp_erp\Docs\platform-services\workflows-schedules\_evidence\db/my_approvals_role_door_before_image_mysql_20261215_104355.json
+  administrator {"rows":26,"can_view":26,"can_add":26,"can_edit":26,"can_delete":26}
+  department_head {"rows":8,"can_view":8,"can_add":0,"can_edit":8,"can_delete":0}
+  hr_manager {"rows":20,"can_view":20,"can_add":0,"can_edit":20,"can_delete":0}
+  reporting_manager {"rows":8,"can_view":8,"can_add":0,"can_edit":8,"can_delete":0}
+duplicate profiles on the My approvals row: 0

@@ -1,0 +1,19 @@
+[
+  {
+    "id": "model.ts: order then feed position",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 70
+  },
+  {
+    "id": "deps.ts: the batch gives the start only when there is one",
+    "result": "INVALID",
+    "why": "old text not found"
+  },
+  {
+    "id": "deps.ts: repeated points are dropped",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 62
+  }
+]

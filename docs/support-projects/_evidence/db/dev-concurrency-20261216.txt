@@ -1,0 +1,19 @@
+The two-writers test on the REAL dev MariaDB 10.11.9 (strict), 16 Dec 2026 ~10:40 IST. Command: bash Docs/support-projects/_evidence/e2e/sp_concurrency_run.sh 3 a_admin
+Sentinel task 6733 of tenant 99601 (due only). Two copies of sp_concurrency_probe.php, started at the same millisecond, each send PUT /api/task-management/workspace/{id}/schedule with the SAME `expected` dates
+and a DIFFERENT new due date (+3 days and +5 days). Real application, real HTTP kernel, two real database connections. Mail dropped, queue discarded.
+
+  round 1 writer-1 (+3 days) -> 409 schedule_changed  "AdminA SPTest changed the dates of this task while you were working on it."  (the answer carries the winner's date 2026-12-23)
+  round 1 writer-2 (+5 days) -> 200 Schedule updated.
+  round 1 RESULT: PASS | statuses [200, 409] | stored due 2026-12-23 | winner wanted 2026-12-23
+  round 2 writer-1 (+3 days) -> 200 Schedule updated.
+  round 2 writer-2 (+5 days) -> 409 schedule_changed  (carries 2026-12-26)
+  round 2 RESULT: PASS | statuses [200, 409] | stored due 2026-12-26 | winner wanted 2026-12-26
+  round 3 writer-1 (+3 days) -> 409 schedule_changed  (carries 2026-12-31)
+  round 3 writer-2 (+5 days) -> 200 Schedule updated.
+  round 3 RESULT: PASS | statuses [200, 409] | stored due 2026-12-31 | winner wanted 2026-12-31
+  ALL ROUNDS PASSED
+
+What it shows [verified]: with two overlapping writers there is always exactly one winner and one 409 `schedule_changed`; the stored date is the winner's; the winner differs from round to round, so it is a real race decided by the database, not by order of start.
+What it does NOT show [unverified]: that the row LOCK is what decides it (the early compare in plan() also catches a writer that arrives after the other has committed). Mutant TS9 of the backend mutation spec (lock-compare removed) is declared a survivor on SQLite for the same reason; a run of
+this script against a copy without BOTH checks would show two 200s. Not done today.
+First attempt of the same script failed with `Class "config" does not exist` (the application was not bootstrapped before config() was read): fixed in sp_concurrency_probe.php; no write happened in that attempt.

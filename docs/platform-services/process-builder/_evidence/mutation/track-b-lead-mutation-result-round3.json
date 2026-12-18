@@ -1,0 +1,26 @@
+{
+  "mutants": 1,
+  "caught": 1,
+  "errors": 0,
+  "files_restored_byte_for_byte": true,
+  "results": [
+    {
+      "mutant": "BASELINE (no mutation)",
+      "rc": 0,
+      "output": "OK (209 tests, 3689 assertions)",
+      "seconds": 59
+    },
+    {
+      "number": 20,
+      "mutant": "the launcher's access answer never says that a person holds the Process builder's own row (PB-34 back: a holder of that row alone never finds the tile)",
+      "file": "tblmenumasterG2gController.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 1, Assertions: 2, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\AccessFlagTest::test_a_person_who_holds_only_the_process_builders_own_row_is_told_so_and_a_module_holder_is_not"
+      ],
+      "seconds": 4
+    }
+  ]
+}

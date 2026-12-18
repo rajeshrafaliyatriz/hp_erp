@@ -2,8 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Http\Controllers\HRMS\DepartmentProcessRunController;
-use App\Services\Events\EventRecorder;
+use App\Domain\Process\Engine\ProcessRunEngine;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -19,23 +18,25 @@ use Illuminate\Support\Facades\DB;
  * cheaper and, being idempotent on `status`, catches up fine after a missed
  * cycle the same way the certification sweep does).
  *
- * Delegates the actual advancement to
- * DepartmentProcessRunController::completeWaitStep() rather than
- * duplicating the engine's step-activation/cascade logic here - see that
- * controller's docblock for why a run only ever executes its published
- * snapshot.
+ * Delegates the actual advancement to ProcessRunEngine::completeWaitStep()
+ * rather than duplicating the engine's step-activation/cascade logic here - a
+ * run only ever executes its published snapshot.
+ *
+ * After the clock work it runs the engine's `reconcile`: the safety net that
+ * puts a step and its task back in agreement when a writer that never told the
+ * engine changed one of them (the task side tells the engine in the request
+ * itself; this only catches what that missed, and only where this command runs).
  */
 class ScanDepartmentProcessDueSteps extends Command
 {
     protected $signature = 'process-runs:scan-due
-                            {--limit=500 : Maximum run-steps examined per run}';
+                            {--limit=500 : Maximum run-steps examined per run}
+                            {--report-only : Only report where a step and its task disagree; change nothing there}';
 
-    protected $description = 'Auto-complete elapsed wait_delay steps and flag soon-due steps across in-flight department process runs.';
+    protected $description = 'Auto-complete elapsed wait_delay steps, flag soon-due steps and put steps and their tasks back in agreement across in-flight process runs.';
 
-    public function __construct(
-        private readonly DepartmentProcessRunController $runs,
-        private readonly EventRecorder $events,
-    ) {
+    public function __construct(private readonly ProcessRunEngine $engine)
+    {
         parent::__construct();
     }
 
@@ -55,7 +56,7 @@ class ScanDepartmentProcessDueSteps extends Command
 
         $completed = 0;
         foreach ($elapsedWaits as $row) {
-            if ($this->runs->completeWaitStep((int) $row->run_id, $row->step_node_key)) {
+            if ($this->engine->completeWaitStep((int) $row->run_id, $row->step_node_key)) {
                 $completed++;
             }
         }
@@ -67,6 +68,12 @@ class ScanDepartmentProcessDueSteps extends Command
             $elapsedWaits->count(), $completed, $flagged
         ));
 
+        $report = $this->engine->reconcile(null, $limit, ! $this->option('report-only'));
+        $this->info(sprintf(
+            'Reconciled: %d step(s) examined, %d where a step and its task disagreed, %d put right%s.',
+            $report['examined'], $report['drift'], $report['fixed'], $report['applied'] ? '' : ' (report only)'
+        ));
+
         return self::SUCCESS;
     }
 
@@ -74,7 +81,9 @@ class ScanDepartmentProcessDueSteps extends Command
      * One `process.step.due_soon` event per step crossing into its last 24
      * hours - at most once per step, guarded by checking for a prior
      * emission rather than a unique-key retry (department_process_run_events
-     * carries no idempotency column, unlike g2g_event).
+     * carries no idempotency column, unlike g2g_event). This command finds the
+     * steps; the engine writes the line, so it carries the same facts (process,
+     * run, step) as every other line the engine writes.
      */
     private function flagDueSoon(int $limit): int
     {
@@ -89,32 +98,13 @@ class ScanDepartmentProcessDueSteps extends Command
             ->where('rs.due_at', '<=', $soon)
             ->where('rs.due_at', '>', now())
             ->limit($limit)
-            ->get(['rs.id', 'rs.run_id', 'rs.sub_institute_id', 'rs.step_node_key', 'rs.due_at']);
+            ->get(['rs.id', 'rs.due_at']);
 
         $flagged = 0;
         foreach ($candidates as $row) {
-            $already = DB::table('department_process_run_events')
-                ->where('run_step_id', $row->id)
-                ->where('event_type', 'process.step.due_soon')
-                ->exists();
-
-            if ($already) {
-                continue;
+            if ($this->engine->flagDueSoon((int) $row->id, (string) $row->due_at)) {
+                $flagged++;
             }
-
-            DB::table('department_process_run_events')->insert([
-                'run_id' => $row->run_id, 'run_step_id' => $row->id, 'sub_institute_id' => $row->sub_institute_id,
-                'event_type' => 'process.step.due_soon', 'actor_user_id' => null,
-                'payload' => json_encode(['step_node_key' => $row->step_node_key, 'due_at' => (string) $row->due_at]),
-                'created_at' => now(),
-            ]);
-
-            $this->events->record(
-                'process.step.due_soon', (int) $row->sub_institute_id, 'department_process_run', (int) $row->run_id, null,
-                ['step_node_key' => $row->step_node_key, 'due_at' => (string) $row->due_at]
-            );
-
-            $flagged++;
         }
 
         return $flagged;
