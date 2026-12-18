@@ -89,7 +89,9 @@
     "C:/Users/MILAN/Downloads/g2gv0/lib/gtm/outreach-custom-fields.test.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/components/domain/gtm/campaigns-view.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/services/gtm/campaigns.ts",
-    "C:/Users/MILAN/Downloads/g2gv0/lib/gtm/campaign-custom-fields.test.tsx"
+    "C:/Users/MILAN/Downloads/g2gv0/lib/gtm/campaign-custom-fields.test.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/gtm/campaigns-segments.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/gtm/segment-custom-fields.test.tsx"
   ],
   "exclude": []
 }

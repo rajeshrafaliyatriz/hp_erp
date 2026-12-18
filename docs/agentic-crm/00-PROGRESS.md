@@ -625,3 +625,7 @@ Read `CLAUDE.local.md`, this progress file, and the S10 outreach slice before to
 ## 18 Dec 2026: Platform Services > Field settings - GTM campaign custom fields (done)
 
 The existing GTM Campaigns create/edit dialog now carries `custom_fields` through the same campaign create/PATCH requests. The existing Kind, Owner, Segment, and Industry pack project Select controls remain unchanged; no new dropdown UI was added. Red-first PHP and jsdom coverage passed after the registry, guards, shared hook/section, service payload, and census entry were added. No campaign email or other message was sent.
+
+## 18 Dec 2026: Platform Services > Field settings - GTM segment custom fields (done)
+
+The existing GTM Campaigns Segments tab and segment create/edit dialog now carry `custom_fields` through the same segment create/PATCH requests. The existing segment-kind Select and filter controls remain unchanged; no new dropdown UI was added. Red-first PHP and jsdom coverage passed after the registry, guards, shared hook/section, service payload, and census entry were added. No campaign email or other message was sent.

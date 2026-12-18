@@ -589,6 +589,32 @@ Before S12 `hrms_shifts` evidence commit - senior review:
 (e) Not run: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, S13-S20.
 (f) Files outside the step: verified: only the named evidence file and append-only log are intended for this commit; shared-session files remain untouched. No push, merge, deploy, reset, stash, or force operation was performed.
 
+2026-12-18 | S12 `gtm_segments` adoption | added the registry/allowlist, create/PATCH guards, existing Segment dialog shared custom-field hook/section, GTM payload type, jsdom coverage, and census matrix; existing segment Select and filters unchanged | red-first PHP/frontend; final 29 PHP tests/937 assertions; frontend 1/1; generator; diff check | verified: required create is refused before the host row, valid create/edit answers persist, checklist is 31 DONE/61 NOT REACHED/120 NOT APPLICABLE; unverified: full regression, browser, mutation, scoped tsc exit (3 pre-existing Signals errors), MariaDB 10.1/db3, deploy/merge/push/PR, remaining S12, S13-S20, and CI/reviewer outcome
+
+Before S12 `gtm_segments` hp_erp product commit - senior review:
+(a) Organisation scope: verified in source/tests: `gtm_segments` uses `sub_institute_id`, `SegmentController` takes the tenant from the authenticated token, guards use the registry's tenant-scoped record locator, and `FieldGtmSegmentTest` proves cross-tenant update refusal. No body or header organisation value is trusted.
+(b) MariaDB 10.1 / absent column: verified for this change: no migration, DDL, JSON column, or db3 command is included; the existing segment table is not altered. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: `routes/gtm.php`, `SegmentController`, the segment service, `EntityRegistry`, `CustomFieldsGuard`, registry/checklist tests, and existing segment callers. Delete and preview are lifecycle/read routes and were not given unsafe custom-answer guards.
+(d) Failed test before my change: verified: the red PHP run had 4 failures before the registry/guards; the final test still asserts HTTP status, rows, tenant isolation, role, and sensitive behavior. No expectation was weakened.
+(e) Not run: fresh browser, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit hp product/config/test paths are intended for this commit; shared-session paths remain untouched and unstaged. No migration, new dropdown UI, push, merge, deploy, reset, stash, force, email, SMS, or chat operation was performed.
+
+Before S12 `gtm_segments` g2gv0 product commit - senior review:
+(a) Organisation scope: read in source and verified by the jsdom request assertion: `SegmentsPanel` sends only segment fields and `custom_fields`; the API session supplies tenant context and the form sends no organisation id.
+(b) MariaDB 10.1 / absent column: verified for the frontend change: no schema or database code was changed; live MariaDB behavior is unverified.
+(c) Other readers: read in source: `CampaignsView`, `SegmentsPanel`, `SegmentDialog`, `segmentService`, `useCustomFields`, and `CustomFieldsSection`. Existing segment-kind Select and filter callers remain intact.
+(d) Failed test before my change: verified: the red jsdom test timed out waiting for the segment custom field before implementation; after wiring it passed 1/1. The TypeScript fixture correction added the required `reason` field and did not weaken the request assertion.
+(e) Not run: full frontend regression, fresh browser, mutation proof, backend live/db3, deploy rehearsal, reviewer/CI outcome, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit segment component/service/test paths are intended for this commit; pre-existing `next-env.d.ts` and other session paths remain untouched and unstaged. No new dropdown, push, merge, deploy, reset, stash, force, email, SMS, or chat operation was performed.
+
+Before S12 `gtm_segments` evidence commit - senior review:
+(a) Organisation scope: verified: the evidence, generated checklist, progress, agentic-CRM progress line, and append-only log record test/source facts only; they do not accept or write an organisation value.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; live behavior remains unverified.
+(c) Other readers: read in source: only the field-settings evidence workflow and agentic-CRM progress log consume these documentation files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the raw red-first PHP/frontend failures and final green outputs; no test assertion was weakened.
+(e) Not run: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy rehearsal, merge, push/PR, CI/reviewer outcome, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence/progress/log/checklist/manifest paths are intended for this commit; unrelated shared-session files remain untouched and unstaged. No push, merge, deploy, reset, stash, or force operation was performed.
+
 2026-12-18 | S12 `gtm_campaigns` adoption | added the registry/allowlist, create/member/PATCH guards, existing Campaigns dialog shared custom-field hook/section, GTM payload type, jsdom coverage, and census matrix; existing project Select controls unchanged | red-first PHP/frontend; final 25 PHP tests/907 assertions; frontend 1/1; generator; diff check | verified: required create is refused before the host row, valid create/edit answers persist, checklist is 30 DONE/62 NOT REACHED/120 NOT APPLICABLE; unverified: full regression, browser, mutation, scoped tsc exit (3 pre-existing Signals errors), MariaDB 10.1/db3, deploy/merge/push/PR, remaining S12, S13-S20, and CI/reviewer outcome
 
 Before S12 `gtm_campaigns` hp_erp product commit - senior review:

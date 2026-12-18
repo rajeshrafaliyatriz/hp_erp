@@ -229,6 +229,16 @@ CAMPAIGN = {
     'Import': NO + ': campaigns have no custom-field import flow',
     'Report': NO + ': no campaign report module reads custom fields',
 }
+SEGMENT = {
+    'Add': OK + ': the existing New segment dialog asks the custom questions and sends answers with the segment request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing segment dialog uses the edit surface and sends changed answers with the segment update route (registry and form coverage)',
+    'Page': NO + ': the segment preview has no separate custom-field detail surface',
+    'List column': NO + ': the segment list shows no custom columns',
+    'Filter': NO + ': the segment list has no custom-field filter',
+    'Download': NO + ': segments have no custom-field download',
+    'Import': NO + ': segments have no custom-field import flow',
+    'Report': NO + ': no segment report module reads custom fields',
+}
 
 MATRIX = {
     'tbluser': EMPLOYEE,
@@ -260,6 +270,7 @@ MATRIX = {
     'gtm_workflows': WORKFLOW,
     'gtm_outreach_messages': OUTREACH,
     'gtm_campaigns': CAMPAIGN,
+    'gtm_segments': SEGMENT,
 }
 for table in ['crm_leads', 'crm_contacts', 'crm_organizations', 'crm_campaigns', 'crm_opportunities', 'crm_quotes', 'crm_tickets', 'crm_faqs', 'crm_service_contracts', 'crm_assets']:
     MATRIX[table] = CRM
