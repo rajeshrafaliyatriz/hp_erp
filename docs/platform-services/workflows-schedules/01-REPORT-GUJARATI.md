@@ -273,3 +273,33 @@ HR manager પેજ ખોલે તો ત્રણ વસ્તુ એક સ
 **જે નથી થયું:** આ તબક્કે **cold-review agent** ચલાવ્યો નથી (weekly limit બાકી ઓછી હતી); ગુજરાતી લખાણ ગુજરાતી વાચકે વાંચ્યું નથી; live પર deploy નથી.
 
 **S3, S4, S5 (મેં નક્કી કર્યું, `STAGE-B-PLAN.md` ભાગ ૯):** ૭ ApprovalEngine બિંદુ પહેલેથી એ જ engine અને એ જ ટેબલ વાપરે છે જે નવું approval step વાપરે છે (એક યાદી તમે જોઈ શકો છો); Agentic બહારના executor ને steps સોંપે છે (approval નથી); Competency ની મંજૂરી live skill ના રેકોર્ડમાં લખાય છે જે ૩૭ ફાઇલ વાંચે છે. એટલે **કશું ખસેડ્યું નથી**; તમે હા કહો તો આ બંધ.
+## ભાગ ૧૭. ૧૮ ડિસેમ્બર: Codex Card 0 — હાલની સ્થિતિ
+
+- `hp_erp` branch `Milan-2` અને `g2gv0` branch `milan1`ના Workflows paths clean છે. બીજા sessionsના files મેં touch કર્યા નથી. [ચકાસેલું]
+- PR `#656` **MERGED** છે અને `origin/main`માં `LOCK_SECONDS = 60` છે. [ચકાસેલું]
+- PHP wrapperથી automation tests **627/627** અને S2 tests **61/61** પાસ થયા. Frontend automation tests પણ **977/977** પાસ થયા. [ચકાસેલું]
+- MariaDB/Platform suiteમાં unrelated Field Settings test red છે: configમાં 26 records છે, જૂની test 15 અપેક્ષે છે. તેથી Card 0 હજી **NOT DONE** છે. [ચકાસેલું]
+- ઉદાહરણ: જેમ `Field Settings`માં જૂની test 15 tables કહે છે પણ હાલનું config 26 tables આપે છે, તેમ આ red Workflows bug નથી. [source વાંચેલું]
+
+મારે તમારી પાસે બે વાત confirm કરવી છે:
+
+1. PR `#656` merge થયેલું છે — શું તમે પણ આ સ્થિતિ confirm કરો છો? મારી ભલામણ: તેને ફરી ન ખોલીએ.
+2. 16 December પછી કોઈ નવી business decision છે? ઉદાહરણ તરીકે approval deadline, live clock cadence અથવા જૂના Leave approvals વિશે. મારી ભલામણ: નવી વાત હોય તો પહેલાં અહીં લખી દો; પછી જ Card 1 શરૂ કરું.
+
+## ભાગ ૧૮. ૧૮ ડિસેમ્બર: Card 1 triage recheck
+
+મેં ત્રણ findings ફરી read-only ચેક કર્યા અને પુરાવો `_evidence/codex/card1-recheck-20261218.md` માં રાખ્યો છે.
+
+- **WS-050 — A:** `POST /events/replay` હજુ `view` gateની અંદર છે, એટલે આ નાનું code fix છે. Recommendation: પહેલાં view-only user માટે 403 failing test, પછી edit/admin gate અને comment સુધારો.
+- **WS-083 — B:** engineમાં `everyMinute()` અને runbookમાં `* * * * *` છે, પણ અગાઉના live read-only પુરાવામાં clock 30 મિનિટે ચાલે છે. Recommendation: server person cronને દર મિનિટે કરે, જો 30-minute load decision જાણીને ન લેવાયો હોય.
+- **WS-040 — C:** જૂનું “Process commit નથી” કહેવું હવે ખોટું છે; `bf28467d` commit મળી ગયો. Process Builderની files બીજી sessionની છે, એટલે હું તેને touch નહીં કરું. Card 8 હવે જૂના empty-log કારણે blocked નથી.
+
+### Ownerના B decisions
+
+1. **Live clock (WS-083):** cron દર મિનિટે કરવો? **Recommendation:** હા, `* * * * *`, જ્યાં સુધી 30-minute cadence જાણીને રાખેલી ન હોય. ઉદાહરણ: 09:15નું schedule હાલ 09:30એ વાગે છે; minute clock હોય તો લગભગ 09:15–09:16માં ચાલશે.
+2. **Approval deadline:** કોઈ approver 3 દિવસ સુધી જવાબ ન આપે તો શું કરવું? **Recommendation:** `Overdue` દેખાડો અને managerને in-app notice આપો; automatic Approve/Reject ન કરો.
+3. **WS-081 Close X:** 390px mobile પર Close Xનું clickable area 40px કરવું? **Recommendation:** હા, દેખાવ 16px જ રાખીને hit-area 40px કરવી; આ shared `Sheet` primitive છે.
+4. **WS-002:** 6 Octoberથી રાહ જોતી 8 `documents` queue jobs માટે worker ચલાવવો કે obsolete માનીને remove કરવી? **Recommendation:** પહેલાં owner/Document Library person confirm કરે; confirmation વગર rows remove નહીં કરું.
+5. **WS-078:** `readiness:recompute`નું `Run now` એક જ દિવસે ત્રણ વાર દબાય તો ત્રણ દિવસ ગણવા? **Recommendation:** એક calendar dayમાં એક જ pass ગણવો.
+6. **Close/accept:** WS-001, WS-003, WS-004, WS-010, WS-016 અને WS-060ને current evidence પ્રમાણે closed-by-design ગણવા? **Recommendation:** live માટે close કરો; devની old historyને data change કર્યા વગર નોંધ તરીકે રાખો.
+7. **WS-030:** GTM engineમાં duplicate-key સિવાયના `QueryException` rethrow કરતો નાનો fix કરવાની મંજૂરી? **Recommendation:** નહીં—Agentic CRM session owner અને તેની rules મુજબ જ.
