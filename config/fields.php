@@ -674,6 +674,42 @@ return [
             ],
         ],
 
+        'gtm_segments' => [
+            'label' => 'Segment',
+            'plural' => 'Segments',
+            'module' => 'crm',
+            'module_label' => 'Sales & Marketing Intelligence',
+            'sub_module' => 'Campaigns',
+            'table' => 'gtm_segments',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'executive'],
+                'edit' => ['administrator'],
+            ],
+            'surfaces' => [
+                'create' => 'New segment',
+                'edit' => 'Edit segment',
+                'detail' => 'Segment details',
+                'list' => 'Segment list',
+            ],
+            'sections' => ['details' => 'Segment details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/gtm/segments', 'surface' => 'create', 'id_from' => 'data.segment.id'],
+                ['method' => 'PATCH', 'uri' => 'api/gtm/segments/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Name', 'section' => 'details'],
+                ['label' => 'Description', 'section' => 'details'],
+                ['label' => 'Segment of', 'section' => 'details'],
+                ['label' => 'Filters', 'section' => 'details'],
+            ],
+        ],
+
         'gtm_campaigns' => [
             'label' => 'Campaign',
             'plural' => 'Campaigns',
