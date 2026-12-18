@@ -637,6 +637,43 @@ return [
             ],
         ],
 
+        'gtm_outreach_messages' => [
+            'label' => 'Outreach message',
+            'plural' => 'Outreach messages',
+            'module' => 'crm',
+            'module_label' => 'Sales & Marketing Intelligence',
+            'sub_module' => 'Agents > Outreach',
+            'table' => 'gtm_outreach_messages',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => null,
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'executive'],
+                'edit' => ['administrator'],
+            ],
+            'surfaces' => [
+                'create' => 'New outreach message',
+                'edit' => 'Edit outreach message',
+                'detail' => 'Outreach message details',
+                'list' => 'Outreach message queue',
+            ],
+            'sections' => ['details' => 'Message details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/gtm/outreach', 'surface' => 'create', 'id_from' => 'data.message.id'],
+                ['method' => 'POST', 'uri' => 'api/gtm/outreach/{id}/submit', 'surface' => 'edit'],
+                ['method' => 'PATCH', 'uri' => 'api/gtm/outreach/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Account', 'section' => 'details'],
+                ['label' => 'Contact', 'section' => 'details'],
+                ['label' => 'Subject', 'section' => 'details'],
+                ['label' => 'Message', 'section' => 'details'],
+            ],
+        ],
+
         'crm_leads' => [
             'label' => 'Lead', 'plural' => 'Leads', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Marketing > Leads',
             'table' => 'crm_leads', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
