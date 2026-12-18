@@ -1,0 +1,8 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-18 10:52
+baseline (no mutation): OK (627 tests, 2851 assertions)
+
+QR-108 CAUGHT               a second Run now request starts while the first request holds its lock
+        by: test_a_second_run_now_for_the_same_task_and_organisation_is_refused_while_the_first_holds_the_lock
+
+TOTAL: CAUGHT 1, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

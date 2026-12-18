@@ -11,6 +11,7 @@ use App\Services\Platform\TenantTaskSchedule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -25,6 +26,8 @@ use Throwable;
 class SchedulerController extends PlatformController
 {
     private const TABLE = 'g2g_platform_scheduled_tasks';
+
+    private const MANUAL_RUN_LOCK_SECONDS = 7200;
 
     public function __construct(
         private readonly ScheduleReader $reader,
@@ -229,8 +232,8 @@ class SchedulerController extends PlatformController
      *     decision, so the sentence says it cannot be done from here.
      *   - A task whose SCHEDULED run is going right now (the scheduler's own overlap
      *     lock) is refused: two passes at once is exactly what the lock exists to stop.
-     *     (Two people pressing the button at the same moment are not stopped: no lock
-     *     covers manual runs.)
+     *     A manual run has its own task-and-organisation lock, so two people pressing
+     *     the button at the same moment cannot start that same run twice.
      *
      * The ledger row is written under the ARTISAN COMMAND NAME, the key a scheduled run is
      * written under and the one the Scheduler screen's "last run" reads. It was written
@@ -289,53 +292,70 @@ class SchedulerController extends PlatformController
             $tenantId = $scope->selectedInstituteId;
             $label = (string) ($this->registry->scheduledTasks()[$taskKey]['label'] ?? $taskKey);
 
-            // The command name, not the catalogue key: see the note above. The id keeps `finish()` on THIS run's row now that the key is shared with scheduled runs.
-            $ledgerId = TaskRunLedger::start($command, $tenantId);
+            $manualLock = Cache::lock(
+                'platform:scheduler:run-now:' . $tenantId . ':' . $taskKey,
+                self::MANUAL_RUN_LOCK_SECONDS
+            );
 
-            try {
-                $exitCode = Artisan::call($command, ['--tenant' => $tenantId]);
-                $output = Artisan::output();
-            } catch (Throwable $runFailure) {
-                // The command threw rather than returning a failing exit code — still a
-                // failure, and still worth recording as one rather than losing the row.
-                $exitCode = 1;
-                $output = $runFailure->getMessage();
-            }
-
-            TaskRunLedger::finish($command, $exitCode, $output, $ledgerId);
-
-            if ($exitCode !== 0) {
-                $this->events->record(
-                    type: 'platform.scheduler.task_run_failed',
-                    subInstituteId: $tenantId,
-                    entityType: 'scheduled_task',
-                    entityId: null,
-                    actorId: $scope->userId,
-                    payload: [
-                        'task_key' => $taskKey,
-                        'command' => $command,
-                        'exit_code' => $exitCode,
-                        'triggered_by' => 'run_now',
-                    ],
+            if (! $manualLock->get()) {
+                return $this->failure(
+                    'This task is already running, started by another Run now request, so it was not run again. Try again in a few minutes.',
+                    422,
+                    ['task_key' => ['Already running.']]
                 );
             }
 
-            // Says WHAT ran and for whom, not just that something did (WS-012). `command`, `label`
-            // and `sub_institute_id` are new; the rest is what the screen already reads.
-            return $this->success(
-                $exitCode === 0
-                    ? "{$label} ran for your organisation."
-                    : "{$label} ran for your organisation and reported a failure.",
-                [
-                    'task_key' => $taskKey,
-                    'command' => $command,
-                    'label' => $label,
-                    'sub_institute_id' => $tenantId,
-                    'exit_code' => $exitCode,
-                    'ok' => $exitCode === 0,
-                    'output' => mb_substr(trim($output), 0, 4000),
-                ]
-            );
+            try {
+                // The command name, not the catalogue key: see the note above. The id keeps `finish()` on THIS run's row now that the key is shared with scheduled runs.
+                $ledgerId = TaskRunLedger::start($command, $tenantId);
+
+                try {
+                    $exitCode = Artisan::call($command, ['--tenant' => $tenantId]);
+                    $output = Artisan::output();
+                } catch (Throwable $runFailure) {
+                    // The command threw rather than returning a failing exit code — still a
+                    // failure, and still worth recording as one rather than losing the row.
+                    $exitCode = 1;
+                    $output = $runFailure->getMessage();
+                }
+
+                TaskRunLedger::finish($command, $exitCode, $output, $ledgerId);
+
+                if ($exitCode !== 0) {
+                    $this->events->record(
+                        type: 'platform.scheduler.task_run_failed',
+                        subInstituteId: $tenantId,
+                        entityType: 'scheduled_task',
+                        entityId: null,
+                        actorId: $scope->userId,
+                        payload: [
+                            'task_key' => $taskKey,
+                            'command' => $command,
+                            'exit_code' => $exitCode,
+                            'triggered_by' => 'run_now',
+                        ],
+                    );
+                }
+
+                // Says WHAT ran and for whom, not just that something did (WS-012). `command`, `label`
+                // and `sub_institute_id` are new; the rest is what the screen already reads.
+                return $this->success(
+                    $exitCode === 0
+                        ? "{$label} ran for your organisation."
+                        : "{$label} ran for your organisation and reported a failure.",
+                    [
+                        'task_key' => $taskKey,
+                        'command' => $command,
+                        'label' => $label,
+                        'sub_institute_id' => $tenantId,
+                        'exit_code' => $exitCode,
+                        'ok' => $exitCode === 0,
+                        'output' => mb_substr(trim($output), 0, 4000),
+                    ]
+                );
+            } finally {
+                $manualLock->release();
+            }
         } catch (Throwable $exception) {
             return $this->handle($exception);
         }

@@ -330,3 +330,16 @@ HR manager પેજ ખોલે તો ત્રણ વસ્તુ એક સ
 નાનું ઉદાહરણ: પહેલા `disabled: true`થી `readiness.recompute` off કર્યા પછી saveમાં `disabled` ન મોકલતાં તે પાછું on થતું. હવે omitted field એટલે જૂની સ્થિતિ જળવાય છે; નવી row માટે default `false` રહે છે.
 
 WS-079b (`--tenant=abc`) અને WS-079c (બે `Run now` એકસાથે)ને મેં touch નથી કર્યા. હવે આગળનું A finding **WS-079c** છે.
+
+## ભાગ ૨૧. ૧૮ ડિસેમ્બર: Card 2 — WS-079c પૂર્ણ
+
+`Run now` માટે હવે દરેક organisation અને task માટે cache lock છે. એટલે એક જ task પર બે લોકો એકસાથે `Run now` દબાવે તો પહેલો run ચાલશે અને બીજાને plain 422 message મળશે; બીજી organisationનો એ જ task અલગ lockથી ચાલી શકે છે.
+
+- Red-first test: old codeમાં expected 422ની જગ્યાએ **200** મળ્યું — `Tests: 1, Assertions: 5, Failures: 1`.
+- Fix પછી refusal અને release tests: **OK (2 tests, 12 assertions)**.
+- Scheduler neighbour tests: **OK (34 tests, 209 assertions)**.
+- Mutation `QR-108`: lock guard કાઢતાં test red થયું; **CAUGHT**, files byte-for-byte restore થઈ.
+
+નાનું ઉદાહરણ: Milan અને Asha બંને `Recompute readiness gates`નું `Run now` એક જ ક્ષણે દબાવે તો હવે બે readiness pass નહીં ચાલે; બીજાને “already running” કહેવામાં આવશે. `WS-079b`નું invalid `--tenant=abc` behavior હજી અલગ finding છે.
+
+મારી નાની ભૂલ: testના પહેલા draftમાં artisan command key `readiness:recompute` રાખી હતી; સાચી catalogue key `readiness.recompute` કરીને red ફરી ચલાવ્યો. આ cardમાં migration, live DB, deploy, browser અથવા બીજા sessionનું file બદલ્યું નથી. હવે આગળનું A finding **WS-080** છે.
