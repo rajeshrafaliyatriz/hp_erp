@@ -663,6 +663,7 @@ return [
         's_competency_certification_requirements' => ['label' => 'Certification requirement', 'module' => 'competency'],
         'gtm_workflows' => ['label' => 'Workflow', 'module' => 'crm'],
         'gtm_outreach_messages' => ['label' => 'Outreach message', 'module' => 'crm'],
+        'gtm_campaigns' => ['label' => 'Campaign', 'module' => 'crm'],
         // CRM Marketing migration. The system fields confirmed from the
         // legacy CRM (Lead Status, Account Type, Campaign Status, etc.) are
         // real columns on these tables, not custom fields - this entry only

@@ -674,6 +674,47 @@ return [
             ],
         ],
 
+        'gtm_campaigns' => [
+            'label' => 'Campaign',
+            'plural' => 'Campaigns',
+            'module' => 'crm',
+            'module_label' => 'Sales & Marketing Intelligence',
+            'sub_module' => 'Campaigns',
+            'table' => 'gtm_campaigns',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'executive'],
+                'edit' => ['administrator'],
+            ],
+            'surfaces' => [
+                'create' => 'New campaign',
+                'edit' => 'Edit campaign',
+                'detail' => 'Campaign details',
+                'list' => 'Campaign list',
+            ],
+            'sections' => ['details' => 'Campaign details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/gtm/campaigns', 'surface' => 'create', 'id_from' => 'data.campaign.id'],
+                ['method' => 'POST', 'uri' => 'api/gtm/campaigns/{id}/members', 'surface' => 'edit'],
+                ['method' => 'PATCH', 'uri' => 'api/gtm/campaigns/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Name', 'section' => 'details'],
+                ['label' => 'Kind', 'section' => 'details'],
+                ['label' => 'Goal', 'section' => 'details'],
+                ['label' => 'Industry pack', 'section' => 'details'],
+                ['label' => 'Segment', 'section' => 'details'],
+                ['label' => 'Owner', 'section' => 'details'],
+                ['label' => 'Starts on', 'section' => 'details'],
+                ['label' => 'Ends on', 'section' => 'details'],
+            ],
+        ],
+
         'crm_leads' => [
             'label' => 'Lead', 'plural' => 'Leads', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Marketing > Leads',
             'table' => 'crm_leads', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
