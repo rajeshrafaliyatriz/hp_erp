@@ -653,6 +653,7 @@ return [
         'g2g_integration_credentials' => ['label' => 'Integration credential', 'module' => 'organization'],
         'org_locations' => ['label' => 'Center', 'module' => 'organization'],
         'org_details' => ['label' => 'Organization profile', 'module' => 'organization'],
+        'hrms_shifts' => ['label' => 'Shift', 'module' => 'organization'],
         'hrms_departments' => ['label' => 'Department', 'module' => 'organization'],
         'department_policies' => ['label' => 'Department policy', 'module' => 'organization'],
         'department_rules' => ['label' => 'Department rule', 'module' => 'organization'],

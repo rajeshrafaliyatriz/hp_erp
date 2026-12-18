@@ -395,3 +395,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** red-first PHP and frontend tests; final `FieldOrgDetailsTest` + `FieldRegistryTest` + `FieldChecklistTest` 22 tests / 895 assertions; Organization Information jsdom test 1/1; scoped TypeScript exit 0; checklist generator 212 rows with 27 DONE, 66 NOT REACHED, 119 NOT APPLICABLE, 24 A4 and 6 A3. Raw evidence is `_evidence/s12-org-details-output-20261218.md`.
 
 **Not verified:** fresh real-browser Organization Profile proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 for this slice (no migration was required), deploy rehearsal, the next S12 entity, S13-S20, and reviewer/CI outcome. No schema migration or JSON column was added; test tables are in-memory only.
+
+## 36. 18 December 2026: S12 Shift Master
+
+**S12 `hrms_shifts` entity slice Status: DONE 2026-12-18.** Adopted the existing Shift Master dialog with a registry entry, legacy allowlist entry, token-owned organisation scope, the existing administrator/HR role-set policy, and guards for create, update, and the Employee Directory assignment route. The Shift Master dialog uses the existing `CustomFieldsSection` / `DynamicField` controls and preserves the project's existing colour buttons, time inputs, and status `Switch`; no new dropdown UI was introduced. Required answers are refused before a shift is created, valid answers save with create, update, and assignment, cross-tenant updates are refused, role-limited fields stay limited, and sensitive answers are masked.
+
+**Verified:** red-first PHP and frontend tests; final `FieldShiftTest` + `FieldOrgDetailsTest` + `FieldRegistryTest` + `FieldChecklistTest` 26 tests / 931 assertions; Shift Master jsdom test 1/1; scoped TypeScript exit 0; checklist generator 212 rows with 28 DONE, 65 NOT REACHED, 119 NOT APPLICABLE, 24 A4 and 6 A3. Raw evidence is `_evidence/s12-hrms-shifts-output-20261218.md`.
+
+**Not verified:** fresh real-browser Shift Master proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 for this slice (no migration was required), deploy rehearsal, the next S12 entity, S13-S20, and reviewer/CI outcome. No schema migration or JSON column was added; test tables are in-memory only.

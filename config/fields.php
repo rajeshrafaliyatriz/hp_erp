@@ -184,6 +184,47 @@ return [
             ],
         ],
 
+        // Organisation > Shift Master: the existing named-shift manager and directory assignment action.
+        'hrms_shifts' => [
+            'label' => 'Shift',
+            'plural' => 'Shifts',
+            'module' => 'organization',
+            'module_label' => 'Organizational Management',
+            'sub_module' => 'Organization Setup > Shift Master',
+            'table' => 'hrms_shifts',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Add shift',
+                'edit' => 'Edit shift',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/shifts', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'POST', 'uri' => 'api/shifts/assign', 'surface' => 'edit', 'id_from_input' => 'shift_id'],
+                ['method' => 'PUT', 'uri' => 'api/shifts/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Shift Name', 'section' => 'details'],
+                ['label' => 'Code', 'section' => 'details'],
+                ['label' => 'Start Time', 'section' => 'details'],
+                ['label' => 'End Time', 'section' => 'details'],
+                ['label' => 'Break (minutes)', 'section' => 'details'],
+                ['label' => 'Grace for late arrival (minutes)', 'section' => 'details'],
+                ['label' => 'Colour', 'section' => 'details'],
+                ['label' => 'Description', 'section' => 'details'],
+                ['label' => 'Active', 'section' => 'details'],
+            ],
+        ],
+
         // Organisation > Department Management: the existing department wizard and edit dialog.
         'hrms_departments' => [
             'label' => 'Department',

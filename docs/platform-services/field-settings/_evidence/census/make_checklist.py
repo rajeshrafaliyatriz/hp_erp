@@ -82,6 +82,16 @@ CENTER = {
     'Import': NO + ': centers have no custom-field import flow',
     'Report': NO + ': no Centers report module reads custom fields',
 }
+SHIFT = {
+    'Add': OK + ': the existing ShiftMaster dialog asks the custom questions and sends them with the shift request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing ShiftMaster dialog uses the edit surface and sends changed answers with the update route (registry and form coverage)',
+    'Page': NO + ': the Shift Master screen has no read-only custom-field detail surface',
+    'List column': NO + ': the Shift Master list shows no custom columns',
+    'Filter': NO + ': the Shift Master list has no custom-field filter',
+    'Download': NO + ': the Shift Master screen has no custom-field download',
+    'Import': NO + ': shifts have no custom-field import flow',
+    'Report': NO + ': no Shift Master report module reads custom fields',
+}
 DEPARTMENT = {
     'Add': OK + ': the existing DepartmentCreateWizard asks the custom questions and sends them with the department request (PHP guard test; g2gv0 jsdom form test)',
     'Edit': OK + ': the existing EditDepartmentDialog asks the custom questions and sends them with the department update request (registry and form coverage)',
@@ -215,6 +225,7 @@ MATRIX = {
         'Import': NO + ': organization profiles have no custom-field import flow',
         'Report': NO + ': no organization-profile report module reads custom fields',
     },
+    'hrms_shifts': SHIFT,
     'hrms_departments': DEPARTMENT,
     'department_policies': POLICY,
     'department_rules': RULE,

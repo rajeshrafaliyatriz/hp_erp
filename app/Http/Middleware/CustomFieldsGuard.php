@@ -172,6 +172,12 @@ class CustomFieldsGuard
     /** The record an EDIT is about, from the route's own parameter (never from the body); null when the route has none. @param array<string, string> $entry */
     private function routeRecordId(Request $request, array $entry): ?int
     {
+        if (isset($entry['id_from_input'])) {
+            $id = data_get($request->all(), (string) $entry['id_from_input']);
+
+            return is_numeric($id) && (int) $id > 0 ? (int) $id : null;
+        }
+
         $id = $request->route((string) ($entry['id_param'] ?? 'id'));
 
         return is_numeric($id) && (int) $id > 0 ? (int) $id : null;
@@ -205,7 +211,7 @@ class CustomFieldsGuard
     {
         $id = isset($entry['id_from'])
             ? data_get($reply, (string) $entry['id_from'])
-            : $request->route((string) ($entry['id_param'] ?? 'id'));
+            : $this->routeRecordId($request, $entry);
 
         return is_numeric($id) && (int) $id > 0 ? (int) $id : null;
     }
