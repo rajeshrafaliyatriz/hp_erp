@@ -43,4 +43,9 @@ The fourth test is the direct proof the task asked for: it builds the exact `{id
 ## 4. What this explicitly does not claim
 
 - **A general role-based ACL inside `EvidenceAccessGate`.** The map stays empty. If a genuinely new sensitivity axis is identified later (e.g. a document category only `RECORD_OWNERS` may see), it is configured there without a code change — the mechanism exists, tested via `EvidenceOrchestratorTest::test_access_gate_mechanism_denies_and_allows_by_configured_role_category`, but ships inert today because nothing currently needs it beyond what `DocumentAccess` already does.
-- **Department-level filtering by `department_id`.** `EvidenceOrchestrator::build()` accepts an optional `departmentId` option (passed through to `DocumentSearchService`), but no caller in `EvidenceRagController::ask()` currently derives one from the request — a caller who wants department-scoped retrieval must pass it explicitly once a UI exists to supply it.
+
+**Correction (found while building the Evaluation & Integration layer):** an earlier version of this section claimed `EvidenceRagController::ask()` did not derive `department_id` from the request. Re-reading the controller shows that is incorrect — it already reads `$request->input('department_id')` into `$options['departmentId']` and `EvidenceOrchestrator::documentItems()` already forwards it to `DocumentSearchService::search()`. There was no gap to wire; see `DEPENDENCY_GAPS.md`'s own corrected entry and `EvidenceHttpIntegrationTest::test_department_id_from_the_request_reaches_real_document_access_filtering` for the live, end-to-end proof.
+
+## 5. What this does NOT claim beyond §4 above
+
+- Every scoring/evaluation and benchmark result added alongside this file (`EVALUATION_BASELINE.md`, `BENCHMARK_RESULTS.md`) is produced inside an isolated, synthetic, in-memory database — never against this product's real, shared dev database. See those files' own "what this does NOT claim" sections.

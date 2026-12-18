@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\GraphRag;
 
+use App\Domain\GraphRag\Evaluation\GraphRagEvaluationDataset;
+use App\Services\Documents\DocumentAccess;
 use App\Services\Documents\Search\DocumentSearchService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -312,5 +315,169 @@ class EvidenceHttpIntegrationTest extends TestCase
 
         $row = DB::table('ai_audit_logs')->where('event_type', 'evidence.truncated')->first();
         $this->assertNotNull($row, 'the trim must be audited');
+    }
+
+    /**
+     * An 'employee' (non-elevated, never granted the knowledge-rag right by
+     * default in this file's own fixture) with the menu right granted ad hoc
+     * — this file's own `admin()` always creates an administrator, which
+     * is HR_ELEVATED and would make a department-scoping proof meaningless
+     * (an elevated caller already sees everything in the tenant regardless
+     * of department).
+     */
+    private function employee(): int
+    {
+        $profileId = DB::table('tbluserprofilemaster')->where('role_key', 'employee')->value('id');
+
+        if ($profileId === null) {
+            $profileId = DB::table('tbluserprofilemaster')->insertGetId(['name' => 'Employee', 'role_key' => 'employee']);
+            DB::table('tblgroupwise_rights_g2g')->insert(['menu_id' => self::MENU_KNOWLEDGE_RAG, 'profile_id' => $profileId, 'can_view' => 1]);
+        }
+
+        return DB::table('tbluser')->insertGetId(['user_name' => 'employee-' . uniqid(), 'sub_institute_id' => self::TENANT, 'user_profile_id' => $profileId]);
+    }
+
+    /**
+     * END-TO-END PROOF of `GraphRagEvaluationDataset`'s
+     * `n7_department_scoped_retrieval...` case and this product's own
+     * `DEPENDENCY_GAPS.md`/`SECURITY_AND_PERMISSION_VALIDATION.md` — both of
+     * which currently (still) describe `department_id` as "PARAMETER EXISTS,
+     * NO CALLER SUPPLIES IT" for `EvidenceRagController::ask()`. Reading that
+     * controller shows this is stale: `ask()` already reads
+     * `$request->input('department_id')` into `$options['departmentId']`
+     * whenever it is filled, and `EvidenceOrchestrator::documentItems()`
+     * already forwards it to `DocumentSearchService::search()`'s
+     * `$departmentId` parameter — there is no gap left to wire, only a
+     * doc comment that never caught up with the code it describes (see
+     * `git log -p` on this controller: both existed from this file's very
+     * first commit). This test is the live proof, not merely a reading of
+     * the source: the SAME document, for the SAME non-elevated caller,
+     * becomes visible ONLY once `department_id` is supplied and matches.
+     */
+    #[Group('critical-security')]
+    public function test_department_id_from_the_request_reaches_real_document_access_filtering(): void
+    {
+        // Not part of this file's own setUp(): every OTHER test here fakes
+        // `DocumentSearchService` entirely and never touches a real
+        // `document_library` row. This test specifically needs the real
+        // table because it exercises the REAL, unmodified
+        // `DocumentAccess::visibleTo()`.
+        \Illuminate\Support\Facades\Schema::create('document_library', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->unsignedBigInteger('owner_id')->nullable();
+            $t->string('title', 191);
+            $t->string('visibility', 20)->default('private');
+            $t->unsignedBigInteger('department_id')->nullable();
+            $t->longText('extracted_text')->nullable();
+            $t->string('processing_status', 20)->default('done');
+            $t->timestamps();
+            $t->softDeletes();
+        });
+
+        $departmentId = 77;
+        $owner = $this->employee();
+        $caller = $this->employee();
+
+        DB::table('document_library')->insert([
+            'sub_institute_id' => self::TENANT,
+            'owner_id' => $owner,
+            'title' => 'Engineering Onboarding Checklist',
+            'visibility' => 'department',
+            'department_id' => $departmentId,
+            'extracted_text' => 'New engineering hires complete the onboarding checklist within their first two weeks.',
+            'processing_status' => 'done',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->app->bind(DocumentSearchService::class, fn () => new class extends DocumentSearchService {
+            public function __construct()
+            {
+            }
+
+            public function search(array $filters, int $tenantId, int $callerId, ?int $departmentId, int $page = 1, int $perPage = 24): array
+            {
+                $query = DB::table('document_library')->whereNull('deleted_at')->where('processing_status', 'done');
+                DocumentAccess::visibleTo($query, $callerId, $tenantId, $departmentId);
+                $rows = $query->get(['id', 'title', 'extracted_text']);
+
+                return ['data' => $rows->map(fn ($r) => ['id' => $r->id, 'title' => $r->title, 'original_file_name' => null, 'snippet' => $r->extracted_text, 'category' => null, 'owner_name' => null])->all(), 'total' => $rows->count()];
+            }
+        });
+
+        Http::fake([
+            '*' => $this->fakeGeminiJsonResponse(['answer' => 'Onboarding takes two weeks.', 'evidence_refs' => ['doc:1']]),
+        ]);
+
+        $withoutDepartment = $this->postJson('/api/ai/evidence/ask', ['query' => 'engineering onboarding checklist'], $this->auth($caller))
+            ->assertOk()
+            ->json();
+
+        $this->assertSame('ok_no_evidence', $withoutDepartment['data']['answer_status'], 'department-visibility document stays invisible with no department_id supplied');
+
+        $withDepartment = $this->postJson('/api/ai/evidence/ask', [
+            'query' => 'engineering onboarding checklist',
+            'department_id' => $departmentId,
+        ], $this->auth($caller))
+            ->assertOk()
+            ->json();
+
+        $this->assertSame('ok', $withDepartment['data']['answer_status'], 'the SAME document becomes visible once the matching department_id is supplied — proving the request-to-orchestrator wiring is live, not merely a documented gap');
+        $this->assertCount(1, $withDepartment['data']['sources']);
+    }
+
+    /**
+     * `GraphRagEvaluationDataset`'s `missing_data` case, run end to end over
+     * real HTTP — no `job_role_id`, nothing in the (faked) document source
+     * matches, and the documented `ok_no_evidence` outcome with zero model
+     * calls is what must come back.
+     */
+    public function test_dataset_missing_data_case_yields_ok_no_evidence_over_real_http(): void
+    {
+        $case = GraphRagEvaluationDataset::casesOfType('missing_data')[0];
+        $this->assertSame('ok_no_evidence', $case['expectedAnswerStatus']);
+
+        $this->fakeDocuments([]);
+        Http::fake(); // no responses registered — asserts below prove none were needed
+
+        $admin = $this->admin();
+
+        $body = $this->postJson('/api/ai/evidence/ask', ['query' => $case['query']], $this->auth($admin))
+            ->assertOk()
+            ->json();
+
+        $this->assertSame($case['expectedAnswerStatus'], $body['data']['answer_status']);
+        $this->assertSame(0, $body['data']['documents_found']);
+        $this->assertSame([], $body['data']['sources']);
+        Http::assertNothingSent();
+    }
+
+    /**
+     * `GraphRagEvaluationDataset`'s `ambiguous_scope` case, run end to end
+     * over real HTTP — `entity_type` named with no `entity_id` is an explicit
+     * HTTP 422 rejection, the exact same assertion
+     * `EvidenceRagControllerTest::
+     * test_entity_type_without_entity_id_is_an_explicit_ambiguous_scope_rejection`
+     * already makes, here sourced from the dataset so the two stay provably
+     * in sync.
+     */
+    #[Group('critical-security')]
+    public function test_dataset_ambiguous_scope_case_is_rejected_over_real_http(): void
+    {
+        $case = GraphRagEvaluationDataset::casesOfType('ambiguous_scope')[0];
+        $this->assertNull($case['subjectId']);
+
+        $this->fakeDocuments([]);
+        $admin = $this->admin();
+
+        $body = $this->postJson('/api/ai/evidence/ask', [
+            'query' => $case['query'],
+            'entity_type' => $case['subjectType'],
+        ], $this->auth($admin))
+            ->assertStatus(422)
+            ->json();
+
+        $this->assertFalse($body['success']);
     }
 }

@@ -1380,7 +1380,7 @@ NOTE: the SOURCES here are sections of documents, pages or social posts supplied
             if ($result['confirmed']) {
                 $v['confirmed']++;
                 $maturity = EvidenceMaturity::assess([
-                    'fetch_level' => 'page_text', 'fetch_status' => 'ok', 'quote_verified' => true, 'primary' => false,
+                    'fetch_level' => 'page_text', 'fetch_status' => 'ok', 'quote_verified' => (bool) $support['page_fetched'], 'primary' => false,
                     'corroborating_domains' => $result['independent_domains'], 'inference_reasoning' => $inputs['reasoning'], 'contradictions' => [],
                 ]);
                 $rank = ['not_assessed' => -1, 'E0' => 0, 'E1' => 1, 'E2' => 2, 'E3' => 3];

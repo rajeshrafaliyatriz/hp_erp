@@ -6,6 +6,7 @@ use App\Domain\GraphRag\EvidenceOrchestrator;
 use App\Domain\GraphRag\RagEvidenceItem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -151,6 +152,7 @@ class EvidencePermissionEnforcementTest extends TestCase
         return $this->app->make(EvidenceOrchestrator::class);
     }
 
+    #[Group('critical-security')]
     public function test_a_private_document_is_invisible_to_a_non_owner_non_elevated_caller(): void
     {
         $owner = $this->user('employee');
@@ -162,6 +164,7 @@ class EvidencePermissionEnforcementTest extends TestCase
         $this->assertSame([], $result->items, 'a private document owned by someone else must never be retrieved as evidence for a non-elevated caller');
     }
 
+    #[Group('critical-security')]
     public function test_a_private_document_is_visible_to_its_own_owner(): void
     {
         $owner = $this->user('employee');
@@ -172,6 +175,7 @@ class EvidencePermissionEnforcementTest extends TestCase
         $this->assertCount(1, $result->items, 'the owner of a private document must still see it as evidence');
     }
 
+    #[Group('critical-security')]
     public function test_a_private_document_is_visible_to_an_hr_elevated_caller(): void
     {
         $owner = $this->user('employee');
@@ -183,6 +187,7 @@ class EvidencePermissionEnforcementTest extends TestCase
         $this->assertCount(1, $result->items, 'HR_ELEVATED roles read organisation-wide by this product\'s own existing, documented design (DocumentAccess::visibleTo())');
     }
 
+    #[Group('critical-security')]
     public function test_an_organization_wide_document_is_visible_to_everyone_in_the_tenant(): void
     {
         $owner = $this->user('employee');
@@ -202,6 +207,7 @@ class EvidencePermissionEnforcementTest extends TestCase
      * not merely "excluded from items", but genuinely never assembled into
      * what would be sent to the model.
      */
+    #[Group('critical-security')]
     public function test_unauthorized_evidence_content_never_appears_in_the_model_facing_document_list(): void
     {
         $marker = 'secret-performance-note';
@@ -223,6 +229,7 @@ class EvidencePermissionEnforcementTest extends TestCase
         $this->assertSame([], $result->items, 'and in this case there is nothing else visible at all');
     }
 
+    #[Group('critical-security')]
     public function test_tenant_isolation_holds_even_for_an_organization_wide_document(): void
     {
         $otherTenant = 404;

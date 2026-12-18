@@ -9,6 +9,7 @@ use App\Services\Competency\GraphRagRetriever;
 use App\Services\Documents\Search\DocumentSearchService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -179,6 +180,7 @@ class EvidenceOrchestratorTest extends TestCase
         $this->assertSame([], $result->items);
     }
 
+    #[Group('critical-security')]
     public function test_tenant_id_flows_through_to_every_item(): void
     {
         $this->fakeDocuments([
@@ -215,6 +217,7 @@ class EvidenceOrchestratorTest extends TestCase
         $this->assertSame(1, $payload['evidence_count']);
     }
 
+    #[Group('critical-security')]
     public function test_access_gate_mechanism_denies_and_allows_by_configured_role_category(): void
     {
         config(['graph_rag.access.min_role_category' => ['JobRoleCompetency' => 'admin']]);
