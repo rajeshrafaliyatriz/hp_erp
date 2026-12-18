@@ -169,17 +169,22 @@ class SchedulerController extends PlatformController
                 }
             }
 
+            $values = $fields + [
+                'updated_by' => $this->actor($scope),
+                'updated_at' => now(),
+                'created_at' => now(),
+            ];
+
+            if ($request->exists('disabled')) {
+                $values['disabled'] = $request->boolean('disabled');
+            }
+
             DB::table(self::TABLE)->updateOrInsert(
                 [
                     'sub_institute_id' => $scope->selectedInstituteId,
                     'task_key' => $taskKey,
                 ],
-                $fields + [
-                    'disabled' => $request->boolean('disabled'),
-                    'updated_by' => $this->actor($scope),
-                    'updated_at' => now(),
-                    'created_at' => now(),
-                ]
+                $values
             );
 
             return $this->success('Schedule saved.', [

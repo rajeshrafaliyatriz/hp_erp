@@ -249,6 +249,20 @@ class Ws011ReadinessOverrideTest extends TestCase
         $this->assertSame(0, DB::table('g2g_platform_scheduled_tasks')->count());
     }
 
+    public function test_saving_without_disabled_does_not_reenable_a_task_that_is_already_off(): void
+    {
+        $this->api('POST', '/scheduler/tasks', $this->admin, [
+            'task_key' => 'readiness.recompute',
+            'disabled' => true,
+        ])->assertOk();
+
+        $this->api('POST', '/scheduler/tasks', $this->admin, [
+            'task_key' => 'readiness.recompute',
+        ])->assertOk();
+
+        $this->assertSame(1, (int) DB::table('g2g_platform_scheduled_tasks')->value('disabled'));
+    }
+
     public function test_sending_the_shipped_time_back_is_not_a_change(): void
     {
         $this->api('POST', '/scheduler/tasks', $this->admin, [

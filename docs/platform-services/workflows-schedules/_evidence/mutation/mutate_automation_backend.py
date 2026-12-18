@@ -44,6 +44,7 @@ AQ = D + 'Service/AutomationQuery.php'
 WC = 'app/Http/Controllers/Platform/WorkflowController.php'   # the OLD approval chains' controller (WS-025)
 AP, AI = D + 'Approval/ApprovalSteps.php', D + 'Approval/ApprovalInbox.php'   # Stage B, S1: the approval step (run side) and the inbox (person side)
 ROUTES = 'routes/platform.php'
+SC = 'app/Http/Controllers/Platform/SchedulerController.php'
 AE, REG = 'app/Services/Platform/ApprovalEngine.php', 'app/Services/Platform/PlatformRegistry.php'   # the OLD approval engine and its registry (WS-021, automatic decisions)
 ARC = 'app/Http/Controllers/Platform/AutomationRunController.php'
 RT = 'routes/platform.php'
@@ -60,6 +61,7 @@ T_MP = ['tests/Feature/Automation/ModuleProvidersTest.php']
 T_API = ['tests/Feature/Automation/AutomationApiTest.php', 'tests/Feature/Automation/TargetsAndAuthorityTest.php']
 T_WS25 = ['tests/Feature/Platform/Ws025ChainWriteGateTest.php']
 T_WS50 = ['tests/Feature/Platform/EventBusReplayAuthorizationTest.php']
+T_WS79A = ['tests/Feature/Platform/Ws011ReadinessOverrideTest.php']
 T_WS21 = ['tests/Feature/Platform/Ws021ChainVoidedTest.php', 'tests/Feature/Platform/OfferedEscalationActionsTest.php']
 T_APPROVAL = ['tests/Feature/Automation/ApprovalStepTest.php', 'tests/Feature/Automation/ApprovalInboxApiTest.php', 'tests/Unit/Automation/ApprovalValidatorTest.php', 'tests/Feature/Automation/AutomationRouteGateTest.php']
 
@@ -262,6 +264,7 @@ MUTATIONS = [
     ('QR-104', 'a deleted journey counts as the offer\'s journey, so a new one is never made', TF, [("            ->whereNull('deleted_at')\n            ->first(['id']);\n\n        if (!$existing) {", "            ->first(['id']);\n\n        if (!$existing) {")], T_S2_OLD),
     ('QR-105', 'another organisation\'s journey of the same offer number counts as this one\'s', TF, [("            ->where('sub_institute_id', $tenant)\n            ->where('offer_id', $offerId)", "            ->where('offer_id', $offerId)")], T_S2_OLD),
     ('QR-106', 'a view-only caller can replay an event because the replay route is behind the view right', ROUTES, [("Route::middleware('platformright:/platform-services/event-bus,edit')", "Route::middleware('platformright:/platform-services/event-bus,view')")], T_WS50),
+    ('QR-107', 'omitting disabled on save re-enables an existing disabled task', SC, [("if ($request->exists('disabled')) {", "if (true) {")], T_WS79A),
 ]
 
 

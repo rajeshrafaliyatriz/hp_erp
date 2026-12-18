@@ -42,7 +42,7 @@ Method: for each open finding the register's claim (`00-PROGRESS.md` section 5),
 5. **Accept as closed:** WS-001 (live), WS-003 (live), WS-004 (live), WS-010, WS-016, WS-060 (grammars)?
 6. **WS-030:** may a small fix go into the GTM engine under the agentic CRM log rules?
 
-Still to do by the A-class (Card 2, one per turn): WS-079a, WS-079c, WS-080 (in that order: smallest blast radius first; WS-050 is resolved below).
+Still to do by the A-class (Card 2, one per turn): WS-079c, WS-080 (in that order: smallest blast radius first; WS-050 and WS-079a are resolved below).
 
 ## Codex recheck — 18 Dec 2026
 
@@ -56,3 +56,8 @@ The three required Card 1 source/history rechecks are recorded in `card1-recheck
 
 - **Status: fixed** [verified]: the route test now proves a view-only token receives 403 and an editor reaches the controller's 422 reactor refusal. The route comment was corrected at the same time.
 - **Mutation: QR-106** [verified]: changing the `edit` gate back to `view` was caught; the harness restored every file byte-for-byte. Full output is in `card2-ws050-20261218.md` and the mutation result files.
+
+## WS-079a resolution — 18 Dec 2026
+
+- **Status: fixed** [verified]: `SchedulerController::save()` now changes `disabled` only when the request contains that key. A save without `disabled` preserves an existing disabled override; a new row uses the database default `false`.
+- **Mutation: QR-107** [verified]: forcing the guard to run on every save was caught by the new feature test, and the harness restored every file byte-for-byte. WS-079b and WS-079c remain open and untouched.

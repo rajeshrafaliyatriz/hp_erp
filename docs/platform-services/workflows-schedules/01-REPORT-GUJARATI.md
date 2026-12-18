@@ -317,3 +317,16 @@ HR manager પેજ ખોલે તો ત્રણ વસ્તુ એક સ
 નાનું ઉદાહરણ: જેમ `view-only` employeeને `Replay` button દેખાય તો પણ serverે POST રોકવો જોઈએ, તેમ હવે server 403 આપે છે; `edit` user આગળ જાય છે પણ `employee.hired` જેવા reactorને controller 422થી રોકે છે.
 
 આ cardમાં live DB, migration, deploy, browser અથવા બીજા sessionનું કામ બદલ્યું નથી. હવે આગળનું A finding **WS-079a** છે; તે અલગ cardમાં થશે.
+
+## ભાગ ૨૦. ૧૮ ડિસેમ્બર: Card 2 — WS-079a પૂર્ણ
+
+`SchedulerController::save()`માં હવે `disabled` field requestમાં હોય ત્યારે જ બદલાય છે. એટલે કોઈ admin taskને off કર્યા પછી માત્ર `schedule` save કરે તો task ફરી on નહીં થાય.
+
+- Red-first test: પહેલાં fail — `0` મળ્યું, `1` જોઈએ.
+- Fix પછી targeted: **OK (1 test, 5 assertions)**.
+- Scheduler neighbour tests: **OK (32 tests, 197 assertions)**.
+- Mutation `QR-107`: guard કાઢતાં test red થયું; **CAUGHT**, file restore byte-for-byte થયું.
+
+નાનું ઉદાહરણ: પહેલા `disabled: true`થી `readiness.recompute` off કર્યા પછી saveમાં `disabled` ન મોકલતાં તે પાછું on થતું. હવે omitted field એટલે જૂની સ્થિતિ જળવાય છે; નવી row માટે default `false` રહે છે.
+
+WS-079b (`--tenant=abc`) અને WS-079c (બે `Run now` એકસાથે)ને મેં touch નથી કર્યા. હવે આગળનું A finding **WS-079c** છે.
