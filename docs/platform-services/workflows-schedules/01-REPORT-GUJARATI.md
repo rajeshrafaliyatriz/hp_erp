@@ -343,3 +343,16 @@ WS-079b (`--tenant=abc`) અને WS-079c (બે `Run now` એકસાથે)
 નાનું ઉદાહરણ: Milan અને Asha બંને `Recompute readiness gates`નું `Run now` એક જ ક્ષણે દબાવે તો હવે બે readiness pass નહીં ચાલે; બીજાને “already running” કહેવામાં આવશે. `WS-079b`નું invalid `--tenant=abc` behavior હજી અલગ finding છે.
 
 મારી નાની ભૂલ: testના પહેલા draftમાં artisan command key `readiness:recompute` રાખી હતી; સાચી catalogue key `readiness.recompute` કરીને red ફરી ચલાવ્યો. આ cardમાં migration, live DB, deploy, browser અથવા બીજા sessionનું file બદલ્યું નથી. હવે આગળનું A finding **WS-080** છે.
+
+## ભાગ ૨૨. ૧૮ ડિસેમ્બર: Card 2 — WS-080 પૂર્ણ
+
+હવે `lms.enrol` stepમાં પસંદ કરેલો course `preview` અને **Save and switch on** પહેલાં જ ચકાસાય છે. Course એ જ organisationનો હોવો જોઈએ અને deleted course માન્ય નથી.
+
+- ખોટો અથવા બીજી organisationનો course હોય તો field પાસે સીધું વાક્ય આવે છે: *“That course does not exist in this organisation. Pick a course from the list.”*
+- જૂનું run-time વાક્ય — *“That course does not exist in this organisation, so nobody was put on it.”* — બદલ્યું નથી; validation ચૂકી જાય તો પણ run સુરક્ષિત રહે છે.
+- Red-first પછી targeted test **OK (2 tests, 6 assertions)** અને neighbour suite **OK (49 tests, 423 assertions)**.
+- Mutation `QR-109`માં નવો course-check guard કાઢતાં બંને tests red થયા; **CAUGHT**. Full automation baseline **OK (629 tests, 2857 assertions)** અને files byte-for-byte restore થઈ.
+
+નાનું ઉદાહરણ: organisation Aમાં course `987654321` નથી તો API callerને પણ workflow on નહીં કરી શકાય; organisation Bમાં એ જ નંબર હોય તો A માટે એ course માન્ય નહીં બને.
+
+આ cardમાં migration, live DB, deploy, browser અથવા બીજા sessionનું file બદલ્યું નથી. WS-080 fixed છે; હવે A-class fixes પૂરા થયા અને આગળના cards/owner decisions બાકી છે.

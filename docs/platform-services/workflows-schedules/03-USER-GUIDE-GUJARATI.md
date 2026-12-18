@@ -195,3 +195,9 @@
 - આ step ફક્ત **The whole organisation** અને **Everyone with a role** વાળા workflow માં મળે; **One department** કે **My team** માં **નથી મળતો** (કારણ કે તે સંસ્થાના shared records બદલે છે).
 - **Only if** (શરત) માં hire વિશે ફક્ત **Their e-mail address** મળે; offer નો નંબર કે department શરતમાં વાપરી શકાતાં નથી.
 - ફોન પર (૩૯૦ px) આડું સ્ક્રોલ નથી. drawer નો **Close** (X) ફક્ત ૧૬ px નો છે: આખા product ના drawer માં એવો જ છે (finding WS-081, હજુ બદલ્યો નથી); **Cancel** બટન અને **Esc** વાપરી શકાય.
+
+## ૧૩. LMS course પસંદ કરતી વખતે
+
+`lms.enrol` stepમાં course **Pick the course from the list**માંથી પસંદ કરો. **Try it** અથવા **Save and switch on** કરતી વખતે course તમારી organisationમાં હજુ ઉપલબ્ધ અને deleted ન થયેલો હોવો જરૂરી છે.
+
+જો APIથી ખોટો course number આવે, તો `course_id` field પાસે સીધું વાક્ય દેખાશે: *“That course does not exist in this organisation. Pick a course from the list.”* ઉદાહરણ તરીકે બીજી organisationનો course અહીં પસંદ કરશો તો workflow on નહીં થાય.

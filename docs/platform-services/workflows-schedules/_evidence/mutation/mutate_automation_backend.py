@@ -267,6 +267,7 @@ MUTATIONS = [
     ('QR-106', 'a view-only caller can replay an event because the replay route is behind the view right', ROUTES, [("Route::middleware('platformright:/platform-services/event-bus,edit')", "Route::middleware('platformright:/platform-services/event-bus,view')")], T_WS50),
     ('QR-107', 'omitting disabled on save re-enables an existing disabled task', SC, [("if ($request->exists('disabled')) {", "if (true) {")], T_WS79A),
     ('QR-108', 'a second Run now request starts while the first request holds its lock', SC, [("if (! $manualLock->get()) {", "if (false) {")], T_WS79C),
+    ('QR-109', 'a course that does not exist in this organisation can pass validation', AS, [("if (! $known[$courseId]) {", "if (false) {")], T_MP),
 ]
 
 

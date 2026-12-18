@@ -2,8 +2,8 @@
   "baseline": {
     "code": 0,
     "failed": [],
-    "summary": "OK (627 tests, 2851 assertions)",
-    "seconds": 107.0,
+    "summary": "OK (629 tests, 2857 assertions)",
+    "seconds": 33.9,
     "broken_php": false
   },
   "summary": {
@@ -15,17 +15,18 @@
   "files_changed_after_run": [],
   "results": [
     {
-      "id": "QR-106",
-      "what": "a view-only caller can replay an event because the replay route is behind the view right",
-      "file": "routes/platform.php",
+      "id": "QR-109",
+      "what": "a course that does not exist in this organisation can pass validation",
+      "file": "app/Domain/Automation/Service/AutomationService.php",
       "verdict": "CAUGHT",
       "caught_by": [
-        "Tests\\Feature\\Platform\\EventBusReplayAuthorizationTest::test_view_only_is_stopped_but_editor_reaches_the_controller_refusal_for_a_reactor"
+        "Tests\\Feature\\Automation\\ModuleProvidersTest::test_preview_refuses_a_course_that_does_not_exist_in_this_organisation",
+        "Tests\\Feature\\Automation\\ModuleProvidersTest::test_switching_on_refuses_a_course_that_does_not_exist_in_this_organisation"
       ],
       "tests_run": [
-        "tests/Feature/Platform/EventBusReplayAuthorizationTest.php"
+        "tests/Feature/Automation/ModuleProvidersTest.php"
       ],
-      "seconds": 0.9,
+      "seconds": 1.9,
       "restored_identical": true
     }
   ]
