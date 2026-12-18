@@ -599,6 +599,14 @@ Before S12 `group_delegates` classification commit - senior review:
 
 2026-12-18 | S12 `group_delegates` census closure | closed the first remaining B row as `NOT APPLICABLE (A3)` because source read found a technical GroupDelegates pointer with no user-authored form or writer; no field registry/guard/UI was added | red-first checklist test; source read; checklist generator; final FieldChecklistTest | verified: 10 tests/717 assertions, generator 212 rows with 28 DONE/64 NOT REACHED/120 NOT APPLICABLE and 7 A3; unverified: full regression, browser/mutation/db3, deploy/merge/push/PR, next S12, S13-S20, and CI/reviewer outcome
 
+Before S12 `group_delegates` evidence commit - senior review:
+(a) Organisation scope: verified: the evidence file records source and test output only; it does not accept or write an organisation value.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; live behavior is unverified.
+(c) Other readers: read in source: only the field-settings evidence workflow consumes this file; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the raw red-first checklist failure and the final passing output; no assertion was weakened.
+(e) Not run: fresh browser, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence and append-only log are intended; unrelated hp shared-session evidence files and g2 `next-env.d.ts` remain untouched and unstaged. No push, merge, deploy, reset, stash, or force operation was performed.
+
 Before S12 `org_details` evidence commit - senior review:
 (a) Organisation scope: verified: the evidence, progress, generated census, and append-only log record test/source facts only; they do not accept or write an organisation value.
 (b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; live behavior remains unverified.
