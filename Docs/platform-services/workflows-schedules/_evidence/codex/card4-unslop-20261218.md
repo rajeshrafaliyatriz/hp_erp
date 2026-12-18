@@ -134,3 +134,11 @@ No new `FM-` mutant was added: this is copy-only and changes no logic, rights, A
 ## Safety and cleanup
 
 The browser used DEV-only sentinel organisations 99201/99202 and the documented seed/grant scripts. It created no saved workflow in this card; the drafts stayed inside the drawer. The sentinel cleanup and final zero-row scan must be recorded in the progress entry after cleanup. No push or PR was made because both branches are shared with other sessions and contain unowned commits.
+
+## Private commits and integrity
+
+- g2gv0 commit `f18ab765`: only `components/domain/automation/builder/starting-choices.tsx` and `lib/automation/builder/builder-start.test.tsx`
+- hp_erp commit `8add4dac`: 18 explicitly named Card 4 evidence, screenshot, progress, report and guide paths
+- Backend blob check: `BACKEND_BLOB_MISMATCHES=0`
+- Frontend blob checks: both named paths `SAME=True`
+- Post-fetch `leak_check.py`: 90 files identical to every reference; only the three known backend/source differences and the shared-branch frontend differences were listed; no Card 4 mutant or unowned file was committed
