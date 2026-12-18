@@ -219,6 +219,16 @@ OUTREACH = {
     'Import': NO + ': outreach messages have no custom-field import flow',
     'Report': NO + ': no outreach report module reads custom fields',
 }
+CAMPAIGN = {
+    'Add': OK + ': the existing New campaign dialog asks the custom questions and sends answers with the campaign request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing campaign dialog uses the edit surface and sends changed answers with the campaign update route (registry and form coverage)',
+    'Page': NO + ': the campaign detail page has no separate custom-field detail surface',
+    'List column': NO + ': the campaign list shows no custom columns',
+    'Filter': NO + ': the campaign list has no custom-field filter',
+    'Download': NO + ': campaigns have no custom-field download',
+    'Import': NO + ': campaigns have no custom-field import flow',
+    'Report': NO + ': no campaign report module reads custom fields',
+}
 
 MATRIX = {
     'tbluser': EMPLOYEE,
@@ -249,6 +259,7 @@ MATRIX = {
     's_competency_certification_requirements': CERTIFICATION_REQUIREMENT,
     'gtm_workflows': WORKFLOW,
     'gtm_outreach_messages': OUTREACH,
+    'gtm_campaigns': CAMPAIGN,
 }
 for table in ['crm_leads', 'crm_contacts', 'crm_organizations', 'crm_campaigns', 'crm_opportunities', 'crm_quotes', 'crm_tickets', 'crm_faqs', 'crm_service_contracts', 'crm_assets']:
     MATRIX[table] = CRM
