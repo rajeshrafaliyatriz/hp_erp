@@ -303,3 +303,17 @@ HR manager પેજ ખોલે તો ત્રણ વસ્તુ એક સ
 5. **WS-078:** `readiness:recompute`નું `Run now` એક જ દિવસે ત્રણ વાર દબાય તો ત્રણ દિવસ ગણવા? **Recommendation:** એક calendar dayમાં એક જ pass ગણવો.
 6. **Close/accept:** WS-001, WS-003, WS-004, WS-010, WS-016 અને WS-060ને current evidence પ્રમાણે closed-by-design ગણવા? **Recommendation:** live માટે close કરો; devની old historyને data change કર્યા વગર નોંધ તરીકે રાખો.
 7. **WS-030:** GTM engineમાં duplicate-key સિવાયના `QueryException` rethrow કરતો નાનો fix કરવાની મંજૂરી? **Recommendation:** નહીં—Agentic CRM session owner અને તેની rules મુજબ જ.
+
+## ભાગ ૧૯. ૧૮ ડિસેમ્બર: Card 2 — WS-050 પૂર્ણ
+
+`POST /events/replay` હવે `edit` right વગર ચાલતો નથી. `view-only` userને **403** મળે છે અને `edit` ધરાવતો user controller સુધી પહોંચે છે; reactor replay હજુ **422**થી સુરક્ષિત રીતે reject થાય છે.
+
+- Red-first test પહેલાં fail થયું: view-onlyને 403ની જગ્યાએ 422 મળ્યું.
+- Fix પછી targeted result: **OK (1 test, 7 assertions)**.
+- Neighbour route tests: **OK (5 tests, 28 assertions)**.
+- Mutation `QR-106`: `edit`ને પાછું `view` કરતાં test red થયું; **CAUGHT**, files byte-for-byte restore થઈ.
+- Wider suiteમાં માત્ર બીજા sessionનું known Field Settings red છે: **240 tests, 1644 assertions, 1 failure** — જૂની test 15 માંગે છે, હાલનું shared config 27 આપે છે. મેં તે files touch નથી કરી.
+
+નાનું ઉદાહરણ: જેમ `view-only` employeeને `Replay` button દેખાય તો પણ serverે POST રોકવો જોઈએ, તેમ હવે server 403 આપે છે; `edit` user આગળ જાય છે પણ `employee.hired` જેવા reactorને controller 422થી રોકે છે.
+
+આ cardમાં live DB, migration, deploy, browser અથવા બીજા sessionનું કામ બદલ્યું નથી. હવે આગળનું A finding **WS-079a** છે; તે અલગ cardમાં થશે.

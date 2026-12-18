@@ -136,7 +136,7 @@ Severity: Critical / High / Medium / Low / Decision. Tag = how sure I am today. 
 | WS-030 | Medium | GTM `handleEvent` treats any `QueryException` as "already handled"; a real DB error drops a run | A | open |
 | WS-031 | Medium | "Workflows never send email" is false (`email_quote`, `start_lead_followup`) | A | open |
 | WS-040 | Medium | Department Process and Add Process: parser tags do nothing, notification steps send nothing, `wait_delay` can hang, no rights gate | A | open |
-| WS-050 | Low | `POST /events/replay` writes behind a view-only gate and contradicts a comment saying no replay route exists; the controller refuses every reactor, so only projectors replay | read in source | open |
+| WS-050 | Low | `POST /events/replay` writes behind a view-only gate and contradicts a comment saying no replay route exists; the controller refuses every reactor, so only projectors replay | verified | **fixed 18 Dec 2026, Card 2, private-index commit recorded with this card** |
 | WS-060 | Medium | Three condition grammars, at least eight workflow-shaped structures; personal, team and department scopes exist nowhere | A (structures verified by table counts) | open |
 
 ## 6. Decisions (full Gujarati text goes to `02-DECISIONS-GUJARATI.md`)
@@ -378,3 +378,11 @@ See `HANDOVER-workflows-schedules-2026-12-14.md` section 18. In one line: re-ver
 - **WS-083 (B)** [verified in source; prior live evidence]: the engine still uses `everyMinute()` and the runbook still says `* * * * *`; the prior read-only db3 output still shows a 30-minute live cadence. This remains an owner/server question; no server change was made.
 - **WS-040 (C)** [verified]: the stale empty-log claim is corrected. `git log --oneline -3 -- app/Domain/Process` returns Process Builder commit `bf28467d`; ownership remains with that session, and its files were not touched. Card 8 is no longer blocked by the old empty-log predicate, subject to reading its request/contract before integration.
 - **Card 1 gate** [verified]: one A, one B, and one C row were rechecked with evidence and tags; the Gujarati report below asks the B decisions in order. Card 2 is the next code card, beginning with WS-050, but it must remain a separate turn.
+
+**14.19 18 Dec 2026: Codex Card 2 — WS-050 replay-route authorization.** Tags: `[verified]` = the command was run and its real output is saved; `[known unrelated red]` = an existing other-session failure, not changed here.
+- **Red-first test** [verified]: before the route change, `EventBusReplayAuthorizationTest` failed for the intended reason: a view-only caller received 422 from the controller instead of 403 from the route (`Tests: 1, Assertions: 3, Failures: 1`).
+- **Fix** [verified in source]: `POST /api/platform/events/replay` now uses the Event Bus `edit` right; the six GET routes remain on `view`. The stale “no replay route” comment now explains the narrow projector-only replay and the controller's reactor refusal. No controller or service logic was changed.
+- **Targeted and neighbour tests** [verified]: targeted `OK (1 test, 7 assertions)`; route-neighbour command (`AutomationRouteGateTest` plus this test) `OK (5 tests, 28 assertions)`.
+- **Wider regression** [verified, known unrelated red]: the MariaDB/Platform/Leave/Talent command ran `240 tests, 1644 assertions, Failures: 1`; `FieldSettingsCharacterisationTest` expects 15 while the other session's current shared config has 27. No Field Settings file was touched.
+- **Mutation** [verified]: new `QR-106` changed the route's `edit` gate back to `view`; the harness reported `BASELINE ... OK (627 tests, 2851 assertions)`, `QR-106 CAUGHT`, `TOTAL: CAUGHT 1 ... SURVIVED 0, INVALID 0`, and `files still different from before the run: none`.
+- **Card 2 gate** [verified]: the failing test, smallest fix, targeted test, neighbouring test, known-red explanation, mutation proof, and raw evidence are in `_evidence/codex/card2-ws050-20261218.md`. No live DB, migration, deploy, browser, or other-session file was touched. WS-050 is fixed; next A finding is WS-079a in a separate card.

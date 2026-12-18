@@ -42,7 +42,7 @@ Method: for each open finding the register's claim (`00-PROGRESS.md` section 5),
 5. **Accept as closed:** WS-001 (live), WS-003 (live), WS-004 (live), WS-010, WS-016, WS-060 (grammars)?
 6. **WS-030:** may a small fix go into the GTM engine under the agentic CRM log rules?
 
-Still to do by the A-class (Card 2, one per turn): WS-050, WS-079a, WS-079c, WS-080 (in that order: smallest blast radius first).
+Still to do by the A-class (Card 2, one per turn): WS-079a, WS-079c, WS-080 (in that order: smallest blast radius first; WS-050 is resolved below).
 
 ## Codex recheck — 18 Dec 2026
 
@@ -51,3 +51,8 @@ The three required Card 1 source/history rechecks are recorded in `card1-recheck
 - **WS-050 (A):** [verified] `routes/platform.php` still places `POST /events/replay` inside `platformright:/platform-services/event-bus,view`, while the adjacent comment says there is deliberately no replay route. The A classification and smallest fix remain unchanged; no code was changed.
 - **WS-083 (B):** [verified in source; prior live evidence] `automations:tick` still uses `everyMinute()` and the runbook still specifies `* * * * *`; the last read-only db3 cadence evidence remains the 30-minute `:00`/`:30` pattern. This still needs the server person/owner decision; no server change was made.
 - **WS-040 (C):** [verified] `git log --oneline -3 -- app/Domain/Process` now returns `bf28467d Process Builder: finish verified backend, evidence and Gujarati documents`. The old empty-log claim is stale, but Process Builder remains another session's area. Card 8's commit prerequisite is no longer blocked; its request/contract still must be read before integration.
+
+## WS-050 resolution — 18 Dec 2026
+
+- **Status: fixed** [verified]: the route test now proves a view-only token receives 403 and an editor reaches the controller's 422 reactor refusal. The route comment was corrected at the same time.
+- **Mutation: QR-106** [verified]: changing the `edit` gate back to `view` was caught; the harness restored every file byte-for-byte. Full output is in `card2-ws050-20261218.md` and the mutation result files.

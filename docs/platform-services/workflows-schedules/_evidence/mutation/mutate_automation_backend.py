@@ -59,6 +59,7 @@ T_CS = ['tests/Feature/Automation/CoreStepsTest.php']
 T_MP = ['tests/Feature/Automation/ModuleProvidersTest.php']
 T_API = ['tests/Feature/Automation/AutomationApiTest.php', 'tests/Feature/Automation/TargetsAndAuthorityTest.php']
 T_WS25 = ['tests/Feature/Platform/Ws025ChainWriteGateTest.php']
+T_WS50 = ['tests/Feature/Platform/EventBusReplayAuthorizationTest.php']
 T_WS21 = ['tests/Feature/Platform/Ws021ChainVoidedTest.php', 'tests/Feature/Platform/OfferedEscalationActionsTest.php']
 T_APPROVAL = ['tests/Feature/Automation/ApprovalStepTest.php', 'tests/Feature/Automation/ApprovalInboxApiTest.php', 'tests/Unit/Automation/ApprovalValidatorTest.php', 'tests/Feature/Automation/AutomationRouteGateTest.php']
 
@@ -260,6 +261,7 @@ MUTATIONS = [
     ('QR-103', 'a caller that gave up is not turned into a readable refusal (the raw lock timeout, with no message, escapes)', TF, [("        } catch (LockTimeoutException) {", "        } catch (\\LogicException) {")], T_S2_OLD),
     ('QR-104', 'a deleted journey counts as the offer\'s journey, so a new one is never made', TF, [("            ->whereNull('deleted_at')\n            ->first(['id']);\n\n        if (!$existing) {", "            ->first(['id']);\n\n        if (!$existing) {")], T_S2_OLD),
     ('QR-105', 'another organisation\'s journey of the same offer number counts as this one\'s', TF, [("            ->where('sub_institute_id', $tenant)\n            ->where('offer_id', $offerId)", "            ->where('offer_id', $offerId)")], T_S2_OLD),
+    ('QR-106', 'a view-only caller can replay an event because the replay route is behind the view right', ROUTES, [("Route::middleware('platformright:/platform-services/event-bus,edit')", "Route::middleware('platformright:/platform-services/event-bus,view')")], T_WS50),
 ]
 
 

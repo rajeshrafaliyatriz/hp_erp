@@ -89,13 +89,13 @@ Route::prefix('api/platform')
     ->group(function () {
 
         /*
-        | Event Bus — read-only, over `g2g_event` and `g2g_event_delivery`.
+        | Event Bus — reads over `g2g_event` and `g2g_event_delivery`, plus one narrowly
+        | scoped replay of a pure projector.
         |
-        | There is deliberately no replay, redrive or publish route. A projector is pure
-        | and re-running it is harmless; a reactor enrols people on courses, issues
-        | certificates and sends notifications, so replaying one does those things again.
-        | `events:project` and `events:react` are separate commands for that reason, and
-        | a button on a screen would hand that distinction to whoever clicks it.
+        | There is deliberately no redrive or publish route. A projector is pure and
+        | re-running it is harmless; a reactor enrols people on courses, issues
+        | certificates and sends notifications, so the replay endpoint is edit-gated and
+        | the controller refuses reactors even when called directly.
         |
         | `/catalogue` and `/options` are declared before nothing in particular — there
         | are no wildcards in this block — but the ordering habit is kept so a future
@@ -111,8 +111,9 @@ Route::prefix('api/platform')
             Route::get('/events/failures', [EventBusController::class, 'failures']);
             Route::get('/events/catalogue', [EventBusController::class, 'catalogue']);
             Route::get('/events/options', [EventBusController::class, 'options']);
-            Route::post('/events/replay', [EventBusController::class, 'replay']);
         });
+        Route::middleware('platformright:/platform-services/event-bus,edit')
+            ->post('/events/replay', [EventBusController::class, 'replay']);
 
         /*
         | Workflows and Schedules (Docs/platform-services/workflows-schedules/CONTRACT.md, section 10).

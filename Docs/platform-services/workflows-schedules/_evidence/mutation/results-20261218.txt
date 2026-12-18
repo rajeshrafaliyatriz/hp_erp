@@ -1,0 +1,8 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-18 10:30
+baseline (no mutation): OK (627 tests, 2851 assertions)
+
+QR-106 CAUGHT               a view-only caller can replay an event because the replay route is behind the view right
+        by: test_view_only_is_stopped_but_editor_reaches_the_controller_refusal_for_a_reactor
+
+TOTAL: CAUGHT 1, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

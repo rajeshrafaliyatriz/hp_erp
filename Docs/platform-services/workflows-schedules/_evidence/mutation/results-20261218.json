@@ -1,0 +1,32 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (627 tests, 2851 assertions)",
+    "seconds": 107.0,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 1,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-106",
+      "what": "a view-only caller can replay an event because the replay route is behind the view right",
+      "file": "routes/platform.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Platform\\EventBusReplayAuthorizationTest::test_view_only_is_stopped_but_editor_reaches_the_controller_refusal_for_a_reactor"
+      ],
+      "tests_run": [
+        "tests/Feature/Platform/EventBusReplayAuthorizationTest.php"
+      ],
+      "seconds": 0.9,
+      "restored_identical": true
+    }
+  ]
+}
