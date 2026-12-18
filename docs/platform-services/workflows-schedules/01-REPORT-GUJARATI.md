@@ -356,3 +356,20 @@ WS-079b (`--tenant=abc`) અને WS-079c (બે `Run now` એકસાથે)
 નાનું ઉદાહરણ: organisation Aમાં course `987654321` નથી તો API callerને પણ workflow on નહીં કરી શકાય; organisation Bમાં એ જ નંબર હોય તો A માટે એ course માન્ય નહીં બને.
 
 આ cardમાં migration, live DB, deploy, browser અથવા બીજા sessionનું file બદલ્યું નથી. WS-080 fixed છે; હવે A-class fixes પૂરા થયા અને આગળના cards/owner decisions બાકી છે.
+
+## ભાગ ૨૩. ૧૮ ડિસેમ્બર: Card 3 — My approvals Unslop pass
+
+My approvals screenમાં મોટો explanatory intro હતો. Desktop પર તે ત્રણ line અને phone પર પાંચ line જેટલો દેખાતો હતો, એટલે વ્યક્તિને સીધું pending કામ જોવા પહેલાં વધારે લખાણ વાંચવું પડતું હતું. મેં તેને ટૂંકું કર્યું:
+
+**“Workflow questions are answered here; older requests open in their own screens”**
+
+- પહેલાં strict test fail: `19 tests, 18 pass, 1 fail`.
+- copy બદલ્યા પછી targeted screen suite: **19 tests, 19 pass, 0 fail**.
+- પછી copyને ઇરાદાપૂર્વક અધૂરી કરીને test ફરી red થયું: **19 માંથી 18 pass, 1 fail**; સાચું copy પાછું મૂકીને ફરી **19/19 green**.
+- Real Chromiumમાં 1440 અને 390 px પર list, empty state, `older_unavailable` notice અને reason ભરેલો decision — **8 માંથી 8 PASS**. axe sectionમાં 0 issue, overflow નહીં, console/request error નહીં.
+- Relevant frontend suite: **996 tests, 996 pass, 0 fail**. ESLint 0. Dead-controls: **No dead controls. 2 files scanned.** Full TypeScriptમાં માત્ર બીજા sessionsના LeaveTypes, Intelligence Center અને Signalsના જૂના errors આવ્યા; મારા ચાર filesમાં error નથી.
+- Unslop auditમાં એક જ finding મળ્યો અને fix કર્યો. Color, icons, spacing, type, layout, details, visuals, motion અને template માટે screenshot evidenceથી speculative change કર્યો નથી.
+
+Evidence: `_evidence/codex/card3-unslop-20261218.md`, `_evidence/design/unslop-my-approvals-audit.md`, અને 16 before/after screenshots. DEV sentinel organisations cleanup પછી final scanમાં 490 tablesમાંથી **0** sentinel rows, tokens **0**, automations **0**, runs **0**.
+
+નાનું ઉદાહરણ: પહેલાં employee ને “Everything that is waiting…” વાળો paragraph વાંચવો પડતો; હવે તે સીધું “My approvals” પછી કયા પ્રશ્નનો જવાબ અહીં આપવો અને જૂની request ક્યાં ખોલવી તે એક lineમાં સમજે છે. આ cardમાં behavior, rights અથવા API બદલ્યાં નથી.

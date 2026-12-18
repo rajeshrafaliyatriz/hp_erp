@@ -201,3 +201,13 @@
 `lms.enrol` stepમાં course **Pick the course from the list**માંથી પસંદ કરો. **Try it** અથવા **Save and switch on** કરતી વખતે course તમારી organisationમાં હજુ ઉપલબ્ધ અને deleted ન થયેલો હોવો જરૂરી છે.
 
 જો APIથી ખોટો course number આવે, તો `course_id` field પાસે સીધું વાક્ય દેખાશે: *“That course does not exist in this organisation. Pick a course from the list.”* ઉદાહરણ તરીકે બીજી organisationનો course અહીં પસંદ કરશો તો workflow on નહીં થાય.
+
+## ૧૪. My approvals screen હવે કેવી રીતે સમજવો
+
+ઉપરનું ટૂંકું વાક્ય કહે છે: **Workflow questions are answered here; older requests open in their own screens**.
+
+- Workflowનું question હોય તો અહીં **Reason**, **Approve** અને **Reject** દેખાશે.
+- Leave, offer અથવા બીજી જૂની request હોય તો અહીં નિર્ણયના buttons નહીં હોય; **Open to decide** દબાવી તેની પોતાની screen પર નિર્ણય કરો.
+- જૂની requests વાંચવામાં અત્યારે તકલીફ હોય તો પીળી notice દેખાશે અને **Refresh** દબાવવાથી ફરી પ્રયાસ કરી શકાય.
+
+નાનું ઉદાહરણ: “Approve the purchase” પર **Approve** દબાવશો તો question અહીંથી દૂર થશે અને workflow આગળ ચાલશે; “Leave request” પર **Open to decide** દબાવશો તો Leave Requests screen ખુલશે.
