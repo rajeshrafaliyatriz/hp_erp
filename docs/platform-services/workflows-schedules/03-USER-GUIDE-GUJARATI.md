@@ -221,3 +221,9 @@ Approval step ઉમેરો ત્યારે **Who decides**માં server
 Talentનું **Start onboarding for the new hire** step પસંદ કરો ત્યારે તેમાં ભરવા માટે કોઈ extra field નથી. Trigger **A new person joins** અને scope સાચો હોય તો સીધું **Save and switch on** કરી શકો.
 
 નાનું ઉદાહરણ: accepted job offerથી નવી વ્યક્તિ જોડાય ત્યારે whole organisation માટે onboarding workflow બનાવો. Talent step ઉમેર્યા પછી ખાલી field શોધશો નહીં; step પોતે પૂરતો છે.
+
+## ૧૬. Validation error પછી focus સમજવું
+
+Workflowમાં **Save and switch on** દબાવ્યા પછી required field ખાલી હોય તો screen focus સીધું ખોટી જગ્યા પર લઈ જાય છે. Conditions ખોટી હોય તો `wfb-conditions` વિસ્તાર અને stepનું **When** ખોટું હોય તો `wfb-step-0-when` વિસ્તાર focus થાય છે. Keyboardથી કામ કરતા userને ત્યાં દેખાતી ring મદદ કરે છે.
+
+નાનું ઉદાહરણ: Trigger પસંદ કર્યા વગર **Save and switch on** દબાવો. **When** section પર focus અને visible ring દેખાય તો ત્યાંથી field ભરીને આગળ વધો. Approval અને Talent screens માટે desktop તથા mobile બંને ચકાસવામાં આવ્યા છે.

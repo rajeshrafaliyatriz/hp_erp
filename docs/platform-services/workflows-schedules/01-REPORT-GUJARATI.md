@@ -388,3 +388,13 @@ Evidence: `_evidence/codex/card3-unslop-20261218.md`, `_evidence/design/unslop-m
 Cleanup પછી 490 tablesમાં sentinel rows `0`, tokens `0`, automations `0`, runs `0`. Live deploy કે migration કરવામાં આવ્યું નથી. સંપૂર્ણ evidence: `_evidence/codex/card4-unslop-20261218.md` અને `_evidence/design/unslop-builder-audit.md`.
 
 નાનું ઉદાહરણ: Milan **New workflow** ખોલે, Talent card નીચે `For HR and recruiters · Reaches the whole organisation` વાંચે, card પસંદ કરે અને પછી stepમાં કંઈ ભર્યા વગર **Save and switch on** કરી શકે.
+
+## ભાગ ૨૫. ૧૮ ડિસેમ્બર ૨૦૨૬: Card 6 — Web Interface Guidelines
+
+**ચકાસેલું:** My approvals અને workflow builderના approval/Talent screenનું Card 6 audit થયું. `wfb-conditions` અને `wfb-step-0-when` error-focus targetsમાં keyboard focus માટે visible `focus-visible:ring-2` ring ઉમેરાઈ. પહેલાં strict test `39 માંથી 37 pass, 2 fail`; fix પછી `39 માંથી 39 pass`; એક ring કાઢતાં `39 માંથી 38 pass, 1 fail`; restore પછી ફરી `39 માંથી 39 pass`. Builder neighbour suite `500 માંથી 500 pass`.
+
+Real Chromiumમાં My approvals desktop અને mobile બંને pass થયા (`2 pass, 0 fail`). Approval/Talent builder audit desktop અને mobile પર pass થયો (`4 pass, 0 fail`), scoped axe findings `0`, overflow `false`, અને browser console/page/request errors `0`. Shellના બે moderate findings `landmark-banner-is-top-level` અને `landmark-main-is-top-level` છે; તે shared shellના હોવાથી Card 6માં બદલાયા નથી.
+
+નાનું ઉદાહરણ: **Save and switch on** વખતે validation error આવે તો focus હવે `wfb-conditions` અથવા `wfb-step-0-when` પર જાય છે અને keyboard userને ring દેખાય છે.
+
+સંપૂર્ણ evidence: `_evidence/codex/card6-web-design-guidelines-20261218.md` અને `_evidence/design/web-guidelines-card6-audit.md`.
