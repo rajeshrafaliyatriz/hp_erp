@@ -581,6 +581,14 @@ Before S12 `hrms_shifts` g2gv0 product commit - senior review:
 
 2026-12-18 | S12 `hrms_shifts` adoption | added the shift registry/allowlist, create/update/assignment guards including body `shift_id` resolution, existing Shift Master custom-field hook/section, and red-first coverage; census row is now DONE | red-first PHP/frontend; final 26 PHP tests/931 assertions; frontend 1/1; generator; scoped tsc | verified: generator 212 rows with 28 DONE/65 NOT REACHED/119 NOT APPLICABLE, PHP exit 0, frontend exit 0, tsc exit 0; unverified: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy/merge/push/PR, next S12, S13-S20, and CI/reviewer outcome
 
+Before S12 `hrms_shifts` evidence commit - senior review:
+(a) Organisation scope: verified: the evidence, progress, generated census, scoped manifest, and append-only log record test/source facts only; they do not accept or write an organisation value.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; live behavior remains unverified.
+(c) Other readers: read in source: only the field-settings docs/tests/generator/scoped compiler consume these evidence files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the red-first PHP/frontend failures and final green outputs; no test expectation was weakened.
+(e) Not run: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, S13-S20.
+(f) Files outside the step: verified: only the named evidence file and append-only log are intended for this commit; shared-session files remain untouched. No push, merge, deploy, reset, stash, or force operation was performed.
+
 Before S12 `org_details` evidence commit - senior review:
 (a) Organisation scope: verified: the evidence, progress, generated census, and append-only log record test/source facts only; they do not accept or write an organisation value.
 (b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; live behavior remains unverified.
