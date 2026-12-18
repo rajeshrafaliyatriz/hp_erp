@@ -184,6 +184,7 @@ CERTIFICATION_REQUIREMENT = {
 # A census candidate can be closed without a field-settings adoption only when the source census proves there is no current g2gv0 form or frontend writer for any of its write routes.
 # Keep this list explicit and one-row-at-a-time: it is evidence-backed closure, not a blanket rule that hides future business records.
 NO_FRONTEND_FORM = {
+    'group_delegates': 'This table is a technical pointer created and maintained by `GroupDelegates` when a group administrator enters a branch; the Employee Directory routes and form write `tbluser`, never this table, and no current g2gv0 form authors a group-delegate record. There is therefore no user-facing tenant-owned record to resolve for Field settings.',
     's_user_jobrole_task': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; the only historical Next route was removed and had zero callers, so no tenant-owned user-facing record can be resolved for Field settings.',
     's_user_jobrole': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; current callers use it only as a read-only lookup, so no tenant-owned user-facing record can be resolved for Field settings.',
     'g2g_product_claims': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; the only current caller reads approved claims for the outreach gate, so no tenant-owned user-facing record can be resolved for Field settings.',

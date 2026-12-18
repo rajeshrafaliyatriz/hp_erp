@@ -403,3 +403,11 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** red-first PHP and frontend tests; final `FieldShiftTest` + `FieldOrgDetailsTest` + `FieldRegistryTest` + `FieldChecklistTest` 26 tests / 931 assertions; Shift Master jsdom test 1/1; scoped TypeScript exit 0; checklist generator 212 rows with 28 DONE, 65 NOT REACHED, 119 NOT APPLICABLE, 24 A4 and 6 A3. Raw evidence is `_evidence/s12-hrms-shifts-output-20261218.md`.
 
 **Not verified:** fresh real-browser Shift Master proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 for this slice (no migration was required), deploy rehearsal, the next S12 entity, S13-S20, and reviewer/CI outcome. No schema migration or JSON column was added; test tables are in-memory only.
+
+## 37. 18 December 2026: S12 group delegate census closure
+
+**S12 `group_delegates` closure Status: DONE 2026-12-18.** Source inspection confirmed that `group_delegates` is a technical pointer maintained by `App\\Services\\Group\\GroupDelegates` when a group administrator enters a branch. The Employee Directory form and its listed write routes write `tbluser`, not this pointer table; no current g2gv0 form authors a group-delegate record. The candidate is therefore explicitly closed as `NOT APPLICABLE (A3)`. No registry entry, guard, policy, migration, JSON column, frontend form, or dropdown UI was added.
+
+**Verified:** red-first checklist test failed while the row was `NOT REACHED`; after the explicit generator closure, `FieldChecklistTest` passed 10 tests / 717 assertions and the checklist generator reported 212 rows with 28 DONE, 64 NOT REACHED, 120 NOT APPLICABLE, 24 A4 and 7 A3. Raw evidence is `_evidence/s12-group-delegates-output-20261218.md`.
+
+**Not verified:** fresh real-browser Employee Directory proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 for this classification (no migration was required), deploy rehearsal, merge, push/PR, CI/reviewer outcome, the next S12 row, and S13-S20. No schema migration or JSON column was added.

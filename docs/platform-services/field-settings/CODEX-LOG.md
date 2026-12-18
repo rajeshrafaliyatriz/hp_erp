@@ -589,6 +589,16 @@ Before S12 `hrms_shifts` evidence commit - senior review:
 (e) Not run: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, S13-S20.
 (f) Files outside the step: verified: only the named evidence file and append-only log are intended for this commit; shared-session files remain untouched. No push, merge, deploy, reset, stash, or force operation was performed.
 
+Before S12 `group_delegates` classification commit - senior review:
+(a) Organisation scope: read/verified in source: `group_delegates` stores parent and child organisation pointers, but it is created by `GroupDelegates` for authentication switching; no field-setting request or user-authored form supplies an organisation value. No registry or value route was added.
+(b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, or db3 command is included; this is a census classification and checklist test only. Live MariaDB behavior is unverified.
+(c) Other readers: read in source: `GroupDelegates`, the `group_delegates` migration, EmployeeDirectoryController routes and `findForTenant`, the Employee Directory form, the census row, and the checklist generator. Employee Directory writes `tbluser`; the pointer table is not an editable employee record.
+(d) Failed test before my change: verified: the new checklist test failed because the row was `NOT REACHED`; after the explicit `NO_FRONTEND_FORM` closure, the focused checklist suite passed. No test expectation was weakened.
+(e) Not run: fresh browser proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit checklist test, census classifier, generated checklist/CSV, evidence, progress, and append-only log are intended; unrelated hp shared-session paths and g2 `next-env.d.ts` remain untouched and unstaged. No registry, guard, migration, frontend form, new dropdown UI, push, merge, deploy, reset, stash, or force operation was performed.
+
+2026-12-18 | S12 `group_delegates` census closure | closed the first remaining B row as `NOT APPLICABLE (A3)` because source read found a technical GroupDelegates pointer with no user-authored form or writer; no field registry/guard/UI was added | red-first checklist test; source read; checklist generator; final FieldChecklistTest | verified: 10 tests/717 assertions, generator 212 rows with 28 DONE/64 NOT REACHED/120 NOT APPLICABLE and 7 A3; unverified: full regression, browser/mutation/db3, deploy/merge/push/PR, next S12, S13-S20, and CI/reviewer outcome
+
 Before S12 `org_details` evidence commit - senior review:
 (a) Organisation scope: verified: the evidence, progress, generated census, and append-only log record test/source facts only; they do not accept or write an organisation value.
 (b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; live behavior remains unverified.

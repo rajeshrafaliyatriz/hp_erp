@@ -5,8 +5,8 @@
 | Verdict | Rows | What it means |
 |---|---|---|
 | **DONE** | 28 | In the registry, forms adopted. The surface matrix below says what is proven (and how) and what is NOT built. |
-| **NOT APPLICABLE** | 119 | A reason is written on every row: legacy Blade screen (A1: 71), a setting or catalogue (A2: 18), no tenant-owned record table (A3: 6), an administration form (A4: 24). |
-| **NOT REACHED** | 65 | Stage B: business records on the new front end whose forms have not been adopted. **Not reached, said plainly**; each row lists what adopting it needs. |
+| **NOT APPLICABLE** | 120 | A reason is written on every row: legacy Blade screen (A1: 71), a setting or catalogue (A2: 18), no tenant-owned record table (A3: 7), an administration form (A4: 24). |
+| **NOT REACHED** | 64 | Stage B: business records on the new front end whose forms have not been adopted. **Not reached, said plainly**; each row lists what adopting it needs. |
 
 The prompt asked for every module and sub-module. This run closed Stage A (the employee to near full depth, Leave, and the 13 Sales and Marketing records) and left Stage B open; the engine is built so that adopting a record is one registry entry, one guard entry per write route and one hook call in its form.
 
@@ -392,7 +392,7 @@ The prompt asked for every module and sub-module. This run closed Stage A (the e
 | NOT REACHED (B) | Learn > Sessions & Calendar | Virtual classroom (`lms_virtual_classroom`) | `lms_virtual_classroom` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `lms_virtual_classroom`, organisation column `sub_institute_id (NULL allowed)`, a record rule); a guard entry per write route (POST api/lms/sessions; PUT api/lms/sessions/{id}); a form (the census found no form file for it) |
 | NOT REACHED (B) | Learn > Simulation Learning | Simulation (`g2g_simulation`) | `g2g_simulation` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `g2g_simulation`, organisation column `sub_institute_id (NULL allowed)`, a record rule); a guard entry per write route (POST api/lms/simulations; POST api/lms/simulations/assets; POST api/lms/simulations/{id}/restore; PUT api/lms/simulations/{id}); a form (the census found no form file for it) |
 
-### Organizational Management (9 done, 6 not applicable, 1 not reached)
+### Organizational Management (9 done, 7 not applicable)
 
 | Verdict | Sub-module | Record | Table | Why / what it needs |
 |---|---|---|---|---|
@@ -411,7 +411,7 @@ The prompt asked for every module and sub-module. This run closed Stage A (the e
 | NOT APPLICABLE (A4) | Field settings | Tax rate (`crm_tax_rates`) | `crm_tax_rates` | An administration form (inputs only), not a record with its own page: its values are settings. |
 | NOT APPLICABLE (A4) | Guided Setup | Role (user profile) (`tbluserprofilemaster`) | `tbluserprofilemaster` | The current g2gv0 Role & Access screen provisions standard platform roles and edits only role administration settings (data scope, landing page and notification); it is not a user-authored business-record form. |
 | NOT APPLICABLE (A2) | Organization Setup > My Department Documents | Document library (`document_library`) | `document_library` | A setting or catalogue of the platform, not a record of a person or a company: there is nothing an organisation's own question could sensibly be asked about. |
-| NOT REACHED (B) | User Management > Employee Directory | Group delegate (`group_delegates`) | `group_delegates` | Stage B (census order): nothing in the engine stops this record from carrying custom fields, but its form has not been adopted. Not reached on 16 Dec 2026; nothing about it is claimed. **Needs:** a registry entry (table `group_delegates`, organisation column `no sub_institute_id; has parent_sub_institute_id`, a record rule); a guard entry per write route (POST api/employees-management; POST api/employees-management/{id}/invite; PATCH api/employees-management/{id}/status; PUT api/employees-management/{id}; PUT api/employees-management/{id}/task-card-col); the hook and the section in organization/employee-directory-parts/add-employee-sheet.tsx |
+| NOT APPLICABLE (A3) | User Management > Employee Directory | Group delegate (`group_delegates`) | `group_delegates` | This table is a technical pointer created and maintained by `GroupDelegates` when a group administrator enters a branch; the Employee Directory routes and form write `tbluser`, never this table, and no current g2gv0 form authors a group-delegate record. There is therefore no user-facing tenant-owned record to resolve for Field settings. |
 
 ### Sales & Marketing Intelligence (8 done, 2 not applicable, 9 not reached)
 

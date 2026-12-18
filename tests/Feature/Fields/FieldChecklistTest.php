@@ -142,4 +142,14 @@ final class FieldChecklistTest extends TestCase
         $this->assertSame('A4', $row['rule']);
         $this->assertStringContainsString('administration', strtolower($row['reason']));
     }
+
+    public function test_group_delegate_pointer_is_closed_when_no_user_authored_record_form_or_writer_exists(): void
+    {
+        $row = current(array_filter($this->csv('_evidence/checklist.csv'), static fn (array $item): bool => $item['record_table'] === 'group_delegates'));
+
+        $this->assertIsArray($row);
+        $this->assertSame('NOT APPLICABLE', $row['verdict']);
+        $this->assertSame('A3', $row['rule']);
+        $this->assertStringContainsString('technical pointer', strtolower($row['reason']));
+    }
 }
