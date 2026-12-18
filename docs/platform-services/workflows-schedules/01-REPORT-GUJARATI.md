@@ -398,3 +398,13 @@ Real Chromiumમાં My approvals desktop અને mobile બંને pass �
 નાનું ઉદાહરણ: **Save and switch on** વખતે validation error આવે તો focus હવે `wfb-conditions` અથવા `wfb-step-0-when` પર જાય છે અને keyboard userને ring દેખાય છે.
 
 સંપૂર્ણ evidence: `_evidence/codex/card6-web-design-guidelines-20261218.md` અને `_evidence/design/web-guidelines-card6-audit.md`.
+
+## ભાગ ૨૬. ૧૮ ડિસેમ્બર ૨૦૨૬: Card 5 — Impeccable audit
+
+**ચકાસેલું:** My approvals અને workflow builderના approval/Talent screensનું Impeccable audit થયું. Local Impeccable launcher મળ્યો નહીં, એટલે audit degraded manual modeમાં થયું; છતાં source review અને real Chromium ચકાસણી થઈ. Empty My approvalsમાં પહેલાં `0 requests are waiting for you` અને પછી `Nothing is waiting for you.` બંને દેખાતા હતા. હવે redundant zero-count દૂર છે. Strict test પહેલાં `19 માંથી 18 pass, 1 fail`, fix પછી `19 માંથી 19 pass`, અને guard કાઢતાં ફરી `19 માંથી 18 pass, 1 fail` થયો.
+
+Real Chromium setup `14 pass`, My approvals strict audit `5 pass`, desktop/mobile capture `2 pass`, અને builder approval/Talent `4 pass` રહ્યો. Section axeમાં finding `0`, mobile overflow `false`, અને builder drawer axe `0` મળ્યા. Shared shellના `landmark-banner-is-top-level` અને `landmark-main-is-top-level` findings record કર્યા છે; shell Card 5માં બદલ્યો નથી. Shared drawer Close Xનું WS-081 પણ Card 9c માટે જ છે.
+
+નાનું ઉદાહરણ: કોઈ approval pending ન હોય ત્યારે હવે માત્ર **Nothing is waiting for you.** દેખાય છે; ખોટું `0 requests...` ફરીથી નથી દેખાતું.
+
+સંપૂર્ણ evidence: `_evidence/codex/card5-impeccable-20261218.md` અને `_evidence/design/impeccable-card5-audit.md`.

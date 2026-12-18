@@ -227,3 +227,9 @@ Talentનું **Start onboarding for the new hire** step પસંદ કર�
 Workflowમાં **Save and switch on** દબાવ્યા પછી required field ખાલી હોય તો screen focus સીધું ખોટી જગ્યા પર લઈ જાય છે. Conditions ખોટી હોય તો `wfb-conditions` વિસ્તાર અને stepનું **When** ખોટું હોય તો `wfb-step-0-when` વિસ્તાર focus થાય છે. Keyboardથી કામ કરતા userને ત્યાં દેખાતી ring મદદ કરે છે.
 
 નાનું ઉદાહરણ: Trigger પસંદ કર્યા વગર **Save and switch on** દબાવો. **When** section પર focus અને visible ring દેખાય તો ત્યાંથી field ભરીને આગળ વધો. Approval અને Talent screens માટે desktop તથા mobile બંને ચકાસવામાં આવ્યા છે.
+
+## ૧૭. My approvals ખાલી હોય ત્યારે
+
+જો કોઈ approval pending ન હોય તો **My approvals**માં સીધું **Nothing is waiting for you.** દેખાશે. ખાલી યાદીમાં ખોટો `0 requests...` count બતાવવામાં આવતો નથી. જો જૂની Leave અથવા Offer requests લાવી ન શકાય તો screen તે વાત અલગથી કહે છે; તેને સંપૂર્ણ ખાલી list સમજી ન લેવી.
+
+નાનું ઉદાહરણ: HR manager page ખોલે અને કોઈ workflow question ન હોય તો એક જ સ્પષ્ટ empty message વાંચે, પછી જરૂર હોય તો **Refresh** દબાવે.
