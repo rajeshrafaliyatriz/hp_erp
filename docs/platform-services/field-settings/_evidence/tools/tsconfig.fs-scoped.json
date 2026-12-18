@@ -83,7 +83,10 @@
     "C:/Users/MILAN/Downloads/g2gv0/lib/organization/organization-information-custom-fields.test.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/components/domain/organization/shift-master.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/services/organization/shifts.ts",
-    "C:/Users/MILAN/Downloads/g2gv0/lib/organization/shift-custom-fields.test.tsx"
+    "C:/Users/MILAN/Downloads/g2gv0/lib/organization/shift-custom-fields.test.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/signals/outreach/messages-panel.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/services/gtm/gtm.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/gtm/outreach-custom-fields.test.tsx"
   ],
   "exclude": []
 }

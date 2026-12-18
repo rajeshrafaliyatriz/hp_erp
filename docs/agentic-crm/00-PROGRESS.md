@@ -617,3 +617,7 @@ Work log: `Docs/platform-services/field-settings/00-PROGRESS.md` and `HANDOVER-f
 
 - What changed (g2gv0, `milan1`; the commits of 16 Dec are listed in `docs/platform-services/field-settings/00-PROGRESS.md` section 10): the same twelve `components/domain/crm/create-*-modal.tsx` append `answersNotice(response)` (`lib/fields/answers-notice.ts`) to the message they show after Create; test `lib/crm/custom-fields-in-modals-1.test.tsx` (d2). No CRM route, table or rule changed.
 - Verified: that test, inside the front-end broad regression of 16 Dec (1,764 of 1,764). Not verified: a real browser on any CRM dialog. Still open: "sales order from a quote" and "invoice from a sales order" do not carry custom fields (owner decision: Field settings `02-DECISIONS-GUJARATI.md`, A1).
+
+## 18 Dec 2026: Platform Services > Field settings — GTM outreach message custom fields (in progress)
+
+Read `CLAUDE.local.md`, this progress file, and the S10 outreach slice before touching the GTM outreach screen. The current Field settings slice is `gtm_outreach_messages`; the existing Account and Contact native dropdowns remain unchanged. Red-first frontend coverage is being added for the existing New message dialog; no email or message is sent.

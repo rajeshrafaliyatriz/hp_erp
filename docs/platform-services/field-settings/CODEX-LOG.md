@@ -589,6 +589,32 @@ Before S12 `hrms_shifts` evidence commit - senior review:
 (e) Not run: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, S13-S20.
 (f) Files outside the step: verified: only the named evidence file and append-only log are intended for this commit; shared-session files remain untouched. No push, merge, deploy, reset, stash, or force operation was performed.
 
+2026-12-18 | S12 `gtm_outreach_messages` adoption | added the registry/allowlist, create/edit/submit guards, existing-dialog shared custom-field hook/section, GTM payload type, jsdom coverage, and census matrix; existing Account and Contact dropdowns unchanged | red-first PHP/frontend; final 21 PHP tests/877 assertions; frontend 1/1; generator; diff check | verified: required create is refused before the host row, valid create/edit answers persist, checklist is 29 DONE/63 NOT REACHED/120 NOT APPLICABLE; unverified: full regression, browser, mutation, scoped tsc exit (3 pre-existing Signals errors), MariaDB 10.1/db3, deploy/merge/push/PR, remaining S12, S13-S20, and CI/reviewer outcome
+
+Before S12 `gtm_outreach_messages` hp product commit - senior review:
+(a) Organisation scope: verified in source and the PHP test: the registry uses `sub_institute_id`, the route uses token-derived identity, and the frontend sends no organisation id.
+(b) MariaDB 10.1 / absent column: verified for this change: no migration, DDL, or JSON column was added; live behavior is unverified.
+(c) Other readers: read in source: `OutreachController`, `CustomFieldsGuard`, `EntityRegistry`, `FieldRegistryTest`, the census generator, and the existing GTM route/controller callers. The bulk sequence action has no single record id and is intentionally not a custom-field save route.
+(d) Failed test before my change: verified: the red PHP feature test failed 3 assertions/behaviors and the red frontend test timed out before the shared section existed; expectations were not weakened.
+(e) Not run: full PHP/frontend regression, fresh browser, mutation proof, MariaDB 10.1/db3, deploy rehearsal, CI/reviewer outcome, remaining S12, and S13-S20.
+(f) Files outside the step: verified: this commit will include only the explicit hp product/test paths; shared-session modified paths are not staged. No migration, new dropdown UI, push, merge, deploy, reset, stash, force, email, SMS, or chat operation was performed.
+
+Before S12 `gtm_outreach_messages` g2 product commit - senior review:
+(a) Organisation scope: verified in source and test harness: the API session carries the tenant token context; the form sends only record fields/custom answers and no organisation id.
+(b) MariaDB 10.1 / absent column: verified for the frontend change: no schema or database code was changed; live behavior is unverified.
+(c) Other readers: read in source: `MessagesPanel`, `outreachService`, `useCustomFields`, `CustomFieldsSection`, and the existing account/contact selection callers. Existing dropdowns remain intact.
+(d) Failed test before my change: verified: `outreach-custom-fields.test.tsx` failed waiting for the custom field before implementation; after implementation it passed 1/1.
+(e) Not run: full frontend regression, fresh browser, mutation proof, scoped tsc exit is not green because of three unrelated imported `lib/signals/outreach-model.ts` errors, deploy/merge/push/PR, remaining S12, S13-S20, and CI/reviewer outcome.
+(f) Files outside the step: verified: this commit will include only the explicit GTM component/service/test paths; pre-existing `next-env.d.ts` and other session paths remain untouched and unstaged. No new dropdown, push, merge, deploy, reset, stash, force, email, SMS, or chat operation was performed.
+
+Before S12 `gtm_outreach_messages` evidence commit - senior review:
+(a) Organisation scope: verified: the evidence, generated checklist, progress, agentic-CRM progress line, and append-only log record test/source facts only; they do not accept or write an organisation value.
+(b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 command; live behavior is unverified.
+(c) Other readers: read in source: only the field-settings evidence workflow and agentic-CRM progress log consume these documentation files; no application reader is changed.
+(d) Failed test before my change: verified: the evidence preserves the raw red-first PHP/frontend failures and final green outputs; no assertion was weakened.
+(e) Not run: full regression, fresh browser, mutation proof, MariaDB 10.1/db3, deploy rehearsal, merge, push/PR, CI/reviewer outcome, remaining S12, and S13-S20.
+(f) Files outside the step: verified: only the explicit evidence/progress/log/checklist paths are intended for this commit; unrelated shared-session files remain untouched and unstaged. No push, merge, deploy, reset, stash, or force operation was performed.
+
 Before S12 `group_delegates` classification commit - senior review:
 (a) Organisation scope: read/verified in source: `group_delegates` stores parent and child organisation pointers, but it is created by `GroupDelegates` for authentication switching; no field-setting request or user-authored form supplies an organisation value. No registry or value route was added.
 (b) MariaDB 10.1 / absent column: verified: no migration, DDL, JSON column, or db3 command is included; this is a census classification and checklist test only. Live MariaDB behavior is unverified.
