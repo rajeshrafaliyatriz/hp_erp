@@ -77,7 +77,10 @@
     "C:/Users/MILAN/Downloads/g2gv0/lib/organization/department-sop-custom-fields.test.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/lib/organization/document-folder-custom-fields.test.tsx",
     "C:/Users/MILAN/Downloads/g2gv0/components/domain/organization/department-management/rules-tab.tsx",
-    "C:/Users/MILAN/Downloads/g2gv0/lib/organization/department-rule-custom-fields.test.tsx"
+    "C:/Users/MILAN/Downloads/g2gv0/lib/organization/department-rule-custom-fields.test.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/organization/organization-information.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/organization/organization-information-edit-panel.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/organization/organization-information-custom-fields.test.tsx"
   ],
   "exclude": []
 }

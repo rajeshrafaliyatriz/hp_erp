@@ -553,6 +553,16 @@ Before S12 `org_details` g2gv0 product commit - senior review:
 
 2026-12-18 | S12 `org_details` adoption | added the organisation-profile registry/allowlist, singleton token-scoped guard persistence, existing Organization Information custom-field hook/section and multipart payload, and red-first coverage; census row is now DONE | red-first PHP/frontend; final 22 PHP tests/895 assertions; frontend 1/1; generator; scoped tsc | verified: generator 212 rows with 27 DONE/66 NOT REACHED/119 NOT APPLICABLE, PHP exit 0, frontend exit 0, tsc exit 0; unverified: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy/merge/push/PR, next S12, S13-S20, and CI/reviewer outcome
 
+Before S12 `org_details` scoped-check manifest commit - senior review:
+(a) Organisation scope: verified: the manifest only adds the three g2gv0 source/test paths to the scoped compiler input; it does not read or write organisation data.
+(b) MariaDB 10.1 / absent column: verified: this manifest has no schema or runtime effect; live behavior is unverified.
+(c) Other readers: read in source: only the scoped TypeScript command consumes this manifest; application code does not.
+(d) Failed test before my change: verified: the red frontend test is preserved in the S12 evidence file; no test expectation was weakened.
+(e) Not run: fresh browser, full regression, mutation, MariaDB 10.1/db3, deploy rehearsal, reviewer/CI outcome, later S12, S13-S20.
+(f) Files outside the step: verified: only the named scoped manifest and append-only log are included; `routes/platform.php` and other shared-session paths remain untouched.
+
+2026-12-18 | S12 `org_details` scoped manifest | added Organization Information source and jsdom paths to the shared scoped TypeScript check | scoped tsc command | verified: exit 0; unverified: browser, full regression, mutation, db3, later S12, S13-S20, CI/reviewer outcome
+
 Before S12 `org_details` evidence commit - senior review:
 (a) Organisation scope: verified: the evidence, progress, generated census, and append-only log record test/source facts only; they do not accept or write an organisation value.
 (b) MariaDB 10.1 / absent column: verified: the evidence records no migration, DDL, JSON column, or db3 write; live behavior remains unverified.
