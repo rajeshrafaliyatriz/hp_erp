@@ -477,3 +477,7 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Also fixed:** `_evidence/tools/phpunit_hold.py` crashed (`stdout` None) on test output with non-Latin characters; it now reads UTF-8.
 
 **Verified (V):** PHP field batch **OK: 700 tests, 8,421 assertions**. Front end 1,946 of 1,946 (earlier run, unchanged since). Not verified (U): a real browser on any screen added today; db3; the S12 records have no mutation harness of their own.
+
+**Left in the g2gv0 working tree on purpose (uncommitted, parked with the interview-schedule entity):** `components/domain/talent/recruitment/recruitment-action-drawer.tsx` (the drawer asks the custom questions and sends them with the interview) and `lib/talent/interview-schedule-custom-fields.test.tsx` (8 tests, green). Do NOT commit them until the registry entry and test in `_evidence/s12-batch/parked/` are put back, which needs the Talent session to commit the tenant check in `talent_interviewschedulescontroller::update` first; committed alone they would be a dead control (a cold-review finding).
+
+**Resume point for whoever continues:** the 32 NOT REACHED rows in `CHECKLIST.md` (list and reasons in section 42), then S13 (import, owner decision), S18 (follow `03-USER-GUIDE-GUJARATI.md` in a real browser and fix it), the five-people test (`_evidence/usertest/USERTEST-KIT.md`), S19 clean-up. A real-browser pass of the 11 records adopted on 21 Dec is also owed (`fs_review_pass.cjs` is the model).
