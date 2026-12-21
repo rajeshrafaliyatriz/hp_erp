@@ -636,3 +636,7 @@ The existing GTM Campaigns create/edit dialog now carries `custom_fields` throug
 ## 18 Dec 2026: Platform Services > Field settings - GTM segment custom fields (done)
 
 The existing GTM Campaigns Segments tab and segment create/edit dialog now carry `custom_fields` through the same segment create/PATCH requests. The existing segment-kind Select and filter controls remain unchanged; no new dropdown UI was added. Red-first PHP and jsdom coverage passed after the registry, guards, shared hook/section, service payload, and census entry were added. No campaign email or other message was sent.
+
+## 21 Dec 2026: Platform Services > Master Setup added four rows to DB-CHANGELOG (not a CRM slice)
+
+The only CRM-folder file touched is `docs/agentic-crm/DB-CHANGELOG.md`: rows MS-1 to MS-4 for the four Master Setup migrations (`g2g_ms_policy_version`, the hidden menu row, `hrms_leave_ledger`, `g2g_ms_leave_stamp`). They are dev only; db3 is untouched. Master Setup reads and writes no CRM table, and Signals and Ingestion are not touched. Detail: `Docs/platform-services/master-setup/00-PROGRESS.md`.
