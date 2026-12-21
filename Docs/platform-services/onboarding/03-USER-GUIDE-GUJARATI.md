@@ -82,7 +82,7 @@
 
 21. Administrator તરીકે **People** tab ખોલો.
     - **દેખાવું જોઈએ:** સંસ્થાના દરેક વ્યક્તિની યાદી: નામ, role, "2 of 5" અને આગલું કામ.
-    - **નવી સંસ્થાના admin માટે** પહેલાં આ tab ન દેખાય. Role & Permissions માં **"Onboarding progress of everyone"** નો view હક આપો, પછી દેખાશે.
+    - **નવી સંસ્થાના admin** ને આ tab પોતે દેખાય છે (code deploy પછી બનેલી સંસ્થાઓ માટે). જૂની સંસ્થા કે બીજા role માટે Role & Permissions માં **"Onboarding progress of everyone"** નો view હક આપો, પછી દેખાશે.
 
 ## ટેસ્ટ 9: નવી સંસ્થા
 

@@ -106,7 +106,7 @@ Skip અને Mark as done audit log માં નોંધાય છે.
 1. **Live અને db3 પર migration ચાલી ગયું છે (21 ડિસેમ્બર, તમારી "go" પછી).** પહેલાં backup, `zz_probe_` રિહર્સલ અને rollback વાળું રિહર્સલ કર્યું; પછી એક પછી એક બે migration ચલાવ્યા. live અને db3 એક જ database છે. ચાલેલા migration:
    - `2027_01_20_100000_create_g2g_onboarding_state`
    - `2027_01_20_100100_add_onboarding_menu_row`
-2. **નવી સંસ્થાના admin ને શરૂઆતમાં People tab નથી મળતો.** તેને Role & Permissions માં "Onboarding progress of everyone" નો view હક જાતે આપવો પડે (બીજી Platform Services screens જેવું જ).
+2. **નવી સંસ્થાના admin ને People tab હવે પોતે મળે છે** (code deploy થયા પછી બનેલી સંસ્થાઓ માટે). બીજા role (જેમ કે HR) ને આપવો હોય તો Role & Permissions માં "Onboarding progress of everyone" નો view હક આપો.
 3. **Setup steps ત્યારે જ દેખાય જ્યારે add/edit નો હક હોય.** ઘણા administrator profile માં અમુક screens પર ફક્ત view નો હક છે. તેમને તે setup steps દેખાશે નહીં, જ્યાં સુધી Role & Permissions માં add/edit આપો નહીં.
 4. **Integrations નું એક editor ગયું:** "Outbound webhook" નું credential form. product માં કંઈ તેની તરફ મોકલતું નથી, એટલે બીજું કંઈ તૂટ્યું નથી. SMTP / SMS / WhatsApp નું સંચાલન Communication > Accounts માં જ છે. ડેટા કાઢ્યો નથી.
 5. **કોઈ પહેલી વાર વાપરનાર (non-technical) વ્યક્તિએ હજી વાપરી નથી.** આગળની `03-USER-GUIDE-GUJARATI.md` માં તમારા માટે ટેસ્ટ સ્ક્રિપ્ટ આપી છે.

@@ -365,6 +365,10 @@ class TenantProvisioner
         // administrator, in Roles and Permissions).
         $rows = array_merge($rows, \App\Domain\MasterSetup\Access\ProvisionRights::rows($tenantId, $profiles['administrator'] ?? null));
 
+        // Onboarding's People row is hidden (status 0) too: the new Administrator gets it here (App\Domain\Onboarding\Visibility\OnboardingProvisionRights: administrator only; anyone else is
+        // granted by an administrator, in Roles and Permissions).
+        $rows = array_merge($rows, \App\Domain\Onboarding\Visibility\OnboardingProvisionRights::rows($tenantId, $profiles['administrator'] ?? null));
+
         if ($rows !== []) {
             DB::table('tblgroupwise_rights_g2g')->insert($rows);
         }

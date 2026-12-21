@@ -19,7 +19,7 @@ Read `00-PROGRESS.md` first for the full record (requirements, decisions, issues
 2. Run `php artisan onboarding:verify-catalogue --connection=<host>` (read-only): it reports any gate link or table or column the catalogue needs that this host lacks. The newest tables (`org_locations`, `g2g_automation`, `g2g_field_meta.origin_sub_institute_id`, `g2g_product_master`, `g2g_simulation_progress`, `hrms_shifts`, `hrms_expense_*`) are the likeliest to be missing.
 3. The migrations must run BEFORE this code reaches a host: the dashboard checklist reads the state table.
 4. Log the change in `docs/agentic-crm/DB-CHANGELOG.md`.
-5. A brand-new organisation's administrator has no People right (the hidden row is granted only to Administrator profiles that existed when the migration ran); grant it in Role & Permissions ("Onboarding progress of everyone"). A seed in `TenantProvisioner` would fix it for new organisations but its default-rights list is host-specific ids, so it was not done.
+5. A brand-new organisation's Administrator now gets the People right when the organisation is created (`OnboardingProvisionRights`, called from `TenantProvisioner::seedMenuRights`, same pattern as Field settings and Master Setup). An organisation created after the live migration but BEFORE this code is deployed, and any other role (an HR manager), is granted in Role & Permissions ("Onboarding progress of everyone").
 
 ## What is known and left
 
