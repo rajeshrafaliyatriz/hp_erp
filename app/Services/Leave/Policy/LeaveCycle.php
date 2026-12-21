@@ -2,6 +2,11 @@
 
 namespace App\Services\Leave\Policy;
 
+use App\Domain\MasterSetup\Areas\LeavePolicyArea;
+use App\Domain\MasterSetup\DbSubjectFacts;
+use App\Domain\MasterSetup\PolicyStore;
+use App\Domain\MasterSetup\Resolver;
+use App\Domain\MasterSetup\TenantClock;
 use InvalidArgumentException;
 
 /**
@@ -50,6 +55,23 @@ final class LeaveCycle
         }
 
         return is_int($v) && $v >= 1 && $v <= 12 ? $v : self::DEFAULT_START_MONTH;
+    }
+
+    /**
+     * The month the leave year starts in FOR ONE ORGANISATION, as the real leave screens must read it (Track 1c). April, exactly as the module has always had it, unless the organisation's
+     * leave engine is on; then the month the organisation-level policy in force today says (`cycle_start_month`; April when there is no such policy). This is the one place the old code
+     * asks, so a leave year can never start in two different months on two different screens.
+     */
+    public static function startMonthFor(int $tenant): int
+    {
+        if (! LeaveEngineSwitch::isOn($tenant)) {
+            return self::DEFAULT_START_MONTH;
+        }
+
+        $resolver = new Resolver(new PolicyStore(), new DbSubjectFacts());
+        $org = $resolver->organisationDefault($tenant, LeavePolicyArea::KEY, TenantClock::today($tenant));
+
+        return self::startMonthOf($org?->payload ?? []);
     }
 
     // ── calendar helpers (public: the accrual and the preview use them; one implementation) ─────────────────────────────────────────────

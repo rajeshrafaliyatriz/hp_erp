@@ -250,10 +250,11 @@ class AttendanceApiController extends Controller
         $startDate   = $currentYear . '-04-01';
         $endDate     = ($currentYear + 1) . '-03-31';
 
+        // Master Setup, Track 1c: an organisation whose leave engine is on also counts its unpaid leave (`approved_lwp`) as leave taken.
         $leaveQuery = DB::table('hrms_emp_leaves')
             ->join('tbluser', 'hrms_emp_leaves.user_id', '=', 'tbluser.id')
             ->where('hrms_emp_leaves.sub_institute_id', $subInstituteId)
-            ->where('hrms_emp_leaves.status', 'approved')
+            ->when(\App\Services\Leave\Policy\LeaveEngineSwitch::isOn((int) $subInstituteId), fn ($q) => $q->whereIn('hrms_emp_leaves.status', ['approved', 'approved_lwp']), fn ($q) => $q->where('hrms_emp_leaves.status', 'approved'))
             ->where('hrms_emp_leaves.from_date', '>=', $startDate)
             ->where('hrms_emp_leaves.to_date', '<=', $endDate);
 
@@ -361,12 +362,15 @@ class AttendanceApiController extends Controller
             ->get()
             ->keyBy('day');
 
-        // Fetch approved leaves
+        // Fetch approved leaves. Master Setup, Track 1c: an organisation whose leave engine is on also gets its unpaid leave (`approved_lwp`) as a leave day, labelled as unpaid (it looked like
+        // an absence). Every other organisation: approved leave only, as ever.
+        $engineOn = \App\Services\Leave\Policy\LeaveEngineSwitch::isOn((int) $subInstituteId);
+
         $leaves = DB::table('hrms_emp_leaves as hel')
             ->leftJoin('hrms_leave_types as hlt', 'hlt.id', '=', 'hel.leave_type_id')
             ->where('hel.user_id', $userId)
             ->where('hel.sub_institute_id', $subInstituteId)
-            ->where('hel.status', 'approved')
+            ->when($engineOn, fn ($q) => $q->whereIn('hel.status', ['approved', 'approved_lwp']), fn ($q) => $q->where('hel.status', 'approved'))
             ->where(function ($q) use ($startOfMonth, $endOfMonth) {
                 $q->whereBetween('hel.from_date', [$startOfMonth, $endOfMonth])
                   ->orWhereBetween('hel.to_date', [$startOfMonth, $endOfMonth]);
@@ -383,7 +387,7 @@ class AttendanceApiController extends Controller
                 if ($date->between($startOfMonth, $endOfMonth)) {
                     $leaveMap[$date->format('Y-m-d')] = [
                         'leave_id'        => $leave->id,
-                        'leave_type'      => $leave->leave_type_name,
+                        'leave_type'      => $leave->status === 'approved_lwp' ? trim(($leave->leave_type_name ?? 'Leave') . ' (unpaid)') : $leave->leave_type_name,
                         'day_type'        => $leave->day_type, // 1 = full, 0.5 = half
                         /*
                          * `comment`, not `reason`. hrms_emp_leaves has no

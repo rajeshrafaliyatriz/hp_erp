@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveAuthority;
 use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveContext;
 use App\Http\Controllers\Controller;
 use App\Services\Leave\LeaveAnalyticsService;
+use App\Services\Leave\Policy\LeaveEngineSwitch;
+use App\Services\Leave\Policy\LeaveRequestEngine;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -117,6 +119,8 @@ class LeaveAllocationApiController extends Controller
             'status'  => 1,
             'message' => 'Leave allocations fetched successfully',
             'year'    => $year,
+            // Master Setup, Track 1c. While the leave engine is on the days are set in Master Setup > Leave policy: the screen shows "Managed in Leave policy" and goes read-only.
+            'engine'  => LeaveRequestEngine::engineInfo($tenant),
             'data'    => [
                 'leave_types' => $leaveTypes,
                 'departments' => $departments,
@@ -147,6 +151,11 @@ class LeaveAllocationApiController extends Controller
 
         if ($denied = $this->denyUnlessLeaveCan($context, 'configure_settings', 'You do not have permission to set leave entitlements.')) {
             return $denied;
+        }
+
+        // Master Setup, Track 1c. An organisation whose leave engine is on sets its leave days in Master Setup > Leave policy: this grid writes the old allocation, which nothing reads then.
+        if (LeaveEngineSwitch::isOn((int) $context['sub_institute_id'])) {
+            return response()->json(['status' => 0, 'message' => LeaveRequestEngine::MANAGED_MESSAGE], 409);
         }
 
         $validator = Validator::make($request->all(), [

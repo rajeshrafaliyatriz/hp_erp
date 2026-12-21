@@ -1920,8 +1920,10 @@ class HrmsController extends Controller
             ->leftJoin('hrms_attendances as ha', function ($join) use ($from_date, $to_date, $sub_institute_id) {
                 $join->on('tu.id', '=', 'ha.user_id')->whereBetween('ha.day', [$from_date, $to_date])->where(['ha.sub_institute_id' => $sub_institute_id, "ha.status" => 1]);
             })
+            // Master Setup, Track 1c: an organisation whose leave engine is on also counts its unpaid leave (`approved_lwp`) as leave; every other organisation: approved leave only, as ever.
             ->leftJoin('hrms_emp_leaves as hel', function ($join) use ($from_date, $to_date, $sub_institute_id) {
-                $join->on('hel.user_id', '=', 'ha.user_id')->where('hel.from_date', '>=', $from_date)->where('hel.to_date', '<=', $to_date)->where('hel.sub_institute_id', $sub_institute_id)->where('hel.status', 'approved');
+                $join->on('hel.user_id', '=', 'ha.user_id')->where('hel.from_date', '>=', $from_date)->where('hel.to_date', '<=', $to_date)->where('hel.sub_institute_id', $sub_institute_id)
+                    ->when(\App\Services\Leave\Policy\LeaveEngineSwitch::isOn((int) $sub_institute_id), fn ($j) => $j->whereIn('hel.status', ['approved', 'approved_lwp']), fn ($j) => $j->where('hel.status', 'approved'));
             })
             ->join('hrms_departments as hd', 'tu.department_id', '=', 'hd.id')
             /*

@@ -851,12 +851,16 @@ class AttendanceTrackingApiController extends Controller
      */
     private function leaveDates($userId, $subInstituteId, $rangeStart, $rangeEnd): array
     {
+        // Master Setup, Track 1c. An organisation whose leave engine is on also shows its unpaid leave (`approved_lwp`, the unpaid part of a request) as a leave day, labelled as unpaid:
+        // without this the day looked like an absence. Every other organisation: approved leave only, as ever.
+        $engineOn = \App\Services\Leave\Policy\LeaveEngineSwitch::isOn((int) $subInstituteId);
+
         $leaves = DB::table('hrms_emp_leaves as hel')
             ->leftJoin('hrms_leave_types as hlt', 'hlt.id', '=', 'hel.leave_type_id')
-            ->select('hel.from_date', 'hel.to_date', 'hel.day_type', 'hlt.leave_type')
+            ->select('hel.from_date', 'hel.to_date', 'hel.day_type', 'hlt.leave_type', 'hel.status')
             ->where('hel.user_id', $userId)
             ->where('hel.sub_institute_id', $subInstituteId)
-            ->where('hel.status', 'approved')
+            ->when($engineOn, fn ($q) => $q->whereIn('hel.status', ['approved', 'approved_lwp']), fn ($q) => $q->where('hel.status', 'approved'))
             ->whereNull('hel.deleted_at')
             ->where('hel.from_date', '<=', $rangeEnd)
             ->where('hel.to_date', '>=', $rangeStart)
@@ -874,7 +878,7 @@ class AttendanceTrackingApiController extends Controller
 
             for ($date = $start->copy(); $date->lte($end); $date->addDay()) {
                 $leaveDates[$date->format('Y-m-d')] = [
-                    'leave_type' => $leave->leave_type ?? null,
+                    'leave_type' => $leave->status === 'approved_lwp' ? trim(($leave->leave_type ?? 'Leave') . ' (unpaid)') : ($leave->leave_type ?? null),
                     'day_type' => $leave->day_type ?? null,
                 ];
             }

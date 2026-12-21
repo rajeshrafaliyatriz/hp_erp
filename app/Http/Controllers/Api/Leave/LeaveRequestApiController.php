@@ -10,6 +10,8 @@ use App\Services\Leave\LeaveAnalyticsService;
 use App\Services\Leave\LeaveApprovalWorkflow;
 use App\Services\Leave\LeaveDayCounter;
 use App\Services\Leave\LeaveNotifier;
+use App\Services\Leave\Policy\LeaveEngineSwitch;
+use App\Services\Leave\Policy\LeaveRequestEngine;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -291,165 +293,225 @@ class LeaveRequestApiController extends Controller
             ], 422);
         }
 
-        // 3. No overlap with the employee's own live requests. Checked on dates
-        //    rather than on a start-date key, which is what let two overlapping
-        //    requests through.
-        $overlap = DB::table('hrms_emp_leaves')
-            ->where('user_id', $userId)
-            ->where('sub_institute_id', $context['sub_institute_id'])
-            ->whereNull('deleted_at')
-            ->whereIn('status', ['pending', 'approved', 'approved_lwp'])
-            ->where('from_date', '<=', $toDate)
-            ->whereRaw('COALESCE(to_date, from_date) >= ?', [$fromDate])
-            ->first(['id', 'from_date', 'to_date', 'status']);
-
-        // Re-applying for the same start date is an EDIT of the pending row
-        // further down, not an overlap, so that one row is allowed through.
-        if ($overlap && !($overlap->status === 'pending' && $overlap->from_date === $fromDate)) {
-            return response()->json([
-                'status'  => 0,
-                'message' => 'You already have ' . $overlap->status . ' leave from '
-                    . $overlap->from_date . ' to ' . ($overlap->to_date ?: $overlap->from_date) . '.',
-                'errors'  => ['from_date' => ['These dates overlap leave you have already requested.']],
-            ], 422);
-        }
-
-        // 4. Balance, for the leave type being applied for.
-        $leaveTypeName = DB::table('hrms_leave_types')
-            ->where('id', (int) $request->input('leave_type_id'))
-            ->value('leave_type');
-
-        $balances = $this->analytics->balancesForEmployee(
-            (int) $context['sub_institute_id'],
-            (int) $context['year'],
-            $userId
-        );
-
-        $forType = collect($balances['leave_types'] ?? [])->firstWhere('leave_type', $leaveTypeName);
-
-        $entitled  = (float) ($forType['total'] ?? 0);
-        $used      = (float) ($forType['used'] ?? 0);
-        $remaining = max($entitled - $used, 0);
+        $tenant = (int) $context['sub_institute_id'];
 
         /*
-         * An entitlement of 0 is NOT read as "no balance, refuse".
+         * MASTER SETUP, TRACK 1c. Everything from the overlap check to the write is ONE transaction that
+         * first locks the applicant's row, for every organisation: two simultaneous applications by the
+         * same person used to be able to pass the overlap and the balance check together, because
+         * neither had written yet. The second one now waits for the first and then sees it.
          *
-         * hrms_leave_allocation holds one row for the entire platform (F-96), so
-         * today every entitlement is zero and enforcing this strictly would
-         * refuse every leave request in the product the moment it shipped. The
-         * rule is therefore: enforce the balance where the tenant has configured
-         * one, and allow it through where they have not.
-         *
-         * A deliberate, temporary looseness. It disappears on its own as soon as
-         * entitlements are set through the screen this sprint adds, and it is
-         * written down here rather than left as a silent gap.
+         * Inside it, an organisation whose leave engine is ON has its application judged by the engine
+         * (the rules of the leave policy and the balance) instead of by the old balance block; every other
+         * organisation (and a leave type the policy has no rule for) goes through the old block exactly
+         * as before.
          */
-        if ($entitled > 0 && $chargeableDays > $remaining) {
-            return response()->json([
-                'status'  => 0,
-                'message' => 'That is ' . $chargeableDays . ' day(s) of ' . $leaveTypeName
-                    . ' and you have ' . $remaining . ' remaining.',
-                'errors'  => ['leave_type_id' => ['Not enough ' . $leaveTypeName . ' balance.']],
-                'balance' => [
-                    'entitled'  => $entitled,
-                    'used'      => $used,
-                    'remaining' => $remaining,
-                    'requested' => $chargeableDays,
-                ],
-            ], 422);
-        }
+        $placed = DB::transaction(function () use ($request, $context, $tenant, $userId, $fromDate, $toDate, $isHalfDay, $chargeableDays, $departmentId) {
+            DB::table('tbluser')->where('id', $userId)->lockForUpdate()->first(['id']);
 
-        $payload = [
-            'sub_institute_id' => $context['sub_institute_id'],
-            'department_id'    => $departmentId,
-            'user_id'          => $userId,
-            'leave_type_id'    => (int) $request->input('leave_type_id'),
-            'day_type'         => $isHalfDay ? '0.5' : '1',
-            'slot'             => $isHalfDay ? $request->input('slot') : null,
-            'from_date'        => $fromDate,
-            'to_date'          => $toDate,
-            'comment'          => $request->input('comment'),
-            // F-95: the cost is computed once, here, and stored - so the reports
-            // sum a column instead of re-deriving a third version of it.
-            'chargeable_days'  => $chargeableDays,
-            'status'           => 'pending',
-        ];
+            // 3. No overlap with the employee's own live requests. Checked on dates
+            //    rather than on a start-date key, which is what let two overlapping
+            //    requests through.
+            $overlap = DB::table('hrms_emp_leaves')
+                ->where('user_id', $userId)
+                ->where('sub_institute_id', $context['sub_institute_id'])
+                ->whereNull('deleted_at')
+                ->whereIn('status', ['pending', 'approved', 'approved_lwp'])
+                ->where('from_date', '<=', $toDate)
+                ->whereRaw('COALESCE(to_date, from_date) >= ?', [$fromDate])
+                ->first(['id', 'from_date', 'to_date', 'status']);
 
-        // Preserve the legacy upsert: re-applying for the same start date edits the
-        // employee's existing pending row rather than creating a duplicate.
-        //
-        // `sent_back` is included deliberately. Sending a request back means
-        // "amend this and try again", and re-submitting is precisely how the
-        // employee does that - so it must land on the SAME row. Matching only
-        // 'pending' meant a sent-back request could never be resubmitted: the
-        // employee got a second leave row and the first sat sent_back for ever,
-        // with its chain going nowhere. Found by reviewing this sprint's own
-        // work; no probe exercised sent_back.
-        /*
-         * F-136. AND IT IS SCOPED TO THE TENANT, which it was not.
-         *
-         * This lookup matched on user_id + from_date alone. Every other query in
-         * store() is tenant-filtered - including the overlap check above - so a
-         * leave row belonging to a DIFFERENT organisation was invisible to the
-         * overlap check but was matched here, and then rewritten by the
-         * ->update($payload) below. $payload carries the caller's own
-         * sub_institute_id, so the update MOVED somebody else's leave request
-         * into the caller's tenant, along with its dates, type and day count.
-         *
-         * There is a live row this reaches:
-         *
-         *   id=221  user_id=86  leave_tenant=1  user_tenant=3  status=pending
-         *
-         * The `sent_back` clause added just above - a fix for F-127 in this same
-         * engagement - WIDENED the set of foreign rows this could reach. A fix
-         * that makes an unnoticed hole bigger is worth recording as such.
-         *
-         * Found by the Sprint 6 review's authorization dimension, which was
-         * never verified because that review hit a session limit. The whole
-         * dimension was carried as "unverified, not refuted" for two sprints.
-         */
-        $existing = DB::table('hrms_emp_leaves')
-            ->where('sub_institute_id', $context['sub_institute_id'])
-            ->where('user_id', $userId)
-            ->where('from_date', $fromDate)
-            ->whereIn('status', ['pending', 'sent_back'])
-            ->whereNull('deleted_at')
-            ->first();
-
-        if ($existing) {
-            $payload['updated_at'] = now();
-            $payload['updated_by'] = $context['user_id'];
-            DB::table('hrms_emp_leaves')->where('id', $existing->id)->update($payload);
-            $leaveId = (int) $existing->id;
-            $message = 'Leave request updated successfully';
-
-            // Editing a pending request does NOT restart its chain. The days may
-            // have changed but the same approvers are still being asked, and
-            // discarding a manager's approval because the employee fixed a typo
-            // would quietly undo work somebody already did.
-            //
-            // Re-submitting a SENT BACK request is the exception, and the whole
-            // point of sending one back: it goes to the front of its own chain
-            // again so the first approver sees the amended version.
-            $chain = array_column($this->workflow->stepsFor($leaveId), 'approver_role');
-
-            if ($chain === []) {
-                $chain = $this->workflow->openFor($leaveId, (int) $context['sub_institute_id']);
-            } elseif ($existing->status === 'sent_back') {
-                $this->workflow->reopenFor($leaveId);
-                $message = 'Leave request updated and sent for approval again';
+            // Re-applying for the same start date is an EDIT of the pending row
+            // further down, not an overlap, so that one row is allowed through.
+            if ($overlap && !($overlap->status === 'pending' && $overlap->from_date === $fromDate)) {
+                return response()->json([
+                    'status'  => 0,
+                    'message' => 'You already have ' . $overlap->status . ' leave from '
+                        . $overlap->from_date . ' to ' . ($overlap->to_date ?: $overlap->from_date) . '.',
+                    'errors'  => ['from_date' => ['These dates overlap leave you have already requested.']],
+                ], 422);
             }
-        } else {
-            $payload['created_at'] = now();
-            $payload['created_by'] = $context['user_id'];
-            $leaveId = (int) DB::table('hrms_emp_leaves')->insertGetId($payload);
-            $message = 'Leave applied successfully';
 
-            // F-124. The chain the tenant has configured is frozen onto this
-            // request now, so a later configuration change cannot retroactively
-            // approve it or strand it.
-            $chain = $this->workflow->openFor($leaveId, (int) $context['sub_institute_id']);
+            // 4. Balance, for the leave type being applied for.
+            $leaveTypeName = DB::table('hrms_leave_types')
+                ->where('id', (int) $request->input('leave_type_id'))
+                ->value('leave_type');
+
+            // An organisation whose leave engine is on: the rules of the leave policy and the balance of
+            // the engine, as of the first day of the leave. Null when the engine is off, or when the
+            // person's policy has no rule for this leave type: then the old block below judges it.
+            $engineCheck = null;
+            if (LeaveEngineSwitch::isOn($tenant)) {
+                $ownPendingId = DB::table('hrms_emp_leaves')
+                    ->where('sub_institute_id', $tenant)
+                    ->where('user_id', $userId)
+                    ->where('from_date', $fromDate)
+                    ->where('status', 'pending')
+                    ->whereNull('deleted_at')
+                    ->value('id');
+
+                $engineCheck = (new LeaveRequestEngine())->checkApplication(
+                    $tenant,
+                    $userId,
+                    (int) $request->input('leave_type_id'),
+                    Carbon::parse($fromDate)->format('Y-m-d'),
+                    Carbon::parse($toDate)->format('Y-m-d'),
+                    (int) round($chargeableDays * 100),
+                    $isHalfDay,
+                    $ownPendingId ? (int) $ownPendingId : null
+                );
+            }
+
+            if ($engineCheck !== null) {
+                if ($engineCheck['refusal'] !== null) {
+                    return response()->json(['status' => 0] + $engineCheck['refusal'], 422);
+                }
+            } else {
+                $balances = $this->analytics->balancesForEmployee(
+                    (int) $context['sub_institute_id'],
+                    (int) $context['year'],
+                    $userId
+                );
+
+                $forType = collect($balances['leave_types'] ?? [])->firstWhere('leave_type', $leaveTypeName);
+
+                $entitled  = (float) ($forType['total'] ?? 0);
+                $used      = (float) ($forType['used'] ?? 0);
+                $remaining = max($entitled - $used, 0);
+
+                /*
+                 * An entitlement of 0 is NOT read as "no balance, refuse".
+                 *
+                 * hrms_leave_allocation holds one row for the entire platform (F-96), so
+                 * today every entitlement is zero and enforcing this strictly would
+                 * refuse every leave request in the product the moment it shipped. The
+                 * rule is therefore: enforce the balance where the tenant has configured
+                 * one, and allow it through where they have not.
+                 *
+                 * A deliberate, temporary looseness. It disappears on its own as soon as
+                 * entitlements are set through the screen this sprint adds, and it is
+                 * written down here rather than left as a silent gap.
+                 *
+                 * (An organisation with the leave engine on never reaches this for a leave type
+                 * its policy covers: the engine always checks the balance, even at zero.)
+                 */
+                if ($entitled > 0 && $chargeableDays > $remaining) {
+                    return response()->json([
+                        'status'  => 0,
+                        'message' => 'That is ' . $chargeableDays . ' day(s) of ' . $leaveTypeName
+                            . ' and you have ' . $remaining . ' remaining.',
+                        'errors'  => ['leave_type_id' => ['Not enough ' . $leaveTypeName . ' balance.']],
+                        'balance' => [
+                            'entitled'  => $entitled,
+                            'used'      => $used,
+                            'remaining' => $remaining,
+                            'requested' => $chargeableDays,
+                        ],
+                    ], 422);
+                }
+            }
+
+            $payload = [
+                'sub_institute_id' => $context['sub_institute_id'],
+                'department_id'    => $departmentId,
+                'user_id'          => $userId,
+                'leave_type_id'    => (int) $request->input('leave_type_id'),
+                'day_type'         => $isHalfDay ? '0.5' : '1',
+                'slot'             => $isHalfDay ? $request->input('slot') : null,
+                'from_date'        => $fromDate,
+                'to_date'          => $toDate,
+                'comment'          => $request->input('comment'),
+                // F-95: the cost is computed once, here, and stored - so the reports
+                // sum a column instead of re-deriving a third version of it.
+                'chargeable_days'  => $chargeableDays,
+                'status'           => 'pending',
+            ];
+
+            // Preserve the legacy upsert: re-applying for the same start date edits the
+            // employee's existing pending row rather than creating a duplicate.
+            //
+            // `sent_back` is included deliberately. Sending a request back means
+            // "amend this and try again", and re-submitting is precisely how the
+            // employee does that - so it must land on the SAME row. Matching only
+            // 'pending' meant a sent-back request could never be resubmitted: the
+            // employee got a second leave row and the first sat sent_back for ever,
+            // with its chain going nowhere. Found by reviewing this sprint's own
+            // work; no probe exercised sent_back.
+            /*
+             * F-136. AND IT IS SCOPED TO THE TENANT, which it was not.
+             *
+             * This lookup matched on user_id + from_date alone. Every other query in
+             * store() is tenant-filtered - including the overlap check above - so a
+             * leave row belonging to a DIFFERENT organisation was invisible to the
+             * overlap check but was matched here, and then rewritten by the
+             * ->update($payload) below. $payload carries the caller's own
+             * sub_institute_id, so the update MOVED somebody else's leave request
+             * into the caller's tenant, along with its dates, type and day count.
+             *
+             * There is a live row this reaches:
+             *
+             *   id=221  user_id=86  leave_tenant=1  user_tenant=3  status=pending
+             *
+             * The `sent_back` clause added just above - a fix for F-127 in this same
+             * engagement - WIDENED the set of foreign rows this could reach. A fix
+             * that makes an unnoticed hole bigger is worth recording as such.
+             *
+             * Found by the Sprint 6 review's authorization dimension, which was
+             * never verified because that review hit a session limit. The whole
+             * dimension was carried as "unverified, not refuted" for two sprints.
+             */
+            $existing = DB::table('hrms_emp_leaves')
+                ->where('sub_institute_id', $context['sub_institute_id'])
+                ->where('user_id', $userId)
+                ->where('from_date', $fromDate)
+                ->whereIn('status', ['pending', 'sent_back'])
+                ->whereNull('deleted_at')
+                ->first();
+
+            if ($existing) {
+                $payload['updated_at'] = now();
+                $payload['updated_by'] = $context['user_id'];
+                DB::table('hrms_emp_leaves')->where('id', $existing->id)->update($payload);
+                $leaveId = (int) $existing->id;
+                $message = 'Leave request updated successfully';
+
+                // Editing a pending request does NOT restart its chain. The days may
+                // have changed but the same approvers are still being asked, and
+                // discarding a manager's approval because the employee fixed a typo
+                // would quietly undo work somebody already did.
+                //
+                // Re-submitting a SENT BACK request is the exception, and the whole
+                // point of sending one back: it goes to the front of its own chain
+                // again so the first approver sees the amended version.
+                $chain = array_column($this->workflow->stepsFor($leaveId), 'approver_role');
+
+                if ($chain === []) {
+                    $chain = $this->workflow->openFor($leaveId, (int) $context['sub_institute_id']);
+                } elseif ($existing->status === 'sent_back') {
+                    $this->workflow->reopenFor($leaveId);
+                    $message = 'Leave request updated and sent for approval again';
+                }
+            } else {
+                $payload['created_at'] = now();
+                $payload['created_by'] = $context['user_id'];
+                $leaveId = (int) DB::table('hrms_emp_leaves')->insertGetId($payload);
+                $message = 'Leave applied successfully';
+
+                // F-124. The chain the tenant has configured is frozen onto this
+                // request now, so a later configuration change cannot retroactively
+                // approve it or strand it.
+                $chain = $this->workflow->openFor($leaveId, (int) $context['sub_institute_id']);
+            }
+
+            return compact('existing', 'leaveId', 'message', 'chain');
+        });
+
+        // A refusal: nothing was written (the transaction held no write).
+        if ($placed instanceof \Illuminate\Http\JsonResponse) {
+            return $placed;
         }
+
+        ['existing' => $existing, 'leaveId' => $leaveId, 'message' => $message, 'chain' => $chain] = $placed;
 
         /*
          * F-128. Tell the approver. Until this sprint the module told nobody
@@ -595,6 +657,16 @@ class LeaveRequestApiController extends Controller
         $decision = $request->input('status');
         $step     = $this->workflow->currentStep((int) $id);
         $progress = null;
+
+        // Master Setup, Track 1c. An organisation whose leave engine is on: when this decision would be the LAST one (the request is not waiting on a later step) and the leave policy no
+        // longer allows the request to be approved (a leave type that cannot go below zero, and the balance cannot cover it), say so in words BEFORE anything is recorded.
+        if ($decision === 'approved' && LeaveEngineSwitch::isOn((int) $context['sub_institute_id'])
+            && (!$step || (int) $step['step_order'] >= count($this->workflow->stepsFor((int) $id)))) {
+            $refusal = $this->engineApprovalRefusal((int) $context['sub_institute_id'], (int) $id);
+            if ($refusal !== null) {
+                return response()->json(['status' => 0, 'message' => $refusal], 422);
+            }
+        }
 
         if ($step) {
             // leaveAuthority() already resolved this caller's role_key for check 1
@@ -1038,6 +1110,25 @@ class LeaveRequestApiController extends Controller
         return response()->json(['status' => 1, 'message' => 'Leave request withdrawn successfully']);
     }
 
+    /**
+     * Master Setup, Track 1c. The sentence that says why the leave policy does not allow this request to be approved now, or null when it does (or when the engine does not cover its leave
+     * type). Read only: the applicant's row is locked and the request's own reservation is parked and put back inside one transaction that writes nothing.
+     */
+    private function engineApprovalRefusal(int $tenant, int $leaveId): ?string
+    {
+        return DB::transaction(function () use ($tenant, $leaveId) {
+            $row = DB::table('hrms_emp_leaves')->where('id', $leaveId)->where('sub_institute_id', $tenant)->first();
+            if ($row === null) {
+                return null;
+            }
+            DB::table('tbluser')->where('id', $row->user_id)->lockForUpdate()->first(['id']);
+
+            $plan = (new LeaveRequestEngine())->planApproval($tenant, $row, 'approved');
+
+            return $plan !== null && $plan['blocked'] ? $plan['message'] : null;
+        });
+    }
+
     /** A display name for a user id, or a stable label when there is none. */
     private function employeeName(int $userId): string
     {
@@ -1077,10 +1168,30 @@ class LeaveRequestApiController extends Controller
 
         $updated = 0;
 
-        DB::transaction(function () use ($ids, $status, $hodComments, $hrRemarks, $approverName, $context, $auditDecision, &$updated) {
+        $tenant = (int) $context['sub_institute_id'];
+
+        DB::transaction(function () use ($ids, $status, $hodComments, $hrRemarks, $approverName, $context, $auditDecision, $tenant, &$updated) {
+            $decided = [];   // the requests this call really decided (a request already decided, or one the policy no longer allows, is not one of them)
+
             foreach ($ids as $id) {
+                // Master Setup, Track 1c. The applicant's row is locked for every organisation, so two decisions (or a decision and an application) on one person's leave cannot interleave.
+                $leaveRow = DB::table('hrms_emp_leaves')->where('id', $id)->where('sub_institute_id', $tenant)->first();
+                if ($leaveRow !== null) {
+                    DB::table('tbluser')->where('id', $leaveRow->user_id)->lockForUpdate()->first(['id']);
+                }
+
+                // An organisation whose leave engine is on: how this request is PAID is decided now, from the balance without the request's own reservation. Null when the engine is off,
+                // when the decision is not an approval, or when the person's policy has no rule for the leave type: then nothing below differs from the old code.
+                $plan = null;
+                if ($leaveRow !== null && in_array($status, ['approved', 'approved_lwp'], true) && LeaveEngineSwitch::isOn($tenant)) {
+                    $plan = (new LeaveRequestEngine())->planApproval($tenant, $leaveRow, $status);
+                    if ($plan !== null && $plan['blocked']) {
+                        continue;   // the policy no longer allows it: nothing is written, the request stays pending
+                    }
+                }
+
                 $payload = [
-                    'status'      => $status,
+                    'status'      => $plan['status'] ?? $status,
                     'approved_by' => $approverName,
                     'updated_at'  => now(),
                     'updated_by'  => $context['user_id'],
@@ -1096,15 +1207,26 @@ class LeaveRequestApiController extends Controller
                     $payload['hr_remark_date'] = now();
                 }
 
-                $updated += DB::table('hrms_emp_leaves')
+                // A request is decided once: only a PENDING request can be written here, and the count of rows changed says whether this call was the one that decided it.
+                $changed = DB::table('hrms_emp_leaves')
                     ->where('id', $id)
                     ->where('sub_institute_id', $context['sub_institute_id'])
+                    ->where('status', 'pending')
                     ->update($payload);
+                $updated += $changed;
+
+                if ($changed > 0 || $status === 'pending') {
+                    $decided[] = $id;
+                }
+
+                if ($changed > 0 && $plan !== null) {
+                    (new LeaveRequestEngine())->settle($tenant, (int) $id, $plan);
+                }
             }
 
             // Audit Log: only a BULK decision asks for events (the single decision() already records its own notification event). Same transaction as the update.
-            if ($auditDecision !== null) {
-                $this->auditLeaveDecisions($ids, $status === 'pending' ? 'waiting_next_approver' : $status, $auditDecision, $context);
+            if ($auditDecision !== null && $decided !== []) {
+                $this->auditLeaveDecisions($decided, $status === 'pending' ? 'waiting_next_approver' : $status, $auditDecision, $context);
             }
         });
 
