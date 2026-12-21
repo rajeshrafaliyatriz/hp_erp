@@ -1,7 +1,7 @@
 # Platform Services > Onboarding: progress file
 
 Read this first when you resume. It is the source of truth, not the chat. Updated after every significant step.
-Last updated: 2026-12-21 (Phase 0, before any code).
+Last updated: 2026-12-21 evening: BUILT, VERIFIED ON DEV, COMMITTED (hp_erp 72ea90cb2 on Milan-2, g2gv0 a82722d5 on milan1), NOT pushed, NOT on live/db3.
 
 ## 1. Original requirements (owner, 21 Dec 2026, summarised without loss)
 
@@ -26,18 +26,16 @@ Last updated: 2026-12-21 (Phase 0, before any code).
 
 | Phase | What | Status |
 |---|---|---|
-| 0.1 | progress file + CONTRACT.md | done (this file, CONTRACT.md) |
-| 0.2 | git/ports/migrations re-check | done: hp_erp Milan-2, g2gv0 milan1, many other-session edits; ports 8070/3070 free; newest migration `2027_01_20_090200_...`; docs folder `Docs/platform-services/onboarding/`. **Sentinel ids 99501-99504 and 99601-99606, 99610 are TAKEN by other sessions on dev; mine are 99701 (org A) and the id the real TenantProvisioner returns for org B (dev's next id follows 99610)** |
-| 0.3 | read unslop, impeccable onboard, NextStepsService, MenuRight, platform.php | done |
-| 0.4 | Integrations safety gate | done, PASS with conditions (section 9) |
-| 1 | Track B backend engine | DONE 21 Dec, my own re-run: 119 tests / 2008 assertions green. **Re-opened 21 Dec 13:30: ancestor-chain rule missing (issue 6), fix in progress** |
-| 2 | Track C catalogue | DONE 21 Dec, reviewed by me (copy read, 61 steps in 8 journeys) |
-| 3 | Track F frontend | launched 21 Dec (agent running) |
-| 3b | Track F frontend | DONE 21 Dec (94 onboarding-guide tests + 103 related green; no browser claim by F). My first real-browser look 21 Dec: page renders, 0 console errors, 0 failed requests; copy issue found ("Found 0 of 1" for a fields proof) -> sent to Track B |
-| 4 | Absorb NextStepsService + wizard status (parity gate) | Track A launched 21 Dec ~14:00 IST |
-| 5 | Delete Integrations page (after gate) | Track I launched 21 Dec ~14:00 IST |
-| 6 | Independent verification (oracles, refusal matrix, mutation, browser, axe) | pending |
-| 7 | Design ledger, final report, Gujarati guide + test script | pending |
+| 0 | progress file, CONTRACT, git/ports check, skills read, Integrations safety gate | DONE (gate: PASS with conditions, section 9) |
+| 1 | Track B backend engine | DONE. Re-opened for the parent-chain rule (issue 6), the `fields` wording, the zero rule, readiness (issue 9), `statusesFor`; 60 of 60 mutations caught |
+| 2 | Track C catalogue (61 steps, 8 journeys) | DONE, reviewed by me |
+| 3 | Track F frontend | DONE; browser-verified by me; default tab and "Found" line changed after my first look |
+| 4 | Absorb NextStepsService (dashboard checklist) | DONE through the engine (Track A + B), parity over 72 real viewers; `/api/organization/setup-status` deliberately left (issue 10) |
+| 5 | Delete the Integrations page | DONE (Track I), after the gate |
+| 6 | Independent verification | DONE on dev (section 7) |
+| 7 | Design ledger, Gujarati report and test script, handover | DONE (`DESIGN-LEDGER.md`, `01-REPORT-GUJARATI.md`, `03-USER-GUIDE-GUJARATI.md`, `HANDOVER-ONBOARDING-2026-12-21.md`) |
+| 8 | Commits | hp_erp `72ea90cb2` (249 paths), g2gv0 `a82722d5` (47 paths); the exact tree of g2gv0 was verified in a scratch checkout before the branch moved |
+| open | live / db3 migrations; a first-time-user test; owner decision on the setup wizard | not done (owner) |
 
 ## 4. Key technical decisions
 
@@ -50,33 +48,43 @@ Last updated: 2026-12-21 (Phase 0, before any code).
 - Dev DB only. Live / db3 only on the owner's word, rehearsed first (DB-RULES).
 - Lead commits via a private index (`feedback-shared-index-private-commit`), stage by exact path; no push; no new branches.
 
-## 5. Files (filled as work lands)
+## 5. Files
 
-Lead (verification tooling, `Docs/platform-services/onboarding/_evidence/lead/`):
-- `lead_probe_dev.php` read-only probe (source profiles, CRM menu rows, taken sentinel ids)
-- `onb_sentinel_seed.php` / `onb_sentinel_cleanup.php`: organisation A 99701 (mature: admin, HR, salesperson with CRM rights, employee, no-rights, switched-off, no-role) and organisation B from the REAL `TenantProvisioner` (nine roles, 26 default rights rows, blank profile; plus a new HR manager and employee). **Trial-run 21 Dec: seed OK (10 people, tokens, 482 rights rows copied), cleanup OK (removed exactly those rows: 2 orgs, 14 profiles, 10 users, 482 rights, 34 graph-outbox rows, 1 client); other sessions' sentinel orgs 99501-99504 / 99601-99606 / 99610 untouched [verified].** Finding: `tbluser.user_profile_id` is NOT NULL on dev, so "no role" = profile 0.
-- Dev facts: sidebar oracle endpoint = `GET /user/ajax_sidebar_menu_g2g`; best real source profiles for rights copies: administrator 19, hr_manager 2.
-
-Tracks (filled in when each reports): B backend, C catalogue, F frontend.
+- hp_erp: `app/Domain/Onboarding/**` (Catalogue, Proof, Visibility, State, Engine, Errors, Viewer, OnboardingService), `app/Http/Controllers/Platform/OnboardingController.php`, `app/Console/Commands/OnboardingVerifyCatalogue.php`, `app/Domain/Audit/Catalogue/GettingStarted.php`, two migrations `2027_01_20_100000_...`, `2027_01_20_100100_...`, `routes/platform.php`, `app/Support/MenuRight.php` (`allowed()`), `config/audit.php` (one line), `app/Services/Onboarding/NextStepsService.php` (adapter), tests in `tests/Unit/Onboarding`, `tests/Feature/Onboarding`, docs and evidence here.
+- g2gv0: `app/platform-services/onboarding/page.tsx`, `components/domain/onboarding-guide/*`, `services/onboarding-guide/*`, `lib/onboarding-guide/*`, registry / launcher / icons / access-links, the two shells (return bar), `components/domain/onboarding/next-steps-panel.tsx` (one link), tests.
+- **Files of the Integrations removal (to revert by file if ever needed):** hp_erp `IntegrationController.php`, `WebhookIntegrationTester.php`, the `/integrations` block of `routes/platform.php`, the `webhook` provider in `config/platform_services.php`, the guard row in `config/fields.php`, `tests/Feature/PlatformIntegrationsRoutesGoneTest.php`, the re-pointed help texts (`ReportDeliveryService`, `CrmSmsController`, `ReportMobileSender`, `TenantWhatsappCloud`); g2gv0 `app/platform-services/integration/page.tsx`, `lib/platform/integrations.ts`, `app/integration/page.tsx`, the `integration` registry entry and icon, `lib/platform/integrations-removed.test.ts`, the re-pointed help texts.
+- Lead tooling (`_evidence/lead/`): `onb_sentinel_seed.php`, `onb_sentinel_cleanup.php` (name-guarded), `onb_oracle.php`, `onb_lifecycle.php`, `onb_browser_lib.cjs`, `onb_pass_2_journeys.cjs`, results `oracle-run*.txt`, `lifecycle-run*.txt`, `browser-*.txt`.
+- Dev facts: sidebar oracle endpoint `GET /user/ajax_sidebar_menu_g2g`; `tbluser.user_profile_id` is NOT NULL on dev, so "no role" = profile 0; sentinel organisation ids are auto-assigned (other sessions use the 995xx to 998xx range).
 
 ## 6. Issues found and how they were solved
 
 | # | Issue | Status |
 |---|---|---|
 | 1 | Name "Onboarding" already used by HR hiring tile (registry `platform.onboarding`) | resolved by owner decision |
-| 2 | Launcher shows own-route tiles only when `isRealScreen`; for own routes it is false (`use-platform-destination.ts:57-59`) | to fix in Track F |
-| 3 | Launcher test fixture is stale (still lists Integrations, does not import the real registry) | to fix in Track F |
-| 4 | Three help texts still say "Platform Services -> Integrations" | Phase 5 |
+| 2 | Launcher shows own-route tiles only when `isRealScreen`; for own routes it is false (`use-platform-destination.ts:57-59`) | FIXED: the `onboarding` case returns true |
+| 3 | Launcher test fixture is stale (still lists Integrations, does not import the real registry) | FIXED: derived from the real registry |
+| 4 | Three help texts still say "Platform Services -> Integrations" | FIXED (five found and re-pointed) |
 | 5 | Other sessions use the same sentinel id space: "AU MODULE" seeded tenants 99701/99702 one minute after my first seed and DELETED my organisation A rows (my cleanup would have deleted THEIRS). | Fixed in my tooling: org ids are auto-assigned, cleanup only touches a tenant whose school_setup name still starts "ONB TEST ORG", manifest written at once. Nothing of theirs was touched (my stale deletes affected 0 rows). |
-| 6 | **Engine showed steps the product's own sidebar hides**: the gate checked the leaf row but not its ancestors (examples: crm.ticket when the Support root is stamped to tenant 6 only; competency steps for a brand-new org whose default rights give leaves but not the module root; organization.centers + competency.readiness for an HR profile). Found by my sidebar oracle (P1) over real HTTP; the rights-SQL oracle (P2) agreed with the engine because both implemented the same leaf-only reading. | Track B resumed to add the ancestor-chain rule (status 1, tenant-visible, view right on EVERY ancestor; hidden anchors exempt) with tests + mutation. Open. |
+| 6 | **Engine showed steps the product's own sidebar hides**: the gate checked the leaf row but not its ancestors (examples: crm.ticket when the Support root is stamped to tenant 6 only; competency steps for a brand-new org whose default rights give leaves but not the module root; organization.centers + competency.readiness for an HR profile). Found by my sidebar oracle (P1) over real HTTP; the rights-SQL oracle (P2) agreed with the engine because both implemented the same leaf-only reading. | Track B resumed to add the ancestor-chain rule (status 1, tenant-visible, view right on EVERY ancestor; hidden anchors exempt) with tests + mutation. FIXED and re-verified by my oracle (0 failures). |
 | 7 | A brand-new organisation's administrator has NO People right (403): the hidden management row was granted only to Administrator profiles that existed when the migration ran. Same as every other Platform Services row; the admin can grant it in Role & Permissions. | Documented; verified in the lifecycle pass (grant through the real endpoint, then 200). Possible follow-up: seed it for new organisations in TenantProvisioner (not done; DEFAULT_MENU_RIGHTS uses host-specific ids). |
-| 8 | `onboarding:verify-catalogue` and the integrity test do not check ancestors | follows issue 6 |
+| 8 | `onboarding:verify-catalogue` and the integrity test do not check ancestors | Not done: they check links and columns; the ancestor rule is covered by `MenuChainTest` and the sidebar oracle. Follow-up if wanted |
+| 9 | `competency.readiness` could never become done in an organisation with no readiness rows (a nightly job writes them), so the dashboard would nag for nothing. Found by Track A's parity run | FIXED: no rows = done (as the old checklist said) |
+| 10 | `/api/organization/setup-status` and the setup wizard are a different concept (one-time actions, `cin` rule, choose modules) | LEFT UNTOUCHED with evidence (`_evidence/a/a_setup_status_parity-output.txt`); owner decision |
+| 11 | "Found 0 of 1" under a step that proves filled fields (found in the first real-browser look) | FIXED: no line at zero, a count only before a count, a sentence as written ("Still blank: registered address") |
+| 12 | The page opened on My start for an administrator | FIXED: Organisation setup is the first tab for anyone who has it |
+| 13 | Another session ("AU MODULE") reused my fixed test ids and deleted my rows | FIXED in my tooling (see 5) |
+| 14 | Desktop `PageTabs` tabs are 38 px tall (shared scaffold, another session's uncommitted edits) | OPEN, noted: the 40 px house rule is for a phone and holds at 390 px |
+| 15 | For a person with no role the PRODUCT's own menu calls answer 400 / 403 | Not ours; the guide shows its plain sentence |
 
-## 7. Testing and verification results
+## 7. Testing and verification results (all on dev; live and db3 untouched)
 
-- [verified 21 Dec] `tests/Unit/Onboarding` + `tests/Feature/Onboarding` via the lock script: OK (119 tests, 2008 assertions), my own run, same as Track B's report.
-- [verified 21 Dec, real HTTP on my own server 8070, dev DB] `_evidence/lead/oracle-run1.txt` (partial, A's tokens died when another session took over its id): for B-org and for A-org before it died: P2 (rights SQL) exact-set equal for every person; hidden journeys answer 404 with no step data; overview numbers agree with step lists; D (data) 4/4 for org B; attack matrix: no/made-up token 401, People 403 for everyone without the right, bad `seen` body 422, unknown step 404, cross-org names never listed. P1 (sidebar) found issue 6.
-- Not yet done: Phase 6 re-run after the fix, lifecycle (grant/revoke/real action/new employee/skip persistence), real-browser pass, axe, 390 px, Gujarati script.
+- **Backend PHPUnit** through the lock script: Onboarding Unit + Feature, Audit, ScreenAccess, the dashboard checklist tests, Communication, Fields, Intelligence/Platform: see `final_phpunit` result in the section below. Earlier: 255 tests / 4217 assertions for the four suites; mutation: 60 of 60 caught, 60 of 60 restored with matching sha256 (`_evidence/b/mutation/RESULTS.md`).
+- **Independent oracle over real HTTP** (`_evidence/lead/oracle-run5-final-engine.txt`): 0 failures. Three oracles that do not use the engine's decision code agree for every test person: the product's sidebar endpoint, hand-written rights SQL including the parent chain, and an attack matrix (no token / made-up token 401; People 403 without the right; hidden journeys 404 with no step data; unknown and hidden steps answer alike; a switched-off account 401; another organisation's people never listed).
+- **Lifecycle pass** (`lifecycle-run3.txt`): 0 failures. A screen granted alone stays hidden until its parents are open; a real department created and deleted flips the step with nothing stored; a new employee gets exactly their profile's steps and not a colleague's "seen"; skip / reopen shared across two administrators with one audit row each (idempotent); a personal acknowledgement stays personal; People granted through the real Role & Permissions save, then revoked; a module switched on and off through the real endpoint.
+- **Real browser** (`browser-run2-full-log.txt`, `browser-rerun-S1/S4/S5.txt`): 8 scenarios, all pass after fixing the script's own mistakes (listed in the log history): both doors for three kinds of person, no Integrations anywhere, pinned vs central agree, click-through and return bar naming the step, skip / reload / reopen, a step flipping when the window is focused again, quiet states, phone width, keyboard only, axe 0 violations.
+- **Dashboard checklist parity** (`_evidence/a/final.txt`, `_evidence/b/switch/`): 72 real viewers, identical lists except `readiness` for organisations with no gate rows (intended); 19 queries for an administrator (was 52 before the batched call).
+- **Frontend**: 374 tests pass on exactly the committed tree in a scratch checkout; eslint clean; scoped tsc: no error in these files (9 errors in 9 other files, pre-existing: `<style jsx>` types and `LeaveTypesTab`).
+- Not done: live / db3; a first-time person; the owner's own click-through (`03-USER-GUIDE-GUJARATI.md`).
 
 ## 9. Integrations safety gate (Phase 0.4, read in source, 21 Dec 2026)
 
