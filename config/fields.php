@@ -37,7 +37,10 @@ return [
     'modules' => [
         'organization' => 'Organisation',
         'hrms' => 'HR and leave',
-        'competency' => 'Talent Management',
+        'talent' => 'Talent',
+        'lms' => 'Learning',
+        'competency' => 'Capability',
+        'task' => 'Tasks',
         'crm' => 'Sales, marketing and support',
     ],
 
@@ -485,6 +488,122 @@ return [
             ],
         ],
 
+        // The Holiday calendar. The host's own gate is the leave role matrix (`configure_settings`, always true for an administrator); the role set is the same one Leave types uses.
+        'hrms_holidays' => [
+            'label' => 'Holiday',
+            'plural' => 'Holidays',
+            'module' => 'hrms',
+            'module_label' => 'HRIT Management',
+            'sub_module' => 'Leave management > Leave Configuration',
+            'table' => 'hrms_holidays',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Add holiday',
+                'edit' => 'Edit holiday',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/leave/holidays', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/leave/holidays/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Holiday Name', 'section' => 'details'],
+                ['label' => 'Holiday Date', 'section' => 'details'],
+                ['label' => 'Day Type', 'section' => 'details'],
+                ['label' => 'Description', 'section' => 'details'],
+            ],
+        ],
+
+        // Expense categories. The host's own gate is `profile:admin,hr` on the write routes (RoleKey::ALIASES: administrator, hr_manager, hr_executive), copied exactly.
+        'hrms_expense_categories' => [
+            'label' => 'Expense category',
+            'plural' => 'Expense categories',
+            'module' => 'hrms',
+            'module_label' => 'HRIT Management',
+            'sub_module' => 'Expense management > Expense Categories',
+            'table' => 'hrms_expense_categories',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Add category',
+                'edit' => 'Edit category',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/expenses/categories', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/expenses/categories/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Name', 'section' => 'details'],
+                ['label' => 'Code', 'section' => 'details'],
+                ['label' => 'Limit per expense', 'section' => 'details'],
+                ['label' => 'Description', 'section' => 'details'],
+                ['label' => 'Bill / receipt reference required', 'section' => 'details'],
+                ['label' => 'Active', 'section' => 'details'],
+            ],
+        ],
+
+        // Training sessions (Sessions & Calendar). The host's own gate is the controller's `admin`/`hr` profile check (administrator, hr_manager, hr_executive), copied exactly.
+        'lms_virtual_classroom' => [
+            'label' => 'Training session',
+            'plural' => 'Training sessions',
+            'module' => 'lms',
+            'module_label' => 'Learning Management',
+            'sub_module' => 'Sessions & Calendar',
+            'table' => 'lms_virtual_classroom',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Schedule a session',
+                'edit' => 'Edit session',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/lms/sessions', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/lms/sessions/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Session name', 'section' => 'details'],
+                ['label' => 'Format', 'section' => 'details'],
+                ['label' => 'Seats', 'section' => 'details'],
+                ['label' => 'Part of course', 'section' => 'details'],
+                ['label' => 'Date', 'section' => 'details'],
+                ['label' => 'Start', 'section' => 'details'],
+                ['label' => 'End', 'section' => 'details'],
+                ['label' => 'Trainer', 'section' => 'details'],
+                ['label' => 'Trainer email', 'section' => 'details'],
+                ['label' => 'Join link', 'section' => 'details'],
+                ['label' => 'Venue', 'section' => 'details'],
+                ['label' => 'Description', 'section' => 'details'],
+                ['label' => 'Joining notes', 'section' => 'details'],
+            ],
+        ],
+
         // The encrypted, one-row-per-provider tenant vault used by the delivery
         // settings and the Platform Services integration credentials form. Sender
         // profiles are deliberately not listed here: that form owns smtp_details,
@@ -751,6 +870,202 @@ return [
             ],
         ],
 
+        'gtm_renewals' => [
+            'label' => 'Renewal',
+            'plural' => 'Renewals',
+            'module' => 'crm',
+            'module_label' => 'Sales & Marketing Intelligence',
+            'sub_module' => 'Customers',
+            'table' => 'gtm_renewals',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'executive'],
+                'edit' => ['administrator'],
+            ],
+            'surfaces' => [
+                'create' => 'Record renewal',
+                'edit' => 'Edit renewal',
+                'detail' => 'Renewal details',
+            ],
+            'sections' => ['details' => 'Renewal details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/gtm/renewals', 'surface' => 'create', 'id_from' => 'data.renewal.id'],
+                ['method' => 'PATCH', 'uri' => 'api/gtm/renewals/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Customer account', 'section' => 'details'],
+                ['label' => 'Renewal name', 'section' => 'details'],
+                ['label' => 'Renewal date', 'section' => 'details'],
+                ['label' => 'Amount', 'section' => 'details'],
+                ['label' => 'Currency', 'section' => 'details'],
+                ['label' => 'Owner', 'section' => 'details'],
+            ],
+        ],
+
+        's_competency_frameworks' => [
+            'label' => 'Competency framework',
+            'plural' => 'Competency frameworks',
+            'module' => 'competency',
+            'module_label' => 'Capability Intelligence',
+            'sub_module' => 'Capability Model > Frameworks & Requirements',
+            'table' => 's_competency_frameworks',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            // The host's own gate is `capgate:/module/capability-intelligence/competency-framework@add|@edit`: the rights matrix on that screen (an administrator is always let in, which a record rule cannot say).
+            'policy' => [
+                'type' => 'menu_right',
+                'links' => ['/module/capability-intelligence/competency-framework'],
+            ],
+            'surfaces' => [
+                'create' => 'Create framework',
+                'edit' => 'Edit framework',
+                'detail' => 'Framework details',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/competency/frameworks', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/competency/frameworks/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Framework name', 'section' => 'details'],
+                ['label' => 'Version', 'section' => 'details'],
+                ['label' => 'Status', 'section' => 'details'],
+                ['label' => 'Job role', 'section' => 'details'],
+                ['label' => 'Description', 'section' => 'details'],
+            ],
+        ],
+
+        's_competency_assessment_cycles' => [
+            'label' => 'Review cycle',
+            'plural' => 'Review cycles',
+            'module' => 'competency',
+            'module_label' => 'Capability Intelligence',
+            'sub_module' => 'Assess & Review > Competency Assessments',
+            'table' => 's_competency_assessment_cycles',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            // The host's own gate is `capgate:/module/lms/assessments@add|@edit`: the rights matrix on that screen (an administrator is always let in, which a record rule cannot say).
+            'policy' => [
+                'type' => 'menu_right',
+                'links' => ['/module/lms/assessments'],
+            ],
+            'surfaces' => [
+                'create' => 'New review cycle',
+                'edit' => 'Edit review cycle',
+                'detail' => 'Review cycle details',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/competency/assessment-cycles', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/competency/assessment-cycles/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Name', 'section' => 'details'],
+                ['label' => 'Type', 'section' => 'details'],
+                ['label' => 'Framework', 'section' => 'details'],
+                ['label' => 'Start date', 'section' => 'details'],
+                ['label' => 'End date', 'section' => 'details'],
+            ],
+        ],
+
+        's_performance_goals' => [
+            'label' => 'Performance goal',
+            'plural' => 'Performance goals',
+            'module' => 'talent',
+            'module_label' => 'Talent Management',
+            'sub_module' => 'Performance Reviews & Appraisals',
+            'table' => 's_performance_goals',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            // The host's own gate is `subject:people_managers` (App\Support\SubjectAuthority::PEOPLE_MANAGERS) on the write routes.
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive', 'reporting_manager', 'department_head'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive', 'reporting_manager', 'department_head'],
+            ],
+            'surfaces' => [
+                'create' => 'Add goal',
+                'edit' => 'Edit goal',
+                'detail' => 'Goal details',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/performance/goals', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/performance/goals/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Employee', 'section' => 'details'],
+                ['label' => 'Goal title', 'section' => 'details'],
+                ['label' => 'Category', 'section' => 'details'],
+                ['label' => 'Weightage %', 'section' => 'details'],
+                ['label' => 'Metric', 'section' => 'details'],
+                ['label' => 'Unit', 'section' => 'details'],
+                ['label' => 'Target value', 'section' => 'details'],
+                ['label' => 'Achieved value', 'section' => 'details'],
+                ['label' => 'Start date', 'section' => 'details'],
+                ['label' => 'Due date', 'section' => 'details'],
+                ['label' => 'Progress %', 'section' => 'details'],
+                ['label' => 'Status', 'section' => 'details'],
+                ['label' => 'Description', 'section' => 'details'],
+            ],
+        ],
+
+        's_performance_appraisals' => [
+            'label' => 'Performance appraisal',
+            'plural' => 'Performance appraisals',
+            'module' => 'talent',
+            'module_label' => 'Talent Management',
+            'sub_module' => 'Performance Reviews & Appraisals',
+            'table' => 's_performance_appraisals',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            // The host's own gate is `subject:record_owners` (App\Support\SubjectAuthority::RECORD_OWNERS) on the write routes.
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'New appraisal',
+                'edit' => 'Edit appraisal',
+                'detail' => 'Appraisal details',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/performance/appraisals', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/performance/appraisals/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'Employee', 'section' => 'details'],
+                ['label' => 'Final rating (0-5)', 'section' => 'details'],
+                ['label' => 'Recommendation', 'section' => 'details'],
+                ['label' => 'Current designation', 'section' => 'details'],
+                ['label' => 'Proposed designation', 'section' => 'details'],
+                ['label' => 'Current grade', 'section' => 'details'],
+                ['label' => 'Proposed grade', 'section' => 'details'],
+                ['label' => 'Effective date', 'section' => 'details'],
+                ['label' => 'Status', 'section' => 'details'],
+                ['label' => 'Remarks', 'section' => 'details'],
+            ],
+        ],
+
         'crm_leads' => [
             'label' => 'Lead', 'plural' => 'Leads', 'module' => 'crm', 'module_label' => 'Sales & Marketing Intelligence', 'sub_module' => 'Marketing > Leads',
             'table' => 'crm_leads', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
@@ -881,6 +1196,101 @@ return [
                 ['method' => 'PUT', 'uri' => 'api/crm/assets/{id}', 'surface' => 'edit'],
             ], 'built_in' => [],
         ],
+        // Email templates (Support > Email Templates). The host's own gate is `platformright:/module/crm/support/email-templates,add` on create and `,edit` on update; the same screen row is the rule here.
+        'crm_email_templates' => [
+            'label' => 'Email Template', 'plural' => 'Email templates', 'module' => 'crm', 'module_label' => 'Support', 'sub_module' => 'Email Templates',
+            'table' => 'crm_email_templates', 'id_column' => 'id', 'org_column' => 'sub_institute_id', 'deleted_column' => 'deleted_at', 'exclude_when_set' => null,
+            'policy' => ['type' => 'menu_right', 'links' => ['/module/crm/support/email-templates']],
+            'surfaces' => ['create' => 'Add email template', 'edit' => 'Edit email template', 'detail' => 'Email template page'],
+            'sections' => ['details' => 'Additional details'], 'default_section' => 'details', 'guard' => [
+                ['method' => 'POST', 'uri' => 'api/crm/email-templates', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/crm/email-templates/{id}', 'surface' => 'edit'],
+            ], 'built_in' => [
+                ['label' => 'Name', 'section' => 'details'],
+                ['label' => 'Folder', 'section' => 'details'],
+                ['label' => 'Subject', 'section' => 'details'],
+                ['label' => 'Body', 'section' => 'details'],
+                ['label' => 'Assigned To', 'section' => 'details'],
+            ],
+        ],
+        // ── Task Management > Backlog ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+        // The host's own gate on the two write routes is `task.permission:task.create`, which is NOT one of the privileged abilities: any signed-in person passes it, and reads are open to the
+        // organisation. So every role the platform defines may see and change the answers (RoleKey::ALL); a person whose role cannot be resolved is not in the list, which is narrower than the host.
+        'task_management_backlog_items' => [
+            'label' => 'Backlog item',
+            'plural' => 'Backlog items',
+            'module' => 'task',
+            'module_label' => 'Task Management',
+            'sub_module' => 'Backlog',
+            'table' => 'task_management_backlog_items',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['employee', 'reporting_manager', 'department_head', 'hr_executive', 'hr_manager', 'administrator', 'executive', 'auditor', 'recruiter'],
+                'edit' => ['employee', 'reporting_manager', 'department_head', 'hr_executive', 'hr_manager', 'administrator', 'executive', 'auditor', 'recruiter'],
+            ],
+            'surfaces' => [
+                'create' => 'Add to backlog',
+                'edit' => 'Edit backlog item',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/task-management/backlog', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/task-management/backlog/{id}', 'surface' => 'edit'],
+            ],
+            'built_in' => [
+                ['label' => 'What needs doing', 'section' => 'details'],
+                ['label' => 'Notes', 'section' => 'details'],
+                ['label' => 'Type', 'section' => 'details'],
+                ['label' => 'Priority', 'section' => 'details'],
+                ['label' => 'Workstream', 'section' => 'details'],
+            ],
+        ],
+        // ── Talent > Administration ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+        // The hiring team roster (Administration > Permissions). The host routes are `profile:admin,hr` for writes and `profile:admin,hr,recruiter` for the roster, so a recruiter sees
+        // the answers and cannot change them. The roster has an Add dialog and an Activate/Deactivate button (a PUT of `active`); it has no edit form of its own.
+        'talent_team_members' => [
+            'label' => 'Hiring team member',
+            'plural' => 'Hiring team members',
+            'module' => 'talent',
+            'module_label' => 'Talent Management',
+            'sub_module' => 'Administration',
+            'table' => 'talent_team_members',
+            'id_column' => 'id',
+            'org_column' => 'sub_institute_id',
+            'deleted_column' => 'deleted_at',
+            'exclude_when_set' => null,
+            'policy' => [
+                'type' => 'role_set',
+                'view' => ['administrator', 'hr_manager', 'hr_executive', 'recruiter'],
+                'edit' => ['administrator', 'hr_manager', 'hr_executive'],
+            ],
+            'surfaces' => [
+                'create' => 'Add to the hiring team',
+                'edit' => 'Edit hiring team member',
+            ],
+            'sections' => ['details' => 'Additional details'],
+            'default_section' => 'details',
+            'guard' => [
+                ['method' => 'POST', 'uri' => 'api/talent/hiring-team', 'surface' => 'create', 'id_from' => 'data.id'],
+                ['method' => 'PUT', 'uri' => 'api/talent/hiring-team/{id}', 'surface' => 'edit'],
+            ],
+            // Read from components/domain/talent/administration/hiring-team-panel.tsx (AddMemberDialog), 21 Dec 2026.
+            'built_in' => [
+                ['label' => 'Employee', 'section' => 'details'],
+                ['label' => 'Role', 'section' => 'details'],
+                ['label' => 'Department', 'section' => 'details'],
+            ],
+        ],
+
+        // ── Talent > Recruitment ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+        // Interview schedules: the Schedule interview / Reschedule interview drawer. The host is Route::resource('interview-schedules', ...) behind `profile:admin,hr,recruiter`, so the same
+        // people read and write. The resource's record parameter is `interview_schedule` (not `id`), and its edit is PUT or PATCH; the legacy `PUT api/interview-schedules` (customUpdate,
+        // id in the body) has no screen that calls it and is left unguarded.
     ],
 
     /*

@@ -28,6 +28,7 @@ class FieldCrmGuardTest extends TestCase
         'crm_leads' => 'CrmLeadController', 'crm_contacts' => 'CrmContactController', 'crm_organizations' => 'CrmOrganizationController', 'crm_campaigns' => 'CrmCampaignController',
         'crm_opportunities' => 'CrmOpportunityController', 'crm_quotes' => 'CrmQuoteController', 'crm_sales_orders' => 'CrmSalesOrderController', 'crm_invoices' => 'CrmInvoiceController',
         'crm_tickets' => 'CrmTicketController', 'crm_assets' => 'CrmAssetController', 'crm_faqs' => 'CrmFaqController', 'crm_service_contracts' => 'CrmServiceContractController',
+        'crm_email_templates' => 'CrmEmailTemplateController',
     ];
 
     /** CRM records that have no entry on purpose, and why: a record has to be on one list or the other, so a new one cannot be forgotten. */

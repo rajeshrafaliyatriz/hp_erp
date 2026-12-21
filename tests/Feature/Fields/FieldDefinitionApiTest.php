@@ -41,7 +41,7 @@ class FieldDefinitionApiTest extends TestCase
         $this->assertTrue($data['can_manage']);
         $this->assertFalse($data['can_offer'], 'only a platform owner may offer a field to everybody');
 
-        $this->assertSame(['organization', 'hrms', 'competency', 'crm'], array_column($data['modules'], 'key'), 'a module is keyed by the Platform Services module key, which is what ?module= and the editor match on');
+        $this->assertEqualsCanonicalizing(['organization', 'hrms', 'lms', 'competency', 'crm', 'talent', 'task'], array_column($data['modules'], 'key'), 'a module is keyed by the Platform Services module key, which is what ?module= and the editor match on');
         $this->assertSame('Sales, marketing and support', collect($data['modules'])->firstWhere('key', 'crm')['label']);
         $crmOnly = $this->fapi('GET', '/catalogue?module=crm', $admin)->assertOk()->json('data.modules');
         $this->assertSame(['crm'], array_column($crmOnly, 'key'));

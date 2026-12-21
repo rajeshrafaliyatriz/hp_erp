@@ -650,6 +650,9 @@ return [
         // for the matching tenant-ownership check this table needed.
         'hrms_emp_leaves' => ['label' => 'Leave request', 'module' => 'hrms'],
         'hrms_leave_types' => ['label' => 'Leave type', 'module' => 'hrms'],
+        'hrms_holidays' => ['label' => 'Holiday', 'module' => 'hrms'],
+        'hrms_expense_categories' => ['label' => 'Expense category', 'module' => 'hrms'],
+        'lms_virtual_classroom' => ['label' => 'Training session', 'module' => 'lms'],
         'g2g_integration_credentials' => ['label' => 'Integration credential', 'module' => 'organization'],
         'org_locations' => ['label' => 'Center', 'module' => 'organization'],
         'org_details' => ['label' => 'Organization profile', 'module' => 'organization'],
@@ -665,6 +668,11 @@ return [
         'gtm_outreach_messages' => ['label' => 'Outreach message', 'module' => 'crm'],
         'gtm_segments' => ['label' => 'Segment', 'module' => 'crm'],
         'gtm_campaigns' => ['label' => 'Campaign', 'module' => 'crm'],
+        'gtm_renewals' => ['label' => 'Renewal', 'module' => 'crm'],
+        's_competency_frameworks' => ['label' => 'Competency framework', 'module' => 'competency'],
+        's_competency_assessment_cycles' => ['label' => 'Review cycle', 'module' => 'competency'],
+        's_performance_goals' => ['label' => 'Performance goal', 'module' => 'talent'],
+        's_performance_appraisals' => ['label' => 'Performance appraisal', 'module' => 'talent'],
         // CRM Marketing migration. The system fields confirmed from the
         // legacy CRM (Lead Status, Account Type, Campaign Status, etc.) are
         // real columns on these tables, not custom fields - this entry only
@@ -689,6 +697,9 @@ return [
         'crm_faqs' => ['label' => 'FAQ', 'module' => 'crm'],
         'crm_service_contracts' => ['label' => 'Service Contract', 'module' => 'crm'],
         'crm_assets' => ['label' => 'Asset', 'module' => 'crm'],
+        'crm_email_templates' => ['label' => 'Email Template', 'module' => 'crm'],
+        'task_management_backlog_items' => ['label' => 'Backlog item', 'module' => 'task'],
+        'talent_team_members' => ['label' => 'Hiring team member', 'module' => 'talent'],
     ],
 
     /*
