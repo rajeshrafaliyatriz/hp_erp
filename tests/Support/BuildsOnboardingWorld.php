@@ -106,6 +106,7 @@ trait BuildsOnboardingWorld
             $t->id();
             $t->unsignedBigInteger('sub_institute_id');
             $t->unsignedBigInteger('offer_id');
+            $t->unsignedBigInteger('application_id')->nullable();   // the real table has it (SHOW COLUMNS); statusChangeRefusal() asks by application
             $t->string('decision', 20)->default('pending');
             $t->unsignedBigInteger('accepted_employee_id')->nullable();
             $t->timestamp('deleted_at')->nullable();

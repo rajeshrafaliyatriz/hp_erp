@@ -407,6 +407,11 @@ class talent_jobapplicationcontroller extends Controller
                 return response()->json(['message' => 'A candidate cannot be shortlisted after an offer has been sent or the candidate has been hired.'], 422);
             }
 
+            // Same lifecycle rules as updateStatus(): the board and the stage select both land here.
+            if ($request->filled('status') && ($refusal = $application->statusChangeRefusal((string) $request->status))) {
+                return response()->json(['message' => $refusal], 422);
+            }
+
             // 🧩 Update job info if job_id is changed
             if ($request->filled('job_id')) {
                 $jobData = talent_jobposting::where('id', $request->job_id)
@@ -545,6 +550,11 @@ public function updateStatus(Request $request, $id)
 
             if ($request->status === 'Shortlisted' && $application->hasReachedOfferOrHiredStage()) {
                 return response()->json(['message' => 'A candidate cannot be shortlisted after an offer has been sent or the candidate has been hired.'], 422);
+            }
+
+            // Hired is earned by an accepted offer, Offered by an offer that exists, and a hire is frozen: see talent_jobapplication::statusChangeRefusal.
+            if ($refusal = $application->statusChangeRefusal((string) $request->status)) {
+                return response()->json(['message' => $refusal], 422);
             }
 
             // 🧠 Update status only. The actor is the token's owner - the tenant

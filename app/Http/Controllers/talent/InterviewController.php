@@ -159,6 +159,15 @@ class InterviewController extends Controller
             ], 404);
         }
 
+        // A candidate whose offer was accepted is an employee: a decision can no longer change their application.
+        $decided = talent_jobapplication::where('id', $candidateId)->where('sub_institute_id', $subInstituteId)->first();
+        if ($decided && $decided->hasAcceptedOffer()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'This candidate has already been hired, so the decision can no longer be changed.',
+            ], 422);
+        }
+
         DB::transaction(function () use ($evaluation, $candidateId, $decision, $request, $subInstituteId) {
             if ($evaluation) {
                 $updateData = ['status' => $decision];
@@ -170,14 +179,22 @@ class InterviewController extends Controller
 
             // Tenant-scoped. This update carried no tenant predicate, so a decision
             // recorded against a foreign candidate id would have written to it.
-            talent_jobapplication::where('id', $candidateId)
-                ->where('sub_institute_id', $subInstituteId)
-                ->update(['status' => $decision, 'updated_at' => now()]);
+            //
+            // A decision to HIRE is a decision, recorded on the evaluation above; it is not the hire. The application becomes Hired when the offer is accepted (which is also what
+            // creates the employee), so 'Hired' is never written to it from here: it used to be, which is how applications became Hired with nobody behind them. Every
+            // other decision still moves the application as before.
+            if ($decision !== 'Hired') {
+                talent_jobapplication::where('id', $candidateId)
+                    ->where('sub_institute_id', $subInstituteId)
+                    ->update(['status' => $decision, 'updated_at' => now()]);
+            }
         });
 
         return response()->json([
             'status'  => true,
-            'message' => 'Hiring decision recorded successfully',
+            'message' => $decision === 'Hired'
+                ? 'Hiring decision recorded. Create the offer next: the candidate becomes Hired when the offer is accepted.'
+                : 'Hiring decision recorded successfully',
             'data'    => [
                 'candidate_id' => (int) $candidateId,
                 'decision'     => $decision,

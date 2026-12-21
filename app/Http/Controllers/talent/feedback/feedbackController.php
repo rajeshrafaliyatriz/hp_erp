@@ -195,10 +195,10 @@ class feedbackController extends Controller
             'status'               => $request->status ?? 'draft',
         ]);
 
-        // Update status in talent_job_applications
+        // Feedback completes the INTERVIEW stage; it never pulls a candidate back out of Offered / Hired / Rejected (it used to overwrite whatever the status was).
         talent_jobapplication::where('id', $request->candidate_id)
             ->where('sub_institute_id', $subInstituteId)
-            ->update(['status' => 'Completed']);
+            ->first()?->advanceTo('Completed');
 
         // Update status in talent_interview_schedules
         talent_interviewschedules::where('applicant_id', $request->candidate_id)

@@ -72,4 +72,5 @@ def main():
     print(f"RESULT label={label} email={email} application={app_id} offer={offer_id}")
 
 
-main()
+if __name__ == "__main__":
+    main()

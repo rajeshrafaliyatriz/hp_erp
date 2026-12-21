@@ -163,6 +163,9 @@ class talent_interviewschedulescontroller extends Controller
                 'message' => 'An interview cannot be scheduled after an offer has been sent or the candidate has been hired.',
             ], 422);
         }
+        if (strcasecmp((string) $candidate->status, 'Rejected') === 0) {
+            return response()->json(['message' => 'An interview cannot be scheduled for a rejected candidate.'], 422);
+        }
 
         try {
             $objtalent = new talent_interviewschedules();
@@ -186,6 +189,9 @@ class talent_interviewschedulescontroller extends Controller
             $objtalent->panel_id = $request->panel_id;
 
             if ($objtalent->save()) {
+                // Scheduling is what moves the candidate to Interview Scheduled (forward only).
+                $candidate->advanceTo('Interview Scheduled');
+
                 return response()->json(['message' => 'added successfully !!','data' => $objtalent], 200);
             }
 

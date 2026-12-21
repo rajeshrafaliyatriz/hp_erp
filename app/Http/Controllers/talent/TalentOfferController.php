@@ -144,6 +144,15 @@ class TalentOfferController extends Controller
             return response()->json(['message' => 'Application does not belong to this job posting'], 422);
         }
 
+        // An offer is made to someone still in the running. A rejected candidate gets none; a candidate whose offer was already accepted is an employee - a second offer
+        // would, and used to, delete the first one's rows (the acceptance included) while the employee stayed.
+        if (strcasecmp((string) $application->status, 'Rejected') === 0) {
+            return response()->json(['message' => 'This candidate was rejected, so an offer cannot be made.'], 422);
+        }
+        if ($application->hasAcceptedOffer()) {
+            return response()->json(['message' => 'This candidate already accepted an offer and is an employee.'], 422);
+        }
+
         if ($request->filled('reportmanager') && !tbluserModel::where('id', $request->reportmanager)
             ->where('sub_institute_id', $sub_institute_id)
             ->exists()) {
@@ -171,26 +180,16 @@ class TalentOfferController extends Controller
                 // Set updated_at to null for new records
                 DB::table('talent_offers')->where('id', $offer->id)->update(['updated_at' => null]);
 
-                // Delete old offer letters from DigitalOcean for the same application
-                $existingOffers = TalentOffer::where('application_id', $request->application_id)
-                    ->whereNotNull('offer_letter_url')
+                // A newer offer SUPERSEDES the earlier open ones: they can no longer be accepted (expired), but they stay - rows, letters and links - as the record of what
+                // was offered. This used to DELETE the old rows (and their letters), which the foreign key from talent_offer_acceptances turned into deleting a recorded answer.
+                TalentOffer::where('application_id', $request->application_id)
+                    ->where('sub_institute_id', $sub_institute_id)
                     ->where('id', '!=', $offer->id)
-                    ->get();
-                foreach ($existingOffers as $existingOffer) {
-                    $url = $existingOffer->offer_letter_url;
-                    $baseUrl = 'https://' . env('DO_SPACES_BUCKET') . '.' . env('DO_SPACES_REGION') . '.digitaloceanspaces.com/';
-                    if (str_starts_with($url, $baseUrl)) {
-                        $file_path = str_replace($baseUrl, '', $url);
-                        try {
-                            Storage::disk('digitalocean')->delete($file_path);
-                            Log::info('Deleted old offer letter: ' . $file_path);
-                            $existingOffer->delete(); // Delete the old offer record
-                        } catch (\Exception $e) {
-                            Log::error('Failed to delete old offer letter: ' . $e->getMessage());
-                        }
-                    }
-                
-                }
+                    ->whereIn('status', ['draft', 'sent'])
+                    ->update(['status' => 'expired']);
+
+                // Creating the offer is what moves the candidate to Offered (forward only), not something each screen has to remember to send.
+                $application->advanceTo('Offered');
 
                 /*
                  * ROUND 4. HOLD THE SEND WHEN A PLATFORM CHAIN IS ACTIVE.
