@@ -1,0 +1,882 @@
+{
+    "summary": {
+        "spec": "task-private",
+        "run_id": "167abd",
+        "at": "2026-12-21T10:42:21+00:00",
+        "server": {
+            "tag_enabled": true,
+            "tag": 2099701000,
+            "session_server_id": 2099701000,
+            "connection_id": 29530,
+            "binlog_format": "ROW",
+            "row_image": "FULL",
+            "annotate_rows": true,
+            "server_version": "10.11.9-MariaDB-log"
+        },
+        "actions": 6,
+        "gaps": 0,
+        "oracle_errors": 0,
+        "verdicts": {
+            "EXPLAINED": 6
+        }
+    },
+    "results": [
+        {
+            "id": "PV-1 private entry created",
+            "module": "task",
+            "section": "task",
+            "actor": "a_admin",
+            "tenant": 99701,
+            "method": "POST",
+            "uri": "/api/task-management/calendar/events",
+            "expect": {
+                "audit_module": "task",
+                "tables_written_any": [
+                    "task_management_calendar_events"
+                ]
+            },
+            "debug": null,
+            "http_status": 201,
+            "response_message": "Event created successfully.",
+            "verdict": "EXPLAINED",
+            "reason": "one domain event task.calendar_event_created (module task, data_quality partial, 0 field change rows)",
+            "expected_verdict": "EXPLAINED",
+            "types_ok": null,
+            "tables_ok": true,
+            "ok": true,
+            "business_changes": [
+                {
+                    "table": "task_management_calendar_events",
+                    "op": "INSERT",
+                    "rows": 1,
+                    "pks": [
+                        "19"
+                    ],
+                    "changed": []
+                }
+            ],
+            "technical_changes": [
+                {
+                    "table": "personal_access_tokens",
+                    "ops": {
+                        "UPDATE": 1
+                    },
+                    "reason": "Sanctum stamps last_used_at on the token of every authenticated API request"
+                }
+            ],
+            "audit": {
+                "events_of_this_organisation": [
+                    {
+                        "id": 14203,
+                        "type": "task.calendar_event_created",
+                        "module": "task",
+                        "sub_module": "Calendar",
+                        "summary": "Mira AUMod created the calendar event (private: details withheld)",
+                        "data_quality": "partial",
+                        "tenant": 99701,
+                        "actor_id": "1484",
+                        "outcome": "success",
+                        "txn": 2,
+                        "in_table": true,
+                        "field_changes_in_table": 0,
+                        "table_matches_binlog": true,
+                        "origin": "domain"
+                    }
+                ],
+                "events_of_other_organisations": [],
+                "field_change_rows_in_binlog": 0,
+                "legacy_log_rows": 0,
+                "updates_or_deletes_of_audit_rows": 0,
+                "table_matches_binlog": true,
+                "events_in_table_not_attributed": [],
+                "timing": "in a SEPARATE transaction AFTER the business write (1) [after-response]"
+            },
+            "queued_work": [],
+            "transactions": [
+                {
+                    "index": 0,
+                    "gtid": "0-2099701000-8795471",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": false,
+                    "phase": "during-request",
+                    "end_pos": 963503455,
+                    "tables": [
+                        "hp_erp.personal_access_tokens"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "gtid": "0-2099701000-8795475",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": true,
+                    "audit": false,
+                    "phase": "during-request",
+                    "end_pos": 963509632,
+                    "tables": [
+                        "hp_erp.task_management_calendar_events"
+                    ]
+                },
+                {
+                    "index": 2,
+                    "gtid": "0-2099701000-8795480",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": true,
+                    "phase": "after-response",
+                    "end_pos": 963517033,
+                    "tables": [
+                        "hp_erp.g2g_event"
+                    ]
+                }
+            ],
+            "attribution": {
+                "groups_attributed": 3,
+                "by": {
+                    "server_id": 3,
+                    "gtid": 3
+                },
+                "other_sessions_groups_in_slice": 11,
+                "tag": 2099701000,
+                "connection_ids": [
+                    29530
+                ],
+                "warnings": []
+            },
+            "binlog": {
+                "from": {
+                    "file": "mysql-bin.000091",
+                    "pos": 963496196
+                },
+                "to": {
+                    "file": "mysql-bin.000091",
+                    "pos": 963517033
+                },
+                "complete": true,
+                "events_parsed": 74
+            },
+            "connections_opened_by_the_application": [
+                "mysql"
+            ],
+            "other_connection_warning": [],
+            "statements": [
+                [
+                    "update `personal_access_tokens` set `last_used_at` = '2026-12-21 10:42:16', `expires_at` = '2027-01-20 10:42:16' where `id` = 7235"
+                ],
+                [
+                    "insert into `task_management_calendar_events` (`sub_institute_id`, `syear`, `title`, `description`, `location`, `start_at`, `end_at`, `all_day`, `status`, `visibility`, `owner_id`, `linked_type`, `linked_id`, `created_by`, `created_at`, `updated_at`) values (99701, '2026', 'SECRETPLAN 167abd', 'SECR...[177 more]"
+                ],
+                [
+                    "insert into `g2g_event` (`event_uuid`, `type`, `sub_institute_id`, `entity_type`, `entity_id`, `actor_id`, `acting_for_id`, `payload`, `metadata`, `correlation_id`, `causation_id`, `idempotency_key`, `occurred_at`, `recorded_at`, `module`, `sub_module`, `tier`, `outcome`, `actor_kind`, `actor_label`...[937 more]"
+                ]
+            ]
+        },
+        {
+            "id": "PV-2 private entry edited",
+            "module": "task",
+            "section": "task",
+            "actor": "a_admin",
+            "tenant": 99701,
+            "method": "PUT",
+            "uri": "/api/task-management/calendar/events/19",
+            "expect": {
+                "audit_module": "task",
+                "tables_written_any": [
+                    "task_management_calendar_events"
+                ]
+            },
+            "debug": null,
+            "http_status": 200,
+            "response_message": "Event updated successfully.",
+            "verdict": "EXPLAINED",
+            "reason": "one domain event task.calendar_event_updated (module task, data_quality partial, 0 field change rows)",
+            "expected_verdict": "EXPLAINED",
+            "types_ok": null,
+            "tables_ok": true,
+            "ok": true,
+            "business_changes": [
+                {
+                    "table": "task_management_calendar_events",
+                    "op": "UPDATE",
+                    "rows": 1,
+                    "pks": [
+                        "19"
+                    ],
+                    "changed": [
+                        "title",
+                        "location",
+                        "start_at",
+                        "end_at",
+                        "updated_by",
+                        "updated_at"
+                    ]
+                }
+            ],
+            "technical_changes": [],
+            "audit": {
+                "events_of_this_organisation": [
+                    {
+                        "id": 14204,
+                        "type": "task.calendar_event_updated",
+                        "module": "task",
+                        "sub_module": "Calendar",
+                        "summary": "Mira AUMod changed the calendar event (private: details withheld)",
+                        "data_quality": "partial",
+                        "tenant": 99701,
+                        "actor_id": "1484",
+                        "outcome": "success",
+                        "txn": 1,
+                        "in_table": true,
+                        "field_changes_in_table": 0,
+                        "table_matches_binlog": true,
+                        "origin": "domain"
+                    }
+                ],
+                "events_of_other_organisations": [],
+                "field_change_rows_in_binlog": 0,
+                "legacy_log_rows": 0,
+                "updates_or_deletes_of_audit_rows": 0,
+                "table_matches_binlog": true,
+                "events_in_table_not_attributed": [],
+                "timing": "in a SEPARATE transaction AFTER the business write (1) [after-response]"
+            },
+            "queued_work": [],
+            "transactions": [
+                {
+                    "index": 0,
+                    "gtid": "0-2099701000-8795490",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": true,
+                    "audit": false,
+                    "phase": "during-request",
+                    "end_pos": 963531057,
+                    "tables": [
+                        "hp_erp.task_management_calendar_events"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "gtid": "0-2099701000-8795495",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": true,
+                    "phase": "after-response",
+                    "end_pos": 963537540,
+                    "tables": [
+                        "hp_erp.g2g_event"
+                    ]
+                }
+            ],
+            "attribution": {
+                "groups_attributed": 2,
+                "by": {
+                    "server_id": 2,
+                    "gtid": 2
+                },
+                "other_sessions_groups_in_slice": 8,
+                "tag": 2099701000,
+                "connection_ids": [
+                    29530
+                ],
+                "warnings": []
+            },
+            "binlog": {
+                "from": {
+                    "file": "mysql-bin.000091",
+                    "pos": 963523609
+                },
+                "to": {
+                    "file": "mysql-bin.000091",
+                    "pos": 963537540
+                },
+                "complete": true,
+                "events_parsed": 51
+            },
+            "connections_opened_by_the_application": [
+                "mysql"
+            ],
+            "other_connection_warning": [],
+            "statements": [
+                [
+                    "update `task_management_calendar_events` set `title` = 'SECRETPLAN 167abd v2', `location` = 'SECRETROOM 2', `start_at` = '2026-12-22 10:30:00', `end_at` = '2026-12-22 11:30:00', `all_day` = 0, `visibility` = 'PRIVATE', `updated_by` = 1484, `updated_at` = '2026-12-21 10:42:18' where `id` = 19"
+                ],
+                [
+                    "insert into `g2g_event` (`event_uuid`, `type`, `sub_institute_id`, `entity_type`, `entity_id`, `actor_id`, `acting_for_id`, `payload`, `metadata`, `correlation_id`, `causation_id`, `idempotency_key`, `occurred_at`, `recorded_at`, `module`, `sub_module`, `tier`, `outcome`, `actor_kind`, `actor_label`...[943 more]"
+                ]
+            ]
+        },
+        {
+            "id": "PV-3 private entry made public",
+            "module": "task",
+            "section": "task",
+            "actor": "a_admin",
+            "tenant": 99701,
+            "method": "PUT",
+            "uri": "/api/task-management/calendar/events/19",
+            "expect": {
+                "audit_module": "task",
+                "tables_written_any": [
+                    "task_management_calendar_events"
+                ]
+            },
+            "debug": null,
+            "http_status": 200,
+            "response_message": "Event updated successfully.",
+            "verdict": "EXPLAINED",
+            "reason": "one domain event task.calendar_event_updated (module task, data_quality partial, 0 field change rows)",
+            "expected_verdict": "EXPLAINED",
+            "types_ok": null,
+            "tables_ok": true,
+            "ok": true,
+            "business_changes": [
+                {
+                    "table": "task_management_calendar_events",
+                    "op": "UPDATE",
+                    "rows": 1,
+                    "pks": [
+                        "19"
+                    ],
+                    "changed": [
+                        "title",
+                        "location",
+                        "visibility"
+                    ]
+                }
+            ],
+            "technical_changes": [],
+            "audit": {
+                "events_of_this_organisation": [
+                    {
+                        "id": 14205,
+                        "type": "task.calendar_event_updated",
+                        "module": "task",
+                        "sub_module": "Calendar",
+                        "summary": "Mira AUMod changed the calendar event (private: details withheld)",
+                        "data_quality": "partial",
+                        "tenant": 99701,
+                        "actor_id": "1484",
+                        "outcome": "success",
+                        "txn": 1,
+                        "in_table": true,
+                        "field_changes_in_table": 0,
+                        "table_matches_binlog": true,
+                        "origin": "domain"
+                    }
+                ],
+                "events_of_other_organisations": [],
+                "field_change_rows_in_binlog": 0,
+                "legacy_log_rows": 0,
+                "updates_or_deletes_of_audit_rows": 0,
+                "table_matches_binlog": true,
+                "events_in_table_not_attributed": [],
+                "timing": "in a SEPARATE transaction AFTER the business write (1) [after-response]"
+            },
+            "queued_work": [],
+            "transactions": [
+                {
+                    "index": 0,
+                    "gtid": "0-2099701000-8795504",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": true,
+                    "audit": false,
+                    "phase": "during-request",
+                    "end_pos": 963548848,
+                    "tables": [
+                        "hp_erp.task_management_calendar_events"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "gtid": "0-2099701000-8795507",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": true,
+                    "phase": "after-response",
+                    "end_pos": 963553641,
+                    "tables": [
+                        "hp_erp.g2g_event"
+                    ]
+                }
+            ],
+            "attribution": {
+                "groups_attributed": 2,
+                "by": {
+                    "server_id": 2,
+                    "gtid": 2
+                },
+                "other_sessions_groups_in_slice": 6,
+                "tag": 2099701000,
+                "connection_ids": [
+                    29530
+                ],
+                "warnings": []
+            },
+            "binlog": {
+                "from": {
+                    "file": "mysql-bin.000091",
+                    "pos": 963542778
+                },
+                "to": {
+                    "file": "mysql-bin.000091",
+                    "pos": 963553641
+                },
+                "complete": true,
+                "events_parsed": 41
+            },
+            "connections_opened_by_the_application": [
+                "mysql"
+            ],
+            "other_connection_warning": [],
+            "statements": [
+                [
+                    "update `task_management_calendar_events` set `title` = 'SECRETPLAN 167abd v3', `location` = 'SECRETROOM 3', `start_at` = '2026-12-22 10:30:00', `end_at` = '2026-12-22 11:30:00', `all_day` = 0, `visibility` = 'PUBLIC', `updated_by` = 1484, `updated_at` = '2026-12-21 10:42:18' where `id` = 19"
+                ],
+                [
+                    "insert into `g2g_event` (`event_uuid`, `type`, `sub_institute_id`, `entity_type`, `entity_id`, `actor_id`, `acting_for_id`, `payload`, `metadata`, `correlation_id`, `causation_id`, `idempotency_key`, `occurred_at`, `recorded_at`, `module`, `sub_module`, `tier`, `outcome`, `actor_kind`, `actor_label`...[943 more]"
+                ]
+            ]
+        },
+        {
+            "id": "PV-4 public entry created, for contrast",
+            "module": "task",
+            "section": "task",
+            "actor": "a_admin",
+            "tenant": 99701,
+            "method": "POST",
+            "uri": "/api/task-management/calendar/events",
+            "expect": {
+                "audit_module": "task",
+                "tables_written_any": [
+                    "task_management_calendar_events"
+                ]
+            },
+            "debug": null,
+            "http_status": 201,
+            "response_message": "Event created successfully.",
+            "verdict": "EXPLAINED",
+            "reason": "one domain event task.calendar_event_created (module task, data_quality full, 8 field change rows)",
+            "expected_verdict": "EXPLAINED",
+            "types_ok": null,
+            "tables_ok": true,
+            "ok": true,
+            "business_changes": [
+                {
+                    "table": "task_management_calendar_events",
+                    "op": "INSERT",
+                    "rows": 1,
+                    "pks": [
+                        "20"
+                    ],
+                    "changed": []
+                }
+            ],
+            "technical_changes": [],
+            "audit": {
+                "events_of_this_organisation": [
+                    {
+                        "id": 14206,
+                        "type": "task.calendar_event_created",
+                        "module": "task",
+                        "sub_module": "Calendar",
+                        "summary": "Mira AUMod created the calendar event OPENPLAN 167abd",
+                        "data_quality": "full",
+                        "tenant": 99701,
+                        "actor_id": "1484",
+                        "outcome": "success",
+                        "txn": 1,
+                        "in_table": true,
+                        "field_changes_in_table": 8,
+                        "table_matches_binlog": true,
+                        "origin": "domain"
+                    }
+                ],
+                "events_of_other_organisations": [],
+                "field_change_rows_in_binlog": 8,
+                "legacy_log_rows": 0,
+                "updates_or_deletes_of_audit_rows": 0,
+                "table_matches_binlog": true,
+                "events_in_table_not_attributed": [],
+                "timing": "in a SEPARATE transaction AFTER the business write (1) [after-response]"
+            },
+            "queued_work": [],
+            "transactions": [
+                {
+                    "index": 0,
+                    "gtid": "0-2099701000-8795514",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": true,
+                    "audit": false,
+                    "phase": "during-request",
+                    "end_pos": 963562322,
+                    "tables": [
+                        "hp_erp.task_management_calendar_events"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "gtid": "0-2099701000-8795519",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": true,
+                    "phase": "after-response",
+                    "end_pos": 963574570,
+                    "tables": [
+                        "hp_erp.g2g_event"
+                    ]
+                },
+                {
+                    "index": 2,
+                    "gtid": "0-2099701000-8795522",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": true,
+                    "phase": "after-response",
+                    "end_pos": 963579354,
+                    "tables": [
+                        "hp_erp.g2g_audit_change"
+                    ]
+                }
+            ],
+            "attribution": {
+                "groups_attributed": 3,
+                "by": {
+                    "server_id": 3,
+                    "gtid": 3
+                },
+                "other_sessions_groups_in_slice": 9,
+                "tag": 2099701000,
+                "connection_ids": [
+                    29530
+                ],
+                "warnings": []
+            },
+            "binlog": {
+                "from": {
+                    "file": "mysql-bin.000091",
+                    "pos": 963558879
+                },
+                "to": {
+                    "file": "mysql-bin.000091",
+                    "pos": 963580141
+                },
+                "complete": true,
+                "events_parsed": 61
+            },
+            "connections_opened_by_the_application": [
+                "mysql"
+            ],
+            "other_connection_warning": [],
+            "statements": [
+                [
+                    "insert into `task_management_calendar_events` (`sub_institute_id`, `syear`, `title`, `description`, `location`, `start_at`, `end_at`, `all_day`, `status`, `visibility`, `owner_id`, `linked_type`, `linked_id`, `created_by`, `created_at`, `updated_at`) values (99701, '2026', 'OPENPLAN 167abd', 'visibl...[160 more]"
+                ],
+                [
+                    "insert into `g2g_event` (`event_uuid`, `type`, `sub_institute_id`, `entity_type`, `entity_id`, `actor_id`, `acting_for_id`, `payload`, `metadata`, `correlation_id`, `causation_id`, `idempotency_key`, `occurred_at`, `recorded_at`, `module`, `sub_module`, `tier`, `outcome`, `actor_kind`, `actor_label`...[2778 more]"
+                ],
+                [
+                    "insert into `g2g_audit_change` (`change_kind`, `classification`, `created_at`, `event_id`, `field_key`, `field_label`, `new_display`, `new_raw`, `old_display`, `old_raw`, `position`, `sub_institute_id`, `value_type`) values ('added', 'full', '2026-12-21 10:42:19.310', 14206, 'title', 'Title', 'OPENP...[1039 more]"
+                ]
+            ]
+        },
+        {
+            "id": "PV-5 private entry deleted",
+            "module": "task",
+            "section": "task",
+            "actor": "a_admin",
+            "tenant": 99701,
+            "method": "POST",
+            "uri": "/api/task-management/calendar/events",
+            "expect": {
+                "audit_module": "task",
+                "tables_written_any": [
+                    "task_management_calendar_events"
+                ]
+            },
+            "debug": null,
+            "http_status": 201,
+            "response_message": "Event created successfully.",
+            "verdict": "EXPLAINED",
+            "reason": "one domain event task.calendar_event_created (module task, data_quality partial, 0 field change rows)",
+            "expected_verdict": "EXPLAINED",
+            "types_ok": null,
+            "tables_ok": true,
+            "ok": true,
+            "business_changes": [
+                {
+                    "table": "task_management_calendar_events",
+                    "op": "INSERT",
+                    "rows": 1,
+                    "pks": [
+                        "21"
+                    ],
+                    "changed": []
+                }
+            ],
+            "technical_changes": [],
+            "audit": {
+                "events_of_this_organisation": [
+                    {
+                        "id": 14207,
+                        "type": "task.calendar_event_created",
+                        "module": "task",
+                        "sub_module": "Calendar",
+                        "summary": "Mira AUMod created the calendar event (private: details withheld)",
+                        "data_quality": "partial",
+                        "tenant": 99701,
+                        "actor_id": "1484",
+                        "outcome": "success",
+                        "txn": 1,
+                        "in_table": true,
+                        "field_changes_in_table": 0,
+                        "table_matches_binlog": true,
+                        "origin": "domain"
+                    }
+                ],
+                "events_of_other_organisations": [],
+                "field_change_rows_in_binlog": 0,
+                "legacy_log_rows": 0,
+                "updates_or_deletes_of_audit_rows": 0,
+                "table_matches_binlog": true,
+                "events_in_table_not_attributed": [],
+                "timing": "in a SEPARATE transaction AFTER the business write (1) [after-response]"
+            },
+            "queued_work": [],
+            "transactions": [
+                {
+                    "index": 0,
+                    "gtid": "0-2099701000-8795533",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": true,
+                    "audit": false,
+                    "phase": "during-request",
+                    "end_pos": 963596246,
+                    "tables": [
+                        "hp_erp.task_management_calendar_events"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "gtid": "0-2099701000-8795536",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": true,
+                    "phase": "after-response",
+                    "end_pos": 963600091,
+                    "tables": [
+                        "hp_erp.g2g_event"
+                    ]
+                }
+            ],
+            "attribution": {
+                "groups_attributed": 2,
+                "by": {
+                    "server_id": 2,
+                    "gtid": 2
+                },
+                "other_sessions_groups_in_slice": 6,
+                "tag": 2099701000,
+                "connection_ids": [
+                    29530
+                ],
+                "warnings": []
+            },
+            "binlog": {
+                "from": {
+                    "file": "mysql-bin.000091",
+                    "pos": 963590218
+                },
+                "to": {
+                    "file": "mysql-bin.000091",
+                    "pos": 963600091
+                },
+                "complete": true,
+                "events_parsed": 41
+            },
+            "connections_opened_by_the_application": [
+                "mysql"
+            ],
+            "other_connection_warning": [],
+            "statements": [
+                [
+                    "insert into `task_management_calendar_events` (`sub_institute_id`, `syear`, `title`, `description`, `location`, `start_at`, `end_at`, `all_day`, `status`, `visibility`, `owner_id`, `linked_type`, `linked_id`, `created_by`, `created_at`, `updated_at`) values (99701, '2026', 'SECRETGONE 167abd', NULL,...[147 more]"
+                ],
+                [
+                    "insert into `g2g_event` (`event_uuid`, `type`, `sub_institute_id`, `entity_type`, `entity_id`, `actor_id`, `acting_for_id`, `payload`, `metadata`, `correlation_id`, `causation_id`, `idempotency_key`, `occurred_at`, `recorded_at`, `module`, `sub_module`, `tier`, `outcome`, `actor_kind`, `actor_label`...[937 more]"
+                ]
+            ]
+        },
+        {
+            "id": "PV-6 private entry removed",
+            "module": "task",
+            "section": "task",
+            "actor": "a_admin",
+            "tenant": 99701,
+            "method": "DELETE",
+            "uri": "/api/task-management/calendar/events/21",
+            "expect": {
+                "audit_module": "task",
+                "tables_written_any": [
+                    "task_management_calendar_events"
+                ]
+            },
+            "debug": null,
+            "http_status": 200,
+            "response_message": "Event deleted successfully.",
+            "verdict": "EXPLAINED",
+            "reason": "one domain event task.calendar_event_removed (module task, data_quality full, 0 field change rows)",
+            "expected_verdict": "EXPLAINED",
+            "types_ok": null,
+            "tables_ok": true,
+            "ok": true,
+            "business_changes": [
+                {
+                    "table": "task_management_calendar_events",
+                    "op": "UPDATE",
+                    "rows": 1,
+                    "pks": [
+                        "21"
+                    ],
+                    "changed": [
+                        "updated_by",
+                        "updated_at",
+                        "deleted_at"
+                    ]
+                }
+            ],
+            "technical_changes": [],
+            "audit": {
+                "events_of_this_organisation": [
+                    {
+                        "id": 14208,
+                        "type": "task.calendar_event_removed",
+                        "module": "task",
+                        "sub_module": "Calendar",
+                        "summary": "Mira AUMod deleted the calendar event (private: details withheld)",
+                        "data_quality": "full",
+                        "tenant": 99701,
+                        "actor_id": "1484",
+                        "outcome": "success",
+                        "txn": 1,
+                        "in_table": true,
+                        "field_changes_in_table": 0,
+                        "table_matches_binlog": true,
+                        "origin": "domain"
+                    }
+                ],
+                "events_of_other_organisations": [],
+                "field_change_rows_in_binlog": 0,
+                "legacy_log_rows": 0,
+                "updates_or_deletes_of_audit_rows": 0,
+                "table_matches_binlog": true,
+                "events_in_table_not_attributed": [],
+                "timing": "in a SEPARATE transaction AFTER the business write (1) [after-response]"
+            },
+            "queued_work": [],
+            "transactions": [
+                {
+                    "index": 0,
+                    "gtid": "0-2099701000-8795561",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": true,
+                    "audit": false,
+                    "phase": "during-request",
+                    "end_pos": 963635309,
+                    "tables": [
+                        "hp_erp.task_management_calendar_events"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "gtid": "0-2099701000-8795569",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": true,
+                    "phase": "after-response",
+                    "end_pos": 963647888,
+                    "tables": [
+                        "hp_erp.g2g_event"
+                    ]
+                }
+            ],
+            "attribution": {
+                "groups_attributed": 2,
+                "by": {
+                    "server_id": 2,
+                    "gtid": 2
+                },
+                "other_sessions_groups_in_slice": 14,
+                "tag": 2099701000,
+                "connection_ids": [
+                    29530
+                ],
+                "warnings": []
+            },
+            "binlog": {
+                "from": {
+                    "file": "mysql-bin.000091",
+                    "pos": 963626694
+                },
+                "to": {
+                    "file": "mysql-bin.000091",
+                    "pos": 963647888
+                },
+                "complete": true,
+                "events_parsed": 81
+            },
+            "connections_opened_by_the_application": [
+                "mysql"
+            ],
+            "other_connection_warning": [],
+            "statements": [
+                [
+                    "update `task_management_calendar_events` set `updated_by` = 1484, `deleted_at` = '2026-12-21 10:42:20', `updated_at` = '2026-12-21 10:42:20' where `id` in (21) and `sub_institute_id` = 99701 and `syear` = '2026'"
+                ],
+                [
+                    "insert into `g2g_event` (`event_uuid`, `type`, `sub_institute_id`, `entity_type`, `entity_id`, `actor_id`, `acting_for_id`, `payload`, `metadata`, `correlation_id`, `causation_id`, `idempotency_key`, `occurred_at`, `recorded_at`, `module`, `sub_module`, `tier`, `outcome`, `actor_kind`, `actor_label`...[943 more]"
+                ]
+            ]
+        }
+    ]
+}

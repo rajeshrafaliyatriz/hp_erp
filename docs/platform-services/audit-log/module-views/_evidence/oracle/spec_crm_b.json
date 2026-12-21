@@ -1,0 +1,294 @@
+{
+ "name": "crm_b",
+ "about": "Coverage track E: the agent studio (agents, workflows, steps: records only, no run, no model) and the organisation identity (360). Nothing here sends anything or calls a model (read in source: the AgentController, WorkflowController steps and OrgAccountsController update do not). NOT run, declared only: agent run, workflow run, reflection, tool invoke, agent settings (needs a config schema).",
+ "actions": [
+  {
+   "id": "CB-01 agent created",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/agentic/agents",
+   "body": {
+    "name": "AU oracle agent {{run}}",
+    "description": "made by the oracle",
+    "module": "crm",
+    "system_prompt": "You are a test agent. Never run."
+   },
+   "capture": {
+    "ag1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.agentic_agent.created"
+    ],
+    "tables_written_any": [
+     "agentic_agents"
+    ]
+   }
+  },
+  {
+   "id": "CB-02 agent changed",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/agentic/agents/{{ag1}}",
+   "body": {
+    "description": "changed by the oracle"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.agentic_agent.updated"
+    ],
+    "tables_written_any": [
+     "agentic_agents"
+    ]
+   }
+  },
+  {
+   "id": "CB-03 agent paused",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "PATCH",
+   "uri": "/api/agentic/agents/{{ag1}}/status",
+   "body": {
+    "status": "paused"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.agentic_agent.status_changed"
+    ],
+    "tables_written_any": [
+     "agentic_agents"
+    ]
+   }
+  },
+  {
+   "id": "CB-04 agent copied",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/agentic/agents/{{ag1}}/clone",
+   "body": {
+    "name": "AU oracle agent copy {{run}}"
+   },
+   "capture": {
+    "ag2": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.agentic_agent.cloned"
+    ],
+    "tables_written_any": [
+     "agentic_agents"
+    ]
+   }
+  },
+  {
+   "id": "CB-05 workflow created",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/agentic/workflows",
+   "body": {
+    "name": "AU oracle workflow {{run}}",
+    "description": "made by the oracle"
+   },
+   "capture": {
+    "wf1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.agentic_workflow.created"
+    ],
+    "tables_written_any": [
+     "agentic_workflows"
+    ]
+   }
+  },
+  {
+   "id": "CB-06 workflow changed",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/agentic/workflows/{{wf1}}",
+   "body": {
+    "description": "changed by the oracle"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.agentic_workflow.updated"
+    ],
+    "tables_written_any": [
+     "agentic_workflows"
+    ]
+   }
+  },
+  {
+   "id": "CB-07 workflow step added",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/agentic/workflows/{{wf1}}/steps",
+   "body": {
+    "agent_id": "{{ag1}}",
+    "name": "Step one",
+    "instruction": "Say hello"
+   },
+   "capture": {
+    "st1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.agentic_workflow.step_added"
+    ],
+    "tables_written_any": [
+     "agentic_workflow_steps"
+    ]
+   }
+  },
+  {
+   "id": "CB-08 workflow step changed",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/agentic/workflows/{{wf1}}/steps/{{st1}}",
+   "body": {
+    "instruction": "Say goodbye"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.agentic_workflow.step_changed"
+    ],
+    "tables_written_any": [
+     "agentic_workflow_steps"
+    ]
+   }
+  },
+  {
+   "id": "CB-09 workflow step removed",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/agentic/workflows/{{wf1}}/steps/{{st1}}",
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.agentic_workflow.step_removed"
+    ],
+    "tables_written_any": [
+     "agentic_workflow_steps"
+    ]
+   }
+  },
+  {
+   "id": "CB-10 workflow deleted",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/agentic/workflows/{{wf1}}",
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.agentic_workflow.deleted"
+    ],
+    "tables_written_any": [
+     "agentic_workflows"
+    ]
+   }
+  },
+  {
+   "id": "CB-11 agent copy deleted",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/agentic/agents/{{ag2}}",
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.agentic_agent.deleted"
+    ],
+    "tables_written_any": [
+     "agentic_agents"
+    ]
+   }
+  },
+  {
+   "id": "CB-12 customer organization (setup)",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/organizations",
+   "body": {
+    "name": "AU oracle identity org {{run}}",
+    "assignedTo": "{{a_admin_id}}"
+   },
+   "capture": {
+    "orgB": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.organization.created"
+    ],
+    "tables_written_any": [
+     "crm_organizations"
+    ]
+   }
+  },
+  {
+   "id": "CB-13 identity of that organization (idempotent ensure: the floor still writes its generic line although nothing changed)",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/org-accounts/for-crm/{{orgB}}",
+   "capture": {
+    "ident": "data.identity.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "verdict": "FLOOR-ONLY"
+   }
+  },
+  {
+   "id": "CB-14 identity life stage changed",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "PATCH",
+   "uri": "/api/org-accounts/{{ident}}",
+   "body": {
+    "lifecycle": "target"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.org_identity.updated"
+    ],
+    "tables_written_any": [
+     "g2g_org_accounts"
+    ]
+   }
+  }
+ ]
+}

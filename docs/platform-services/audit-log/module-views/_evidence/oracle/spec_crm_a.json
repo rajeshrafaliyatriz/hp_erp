@@ -1,0 +1,1030 @@
+{
+ "name": "crm_a",
+ "about": "Coverage track E, CRM sales and marketing (floor-declared routes plus a few controller-event routes as a control): organizations, leads, lead settings, campaigns, templates, tax rates, saved views, products, assets, quotes, recycle bin. Nothing here sends anything (read in source: none of these controllers calls Mail, SMS, WhatsApp or a model). NOT run, declared only: email compose and bulk send, SMS and WhatsApp send, the three CRM agents, campaign send.",
+ "actions": [
+  {
+   "id": "CA-01 organization create",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/organizations",
+   "body": {
+    "name": "AU oracle org one {{run}}",
+    "assignedTo": "{{a_admin_id}}"
+   },
+   "capture": {
+    "org1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.organization.created"
+    ],
+    "tables_written_any": [
+     "crm_organizations"
+    ]
+   }
+  },
+  {
+   "id": "CA-02 organization create (second)",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/organizations",
+   "body": {
+    "name": "AU oracle org two {{run}}",
+    "assignedTo": "{{a_admin_id}}"
+   },
+   "capture": {
+    "org2": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.organization.created"
+    ],
+    "tables_written_any": [
+     "crm_organizations"
+    ]
+   }
+  },
+  {
+   "id": "CA-03 organization owner changed",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/organizations/{{org1}}/transfer-ownership",
+   "body": {
+    "assignedTo": "{{a_employee_id}}"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.organization.owner_changed"
+    ],
+    "tables_written_any": [
+     "crm_organizations"
+    ]
+   }
+  },
+  {
+   "id": "CA-04 organization owner, same again (silent: only updated_at moves)",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/organizations/{{org1}}/transfer-ownership",
+   "body": {
+    "assignedTo": "{{a_employee_id}}"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "tables_written_any": [
+     "crm_organizations"
+    ],
+    "verdict": "UNEXPLAINED"
+   }
+  },
+  {
+   "id": "CA-05 organizations reassigned in bulk",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/organizations/bulk/assign",
+   "body": {
+    "ids": [
+     "{{org1}}",
+     "{{org2}}"
+    ],
+    "assignedTo": "{{a_admin_id}}"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.organizations_assigned"
+    ],
+    "tables_written_any": [
+     "crm_organizations"
+    ]
+   }
+  },
+  {
+   "id": "CA-06 organization comment",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/organizations/{{org1}}/comments",
+   "body": {
+    "comment": "A comment written by the oracle"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.organization.commented"
+    ],
+    "tables_written_any": [
+     "crm_organization_comments"
+    ]
+   }
+  },
+  {
+   "id": "CA-07 organization to the recycle bin (controller event)",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/crm/organizations/{{org2}}",
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.organization.deleted"
+    ],
+    "tables_written_any": [
+     "crm_organizations"
+    ]
+   }
+  },
+  {
+   "id": "CA-08 record restored from the recycle bin",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/recycle-bin/organizations/{{org2}}/restore",
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.record.restored"
+    ],
+    "tables_written_any": [
+     "crm_organizations"
+    ]
+   }
+  },
+  {
+   "id": "CA-09 organizations deleted in bulk",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/organizations/bulk/delete",
+   "body": {
+    "ids": [
+     "{{org2}}"
+    ]
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.organizations_deleted"
+    ],
+    "tables_written_any": [
+     "crm_organizations"
+    ]
+   }
+  },
+  {
+   "id": "CA-10 record deleted for good",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/crm/recycle-bin/organizations/{{org2}}",
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.record.deleted_forever"
+    ],
+    "tables_written_any": [
+     "crm_organizations"
+    ]
+   }
+  },
+  {
+   "id": "CA-11 lead create (controller event)",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/leads",
+   "body": {
+    "lastName": "AUOracle{{run}}",
+    "company": "AU oracle lead company",
+    "assignedTo": "{{a_admin_id}}"
+   },
+   "capture": {
+    "lead1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.lead.created"
+    ],
+    "tables_written_any": [
+     "crm_leads"
+    ]
+   }
+  },
+  {
+   "id": "CA-12 lead comment",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/leads/{{lead1}}/comments",
+   "body": {
+    "comment": "A lead comment written by the oracle"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.lead.commented"
+    ],
+    "tables_written_any": [
+     "crm_lead_comments"
+    ]
+   }
+  },
+  {
+   "id": "CA-13 leads reassigned in bulk",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/leads/bulk/assign",
+   "body": {
+    "ids": [
+     "{{lead1}}"
+    ],
+    "assignedTo": "{{a_employee_id}}"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.leads_assigned"
+    ],
+    "tables_written_any": [
+     "crm_leads"
+    ]
+   }
+  },
+  {
+   "id": "CA-14 lead scoring rule added",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/leads/scoring-rules",
+   "body": {
+    "fieldKey": "industry",
+    "operator": "equals",
+    "value": "Education",
+    "points": 10
+   },
+   "capture": {
+    "sr1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.lead_scoring_rule.created"
+    ],
+    "tables_written_any": [
+     "crm_lead_scoring_rules"
+    ]
+   }
+  },
+  {
+   "id": "CA-15 lead scoring rule changed",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/crm/leads/scoring-rules/{{sr1}}",
+   "body": {
+    "points": 25,
+    "isActive": false
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.lead_scoring_rule.updated"
+    ],
+    "tables_written_any": [
+     "crm_lead_scoring_rules"
+    ]
+   }
+  },
+  {
+   "id": "CA-16 lead scoring rule removed",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/crm/leads/scoring-rules/{{sr1}}",
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.lead_scoring_rule.deleted"
+    ],
+    "tables_written_any": [
+     "crm_lead_scoring_rules"
+    ]
+   }
+  },
+  {
+   "id": "CA-17 automatic lead assignment switched",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/crm/leads/assignment-settings",
+   "body": {
+    "isEnabled": false
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.lead_assignment.changed"
+    ],
+    "tables_written_any": [
+     "crm_lead_assignment_settings"
+    ]
+   }
+  },
+  {
+   "id": "CA-18 web-to-lead settings changed",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/crm/leads/capture-settings",
+   "body": {
+    "defaultLeadSource": "Website"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.web_to_lead.changed"
+    ],
+    "tables_written_any": [
+     "crm_lead_capture_settings"
+    ]
+   }
+  },
+  {
+   "id": "CA-19 leads deleted in bulk",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/leads/bulk/delete",
+   "body": {
+    "ids": [
+     "{{lead1}}"
+    ]
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.leads_deleted"
+    ],
+    "tables_written_any": [
+     "crm_leads"
+    ]
+   }
+  },
+  {
+   "id": "CA-20 campaign create",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/campaigns",
+   "body": {
+    "name": "AU oracle campaign {{run}}",
+    "assignedTo": "{{a_admin_id}}",
+    "campaignType": "Email",
+    "campaignStatus": "Planning"
+   },
+   "capture": {
+    "cam1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.campaign.created"
+    ],
+    "tables_written_any": [
+     "crm_campaigns"
+    ]
+   }
+  },
+  {
+   "id": "CA-21 campaign target added",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/campaigns/{{cam1}}/targets",
+   "body": {
+    "targetType": "organization",
+    "targetId": "{{org1}}"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.campaign.target_added"
+    ],
+    "tables_written_any": [
+     "crm_campaign_targets"
+    ]
+   }
+  },
+  {
+   "id": "CA-22 campaigns reassigned in bulk",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/campaigns/bulk/assign",
+   "body": {
+    "ids": [
+     "{{cam1}}"
+    ],
+    "assignedTo": "{{a_employee_id}}"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.campaigns_assigned"
+    ],
+    "tables_written_any": [
+     "crm_campaigns"
+    ]
+   }
+  },
+  {
+   "id": "CA-23 email template created",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/email-templates",
+   "body": {
+    "name": "AU oracle template {{run}}",
+    "subject": "AU oracle subject",
+    "body": "Hello from the oracle"
+   },
+   "capture": {
+    "tpl1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.email_template.created"
+    ],
+    "tables_written_any": [
+     "crm_email_templates"
+    ]
+   }
+  },
+  {
+   "id": "CA-24 email template changed",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/crm/email-templates/{{tpl1}}",
+   "body": {
+    "subject": "AU oracle subject changed"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.email_template.updated"
+    ],
+    "tables_written_any": [
+     "crm_email_templates"
+    ]
+   }
+  },
+  {
+   "id": "CA-25 email template deleted",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/crm/email-templates/{{tpl1}}",
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.email_template.deleted"
+    ],
+    "tables_written_any": [
+     "crm_email_templates"
+    ]
+   }
+  },
+  {
+   "id": "CA-26 tax rate created",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/tax-rates",
+   "body": {
+    "name": "AU oracle GST {{run}}",
+    "percentage": 18
+   },
+   "capture": {
+    "tax1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.tax_rate.created"
+    ],
+    "tables_written_any": [
+     "crm_tax_rates"
+    ]
+   }
+  },
+  {
+   "id": "CA-27 tax rate changed",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/crm/tax-rates/{{tax1}}",
+   "body": {
+    "name": "AU oracle GST renamed {{run}}"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.tax_rate.updated"
+    ],
+    "tables_written_any": [
+     "crm_tax_rates"
+    ]
+   }
+  },
+  {
+   "id": "CA-28 saved view created",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/saved-views",
+   "body": {
+    "module": "leads",
+    "name": "AU oracle view {{run}}",
+    "conditions": [
+     {
+      "field": "lead_status",
+      "operator": "equals",
+      "value": "New"
+     }
+    ]
+   },
+   "capture": {
+    "sv1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.saved_view.saved"
+    ],
+    "tables_written_any": [
+     "crm_saved_views"
+    ]
+   }
+  },
+  {
+   "id": "CA-29 saved view removed",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/crm/saved-views/{{sv1}}",
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.saved_view.removed"
+    ],
+    "tables_written_any": [
+     "crm_saved_views"
+    ]
+   }
+  },
+  {
+   "id": "CA-30 product create",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/products",
+   "body": {
+    "itemType": "product",
+    "name": "AU oracle product {{run}}",
+    "assignedTo": "{{a_admin_id}}",
+    "unitPrice": 100
+   },
+   "capture": {
+    "prod1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.product.created"
+    ],
+    "tables_written_any": [
+     "crm_products"
+    ]
+   }
+  },
+  {
+   "id": "CA-31 asset create",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/assets",
+   "body": {
+    "assetName": "AU oracle asset {{run}}",
+    "productId": "{{prod1}}",
+    "assignedTo": "{{a_admin_id}}"
+   },
+   "capture": {
+    "asset1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.asset.created"
+    ],
+    "tables_written_any": [
+     "crm_assets"
+    ]
+   }
+  },
+  {
+   "id": "CA-32 assets reassigned in bulk",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/assets/bulk/assign",
+   "body": {
+    "ids": [
+     "{{asset1}}"
+    ],
+    "assignedTo": "{{a_employee_id}}"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.assets_assigned"
+    ],
+    "tables_written_any": [
+     "crm_assets"
+    ]
+   }
+  },
+  {
+   "id": "CA-33 quote create (controller event)",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/quotes",
+   "body": {
+    "subject": "AU oracle quote {{run}}",
+    "assignedTo": "{{a_admin_id}}",
+    "organizationId": "{{org1}}"
+   },
+   "capture": {
+    "quote1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.quote.created"
+    ],
+    "tables_written_any": [
+     "crm_quotes"
+    ]
+   }
+  },
+  {
+   "id": "CA-34 quote lines saved",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/crm/quotes/{{quote1}}/line-items",
+   "body": {
+    "lineItems": [
+     {
+      "description": "AU oracle line",
+      "quantity": 2,
+      "unitPrice": 150
+     }
+    ]
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.quote.lines_saved"
+    ],
+    "tables_written_any": [
+     "crm_quotes"
+    ]
+   }
+  },
+  {
+   "id": "CA-35 opportunity create (controller event)",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/opportunities",
+   "body": {
+    "name": "AU oracle opportunity {{run}}",
+    "assignedTo": "{{a_admin_id}}",
+    "organizationId": "{{org1}}"
+   },
+   "capture": {
+    "opp1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.opportunity.created"
+    ],
+    "tables_written_any": [
+     "crm_opportunities"
+    ]
+   }
+  },
+  {
+   "id": "CA-36 opportunity comment",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/opportunities/{{opp1}}/comments",
+   "body": {
+    "comment": "An opportunity comment written by the oracle"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.opportunity.commented"
+    ],
+    "tables_written_any": [
+     "crm_opportunity_comments"
+    ]
+   }
+  },
+  {
+   "id": "CA-37 product added to an opportunity",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/opportunities/{{opp1}}/products",
+   "body": {
+    "productId": "{{prod1}}",
+    "quantity": 2
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.opportunity.product_added"
+    ],
+    "tables_written_any": [
+     "crm_opportunity_products"
+    ]
+   }
+  },
+  {
+   "id": "CA-38 opportunities reassigned in bulk",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/opportunities/bulk/assign",
+   "body": {
+    "ids": [
+     "{{opp1}}"
+    ],
+    "assignedTo": "{{a_employee_id}}"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.opportunities_assigned"
+    ],
+    "tables_written_any": [
+     "crm_opportunities"
+    ]
+   }
+  },
+  {
+   "id": "CA-39 contact create (controller event)",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/contacts",
+   "body": {
+    "lastName": "AUOracle{{run}}",
+    "organizationId": "{{org1}}",
+    "assignedTo": "{{a_admin_id}}"
+   },
+   "capture": {
+    "con1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.contact.created"
+    ],
+    "tables_written_any": [
+     "crm_contacts"
+    ]
+   }
+  },
+  {
+   "id": "CA-40 contact comment",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/contacts/{{con1}}/comments",
+   "body": {
+    "comment": "A contact comment written by the oracle"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.contact.commented"
+    ],
+    "tables_written_any": [
+     "crm_contact_comments"
+    ]
+   }
+  },
+  {
+   "id": "CA-41 contact added to an opportunity",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/opportunities/{{opp1}}/contacts",
+   "body": {
+    "contactId": "{{con1}}"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.opportunity.contact_added"
+    ],
+    "tables_written_any": [
+     "crm_opportunity_contacts"
+    ]
+   }
+  },
+  {
+   "id": "CA-42 sales order create (controller event)",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/sales-orders",
+   "body": {
+    "subject": "AU oracle sales order {{run}}",
+    "assignedTo": "{{a_admin_id}}",
+    "organizationId": "{{org1}}"
+   },
+   "capture": {
+    "so1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.sales_order.created"
+    ],
+    "tables_written_any": [
+     "crm_sales_orders"
+    ]
+   }
+  },
+  {
+   "id": "CA-43 sales order lines saved",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/crm/sales-orders/{{so1}}/line-items",
+   "body": {
+    "lineItems": [
+     {
+      "description": "AU oracle line",
+      "quantity": 3,
+      "unitPrice": 200
+     }
+    ]
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.sales_order.lines_saved"
+    ],
+    "tables_written_any": [
+     "crm_sales_orders"
+    ]
+   }
+  },
+  {
+   "id": "CA-44 invoice create (controller event)",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/invoices",
+   "body": {
+    "subject": "AU oracle invoice {{run}}",
+    "assignedTo": "{{a_admin_id}}",
+    "organizationId": "{{org1}}"
+   },
+   "capture": {
+    "inv1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.invoice.created"
+    ],
+    "tables_written_any": [
+     "crm_invoices"
+    ]
+   }
+  },
+  {
+   "id": "CA-45 invoice lines saved",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/crm/invoices/{{inv1}}/line-items",
+   "body": {
+    "lineItems": [
+     {
+      "description": "AU oracle line",
+      "quantity": 1,
+      "unitPrice": 500
+     }
+    ]
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.invoice.lines_saved"
+    ],
+    "tables_written_any": [
+     "crm_invoices"
+    ]
+   }
+  },
+  {
+   "id": "CA-46 invoices deleted in bulk",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/invoices/bulk/delete",
+   "body": {
+    "ids": [
+     "{{inv1}}"
+    ]
+   },
+   "expect": {
+    "audit_module": "crm",
+    "types_any": [
+     "crm.invoices_deleted"
+    ],
+    "tables_written_any": [
+     "crm_invoices"
+    ]
+   }
+  }
+ ]
+}

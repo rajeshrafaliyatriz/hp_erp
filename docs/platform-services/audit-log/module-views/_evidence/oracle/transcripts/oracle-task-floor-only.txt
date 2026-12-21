@@ -1,0 +1,13 @@
+
+ORACLE  spec=task-floor-only  run=0d7eb1  server_id_tag=2099701000  binlog=ROW/FULL
+action                      http verdict      ok  business tables changed (engine)                        audit rows (module / type / quality)  |  timing
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+TB-1 backlog create         201  FLOOR-ONLY   GAP task_management_backlog_items Ix1                       task / http.change / partial  |  in a SEPARATE transaction AFTER the business write (1) [after-response]
+TB-2 backlog edit           200  FLOOR-ONLY   GAP task_management_backlog_items Ux1                       task / http.change / partial  |  in a SEPARATE transaction AFTER the business write (1) [after-response]
+
+REASONS
+  TB-1 backlog create => FLOOR-ONLY: the only record is the coverage floor's generic http.change (module task, data_quality partial): the module writes no event of its own
+  TB-2 backlog edit => FLOOR-ONLY: the only record is the coverage floor's generic http.change (module task, data_quality partial): the module writes no event of its own
+
+SUMMARY {"FLOOR-ONLY":2}  actions=2  gaps(verdict not the expected one)=2  oracle_errors=0
+results file: C:/Users/MILAN/Downloads/hp_erp/Docs/platform-services/audit-log/module-views/_evidence/oracle/results-task-floor-only.json

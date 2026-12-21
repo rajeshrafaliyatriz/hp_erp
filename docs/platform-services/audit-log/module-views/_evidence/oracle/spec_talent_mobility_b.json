@@ -1,0 +1,68 @@
+{
+ "name": "talent-mobility-b",
+ "about": "Talent Management > Mobility: a talent pool (declared, mobility.pool_created) and its membership (the controller's OWN event talent_pool_member.changed). KEPT IN ITS OWN SPEC ON PURPOSE: s_mobility_talent_pool_members has no organisation column, so the g2g_kg_* trigger writes a g2g_graph_outbox row whose tenant is EMPTY, and au_module_cleanup.php REFUSES to clean up when a row it must delete has a non-sentinel tenant (21 Dec: it left the sentinel organisations seeded). Run this spec only after au_module_cleanup.php treats an empty-tenant g2g_graph_outbox row recorded in the ledger as the oracle's own. Nothing here can send a message.",
+ "actions": [
+  {
+   "id": "MB-23 talent pool create",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/mobility/pools",
+   "body": {
+    "name": "AU pool {{run}}",
+    "description": "AU oracle pool",
+    "status": "Active"
+   },
+   "capture": {
+    "pool1": "data.id"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.pool_created"
+    ],
+    "tables_written_any": [
+     "s_mobility_talent_pools"
+    ]
+   }
+  },
+  {
+   "id": "MB-24 pool member added (the controller's own event)",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/mobility/pools/{{pool1}}/members",
+   "body": {
+    "user_id": "{{a_employee_id}}"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "talent_pool_member.changed"
+    ],
+    "tables_written_any": [
+     "s_mobility_talent_pool_members"
+    ]
+   }
+  },
+  {
+   "id": "MB-25 pool member removed (the controller's own event)",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/mobility/pools/{{pool1}}/members/{{a_employee_id}}",
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "talent_pool_member.changed"
+    ],
+    "tables_written_any": [
+     "s_mobility_talent_pool_members"
+    ]
+   }
+  }
+ ]
+}

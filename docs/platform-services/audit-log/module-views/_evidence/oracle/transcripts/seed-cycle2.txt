@@ -1,0 +1,55 @@
+{
+    "status": "seeded",
+    "organisations": [
+        99701,
+        99702
+    ],
+    "profiles": {
+        "A_admin": 533,
+        "A_auditor": 534,
+        "A_employee": 535,
+        "B_admin": 536
+    },
+    "users": {
+        "a_admin": 1339,
+        "a_auditor": 1340,
+        "a_employee": 1341,
+        "b_admin": 1342
+    },
+    "audit_menu_id": 403,
+    "baseline_rows_not_ours": {
+        "g2g_graph_outbox": 26
+    },
+    "binlog_tag": 2099701000,
+    "engine": {
+        "status": "ok",
+        "groups": 1,
+        "foreign_groups_in_slice": 0,
+        "tables": {
+            "school_setup": {
+                "INSERT": 2
+            },
+            "g2g_graph_outbox": {
+                "INSERT": 10
+            },
+            "academic_year": {
+                "INSERT": 2
+            },
+            "tbluserprofilemaster": {
+                "INSERT": 4
+            },
+            "tbluser": {
+                "INSERT": 4
+            },
+            "personal_access_tokens": {
+                "INSERT": 4,
+                "UPDATE": 4
+            },
+            "tblgroupwise_rights_g2g": {
+                "INSERT": 383
+            }
+        },
+        "warnings": []
+    },
+    "session_file": "C:\/Users\/MILAN\/AppData\/Local\/Temp\/claude\/c--Users-MILAN-Downloads-hp-erp\/6acb1800-e766-4a7f-a9d8-40a0f608710d\/scratchpad\/O_session.json"
+}

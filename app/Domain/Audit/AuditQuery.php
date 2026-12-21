@@ -227,6 +227,7 @@ final class AuditQuery
 
         return [
             'modules' => array_map(fn (string $key) => ['key' => $key, 'name' => AuditCatalogue::moduleName($key)], $keys),
+            'scopes' => AuditScopes::describe(),
             'actions' => array_values(array_column(array_reverse($actions), null, 'type')),
             'outcomes' => ['success', 'failure', 'denied'],
             'tiers' => ['security', 'business', 'activity'],
@@ -301,6 +302,43 @@ final class AuditQuery
         return $old;
     }
 
+    /**
+     * Restrict to events of any of these audit modules. Rows written before the facts existed have no module column; their type's first word says it, so those are matched
+     * by prefix. Two such clauses (a scope and a module) are ANDed: a module outside the scope's group then matches nothing.
+     *
+     * @param list<string> $modules
+     */
+    private static function whereModuleIn(Builder $query, array $modules): void
+    {
+        if ($modules === []) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $prefixes = [];
+
+        foreach ($modules as $module) {
+            $prefixes[] = $module;
+
+            foreach (array_keys(array_filter((array) config('audit.prefix_module', []), fn ($m) => $m === $module)) as $prefix) {
+                $prefixes[] = $prefix;
+            }
+        }
+
+        $prefixes = array_values(array_unique($prefixes));
+
+        $query->where(function (Builder $q) use ($modules, $prefixes) {
+            $q->whereIn('e.module', $modules)->orWhere(function (Builder $legacy) use ($prefixes) {
+                $legacy->whereNull('e.module')->where(function (Builder $any) use ($prefixes) {
+                    foreach ($prefixes as $prefix) {
+                        $any->orWhere('e.type', 'like', $prefix . '.%');
+                    }
+                });
+            });
+        });
+    }
+
     private function filter(Builder $query, array $f, bool $fromLegacy): void
     {
         $zone = (string) config('audit.display_timezone', 'Asia/Kolkata');
@@ -311,21 +349,12 @@ final class AuditQuery
         if (! empty($f['to'])) {
             $query->where('e.occurred_at', '<', Carbon::parse((string) $f['to'], $zone)->addDay()->startOfDay()->utc()->format('Y-m-d H:i:s.v'));
         }
+        if (! empty($f['scope'])) {
+            // The module the person is working in: every audit module (section) of its group. An unknown scope matches nothing (the API refuses it before this point).
+            self::whereModuleIn($query, AuditScopes::sectionsOf((string) $f['scope']));
+        }
         if (! empty($f['module'])) {
-            $module = (string) $f['module'];
-            $prefixes = array_keys(array_filter((array) config('audit.prefix_module', []), fn ($m) => $m === $module));
-            $prefixes[] = $module;
-
-            // Rows written before the facts existed have no module column; their type's first word says it.
-            $query->where(function (Builder $q) use ($module, $prefixes) {
-                $q->where('e.module', $module)->orWhere(function (Builder $legacy) use ($prefixes) {
-                    $legacy->whereNull('e.module')->where(function (Builder $any) use ($prefixes) {
-                        foreach (array_unique($prefixes) as $prefix) {
-                            $any->orWhere('e.type', 'like', $prefix . '.%');
-                        }
-                    });
-                });
-            });
+            self::whereModuleIn($query, [(string) $f['module']]);
         }
         if (! empty($f['action'])) {
             $query->where('e.type', (string) $f['action']);

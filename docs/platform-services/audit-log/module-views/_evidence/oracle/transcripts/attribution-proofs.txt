@@ -1,0 +1,9 @@
+
+ATTRIBUTION PROOFS  (tag 2099701000; each step = one UPDATE of school_setup id 99701)
+  PASS P1   second Laravel connection in this process, tagged                        conn=9477 server_id=2099701000 | attributed=yes by=[server_id,gtid] | engine-logged-but-excluded=0 | other sessions' groups in slice=1
+  PASS P2   second Laravel connection in this process, NOT tagged                    conn=9479 server_id=1 | attributed=yes by=[gtid] | engine-logged-but-excluded=0 | other sessions' groups in slice=0
+  PASS P3   raw PDO opened by hand, outside Laravel                                  conn=9481 server_id=1 | attributed=NO by=[] | engine-logged-but-excluded=1 | other sessions' groups in slice=1
+  PASS P4   child process (another PHP, its own connection: like another session)    conn=9483 server_id=1 | attributed=NO by=[] | engine-logged-but-excluded=1 | other sessions' groups in slice=2
+  PASS P5   the default connection (control)                                         conn=9476 server_id=2099701000 | attributed=yes by=[server_id,gtid] | engine-logged-but-excluded=0 | other sessions' groups in slice=0
+
+5/5 proofs passed

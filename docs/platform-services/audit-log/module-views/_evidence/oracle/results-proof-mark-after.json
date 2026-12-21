@@ -1,0 +1,101 @@
+{
+    "summary": {
+        "spec": "proof-mark-after",
+        "run_id": "f9db8a",
+        "at": "2026-12-21T06:52:41+00:00",
+        "server": {
+            "tag_enabled": true,
+            "tag": 2099701000,
+            "session_server_id": 2099701000,
+            "connection_id": 8790,
+            "binlog_format": "ROW",
+            "row_image": "FULL",
+            "annotate_rows": true,
+            "server_version": "10.11.9-MariaDB-log"
+        },
+        "actions": 1,
+        "gaps": 1,
+        "oracle_errors": 1,
+        "verdicts": {
+            "ORACLE-ERROR": 1
+        }
+    },
+    "results": [
+        {
+            "id": "PF-1 late mark",
+            "module": "hrms",
+            "section": "leave",
+            "actor": "a_admin",
+            "tenant": 99701,
+            "method": "POST",
+            "uri": "/api/leave/leave-types",
+            "expect": {
+                "audit_module": "leave",
+                "types_any": [
+                    "leave.type_created"
+                ],
+                "tables_written_any": [
+                    "hrms_leave_types"
+                ]
+            },
+            "debug": {
+                "mark_after": true
+            },
+            "http_status": 201,
+            "response_message": "Leave type added successfully",
+            "verdict": "ORACLE-ERROR",
+            "reason": "1 event(s) of organisation 99701 newer than the action appear in g2g_event (ids 13451) but the binlog slice does not attribute them to this process",
+            "expected_verdict": "EXPLAINED",
+            "types_ok": false,
+            "tables_ok": false,
+            "ok": false,
+            "business_changes": [],
+            "technical_changes": [],
+            "audit": {
+                "events_of_this_organisation": [],
+                "events_of_other_organisations": [],
+                "field_change_rows_in_binlog": 0,
+                "legacy_log_rows": 0,
+                "updates_or_deletes_of_audit_rows": 0,
+                "table_matches_binlog": true,
+                "events_in_table_not_attributed": [
+                    {
+                        "id": 13451,
+                        "type": "leave.type_created",
+                        "module": "leave"
+                    }
+                ],
+                "timing": "UNATTRIBUTED event(s) in g2g_event: the slice does not contain the writes of this action"
+            },
+            "queued_work": [],
+            "transactions": [],
+            "attribution": {
+                "groups_attributed": 0,
+                "by": [],
+                "other_sessions_groups_in_slice": 0,
+                "tag": 2099701000,
+                "connection_ids": [
+                    8790
+                ],
+                "warnings": []
+            },
+            "binlog": {
+                "from": {
+                    "file": "mysql-bin.000090",
+                    "pos": 546691870
+                },
+                "to": {
+                    "file": "mysql-bin.000090",
+                    "pos": 546691870
+                },
+                "complete": true,
+                "events_parsed": 0
+            },
+            "connections_opened_by_the_application": [
+                "mysql"
+            ],
+            "other_connection_warning": [],
+            "statements": []
+        }
+    ]
+}

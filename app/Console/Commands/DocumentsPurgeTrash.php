@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Audit\Audit;
 use App\Services\Documents\DocumentStorageService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -87,6 +88,8 @@ class DocumentsPurgeTrash extends Command
 
         $cutoff = now()->subDays($days);
         $deleted = 0;
+        /** @var array<int,int> organisation id => documents deleted, for the audit trail */
+        $perTenant = [];
 
         // Chunked, not a single get() - trash can grow large between runs,
         // and this must not hold the whole table in memory.
@@ -94,7 +97,7 @@ class DocumentsPurgeTrash extends Command
             ->whereNotNull('deleted_at')
             ->where('deleted_at', '<=', $cutoff)
             ->orderBy('id')
-            ->chunkById(100, function ($rows) use ($db, $storage, $execute, &$deleted) {
+            ->chunkById(100, function ($rows) use ($db, $storage, $execute, &$deleted, &$perTenant) {
                 foreach ($rows as $row) {
                     $paths = $db->table('document_library_history')
                         ->where('document_id', $row->id)
@@ -118,11 +121,22 @@ class DocumentsPurgeTrash extends Command
                         // document_library_history cascades automatically
                         // (onDelete('CASCADE')) - only the parent needs deleting.
                         $db->table('document_library')->where('id', $row->id)->delete();
+                        $perTenant[(int) $row->sub_institute_id] = ($perTenant[(int) $row->sub_institute_id] ?? 0) + 1;
                     }
 
                     $deleted++;
                 }
             });
+
+        // The audit trail of a permanent deletion: one event per organisation, by the system. Written to the application's own event store, so only when this run was on that
+        // database (a purge of the other connection is recorded where that connection's own application records it). A failure to write it never undoes or stops the purge.
+        if ($execute && $name === config('database.default')) {
+            foreach ($perTenant as $tenantId => $count) {
+                if ($tenantId > 0) {
+                    Audit::event('documents.trash_purged')->tenant($tenantId)->actor(null, 'schedule')->with(['count' => $count, 'days' => $days, 'library' => 'document library'])->write();
+                }
+            }
+        }
 
         $this->line('    ' . ($execute ? 'deleted' : 'would delete') . ' ' . number_format($deleted) . ' row(s)');
 

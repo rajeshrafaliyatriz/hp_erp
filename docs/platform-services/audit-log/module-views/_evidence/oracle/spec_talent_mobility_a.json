@@ -1,0 +1,497 @@
+{
+ "name": "talent-mobility-a",
+ "about": "Talent Management > Mobility and succession (audit module mobility), declared in app/Domain/Audit/Routes/Mobility.php: the internal job board, applications, transfers, promotions, succession plans, talent pools are in spec_talent_mobility_b.json (see its note). Setup: two departments and one job role are made through the real Organisation / Capability APIs. Completing a promotion or a transfer makes the CONTROLLER write the shared HR events (employee.role_assigned, employee_department.changed): those two actions are expected to be filed under HR, which is a finding, not a pass (see the report). The transfer completion-decision route needs an approval chain the sentinel organisation does not have: it is refused, so it is run once only to show that a refusal records nothing. Nothing here can send a message (no Mail/notify/SMS in the Mobility controllers or MobilityTransferApprovalWorkflow, read 21 Dec).",
+ "actions": [
+  {
+   "id": "MB-01 department A (setup)",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/departments-management",
+   "body": {
+    "department": "AU mob dept A {{run}}"
+   },
+   "capture": {
+    "deptA": "data.id"
+   },
+   "expect": {
+    "audit_module": "organization",
+    "types_any": [
+     "department.changed"
+    ],
+    "tables_written_any": [
+     "hrms_departments"
+    ]
+   }
+  },
+  {
+   "id": "MB-02 department B (setup)",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/departments-management",
+   "body": {
+    "department": "AU mob dept B {{run}}"
+   },
+   "capture": {
+    "deptB": "data.id"
+   },
+   "expect": {
+    "audit_module": "organization",
+    "types_any": [
+     "department.changed"
+    ],
+    "tables_written_any": [
+     "hrms_departments"
+    ]
+   }
+  },
+  {
+   "id": "MB-03 job role (setup)",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/competency/library/jobroles",
+   "body": {
+    "jobrole": "AU mob role {{run}}",
+    "department": "AU oracle dept",
+    "jobrole_category": "AU oracle"
+   },
+   "capture": {
+    "roleId": "data.id"
+   },
+   "expect": {
+    "audit_module": "competency",
+    "types_any": [
+     "competency.jobrole_created"
+    ],
+    "tables_written_any": [
+     "s_user_jobrole"
+    ]
+   }
+  },
+  {
+   "id": "MB-04 internal job post",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/mobility/jobs",
+   "body": {
+    "title": "AU internal job {{run}}",
+    "department_id": "{{deptA}}",
+    "location": "Pune",
+    "grade": "G4",
+    "job_type": "Permanent",
+    "vacancies": 2,
+    "hiring_manager_id": "{{a_admin_id}}",
+    "deadline": "2027-03-31",
+    "status": "Open"
+   },
+   "capture": {
+    "job1": "data.id"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.job_created"
+    ],
+    "tables_written_any": [
+     "s_mobility_jobs"
+    ]
+   }
+  },
+  {
+   "id": "MB-05 internal job to In Review",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/mobility/jobs/{{job1}}",
+   "body": {
+    "status": "In Review",
+    "vacancies": 3
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.job_updated"
+    ],
+    "tables_written_any": [
+     "s_mobility_jobs"
+    ]
+   }
+  },
+  {
+   "id": "MB-06 internal job back to Open",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/mobility/jobs/{{job1}}",
+   "body": {
+    "status": "Open"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.job_updated"
+    ],
+    "tables_written_any": [
+     "s_mobility_jobs"
+    ]
+   }
+  },
+  {
+   "id": "MB-07 application filed on behalf of an employee",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/mobility/applications",
+   "body": {
+    "job_posting_id": "{{job1}}",
+    "user_id": "{{a_employee_id}}",
+    "remarks": "AU application remark"
+   },
+   "capture": {
+    "app1": "data.id"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.application_created"
+    ],
+    "tables_written_any": [
+     "s_mobility_applications"
+    ]
+   }
+  },
+  {
+   "id": "MB-08 application to Screening",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/mobility/applications/{{app1}}",
+   "body": {
+    "status": "Screening"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.application_status_changed"
+    ],
+    "tables_written_any": [
+     "s_mobility_applications"
+    ]
+   }
+  },
+  {
+   "id": "MB-09 application to Offered",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/mobility/applications/{{app1}}",
+   "body": {
+    "status": "Offered",
+    "remarks": "AU offer remark"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.application_status_changed"
+    ],
+    "tables_written_any": [
+     "s_mobility_applications"
+    ]
+   }
+  },
+  {
+   "id": "MB-10 internal job delete",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/mobility/jobs/{{job1}}",
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.job_deleted"
+    ],
+    "tables_written_any": [
+     "s_mobility_jobs"
+    ]
+   }
+  },
+  {
+   "id": "MB-11 transfer recorded",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/mobility/transfers",
+   "body": {
+    "user_id": "{{a_employee_id}}",
+    "from_department_id": "{{deptA}}",
+    "to_department_id": "{{deptB}}",
+    "from_jobrole": "AU from role",
+    "to_jobrole": "AU to role",
+    "effective_date": "2027-02-01",
+    "remarks": "AU transfer remark"
+   },
+   "capture": {
+    "tr1": "data.id"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.transfer_created"
+    ],
+    "tables_written_any": [
+     "s_mobility_transfers"
+    ]
+   }
+  },
+  {
+   "id": "MB-12 transfer to Approved",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/mobility/transfers/{{tr1}}",
+   "body": {
+    "status": "Approved"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.transfer_status_changed"
+    ],
+    "tables_written_any": [
+     "s_mobility_transfers"
+    ]
+   }
+  },
+  {
+   "id": "MB-13 transfer completion decision (no approval chain here: refused, records nothing)",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/mobility/transfers/{{tr1}}/completion-decision",
+   "body": {
+    "decision": "approve"
+   },
+   "expect": {
+    "verdict": "NO-WRITE"
+   }
+  },
+  {
+   "id": "MB-14 transfer to Cancelled",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/mobility/transfers/{{tr1}}",
+   "body": {
+    "status": "Cancelled"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.transfer_status_changed"
+    ],
+    "tables_written_any": [
+     "s_mobility_transfers"
+    ]
+   }
+  },
+  {
+   "id": "MB-15 transfer two recorded (setup)",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/mobility/transfers",
+   "body": {
+    "user_id": "{{a_employee_id}}",
+    "from_department_id": "{{deptA}}",
+    "to_department_id": "{{deptB}}",
+    "to_jobrole": "AU to role",
+    "effective_date": "2027-03-01"
+   },
+   "capture": {
+    "tr2": "data.id"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.transfer_created"
+    ],
+    "tables_written_any": [
+     "s_mobility_transfers"
+    ]
+   }
+  },
+  {
+   "id": "MB-16 transfer two COMPLETED (the controller writes the shared HR events: a finding)",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/mobility/transfers/{{tr2}}",
+   "body": {
+    "status": "Completed"
+   },
+   "expect": {
+    "verdict": "DUPLICATE",
+    "types_any": [
+     "employee.role_assigned",
+     "employee_department.changed"
+    ],
+    "tables_written_any": [
+     "s_mobility_transfers"
+    ]
+   }
+  },
+  {
+   "id": "MB-17 promotion recorded",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/mobility/promotions",
+   "body": {
+    "user_id": "{{a_employee_id}}",
+    "current_grade": "G4",
+    "proposed_grade": "G5",
+    "current_designation": "Analyst",
+    "proposed_designation": "Senior Analyst",
+    "effective_date": "2027-04-01",
+    "remarks": "AU promotion remark"
+   },
+   "capture": {
+    "pr1": "data.id"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.promotion_created"
+    ],
+    "tables_written_any": [
+     "s_mobility_promotions"
+    ]
+   }
+  },
+  {
+   "id": "MB-18 promotion to Approved",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/mobility/promotions/{{pr1}}",
+   "body": {
+    "status": "Approved"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.promotion_status_changed"
+    ],
+    "tables_written_any": [
+     "s_mobility_promotions"
+    ]
+   }
+  },
+  {
+   "id": "MB-19 promotion COMPLETED (the controller writes the shared HR event: a finding)",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/mobility/promotions/{{pr1}}",
+   "body": {
+    "status": "Completed"
+   },
+   "expect": {
+    "audit_module": "hrms",
+    "types_any": [
+     "employee.role_assigned"
+    ],
+    "tables_written_any": [
+     "s_mobility_promotions"
+    ]
+   }
+  },
+  {
+   "id": "MB-20 successor nominated",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/mobility/successions",
+   "body": {
+    "critical_jobrole_id": "{{roleId}}",
+    "successor_user_id": "{{a_employee_id}}",
+    "readiness": "Ready Now",
+    "emergency_successor": false,
+    "status": "Active"
+   },
+   "capture": {
+    "sc1": "data.id"
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.succession_created"
+    ],
+    "tables_written_any": [
+     "s_mobility_succession_plans"
+    ]
+   }
+  },
+  {
+   "id": "MB-21 succession nomination edit (readiness, emergency)",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/mobility/successions/{{sc1}}",
+   "body": {
+    "readiness": "Ready in 1-2 Years",
+    "emergency_successor": true
+   },
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.succession_updated"
+    ],
+    "tables_written_any": [
+     "s_mobility_succession_plans"
+    ]
+   }
+  },
+  {
+   "id": "MB-22 succession nomination removed",
+   "module": "talent",
+   "section": "mobility",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/mobility/successions/{{sc1}}",
+   "expect": {
+    "audit_module": "mobility",
+    "types_any": [
+     "mobility.succession_deleted"
+    ],
+    "tables_written_any": [
+     "s_mobility_succession_plans"
+    ]
+   }
+  }
+ ]
+}

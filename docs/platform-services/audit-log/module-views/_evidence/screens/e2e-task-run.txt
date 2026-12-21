@@ -1,0 +1,19 @@
+PASS  setup: a leave type (another module) is made through the API
+FAIL  the Task Management dashboard opens   <-- 
+PASS  1. the new backlog item shows in the Backlog list (a real action through the real screen)
+PASS  3a. the down-arrow strip inside Task Management offers "Audit log"
+PASS  3b. it opens the Audit Log already scoped to Task Management, nothing typed or picked
+PASS  4. the new event is in the Task Management view, in words (who added which backlog item)
+PASS  4b. the sentence names the person and the item ("... added the backlog item E2E backlog idea bbee3b")
+PASS  4c. the module chip says Task Management and offers "All modules"
+PASS  6a. the OTHER module's record (the leave type) is NOT in the Task Management view
+PASS  5a. "All modules" opens the central log (no module in the address)
+PASS  5b. the central log holds the SAME backlog event
+PASS  6b. and the other module's record too (so the Task view really excluded it)
+PASS  the module view has no sideways scroll at 390 px
+--- failed API calls ---
+
+PASS  7a. a person without the Audit right sees NO "Audit log" in the strip
+PASS  7b. and opening the address by hand shows them no entries of the organisation
+
+1 FAILED

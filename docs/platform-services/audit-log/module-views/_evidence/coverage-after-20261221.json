@@ -1,0 +1,492 @@
+[
+    {
+        "scope": "(central log only)",
+        "section": "auth",
+        "routes": 21,
+        "declared": 0,
+        "own-event": 7,
+        "generic": 0,
+        "skipped": 9,
+        "BLIND": 5
+    },
+    {
+        "scope": "(central log only)",
+        "section": "ckeditor",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 1
+    },
+    {
+        "scope": "(central log only)",
+        "section": "collectsct",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 1
+    },
+    {
+        "scope": "(central log only)",
+        "section": "custom-module",
+        "routes": 6,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 6
+    },
+    {
+        "scope": "(central log only)",
+        "section": "dashboard",
+        "routes": 3,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 3
+    },
+    {
+        "scope": "(central log only)",
+        "section": "documents",
+        "routes": 35,
+        "declared": 0,
+        "own-event": 11,
+        "generic": 21,
+        "skipped": 3,
+        "BLIND": 0
+    },
+    {
+        "scope": "(central log only)",
+        "section": "emp-list",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 1
+    },
+    {
+        "scope": "(central log only)",
+        "section": "gemini_chat",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 1
+    },
+    {
+        "scope": "(central log only)",
+        "section": "get-emp-list",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 1
+    },
+    {
+        "scope": "(central log only)",
+        "section": "get-employees",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 1
+    },
+    {
+        "scope": "(central log only)",
+        "section": "group",
+        "routes": 2,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 2
+    },
+    {
+        "scope": "(central log only)",
+        "section": "holiday",
+        "routes": 3,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 3
+    },
+    {
+        "scope": "(central log only)",
+        "section": "holiday.weekdays",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 1
+    },
+    {
+        "scope": "(central log only)",
+        "section": "import",
+        "routes": 6,
+        "declared": 0,
+        "own-event": 2,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 4
+    },
+    {
+        "scope": "(central log only)",
+        "section": "import-leave",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 1
+    },
+    {
+        "scope": "(central log only)",
+        "section": "leave-apply",
+        "routes": 3,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 3
+    },
+    {
+        "scope": "(central log only)",
+        "section": "leave-authorisation",
+        "routes": 3,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 3
+    },
+    {
+        "scope": "(central log only)",
+        "section": "leave-authorisation-store",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 1
+    },
+    {
+        "scope": "(central log only)",
+        "section": "leave-report-show",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 1
+    },
+    {
+        "scope": "(central log only)",
+        "section": "leave-summary-report-show",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 1
+    },
+    {
+        "scope": "(central log only)",
+        "section": "leave-type",
+        "routes": 3,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 3
+    },
+    {
+        "scope": "(central log only)",
+        "section": "me",
+        "routes": 3,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 3,
+        "skipped": 0,
+        "BLIND": 0
+    },
+    {
+        "scope": "(central log only)",
+        "section": "my-leave-update",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 1
+    },
+    {
+        "scope": "(central log only)",
+        "section": "nango",
+        "routes": 2,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 2,
+        "BLIND": 0
+    },
+    {
+        "scope": "(central log only)",
+        "section": "organization_dashboard",
+        "routes": 3,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 3
+    },
+    {
+        "scope": "(central log only)",
+        "section": "platform",
+        "routes": 157,
+        "declared": 0,
+        "own-event": 42,
+        "generic": 99,
+        "skipped": 16,
+        "BLIND": 0
+    },
+    {
+        "scope": "(central log only)",
+        "section": "rbac",
+        "routes": 22,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 22
+    },
+    {
+        "scope": "(central log only)",
+        "section": "send-otp",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 1,
+        "BLIND": 0
+    },
+    {
+        "scope": "(central log only)",
+        "section": "skill_dashboard",
+        "routes": 3,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 3
+    },
+    {
+        "scope": "(central log only)",
+        "section": "storage",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 1
+    },
+    {
+        "scope": "(central log only)",
+        "section": "user",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 1,
+        "BLIND": 0
+    },
+    {
+        "scope": "(central log only)",
+        "section": "verify-otp",
+        "routes": 1,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 1,
+        "BLIND": 0
+    },
+    {
+        "scope": "competency",
+        "section": "competency",
+        "routes": 182,
+        "declared": 142,
+        "own-event": 3,
+        "generic": 10,
+        "skipped": 2,
+        "BLIND": 25
+    },
+    {
+        "scope": "crm",
+        "section": "crm",
+        "routes": 251,
+        "declared": 138,
+        "own-event": 94,
+        "generic": 18,
+        "skipped": 1,
+        "BLIND": 0
+    },
+    {
+        "scope": "crm",
+        "section": "signals",
+        "routes": 66,
+        "declared": 44,
+        "own-event": 4,
+        "generic": 8,
+        "skipped": 10,
+        "BLIND": 0
+    },
+    {
+        "scope": "crm",
+        "section": "support",
+        "routes": 30,
+        "declared": 23,
+        "own-event": 7,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 0
+    },
+    {
+        "scope": "hrms",
+        "section": "attendance",
+        "routes": 12,
+        "declared": 4,
+        "own-event": 5,
+        "generic": 2,
+        "skipped": 1,
+        "BLIND": 0
+    },
+    {
+        "scope": "hrms",
+        "section": "hrms",
+        "routes": 115,
+        "declared": 47,
+        "own-event": 14,
+        "generic": 16,
+        "skipped": 0,
+        "BLIND": 38
+    },
+    {
+        "scope": "hrms",
+        "section": "leave",
+        "routes": 16,
+        "declared": 4,
+        "own-event": 12,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 0
+    },
+    {
+        "scope": "hrms",
+        "section": "payroll",
+        "routes": 20,
+        "declared": 0,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 20
+    },
+    {
+        "scope": "lms",
+        "section": "lms",
+        "routes": 255,
+        "declared": 59,
+        "own-event": 18,
+        "generic": 4,
+        "skipped": 0,
+        "BLIND": 174
+    },
+    {
+        "scope": "organization",
+        "section": "organization",
+        "routes": 41,
+        "declared": 13,
+        "own-event": 8,
+        "generic": 0,
+        "skipped": 3,
+        "BLIND": 17
+    },
+    {
+        "scope": "talent",
+        "section": "mobility",
+        "routes": 16,
+        "declared": 14,
+        "own-event": 2,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 0
+    },
+    {
+        "scope": "talent",
+        "section": "offboarding",
+        "routes": 10,
+        "declared": 10,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 0
+    },
+    {
+        "scope": "talent",
+        "section": "onboarding",
+        "routes": 28,
+        "declared": 24,
+        "own-event": 2,
+        "generic": 2,
+        "skipped": 0,
+        "BLIND": 0
+    },
+    {
+        "scope": "talent",
+        "section": "performance",
+        "routes": 41,
+        "declared": 38,
+        "own-event": 3,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 0
+    },
+    {
+        "scope": "talent",
+        "section": "recruitment",
+        "routes": 39,
+        "declared": 22,
+        "own-event": 0,
+        "generic": 13,
+        "skipped": 4,
+        "BLIND": 0
+    },
+    {
+        "scope": "talent",
+        "section": "talent",
+        "routes": 3,
+        "declared": 3,
+        "own-event": 0,
+        "generic": 0,
+        "skipped": 0,
+        "BLIND": 0
+    },
+    {
+        "scope": "task",
+        "section": "task",
+        "routes": 114,
+        "declared": 70,
+        "own-event": 27,
+        "generic": 12,
+        "skipped": 1,
+        "BLIND": 4
+    }
+]

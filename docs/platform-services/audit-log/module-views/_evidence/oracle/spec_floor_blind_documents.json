@@ -1,0 +1,9 @@
+{
+  "name": "floor-blind-documents",
+  "about": "A change route the coverage floor cannot see: POST /api/documents/folders/resolve-path creates folders (document_folders rows) but its action name starts with the read verb 'resolve' (config/audit.php floor.read_verbs), so ChangeFloor::readsOnly() skips it and the module writes no event. Documents has no module view (central log only); this is here only to show the oracle reporting UNEXPLAINED for a real route.",
+  "actions": [
+    {"id": "DF-1 folder resolve-path", "module": "documents", "section": "documents", "actor": "a_admin", "method": "POST", "uri": "/api/documents/folders/resolve-path",
+     "body": {"paths": ["AU oracle {{run}}/sub"], "visibility": "private"},
+     "expect": {"audit_module": "documents", "tables_written_any": ["document_folders"]}}
+  ]
+}
