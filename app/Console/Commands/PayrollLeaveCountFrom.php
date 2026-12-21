@@ -177,7 +177,7 @@ class PayrollLeaveCountFrom extends Command
             }
             $ids = array_keys($ids);
 
-            if (Schema::hasTable('school_setup')) {
+            if (self::hasTable('school_setup')) {
                 $known = DB::table('school_setup')->whereIn('id', $ids)->pluck('id')->map(fn ($id) => (int) $id)->all();
                 $unknown = array_values(array_diff($ids, $known));
                 if ($unknown !== []) {
@@ -192,14 +192,14 @@ class PayrollLeaveCountFrom extends Command
             return $ids;
         }
 
-        if (! Schema::hasTable('school_setup')) {
+        if (! self::hasTable('school_setup')) {
             $this->error('There is no school_setup table to list the organisations from; name them with --tenant.');
 
             return null;
         }
 
         $query = DB::table('school_setup')->orderBy('id');
-        if (Schema::hasColumn('school_setup', 'deleted_at')) {
+        if (self::hasColumn('school_setup', 'deleted_at')) {
             $query->whereNull('deleted_at');
         }
 
@@ -255,7 +255,7 @@ class PayrollLeaveCountFrom extends Command
      */
     private function lockedMonths(int $tenant): array
     {
-        if (! Schema::hasTable('payroll_month_locks')) {
+        if (! self::hasTable('payroll_month_locks')) {
             return [];
         }
 
@@ -315,5 +315,24 @@ class PayrollLeaveCountFrom extends Command
         );
 
         return $current === null ? "set {$month}" : "changed {$current} -> {$month}";
+    }
+
+    /** information_schema directly: `Schema::hasTable()` throws on live's MariaDB 10.1. sqlite (the PHPUnit database) has no information_schema, so it keeps the Schema call. */
+    private static function hasTable(string $table): bool
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            return Schema::hasTable($table);
+        }
+
+        return DB::select('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1', [$table]) !== [];
+    }
+
+    private static function hasColumn(string $table, string $column): bool
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            return Schema::hasColumn($table, $column);
+        }
+
+        return DB::select('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1', [$table, $column]) !== [];
     }
 }
