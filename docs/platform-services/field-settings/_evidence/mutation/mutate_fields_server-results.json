@@ -2,13 +2,257 @@
   "restored": true,
   "results": [
     {
+      "mutation": "S1 an answer can be read or written through a record of another organisation",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/FieldValuesApiTest.php",
+        "tests/Feature/Fields/FieldRouteMatrixTest.php"
+      ],
+      "failing": [
+        "FieldValuesApiTest::test_the_fields_of_a_screen_are_available_without_a_record_for_an_add_form",
+        "FieldValuesApiTest::test_another_organisations_record_and_a_deleted_one_are_no_such_record",
+        "FieldValuesApiTest::test_a_group_delegates_login_is_not_an_employee_record",
+        "FieldRouteMatrixTest::test_an_administrator_of_another_organisation_can_neither_see_nor_change_a_field_or_an_answer_that_is_not_theirs",
+        "FieldRouteMatrixTest::test_a_hidden_field_takes_no_answer_and_offers_no_form_and_a_removed_record_answers_nothing"
+      ],
+      "seconds": 15.3
+    },
+    {
+      "mutation": "S2 an answer row of another organisation is read as this one's",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/FieldValuesApiTest.php"
+      ],
+      "failing": [
+        "FieldValuesApiTest::test_an_answer_row_that_claims_another_organisation_is_never_read_as_this_ones"
+      ],
+      "seconds": 15.0
+    },
+    {
+      "mutation": "S3 a person may see or change a record their role does not allow",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/FieldValuesApiTest.php"
+      ],
+      "failing": [
+        "FieldValuesApiTest::test_a_person_may_see_their_own_record_but_not_change_it_or_see_colleagues"
+      ],
+      "seconds": 9.7
+    },
+    {
+      "mutation": "S4 an answer that has not changed is refused again for being old",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/FieldValuesApiTest.php"
+      ],
+      "failing": [
+        "FieldValuesApiTest::test_an_answer_that_has_not_changed_is_never_refused_even_when_its_choice_was_taken_away_since"
+      ],
+      "seconds": 13.4
+    },
+    {
+      "mutation": "S5 anybody can offer a field to every organisation",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/FieldDefinitionApiTest.php"
+      ],
+      "failing": [
+        "FieldDefinitionApiTest::test_offering_is_for_platform_owners_only_and_moves_no_answer"
+      ],
+      "seconds": 26.3
+    },
+    {
       "mutation": "S6 [EQUIVALENT while `manageable` holds: the first layer refuses a non-owner before this check is reached; S24 mutates the first layer] anybody can take an offered field back",
       "verdict": "EQUIVALENT (documented)",
       "tests_run": [
         "tests/Feature/Fields/FieldDefinitionApiTest.php"
       ],
       "failing": [],
-      "seconds": 9.2
+      "seconds": 29.7
+    },
+    {
+      "mutation": "S7 a required answer is not asked for when a record is made",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/FieldGuardTest.php",
+        "tests/Unit/Fields"
+      ],
+      "failing": [
+        "FieldGuardTest::test_a_required_field_is_enforced_even_when_the_request_does_not_mention_it",
+        "GuardValidationTest::test_on_create_a_required_field_with_no_answer_at_all_is_an_error"
+      ],
+      "seconds": 15.3
+    },
+    {
+      "mutation": "S8 a pattern may run for ever (the backtrack limit is not lowered)",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Unit/Fields"
+      ],
+      "failing": [
+        "AnswerValidatorTest::test_the_low_limit_really_applies_a_match_that_needs_too_many_steps_is_refused",
+        "ValidatorVectorsTest::test_the_validator_gives_the_vectors_answer"
+      ],
+      "seconds": 8.2
+    },
+    {
+      "mutation": "S9 an organisation's own field no longer wins a clash of names",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Unit/Fields",
+        "tests/Feature/Fields/FieldDefinitionApiTest.php"
+      ],
+      "failing": [
+        "ResolverRulesTest::test_an_own_field_hides_a_group_field_with_the_same_key_whatever_its_case",
+        "ResolverRulesTest::test_an_own_field_hides_another_organisations_legacy_field_with_the_same_key",
+        "ScopeVectorsTest::test_the_resolver_returns_exactly_the_visible_ids_in_order",
+        "ScopeVectorsTest::test_the_resolver_returns_exactly_the_visible_ids_in_order",
+        "FieldDefinitionApiTest::test_offering_is_for_platform_owners_only_and_moves_no_answer"
+      ],
+      "seconds": 21.7
+    },
+    {
+      "mutation": "S10 a field limited to some roles is shown to every role",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Unit/Fields",
+        "tests/Feature/Fields/FieldValuesApiTest.php"
+      ],
+      "failing": [
+        "ResolverRulesTest::test_view_roles_restrict_who_gets_the_field",
+        "ResolverRulesTest::test_view_and_edit_roles_apply_to_group_platform_and_legacy_fields_too",
+        "ResolverRulesTest::test_edit_roles_do_not_widen_who_can_view_and_the_settings_screen_still_lists_the_field",
+        "ResolverRulesTest::test_the_view_roles_still_apply_to_a_sensitive_field",
+        "ResolverRulesTest::test_the_editor_is_not_narrowed_by_role_or_sensitivity_because_it_lists_definitions_not_data",
+        "FieldValuesApiTest::test_a_field_limited_to_some_roles_is_invisible_to_the_others_and_read_only_to_viewers"
+      ],
+      "seconds": 11.4
+    },
+    {
+      "mutation": "S11 the role rule lets a person of another organisation see a record",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Unit/Fields",
+        "tests/Feature/Fields/FieldValuesApiTest.php"
+      ],
+      "failing": [
+        "RoleSetPolicyTest::test_nobody_reaches_into_another_organisation_by_role_or_by_being_the_record",
+        "RoleSetPolicyTest::test_an_actor_with_no_organisation_is_refused_everything"
+      ],
+      "seconds": 11.8
+    },
+    {
+      "mutation": "S12 the answers a request carries are checked but never saved after the host answers",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/FieldGuardTest.php"
+      ],
+      "failing": [
+        "FieldGuardTest::test_a_save_that_worked_but_whose_answers_could_not_be_stored_says_so_and_loses_nothing_silently",
+        "FieldGuardTest::test_a_host_that_reads_everything_never_sees_the_custom_fields_and_the_answers_are_saved_for_the_new_record",
+        "FieldGuardTest::test_an_edit_checks_what_it_mentions_and_leaves_the_rest_alone",
+        "FieldGuardTest::test_an_edit_that_re_sends_an_old_answer_unchanged_is_not_stopped_by_a_choice_taken_away_since",
+        "FieldGuardTest::test_answers_for_fields_this_person_does_not_have_are_reported_as_ignored"
+      ],
+      "seconds": 7.1
+    },
+    {
+      "mutation": "S13 a refused answer no longer stops the host from running",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/FieldGuardTest.php"
+      ],
+      "failing": [
+        "FieldGuardTest::test_a_bad_answer_stops_the_save_before_the_host_runs",
+        "FieldGuardTest::test_a_required_field_is_enforced_even_when_the_request_does_not_mention_it",
+        "FieldGuardTest::test_an_edit_checks_what_it_mentions_and_leaves_the_rest_alone",
+        "FieldGuardTest::test_an_edit_that_re_sends_an_old_answer_unchanged_is_not_stopped_by_a_choice_taken_away_since"
+      ],
+      "seconds": 7.1
+    },
+    {
+      "mutation": "S14 the editor's routes are gated by a lesser right (hide, show, move, offer, switch need only `view`)",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/FieldRouteMatrixTest.php",
+        "tests/Feature/Fields/FieldDefinitionApiTest.php"
+      ],
+      "failing": [
+        "FieldRouteMatrixTest::test_the_inventory_of_routes_is_exactly_the_one_decided_here_and_every_route_needs_a_signed_in_person"
+      ],
+      "seconds": 36.5
+    },
+    {
+      "mutation": "S15 the API is open to a caller with no token",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/FieldRouteMatrixTest.php"
+      ],
+      "failing": [
+        "FieldRouteMatrixTest::test_the_inventory_of_routes_is_exactly_the_one_decided_here_and_every_route_needs_a_signed_in_person",
+        "FieldRouteMatrixTest::test_an_anonymous_caller_is_refused_everywhere_and_nothing_changes",
+        "FieldRouteMatrixTest::test_a_person_with_no_right_to_field_settings_is_refused_the_editor_routes_and_nothing_changes",
+        "FieldRouteMatrixTest::test_an_administrator_of_another_organisation_can_neither_see_nor_change_a_field_or_an_answer_that_is_not_theirs",
+        "FieldRouteMatrixTest::test_a_hidden_field_takes_no_answer_and_offers_no_form_and_a_removed_record_answers_nothing"
+      ],
+      "seconds": 16.5
+    },
+    {
+      "mutation": "S16 a sensitive field is offered to every report",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/ReportFieldsTest.php"
+      ],
+      "failing": [
+        "ReportFieldsTest::test_a_field_a_report_cannot_judge_for_the_reader_is_left_out"
+      ],
+      "seconds": 8.9
+    },
+    {
+      "mutation": "S17 a field limited to some roles is offered to every report",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/ReportFieldsTest.php"
+      ],
+      "failing": [
+        "ReportFieldsTest::test_a_field_a_report_cannot_judge_for_the_reader_is_left_out"
+      ],
+      "seconds": 7.8
+    },
+    {
+      "mutation": "S18 an offered field is in the reports of organisations that never switched it on",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/ReportFieldsTest.php"
+      ],
+      "failing": [
+        "ReportFieldsTest::test_an_offered_field_is_in_the_reports_of_the_organisations_that_switched_it_on_only"
+      ],
+      "seconds": 8.1
+    },
+    {
+      "mutation": "S19 a group field is not in the reports of its branches",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/ReportFieldsTest.php"
+      ],
+      "failing": [
+        "ReportFieldsTest::test_a_field_made_for_a_group_and_its_branches_is_in_the_branch_reports_and_not_in_anybody_elses"
+      ],
+      "seconds": 5.7
+    },
+    {
+      "mutation": "S20 the report builder goes back to asking the table itself",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/ReportFieldsTest.php"
+      ],
+      "failing": [
+        "ReportFieldsTest::test_a_field_a_report_cannot_judge_for_the_reader_is_left_out",
+        "ReportFieldsTest::test_an_offered_field_is_in_the_reports_of_the_organisations_that_switched_it_on_only",
+        "ReportFieldsTest::test_a_field_made_for_a_group_and_its_branches_is_in_the_branch_reports_and_not_in_anybody_elses"
+      ],
+      "seconds": 6.5
     },
     {
       "mutation": "S24 an organisation can change a field offered by the platform (its owner check is the only thing between them)",
@@ -19,7 +263,7 @@
       "failing": [
         "FieldDefinitionApiTest::test_offering_is_for_platform_owners_only_and_moves_no_answer"
       ],
-      "seconds": 11.9
+      "seconds": 43.5
     },
     {
       "mutation": "S25 an organisation can change a field made by another organisation (the same-organisation check is dropped)",
@@ -31,7 +275,40 @@
       "failing": [
         "FieldDefinitionApiTest::test_a_group_field_reaches_the_branch_and_nobody_else_and_only_the_group_can_change_it"
       ],
-      "seconds": 13.9
+      "seconds": 39.9
+    },
+    {
+      "mutation": "S21 a create route can write into a request that already has answers",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/LeaveFieldsTest.php"
+      ],
+      "failing": [
+        "LeaveFieldsTest::test_the_applicant_fills_the_fields_of_the_request_they_just_made_once_and_not_a_request_that_already_has_answers"
+      ],
+      "seconds": 10.2
+    },
+    {
+      "mutation": "S22 a create route can write into a record of another organisation",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/LeaveFieldsTest.php"
+      ],
+      "failing": [
+        "LeaveFieldsTest::test_a_create_route_cannot_be_used_to_write_into_somebody_elses_request_or_another_organisations"
+      ],
+      "seconds": 17.9
+    },
+    {
+      "mutation": "S23 the guard no longer knows a create from an edit (a person who may add but not edit loses their fields)",
+      "verdict": "KILLED",
+      "tests_run": [
+        "tests/Feature/Fields/FieldCrmGuardTest.php"
+      ],
+      "failing": [
+        "FieldCrmGuardTest::test_a_person_who_may_add_but_not_edit_fills_the_fields_of_what_they_just_made_and_nothing_else"
+      ],
+      "seconds": 24.9
     }
   ]
 }
