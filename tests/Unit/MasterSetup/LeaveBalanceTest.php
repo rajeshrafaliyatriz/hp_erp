@@ -431,6 +431,35 @@ class LeaveBalanceTest extends TestCase
         $this->assertSame(['Casual Leave', 'Earned Leave', 'Leave Without Pay', 'Sick Leave'], array_column($asha['leave_types'], 'leave_type'), 'sorted by name, as the old function sorts');
     }
 
+    public function test_leave_booked_for_a_later_day_of_the_year_already_counts_as_taken_in_what_the_screens_show(): void
+    {
+        // As of 30 June. Asha books: 2 Casual days in September (approved), 1 Earned day in December (pending), and things that must NOT count: unpaid leave in October, a rejected
+        // request in November, a withdrawn one in January, and leave in the NEXT leave year (April 2028).
+        $this->leave(self::T, self::ASHA, self::CASUAL, '2027-09-14', '2027-09-15', 2.0);
+        $this->leave(self::T, self::ASHA, self::EARNED, '2027-12-01', '2027-12-01', 1.0, 'pending');
+        $this->leave(self::T, self::ASHA, self::CASUAL, '2027-10-05', '2027-10-05', 1.0, 'approved_lwp');
+        $this->leave(self::T, self::ASHA, self::CASUAL, '2027-11-10', '2027-11-10', 1.0, 'rejected');
+        $this->leave(self::T, self::ASHA, self::CASUAL, '2028-01-12', '2028-01-12', 1.0, 'approved', '2027-12-30 00:00:00');
+        $this->leave(self::T, self::ASHA, self::CASUAL, '2028-04-05', '2028-04-06', 2.0);
+
+        $legacy = (new LeaveAnalyticsService())->balancesForEmployee(self::T, 2027, self::ASHA);
+        $consumed = $this->balance->consumedShape(self::T, 2027, null, self::ASHA, (new LeaveAnalyticsService())->consumedByType(self::T, 2027, null, self::ASHA), '2027-06-30');
+        $shape = $this->balance->balancesShape(self::T, 2027, self::ASHA, $legacy, '2027-06-30');
+
+        $this->assertSame(2.0, $consumed['Casual Leave'][self::ASHA], 'two booked September days are already taken off');
+        $this->assertSame(2.0, $consumed['Earned Leave'][self::ASHA], 'the pending June day and the pending December day');
+        $this->assertSame(2.0, $consumed['Leave Without Pay'][self::ASHA], 'the unpaid bucket stays exactly as the old code counts it: the June day and the October day');
+
+        $casual = collect($shape['leave_types'])->firstWhere('leave_type', 'Casual Leave');
+        $earned = collect($shape['leave_types'])->firstWhere('leave_type', 'Earned Leave');
+        $this->assertSame(['leave_type' => 'Casual Leave', 'total' => 10.0, 'used' => 2.0, 'remaining' => 8.0], $casual);   // total 10: the opening already took off the 2 days of May
+        $this->assertSame(['leave_type' => 'Earned Leave', 'total' => 17.0, 'used' => 2.0, 'remaining' => 15.0], $earned);
+
+        // The engine's OWN balance (what an application is judged against) is still "as of the day": nothing booked for later has happened yet.
+        $own = collect($this->balance->forUser(self::T, self::ASHA, '2027-06-30')['leave_types'])->firstWhere('leave_type', 'Casual Leave');
+        $this->assertSame(0.0, (float) $own['used'], 'the as-of balance does not count leave that has not started');
+    }
+
     public function test_without_a_date_the_shapes_ask_about_today_kept_inside_the_leave_year_asked_about(): void
     {
         // A leave year that was over before any policy existed has no engine numbers: the old ones stand. (The real clock is long past 2021.)

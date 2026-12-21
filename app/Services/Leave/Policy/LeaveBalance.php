@@ -208,9 +208,13 @@ final class LeaveBalance
      */
     public function consumedShape(int $tenant, int $year, ?int $departmentId = null, ?int $employeeId = null, array $legacy = [], ?string $asOf = null): array
     {
-        foreach ($this->yearBalances($tenant, $year, $departmentId, $employeeId, $asOf) as $userId => $balances) {
+        $all = $this->yearBalances($tenant, $year, $departmentId, $employeeId, $asOf);
+        $booked = $this->bookedAfter($tenant, $all);
+
+        foreach ($all as $userId => $balances) {
             foreach ($balances['leave_types'] as $row) {
-                $days = round($row['used'] + $row['pending'], 2);
+                // Leave booked for a later day of the leave year reduces what is left the moment it is approved or requested, as the old screens always showed it.
+                $days = round($row['used'] + $row['pending'] + ($booked[$userId][(int) $row['leave_type_id']] ?? 0.0), 2);
                 if ($days > 0 || isset($legacy[$row['leave_type']][$userId])) {
                     $legacy[$row['leave_type']][$userId] = $days;
                 }
@@ -235,9 +239,13 @@ final class LeaveBalance
             $rows[(string) $row['leave_type']] = $row;
         }
 
-        foreach ($this->yearBalances($tenant, $year, null, $employeeId, $asOf)[$employeeId]['leave_types'] ?? [] as $row) {
+        $all = $this->yearBalances($tenant, $year, null, $employeeId, $asOf);
+        $booked = $this->bookedAfter($tenant, $all);
+
+        foreach ($all[$employeeId]['leave_types'] ?? [] as $row) {
             $total = self::totalOf($row);
-            $used = round($row['used'] + $row['pending'], 2);
+            // Leave booked for a later day of the leave year is already gone from what is left (see consumedShape).
+            $used = round($row['used'] + $row['pending'] + ($booked[$employeeId][(int) $row['leave_type_id']] ?? 0.0), 2);
             $rows[$row['leave_type']] = [
                 'leave_type' => $row['leave_type'],
                 'total' => round($total, 2),
@@ -421,14 +429,67 @@ final class LeaveBalance
                 if ($date === null) {
                     continue;
                 }
-                $days = $row->chargeable_days !== null && $row->chargeable_days !== ''
-                    ? (float) $row->chargeable_days
-                    : $this->analytics()->requestDays((string) $row->from_date, $row->to_date !== null ? (string) $row->to_date : null, $row->day_type);
-                $hundredths = (int) round($days * 100);
+                $hundredths = (int) round($this->daysOf($row) * 100);
                 if ($hundredths <= 0) {
                     continue;
                 }
                 $out[(int) $row->user_id][(int) $row->leave_type_id][] = ['date' => $date, 'hundredths' => $hundredths, 'status' => (string) $row->status];
+            }
+        }
+
+        return $out;
+    }
+
+    /** The days a request costs: what was stored when it was applied for, else what the old code works out from its dates. */
+    private function daysOf(object $row): float
+    {
+        return $row->chargeable_days !== null && $row->chargeable_days !== ''
+            ? (float) $row->chargeable_days
+            : $this->analytics()->requestDays((string) $row->from_date, $row->to_date !== null ? (string) $row->to_date : null, $row->day_type);
+    }
+
+    /**
+     * Approved and pending leave that STARTS after each person's `as_of` day and inside their own leave year, in days, per person and leave type. The engine's balance is as of a day, so
+     * these are the days the screens must take off as well: a leave booked for March is already not available in December.
+     *
+     * @param  array<int, array<string, mixed>>  $balances  the result of `forMany`
+     * @return array<int, array<int, float>>  [user id][leave type id] => days
+     */
+    private function bookedAfter(int $tenant, array $balances): array
+    {
+        $people = [];
+        $earliest = null;
+        $latest = null;
+        foreach ($balances as $userId => $balance) {
+            if (($balance['leave_types'] ?? []) === []) {
+                continue;
+            }
+            $people[(int) $userId] = [(string) $balance['as_of'], (string) $balance['leave_year']['end']];
+            $earliest = $earliest === null ? $balance['as_of'] : min($earliest, $balance['as_of']);
+            $latest = $latest === null ? $balance['leave_year']['end'] : max($latest, $balance['leave_year']['end']);
+        }
+        if ($people === []) {
+            return [];
+        }
+
+        $out = [];
+        foreach (array_chunk(array_keys($people), self::CHUNK) as $chunk) {
+            $rows = DB::table('hrms_emp_leaves')
+                ->where('sub_institute_id', $tenant)
+                ->whereIn('user_id', $chunk)
+                ->whereNull('deleted_at')
+                ->whereIn('status', ['approved', 'pending'])
+                ->where('from_date', '>', $earliest)
+                ->where('from_date', '<=', $latest)
+                ->get(['user_id', 'leave_type_id', 'from_date', 'to_date', 'day_type', 'chargeable_days']);
+
+            foreach ($rows as $row) {
+                $date = self::realDate($row->from_date ?? null);
+                [$asOf, $end] = $people[(int) $row->user_id];
+                if ($date === null || $date <= $asOf || $date > $end) {
+                    continue;
+                }
+                $out[(int) $row->user_id][(int) $row->leave_type_id] = ($out[(int) $row->user_id][(int) $row->leave_type_id] ?? 0.0) + $this->daysOf($row);
             }
         }
 

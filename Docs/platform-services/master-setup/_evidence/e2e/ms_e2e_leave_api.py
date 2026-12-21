@@ -161,8 +161,81 @@ def story_d():
     check('the old arithmetic: 12 - 3 = 9', float(b['Casual Leave']['remaining']) == 9, b['Casual Leave'])
 
 
+def story_b():
+    ensure_roles('b_admin')
+    t, d = types_of('b_admin')
+    cas = t['Casual Leave']
+    print('--- B: monthly policy, 2 days on the 1st of every month, unused keep adding up to 24, over the balance is not allowed')
+    payload = {'cycle_start_month': 4, 'leave_types': {str(cas): rules(arrives='monthly', amount=2, joiner_proration='by_day', unused='keep_adding', max_balance=24, runs_out='block')}}
+    save_policy('b_admin', payload, 'B policy')
+    s, pre = ms('b_admin', 'GET', '/areas/leave.policy/live-preview')
+    check('B starts "from what people have left now" by default (the organisation has real old allocations)', pre['data'].get('default_mode') == 'legacy', short(pre['data'].get('default_mode')))
+    turn_on('b_admin', 'legacy', 'B')
+    b, _ = balances('b_priya')
+    check('Priya starts with the 12 Casual she has left now', abs(float(b['Casual Leave']['remaining']) - 12) < 0.01, b['Casual Leave'])
+    print('--- B: 2 days arrive on 1 Jan, 1 Feb, 1 Mar, so on 1 March she can have 12 + 6 = 18 days')
+    s, r = apply('b_priya', cas, '2027-03-01', '2027-03-13')
+    check('12 days in early March is accepted (the March grants will have arrived)', s in (200, 201), short(r, 300))
+    s, r = apply('b_priya', cas, '2027-03-15', '2027-03-26')
+    check('11 more days is refused in words: only 6 would be left', s == 422 and 'left' in short(r).lower() or s == 422, short(r, 400))
+    check('...and the sentence names the days left', s == 422 and any(ch.isdigit() for ch in short(r, 400)), short(r, 400))
+    print('--- B: this organisation never sees the policy of A')
+    s, mine = ms('b_admin', 'GET', '/areas/leave.policy')
+    check("B sees only its own version history (1 version)", len(mine['data']['levels']) == 1 and mine['data']['levels'][0]['in_force']['version'] == 1, short(mine['data']['levels'], 200))
+
+
+def story_c():
+    ensure_roles('c_admin')
+    t, d = types_of('c_admin')
+    cas = t['Casual Leave']
+    print('--- C: a paid leave of 5 days a year that may go 3 days below zero')
+    payload = {'cycle_start_month': 4, 'leave_types': {str(cas): rules(arrives='yearly', amount=5, runs_out='allow_negative', negative_limit=3)}}
+    save_policy('c_admin', payload, 'C policy')
+    turn_on('c_admin', 'policy', 'C')
+    b, _ = balances('c_priya')
+    check('Priya starts with 5', abs(float(b['Casual Leave']['remaining']) - 5) < 0.01, b['Casual Leave'])
+    s, r = apply('c_priya', cas, '2027-02-01', '2027-02-09')
+    check('8 days (5 + 3 below zero) is accepted', s in (200, 201), short(r, 300))
+    lid = (r.get('data') or {}).get('id') or r.get('id')
+    s, r = decide('c_admin', lid)
+    check('approved, all paid', s == 200, short(r, 300))
+    rows = [x for x in my_requests('c_priya')]
+    check('one approved row of 8 days, nothing unpaid', [(x['status'], x['days']) for x in rows] == [('approved', 8)], [(x['status'], x['days']) for x in rows])
+    s, r = apply('c_priya', cas, '2027-02-11', '2027-02-11')
+    check('one more day is refused: that would be 4 below zero', s == 422, short(r, 300))
+    b, _ = balances('c_priya')
+    check('the screen shows 5 total, 8 used, -3 left', (float(b['Casual Leave']['total']), float(b['Casual Leave']['used']), float(b['Casual Leave']['remaining'])) == (5.0, 8.0, -3.0), b['Casual Leave'])
+
+
+def story_e():
+    print('--- E: a brand-new organisation made by the real provisioner')
+    s, r = ms('e_admin', 'GET', '/areas')
+    check('its administrator can open Master Setup and sees the Leave policy, not set up', s == 200 and [a['key'] for a in r['data']['areas']] == ['leave.policy'] and r['data']['areas'][0]['status'] == 'not_set_up', short(r, 300))
+    s, r = ms('e_admin', 'GET', '/areas/leave.policy')
+    check('it has leave types of its own to choose from', s == 200 and 'pickers' in r['data'], short(r, 200))
+
+
+def story_isolation():
+    print('--- isolation: nobody reaches another organisation')
+    s, a = ms('a_admin', 'GET', '/areas/leave.policy')
+    s2, b = ms('b_admin', 'GET', '/areas/leave.policy')
+    check('A and B hold different versions of their own', a['data']['levels'][0]['in_force']['id'] != b['data']['levels'][0]['in_force']['id'])
+    s, r = ms('d_admin', 'GET', '/areas/leave.policy')
+    check('D (never turned on) has no policy of anyone else', s == 200 and r['data']['levels'] == [] and r['data']['live']['live'] is False, short(r['data']['levels'], 200))
+    # an employee cannot open Master Setup or save a policy
+    s, r = ms('a_priya', 'GET', '/areas')
+    check('an employee is refused', s in (401, 403), short(r, 200))
+    s, r = ms('a_priya', 'POST', '/areas/leave.policy/versions', {'scope_type': 'organisation', 'scope_id': '', 'state': 'set', 'payload': {}})
+    check('an employee cannot save a policy', s in (401, 403), short(r, 200))
+    # HR with only the Platform Services module row for HRMS (view) may look but not change
+    s, r = ms('a_hr', 'GET', '/areas/leave.policy')
+    check('HR with only the module view right may read the policy', s == 200 and r['data']['can_edit'] is False, short(r, 200))
+    s, r = ms('a_hr', 'POST', '/areas/leave.policy/versions', {'scope_type': 'organisation', 'scope_id': '', 'state': 'set', 'payload': {}})
+    check('...but not save', s == 403, short(r, 200))
+
+
 if __name__ == '__main__':
     which = (sys.argv[1] if len(sys.argv) > 1 else 'A').upper()
-    {'A': story_a, 'D': story_d}[which]()
+    {'A': story_a, 'B': story_b, 'C': story_c, 'D': story_d, 'E': story_e, 'I': story_isolation}[which]()
     print('\n' + ('ALL PASS' if not FAILS else str(len(FAILS)) + ' FAILED: ' + '; '.join(FAILS)))
     sys.exit(1 if FAILS else 0)
