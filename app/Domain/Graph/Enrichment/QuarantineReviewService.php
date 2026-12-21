@@ -14,6 +14,12 @@ use RuntimeException;
 /**
  * Enforces authorized, tenant-scoped manual review (pending -> approved|rejected)
  * for quarantined ambiguous entities and dispatches approved entities to GraphOutbox.
+ *
+ * @deprecated Part of the `App\Domain\Graph\Enrichment` pipeline, superseded
+ *     by the centralized enrichment engine in `hpbrain_backend`. Never
+ *     wired to a route, and its own quarantine table
+ *     (`hpbrain_kg_enrichment_quarantine`) was never migrated. Retained
+ *     pending an explicit removal decision — not deleted, logic unchanged.
  */
 final class QuarantineReviewService
 {

@@ -9,6 +9,12 @@ use App\Domain\Graph\GraphVocabulary;
 /**
  * Validates enriched entities and relationships against GraphVocabulary,
  * confidence thresholds, and structural integrity rules.
+ *
+ * @deprecated Superseded by the centralized enrichment engine in
+ *     `hpbrain_backend`. This `App\Domain\Graph\Enrichment` pipeline was
+ *     never wired to a route, and the quarantine table it feeds
+ *     (`hpbrain_kg_enrichment_quarantine`) was never migrated. Retained
+ *     pending an explicit removal decision; not deleted, logic unchanged.
  */
 final class EnrichmentValidator
 {

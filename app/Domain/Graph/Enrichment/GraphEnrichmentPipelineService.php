@@ -8,6 +8,12 @@ namespace App\Domain\Graph\Enrichment;
  * Coordinates pipeline-triggered Knowledge Graph enrichment across K-12, G2G,
  * and EB workflows, deduplicating unchanged payloads before invoking
  * GraphEnrichmentEngine and GraphEnrichmentOutboxAdapter.
+ *
+ * @deprecated Superseded by the centralized enrichment engine in
+ *     `hpbrain_backend`. This `App\Domain\Graph\Enrichment` pipeline was
+ *     never wired to a route, and its quarantine table
+ *     (`hpbrain_kg_enrichment_quarantine`) was never migrated. Retained
+ *     pending an explicit removal decision — not deleted, logic unchanged.
  */
 final class GraphEnrichmentPipelineService
 {

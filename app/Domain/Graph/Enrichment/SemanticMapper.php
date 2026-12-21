@@ -9,6 +9,12 @@ use App\Domain\Graph\GraphVocabulary;
 /**
  * Maps domain-specific raw labels and relationship types from K-12, G2G, and EB
  * into canonical GraphVocabulary labels and relationship types.
+ *
+ * @deprecated Belongs to the `App\Domain\Graph\Enrichment` pipeline, now
+ *     superseded by the centralized engine in `hpbrain_backend`. No route
+ *     ever reached it, and the quarantine table it ultimately feeds
+ *     (`hpbrain_kg_enrichment_quarantine`) was never migrated. Retained
+ *     pending an explicit removal decision, logic unchanged.
  */
 final class SemanticMapper
 {

@@ -13,6 +13,12 @@ use InvalidArgumentException;
  * documents, and system activities; performs semantic mapping, entity
  * resolution, duplicate detection, confidence scoring, and validation;
  * and applies incremental updates without rebuilding the Knowledge Graph.
+ *
+ * @deprecated Superseded by the centralized enrichment engine in
+ *     `hpbrain_backend`. This `App\Domain\Graph\Enrichment` pipeline was
+ *     never wired to a route, and its quarantine table
+ *     (`hpbrain_kg_enrichment_quarantine`) was never migrated. Retained
+ *     pending an explicit removal decision — not deleted, logic unchanged.
  */
 final class GraphEnrichmentEngine
 {

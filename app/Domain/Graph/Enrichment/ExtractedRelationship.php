@@ -6,6 +6,12 @@ namespace App\Domain\Graph\Enrichment;
 
 /**
  * A directed relationship extracted between two entities.
+ *
+ * @deprecated This `App\Domain\Graph\Enrichment` namespace is superseded by
+ *     the centralized enrichment engine in `hpbrain_backend`. It was never
+ *     wired to a route, and its quarantine table
+ *     (`hpbrain_kg_enrichment_quarantine`) was never migrated. Retained
+ *     pending an explicit removal decision — not deleted, logic unchanged.
  */
 final readonly class ExtractedRelationship
 {

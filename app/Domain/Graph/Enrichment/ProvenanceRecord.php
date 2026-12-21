@@ -7,6 +7,12 @@ namespace App\Domain\Graph\Enrichment;
 /**
  * Immutable provenance metadata tracing an enriched entity or relationship
  * back to its originating source, tenant, and domain context.
+ *
+ * @deprecated Superseded by the centralized enrichment engine in
+ *     `hpbrain_backend`. This whole `App\Domain\Graph\Enrichment` namespace
+ *     was never wired to a route, and the quarantine table it feeds
+ *     (`hpbrain_kg_enrichment_quarantine`) was never migrated. Retained
+ *     pending an explicit removal decision — not deleted, logic unchanged.
  */
 final readonly class ProvenanceRecord
 {
