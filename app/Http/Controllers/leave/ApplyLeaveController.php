@@ -8,6 +8,7 @@ use App\Models\HRMS\hrmsDepartmentModel;
 use App\Models\HrmsEmpLeave;
 use App\Models\HrmsLeaveType;
 use App\Models\user\tbluserModel;
+use App\Services\Leave\LeaveDayCounter;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use Maatwebsite\Excel\Facades\Excel;
@@ -150,6 +151,18 @@ class ApplyLeaveController extends Controller
     /**
      * Store a newly created resource in storage.
      *
+     * Master Setup, Track 2: the legacy apply door (web "Apply leave" and the mobile app) now writes a leave request the way `LeaveRequestApiController::store` does, for NEW
+     * writes only (nothing already stored is touched):
+     *   - the organisation is the caller's, never anything in the request (session, else the token's owner), and the person the leave is for must belong to it;
+     *   - `chargeable_days` is computed by `LeaveDayCounter` (weekly offs and holidays excluded, a half day costs half) and stored, so the balance counts it (a NULL used to count as 0 days);
+     *   - a request that overlaps that person's live pending / approved leave is refused (the same dates, not just the same start date), except re-applying for the same
+     *     start date, which is still an edit of the pending row;
+     *   - the new row is `pending`, explicitly.
+     * A refusal answers the way this door has always answered (HTTP 200, `status` "0" and a `message`); the success answer is unchanged.
+     *
+     * NOT CHANGED, reported: nothing here checks the leave type, the balance, the leave year or who may apply for whom (a request still names the person with `emp_id` /
+     * `employee_id` / `user_id`); and no approval chain is opened (a request without one falls through to a single decision, as every older request does).
+     *
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
@@ -157,11 +170,11 @@ class ApplyLeaveController extends Controller
     {
         $type = $request->input('type');
         // return $type;
-        $subInstituteId = $request->session()->get('sub_institute_id');
+        $subInstituteId = $request->hasSession() ? $request->session()->get('sub_institute_id') : null;
         $total_days = $request->get('total_days');
         $day_type= ($request->day_type=="full") ? 1 : "0.5";
         $user_id = session()->get('user_id');
-      
+
         if($type=="API"){
             $token = $request->input('token');  // get token from input field 'token'
 
@@ -181,70 +194,116 @@ class ApplyLeaveController extends Controller
             $user_id = $request->get('user_id');
         }
         $type="API";
-        // $request->validate([
-        //     'type_leave' => 'required',
-        //     'leave_type' => 'required|exists:hrms_leave_types,id',
-        //     'day_type' => 'required|in:full,half',
-        //     'from_date' => 'required|date',
-        //     'to_date' => 'required_if:day_type,full|date|nullable|after_or_equal:from_date',
-        //     'slot' => 'required_if:day_type,half',
-        //     'comment' => 'required',
-        // ]);
-        //  if ($validator->fails()) {
-        //         $res['status'] = 0;
-        //         $res['message'] = $validator->messages()->first();
-        //         return is_mobile($type, "hrms_inout_time.index", $res, "redirect");
-        //     }
 
-        // HrmsEmpLeave::updateOrCreate([
-        //         'user_id' => ($request->emp_id!=0) ? $request->emp_id : $user_id,
-        //         'from_date' => $request->from_date,
-        //     ],
-        //     [
-        //         'sub_institute_id' => $subInstituteId,
-        //         'department_id' => $request->department_id,
-        //         'leave_type_id' => $request->leave_type,
-        //         'day_type' => $day_type,
-        //         'from_date' => $request->from_date,
-        //         'to_date' => $request->to_date,
-        //         'slot' => $request->slot ?? 'NULL',
-        //         'comment' => $request->comment,
-        //     ]);
+        // The organisation is the caller's. An account with none writes nothing (a NULL organisation was a row nobody could ever see).
+        if (empty($subInstituteId)) {
+            $res['status_code']=0;
+            $res['message']="Your account has no organisation, so leave cannot be applied.";
+            return is_mobile($type, "leave-apply.index", $res);
+        }
 
-            // 16-10-2024 start for cancelled leave updated for same date and same user
-            $inData = [
-                'sub_institute_id' => $subInstituteId,
-                'department_id' => $request->department_id,
-                'leave_type_id' => $request->leave_type,
-                'day_type' => $day_type,
-                'from_date' => $request->from_date,
-                'to_date' => $request->to_date,
-                'slot' => $request->slot,
-                'comment' => $request->comment,
-                'user_id' => ($request->emp_id!=0) ? $request->emp_id : $user_id,
-                'from_date' => $request->from_date,
-            ];
-            // return $inData;
+        // Who the leave is for: `emp_id` (the web form's employee picker), else `employee_id`, else the caller. The lookup of an existing request below used to read
+        // `employee_id` while the write read `emp_id`, so naming only one of them re-pointed the CALLER's own pending request at somebody else.
+        $subjectId = (int) ($request->emp_id ?: ($request->employee_id ?: $user_id));
+        $subject = DB::table('tbluser')
+            ->where('id', $subjectId)
+            ->where('sub_institute_id', $subInstituteId)
+            ->first(['id', 'department_id']);
 
-            $where = [
-                'user_id' => ($request->employee_id!=0) ? $request->employee_id : $user_id,
-                'from_date' => $request->from_date,
-            ];
+        if (!$subject) {
+            $res['status_code']=0;
+            $res['message']="Employee not found in your organisation.";
+            return is_mobile($type, "leave-apply.index", $res);
+        }
 
-            // check Data Exists 
-            $checkExists = HrmsEmpLeave::where($where)->where('status','pending')->first();
-            // echo "<pre>";print_r($checkExists);exit;
-            if(!empty($checkExists)){
-                  $inData['updated_at']=now();
-                $inData['upadated_by']=$user_id;
-                $update = HrmsEmpLeave::where($where)->where('id',$checkExists->id)->update($inData);
-            }else{
-                $inData['created_at']=now();
-                $inData['created_by']=$user_id;
-
-                $insert = HrmsEmpLeave::insert($inData);
+        try {
+            // Carbon reads an empty string as "now", so a missing date has to be refused before it is parsed
+            if (trim((string) $request->from_date) === '') {
+                throw new \InvalidArgumentException('from_date is required');
             }
-            //16-10-2024 end
+            $fromDate = Carbon::parse((string) $request->from_date)->format('Y-m-d');
+            $toDate = trim((string) $request->to_date) !== '' ? Carbon::parse((string) $request->to_date)->format('Y-m-d') : $fromDate;
+        } catch (\Throwable $e) {
+            $res['status_code']=0;
+            $res['message']="A valid from date is required.";
+            return is_mobile($type, "leave-apply.index", $res);
+        }
+
+        $isHalfDay = ($day_type == "0.5");
+        if ($isHalfDay || $toDate < $fromDate) {
+            // a half day is one date; an end before the start is read as a single day
+            $toDate = $fromDate;
+        }
+
+        // What the request actually costs, weekly offs and holidays excluded (F-95). Stored below, so the balance counts it.
+        $countedDepartment = $request->department_id ?: $subject->department_id;
+        $breakdown = (new LeaveDayCounter())->breakdown(
+            (int) $subInstituteId,
+            $countedDepartment ? (int) $countedDepartment : null,
+            $fromDate,
+            $toDate,
+            $isHalfDay ? '0.5' : '1'
+        );
+
+        if ($breakdown['days'] <= 0) {
+            $res['status_code']=0;
+            $res['message']="Every day in that range is a weekly off or a holiday, so there is no leave to take.";
+            return is_mobile($type, "leave-apply.index", $res);
+        }
+
+        // 16-10-2024 start for cancelled leave updated for same date and same user
+        $inData = [
+            'sub_institute_id' => $subInstituteId,
+            'department_id' => $request->department_id,
+            'leave_type_id' => $request->leave_type,
+            'day_type' => $day_type,
+            'from_date' => $fromDate,
+            'to_date' => $toDate,
+            'chargeable_days' => $breakdown['days'],
+            'slot' => $request->slot,
+            'comment' => $request->comment,
+            'user_id' => $subject->id,
+        ];
+        // return $inData;
+
+        $where = [
+            'user_id' => $subject->id,
+            'from_date' => $fromDate,
+        ];
+
+        // check Data Exists: re-applying for the same start date edits the pending request (of THIS organisation: F-136)
+        $checkExists = HrmsEmpLeave::where($where)->where('sub_institute_id', $subInstituteId)->where('status','pending')->first();
+
+        // No overlap with the person's own live requests, on dates rather than on the start date. The pending request being edited is not an overlap with itself.
+        $overlap = DB::table('hrms_emp_leaves')
+            ->where('user_id', $subject->id)
+            ->whereNull('deleted_at')
+            ->whereIn('status', ['pending', 'approved', 'approved_lwp'])
+            ->when($checkExists, fn ($q) => $q->where('id', '!=', $checkExists->id))
+            ->where('from_date', '<=', $toDate)
+            ->whereRaw('COALESCE(to_date, from_date) >= ?', [$fromDate])
+            ->first(['id', 'from_date', 'to_date', 'status']);
+
+        if ($overlap) {
+            $res['status_code']=0;
+            $res['message']="You already have " . $overlap->status . " leave from " . $overlap->from_date . " to " . ($overlap->to_date ?: $overlap->from_date) . ".";
+            return is_mobile($type, "leave-apply.index", $res);
+        }
+
+        // echo "<pre>";print_r($checkExists);exit;
+        if(!empty($checkExists)){
+              $inData['updated_at']=now();
+            // was `upadated_by`, a column that does not exist, so editing a pending request failed
+            $inData['updated_by']=$user_id;
+            $update = HrmsEmpLeave::where($where)->where('id',$checkExists->id)->update($inData);
+        }else{
+            $inData['status']='pending';
+            $inData['created_at']=now();
+            $inData['created_by']=$user_id;
+
+            $insert = HrmsEmpLeave::insert($inData);
+        }
+        //16-10-2024 end
 
         $res['status_code']=1;
         $res['message']="Leave Applied successfully";
@@ -390,7 +449,13 @@ class ApplyLeaveController extends Controller
             $sub_institute_id  = $this->apiTenantId($request);
             $user_name  = $request->user_name;
         }
-        $LeaveUpdate = $request->LeaveUpdate;
+        // Master Setup, Track 2: the organisation is the caller's. A caller with none must not match the rows that have none either (`where sub_institute_id = NULL` is IS NULL).
+        if (empty($sub_institute_id)) {
+            $res['status_code']=0;
+            $res['message']="No Leave Cancelled!";
+            return is_mobile($type, "my-leave", $res);
+        }
+        $LeaveUpdate = (array) $request->LeaveUpdate;
         $i=0;
         foreach ($LeaveUpdate as $id => $value) {
             $comment = $value['comment'];
