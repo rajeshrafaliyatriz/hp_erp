@@ -435,3 +435,13 @@ Status key: open / fixed (with proof) / reported (not part of this build). Full 
 **Verified:** red-first PHP and frontend tests; final focused `FieldGtmSegmentTest` + `FieldGtmCampaignTest` + `FieldGtmOutreachMessageTest` + `FieldRegistryTest` + `FieldChecklistTest` 29 tests / 937 assertions; GTM segment jsdom test 1/1; checklist generator 212 rows with 31 DONE, 61 NOT REACHED, 120 NOT APPLICABLE, 24 A4 and 7 A3. Scoped TypeScript found only three pre-existing errors in `lib/signals/outreach-model.ts`; no segment product/test error remained.
 
 **Not verified:** fresh real-browser GTM Campaigns/Segments proof, full PHP/frontend regression, mutation proof, MariaDB 10.1/db3 for this slice (no migration was required), deploy rehearsal, merge, push/PR, CI/reviewer outcome, remaining S12 rows, and S13-S20. No schema migration or JSON column was added.
+
+## 41. 21 December 2026: Claude's closing check (S14 regression) and what is left
+
+**Found:** Codex never ran the whole PHP batch while adding Stage B entities, so four tests still pinned the old fifteen records: `FieldCrmGuardTest` (it required every `crm`-module record to be a `crm_*` controller record; the `gtm_*` records have their own focused tests), `FieldDefinitionApiTest` (module list, label by index, crm count, total count), `FieldDefinitionApiTest` "every screen opens a form" (a 429 from the Platform Services rate-limit bucket, 31 records x 2 screens in a minute) and `FieldSettingsCharacterisationTest` (15). Fixed by comparing with the allowlist itself instead of a hand-kept number, and by switching `AiRateLimit` off in the one test that is not about the limit. No assertion about behaviour was weakened.
+
+**Verified by a command on 21 Dec (V):** PHP field batch (`tests/Feature/Fields`, `tests/Unit/Fields`, the characterisation test, the MariaDB 10.1 safety test): **OK, 637 tests, 7,739 assertions** (before the fixes: 4 failures). Front end `lib/fields`, `lib/platform`, `lib/gtm`: **877 of 877**.
+
+**State:** `CODEX-LOG.md` shows S0 to S11 done and S12 under way. `CHECKLIST.md`: 212 rows: 31 DONE, 120 NOT APPLICABLE, **61 NOT REACHED** (Talent 20, Capability 8, Task 10, Sales & Marketing 6, LMS 3, HRIT 3, Support 1, nine others without a menu row). S13 (import, owner decision), S15 (consolidated mutation record), S16 (final cold review), S17 (five-outsiders kit), S18 (final Gujarati documents), S19 (clean-up) and S20 are NOT done. hp_erp `Milan-2` was 38 commits and g2gv0 `milan1` 14 commits ahead of origin at the check (PRs #659 and #456 are the earlier ones); nothing merged or deployed. The sentinel data on dev is still in place (S19).
+
+**Not verified (U):** a fresh real-browser pass after Codex's changes; the mutation harnesses; db3.

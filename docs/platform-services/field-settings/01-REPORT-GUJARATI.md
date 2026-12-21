@@ -35,3 +35,10 @@ Audit pheraphar sachcha browser + dev database ma; PHP no puro combined run audi
 2. Push + deploy tame j karo: **pehla back end, pachhi front end**.
 3. 5 outsiders + 1 platform-owner login (test mate).
 4. Codex ne `CODEX-PROMPT.md` no prompt aapo.
+
+## 6. 21 Dec: antim sthiti (Codex na kaam pachhi)
+
+- Codex e **S0 thi S11** pura karya ane Stage B ni **31 rows DONE** kari (hata 15). **61 rows haju NOT REACHED** chhe (Talent 20, Task 10, Capability 8, Sales & Marketing 6, LMS 3, HRIT 3, Support 1, biji 9): `CHECKLIST.md`.
+- Codex e puro PHP batch chalavyo nahoto, etle **4 juna test** hata je "15 records" par atkela hata. Mein sudharya (test ne config sathe sarkhavyo; behaviour no koi test halko nathi karyo). Have **PHP 637 tests / 7,739 assertions OK**; front end **877 / 877 OK**.
+- **Haju baki:** 61 rows (darek ek form + ek save route), S13 import (tamaro nirnay), mutation no final record, chhelli cold review, 5 outsiders no kit, antim documents, clean-up. Aa badhu **Codex na steps (S12 thi S20)** ma chhe; Codex ne pacho chalu rakho athva tame kaho te 61 mathi pahela konu karvu.
+- Push: hp_erp 38 ane g2gv0 14 commits origin thi aagal chhe (merge/deploy nathi thayu). Push/PR tame ke Codex (tamari mandi pachhi).

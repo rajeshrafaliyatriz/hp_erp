@@ -116,7 +116,8 @@ class FieldCrmGuardTest extends TestCase
         $checked = 0;
 
         foreach ((new EntityRegistry())->all() as $key => $entity) {
-            if ($entity->module !== 'crm') {
+            // The gtm_* records are saved by the Gtm controllers (api/gtm/...) and each has its own focused test (FieldGtm*Test); this contract is for the crm_* records.
+            if ($entity->module !== 'crm' || ! str_starts_with($key, 'crm_')) {
                 continue;
             }
 
