@@ -7,6 +7,7 @@ use App\Domain\MasterSetup\PolicyException;
 use App\Services\Leave\Policy\AccrualPolicy;
 use App\Services\Leave\Policy\LeaveAccrual;
 use App\Services\Leave\Policy\LeaveEngineSwitch;
+use App\Services\Leave\Policy\LeaveEngineWiring;
 use App\Services\Leave\Policy\LeavePreview;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -429,11 +430,17 @@ class LeavePolicyAreaTest extends TestCase
 
     // ── the area as a whole, and its link to the engine ─────────────────────────────────────────────────────────────────────────────
 
-    public function test_every_reader_the_area_names_exists(): void
+    public function test_every_reader_the_area_names_exists_and_only_the_wiring_marker_may_still_be_missing(): void
     {
-        $this->assertSame([], array_values(array_diff($this->area->missingReaders(), [LeaveEngineSwitch::class])), 'only the engine switch (made when the engine is wired into the leave screens) may be missing');
+        // `LeaveEngineWiring` is created LAST, by the track that patches the real apply / approve / balance code (and `LeaveEngineWiringTest` then proves every file it lists consults the
+        // switch). Until it exists the area is hidden from everyone; once it exists nothing at all may be missing.
+        $allowedMissing = class_exists(LeaveEngineWiring::class) ? [] : [LeaveEngineWiring::class];
+
+        $this->assertSame([], array_values(array_diff($this->area->missingReaders(), $allowedMissing)), 'every reader the leave area names must exist');
         $this->assertTrue(class_exists(LeavePreview::class));
+        $this->assertTrue(class_exists(LeaveEngineSwitch::class));
         $this->assertSame('leave.policy', $this->area->key());
+        $this->assertSame(class_exists(LeaveEngineWiring::class), $this->area->missingReaders() === [], 'the area is whole exactly when the wiring marker exists');
     }
 
     public function test_cleaned_rules_become_the_engines_exact_numbers(): void

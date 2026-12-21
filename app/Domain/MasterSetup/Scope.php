@@ -35,7 +35,8 @@ final class Scope
         $text = trim((string) ($id ?? ''));
 
         return match ($type) {
-            self::ORGANISATION => $text === '' ? '' : null,
+            // The whole organisation has no id of its own: a client may send nothing, null or 0 for it, and all three mean the same thing. Stored as ''.
+            self::ORGANISATION => ($text === '' || $text === '0') ? '' : null,
             self::DEPARTMENT, self::EMPLOYEE => ctype_digit($text) && (int) $text > 0 ? (string) (int) $text : null,
             self::CATEGORY => $text !== '' && strlen($text) <= 64 && preg_match('/^[\p{L}\p{N}_\- ]+$/u', $text) === 1 ? $text : null,
             default => null,

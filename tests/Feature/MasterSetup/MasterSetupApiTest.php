@@ -236,6 +236,20 @@ class MasterSetupApiTest extends TestCase
             ->assertJsonPath('data.considered.0.outcome', 'inherit');
     }
 
+    public function test_the_whole_organisation_may_be_addressed_with_an_empty_id_null_or_zero_and_nothing_else(): void
+    {
+        $admin = $this->msAdmin();
+
+        foreach (['', null, 0, '0'] as $i => $id) {
+            $this->ms('POST', '/areas/test.policy/versions', $admin, ['scope_type' => 'organisation', 'scope_id' => $id, 'state' => 'set', 'payload' => ['amount' => 10 + $i]])
+                ->assertStatus(201)->assertJsonPath('data.applies_to', 'everyone')->assertJsonPath('data.version.scope_id', '');
+        }
+        $this->ms('GET', '/areas/test.policy/history?scope_type=organisation&scope_id=0', $admin)->assertOk()->assertJsonCount(4, 'data');
+
+        // anything else is not the organisation
+        $this->ms('POST', '/areas/test.policy/versions', $admin, ['scope_type' => 'organisation', 'scope_id' => '7', 'state' => 'set', 'payload' => ['amount' => 5]])->assertStatus(422);
+    }
+
     public function test_the_whole_organisation_cannot_inherit(): void
     {
         $admin = $this->msAdmin();

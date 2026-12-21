@@ -10,6 +10,7 @@ use App\Domain\MasterSetup\Scope;
 use App\Services\Leave\Policy\LeaveAccrual;
 use App\Services\Leave\Policy\LeaveCycle;
 use App\Services\Leave\Policy\LeaveEngineSwitch;
+use App\Services\Leave\Policy\LeaveEngineWiring;
 use App\Services\Leave\Policy\LeavePreview;
 use App\Services\Leave\Policy\LeaveRules;
 use Illuminate\Support\Facades\DB;
@@ -76,7 +77,8 @@ final class LeavePolicyArea extends Area
      */
     public function requiredClasses(): array
     {
-        return [LeavePreview::class, LeaveEngineSwitch::class];
+        // `LeaveEngineWiring` is made LAST, by the track that patches the real apply / approve / balance code, and a test proves each file it lists consults the switch.
+        return [LeavePreview::class, LeaveEngineSwitch::class, LeaveEngineWiring::class];
     }
 
     public function liveState(int $tenant, string $today): ?array
