@@ -162,7 +162,7 @@ class OffboardingController extends Controller
             ->when(!empty($excludedUserIds), fn ($q) => $q->whereNotIn('id', $excludedUserIds))
             ->orderBy('first_name')
             ->limit(500)
-            ->get(['id', 'first_name', 'last_name', 'user_name', 'employee_no', 'department_id', 'joined_date'])
+            ->get(['id', 'first_name', 'last_name', 'user_name', 'employee_no', 'department_id', 'joined_date', 'reporting_manager_id'])
             ->map(function ($user) {
                 $name = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
                 return [
@@ -170,6 +170,8 @@ class OffboardingController extends Controller
                     'label' => $name !== '' ? $name : ($user->user_name ?? 'Unknown'),
                     'employee_no' => $user->employee_no,
                     'department_id' => $user->department_id ? (string) $user->department_id : null,
+                    // the person's own reporting manager (the Employee Directory is the master): the exit form pre-selects them instead of guessing
+                    'manager_id' => $user->reporting_manager_id ? (string) $user->reporting_manager_id : null,
                     'joined_date' => $user->joined_date,
                 ];
             })
@@ -476,7 +478,8 @@ class OffboardingController extends Controller
             'sub_institute_id' => $tenant,
             'employee_id' => $validated['employee_id'],
             'department_id' => $employee->department_id,
-            'location' => $validated['location'] ?? $employee->city ?? 'Main Campus',
+            // The place the person WORKS: what HR typed, else their work centre. Never their home city (tbluser.city) and never an invented 'Main Campus'; empty when unknown.
+            'location' => !empty($validated['location']) ? $validated['location'] : $this->workCentreName($employee, (int) $tenant),
             'exit_type' => $validated['exit_type'],
             'exit_reason' => $validated['exit_reason'],
             'notice_date' => $validated['notice_date'],
@@ -1132,5 +1135,17 @@ class OffboardingController extends Controller
         $case->delete();
 
         return $this->offboardingResponse(['id' => (int) $id], 'Exit Case deleted/withdrawn successfully');
+    }
+
+    /** The name of the employee's work centre, or null (no centre set, or this database has no centres yet). */
+    private function workCentreName(object $employee, int $tenant): ?string
+    {
+        if (empty($employee->location_id) || !\App\Support\OrgLocations::ready()) {
+            return null;
+        }
+
+        $name = DB::table('org_locations')->where('id', (int) $employee->location_id)->where('sub_institute_id', $tenant)->value('name');
+
+        return $name !== null && $name !== '' ? (string) $name : null;
     }
 }

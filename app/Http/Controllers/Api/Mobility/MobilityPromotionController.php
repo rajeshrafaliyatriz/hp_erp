@@ -83,7 +83,8 @@ class MobilityPromotionController extends Controller
             'current_designation' => 'nullable|string|max:191',
             'proposed_designation' => 'required|string|max:191',
             'effective_date' => 'required|date',
-            'status' => 'required|string|in:Pending,Approved,Completed,Cancelled',
+            // No `status`: a promotion is always CREATED Pending (like a transfer, see MobilityTransferController::store). It used to be accepted from the request, so a
+            // promotion could be created already 'Completed' and rewrote the person's grade and designation at once, with no review. Completing is update()'s job.
             'remarks' => 'nullable|string',
         ]);
 
@@ -113,13 +114,10 @@ class MobilityPromotionController extends Controller
         // tables describing one fact. Committing some of them is worse than none.
         $promo = DB::transaction(function () use ($validator, $subInstituteId, $actorId) {
             $promo = MobilityPromotion::create(array_merge($validator->validated(), [
+                'status' => 'Pending',
                 'sub_institute_id' => $subInstituteId,
                 'created_by' => $actorId,
             ]));
-
-            if ($promo->status === 'Completed') {
-                $this->completePromotionInProfile($promo);
-            }
 
             return $promo;
         });

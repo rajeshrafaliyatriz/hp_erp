@@ -687,5 +687,18 @@ Added after the first fix block above (all runtime-proven on the local clone, AP
 **Tests:** new `ApplicationLifecycleTest` (7 tests / 28 assertions; two valid mutants - drop the Hired rule, allow backwards moves - each killed by the intended tests; restored). Affected suites after this step: 92 passed / 754 assertions.
 **Frontend consequence for the F1 track:** a refused board move now returns HTTP 422 with a plain message (use it as the toast).
 
+## MILESTONE 3 (backend, from the frontend tracks' BACKEND-NEEDED lists) - all proven at runtime on the clone
+- `GET /interview-details` returned ONLY `status='Scheduled'`: **67 of 70 interviews in tenants 3+6 (all the Completed ones) never reached the Interviews tab, the calendar or a candidate's timeline.** Now every non-deleted interview (tenant 6: 21 = 19 Completed + 2 Scheduled); `?status=Scheduled` still available.
+- `POST /job-postings` accepts `status=draft` (create used to be `active|inactive` only, so "save for later" was impossible); `'Requested'` stays reserved for the approval chain.
+- `created_by` on a posting and on an interview schedule now comes from the token owner, not the request body (runtime: body `user_id=1` -> stored 28); the offer-letter signer derives from the posting's `created_by`.
+- `MobilityPromotionController::store` forces `Pending` (status removed from the validator) like transfers do; before, a promotion could be created `Completed` and rewrote grade/designation at once. Runtime: asked `Completed` -> stored `Pending`, profile untouched.
+- Offboarding: `/offboarding/filters` employees carry `manager_id` (their own reporting manager); a new case's default `location` is the HR-typed value else the employee's WORK centre else null (was home city, else an invented 'Main Campus').
+- Suites after milestone 3: 109 passed / 863 assertions (Talent + Mobility + Offboarding + Interview selection).
+
+## FRONTEND TRACKS F1 + F2 (agents, then verified by me): ESLint exit 0 on every changed file; F1 tests 46/46 (incl. 35 new), F2 tests 30/30 (new); browser check pending/in progress
+- F1 (Recruitment/Dashboard/careers): T-A1, A2, A3, A6, A7 (Reporting manager field + offer pre-select), A8, A9-A16, A18-A20, A22, A27, A28, A29, A32 (Draft/Active/Inactive/Closed, case-insensitive), A41 (403 state, no "Try again"), board drag to Offer/Hired shows a notice, invite link shown to HR on accept, Unslop pass. PARTIAL T-A17. Not touched: T-A21, A24, A25(F2 did), A26, A31. Contradiction found: Round data exists (`round_no`).
+- F2 (Onboarding/Offboarding/Mobility/Performance/Admin): T-A33/B9 (offerId consumed once, error inside the dialog, names, empty state), T-A41 on 6 screens, B7 (offer-sourced fields read-only, centre selector), B2/B13/B14/B15/B17/B3, B5, B4 (Pending only), B20, A35/B18 (grade selector + add new), B21, B22 (names from filters; capped at 500), B6, B26, A4, A5/A36, A34, A25, Administration KPI row replaced by one counts line, Unslop pass. NOT DONE: T-B19, B24, B25, B27, B28. F2 BACKEND-NEEDED still open: nine-box names from `/competency/nine-box`, withdraw = hard DELETE (T-B16), HTTP status exposure in `use-onboarding`/`use-performance`.
+- Process incident: F1 killed another agent's `tsc` while stopping its own; F2 reports full-project `tsc` has 16 errors all in other sessions' files (LeaveTypesTab, lib/signals/*, lib/intelligence-center/*, lib/onboarding-guide/*), 0 in Talent files.
+
 ## Session 2 log
 - 2026-12-21: plan approved; explorers done; whois (read-only) confirmed users 28/63 in tenant 6; baseline PHPUnit green (44/299); dev DB found write-blocked; local clone built and verified; backend up; sessions minted on the clone; T-C8 and T-C9 reproduced at runtime. Cold reviewers of the 19 Dec diff running.

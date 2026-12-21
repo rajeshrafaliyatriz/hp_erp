@@ -241,7 +241,8 @@ class talent_jobpostingcontroller extends Controller
             'certifications'   => 'nullable|string',
             'benefits'         => 'nullable|string',
             'description'      => 'nullable|string',
-            'status'           => 'nullable|in:active,inactive',
+            // draft: "save for later" - the column holds Draft (SHOW COLUMNS); 'Requested' stays reserved for the approval chain.
+            'status'           => 'nullable|in:active,inactive,draft',
             'hiring_manager_id' => 'nullable|integer',
         ]);
 
@@ -288,7 +289,7 @@ class talent_jobpostingcontroller extends Controller
             $objtalent->benefits = $request->benefits;
             $objtalent->description = $request->description;
             $objtalent->sub_institute_id = $sub_institute_id;
-            $objtalent->created_by = $request->user_id;
+            $objtalent->created_by = $this->g2gActorId($request);   // the token's owner, never the request body: the offer letter's signer is derived from this
 
             /*
              * ROUND 5. talent.recruitment.requisition — checked BEFORE the

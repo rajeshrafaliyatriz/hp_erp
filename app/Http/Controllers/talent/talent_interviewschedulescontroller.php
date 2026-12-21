@@ -15,6 +15,7 @@ use App\Models\talent\talent_jobposting;
 class talent_interviewschedulescontroller extends Controller
 {
     use ResolvesApiIdentity;
+    use \App\Http\Controllers\Concerns\ResolvesG2gActor;
 
     public function index(request $request)
     {
@@ -49,10 +50,15 @@ class talent_interviewschedulescontroller extends Controller
                 $sub_institute_id = $this->apiTenantId($request);
 
                 // fetch jobrole data from table
+                // EVERY interview of the organisation unless one status is asked for (?status=Scheduled). This used to return only 'Scheduled', so on the dev data of
+                // 21 Dec 2026 67 of 70 interviews (all the Completed ones) never reached the Interviews tab, the calendar or a candidate's timeline.
                 $interview_schedules = DB::table('talent_interview_schedules as a')
                             ->select('*')
                             ->where('a.sub_institute_id',$sub_institute_id)
-                            ->where('a.status', 'Scheduled')
+                            ->whereNull('a.deleted_at')
+                            ->when($request->filled('status') && strtolower((string) $request->input('status')) !== 'all',
+                                fn ($query) => $query->where('a.status', $request->input('status')))
+                            ->orderByDesc('a.interview_date')
                             ->get();
 
 
@@ -185,7 +191,7 @@ class talent_interviewschedulescontroller extends Controller
             $objtalent->feedback = $request->feedback;
             $objtalent->additional_notes = $request->additional_notes;
             $objtalent->sub_institute_id = $sub_institute_id;
-            $objtalent->created_by = $request->user_id;
+            $objtalent->created_by = $this->g2gActorId($request);   // the token's owner, never the request body
             $objtalent->panel_id = $request->panel_id;
 
             if ($objtalent->save()) {
