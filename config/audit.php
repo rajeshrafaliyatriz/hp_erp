@@ -42,6 +42,7 @@ return [
         'onboarding' => 'Onboarding',
         'recruitment' => 'Recruitment',
         'import' => 'Imports and exports',
+        'getting_started' => 'Getting started',
     ],
 
     /**

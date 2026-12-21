@@ -1,0 +1,380 @@
+host: 202.47.117.220 db: hp_erp  (read-only)
+old class: git HEAD fd0599ea0:app/Services/Onboarding/NextStepsService.php   new class: working copy App\Services\Onboarding\NextStepsService
+viewers: 72   sentinel orgs found: [99808,99809]
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+t1   u1     p1    administrator      [t1-first,open-enrolment,has-rating,dismissed-something]
+    old: centers   dismissed=3
+    new: centers   dismissed=3
+t1   u2     p3    employee           [t1-first,open-enrolment,has-rating]
+    old: my_learning   dismissed=0
+    new: (none)   dismissed=0
+    ONLY OLD  my_learning: ENGINE-WAITING: lms.finish_course waits on lms.start_learning (old said outstanding: 9 courses still open.)
+t1   u3     p3    employee           [open-enrolment,has-rating]
+    old: my_learning   dismissed=0
+    new: (none)   dismissed=0
+    ONLY OLD  my_learning: ENGINE-WAITING: lms.finish_course waits on lms.start_learning (old said outstanding: 8 courses still open.)
+t2   u4     p4    administrator      [t2-other-first]
+    old: org_profile, standard_roles, centers, reporting_line, readiness   dismissed=0
+    new: standard_roles, centers, readiness, my_capability   dismissed=0
+    ONLY OLD  org_profile: ENGINE-GATE: organization.profile not visible: needs 'edit' on /module/organizational-management/organization-setup/organization-profile (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  reporting_line: ENGINE-GATE: organization.reporting_line not visible: needs 'edit' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude administrator
+t3   u6     p7    administrator      [t3-first,open-enrolment,completed-enrolment,lesson-opened,has-rating]
+    old: standard_roles, centers, reporting_line, readiness   dismissed=0
+    new: standard_roles, centers, readiness   dismissed=0
+    ONLY OLD  reporting_line: ENGINE-GATE: organization.reporting_line not visible: needs 'edit' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+t3   u7     p9    employee           [t3-first,open-enrolment,has-rating]
+    old: my_learning   dismissed=0
+    new: (none)   dismissed=0
+    ONLY OLD  my_learning: ENGINE-WAITING: lms.finish_course waits on lms.start_learning (old said outstanding: 13 courses still open.)
+t4   u8     p10   administrator      [t4-other-first]
+    old: org_profile, standard_roles, centers, reporting_line, capability_framework, readiness   dismissed=0
+    new: standard_roles, centers, measure_capability, my_capability   dismissed=0
+    ONLY OLD  org_profile: ENGINE-GATE: organization.profile not visible: needs 'edit' on /module/organizational-management/organization-setup/organization-profile (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  reporting_line: ENGINE-GATE: organization.reporting_line not visible: needs 'edit' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  capability_framework: ENGINE-GATE: competency.good_looks_like not visible: needs 'edit' on /module/capability-intelligence/competency-library (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  readiness: ENGINE-WAITING: competency.readiness waits on competency.measure (old said outstanding: 2 capabilities are waiting on your data.)
+    ONLY NEW  measure_capability: OLD-AUDIENCE: old roles [hr_manager,hr_executive,department_head] exclude administrator
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude administrator
+t4   u9     p12   employee           [t4-other-first]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t3   u10    p7    administrator      [open-enrolment]
+    old: standard_roles, centers, reporting_line, readiness   dismissed=0
+    new: standard_roles, centers, readiness   dismissed=0
+    ONLY OLD  reporting_line: ENGINE-GATE: organization.reporting_line not visible: needs 'edit' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+t5   u20    p13   administrator      [t5-other-first]
+    old: org_profile, standard_roles, centers, reporting_line, capability_framework, readiness   dismissed=0
+    new: standard_roles, centers, measure_capability, my_capability   dismissed=0
+    ONLY OLD  org_profile: ENGINE-GATE: organization.profile not visible: needs 'edit' on /module/organizational-management/organization-setup/organization-profile (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  reporting_line: ENGINE-GATE: organization.reporting_line not visible: needs 'edit' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  capability_framework: ENGINE-GATE: competency.good_looks_like not visible: needs 'edit' on /module/capability-intelligence/competency-library (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  readiness: ENGINE-WAITING: competency.readiness waits on competency.measure (old said outstanding: 2 capabilities are waiting on your data.)
+    ONLY NEW  measure_capability: OLD-AUDIENCE: old roles [hr_manager,hr_executive,department_head] exclude administrator
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude administrator
+t5   u21    p15   employee           [t5-other-first]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t6   u28    p16   administrator      [t6-first,completed-enrolment,lesson-opened,dismissed-something]
+    old: centers   dismissed=2
+    new: centers   dismissed=2
+t6   u29    p17   employee           [t6-first]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t6   u42    p17   employee           [dismissed-something]
+    old: (none)   dismissed=1
+    new: (none)   dismissed=1
+t7   u44    p19   administrator      [t7-first,lesson-opened]
+    old: centers   dismissed=0
+    new: centers, my_learning   dismissed=0
+    ONLY NEW  my_learning: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head,hr_executive] exclude administrator
+t8   u52    p22   administrator      [t8-other-first]
+    old: org_profile, standard_roles, centers, reporting_line, capability_framework, readiness   dismissed=0
+    new: standard_roles, centers, measure_capability, my_capability   dismissed=0
+    ONLY OLD  org_profile: ENGINE-GATE: organization.profile not visible: needs 'edit' on /module/organizational-management/organization-setup/organization-profile (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  reporting_line: ENGINE-GATE: organization.reporting_line not visible: needs 'edit' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  capability_framework: ENGINE-GATE: competency.good_looks_like not visible: needs 'edit' on /module/capability-intelligence/competency-library (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  readiness: ENGINE-WAITING: competency.readiness waits on competency.measure (old said outstanding: 3 capabilities are waiting on your data.)
+    ONLY NEW  measure_capability: OLD-AUDIENCE: old roles [hr_manager,hr_executive,department_head] exclude administrator
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude administrator
+t8   u53    p23   employee           [t8-other-first]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t9   u55    p25   administrator      [t9-other-first]
+    old: org_profile, standard_roles, centers, people, capability_framework, readiness   dismissed=0
+    new: standard_roles, centers, measure_capability, my_capability   dismissed=0
+    ONLY OLD  org_profile: ENGINE-GATE: organization.profile not visible: needs 'edit' on /module/organizational-management/organization-setup/organization-profile (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  people: ENGINE-GATE: organization.people not visible: needs 'add' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  capability_framework: ENGINE-GATE: competency.good_looks_like not visible: needs 'edit' on /module/capability-intelligence/competency-library (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  readiness: ENGINE-WAITING: competency.readiness waits on competency.measure (old said outstanding: 2 capabilities are waiting on your data.)
+    ONLY NEW  measure_capability: OLD-AUDIENCE: old roles [hr_manager,hr_executive,department_head] exclude administrator
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude administrator
+t10  u60    p28   administrator      [t10-other-first]
+    old: org_profile, standard_roles, centers, people, capability_framework, readiness   dismissed=0
+    new: standard_roles, centers, measure_capability, my_capability   dismissed=0
+    ONLY OLD  org_profile: ENGINE-GATE: organization.profile not visible: needs 'edit' on /module/organizational-management/organization-setup/organization-profile (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  people: ENGINE-GATE: organization.people not visible: needs 'add' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  capability_framework: ENGINE-GATE: competency.good_looks_like not visible: needs 'edit' on /module/capability-intelligence/competency-library (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  readiness: ENGINE-WAITING: competency.readiness waits on competency.measure (old said outstanding: 2 capabilities are waiting on your data.)
+    ONLY NEW  measure_capability: OLD-AUDIENCE: old roles [hr_manager,hr_executive,department_head] exclude administrator
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude administrator
+t6   u63    p17   employee           [t6-last,dismissed-something]
+    old: (none)   dismissed=1
+    new: (none)   dismissed=1
+t3   u67    p8    hr_manager         [t3-first]
+    old: centers, reporting_line, readiness   dismissed=0
+    new: (none)   dismissed=0
+    ONLY OLD  centers: ENGINE-GATE: organization.centers not visible: needs 'add' on /module/organizational-management/organization-setup/centers (right held=yes, view held=yes, so the sidebar chain or the tenant hides it)
+    ONLY OLD  reporting_line: ENGINE-GATE: organization.reporting_line not visible: needs 'edit' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  readiness: ENGINE-GATE: competency.readiness not visible: needs 'view' on /module/organizational-management/readiness-gates (right held=yes, view held=yes, so the sidebar chain or the tenant hides it)
+t3   u123   p8    hr_manager         [t3-last]
+    old: centers, reporting_line, readiness   dismissed=0
+    new: my_capability   dismissed=0
+    ONLY OLD  centers: ENGINE-GATE: organization.centers not visible: needs 'add' on /module/organizational-management/organization-setup/centers (right held=yes, view held=yes, so the sidebar chain or the tenant hides it)
+    ONLY OLD  reporting_line: ENGINE-GATE: organization.reporting_line not visible: needs 'edit' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  readiness: ENGINE-GATE: competency.readiness not visible: needs 'view' on /module/organizational-management/readiness-gates (right held=yes, view held=yes, so the sidebar chain or the tenant hides it)
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude hr_manager
+t3   u164   p7    administrator      [t3-last]
+    old: standard_roles, centers, reporting_line, readiness   dismissed=0
+    new: standard_roles, centers, readiness, my_capability   dismissed=0
+    ONLY OLD  reporting_line: ENGINE-GATE: organization.reporting_line not visible: needs 'edit' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude administrator
+t3   u166   p9    employee           [t3-last]
+    old: my_capability, my_learning   dismissed=0
+    new: my_capability   dismissed=0
+    ONLY OLD  my_learning: ENGINE-WAITING: lms.finish_course waits on lms.start_learning (old said outstanding: 12 courses still open.)
+t2   u332   p6    employee           [t2-other-first]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t13  u374   p37   administrator      [t13-other-first]
+    old: org_profile, standard_roles, centers, readiness   dismissed=0
+    new: org_profile, standard_roles, centers, readiness   dismissed=0
+t13  u376   p38   employee           [t13-other-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t14  u377   p40   administrator      [t14-first]
+    old: standard_roles, centers, readiness   dismissed=0
+    new: standard_roles, centers, readiness   dismissed=0
+t1   u382   p2    hr_manager         [t1-first]
+    old: centers, reporting_line, readiness   dismissed=0
+    new: my_capability   dismissed=0
+    ONLY OLD  centers: ENGINE-GATE: organization.centers not visible: needs 'add' on /module/organizational-management/organization-setup/centers (right held=yes, view held=yes, so the sidebar chain or the tenant hides it)
+    ONLY OLD  reporting_line: ENGINE-GATE: organization.reporting_line not visible: needs 'edit' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  readiness: ENGINE-GATE: competency.readiness not visible: needs 'view' on /module/organizational-management/readiness-gates (right held=yes, view held=yes, so the sidebar chain or the tenant hides it)
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude hr_manager
+t1   u383   p3    employee           [t1-last]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t6   u384   p16   administrator      [t6-last]
+    old: centers, readiness   dismissed=0
+    new: centers, readiness, my_capability   dismissed=0
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude administrator
+t7   u386   p53   department_head    [t7-first]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t7   u387   p20   employee           [t7-first]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t7   u447   p56   auditor            [t7-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t7   u451   p21   hr_manager         [t7-first]
+    old: centers   dismissed=0
+    new: my_capability   dismissed=0
+    ONLY OLD  centers: ENGINE-GATE: organization.centers not visible: needs 'add' on /module/organizational-management/organization-setup/centers (right held=yes, view held=yes, so the sidebar chain or the tenant hides it)
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude hr_manager
+t7   u453   p54   hr_executive       [t7-first]
+    old: (none)   dismissed=0
+    new: centers, my_capability   dismissed=0
+    ONLY NEW  centers: OLD-AUDIENCE: old roles [administrator,hr_manager] exclude hr_executive
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude hr_executive
+t7   u454   p57   recruiter          [t7-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t7   u462   p52   reporting_manager  [t7-first]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t7   u469   p20   employee           [t7-last]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t7   u475   p53   department_head    [t7-last]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t7   u476   p55   executive          [t7-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t7   u478   p55   executive          [t7-last]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t15  u479   p63   administrator      [t15-first]
+    old: org_profile, centers, reporting_line, capability_framework   dismissed=0
+    new: org_profile, centers, reporting_line, open_roles, my_capability   dismissed=0
+    ONLY OLD  capability_framework: ENGINE-WAITING: competency.good_looks_like waits on competency.competencies (old said outstanding: Without this there is nothing to measure people against.)
+    ONLY NEW  open_roles: OLD-AUDIENCE: old roles [recruiter] exclude administrator
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude administrator
+t16  u480   p72   administrator      [t16-other-first]
+    old: centers   dismissed=4
+    new: centers, open_roles, my_capability   dismissed=4
+    ONLY NEW  open_roles: OLD-AUDIENCE: old roles [recruiter] exclude administrator
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude administrator
+t15  u564   p63   administrator      [t15-last]
+    old: org_profile, centers, reporting_line, capability_framework   dismissed=0
+    new: org_profile, centers, reporting_line, open_roles, my_capability   dismissed=0
+    ONLY OLD  capability_framework: ENGINE-WAITING: competency.good_looks_like waits on competency.competencies (old said outstanding: Without this there is nothing to measure people against.)
+    ONLY NEW  open_roles: OLD-AUDIENCE: old roles [recruiter] exclude administrator
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude administrator
+t15  u565   p58   employee           [t15-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t15  u567   p64   executive          [t15-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t15  u572   p64   executive          [t15-last]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t15  u573   p60   department_head    [t15-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t15  u581   p58   employee           [t15-last]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t17  u582   p76   administrator      [t17-other-first]
+    old: centers   dismissed=0
+    new: (none)   dismissed=0
+    ONLY OLD  centers: ENGINE-GATE: organization.centers not visible: needs 'add' on /module/organizational-management/organization-setup/centers (right held=yes, view held=yes, so the sidebar chain or the tenant hides it)
+t18  u583   p84   administrator      [t18-other-first]
+    old: org_profile, centers, departments, people, capability_framework   dismissed=0
+    new: org_profile, centers, departments, people, readiness   dismissed=0
+    ONLY OLD  capability_framework: ENGINE-WAITING: competency.good_looks_like waits on competency.competencies (old said outstanding: Without this there is nothing to measure people against.)
+    ONLY NEW  readiness: OLD-MEASURE: old said not outstanding (Nothing is being held back.)
+t19  u584   p93   administrator      [t19-other-first,completed-enrolment]
+    old: reporting_line, capability_framework   dismissed=0
+    new: reporting_line, readiness   dismissed=0
+    ONLY OLD  capability_framework: ENGINE-WAITING: competency.good_looks_like waits on competency.competencies (old said outstanding: Without this there is nothing to measure people against.)
+    ONLY NEW  readiness: OLD-MEASURE: old said not outstanding (Nothing is being held back.)
+t19  u585   p88   employee           [t19-other-first,completed-enrolment]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t20  u591   p102  administrator      [t20-other-first,completed-enrolment]
+    old: org_profile, reporting_line, capability_framework   dismissed=0
+    new: org_profile, reporting_line, readiness   dismissed=0
+    ONLY OLD  capability_framework: ENGINE-WAITING: competency.good_looks_like waits on competency.competencies (old said outstanding: Without this there is nothing to measure people against.)
+    ONLY NEW  readiness: OLD-MEASURE: old said not outstanding (Nothing is being held back.)
+t20  u592   p97   employee           [t20-other-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t21  u598   p111  administrator      [t21-other-first,completed-enrolment]
+    old: org_profile, reporting_line, capability_framework   dismissed=0
+    new: org_profile, reporting_line, readiness   dismissed=0
+    ONLY OLD  capability_framework: ENGINE-WAITING: competency.good_looks_like waits on competency.competencies (old said outstanding: Without this there is nothing to measure people against.)
+    ONLY NEW  readiness: OLD-MEASURE: old said not outstanding (Nothing is being held back.)
+t21  u599   p106  employee           [t21-other-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t22  u607   p115  administrator      [t22-other-first]
+    old: centers   dismissed=0
+    new: (none)   dismissed=0
+    ONLY OLD  centers: ENGINE-GATE: organization.centers not visible: needs 'add' on /module/organizational-management/organization-setup/centers (right held=yes, view held=yes, so the sidebar chain or the tenant hides it)
+t22  u608   p118  NO-ROLE            [t22-other-first,no-role]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t22  u617   p120  NO-ROLE            [t22-other-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t22  u618   p117  hr_manager         [t22-other-first]
+    old: centers   dismissed=0
+    new: (none)   dismissed=0
+    ONLY OLD  centers: ENGINE-GATE: organization.centers not visible: needs 'add' on /module/organizational-management/organization-setup/centers (right held=yes, view held=yes, so the sidebar chain or the tenant hides it)
+t22  u624   p116  NO-ROLE            [t22-other-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t99808 u1448  p676  administrator      [t99808-first]
+    old: org_profile, standard_roles, centers, reporting_line, capability_framework   dismissed=0
+    new: standard_roles, centers, measure_capability, my_capability   dismissed=0
+    ONLY OLD  org_profile: ENGINE-GATE: organization.profile not visible: needs 'edit' on /module/organizational-management/organization-setup/organization-profile (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  reporting_line: ENGINE-GATE: organization.reporting_line not visible: needs 'edit' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  capability_framework: ENGINE-GATE: competency.good_looks_like not visible: needs 'edit' on /module/capability-intelligence/competency-library (right held=NO, view held=yes, so the right is missing)
+    ONLY NEW  measure_capability: OLD-AUDIENCE: old roles [hr_manager,hr_executive,department_head] exclude administrator
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude administrator
+t99808 u1449  p677  hr_manager         [t99808-first]
+    old: centers, reporting_line, capability_framework, measure_capability   dismissed=0
+    new: measure_capability, my_capability   dismissed=0
+    ONLY OLD  centers: ENGINE-GATE: organization.centers not visible: needs 'add' on /module/organizational-management/organization-setup/centers (right held=yes, view held=yes, so the sidebar chain or the tenant hides it)
+    ONLY OLD  reporting_line: ENGINE-GATE: organization.reporting_line not visible: needs 'edit' on /module/organizational-management/user-management/employee-directory (right held=NO, view held=yes, so the right is missing)
+    ONLY OLD  capability_framework: ENGINE-GATE: competency.good_looks_like not visible: needs 'edit' on /module/capability-intelligence/competency-library (right held=NO, view held=yes, so the right is missing)
+    ONLY NEW  my_capability: OLD-AUDIENCE: old roles [employee,reporting_manager,department_head] exclude hr_manager
+t99808 u1450  p678  employee           [t99808-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t99808 u1451  p679  employee           [t99808-first]
+    old: my_capability   dismissed=0
+    new: my_capability   dismissed=0
+t99808 u1452  p680  employee           [t99808-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t99808 u1454  p0    NO-ROLE            [t99808-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+t99809 u1455  p686  administrator      [t99809-first]
+    old: org_profile, departments, reporting_line, capability_framework   dismissed=0
+    new: org_profile, departments, reporting_line, readiness   dismissed=0
+    ONLY OLD  capability_framework: ENGINE-GATE: competency.good_looks_like not visible: needs 'edit' on /module/capability-intelligence/competency-library (right held=yes, view held=yes, so the sidebar chain or the tenant hides it)
+    ONLY NEW  readiness: OLD-MEASURE: old said not outstanding (Nothing is being held back.)
+t99809 u1456  p685  hr_manager         [t99809-first]
+    old: departments, reporting_line, capability_framework   dismissed=0
+    new: org_profile, departments, reporting_line, readiness   dismissed=0
+    ONLY OLD  capability_framework: ENGINE-GATE: competency.good_looks_like not visible: needs 'edit' on /module/capability-intelligence/competency-library (right held=yes, view held=yes, so the sidebar chain or the tenant hides it)
+    ONLY NEW  org_profile: OLD-AUDIENCE: old roles [administrator] exclude hr_manager
+    ONLY NEW  readiness: OLD-MEASURE: old said not outstanding (Nothing is being held back.)
+t99809 u1457  p681  employee           [t99809-first]
+    old: (none)   dismissed=0
+    new: (none)   dismissed=0
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+SUMMARY  viewers=72   old total 6.51s   new total 20.5s   (per call: old 90 ms, new 285 ms)
+per role (viewers / identical lists):
+  NO-ROLE                4 /   4 identical
+  administrator         26 /   4 identical
+  auditor                1 /   1 identical
+  department_head        3 /   3 identical
+  employee              24 /  20 identical
+  executive              4 /   4 identical
+  hr_executive           1 /   0 identical
+  hr_manager             7 /   0 identical
+  recruiter              1 /   1 identical
+  reporting_manager      1 /   1 identical
+differences by old key, side and cause (count of viewers):
+  capability_framework   only-old  ENGINE-GATE          9   e.g. t4/u8/administrator t5/u20/administrator t8/u52/administrator
+  capability_framework   only-old  ENGINE-WAITING       6   e.g. t15/u479/administrator t15/u564/administrator t18/u583/administrator
+  centers                only-old  ENGINE-GATE          8   e.g. t3/u67/hr_manager t3/u123/hr_manager t1/u382/hr_manager
+  centers                only-new  OLD-AUDIENCE         1   e.g. t7/u453/hr_executive
+  measure_capability     only-new  OLD-AUDIENCE         6   e.g. t4/u8/administrator t5/u20/administrator t8/u52/administrator
+  my_capability          only-new  OLD-AUDIENCE        17   e.g. t2/u4/administrator t4/u8/administrator t5/u20/administrator
+  my_learning            only-old  ENGINE-WAITING       4   e.g. t1/u2/employee t1/u3/employee t3/u7/employee
+  my_learning            only-new  OLD-AUDIENCE         1   e.g. t7/u44/administrator
+  open_roles             only-new  OLD-AUDIENCE         3   e.g. t15/u479/administrator t16/u480/administrator t15/u564/administrator
+  org_profile            only-old  ENGINE-GATE          7   e.g. t2/u4/administrator t4/u8/administrator t5/u20/administrator
+  org_profile            only-new  OLD-AUDIENCE         1   e.g. t99809/u1456/hr_manager
+  people                 only-old  ENGINE-GATE          2   e.g. t9/u55/administrator t10/u60/administrator
+  readiness              only-old  ENGINE-WAITING       5   e.g. t4/u8/administrator t5/u20/administrator t8/u52/administrator
+  readiness              only-old  ENGINE-GATE          3   e.g. t3/u67/hr_manager t3/u123/hr_manager t1/u382/hr_manager
+  readiness              only-new  OLD-MEASURE          6   e.g. t18/u583/administrator t19/u584/administrator t20/u591/administrator
+  reporting_line         only-old  ENGINE-GATE         12   e.g. t2/u4/administrator t3/u6/administrator t4/u8/administrator
+UNEXPLAINED or structural differences: 0
+words, old against new (title / button / destination):
+  enable_modules         unchanged: "Switch on the modules your organisation uses" / "Open module configuration" / /settings/module-configuration
+  org_profile            TITLE CHANGED, same button, same destination
+      old: "Add your organisation’s details" / "Open organisation profile" / /module/organizational-management/organization-setup/organization-profile
+      new: "Complete your organisation profile" / "Open organisation profile" / /module/organizational-management/organization-setup/organization-profile   [organization.profile, gate edit]
+  standard_roles         TITLE CHANGED, BUTTON CHANGED, same destination
+      old: "Create the nine standard roles" / "Open roles & permissions" / /module/organizational-management/user-management/role-and-permissions
+      new: "Check your nine standard roles" / "Open roles and permissions" / /module/organizational-management/user-management/role-and-permissions   [organization.roles, gate view]
+  centers                same title, same button, same destination
+      old: "Add your centers" / "Open centers" / /module/organizational-management/organization-setup/centers
+      new: "Add your centers" / "Open centers" / /module/organizational-management/organization-setup/centers   [organization.centers, gate add]
+  departments            same title, BUTTON CHANGED, same destination
+      old: "Set up your departments" / "Open department management" / /module/organizational-management/organization-setup/department-management
+      new: "Set up your departments" / "Open departments" / /module/organizational-management/organization-setup/department-management   [organization.departments, gate add]
+  people                 same title, same button, same destination
+      old: "Add your people" / "Open employee directory" / /module/organizational-management/user-management/employee-directory
+      new: "Add your people" / "Open employee directory" / /module/organizational-management/user-management/employee-directory   [organization.people, gate add]
+  reporting_line         same title, same button, same destination
+      old: "Record who reports to whom" / "Open employee directory" / /module/organizational-management/user-management/employee-directory
+      new: "Record who reports to whom" / "Open employee directory" / /module/organizational-management/user-management/employee-directory   [organization.reporting_line, gate edit]
+  capability_framework   TITLE CHANGED, same button, same destination
+      old: "Define what good looks like" / "Open competency library" / /module/capability-intelligence/competency-library
+      new: "Describe what good looks like" / "Open competency library" / /module/capability-intelligence/competency-library   [competency.good_looks_like, gate edit]
+  measure_capability     same title, same button, same destination
+      old: "Measure your people" / "Open capability progress" / /module/talent-management/capability-progress
+      new: "Measure your people" / "Open capability progress" / /module/talent-management/capability-progress   [competency.measure, gate view]
+  readiness              TITLE CHANGED, same button, same destination
+      old: "See which capabilities are switched on" / "Open readiness gates" / /module/organizational-management/readiness-gates
+      new: "Check which capabilities are switched on" / "Open readiness gates" / /module/organizational-management/readiness-gates   [competency.readiness, gate view]
+  open_roles             same title, same button, same destination
+      old: "Post your first opening" / "Open recruitment" / /module/talent-management/recruitment
+      new: "Post your first opening" / "Open recruitment" / /module/talent-management/recruitment   [talent.open_role, gate add]
+  my_capability          same title, BUTTON CHANGED, DESTINATION CHANGED
+      old: "Rate your own capabilities" / "Open capability progress" / /module/talent-management/capability-progress
+      new: "Rate your own capabilities" / "Open my capability" / /module/talent-management/my-capability   [competency.my_ratings, gate view]
+  my_learning            TITLE CHANGED, same button, same destination
+      old: "Finish the course you are enrolled on" / "Open my learning" / /module/lms/learning/my-learning
+      new: "Finish your first course" / "Open my learning" / /module/lms/learning/my-learning   [lms.finish_course, gate view]

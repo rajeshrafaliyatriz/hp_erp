@@ -1,0 +1,23 @@
+
+== user 67 tenant 3 profile 8 step organization.centers gate add on /module/organizational-management/organization-setup/centers
+  leaf row id=502 status=1 tenant-col=NULL parent=7 deleted=NULL
+    chain: id=502  Centers                            status=1 visibleToTenant=yes view=yes
+    chain: id=7    Organization Setup                 status=1 visibleToTenant=yes view=NO
+    chain: id=1    Organizational Management          status=1 visibleToTenant=yes view=NO
+
+== user 67 tenant 3 profile 8 step competency.readiness gate view on /module/organizational-management/readiness-gates
+  leaf row id=304 status=1 tenant-col=NULL parent=1 deleted=NULL
+    chain: id=304  Readiness Gates                    status=1 visibleToTenant=yes view=yes
+    chain: id=1    Organizational Management          status=1 visibleToTenant=yes view=NO
+
+== user 1362 tenant 99703 profile 559 step competency.good_looks_like gate edit on /module/capability-intelligence/competency-library
+  leaf row id=34 status=1 tenant-col=NULL parent=506 deleted=NULL
+    chain: id=34   Competencies                       status=1 visibleToTenant=yes view=yes
+    chain: id=506  Capability Model                   status=1 visibleToTenant=yes view=NO
+    chain: id=2    Capability Intelligence            status=1 visibleToTenant=yes view=yes
+
+== user 6 tenant 3 profile 7 step organization.reporting_line gate edit on /module/organizational-management/user-management/employee-directory
+  leaf row id=22 status=1 tenant-col=NULL parent=8 deleted=NULL
+    chain: id=22   Employee Directory                 status=1 visibleToTenant=yes view=yes
+    chain: id=8    User Management                    status=1 visibleToTenant=yes view=yes
+    chain: id=1    Organizational Management          status=1 visibleToTenant=yes view=yes

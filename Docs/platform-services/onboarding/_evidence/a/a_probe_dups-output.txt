@@ -1,0 +1,12 @@
+organization.profile          edit /module/organizational-management/organization-setup/organization-profile => [{"id":12,"status":1,"sub_institute_id":null,"deleted_at":null}] actionLink==gate: true
+organization.roles            view /module/organizational-management/user-management/role-and-permissions => [{"id":23,"status":1,"sub_institute_id":null,"deleted_at":null}] actionLink==gate: true
+organization.centers          add /module/organizational-management/organization-setup/centers => [{"id":502,"status":1,"sub_institute_id":null,"deleted_at":null}] actionLink==gate: true
+organization.departments      add /module/organizational-management/organization-setup/department-management => [{"id":13,"status":1,"sub_institute_id":null,"deleted_at":null}] actionLink==gate: true
+organization.people           add /module/organizational-management/user-management/employee-directory => [{"id":22,"status":1,"sub_institute_id":null,"deleted_at":null}] actionLink==gate: true
+organization.reporting_line   edit /module/organizational-management/user-management/employee-directory => [{"id":22,"status":1,"sub_institute_id":null,"deleted_at":null}] actionLink==gate: true
+competency.good_looks_like    edit /module/capability-intelligence/competency-library => [{"id":34,"status":1,"sub_institute_id":null,"deleted_at":null}] actionLink==gate: true
+competency.measure            view /module/talent-management/capability-progress => [{"id":303,"status":1,"sub_institute_id":null,"deleted_at":null}] actionLink==gate: true
+competency.readiness          view /module/organizational-management/readiness-gates => [{"id":304,"status":1,"sub_institute_id":null,"deleted_at":null}] actionLink==gate: true
+talent.open_role              add /module/talent-management/recruitment => [{"id":47,"status":1,"sub_institute_id":null,"deleted_at":null}] actionLink==gate: true
+competency.my_ratings         view /module/talent-management/my-capability => [{"id":404,"status":1,"sub_institute_id":null,"deleted_at":null}] actionLink==gate: true
+lms.finish_course             view /module/lms/learning/my-learning => [{"id":209,"status":1,"sub_institute_id":null,"deleted_at":null}] actionLink==gate: true

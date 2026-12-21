@@ -1,0 +1,208 @@
+== ALL ==
+organization.profile           fields                             empty org       not done  'Not started yet'                  null/null Found Not started yet
+organization.profile           fields                             tenant 3 admin  done      'Filled in'                        null/null Found Filled in
+organization.centers           rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+organization.centers           rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+organization.departments       rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+organization.departments       rows                               tenant 3 admin  done      '79 departments'                   79/1      Found 79 departments
+organization.people            people                             empty org       not done  NULL                               0/2       Found 0 of 2
+organization.people            people                             tenant 3 admin  done      '108 people'                       108/2     Found 108 people
+organization.reporting_line    people_with_manager                empty org       not done  NULL                               0/1       Found 0 of 1
+organization.reporting_line    people_with_manager                tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+organization.roles             custom:StandardRolesProof          empty org       not done  NULL                               0/9       Found 0 of 9
+organization.roles             custom:StandardRolesProof          tenant 3 admin  not done  '3 of 9 standard roles'            3/9       Found 3 of 9 standard roles
+hrms.leave_types               rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+hrms.leave_types               rows                               tenant 3 admin  done      '9 leave types'                    9/1       Found 9 leave types
+hrms.holidays                  rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+hrms.holidays                  rows                               tenant 3 admin  done      '4 holidays'                       4/1       Found 4 holidays
+hrms.entitlements              rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+hrms.entitlements              rows                               tenant 3 admin  done      '16 entitlements'                  16/1      Found 16 entitlements
+hrms.shifts                    rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+hrms.shifts                    rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+hrms.payroll_types             rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+hrms.payroll_types             rows                               tenant 3 admin  done      '3 pay components'                 3/1       Found 3 pay components
+hrms.salary_structure          rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+hrms.salary_structure          rows                               tenant 3 admin  done      '3 salary structures'              3/1       Found 3 salary structures
+hrms.apply_leave               rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+hrms.apply_leave               rows                               tenant 3 admin  done      '7 leave requests'                 7/1       Found 7 leave requests
+hrms.attendance                rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+hrms.attendance                rows                               tenant 3 admin  done      '62 attendance records'            62/1      Found 62 attendance records
+hrms.expense_claim             rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+hrms.expense_claim             rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+talent.hiring_team             rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+talent.hiring_team             rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+talent.interview_panel         rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+talent.interview_panel         rows                               tenant 3 admin  done      '12 interview panels'              12/1      Found 12 interview panels
+talent.offer_template          rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+talent.offer_template          rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+talent.open_role               rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+talent.open_role               rows                               tenant 3 admin  done      '1 open role'                      1/1       Found 1 open role
+talent.first_application       rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+talent.first_application       rows                               tenant 3 admin  done      '108 applications'                 108/1     Found 108 applications
+talent.interview               rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+talent.interview               rows                               tenant 3 admin  done      '49 interviews'                    49/1      Found 49 interviews
+talent.offer                   rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+talent.offer                   rows                               tenant 3 admin  done      '19 offers'                        19/1      Found 19 offers
+talent.joiner_onboarding       rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+talent.joiner_onboarding       rows                               tenant 3 admin  done      '1 joining plan'                   1/1       Found 1 joining plan
+talent.internal_job            rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+talent.internal_job            rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+lms.course                     rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+lms.course                     rows                               tenant 3 admin  done      '69 courses'                       69/1      Found 69 courses
+lms.publish                    rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+lms.publish                    rows                               tenant 3 admin  done      '68 published courses'             68/1      Found 68 published courses
+lms.assign                     rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+lms.assign                     rows                               tenant 3 admin  done      '8 assignments'                    8/1       Found 8 assignments
+lms.session                    rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+lms.session                    rows                               tenant 3 admin  done      '1 session'                        1/1       Found 1 session
+lms.start_learning             rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+lms.start_learning             rows                               tenant 3 admin  done      '2 lessons'                        2/1       Found 2 lessons
+lms.finish_course              rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+lms.finish_course              rows                               tenant 3 admin  done      '1 completed course'               1/1       Found 1 completed course
+lms.certificate                rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+lms.certificate                rows                               tenant 3 admin  done      '1 certificate'                    1/1       Found 1 certificate
+lms.simulation                 rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+lms.simulation                 rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+competency.competencies        rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+competency.competencies        rows                               tenant 3 admin  done      '32 competencies'                  32/1      Found 32 competencies
+competency.good_looks_like     rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+competency.good_looks_like     rows                               tenant 3 admin  done      '49 item to rates'                 49/1      Found 49 item to rates
+competency.framework           rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+competency.framework           rows                               tenant 3 admin  done      '1 framework'                      1/1       Found 1 framework
+competency.assessment_round    rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+competency.assessment_round    rows                               tenant 3 admin  done      '1 assessment round'               1/1       Found 1 assessment round
+competency.measure             custom:UsableRatingsProof          empty org       not done  NULL                               0/1       Found 0 of 1
+competency.measure             custom:UsableRatingsProof          tenant 3 admin  done      '68 people measured'               68/1      Found 68 people measured
+competency.development_plan    rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+competency.development_plan    rows                               tenant 3 admin  done      '4 development plans'              4/1       Found 4 development plans
+competency.readiness           custom:ReadinessGatesProof         empty org       not done  NULL                               null/null (no line)
+competency.readiness           custom:ReadinessGatesProof         tenant 3 admin  not done  '2 capabilities waiting on your data' 3/5       Found 2 capabilities waiting on your data
+competency.my_ratings          custom:MyUsableRatingsProof        empty org       not done  NULL                               0/1       Found 0 of 1
+competency.my_ratings          custom:MyUsableRatingsProof        tenant 3 admin  done      '23 ratings'                       23/1      Found 23 ratings
+competency.my_certifications   rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+competency.my_certifications   rows                               tenant 3 admin  done      '1 certification'                  1/1       Found 1 certification
+task.statuses                  rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+task.statuses                  rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+task.project                   rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+task.project                   rows                               tenant 3 admin  done      '5 projects'                       5/1       Found 5 projects
+task.dependency                rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+task.dependency                rows                               tenant 3 admin  done      '2 dependencies'                   2/1       Found 2 dependencies
+task.first_task                rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+task.first_task                rows                               tenant 3 admin  done      '944 tasks'                        944/1     Found 944 tasks
+task.finish_task               rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+task.finish_task               rows                               tenant 3 admin  done      '6 completed tasks'                6/1       Found 6 completed tasks
+task.calendar                  rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+task.calendar                  rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+crm.products                   rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+crm.products                   rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+crm.campaign                   rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+crm.campaign                   rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+crm.organization               rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+crm.organization               rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+crm.contact                    rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+crm.contact                    rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+crm.lead                       rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+crm.lead                       rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+crm.deal                       rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+crm.deal                       rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+crm.quote                      rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+crm.quote                      rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+crm.ticket                     rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+crm.ticket                     rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+platform.email_account         fields                             empty org       not done  'Not started yet'                  null/null Found Not started yet
+platform.email_account         fields                             tenant 3 admin  not done  'Not started yet'                  null/null Found Not started yet
+platform.workflow              rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+platform.workflow              rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+platform.field                 rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+platform.field                 rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+platform.process               rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+platform.process               rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+platform.document              rows                               empty org       not done  NULL                               0/1       Found 0 of 1
+platform.document              rows                               tenant 3 admin  not done  NULL                               0/1       Found 0 of 1
+platform.audit                 manual                             -               -         -                                  -         (manual: no line)
+
+== not done, detail NULL while have/need are set (screen prints "Found h of n") ==
+organization.centers           rows                               empty org       have/need=0/1       -> Found 0 of 1
+organization.centers           rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+organization.departments       rows                               empty org       have/need=0/1       -> Found 0 of 1
+organization.people            people                             empty org       have/need=0/2       -> Found 0 of 2
+organization.reporting_line    people_with_manager                empty org       have/need=0/1       -> Found 0 of 1
+organization.reporting_line    people_with_manager                tenant 3 admin  have/need=0/1       -> Found 0 of 1
+organization.roles             custom:StandardRolesProof          empty org       have/need=0/9       -> Found 0 of 9
+hrms.leave_types               rows                               empty org       have/need=0/1       -> Found 0 of 1
+hrms.holidays                  rows                               empty org       have/need=0/1       -> Found 0 of 1
+hrms.entitlements              rows                               empty org       have/need=0/1       -> Found 0 of 1
+hrms.shifts                    rows                               empty org       have/need=0/1       -> Found 0 of 1
+hrms.shifts                    rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+hrms.payroll_types             rows                               empty org       have/need=0/1       -> Found 0 of 1
+hrms.salary_structure          rows                               empty org       have/need=0/1       -> Found 0 of 1
+hrms.apply_leave               rows                               empty org       have/need=0/1       -> Found 0 of 1
+hrms.attendance                rows                               empty org       have/need=0/1       -> Found 0 of 1
+hrms.expense_claim             rows                               empty org       have/need=0/1       -> Found 0 of 1
+hrms.expense_claim             rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+talent.hiring_team             rows                               empty org       have/need=0/1       -> Found 0 of 1
+talent.hiring_team             rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+talent.interview_panel         rows                               empty org       have/need=0/1       -> Found 0 of 1
+talent.offer_template          rows                               empty org       have/need=0/1       -> Found 0 of 1
+talent.offer_template          rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+talent.open_role               rows                               empty org       have/need=0/1       -> Found 0 of 1
+talent.first_application       rows                               empty org       have/need=0/1       -> Found 0 of 1
+talent.interview               rows                               empty org       have/need=0/1       -> Found 0 of 1
+talent.offer                   rows                               empty org       have/need=0/1       -> Found 0 of 1
+talent.joiner_onboarding       rows                               empty org       have/need=0/1       -> Found 0 of 1
+talent.internal_job            rows                               empty org       have/need=0/1       -> Found 0 of 1
+talent.internal_job            rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+lms.course                     rows                               empty org       have/need=0/1       -> Found 0 of 1
+lms.publish                    rows                               empty org       have/need=0/1       -> Found 0 of 1
+lms.assign                     rows                               empty org       have/need=0/1       -> Found 0 of 1
+lms.session                    rows                               empty org       have/need=0/1       -> Found 0 of 1
+lms.start_learning             rows                               empty org       have/need=0/1       -> Found 0 of 1
+lms.finish_course              rows                               empty org       have/need=0/1       -> Found 0 of 1
+lms.certificate                rows                               empty org       have/need=0/1       -> Found 0 of 1
+lms.simulation                 rows                               empty org       have/need=0/1       -> Found 0 of 1
+lms.simulation                 rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+competency.competencies        rows                               empty org       have/need=0/1       -> Found 0 of 1
+competency.good_looks_like     rows                               empty org       have/need=0/1       -> Found 0 of 1
+competency.framework           rows                               empty org       have/need=0/1       -> Found 0 of 1
+competency.assessment_round    rows                               empty org       have/need=0/1       -> Found 0 of 1
+competency.measure             custom:UsableRatingsProof          empty org       have/need=0/1       -> Found 0 of 1
+competency.development_plan    rows                               empty org       have/need=0/1       -> Found 0 of 1
+competency.my_ratings          custom:MyUsableRatingsProof        empty org       have/need=0/1       -> Found 0 of 1
+competency.my_certifications   rows                               empty org       have/need=0/1       -> Found 0 of 1
+task.statuses                  rows                               empty org       have/need=0/1       -> Found 0 of 1
+task.statuses                  rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+task.project                   rows                               empty org       have/need=0/1       -> Found 0 of 1
+task.dependency                rows                               empty org       have/need=0/1       -> Found 0 of 1
+task.first_task                rows                               empty org       have/need=0/1       -> Found 0 of 1
+task.finish_task               rows                               empty org       have/need=0/1       -> Found 0 of 1
+task.calendar                  rows                               empty org       have/need=0/1       -> Found 0 of 1
+task.calendar                  rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+crm.products                   rows                               empty org       have/need=0/1       -> Found 0 of 1
+crm.products                   rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+crm.campaign                   rows                               empty org       have/need=0/1       -> Found 0 of 1
+crm.campaign                   rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+crm.organization               rows                               empty org       have/need=0/1       -> Found 0 of 1
+crm.organization               rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+crm.contact                    rows                               empty org       have/need=0/1       -> Found 0 of 1
+crm.contact                    rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+crm.lead                       rows                               empty org       have/need=0/1       -> Found 0 of 1
+crm.lead                       rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+crm.deal                       rows                               empty org       have/need=0/1       -> Found 0 of 1
+crm.deal                       rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+crm.quote                      rows                               empty org       have/need=0/1       -> Found 0 of 1
+crm.quote                      rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+crm.ticket                     rows                               empty org       have/need=0/1       -> Found 0 of 1
+crm.ticket                     rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+platform.workflow              rows                               empty org       have/need=0/1       -> Found 0 of 1
+platform.workflow              rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+platform.field                 rows                               empty org       have/need=0/1       -> Found 0 of 1
+platform.field                 rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+platform.process               rows                               empty org       have/need=0/1       -> Found 0 of 1
+platform.process               rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+platform.document              rows                               empty org       have/need=0/1       -> Found 0 of 1
+platform.document              rows                               tenant 3 admin  have/need=0/1       -> Found 0 of 1
+
+== not done, detail set but not a count (screen prints "Found <sentence>") ==
+organization.profile           fields                             empty org       detail='Not started yet'                  -> Found Not started yet
+platform.email_account         fields                             empty org       detail='Not started yet'                  -> Found Not started yet
+platform.email_account         fields                             tenant 3 admin  detail='Not started yet'                  -> Found Not started yet

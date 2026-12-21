@@ -23,8 +23,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * real, separate thing from "can this row be edited").
  *
  * send() resolves credentials VAULT-FIRST (`g2g_integration_credentials`,
- * provider_key='sms' - the generic encrypted store Settings > Integrations
- * already manages), falling back to the legacy `sms_api_details` row so
+ * provider_key='sms' - the generic encrypted store Communication > Accounts
+ * manages), falling back to the legacy `sms_api_details` row so
  * the one tenant already configured there keeps working without a forced
  * migration. `authController::sendSMS()` (the live login-OTP path) is
  * deliberately NOT touched and NOT called from here - this is a new,
@@ -196,7 +196,7 @@ class CrmSmsController extends Controller
         if (! $gateway) {
             $this->logAttempt($identity, $toNumber, $message, 'failed', 'No SMS gateway configured for this tenant.', $relatedType, $relatedId);
 
-            return response()->json(['status' => 0, 'message' => 'No SMS gateway is configured. Set one up under Platform Services → Integrations (SMS gateway).'], 422);
+            return response()->json(['status' => 0, 'message' => 'No SMS gateway is configured. Set one up under Platform Services → Communication → Accounts (SMS gateway).'], 422);
         }
 
         [$status, $errorReason] = $this->dispatch($gateway, $toNumber, $message);
@@ -337,8 +337,8 @@ class CrmSmsController extends Controller
 
     /**
      * Vault-first: `g2g_integration_credentials` (provider_key='sms'),
-     * the same encrypted store Settings > Integrations manages - decrypt
-     * exactly the way IntegrationController itself does, since this table
+     * the same encrypted store Communication > Accounts manages - decrypt
+     * the way the accounts writer does, since this table
      * has no Eloquent model anywhere in the app. Falls back to the legacy
      * `sms_api_details` row only when the vault has nothing usable, so the
      * one tenant already configured there is never forced to re-enter

@@ -1,0 +1,2386 @@
+{
+    "_meta": {
+        "host": "202.47.117.220",
+        "database": "hp_erp",
+        "version": "10.11.9-MariaDB-log",
+        "generated_at": "2026-12-21T06:46:19+00:00"
+    },
+    "rows": [
+        {
+            "id": 1,
+            "parent_id": 0,
+            "name": "Organizational Management",
+            "link": "/module/organizational-management",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 2,
+            "parent_id": 0,
+            "name": "Capability Intelligence",
+            "link": "/module/capability-intelligence",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 3,
+            "parent_id": 0,
+            "name": "Talent Management",
+            "link": "/module/talent-management",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 4,
+            "parent_id": 0,
+            "name": "LMS",
+            "link": "/module/lms",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 5,
+            "parent_id": 0,
+            "name": "HRIT Management",
+            "link": "/module/hrit-solutions",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 6,
+            "parent_id": 0,
+            "name": "Reports",
+            "link": "/module/reports",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 7,
+            "parent_id": 1,
+            "name": "Organization Setup",
+            "link": "/module/organizational-management/organization-setup",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 8,
+            "parent_id": 1,
+            "name": "User Management",
+            "link": "/module/organizational-management/user-management",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 9,
+            "parent_id": 1,
+            "name": "Communication Tools",
+            "link": "/module/organizational-management/communication-tools",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 10,
+            "parent_id": 1,
+            "name": "Template Management",
+            "link": "/module/organizational-management/template-management",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 11,
+            "parent_id": 1,
+            "name": "Complaint Mgmt",
+            "link": "/module/organizational-management/complaint-mgmt",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 12,
+            "parent_id": 7,
+            "name": "Organization Profile",
+            "link": "/module/organizational-management/organization-setup/organization-profile",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 13,
+            "parent_id": 7,
+            "name": "Department Management",
+            "link": "/module/organizational-management/organization-setup/department-management",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 14,
+            "parent_id": 7,
+            "name": "Admin and Configuration Module",
+            "link": "/module/organizational-management/organization-setup/admin-and-configuration-module",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 15,
+            "parent_id": 7,
+            "name": "Group wise right management",
+            "link": "/module/organizational-management/organization-setup/group-wise-right-management",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 16,
+            "parent_id": 7,
+            "name": "Individual right management",
+            "link": "/module/organizational-management/organization-setup/individual-right-management",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 17,
+            "parent_id": 7,
+            "name": "Search Employees by Skills",
+            "link": "/module/organizational-management/organization-setup/search-employees-by-skills",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 18,
+            "parent_id": 7,
+            "name": "Task Assignment & Progress",
+            "link": "/module/organizational-management/organization-setup/task-assignment-and-progress",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 19,
+            "parent_id": 7,
+            "name": "Suggestion to organization",
+            "link": "/module/organizational-management/organization-setup/suggestion-to-organization",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 20,
+            "parent_id": 7,
+            "name": "Suggestion to for department & Department head",
+            "link": "/module/organizational-management/organization-setup/suggestion-to-for-department-and-department-head",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 21,
+            "parent_id": 7,
+            "name": "Suggestion for employee",
+            "link": "/module/organizational-management/organization-setup/suggestion-for-employee",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 22,
+            "parent_id": 8,
+            "name": "Employee Directory",
+            "link": "/module/organizational-management/user-management/employee-directory",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 23,
+            "parent_id": 8,
+            "name": "Role & Permissions",
+            "link": "/module/organizational-management/user-management/role-and-permissions",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 24,
+            "parent_id": 8,
+            "name": "Skills",
+            "link": "https://form-scholar-clone.vercel.app/submit/9b13d496-362e-45b4-b9f8-de0867b94521",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 25,
+            "parent_id": 8,
+            "name": "Certifications",
+            "link": "/module/organizational-management/user-management/certifications",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 26,
+            "parent_id": 8,
+            "name": "Skill Gap Analysis",
+            "link": "/module/organizational-management/user-management/skill-gap-analysis",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 27,
+            "parent_id": 9,
+            "name": "Send SMS to User",
+            "link": "/module/organizational-management/communication-tools/send-sms-to-user",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 28,
+            "parent_id": 9,
+            "name": "Send Notification User",
+            "link": "/module/organizational-management/communication-tools/send-notification-user",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 29,
+            "parent_id": 9,
+            "name": "Send Email User",
+            "link": "/module/organizational-management/communication-tools/send-email-user",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 30,
+            "parent_id": 9,
+            "name": "Send Email Other User",
+            "link": "/module/organizational-management/communication-tools/send-email-other-user",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 31,
+            "parent_id": 9,
+            "name": "Send WhatsApp User",
+            "link": "/module/organizational-management/communication-tools/send-whatsapp-user",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 32,
+            "parent_id": 10,
+            "name": "Template Management",
+            "link": "/module/organizational-management/template-management/template-management",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 33,
+            "parent_id": 11,
+            "name": "Complaint Mgmt",
+            "link": "/module/organizational-management/complaint-mgmt/complaint-mgmt",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 34,
+            "parent_id": 506,
+            "name": "Competencies",
+            "link": "/module/capability-intelligence/competency-library",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 37,
+            "parent_id": 2,
+            "name": "Dashboard",
+            "link": "/module/capability-intelligence/dashboard",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 43,
+            "parent_id": 506,
+            "name": "Role Explorer",
+            "link": "/module/capability-intelligence/capability-explorer",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 44,
+            "parent_id": 35,
+            "name": "Peer-to-peer skill endorsements and project-based skill tracking.",
+            "link": "/module/competency-management/collaboration-tools/peer-to-peer-skill-endorsements-and-project-based-skill-tracking",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 45,
+            "parent_id": 36,
+            "name": "Role-based competency frameworks.",
+            "link": "/module/competency-management/competeancy-management/role-based-competency-frameworks",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 46,
+            "parent_id": 3,
+            "name": "Talent Dashboard",
+            "link": "/module/talent-management/talent-dashboard",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 47,
+            "parent_id": 3,
+            "name": "Recruitment",
+            "link": "/module/talent-management/recruitment",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 48,
+            "parent_id": 3,
+            "name": "Onboarding",
+            "link": "/module/talent-management/onboarding",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 49,
+            "parent_id": 3,
+            "name": "Performance Reviews & Appraisals",
+            "link": "/module/talent-management/performance-reviews-and-appraisals",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 50,
+            "parent_id": 3,
+            "name": "Compensation",
+            "link": "/module/talent-management/compensation",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 52,
+            "parent_id": 3,
+            "name": "Mobility & Succession",
+            "link": "/module/talent-management/mobility-and-succession",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 71,
+            "parent_id": 51,
+            "name": "Internal & External Talent Database",
+            "link": "/module/talent-management/talent-pool-management/internal-and-external-talent-database",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 72,
+            "parent_id": 51,
+            "name": "AI-Based Recommendations",
+            "link": "/module/talent-management/talent-pool-management/ai-based-recommendations",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 74,
+            "parent_id": 4,
+            "name": "Learn",
+            "link": "/module/lms/learning",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 75,
+            "parent_id": 4,
+            "name": "Training Operations",
+            "link": "/module/lms/training-and-records",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 76,
+            "parent_id": 4,
+            "name": "Administration",
+            "link": "/module/lms/administration",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 77,
+            "parent_id": 4,
+            "name": "Assesment library",
+            "link": "/module/lms/assesment-library",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 78,
+            "parent_id": 4,
+            "name": "Skill Assessment",
+            "link": "/module/lms/skill-assessment",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 79,
+            "parent_id": 4,
+            "name": "Career Explorer",
+            "link": "/module/lms/career-explorer",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 80,
+            "parent_id": 74,
+            "name": "Overview",
+            "link": "/module/lms/learning/learning-dashboard",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 81,
+            "parent_id": 75,
+            "name": "Assignments",
+            "link": "/module/lms/training-and-records/assignments",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 82,
+            "parent_id": 74,
+            "name": "Sessions & Calendar",
+            "link": "/module/lms/training-and-records/sessions-and-calendar",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 83,
+            "parent_id": 74,
+            "name": "Certificates & Records",
+            "link": "/module/lms/training-and-records/certifications-and-records",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 84,
+            "parent_id": 76,
+            "name": "Course Builder",
+            "link": "/module/lms/administration/course-builder",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 85,
+            "parent_id": 76,
+            "name": "Administration & Governance",
+            "link": "/module/lms/administration/administration-and-governance",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 86,
+            "parent_id": 77,
+            "name": "Assessment List",
+            "link": "/module/lms/assesment-library/assessment-list",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 87,
+            "parent_id": 78,
+            "name": "Search skill",
+            "link": "/module/lms/skill-assessment/search-skill",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 88,
+            "parent_id": 78,
+            "name": "Self skill rating",
+            "link": "/module/lms/skill-assessment/self-skill-rating",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 89,
+            "parent_id": 79,
+            "name": "Career Awareness",
+            "link": "/module/lms/career-explorer/career-awareness",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 90,
+            "parent_id": 79,
+            "name": "Intrest Profiler",
+            "link": "/module/lms/career-explorer/intrest-profiler",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 91,
+            "parent_id": 79,
+            "name": "Knowing Yourself",
+            "link": "/module/lms/career-explorer/knowing-yourself",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 92,
+            "parent_id": 79,
+            "name": "Career Explorer",
+            "link": "/module/lms/career-explorer/career-explorer",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 93,
+            "parent_id": 5,
+            "name": "Attendance Management",
+            "link": "/module/hrit-solutions/attendance-management",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 94,
+            "parent_id": 5,
+            "name": "Leave management",
+            "link": "/module/hrit-solutions/leave-management",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 95,
+            "parent_id": 5,
+            "name": "Payroll Management",
+            "link": "/module/hrit-solutions/payroll-management",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 96,
+            "parent_id": 5,
+            "name": "Compliance Management",
+            "link": "/module/hrit-solutions/compliance-management",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 97,
+            "parent_id": 5,
+            "name": "Document Management System",
+            "link": "/module/hrit-solutions/document-management-system",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 98,
+            "parent_id": 5,
+            "name": "Organization Handbook",
+            "link": "/module/hrit-solutions/organization-handbook",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 99,
+            "parent_id": 5,
+            "name": "Front Desk Operations",
+            "link": "/module/hrit-solutions/front-desk-operations",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 100,
+            "parent_id": 93,
+            "name": "Attendance Tracking",
+            "link": "/module/hrit-solutions/attendance-management/attendance-tracking",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 101,
+            "parent_id": 93,
+            "name": "Attendance Reports",
+            "link": "/module/hrit-solutions/attendance-management/attendance-reports",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 102,
+            "parent_id": 94,
+            "name": "Leave Dashboard",
+            "link": "/module/hrit-solutions/leave-management/leave-dashboard",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 103,
+            "parent_id": 94,
+            "name": "Leave Requests",
+            "link": "/module/hrit-solutions/leave-management/leave-requests",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 104,
+            "parent_id": 94,
+            "name": "Leave Reports",
+            "link": "/module/hrit-solutions/leave-management/leave-reports",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 105,
+            "parent_id": 95,
+            "name": "Payroll Type",
+            "link": "/module/hrit-solutions/payroll-management/payroll-type",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 106,
+            "parent_id": 95,
+            "name": "Salary Structure",
+            "link": "/module/hrit-solutions/payroll-management/salary-structure",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 107,
+            "parent_id": 95,
+            "name": "Rollover Salary Structure",
+            "link": "/module/hrit-solutions/payroll-management/rollover-salary-structure",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 108,
+            "parent_id": 95,
+            "name": "Payroll Deduction",
+            "link": "/module/hrit-solutions/payroll-management/payroll-deduction",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 109,
+            "parent_id": 95,
+            "name": "Form 16",
+            "link": "/module/hrit-solutions/payroll-management/form-16",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 110,
+            "parent_id": 95,
+            "name": "Salary Certificate",
+            "link": "/module/hrit-solutions/payroll-management/salary-certificate",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 111,
+            "parent_id": 96,
+            "name": "Complaince library",
+            "link": "/module/hrit-solutions/compliance-management/complaince-library",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 112,
+            "parent_id": 97,
+            "name": "Manage Document",
+            "link": "/module/hrit-solutions/document-management-system/manage-document",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 113,
+            "parent_id": 98,
+            "name": "Manage Handbook",
+            "link": "/module/hrit-solutions/organization-handbook/manage-handbook",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 114,
+            "parent_id": 99,
+            "name": "Front Desk",
+            "link": "/module/hrit-solutions/front-desk-operations/front-desk",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 115,
+            "parent_id": 5,
+            "name": "Deceplinry management",
+            "link": "/module/hrit-solutions/deceplinry-management",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 116,
+            "parent_id": 115,
+            "name": "Deceplinary action and their management",
+            "link": "/module/hrit-solutions/deceplinry-management/deceplinary-action-and-their-management",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 117,
+            "parent_id": 6,
+            "name": "Communication Report",
+            "link": "/module/reports/communication-report",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 118,
+            "parent_id": 6,
+            "name": "Complaint ",
+            "link": "/module/reports/complaint",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 119,
+            "parent_id": 6,
+            "name": "HRMS Reports",
+            "link": "/module/reports/hrms-reports",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 120,
+            "parent_id": 6,
+            "name": "Document Report",
+            "link": "/module/reports/document-report",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 121,
+            "parent_id": 6,
+            "name": "Log Report",
+            "link": "/module/reports/log-report",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 122,
+            "parent_id": 6,
+            "name": "Organization Management Report",
+            "link": "/module/reports/organization-management-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 123,
+            "parent_id": 6,
+            "name": "Counselling Report",
+            "link": "/module/reports/counselling-report",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 124,
+            "parent_id": 6,
+            "name": "Frontdesk Report",
+            "link": "/module/reports/frontdesk-report",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 125,
+            "parent_id": 6,
+            "name": "LMS Report",
+            "link": "/module/reports/lms-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 126,
+            "parent_id": 117,
+            "name": "Email Report",
+            "link": "/module/reports/communication-report/email-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 127,
+            "parent_id": 117,
+            "name": "Send SMS Report",
+            "link": "/module/reports/communication-report/send-sms-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 128,
+            "parent_id": 117,
+            "name": "Register User Report",
+            "link": "/module/reports/communication-report/register-user-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 129,
+            "parent_id": 117,
+            "name": "Notification Report",
+            "link": "/module/reports/communication-report/notification-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 130,
+            "parent_id": 117,
+            "name": "WhatsApp Report",
+            "link": "/module/reports/communication-report/whatsapp-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 131,
+            "parent_id": 118,
+            "name": "Complaint Report",
+            "link": "/module/reports/complaint/complaint-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 132,
+            "parent_id": 119,
+            "name": "Attendance Report",
+            "link": "/module/reports/hrms-reports/attendance-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 133,
+            "parent_id": 119,
+            "name": "New Attendance Report",
+            "link": "/module/reports/hrms-reports/new-attendance-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 134,
+            "parent_id": 119,
+            "name": "Early Going Report",
+            "link": "/module/reports/hrms-reports/early-going-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 135,
+            "parent_id": 119,
+            "name": "Dept.wise Attendance Report",
+            "link": "/module/reports/hrms-reports/dept-wise-attendance-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 136,
+            "parent_id": 119,
+            "name": "Leave Report",
+            "link": "/module/reports/hrms-reports/leave-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 137,
+            "parent_id": 119,
+            "name": "Leave Summery Report",
+            "link": "/module/reports/hrms-reports/leave-summery-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 138,
+            "parent_id": 119,
+            "name": "Leave Encashment",
+            "link": "/module/reports/hrms-reports/leave-encashment",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 139,
+            "parent_id": 119,
+            "name": "Salary Structure Report",
+            "link": "/module/reports/hrms-reports/salary-structure-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 140,
+            "parent_id": 95,
+            "name": "Monthly Payroll",
+            "link": "/module/hrit-solutions/payroll-management/monthly-payroll-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 141,
+            "parent_id": 119,
+            "name": "Payroll Report",
+            "link": "/module/reports/hrms-reports/payroll-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 142,
+            "parent_id": 119,
+            "name": "Payroll Type Report",
+            "link": "/module/reports/hrms-reports/payroll-type-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 143,
+            "parent_id": 119,
+            "name": "Bankwise Payroll Report",
+            "link": "/module/reports/hrms-reports/bankwise-payroll-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 144,
+            "parent_id": 119,
+            "name": "User Payroll History",
+            "link": "/module/reports/hrms-reports/user-payroll-history",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 145,
+            "parent_id": 119,
+            "name": "Monthly Attendance Report",
+            "link": "/module/reports/hrms-reports/monthly-attendance-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 146,
+            "parent_id": 120,
+            "name": "Document Report",
+            "link": "/module/reports/document-report/document-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 147,
+            "parent_id": 121,
+            "name": "Log Report",
+            "link": "/module/reports/log-report/log-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 148,
+            "parent_id": 122,
+            "name": "Employee Info Report",
+            "link": "/module/reports/organization-management-report/employee-info-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 149,
+            "parent_id": 123,
+            "name": "Counselling Report",
+            "link": "/module/reports/counselling-report/counselling-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 150,
+            "parent_id": 124,
+            "name": "Frontdesk Report",
+            "link": "/module/reports/frontdesk-report/frontdesk-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 151,
+            "parent_id": 125,
+            "name": "Employee Analysis Report",
+            "link": "/module/reports/lms-report/employee-analysis-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 152,
+            "parent_id": 125,
+            "name": "Quiz Progress Report",
+            "link": "/module/reports/lms-report/quiz-progress-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 153,
+            "parent_id": 125,
+            "name": "Question wise Report",
+            "link": "/module/reports/lms-report/question-wise-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 154,
+            "parent_id": 506,
+            "name": "Frameworks & Requirements",
+            "link": "/module/capability-intelligence/competency-framework",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 155,
+            "parent_id": 507,
+            "name": "Competency Assessments",
+            "link": "/module/lms/assessments",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 156,
+            "parent_id": 507,
+            "name": "Employee Profiles",
+            "link": "/module/talent-management/employee-profiles",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 157,
+            "parent_id": 508,
+            "name": "Development & Career Paths",
+            "link": "/module/talent-management/development-and-career-paths",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 158,
+            "parent_id": 508,
+            "name": "Certifications",
+            "link": "/module/talent-management/certifications",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 159,
+            "parent_id": 6,
+            "name": "Task Analysis Report",
+            "link": "/module/reports/task-analysis-report",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 160,
+            "parent_id": 122,
+            "name": "Task Analysis Report",
+            "link": "/module/reports/organization-management-report/task-analysis-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 161,
+            "parent_id": 1,
+            "name": "Organization Dashboard",
+            "link": "/module/organizational-management/organization-dashboard",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 162,
+            "parent_id": 93,
+            "name": "Attendance Report",
+            "link": "/module/hrit-solutions/attendance-management/attendance-report",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 163,
+            "parent_id": 93,
+            "name": "Early going Report",
+            "link": "/module/hrit-solutions/attendance-management/early-going-report",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 164,
+            "parent_id": 93,
+            "name": "Department Wise Report",
+            "link": "/module/hrit-solutions/attendance-management/department-wise-report",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 165,
+            "parent_id": 94,
+            "name": "Leave Configuration",
+            "link": "/module/hrit-solutions/leave-management/leave-configuration",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 166,
+            "parent_id": 94,
+            "name": "Leave Allocation",
+            "link": "/module/hrit-solutions/leave-management/leave-allocation",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 167,
+            "parent_id": 94,
+            "name": "Holiday Master",
+            "link": "/module/hrit-solutions/leave-management/holiday-master",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 169,
+            "parent_id": 180,
+            "name": "Employee Onboarding",
+            "link": "/module/talent-management/talent-onboarding/employee-onboarding",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 171,
+            "parent_id": 3,
+            "name": "Offboarding",
+            "link": "/module/talent-management/offboarding",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 175,
+            "parent_id": 173,
+            "name": "Skill Ontology",
+            "link": "/module/competency-management/skill-ontology/skill-ontology",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 177,
+            "parent_id": 176,
+            "name": "Compentency Dashboard",
+            "link": "/module/competency-management/competency-dashboard/compentency-dashboard",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 178,
+            "parent_id": 3,
+            "name": "Administration",
+            "link": "/module/talent-management/administration",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 179,
+            "parent_id": 3,
+            "name": "Talent Onboarding Dashboard",
+            "link": "/module/talent-management/talent-onboarding-dashboard",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 180,
+            "parent_id": 3,
+            "name": "Talent Onboarding",
+            "link": "/module/talent-management/talent-onboarding",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 181,
+            "parent_id": 5,
+            "name": "HRIT Dashboard",
+            "link": "/module/hrit-solutions/hrit-dashboard",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 182,
+            "parent_id": 74,
+            "name": "Learning Catalog",
+            "link": "/module/lms/learning/learning-catalog",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 183,
+            "parent_id": 122,
+            "name": "Workforce Analytics Report",
+            "link": "/module/reports/organization-management-report/workforce-analytics-report",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 184,
+            "parent_id": 122,
+            "name": "Employee Directory Analytics Report",
+            "link": "/module/reports/organization-management-report/employee-directory-analytics-report",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 185,
+            "parent_id": 122,
+            "name": "Employee Skill Coverage Matrix Report ",
+            "link": "/module/reports/organization-management-report/employee-skill-coverage-matrix-report",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 186,
+            "parent_id": 0,
+            "name": "Agentic AI",
+            "link": "/module/agentic-ai",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 187,
+            "parent_id": 186,
+            "name": "Pal",
+            "link": "https://learningagent-kxvkny4y8p5ud4abjappvx7.streamlit.app/",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 188,
+            "parent_id": 186,
+            "name": "Agent Dashboard",
+            "link": "/module/agentic-ai/agent-dashboard",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 189,
+            "parent_id": 186,
+            "name": "Create Agent",
+            "link": "/module/agentic-ai/create-agent",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 190,
+            "parent_id": 186,
+            "name": "Run Log",
+            "link": "/module/agentic-ai/run-log",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 191,
+            "parent_id": 186,
+            "name": "Analytics",
+            "link": "/module/agentic-ai/analytics",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 192,
+            "parent_id": 186,
+            "name": "Multi-Agent",
+            "link": "/module/agentic-ai/multi-agent",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 193,
+            "parent_id": 186,
+            "name": "Reflection",
+            "link": "/module/agentic-ai/reflection",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 194,
+            "parent_id": 186,
+            "name": "Agentic Library",
+            "link": "/module/agentic-ai/agentic-library",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 195,
+            "parent_id": 122,
+            "name": "HR Workforce Analysis Report",
+            "link": "/module/reports/organization-management-report/hr-workforce-analysis-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 196,
+            "parent_id": 122,
+            "name": "Human Productivity & Operational Excellence",
+            "link": "/module/reports/organization-management-report/human-productivity-and-operational-excellence",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 197,
+            "parent_id": 122,
+            "name": "My Learning Report",
+            "link": "/module/reports/organization-management-report/my-learning-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 198,
+            "parent_id": 3,
+            "name": "HR Template Engine",
+            "link": "/module/talent-management/hr-template-engine",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 199,
+            "parent_id": 0,
+            "name": "Sales & Marketing Intelligence",
+            "link": "/module/crm",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 200,
+            "parent_id": 199,
+            "name": "Marketing",
+            "link": "/module/crm/marketing",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 201,
+            "parent_id": 200,
+            "name": "Leads",
+            "link": "/module/crm/marketing/leads",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 204,
+            "parent_id": 0,
+            "name": "Task Management",
+            "link": "/module/task-management",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 205,
+            "parent_id": 1,
+            "name": "Compliance & Discipline",
+            "link": "/module/organizational-management/compliance-and-discipline",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 206,
+            "parent_id": 205,
+            "name": "Compliance Library",
+            "link": "/module/organizational-management/compliance-and-discipline/compliance-library",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 207,
+            "parent_id": 205,
+            "name": "Disciplinary Library",
+            "link": "/module/organizational-management/compliance-and-discipline/disciplinary-library",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 208,
+            "parent_id": 2,
+            "name": "Approvals & Audit Trail",
+            "link": "/module/capability-intelligence/audit",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 209,
+            "parent_id": 74,
+            "name": "My Learning",
+            "link": "/module/lms/learning/my-learning",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 210,
+            "parent_id": 204,
+            "name": "Task Management Dashboard",
+            "link": "/module/task-management/task-management-dashboard",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 211,
+            "parent_id": 204,
+            "name": "My Tasks",
+            "link": "/module/task-management/my-tasks",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 212,
+            "parent_id": 204,
+            "name": "Projects & Workstreams",
+            "link": "/module/task-management/projects-and-workstreams",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 213,
+            "parent_id": 204,
+            "name": "Dependencies & Workstreams",
+            "link": "/module/task-management/dependencies-and-workstreams",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 214,
+            "parent_id": 204,
+            "name": "Task Calendar",
+            "link": "/module/task-management/task-calendar",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 215,
+            "parent_id": 204,
+            "name": "Reports & Analysis",
+            "link": "/module/task-management/reports-and-analysis",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 217,
+            "parent_id": 222,
+            "name": "Status Management",
+            "link": "/module/task-management/task-status",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 218,
+            "parent_id": 222,
+            "name": "Priority Management",
+            "link": "/module/task-management/task-priority",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 219,
+            "parent_id": 222,
+            "name": "Permision",
+            "link": "/module/task-management/task-permission",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 220,
+            "parent_id": 222,
+            "name": "Integration",
+            "link": "/module/task-management/task-integrations",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 221,
+            "parent_id": 222,
+            "name": "Audit Log",
+            "link": "/module/task-management/task-audit-logs",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 222,
+            "parent_id": 204,
+            "name": "Administration",
+            "link": "",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 223,
+            "parent_id": 506,
+            "name": "Roles, Tasks & Skills",
+            "link": "/module/capability-intelligence/capability-library",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 300,
+            "parent_id": 0,
+            "name": "Main Dashboard",
+            "link": "/dashboard",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 301,
+            "parent_id": 509,
+            "name": "My Competency Assessment",
+            "link": "/module/lms/learning/my-assessment",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 303,
+            "parent_id": 507,
+            "name": "Capability Progress",
+            "link": "/module/talent-management/capability-progress",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 304,
+            "parent_id": 1,
+            "name": "Readiness Gates",
+            "link": "/module/organizational-management/readiness-gates",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 305,
+            "parent_id": 5,
+            "name": "My HR",
+            "link": "/module/hrit-solutions/my-hr",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 306,
+            "parent_id": 1,
+            "name": "Guided Setup",
+            "link": "/organization/setup",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 307,
+            "parent_id": 95,
+            "name": "Bank-wise Payment Advice",
+            "link": "/module/hrit-solutions/payroll-management/payroll-bank-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 308,
+            "parent_id": 95,
+            "name": "Employee Payroll History",
+            "link": "/module/hrit-solutions/payroll-management/payroll-history",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 309,
+            "parent_id": 93,
+            "name": "Monthly Attendance Report",
+            "link": "/module/hrit-solutions/attendance-management/monthly-attendance-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 310,
+            "parent_id": 95,
+            "name": "Payroll Register",
+            "link": "/module/hrit-solutions/payroll-management/payroll-register",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 311,
+            "parent_id": 95,
+            "name": "Salary Structure Report",
+            "link": "/module/hrit-solutions/payroll-management/salary-structure-report",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 312,
+            "parent_id": 1,
+            "name": "Platform Services",
+            "link": "/platform-services/workflow?module=organization",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 317,
+            "parent_id": 5,
+            "name": "Platform Services",
+            "link": "/platform-services/workflow?module=hrms",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 322,
+            "parent_id": 3,
+            "name": "Platform Services",
+            "link": "/platform-services/workflow?module=talent",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 327,
+            "parent_id": 4,
+            "name": "Platform Services",
+            "link": "/platform-services/workflow?module=lms",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 332,
+            "parent_id": 2,
+            "name": "Platform Services",
+            "link": "/platform-services/workflow?module=competency",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 337,
+            "parent_id": 204,
+            "name": "Platform Services",
+            "link": "/platform-services/workflow?module=task",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 401,
+            "parent_id": 509,
+            "name": "My Certifications",
+            "link": "/module/talent-management/my-certifications",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 402,
+            "parent_id": 1,
+            "name": "Event Bus",
+            "link": "/platform-services/event-bus",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 403,
+            "parent_id": 1,
+            "name": "Audit",
+            "link": "/settings?s=audit",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 404,
+            "parent_id": 509,
+            "name": "My Capability",
+            "link": "/module/talent-management/my-capability",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 405,
+            "parent_id": 1,
+            "name": "Platform Administration",
+            "link": "/platform-services",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 406,
+            "parent_id": 1,
+            "name": "What's Coming",
+            "link": "/platform-services/whats-coming",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 407,
+            "parent_id": 1,
+            "name": "AI Providers",
+            "link": "/ai/providers",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 408,
+            "parent_id": 1,
+            "name": "Model Management",
+            "link": "/ai/models",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 409,
+            "parent_id": 1,
+            "name": "Template Management",
+            "link": "/ai/prompts",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 410,
+            "parent_id": 1,
+            "name": "AI Policies",
+            "link": "/ai/policies",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 411,
+            "parent_id": 1,
+            "name": "Conversational AI",
+            "link": "/ai/conversational-ai",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 412,
+            "parent_id": 1,
+            "name": "Knowledge & RAG",
+            "link": "/ai/knowledge-rag",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 413,
+            "parent_id": 1,
+            "name": "Recommendation Engine",
+            "link": "/ai/recommendations",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 414,
+            "parent_id": 1,
+            "name": "Knowledge Graph",
+            "link": "/ai/knowledge-graph",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 415,
+            "parent_id": 1,
+            "name": "AI Evaluation",
+            "link": "/ai/evaluation",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 416,
+            "parent_id": 1,
+            "name": "Usage & Cost",
+            "link": "/ai/usage-cost",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 417,
+            "parent_id": 1,
+            "name": "AI Audit",
+            "link": "/ai/audit",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 418,
+            "parent_id": 1,
+            "name": "Document Library",
+            "link": "/documents",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 419,
+            "parent_id": 7,
+            "name": "My Department Documents",
+            "link": "/module/organizational-management/organization-setup/my-department-documents",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 433,
+            "parent_id": 93,
+            "name": "Manage Employee Attendance",
+            "link": "/module/hrit-solutions/attendance-management/manage-employee-attendance",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 434,
+            "parent_id": 93,
+            "name": "My Office Hours",
+            "link": "/module/hrit-solutions/attendance-management/my-office-hours",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 435,
+            "parent_id": 199,
+            "name": "Contacts",
+            "link": "/module/crm/marketing/contacts",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 436,
+            "parent_id": 446,
+            "name": "Organizations",
+            "link": "/module/crm/marketing/organizations",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 437,
+            "parent_id": 200,
+            "name": "Campaigns",
+            "link": "/module/crm/marketing/campaigns",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 438,
+            "parent_id": 199,
+            "name": "GTM",
+            "link": "/gtm",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 439,
+            "parent_id": 199,
+            "name": "Command Center",
+            "link": "/gtm/command-center",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 441,
+            "parent_id": 199,
+            "name": "Platform Services",
+            "link": "/platform-services/workflow?module=crm",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 442,
+            "parent_id": 438,
+            "name": "Playbooks",
+            "link": "/gtm/playbooks",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 443,
+            "parent_id": 199,
+            "name": "Agents",
+            "link": "/gtm/agents",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 444,
+            "parent_id": 438,
+            "name": "Deals",
+            "link": "/gtm/deals",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 445,
+            "parent_id": 200,
+            "name": "Outreach",
+            "link": "/gtm/outreach",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 446,
+            "parent_id": 199,
+            "name": "Sales",
+            "link": "/module/crm/sales",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 447,
+            "parent_id": 446,
+            "name": "Opportunities & Deals",
+            "link": "/module/crm/sales/opportunities",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 448,
+            "parent_id": 446,
+            "name": "Quotes",
+            "link": "/module/crm/sales/quotes",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 449,
+            "parent_id": 199,
+            "name": "Products",
+            "link": "/module/crm/sales/products",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 450,
+            "parent_id": 199,
+            "name": "Services",
+            "link": "/module/crm/sales/services",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 451,
+            "parent_id": 200,
+            "name": "SMS Notifier",
+            "link": "/module/crm/sales/sms-notifier",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 453,
+            "parent_id": 446,
+            "name": "Sales Orders",
+            "link": "/module/crm/sales/sales-orders",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 455,
+            "parent_id": 446,
+            "name": "Invoices",
+            "link": "/module/crm/sales/invoices",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 456,
+            "parent_id": 0,
+            "name": "Support",
+            "link": "/module/crm/support",
+            "status": 1,
+            "tenant": "6"
+        },
+        {
+            "id": 457,
+            "parent_id": 456,
+            "name": "Tickets",
+            "link": "/module/crm/support/tickets",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 458,
+            "parent_id": 456,
+            "name": "FAQ",
+            "link": "/module/crm/support/faq",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 459,
+            "parent_id": 456,
+            "name": "Service Contracts",
+            "link": "/module/crm/support/service-contracts",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 460,
+            "parent_id": 456,
+            "name": "Assets",
+            "link": "/module/crm/support/assets",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 461,
+            "parent_id": 456,
+            "name": "SMS Notifier",
+            "link": "/module/crm/support/sms-notifier",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 462,
+            "parent_id": 456,
+            "name": "Contacts",
+            "link": "/module/crm/support/contacts",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 463,
+            "parent_id": 456,
+            "name": "Organizations",
+            "link": "/module/crm/support/organizations",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 465,
+            "parent_id": 199,
+            "name": "Campaigns",
+            "link": "/gtm/campaigns",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 466,
+            "parent_id": 446,
+            "name": "Customer Success",
+            "link": "/gtm/customers",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 467,
+            "parent_id": 199,
+            "name": "Workflows",
+            "link": "/gtm/workflows",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 468,
+            "parent_id": 438,
+            "name": "Products",
+            "link": "/gtm/reports",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 469,
+            "parent_id": 199,
+            "name": "Monitoring",
+            "link": "/gtm/monitoring",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 470,
+            "parent_id": 456,
+            "name": "Email Templates",
+            "link": "/module/crm/support/email-templates",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 471,
+            "parent_id": 456,
+            "name": "Reports",
+            "link": "/module/crm/support/reports",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 473,
+            "parent_id": 186,
+            "name": "Agent Workspace",
+            "link": "/module/agentic-ai/agent-workspace",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 474,
+            "parent_id": 446,
+            "name": "Reports",
+            "link": "/module/crm/reports",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 475,
+            "parent_id": 508,
+            "name": "Gap Inbox",
+            "link": "/module/lms/training-and-records/capability-gap-inbox",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 476,
+            "parent_id": 438,
+            "name": "Market Signals",
+            "link": "/signals",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 477,
+            "parent_id": 476,
+            "name": "Market Signals",
+            "link": "/signals",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 478,
+            "parent_id": 476,
+            "name": "Ingestion Engine",
+            "link": "/ingestion",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 479,
+            "parent_id": 476,
+            "name": "Product Portfolio",
+            "link": "/portfolio",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 481,
+            "parent_id": 74,
+            "name": "Simulation Learning",
+            "link": "/module/lms/simulation-learning",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 482,
+            "parent_id": 199,
+            "name": "Outreach Approvals",
+            "link": "/module/crm/marketing/outreach-approvals",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 484,
+            "parent_id": 200,
+            "name": "Signal Inbox",
+            "link": "/module/crm/marketing/signal-inbox",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 486,
+            "parent_id": 200,
+            "name": "Agent Run History",
+            "link": "/module/crm/marketing/agent-runs",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 488,
+            "parent_id": 199,
+            "name": "Signal Review",
+            "link": "/signal-review",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 489,
+            "parent_id": 7,
+            "name": "Shift Master",
+            "link": "/module/organizational-management/organization-setup/shift-master",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 490,
+            "parent_id": 5,
+            "name": "Expense Management",
+            "link": "/module/hrit-solutions/expense-management",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 491,
+            "parent_id": 490,
+            "name": "My Expenses",
+            "link": "/module/hrit-solutions/expense-management/my-expenses",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 492,
+            "parent_id": 490,
+            "name": "Expense Approvals",
+            "link": "/module/hrit-solutions/expense-management/expense-approvals",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 493,
+            "parent_id": 490,
+            "name": "Expense Categories",
+            "link": "/module/hrit-solutions/expense-management/expense-categories",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 494,
+            "parent_id": 490,
+            "name": "Expense Dashboard",
+            "link": "/module/hrit-solutions/expense-management/expense-dashboard",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 495,
+            "parent_id": 490,
+            "name": "Employee Advances",
+            "link": "/module/hrit-solutions/expense-management/employee-advances",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 496,
+            "parent_id": 490,
+            "name": "Advance Summary",
+            "link": "/module/hrit-solutions/expense-management/advance-summary",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 497,
+            "parent_id": 490,
+            "name": "Unpaid Expense Claims",
+            "link": "/module/hrit-solutions/expense-management/unpaid-expense-claims",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 498,
+            "parent_id": 95,
+            "name": "Employee Ledger",
+            "link": "/module/hrit-solutions/payroll-management/employee-ledger",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 499,
+            "parent_id": 5,
+            "name": "Travel Visit",
+            "link": "/module/hrit-solutions/travel-visit",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 501,
+            "parent_id": 476,
+            "name": "Sales Kit",
+            "link": "/portfolio/sales-kit",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 502,
+            "parent_id": 7,
+            "name": "Centers",
+            "link": "/module/organizational-management/organization-setup/centers",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 503,
+            "parent_id": 1,
+            "name": "Knowledge Graph — Enterprise Brain",
+            "link": "/ai/knowledge-graph/enterprise-brain",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 504,
+            "parent_id": 4,
+            "name": "Team Learning",
+            "link": "/module/lms/team-learning",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 505,
+            "parent_id": 504,
+            "name": "Team Progress",
+            "link": "/module/lms/team-learning/team-progress",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 506,
+            "parent_id": 2,
+            "name": "Capability Model",
+            "link": "/module/capability-intelligence/capability-model",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 507,
+            "parent_id": 2,
+            "name": "Assess & Review",
+            "link": "/module/capability-intelligence/assess-and-review",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 508,
+            "parent_id": 2,
+            "name": "Gaps & Development",
+            "link": "/module/capability-intelligence/gaps-and-development",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 509,
+            "parent_id": 2,
+            "name": "My Growth",
+            "link": "/module/capability-intelligence/my-growth",
+            "status": 1,
+            "tenant": null
+        },
+        {
+            "id": 511,
+            "parent_id": 1,
+            "name": "My workflows",
+            "link": "/platform-services/my-workflows",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 513,
+            "parent_id": 1,
+            "name": "Communication",
+            "link": "/platform-services/communication",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 515,
+            "parent_id": 1,
+            "name": "Process builder",
+            "link": "/platform-services/add-process",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 516,
+            "parent_id": 1,
+            "name": "Field settings",
+            "link": "/platform-services/fields-configuration",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 518,
+            "parent_id": 1,
+            "name": "My approvals",
+            "link": "/platform-services/my-approvals",
+            "status": 0,
+            "tenant": null
+        },
+        {
+            "id": 519,
+            "parent_id": 456,
+            "name": "Support Projects",
+            "link": "/module/crm/support/projects",
+            "status": 1,
+            "tenant": ""
+        },
+        {
+            "id": 522,
+            "parent_id": 1,
+            "name": "Onboarding progress of everyone",
+            "link": "/platform-services/onboarding",
+            "status": 0,
+            "tenant": null
+        }
+    ]
+}

@@ -1,0 +1,495 @@
+t=14     u=0         organization.profile           done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         organization.centers           done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         organization.departments       done=yes have=98    need=1   sql=98               agree [98 departments]
+t=14     u=0         organization.people            done=no  have=1     need=2   sql=1                agree [1 person]
+t=14     u=0         organization.reporting_line    done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         organization.roles             done=no  have=3     need=9   custom (no hand SQL)  [3 of 9 standard roles]
+t=14     u=0         hrms.leave_types               done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         hrms.holidays                  done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         hrms.entitlements              done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         hrms.shifts                    done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         hrms.payroll_types             done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         hrms.salary_structure          done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       hrms.apply_leave               done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 hrms.apply_leave               done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       hrms.attendance                done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 hrms.attendance                done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       hrms.expense_claim             done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 hrms.expense_claim             done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         talent.hiring_team             done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         talent.interview_panel         done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         talent.offer_template          done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         talent.open_role               done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         talent.first_application       done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         talent.interview               done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         talent.offer                   done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         talent.joiner_onboarding       done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       talent.internal_job            done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 talent.internal_job            done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         lms.course                     done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         lms.publish                    done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         lms.assign                     done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         lms.session                    done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       lms.start_learning             done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 lms.start_learning             done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       lms.finish_course              done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 lms.finish_course              done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       lms.certificate                done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 lms.certificate                done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       lms.simulation                 done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 lms.simulation                 done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         competency.competencies        done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         competency.good_looks_like     done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         competency.framework           done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         competency.assessment_round    done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         competency.measure             done=no  have=0     need=1   custom (no hand SQL)  
+t=14     u=0         competency.development_plan    done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         competency.readiness           done=no  have=3     need=5   custom (no hand SQL)  [2 waiting on your data]
+t=14     u=377       competency.my_ratings          done=no  have=0     need=1   custom (no hand SQL)  
+t=14     u=987654321 competency.my_ratings          done=no  have=0     need=1   custom (no hand SQL)  
+t=14     u=377       competency.my_certifications   done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 competency.my_certifications   done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         task.statuses                  done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         task.project                   done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         task.dependency                done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       task.first_task                done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 task.first_task                done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       task.finish_task               done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 task.finish_task               done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       task.calendar                  done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 task.calendar                  done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         crm.products                   done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         crm.campaign                   done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       crm.organization               done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 crm.organization               done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       crm.contact                    done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 crm.contact                    done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       crm.lead                       done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 crm.lead                       done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       crm.deal                       done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 crm.deal                       done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       crm.quote                      done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 crm.quote                      done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       crm.ticket                     done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 crm.ticket                     done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         platform.email_account         done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         platform.workflow              done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         platform.field                 done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         platform.process               done=no  have=0     need=1   sql=0                agree 
+t=14     u=377       platform.document              done=no  have=0     need=1   sql=0                agree 
+t=14     u=987654321 platform.document              done=no  have=0     need=1   sql=0                agree 
+t=14     u=0         platform.audit                 done=no  have=NULL  need=NULL custom (no hand SQL)  
+t=3      u=0         organization.profile           done=yes have=1     need=1   sql=1                agree 
+t=3      u=0         organization.centers           done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         organization.departments       done=yes have=79    need=1   sql=79               agree [79 departments]
+t=3      u=0         organization.people            done=yes have=108   need=2   sql=108              agree [108 people]
+t=3      u=0         organization.reporting_line    done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         organization.roles             done=no  have=3     need=9   custom (no hand SQL)  [3 of 9 standard roles]
+t=3      u=0         hrms.leave_types               done=yes have=9     need=1   sql=9                agree [9 leave types]
+t=3      u=0         hrms.holidays                  done=yes have=4     need=1   sql=4                agree [4 holidays]
+t=3      u=0         hrms.entitlements              done=yes have=16    need=1   sql=16               agree [16 entitlements]
+t=3      u=0         hrms.shifts                    done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         hrms.payroll_types             done=yes have=3     need=1   sql=3                agree [3 pay components]
+t=3      u=0         hrms.salary_structure          done=yes have=3     need=1   sql=3                agree [3 salary structures]
+t=3      u=6         hrms.apply_leave               done=yes have=7     need=1   sql=7                agree [7 leave requests]
+t=3      u=987654321 hrms.apply_leave               done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         hrms.attendance                done=yes have=62    need=1   sql=62               agree [62 attendance records]
+t=3      u=987654321 hrms.attendance                done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         hrms.expense_claim             done=no  have=0     need=1   sql=0                agree 
+t=3      u=987654321 hrms.expense_claim             done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         talent.hiring_team             done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         talent.interview_panel         done=yes have=12    need=1   sql=12               agree [12 interview panels]
+t=3      u=0         talent.offer_template          done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         talent.open_role               done=yes have=1     need=1   sql=1                agree [1 open role]
+t=3      u=0         talent.first_application       done=yes have=108   need=1   sql=108              agree [108 applications]
+t=3      u=0         talent.interview               done=yes have=49    need=1   sql=49               agree [49 interviews]
+t=3      u=0         talent.offer                   done=yes have=19    need=1   sql=19               agree [19 offers]
+t=3      u=0         talent.joiner_onboarding       done=yes have=1     need=1   sql=1                agree [1 joining plan]
+t=3      u=6         talent.internal_job            done=no  have=0     need=1   sql=0                agree 
+t=3      u=987654321 talent.internal_job            done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         lms.course                     done=yes have=69    need=1   sql=69               agree [69 courses]
+t=3      u=0         lms.publish                    done=yes have=68    need=1   sql=68               agree [68 published courses]
+t=3      u=0         lms.assign                     done=yes have=8     need=1   sql=8                agree [8 assignments]
+t=3      u=0         lms.session                    done=yes have=1     need=1   sql=1                agree [1 session]
+t=3      u=6         lms.start_learning             done=yes have=2     need=1   sql=2                agree [2 lessons]
+t=3      u=987654321 lms.start_learning             done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         lms.finish_course              done=yes have=1     need=1   sql=1                agree [1 completed course]
+t=3      u=987654321 lms.finish_course              done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         lms.certificate                done=yes have=1     need=1   sql=1                agree [1 certificate]
+t=3      u=987654321 lms.certificate                done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         lms.simulation                 done=no  have=0     need=1   sql=0                agree 
+t=3      u=987654321 lms.simulation                 done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         competency.competencies        done=yes have=32    need=1   sql=32               agree [32 competencies]
+t=3      u=0         competency.good_looks_like     done=yes have=49    need=1   sql=49               agree [49 item to rates]
+t=3      u=0         competency.framework           done=yes have=1     need=1   sql=1                agree [1 framework]
+t=3      u=0         competency.assessment_round    done=yes have=1     need=1   sql=1                agree [1 assessment round]
+t=3      u=0         competency.measure             done=yes have=68    need=1   custom (no hand SQL)  [68 people measured]
+t=3      u=0         competency.development_plan    done=yes have=4     need=1   sql=4                agree [4 development plans]
+t=3      u=0         competency.readiness           done=no  have=3     need=5   custom (no hand SQL)  [2 waiting on your data]
+t=3      u=6         competency.my_ratings          done=yes have=23    need=1   custom (no hand SQL)  [23 ratings]
+t=3      u=987654321 competency.my_ratings          done=no  have=0     need=1   custom (no hand SQL)  
+t=3      u=6         competency.my_certifications   done=yes have=1     need=1   sql=1                agree [1 certification]
+t=3      u=987654321 competency.my_certifications   done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         task.statuses                  done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         task.project                   done=yes have=5     need=1   sql=5                agree [5 projects]
+t=3      u=0         task.dependency                done=yes have=2     need=1   sql=2                agree [2 dependencies]
+t=3      u=6         task.first_task                done=yes have=944   need=1   sql=944              agree [944 tasks]
+t=3      u=987654321 task.first_task                done=no  have=0     need=1   sql=0                agree 
+t=3      u=7         task.finish_task               done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         task.finish_task               done=yes have=6     need=1   sql=6                agree [6 completed tasks]
+t=3      u=987654321 task.finish_task               done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         task.calendar                  done=no  have=0     need=1   sql=0                agree 
+t=3      u=987654321 task.calendar                  done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         crm.products                   done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         crm.campaign                   done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         crm.organization               done=no  have=0     need=1   sql=0                agree 
+t=3      u=987654321 crm.organization               done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         crm.contact                    done=no  have=0     need=1   sql=0                agree 
+t=3      u=987654321 crm.contact                    done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         crm.lead                       done=no  have=0     need=1   sql=0                agree 
+t=3      u=987654321 crm.lead                       done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         crm.deal                       done=no  have=0     need=1   sql=0                agree 
+t=3      u=987654321 crm.deal                       done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         crm.quote                      done=no  have=0     need=1   sql=0                agree 
+t=3      u=987654321 crm.quote                      done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         crm.ticket                     done=no  have=0     need=1   sql=0                agree 
+t=3      u=987654321 crm.ticket                     done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         platform.email_account         done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         platform.workflow              done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         platform.field                 done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         platform.process               done=no  have=0     need=1   sql=0                agree 
+t=3      u=6         platform.document              done=no  have=0     need=1   sql=0                agree 
+t=3      u=987654321 platform.document              done=no  have=0     need=1   sql=0                agree 
+t=3      u=0         platform.audit                 done=no  have=NULL  need=NULL custom (no hand SQL)  
+t=6      u=0         organization.profile           done=yes have=1     need=1   sql=1                agree 
+t=6      u=0         organization.centers           done=no  have=0     need=1   sql=0                agree 
+t=6      u=0         organization.departments       done=yes have=7     need=1   sql=7                agree [7 departments]
+t=6      u=0         organization.people            done=yes have=11    need=2   sql=11               agree [11 people]
+t=6      u=0         organization.reporting_line    done=yes have=9     need=1   sql=9                agree [9 people]
+t=6      u=0         organization.roles             done=yes have=9     need=9   custom (no hand SQL)  [9 of 9 standard roles]
+t=6      u=0         hrms.leave_types               done=yes have=2     need=1   sql=2                agree [2 leave types]
+t=6      u=0         hrms.holidays                  done=yes have=9     need=1   sql=9                agree [9 holidays]
+t=6      u=0         hrms.entitlements              done=yes have=12    need=1   sql=12               agree [12 entitlements]
+t=6      u=0         hrms.shifts                    done=yes have=8     need=1   sql=8                agree [8 shifts]
+t=6      u=0         hrms.payroll_types             done=yes have=1     need=1   sql=1                agree [1 pay component]
+t=6      u=0         hrms.salary_structure          done=no  have=0     need=1   sql=0                agree 
+t=6      u=63        hrms.apply_leave               done=yes have=1     need=1   sql=1                agree [1 leave request]
+t=6      u=28        hrms.apply_leave               done=no  have=0     need=1   sql=0                agree 
+t=6      u=987654321 hrms.apply_leave               done=no  have=0     need=1   sql=0                agree 
+t=6      u=29        hrms.attendance                done=yes have=153   need=1   sql=153              agree [153 attendance records]
+t=6      u=28        hrms.attendance                done=yes have=17    need=1   sql=17               agree [17 attendance records]
+t=6      u=987654321 hrms.attendance                done=no  have=0     need=1   sql=0                agree 
+t=6      u=28        hrms.expense_claim             done=yes have=1     need=1   sql=1                agree [1 expense claim]
+t=6      u=987654321 hrms.expense_claim             done=no  have=0     need=1   sql=0                agree 
+t=6      u=0         talent.hiring_team             done=yes have=6     need=1   sql=6                agree [6 team members]
+t=6      u=0         talent.interview_panel         done=yes have=8     need=1   sql=8                agree [8 interview panels]
+t=6      u=0         talent.offer_template          done=no  have=0     need=1   sql=0                agree 
+t=6      u=0         talent.open_role               done=yes have=7     need=1   sql=7                agree [7 open roles]
+t=6      u=0         talent.first_application       done=yes have=23    need=1   sql=23               agree [23 applications]
+t=6      u=0         talent.interview               done=yes have=21    need=1   sql=21               agree [21 interviews]
+t=6      u=0         talent.offer                   done=yes have=14    need=1   sql=14               agree [14 offers]
+t=6      u=0         talent.joiner_onboarding       done=no  have=0     need=1   sql=0                agree 
+t=6      u=28        talent.internal_job            done=no  have=0     need=1   sql=0                agree 
+t=6      u=987654321 talent.internal_job            done=no  have=0     need=1   sql=0                agree 
+t=6      u=0         lms.course                     done=yes have=6     need=1   sql=6                agree [6 courses]
+t=6      u=0         lms.publish                    done=yes have=6     need=1   sql=6                agree [6 published courses]
+t=6      u=0         lms.assign                     done=yes have=4     need=1   sql=4                agree [4 assignments]
+t=6      u=0         lms.session                    done=yes have=1     need=1   sql=1                agree [1 session]
+t=6      u=28        lms.start_learning             done=yes have=11    need=1   sql=11               agree [11 lessons]
+t=6      u=987654321 lms.start_learning             done=no  have=0     need=1   sql=0                agree 
+t=6      u=28        lms.finish_course              done=yes have=3     need=1   sql=3                agree [3 completed courses]
+t=6      u=987654321 lms.finish_course              done=no  have=0     need=1   sql=0                agree 
+t=6      u=28        lms.certificate                done=yes have=2     need=1   sql=2                agree [2 certificates]
+t=6      u=987654321 lms.certificate                done=no  have=0     need=1   sql=0                agree 
+t=6      u=28        lms.simulation                 done=no  have=0     need=1   sql=0                agree 
+t=6      u=987654321 lms.simulation                 done=no  have=0     need=1   sql=0                agree 
+t=6      u=0         competency.competencies        done=yes have=22    need=1   sql=22               agree [22 competencies]
+t=6      u=0         competency.good_looks_like     done=yes have=60    need=1   sql=60               agree [60 item to rates]
+t=6      u=0         competency.framework           done=yes have=10    need=1   sql=10               agree [10 frameworks]
+t=6      u=0         competency.assessment_round    done=no  have=0     need=1   sql=0                agree 
+t=6      u=0         competency.measure             done=yes have=15    need=1   custom (no hand SQL)  [15 people measured]
+t=6      u=0         competency.development_plan    done=yes have=1     need=1   sql=1                agree [1 development plan]
+t=6      u=0         competency.readiness           done=no  have=4     need=5   custom (no hand SQL)  [1 waiting on your data]
+t=6      u=28        competency.my_ratings          done=yes have=10    need=1   custom (no hand SQL)  [10 ratings]
+t=6      u=987654321 competency.my_ratings          done=no  have=0     need=1   custom (no hand SQL)  
+t=6      u=63        competency.my_certifications   done=no  have=0     need=1   sql=0                agree 
+t=6      u=28        competency.my_certifications   done=no  have=0     need=1   sql=0                agree 
+t=6      u=987654321 competency.my_certifications   done=no  have=0     need=1   sql=0                agree 
+t=6      u=0         task.statuses                  done=no  have=0     need=1   sql=0                agree 
+t=6      u=0         task.project                   done=yes have=5     need=1   sql=5                agree [5 projects]
+t=6      u=0         task.dependency                done=yes have=21    need=1   sql=21               agree [21 dependencies]
+t=6      u=33        task.first_task                done=yes have=121   need=1   sql=121              agree [121 tasks]
+t=6      u=28        task.first_task                done=yes have=517   need=1   sql=517              agree [517 tasks]
+t=6      u=987654321 task.first_task                done=no  have=0     need=1   sql=0                agree 
+t=6      u=33        task.finish_task               done=yes have=109   need=1   sql=109              agree [109 completed tasks]
+t=6      u=28        task.finish_task               done=no  have=0     need=1   sql=0                agree 
+t=6      u=987654321 task.finish_task               done=no  have=0     need=1   sql=0                agree 
+t=6      u=28        task.calendar                  done=yes have=2     need=1   sql=2                agree [2 events]
+t=6      u=987654321 task.calendar                  done=no  have=0     need=1   sql=0                agree 
+t=6      u=0         crm.products                   done=yes have=47    need=1   sql=47               agree [47 products]
+t=6      u=0         crm.campaign                   done=yes have=3     need=1   sql=3                agree [3 campaigns]
+t=6      u=28        crm.organization               done=yes have=23    need=1   sql=23               agree [23 companies]
+t=6      u=987654321 crm.organization               done=no  have=0     need=1   sql=0                agree 
+t=6      u=28        crm.contact                    done=yes have=109   need=1   sql=109              agree [109 contacts]
+t=6      u=987654321 crm.contact                    done=no  have=0     need=1   sql=0                agree 
+t=6      u=28        crm.lead                       done=yes have=99    need=1   sql=99               agree [99 leads]
+t=6      u=987654321 crm.lead                       done=no  have=0     need=1   sql=0                agree 
+t=6      u=28        crm.deal                       done=yes have=20    need=1   sql=20               agree [20 deals]
+t=6      u=987654321 crm.deal                       done=no  have=0     need=1   sql=0                agree 
+t=6      u=28        crm.quote                      done=yes have=10    need=1   sql=10               agree [10 quotes]
+t=6      u=987654321 crm.quote                      done=no  have=0     need=1   sql=0                agree 
+t=6      u=28        crm.ticket                     done=no  have=0     need=1   sql=0                agree 
+t=6      u=987654321 crm.ticket                     done=no  have=0     need=1   sql=0                agree 
+t=6      u=0         platform.email_account         done=yes have=1     need=1   sql=1                agree 
+t=6      u=0         platform.workflow              done=no  have=0     need=1   sql=0                agree 
+t=6      u=0         platform.field                 done=no  have=0     need=1   sql=0                agree 
+t=6      u=0         platform.process               done=no  have=0     need=1   sql=0                agree 
+t=6      u=28        platform.document              done=yes have=25    need=1   sql=25               agree [25 documents]
+t=6      u=987654321 platform.document              done=no  have=0     need=1   sql=0                agree 
+t=6      u=0         platform.audit                 done=no  have=NULL  need=NULL custom (no hand SQL)  
+t=7      u=0         organization.profile           done=yes have=1     need=1   sql=1                agree 
+t=7      u=0         organization.centers           done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         organization.departments       done=yes have=18    need=1   sql=18               agree [18 departments]
+t=7      u=0         organization.people            done=yes have=94    need=2   sql=94               agree [94 people]
+t=7      u=0         organization.reporting_line    done=yes have=93    need=1   sql=93               agree [93 people]
+t=7      u=0         organization.roles             done=yes have=9     need=9   custom (no hand SQL)  [9 of 9 standard roles]
+t=7      u=0         hrms.leave_types               done=yes have=3     need=1   sql=3                agree [3 leave types]
+t=7      u=0         hrms.holidays                  done=yes have=14    need=1   sql=14               agree [14 holidays]
+t=7      u=0         hrms.entitlements              done=yes have=282   need=1   sql=282              agree [282 entitlements]
+t=7      u=0         hrms.shifts                    done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         hrms.payroll_types             done=yes have=6     need=1   sql=6                agree [6 pay components]
+t=7      u=0         hrms.salary_structure          done=yes have=94    need=1   sql=94               agree [94 salary structures]
+t=7      u=44        hrms.apply_leave               done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 hrms.apply_leave               done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        hrms.attendance                done=yes have=31    need=1   sql=31               agree [31 attendance records]
+t=7      u=987654321 hrms.attendance                done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        hrms.expense_claim             done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 hrms.expense_claim             done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         talent.hiring_team             done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         talent.interview_panel         done=yes have=7     need=1   sql=7                agree [7 interview panels]
+t=7      u=0         talent.offer_template          done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         talent.open_role               done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         talent.first_application       done=yes have=150   need=1   sql=150              agree [150 applications]
+t=7      u=0         talent.interview               done=yes have=74    need=1   sql=74               agree [74 interviews]
+t=7      u=0         talent.offer                   done=yes have=38    need=1   sql=38               agree [38 offers]
+t=7      u=0         talent.joiner_onboarding       done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        talent.internal_job            done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 talent.internal_job            done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         lms.course                     done=yes have=4     need=1   sql=4                agree [4 courses]
+t=7      u=0         lms.publish                    done=yes have=4     need=1   sql=4                agree [4 published courses]
+t=7      u=0         lms.assign                     done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         lms.session                    done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        lms.start_learning             done=yes have=1     need=1   sql=1                agree [1 lesson]
+t=7      u=987654321 lms.start_learning             done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        lms.finish_course              done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 lms.finish_course              done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        lms.certificate                done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 lms.certificate                done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        lms.simulation                 done=yes have=7     need=1   sql=7                agree [7 simulations]
+t=7      u=987654321 lms.simulation                 done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         competency.competencies        done=yes have=13    need=1   sql=13               agree [13 competencies]
+t=7      u=0         competency.good_looks_like     done=yes have=39    need=1   sql=39               agree [39 item to rates]
+t=7      u=0         competency.framework           done=yes have=4     need=1   sql=4                agree [4 frameworks]
+t=7      u=0         competency.assessment_round    done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         competency.measure             done=yes have=94    need=1   custom (no hand SQL)  [94 people measured]
+t=7      u=0         competency.development_plan    done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         competency.readiness           done=yes have=5     need=5   custom (no hand SQL)  [Nothing is being held back]
+t=7      u=44        competency.my_ratings          done=yes have=12    need=1   custom (no hand SQL)  [12 ratings]
+t=7      u=987654321 competency.my_ratings          done=no  have=0     need=1   custom (no hand SQL)  
+t=7      u=386       competency.my_certifications   done=yes have=3     need=1   sql=3                agree [3 certifications]
+t=7      u=44        competency.my_certifications   done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 competency.my_certifications   done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         task.statuses                  done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         task.project                   done=yes have=3     need=1   sql=3                agree [3 projects]
+t=7      u=0         task.dependency                done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        task.first_task                done=yes have=25    need=1   sql=25               agree [25 tasks]
+t=7      u=987654321 task.first_task                done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        task.finish_task               done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 task.finish_task               done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        task.calendar                  done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 task.calendar                  done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         crm.products                   done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         crm.campaign                   done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        crm.organization               done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 crm.organization               done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        crm.contact                    done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 crm.contact                    done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        crm.lead                       done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 crm.lead                       done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        crm.deal                       done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 crm.deal                       done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        crm.quote                      done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 crm.quote                      done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        crm.ticket                     done=no  have=0     need=1   sql=0                agree 
+t=7      u=987654321 crm.ticket                     done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         platform.email_account         done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         platform.workflow              done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         platform.field                 done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         platform.process               done=no  have=0     need=1   sql=0                agree 
+t=7      u=44        platform.document              done=yes have=93    need=1   sql=93               agree [93 documents]
+t=7      u=987654321 platform.document              done=no  have=0     need=1   sql=0                agree 
+t=7      u=0         platform.audit                 done=no  have=NULL  need=NULL custom (no hand SQL)  
+t=1      u=0         organization.profile           done=yes have=1     need=1   sql=1                agree 
+t=1      u=0         organization.centers           done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         organization.departments       done=yes have=602   need=1   sql=602              agree [602 departments]
+t=1      u=0         organization.people            done=yes have=5     need=2   sql=5                agree [5 people]
+t=1      u=0         organization.reporting_line    done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         organization.roles             done=no  have=3     need=9   custom (no hand SQL)  [3 of 9 standard roles]
+t=1      u=0         hrms.leave_types               done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         hrms.holidays                  done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         hrms.entitlements              done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         hrms.shifts                    done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         hrms.payroll_types             done=yes have=3     need=1   sql=3                agree [3 pay components]
+t=1      u=0         hrms.salary_structure          done=yes have=6     need=1   sql=6                agree [6 salary structures]
+t=1      u=1         hrms.apply_leave               done=no  have=0     need=1   sql=0                agree 
+t=1      u=987654321 hrms.apply_leave               done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         hrms.attendance                done=yes have=8     need=1   sql=8                agree [8 attendance records]
+t=1      u=987654321 hrms.attendance                done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         hrms.expense_claim             done=no  have=0     need=1   sql=0                agree 
+t=1      u=987654321 hrms.expense_claim             done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         talent.hiring_team             done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         talent.interview_panel         done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         talent.offer_template          done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         talent.open_role               done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         talent.first_application       done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         talent.interview               done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         talent.offer                   done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         talent.joiner_onboarding       done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         talent.internal_job            done=no  have=0     need=1   sql=0                agree 
+t=1      u=987654321 talent.internal_job            done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         lms.course                     done=yes have=14    need=1   sql=14               agree [14 courses]
+t=1      u=0         lms.publish                    done=yes have=12    need=1   sql=12               agree [12 published courses]
+t=1      u=0         lms.assign                     done=yes have=48    need=1   sql=48               agree [48 assignments]
+t=1      u=0         lms.session                    done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         lms.start_learning             done=no  have=0     need=1   sql=0                agree 
+t=1      u=987654321 lms.start_learning             done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         lms.finish_course              done=no  have=0     need=1   sql=0                agree 
+t=1      u=987654321 lms.finish_course              done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         lms.certificate                done=no  have=0     need=1   sql=0                agree 
+t=1      u=987654321 lms.certificate                done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         lms.simulation                 done=no  have=0     need=1   sql=0                agree 
+t=1      u=987654321 lms.simulation                 done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         competency.competencies        done=yes have=199   need=1   sql=199              agree [199 competencies]
+t=1      u=0         competency.good_looks_like     done=yes have=199   need=1   sql=199              agree [199 item to rates]
+t=1      u=0         competency.framework           done=yes have=24    need=1   sql=24               agree [24 frameworks]
+t=1      u=0         competency.assessment_round    done=yes have=1     need=1   sql=1                agree [1 assessment round]
+t=1      u=0         competency.measure             done=yes have=3     need=1   custom (no hand SQL)  [3 people measured]
+t=1      u=0         competency.development_plan    done=yes have=160   need=1   sql=160              agree [160 development plans]
+t=1      u=0         competency.readiness           done=no  have=1     need=5   custom (no hand SQL)  [4 waiting on your data]
+t=1      u=1         competency.my_ratings          done=yes have=14    need=1   custom (no hand SQL)  [14 ratings]
+t=1      u=987654321 competency.my_ratings          done=no  have=0     need=1   custom (no hand SQL)  
+t=1      u=2         competency.my_certifications   done=yes have=62    need=1   sql=62               agree [62 certifications]
+t=1      u=1         competency.my_certifications   done=yes have=60    need=1   sql=60               agree [60 certifications]
+t=1      u=987654321 competency.my_certifications   done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         task.statuses                  done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         task.project                   done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         task.dependency                done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         task.first_task                done=yes have=113   need=1   sql=113              agree [113 tasks]
+t=1      u=987654321 task.first_task                done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         task.finish_task               done=yes have=5     need=1   sql=5                agree [5 completed tasks]
+t=1      u=987654321 task.finish_task               done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         task.calendar                  done=yes have=1     need=1   sql=1                agree [1 event]
+t=1      u=987654321 task.calendar                  done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         crm.products                   done=yes have=30    need=1   sql=30               agree [30 products]
+t=1      u=0         crm.campaign                   done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         crm.organization               done=no  have=0     need=1   sql=0                agree 
+t=1      u=987654321 crm.organization               done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         crm.contact                    done=no  have=0     need=1   sql=0                agree 
+t=1      u=987654321 crm.contact                    done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         crm.lead                       done=no  have=0     need=1   sql=0                agree 
+t=1      u=987654321 crm.lead                       done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         crm.deal                       done=no  have=0     need=1   sql=0                agree 
+t=1      u=987654321 crm.deal                       done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         crm.quote                      done=no  have=0     need=1   sql=0                agree 
+t=1      u=987654321 crm.quote                      done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         crm.ticket                     done=no  have=0     need=1   sql=0                agree 
+t=1      u=987654321 crm.ticket                     done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         platform.email_account         done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         platform.workflow              done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         platform.field                 done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         platform.process               done=no  have=0     need=1   sql=0                agree 
+t=1      u=1         platform.document              done=yes have=27    need=1   sql=27               agree [27 documents]
+t=1      u=987654321 platform.document              done=no  have=0     need=1   sql=0                agree 
+t=1      u=0         platform.audit                 done=no  have=NULL  need=NULL custom (no hand SQL)  
+t=999999 u=0         organization.profile           done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         organization.centers           done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         organization.departments       done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         organization.people            done=no  have=0     need=2   sql=0                agree 
+t=999999 u=0         organization.reporting_line    done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         organization.roles             done=no  have=0     need=9   custom (no hand SQL)  
+t=999999 u=0         hrms.leave_types               done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         hrms.holidays                  done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         hrms.entitlements              done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         hrms.shifts                    done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         hrms.payroll_types             done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         hrms.salary_structure          done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         hrms.apply_leave               done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 hrms.apply_leave               done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         hrms.attendance                done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 hrms.attendance                done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         hrms.expense_claim             done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 hrms.expense_claim             done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         talent.hiring_team             done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         talent.interview_panel         done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         talent.offer_template          done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         talent.open_role               done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         talent.first_application       done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         talent.interview               done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         talent.offer                   done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         talent.joiner_onboarding       done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         talent.internal_job            done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 talent.internal_job            done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         lms.course                     done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         lms.publish                    done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         lms.assign                     done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         lms.session                    done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         lms.start_learning             done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 lms.start_learning             done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         lms.finish_course              done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 lms.finish_course              done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         lms.certificate                done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 lms.certificate                done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         lms.simulation                 done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 lms.simulation                 done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         competency.competencies        done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         competency.good_looks_like     done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         competency.framework           done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         competency.assessment_round    done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         competency.measure             done=no  have=0     need=1   custom (no hand SQL)  
+t=999999 u=0         competency.development_plan    done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         competency.readiness           done=no  have=0     need=1   custom (no hand SQL)  
+t=999999 u=0         competency.my_ratings          done=no  have=0     need=1   custom (no hand SQL)  
+t=999999 u=987654321 competency.my_ratings          done=no  have=0     need=1   custom (no hand SQL)  
+t=999999 u=0         competency.my_certifications   done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 competency.my_certifications   done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         task.statuses                  done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         task.project                   done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         task.dependency                done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         task.first_task                done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 task.first_task                done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         task.finish_task               done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 task.finish_task               done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         task.calendar                  done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 task.calendar                  done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         crm.products                   done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         crm.campaign                   done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         crm.organization               done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 crm.organization               done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         crm.contact                    done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 crm.contact                    done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         crm.lead                       done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 crm.lead                       done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         crm.deal                       done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 crm.deal                       done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         crm.quote                      done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 crm.quote                      done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         crm.ticket                     done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 crm.ticket                     done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         platform.email_account         done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         platform.workflow              done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         platform.field                 done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         platform.process               done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         platform.document              done=no  have=0     need=1   sql=0                agree 
+t=999999 u=987654321 platform.document              done=no  have=0     need=1   sql=0                agree 
+t=999999 u=0         platform.audit                 done=no  have=NULL  need=NULL custom (no hand SQL)  
+-- 494 evaluations, 0 mismatches

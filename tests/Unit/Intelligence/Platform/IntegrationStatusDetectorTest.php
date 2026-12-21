@@ -44,7 +44,7 @@ class IntegrationStatusDetectorTest extends PlatformTestCase
         $this->assertSame(1, $this->evidenceByLabel($byKey['error'])['Failed their last test']['value']);
         $this->assertSame(2, $this->evidenceByLabel($byKey['not_configured'])['Saved but not configured']['value']);
         $this->assertArrayHasKey('In error: sms', $this->evidenceByLabel($byKey['error']));
-        $this->assertSame('/platform-services/integration', $byKey['error']->deepLink);
+        $this->assertSame('/platform-services/communication', $byKey['error']->deepLink, 'the Integrations page is gone; Communication (Accounts tab first) is where a saved connection is fixed');
     }
 
     public function test_no_secret_or_free_text_column_is_ever_selected_or_serialised(): void

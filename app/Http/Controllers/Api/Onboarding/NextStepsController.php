@@ -18,9 +18,10 @@ use Illuminate\Http\Request;
  * the CONTENT, and it is read from the token's owner - so there is nothing a
  * caller could send to see somebody else's list.
  *
- * The permission check that matters happens per step, in NextStepsService: a
- * step is dropped unless the caller's profile can view the screen it points at.
- * A guard on the route would be coarser than that, not stricter.
+ * The permission check that matters happens per step, in the onboarding engine
+ * that NextStepsService asks: a step is dropped unless the caller's profile holds
+ * the right it needs on the screen it points at and that screen is reachable from
+ * the sidebar. A guard on the route would be coarser than that, not stricter.
  *
  * ── AND NOTHING IS STORED EXCEPT DISMISSAL ──────────────────────────────────
  *

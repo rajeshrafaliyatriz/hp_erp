@@ -605,9 +605,10 @@ return [
         ],
 
         // The encrypted, one-row-per-provider tenant vault used by the delivery
-        // settings and the Platform Services integration credentials form. Sender
-        // profiles are deliberately not listed here: that form owns smtp_details,
-        // not this vault table.
+        // settings (Organisation > Delivery). The Platform Services integration
+        // credentials form that also wrote it was removed on 21 Dec 2026, so its
+        // guard row went with it. Sender profiles are deliberately not listed here:
+        // that screen owns smtp_details, not this vault table.
         'g2g_integration_credentials' => [
             'label' => 'Integration credential',
             'plural' => 'Integration credentials',
@@ -635,7 +636,6 @@ return [
                 ['method' => 'PUT', 'uri' => 'api/organization/delivery/sms/status', 'surface' => 'edit', 'id_from' => 'data.id'],
                 ['method' => 'POST', 'uri' => 'api/organization/delivery/whatsapp', 'surface' => 'create', 'id_from' => 'data.id'],
                 ['method' => 'PUT', 'uri' => 'api/organization/delivery/whatsapp/status', 'surface' => 'edit', 'id_from' => 'data.id'],
-                ['method' => 'POST', 'uri' => 'api/platform/integrations/{key}', 'surface' => 'create', 'id_from' => 'data.provider.id'],
             ],
             'built_in' => [
                 ['label' => 'Provider', 'section' => 'details'],

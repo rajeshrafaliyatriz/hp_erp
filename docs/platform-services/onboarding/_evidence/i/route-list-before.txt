@@ -1,0 +1,146 @@
+
+  GET|HEAD  api/platform/automations ............................................. Platform\AutomationController@index
+  POST      api/platform/automations ............................................. Platform\AutomationController@store
+  POST      api/platform/automations/approvals/{id}/decide .............. Platform\AutomationApprovalController@decide
+  GET|HEAD  api/platform/automations/health ..................................... Platform\AutomationController@health
+  GET|HEAD  api/platform/automations/inbox ............................... Platform\AutomationApprovalController@inbox
+  POST      api/platform/automations/preview ................................... Platform\AutomationController@preview
+  GET|HEAD  api/platform/automations/registry ................................. Platform\AutomationController@registry
+  GET|HEAD  api/platform/automations/runs ..................................... Platform\AutomationRunController@index
+  GET|HEAD  api/platform/automations/runs/{id} ................................. Platform\AutomationRunController@show
+  POST      api/platform/automations/runs/{id}/cancel ........................ Platform\AutomationRunController@cancel
+  POST      api/platform/automations/runs/{id}/retry .......................... Platform\AutomationRunController@retry
+  GET|HEAD  api/platform/automations/{id} ......................................... Platform\AutomationController@show
+  PUT       api/platform/automations/{id} ....................................... Platform\AutomationController@update
+  DELETE    api/platform/automations/{id} ...................................... Platform\AutomationController@archive
+  POST      api/platform/automations/{id}/activate ............................ Platform\AutomationController@activate
+  POST      api/platform/automations/{id}/pause .................................. Platform\AutomationController@pause
+  POST      api/platform/automations/{id}/resume ................................ Platform\AutomationController@resume
+  POST      api/platform/automations/{id}/run ...................................... Platform\AutomationController@run
+  GET|HEAD  api/platform/communication/accounts ........................ Platform\CommunicationAccountController@index
+  POST      api/platform/communication/accounts ........................ Platform\CommunicationAccountController@store
+  PUT       api/platform/communication/accounts/{key} ................. Platform\CommunicationAccountController@update
+  DELETE    api/platform/communication/accounts/{key} ................ Platform\CommunicationAccountController@destroy
+  POST      api/platform/communication/accounts/{key}/test .............. Platform\CommunicationAccountController@test
+  POST      api/platform/communication/explain .......................... Platform\CommunicationSendController@explain
+  GET|HEAD  api/platform/communication/message-types .................. Platform\CommunicationTemplateController@types
+  GET|HEAD  api/platform/communication/messages ........................ Platform\CommunicationMessageController@index
+  GET|HEAD  api/platform/communication/messages/{id} .................... Platform\CommunicationMessageController@show
+  POST      api/platform/communication/messages/{id}/retry ............. Platform\CommunicationMessageController@retry
+  GET|HEAD  api/platform/communication/overview .................... Platform\CommunicationOverviewController@overview
+  GET|HEAD  api/platform/communication/rules .......................... Platform\CommunicationOverviewController@rules
+  PUT       api/platform/communication/rules ...................... Platform\CommunicationOverviewController@saveRules
+  POST      api/platform/communication/send ................................ Platform\CommunicationSendController@send
+  GET|HEAD  api/platform/communication/templates/{type} ................ Platform\CommunicationTemplateController@show
+  PUT       api/platform/communication/templates/{type}/{channel} ...... Platform\CommunicationTemplateController@save
+  DELETE    api/platform/communication/templates/{type}/{channel} ..... Platform\CommunicationTemplateController@reset
+  POST      api/platform/communication/templates/{type}/{channel}/preview Platform\CommunicationTemplateController@pr…
+  POST      api/platform/communication/templates/{type}/{channel}/test . Platform\CommunicationTemplateController@test
+  GET|HEAD  api/platform/events/catalogue ...................................... Platform\EventBusController@catalogue
+  GET|HEAD  api/platform/events/consumers ...................................... Platform\EventBusController@consumers
+  GET|HEAD  api/platform/events/failures ........................................ Platform\EventBusController@failures
+  GET|HEAD  api/platform/events/options .......................................... Platform\EventBusController@options
+  POST      api/platform/events/replay ............................................ Platform\EventBusController@replay
+  GET|HEAD  api/platform/events/stream ............................................ Platform\EventBusController@stream
+  GET|HEAD  api/platform/events/summary .......................................... Platform\EventBusController@summary
+  GET|HEAD  api/platform/field-settings/catalogue ...................... Api\Fields\FieldCatalogueController@catalogue
+  POST      api/platform/field-settings/fields ............................ Api\Fields\FieldDefinitionController@store
+  PUT       api/platform/field-settings/fields/{id} ...................... Api\Fields\FieldDefinitionController@update
+  POST      api/platform/field-settings/fields/{id}/hide ................... Api\Fields\FieldDefinitionController@hide
+  GET|HEAD  api/platform/field-settings/fields/{id}/impact ............... Api\Fields\FieldDefinitionController@impact
+  POST      api/platform/field-settings/fields/{id}/move ................... Api\Fields\FieldDefinitionController@move
+  POST      api/platform/field-settings/fields/{id}/offer ................. Api\Fields\FieldDefinitionController@offer
+  POST      api/platform/field-settings/fields/{id}/org-state .......... Api\Fields\FieldDefinitionController@orgState
+  POST      api/platform/field-settings/fields/{id}/show ................... Api\Fields\FieldDefinitionController@show
+  POST      api/platform/field-settings/fields/{id}/withdraw ........... Api\Fields\FieldDefinitionController@withdraw
+  GET|HEAD  api/platform/field-settings/forms/{entity} ...................... Api\Fields\FieldCatalogueController@form
+  GET|HEAD  api/platform/field-settings/resolve/{entity}/{surface} ........... Api\Fields\FieldValueController@resolve
+  GET|HEAD  api/platform/field-settings/values/{entity} ........................ Api\Fields\FieldValueController@batch
+  GET|HEAD  api/platform/field-settings/values/{entity}/{id} .................. Api\Fields\FieldValueController@record
+  POST      api/platform/field-settings/values/{entity}/{id} .................... Api\Fields\FieldValueController@save
+  GET|HEAD  api/platform/fields ................................................. Platform\FieldConfigController@index
+  POST      api/platform/fields ................................................. Platform\FieldConfigController@store
+  GET|HEAD  api/platform/fields/values/{record}/{id} ........................ Platform\CustomFieldValueController@show
+  POST      api/platform/fields/values/{record}/{id} ....................... Platform\CustomFieldValueController@store
+  PUT       api/platform/fields/{id} ........................................... Platform\FieldConfigController@update
+  DELETE    api/platform/fields/{id} .......................................... Platform\FieldConfigController@destroy
+  GET|HEAD  api/platform/help-guides .............................................. Platform\HelpGuideController@index
+  POST      api/platform/help-guides/entries ...................................... Platform\HelpGuideController@store
+  PUT       api/platform/help-guides/entries/{entry} ............................. Platform\HelpGuideController@update
+  DELETE    api/platform/help-guides/entries/{entry} ............................ Platform\HelpGuideController@destroy
+  POST      api/platform/help-guides/events ....................................... Platform\HelpGuideController@event
+  GET|HEAD  api/platform/help-guides/insights .................................. Platform\HelpGuideController@insights
+  GET|HEAD  api/platform/help-guides/{entry} ....................................... Platform\HelpGuideController@show
+  GET|HEAD  api/platform/help-guides/{entry}/file .................................. Platform\HelpGuideController@file
+  GET|HEAD  api/platform/integrations ........................................... Platform\IntegrationController@index
+  POST      api/platform/integrations/{key} .................................... Platform\IntegrationController@upsert
+  DELETE    api/platform/integrations/{key} ................................... Platform\IntegrationController@destroy
+  POST      api/platform/integrations/{key}/test ................................. Platform\IntegrationController@test
+  GET|HEAD  api/platform/master-setup/areas .............................. Api\MasterSetup\MasterSetupController@areas
+  GET|HEAD  api/platform/master-setup/areas/{key} ......................... Api\MasterSetup\MasterSetupController@show
+  GET|HEAD  api/platform/master-setup/areas/{key}/history .............. Api\MasterSetup\MasterSetupController@history
+  GET|HEAD  api/platform/master-setup/areas/{key}/impact ................ Api\MasterSetup\MasterSetupController@impact
+  GET|HEAD  api/platform/master-setup/areas/{key}/live-preview ..... Api\MasterSetup\MasterSetupController@livePreview
+  POST      api/platform/master-setup/areas/{key}/preview .............. Api\MasterSetup\MasterSetupController@preview
+  GET|HEAD  api/platform/master-setup/areas/{key}/resolve .............. Api\MasterSetup\MasterSetupController@resolve
+  POST      api/platform/master-setup/areas/{key}/turn-off ............. Api\MasterSetup\MasterSetupController@turnOff
+  POST      api/platform/master-setup/areas/{key}/turn-on ............... Api\MasterSetup\MasterSetupController@turnOn
+  POST      api/platform/master-setup/areas/{key}/versions ................ Api\MasterSetup\MasterSetupController@save
+  GET|HEAD  api/platform/master-setup/people ............................ Api\MasterSetup\MasterSetupController@people
+  GET|HEAD  api/platform/me ........................................... Api\Platform\PlatformOrganizationController@me
+  GET|HEAD  api/platform/onboarding/journeys/{module} .......................... Platform\OnboardingController@journey
+  GET|HEAD  api/platform/onboarding/overview .................................. Platform\OnboardingController@overview
+  GET|HEAD  api/platform/onboarding/people ...................................... Platform\OnboardingController@people
+  POST      api/platform/onboarding/seen .......................................... Platform\OnboardingController@seen
+  POST      api/platform/onboarding/steps/{key} ................................... Platform\OnboardingController@step
+  GET|HEAD  api/platform/organizations ............................. Api\Platform\PlatformOrganizationController@index
+  POST      api/platform/organizations ............................. Api\Platform\PlatformOrganizationController@store
+  PATCH     api/platform/organizations/{id}/outbound-email Api\Platform\PlatformOrganizationController@setOutboundEma…
+  GET|HEAD  api/platform/process .................................................... Platform\ProcessController@index
+  POST      api/platform/process .................................................... Platform\ProcessController@store
+  GET|HEAD  api/platform/process-builder/catalog process-builder.catalog › Platform\ProcessBuilder\CatalogController@…
+  GET|HEAD  api/platform/process-builder/groups ........................ Platform\ProcessBuilder\GroupController@index
+  POST      api/platform/process-builder/groups ........................ Platform\ProcessBuilder\GroupController@store
+  PUT       api/platform/process-builder/groups/{id} .................. Platform\ProcessBuilder\GroupController@update
+  DELETE    api/platform/process-builder/groups/{id} ................. Platform\ProcessBuilder\GroupController@destroy
+  POST      api/platform/process-builder/import-preview ... Platform\ProcessBuilder\DefinitionController@importPreview
+  GET|HEAD  api/platform/process-builder/processes ................ Platform\ProcessBuilder\DefinitionController@index
+  POST      api/platform/process-builder/processes ................ Platform\ProcessBuilder\DefinitionController@store
+  GET|HEAD  api/platform/process-builder/processes/{id} ............ Platform\ProcessBuilder\DefinitionController@show
+  PUT       api/platform/process-builder/processes/{id} .......... Platform\ProcessBuilder\DefinitionController@update
+  DELETE    api/platform/process-builder/processes/{id} ......... Platform\ProcessBuilder\DefinitionController@destroy
+  POST      api/platform/process-builder/processes/{id}/duplicate Platform\ProcessBuilder\DefinitionController@duplic…
+  PUT       api/platform/process-builder/processes/{id}/graph ..... Platform\ProcessBuilder\DefinitionController@graph
+  POST      api/platform/process-builder/processes/{id}/publish . Platform\ProcessBuilder\DefinitionController@publish
+  POST      api/platform/process-builder/processes/{id}/runs ............. Platform\ProcessBuilder\RunController@start
+  POST      api/platform/process-builder/processes/{id}/validate Platform\ProcessBuilder\DefinitionController@validat…
+  GET|HEAD  api/platform/process-builder/processes/{id}/versions Platform\ProcessBuilder\DefinitionController@versions
+  POST      api/platform/process-builder/processes/{id}/versions/{version}/restore Platform\ProcessBuilder\Definition…
+  GET|HEAD  api/platform/process-builder/queue ........................... Platform\ProcessBuilder\RunController@queue
+  GET|HEAD  api/platform/process-builder/runs ............................ Platform\ProcessBuilder\RunController@index
+  GET|HEAD  api/platform/process-builder/runs/{id} ........................ Platform\ProcessBuilder\RunController@show
+  POST      api/platform/process-builder/runs/{id}/cancel ............... Platform\ProcessBuilder\RunController@cancel
+  POST      api/platform/process-builder/runs/{id}/steps/{node}/claim .... Platform\ProcessBuilder\RunController@claim
+  POST      api/platform/process-builder/runs/{id}/steps/{node}/complete Platform\ProcessBuilder\RunController@comple…
+  POST      api/platform/process-builder/runs/{id}/steps/{node}/reassign Platform\ProcessBuilder\RunController@reassi…
+  POST      api/platform/process-builder/runs/{id}/steps/{node}/skip ...... Platform\ProcessBuilder\RunController@skip
+  GET|HEAD  api/platform/process-builder/startable ................... Platform\ProcessBuilder\RunController@startable
+  POST      api/platform/process/convert .......................................... Platform\ProcessController@convert
+  GET|HEAD  api/platform/process/{id} ................................................ Platform\ProcessController@show
+  PUT       api/platform/process/{id} .............................................. Platform\ProcessController@update
+  DELETE    api/platform/process/{id} ............................................. Platform\ProcessController@destroy
+  GET|HEAD  api/platform/process/{id}/history ..................................... Platform\ProcessController@history
+  POST      api/platform/process/{id}/publish ..................................... Platform\ProcessController@publish
+  GET|HEAD  api/platform/registry .................................................. Platform\RegistryController@index
+  GET|HEAD  api/platform/scheduler/tasks .......................................... Platform\SchedulerController@index
+  POST      api/platform/scheduler/tasks ........................................... Platform\SchedulerController@save
+  POST      api/platform/scheduler/tasks/run ..................................... Platform\SchedulerController@runNow
+  POST      api/platform/workflow .................................................. Platform\WorkflowController@store
+  GET|HEAD  api/platform/workflow/points ........................................... Platform\WorkflowController@index
+  POST      api/platform/workflow/simulate ...................................... Platform\WorkflowController@simulate
+  PUT       api/platform/workflow/{id} ............................................ Platform\WorkflowController@update
+  DELETE    api/platform/workflow/{id} ........................................... Platform\WorkflowController@destroy
+  GET|HEAD  api/platform/workflow/{id}/history ................................... Platform\WorkflowController@history
+
+                                                                                                  Showing [142] routes
+

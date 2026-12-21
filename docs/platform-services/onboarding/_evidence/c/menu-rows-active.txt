@@ -1,0 +1,203 @@
+{"id":300,"parent_id":0,"level":1,"menu_name":"Main Dashboard","access_link":"/dashboard","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":1,"parent_id":0,"level":1,"menu_name":"Organizational Management","access_link":"/module/organizational-management","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":199,"parent_id":0,"level":1,"menu_name":"Sales & Marketing Intelligence","access_link":"/module/crm","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":2,"parent_id":0,"level":1,"menu_name":"Capability Intelligence","access_link":"/module/capability-intelligence","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":3,"parent_id":0,"level":1,"menu_name":"Talent Management","access_link":"/module/talent-management","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":4,"parent_id":0,"level":1,"menu_name":"LMS","access_link":"/module/lms","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":5,"parent_id":0,"level":1,"menu_name":"HRIT Management","access_link":"/module/hrit-solutions","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":204,"parent_id":0,"level":1,"menu_name":"Task Management","access_link":"/module/task-management","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":186,"parent_id":0,"level":1,"menu_name":"Agentic AI","access_link":"/module/agentic-ai","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":456,"parent_id":0,"level":1,"menu_name":"Support","access_link":"/module/crm/support","status":1,"sub_institute_id":"6","menu_type":""}
+{"id":306,"parent_id":1,"level":2,"menu_name":"Guided Setup","access_link":"/organization/setup","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":7,"parent_id":1,"level":2,"menu_name":"Organization Setup","access_link":"/module/organizational-management/organization-setup","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":8,"parent_id":1,"level":2,"menu_name":"User Management","access_link":"/module/organizational-management/user-management","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":205,"parent_id":1,"level":2,"menu_name":"Compliance & Discipline","access_link":"/module/organizational-management/compliance-and-discipline","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":304,"parent_id":1,"level":2,"menu_name":"Readiness Gates","access_link":"/module/organizational-management/readiness-gates","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":503,"parent_id":1,"level":2,"menu_name":"Knowledge Graph — Enterprise Brain","access_link":"/ai/knowledge-graph/enterprise-brain","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":37,"parent_id":2,"level":2,"menu_name":"Dashboard","access_link":"/module/capability-intelligence/dashboard","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":506,"parent_id":2,"level":2,"menu_name":"Capability Model","access_link":"/module/capability-intelligence/capability-model","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":507,"parent_id":2,"level":2,"menu_name":"Assess & Review","access_link":"/module/capability-intelligence/assess-and-review","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":508,"parent_id":2,"level":2,"menu_name":"Gaps & Development","access_link":"/module/capability-intelligence/gaps-and-development","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":208,"parent_id":2,"level":2,"menu_name":"Approvals & Audit Trail","access_link":"/module/capability-intelligence/audit","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":509,"parent_id":2,"level":2,"menu_name":"My Growth","access_link":"/module/capability-intelligence/my-growth","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":46,"parent_id":3,"level":2,"menu_name":"Talent Dashboard","access_link":"/module/talent-management/talent-dashboard","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":47,"parent_id":3,"level":2,"menu_name":"Recruitment","access_link":"/module/talent-management/recruitment","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":48,"parent_id":3,"level":2,"menu_name":"Onboarding","access_link":"/module/talent-management/onboarding","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":52,"parent_id":3,"level":2,"menu_name":"Mobility & Succession","access_link":"/module/talent-management/mobility-and-succession","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":171,"parent_id":3,"level":2,"menu_name":"Offboarding","access_link":"/module/talent-management/offboarding","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":178,"parent_id":3,"level":2,"menu_name":"Administration","access_link":"/module/talent-management/administration","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":74,"parent_id":4,"level":2,"menu_name":"Learn","access_link":"/module/lms/learning","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":504,"parent_id":4,"level":2,"menu_name":"Team Learning","access_link":"/module/lms/team-learning","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":75,"parent_id":4,"level":2,"menu_name":"Training Operations","access_link":"/module/lms/training-and-records","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":76,"parent_id":4,"level":2,"menu_name":"Administration","access_link":"/module/lms/administration","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":93,"parent_id":5,"level":2,"menu_name":"Attendance Management","access_link":"/module/hrit-solutions/attendance-management","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":94,"parent_id":5,"level":2,"menu_name":"Leave management","access_link":"/module/hrit-solutions/leave-management","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":95,"parent_id":5,"level":2,"menu_name":"Payroll Management","access_link":"/module/hrit-solutions/payroll-management","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":305,"parent_id":5,"level":2,"menu_name":"My HR","access_link":"/module/hrit-solutions/my-hr","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":490,"parent_id":5,"level":2,"menu_name":"Expense Management","access_link":"/module/hrit-solutions/expense-management","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":499,"parent_id":5,"level":2,"menu_name":"Travel Visit","access_link":"/module/hrit-solutions/travel-visit","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":122,"parent_id":6,"level":2,"menu_name":"Organization Management Report","access_link":"/module/reports/organization-management-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":125,"parent_id":6,"level":2,"menu_name":"LMS Report","access_link":"/module/reports/lms-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":12,"parent_id":7,"level":3,"menu_name":"Organization Profile","access_link":"/module/organizational-management/organization-setup/organization-profile","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":13,"parent_id":7,"level":3,"menu_name":"Department Management","access_link":"/module/organizational-management/organization-setup/department-management","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":489,"parent_id":7,"level":3,"menu_name":"Shift Master","access_link":"/module/organizational-management/organization-setup/shift-master","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":502,"parent_id":7,"level":3,"menu_name":"Centers","access_link":"/module/organizational-management/organization-setup/centers","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":419,"parent_id":7,"level":3,"menu_name":"My Department Documents","access_link":"/module/organizational-management/organization-setup/my-department-documents","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":22,"parent_id":8,"level":3,"menu_name":"Employee Directory","access_link":"/module/organizational-management/user-management/employee-directory","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":23,"parent_id":8,"level":3,"menu_name":"Role & Permissions","access_link":"/module/organizational-management/user-management/role-and-permissions","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":44,"parent_id":35,"level":3,"menu_name":"Peer-to-peer skill endorsements and project-based skill tracking.","access_link":"/module/competency-management/collaboration-tools/peer-to-peer-skill-endorsements-and-project-based-skill-tracking","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":45,"parent_id":36,"level":3,"menu_name":"Role-based competency frameworks.","access_link":"/module/competency-management/competeancy-management/role-based-competency-frameworks","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":71,"parent_id":51,"level":3,"menu_name":"Internal & External Talent Database","access_link":"/module/talent-management/talent-pool-management/internal-and-external-talent-database","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":72,"parent_id":51,"level":3,"menu_name":"AI-Based Recommendations","access_link":"/module/talent-management/talent-pool-management/ai-based-recommendations","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":80,"parent_id":74,"level":3,"menu_name":"Overview","access_link":"/module/lms/learning/learning-dashboard","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":209,"parent_id":74,"level":3,"menu_name":"My Learning","access_link":"/module/lms/learning/my-learning","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":182,"parent_id":74,"level":3,"menu_name":"Learning Catalog","access_link":"/module/lms/learning/learning-catalog","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":82,"parent_id":74,"level":3,"menu_name":"Sessions & Calendar","access_link":"/module/lms/training-and-records/sessions-and-calendar","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":83,"parent_id":74,"level":3,"menu_name":"Certificates & Records","access_link":"/module/lms/training-and-records/certifications-and-records","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":481,"parent_id":74,"level":3,"menu_name":"Simulation Learning","access_link":"/module/lms/simulation-learning","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":81,"parent_id":75,"level":3,"menu_name":"Assignments","access_link":"/module/lms/training-and-records/assignments","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":84,"parent_id":76,"level":3,"menu_name":"Course Builder","access_link":"/module/lms/administration/course-builder","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":85,"parent_id":76,"level":3,"menu_name":"Administration & Governance","access_link":"/module/lms/administration/administration-and-governance","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":86,"parent_id":77,"level":3,"menu_name":"Assessment List","access_link":"/module/lms/assesment-library/assessment-list","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":87,"parent_id":78,"level":3,"menu_name":"Search skill","access_link":"/module/lms/skill-assessment/search-skill","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":88,"parent_id":78,"level":3,"menu_name":"Self skill rating","access_link":"/module/lms/skill-assessment/self-skill-rating","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":89,"parent_id":79,"level":3,"menu_name":"Career Awareness","access_link":"/module/lms/career-explorer/career-awareness","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":90,"parent_id":79,"level":3,"menu_name":"Intrest Profiler","access_link":"/module/lms/career-explorer/intrest-profiler","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":91,"parent_id":79,"level":3,"menu_name":"Knowing Yourself","access_link":"/module/lms/career-explorer/knowing-yourself","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":92,"parent_id":79,"level":3,"menu_name":"Career Explorer","access_link":"/module/lms/career-explorer/career-explorer","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":100,"parent_id":93,"level":3,"menu_name":"Attendance Tracking","access_link":"/module/hrit-solutions/attendance-management/attendance-tracking","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":101,"parent_id":93,"level":3,"menu_name":"Attendance Reports","access_link":"/module/hrit-solutions/attendance-management/attendance-reports","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":309,"parent_id":93,"level":3,"menu_name":"Monthly Attendance Report","access_link":"/module/hrit-solutions/attendance-management/monthly-attendance-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":433,"parent_id":93,"level":3,"menu_name":"Manage Employee Attendance","access_link":"/module/hrit-solutions/attendance-management/manage-employee-attendance","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":434,"parent_id":93,"level":3,"menu_name":"My Office Hours","access_link":"/module/hrit-solutions/attendance-management/my-office-hours","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":102,"parent_id":94,"level":3,"menu_name":"Leave Dashboard","access_link":"/module/hrit-solutions/leave-management/leave-dashboard","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":103,"parent_id":94,"level":3,"menu_name":"Leave Requests","access_link":"/module/hrit-solutions/leave-management/leave-requests","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":104,"parent_id":94,"level":3,"menu_name":"Leave Reports","access_link":"/module/hrit-solutions/leave-management/leave-reports","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":165,"parent_id":94,"level":3,"menu_name":"Leave Configuration","access_link":"/module/hrit-solutions/leave-management/leave-configuration","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":105,"parent_id":95,"level":3,"menu_name":"Payroll Type","access_link":"/module/hrit-solutions/payroll-management/payroll-type","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":106,"parent_id":95,"level":3,"menu_name":"Salary Structure","access_link":"/module/hrit-solutions/payroll-management/salary-structure","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":108,"parent_id":95,"level":3,"menu_name":"Payroll Deduction","access_link":"/module/hrit-solutions/payroll-management/payroll-deduction","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":109,"parent_id":95,"level":3,"menu_name":"Form 16","access_link":"/module/hrit-solutions/payroll-management/form-16","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":110,"parent_id":95,"level":3,"menu_name":"Salary Certificate","access_link":"/module/hrit-solutions/payroll-management/salary-certificate","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":140,"parent_id":95,"level":3,"menu_name":"Monthly Payroll","access_link":"/module/hrit-solutions/payroll-management/monthly-payroll-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":307,"parent_id":95,"level":3,"menu_name":"Bank-wise Payment Advice","access_link":"/module/hrit-solutions/payroll-management/payroll-bank-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":308,"parent_id":95,"level":3,"menu_name":"Employee Payroll History","access_link":"/module/hrit-solutions/payroll-management/payroll-history","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":310,"parent_id":95,"level":3,"menu_name":"Payroll Register","access_link":"/module/hrit-solutions/payroll-management/payroll-register","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":311,"parent_id":95,"level":3,"menu_name":"Salary Structure Report","access_link":"/module/hrit-solutions/payroll-management/salary-structure-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":498,"parent_id":95,"level":3,"menu_name":"Employee Ledger","access_link":"/module/hrit-solutions/payroll-management/employee-ledger","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":111,"parent_id":96,"level":3,"menu_name":"Complaince library","access_link":"/module/hrit-solutions/compliance-management/complaince-library","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":112,"parent_id":97,"level":3,"menu_name":"Manage Document","access_link":"/module/hrit-solutions/document-management-system/manage-document","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":113,"parent_id":98,"level":3,"menu_name":"Manage Handbook","access_link":"/module/hrit-solutions/organization-handbook/manage-handbook","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":114,"parent_id":99,"level":3,"menu_name":"Front Desk","access_link":"/module/hrit-solutions/front-desk-operations/front-desk","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":116,"parent_id":115,"level":3,"menu_name":"Deceplinary action and their management","access_link":"/module/hrit-solutions/deceplinry-management/deceplinary-action-and-their-management","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":126,"parent_id":117,"level":3,"menu_name":"Email Report","access_link":"/module/reports/communication-report/email-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":127,"parent_id":117,"level":3,"menu_name":"Send SMS Report","access_link":"/module/reports/communication-report/send-sms-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":128,"parent_id":117,"level":3,"menu_name":"Register User Report","access_link":"/module/reports/communication-report/register-user-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":129,"parent_id":117,"level":3,"menu_name":"Notification Report","access_link":"/module/reports/communication-report/notification-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":130,"parent_id":117,"level":3,"menu_name":"WhatsApp Report","access_link":"/module/reports/communication-report/whatsapp-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":131,"parent_id":118,"level":3,"menu_name":"Complaint Report","access_link":"/module/reports/complaint/complaint-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":132,"parent_id":119,"level":3,"menu_name":"Attendance Report","access_link":"/module/reports/hrms-reports/attendance-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":133,"parent_id":119,"level":3,"menu_name":"New Attendance Report","access_link":"/module/reports/hrms-reports/new-attendance-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":134,"parent_id":119,"level":3,"menu_name":"Early Going Report","access_link":"/module/reports/hrms-reports/early-going-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":135,"parent_id":119,"level":3,"menu_name":"Dept.wise Attendance Report","access_link":"/module/reports/hrms-reports/dept-wise-attendance-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":136,"parent_id":119,"level":3,"menu_name":"Leave Report","access_link":"/module/reports/hrms-reports/leave-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":137,"parent_id":119,"level":3,"menu_name":"Leave Summery Report","access_link":"/module/reports/hrms-reports/leave-summery-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":138,"parent_id":119,"level":3,"menu_name":"Leave Encashment","access_link":"/module/reports/hrms-reports/leave-encashment","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":139,"parent_id":119,"level":3,"menu_name":"Salary Structure Report","access_link":"/module/reports/hrms-reports/salary-structure-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":141,"parent_id":119,"level":3,"menu_name":"Payroll Report","access_link":"/module/reports/hrms-reports/payroll-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":142,"parent_id":119,"level":3,"menu_name":"Payroll Type Report","access_link":"/module/reports/hrms-reports/payroll-type-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":143,"parent_id":119,"level":3,"menu_name":"Bankwise Payroll Report","access_link":"/module/reports/hrms-reports/bankwise-payroll-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":144,"parent_id":119,"level":3,"menu_name":"User Payroll History","access_link":"/module/reports/hrms-reports/user-payroll-history","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":145,"parent_id":119,"level":3,"menu_name":"Monthly Attendance Report","access_link":"/module/reports/hrms-reports/monthly-attendance-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":146,"parent_id":120,"level":3,"menu_name":"Document Report","access_link":"/module/reports/document-report/document-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":147,"parent_id":121,"level":3,"menu_name":"Log Report","access_link":"/module/reports/log-report/log-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":148,"parent_id":122,"level":3,"menu_name":"Employee Info Report","access_link":"/module/reports/organization-management-report/employee-info-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":160,"parent_id":122,"level":3,"menu_name":"Task Analysis Report","access_link":"/module/reports/organization-management-report/task-analysis-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":195,"parent_id":122,"level":3,"menu_name":"HR Workforce Analysis Report","access_link":"/module/reports/organization-management-report/hr-workforce-analysis-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":196,"parent_id":122,"level":3,"menu_name":"Human Productivity & Operational Excellence","access_link":"/module/reports/organization-management-report/human-productivity-and-operational-excellence","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":197,"parent_id":122,"level":3,"menu_name":"My Learning Report","access_link":"/module/reports/organization-management-report/my-learning-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":149,"parent_id":123,"level":3,"menu_name":"Counselling Report","access_link":"/module/reports/counselling-report/counselling-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":150,"parent_id":124,"level":3,"menu_name":"Frontdesk Report","access_link":"/module/reports/frontdesk-report/frontdesk-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":151,"parent_id":125,"level":3,"menu_name":"Employee Analysis Report","access_link":"/module/reports/lms-report/employee-analysis-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":152,"parent_id":125,"level":3,"menu_name":"Quiz Progress Report","access_link":"/module/reports/lms-report/quiz-progress-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":153,"parent_id":125,"level":3,"menu_name":"Question wise Report","access_link":"/module/reports/lms-report/question-wise-report","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":194,"parent_id":186,"level":2,"menu_name":"Agentic Library","access_link":"/module/agentic-ai/agentic-library","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":473,"parent_id":186,"level":2,"menu_name":"Agent Workspace","access_link":"/module/agentic-ai/agent-workspace","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":188,"parent_id":186,"level":2,"menu_name":"Agent Dashboard","access_link":"/module/agentic-ai/agent-dashboard","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":189,"parent_id":186,"level":2,"menu_name":"Create Agent","access_link":"/module/agentic-ai/create-agent","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":190,"parent_id":186,"level":2,"menu_name":"Run Log","access_link":"/module/agentic-ai/run-log","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":191,"parent_id":186,"level":2,"menu_name":"Analytics","access_link":"/module/agentic-ai/analytics","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":192,"parent_id":186,"level":2,"menu_name":"Multi-Agent","access_link":"/module/agentic-ai/multi-agent","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":193,"parent_id":186,"level":2,"menu_name":"Reflection","access_link":"/module/agentic-ai/reflection","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":439,"parent_id":199,"level":2,"menu_name":"Command Center","access_link":"/gtm/command-center","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":488,"parent_id":199,"level":2,"menu_name":"Signal Review","access_link":"/signal-review","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":438,"parent_id":199,"level":2,"menu_name":"GTM","access_link":"/gtm","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":435,"parent_id":199,"level":2,"menu_name":"Contacts","access_link":"/module/crm/marketing/contacts","status":1,"sub_institute_id":"","menu_type":""}
+{"id":200,"parent_id":199,"level":2,"menu_name":"Marketing","access_link":"/module/crm/marketing","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":446,"parent_id":199,"level":2,"menu_name":"Sales","access_link":"/module/crm/sales","status":1,"sub_institute_id":"","menu_type":""}
+{"id":449,"parent_id":199,"level":2,"menu_name":"Products","access_link":"/module/crm/sales/products","status":1,"sub_institute_id":"","menu_type":""}
+{"id":450,"parent_id":199,"level":2,"menu_name":"Services","access_link":"/module/crm/sales/services","status":1,"sub_institute_id":"","menu_type":""}
+{"id":201,"parent_id":200,"level":3,"menu_name":"Leads","access_link":"/module/crm/marketing/leads","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":437,"parent_id":200,"level":3,"menu_name":"Campaigns","access_link":"/module/crm/marketing/campaigns","status":1,"sub_institute_id":"","menu_type":""}
+{"id":445,"parent_id":200,"level":3,"menu_name":"Outreach","access_link":"/gtm/outreach","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":486,"parent_id":200,"level":3,"menu_name":"Agent Run History","access_link":"/module/crm/marketing/agent-runs","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":451,"parent_id":200,"level":3,"menu_name":"SMS Notifier","access_link":"/module/crm/sales/sms-notifier","status":1,"sub_institute_id":"","menu_type":""}
+{"id":210,"parent_id":204,"level":2,"menu_name":"Task Management Dashboard","access_link":"/module/task-management/task-management-dashboard","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":211,"parent_id":204,"level":2,"menu_name":"My Tasks","access_link":"/module/task-management/my-tasks","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":212,"parent_id":204,"level":2,"menu_name":"Projects & Workstreams","access_link":"/module/task-management/projects-and-workstreams","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":213,"parent_id":204,"level":2,"menu_name":"Dependencies & Workstreams","access_link":"/module/task-management/dependencies-and-workstreams","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":214,"parent_id":204,"level":2,"menu_name":"Task Calendar","access_link":"/module/task-management/task-calendar","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":215,"parent_id":204,"level":2,"menu_name":"Reports & Analysis","access_link":"/module/task-management/reports-and-analysis","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":222,"parent_id":204,"level":2,"menu_name":"Administration","access_link":"","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":206,"parent_id":205,"level":3,"menu_name":"Compliance Library","access_link":"/module/organizational-management/compliance-and-discipline/compliance-library","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":207,"parent_id":205,"level":3,"menu_name":"Disciplinary Library","access_link":"/module/organizational-management/compliance-and-discipline/disciplinary-library","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":217,"parent_id":222,"level":3,"menu_name":"Status Management","access_link":"/module/task-management/task-status","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":218,"parent_id":222,"level":3,"menu_name":"Priority Management","access_link":"/module/task-management/task-priority","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":219,"parent_id":222,"level":3,"menu_name":"Permision","access_link":"/module/task-management/task-permission","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":220,"parent_id":222,"level":3,"menu_name":"Integration","access_link":"/module/task-management/task-integrations","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":221,"parent_id":222,"level":3,"menu_name":"Audit Log","access_link":"/module/task-management/task-audit-logs","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":476,"parent_id":438,"level":3,"menu_name":"Market Signals","access_link":"/signals","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":442,"parent_id":438,"level":3,"menu_name":"Playbooks","access_link":"/gtm/playbooks","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":447,"parent_id":446,"level":3,"menu_name":"Opportunities & Deals","access_link":"/module/crm/sales/opportunities","status":1,"sub_institute_id":"","menu_type":""}
+{"id":448,"parent_id":446,"level":3,"menu_name":"Quotes","access_link":"/module/crm/sales/quotes","status":1,"sub_institute_id":"","menu_type":""}
+{"id":436,"parent_id":446,"level":3,"menu_name":"Organizations","access_link":"/module/crm/marketing/organizations","status":1,"sub_institute_id":"","menu_type":""}
+{"id":453,"parent_id":446,"level":3,"menu_name":"Sales Orders","access_link":"/module/crm/sales/sales-orders","status":1,"sub_institute_id":"","menu_type":""}
+{"id":455,"parent_id":446,"level":3,"menu_name":"Invoices","access_link":"/module/crm/sales/invoices","status":1,"sub_institute_id":"","menu_type":""}
+{"id":466,"parent_id":446,"level":3,"menu_name":"Customer Success","access_link":"/gtm/customers","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":474,"parent_id":446,"level":3,"menu_name":"Reports","access_link":"/module/crm/reports","status":1,"sub_institute_id":"","menu_type":""}
+{"id":457,"parent_id":456,"level":2,"menu_name":"Tickets","access_link":"/module/crm/support/tickets","status":1,"sub_institute_id":"","menu_type":""}
+{"id":458,"parent_id":456,"level":2,"menu_name":"FAQ","access_link":"/module/crm/support/faq","status":1,"sub_institute_id":"","menu_type":""}
+{"id":459,"parent_id":456,"level":2,"menu_name":"Service Contracts","access_link":"/module/crm/support/service-contracts","status":1,"sub_institute_id":"","menu_type":""}
+{"id":460,"parent_id":456,"level":2,"menu_name":"Assets","access_link":"/module/crm/support/assets","status":1,"sub_institute_id":"","menu_type":""}
+{"id":461,"parent_id":456,"level":2,"menu_name":"SMS Notifier","access_link":"/module/crm/support/sms-notifier","status":1,"sub_institute_id":"","menu_type":""}
+{"id":462,"parent_id":456,"level":2,"menu_name":"Contacts","access_link":"/module/crm/support/contacts","status":1,"sub_institute_id":"","menu_type":""}
+{"id":463,"parent_id":456,"level":2,"menu_name":"Organizations","access_link":"/module/crm/support/organizations","status":1,"sub_institute_id":"","menu_type":""}
+{"id":470,"parent_id":456,"level":2,"menu_name":"Email Templates","access_link":"/module/crm/support/email-templates","status":1,"sub_institute_id":"","menu_type":""}
+{"id":471,"parent_id":456,"level":2,"menu_name":"Reports","access_link":"/module/crm/support/reports","status":1,"sub_institute_id":"","menu_type":""}
+{"id":519,"parent_id":456,"level":2,"menu_name":"Support Projects","access_link":"/module/crm/support/projects","status":1,"sub_institute_id":"","menu_type":""}
+{"id":477,"parent_id":476,"level":3,"menu_name":"Market Signals","access_link":"/signals","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":478,"parent_id":476,"level":3,"menu_name":"Ingestion Engine","access_link":"/ingestion","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":479,"parent_id":476,"level":3,"menu_name":"Product Portfolio","access_link":"/portfolio","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":501,"parent_id":476,"level":3,"menu_name":"Sales Kit","access_link":"/portfolio/sales-kit","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":494,"parent_id":490,"level":3,"menu_name":"Expense Dashboard","access_link":"/module/hrit-solutions/expense-management/expense-dashboard","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":491,"parent_id":490,"level":3,"menu_name":"My Expenses","access_link":"/module/hrit-solutions/expense-management/my-expenses","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":492,"parent_id":490,"level":3,"menu_name":"Expense Approvals","access_link":"/module/hrit-solutions/expense-management/expense-approvals","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":493,"parent_id":490,"level":3,"menu_name":"Expense Categories","access_link":"/module/hrit-solutions/expense-management/expense-categories","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":495,"parent_id":490,"level":3,"menu_name":"Employee Advances","access_link":"/module/hrit-solutions/expense-management/employee-advances","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":496,"parent_id":490,"level":3,"menu_name":"Advance Summary","access_link":"/module/hrit-solutions/expense-management/advance-summary","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":497,"parent_id":490,"level":3,"menu_name":"Unpaid Expense Claims","access_link":"/module/hrit-solutions/expense-management/unpaid-expense-claims","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":505,"parent_id":504,"level":3,"menu_name":"Team Progress","access_link":"/module/lms/team-learning/team-progress","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":223,"parent_id":506,"level":3,"menu_name":"Roles, Tasks & Skills","access_link":"/module/capability-intelligence/capability-library","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":34,"parent_id":506,"level":3,"menu_name":"Competencies","access_link":"/module/capability-intelligence/competency-library","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":154,"parent_id":506,"level":3,"menu_name":"Frameworks & Requirements","access_link":"/module/capability-intelligence/competency-framework","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":43,"parent_id":506,"level":3,"menu_name":"Role Explorer","access_link":"/module/capability-intelligence/capability-explorer","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":155,"parent_id":507,"level":3,"menu_name":"Competency Assessments","access_link":"/module/lms/assessments","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":156,"parent_id":507,"level":3,"menu_name":"Employee Profiles","access_link":"/module/talent-management/employee-profiles","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":303,"parent_id":507,"level":3,"menu_name":"Capability Progress","access_link":"/module/talent-management/capability-progress","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":475,"parent_id":508,"level":3,"menu_name":"Gap Inbox","access_link":"/module/lms/training-and-records/capability-gap-inbox","status":1,"sub_institute_id":null,"menu_type":""}
+{"id":157,"parent_id":508,"level":3,"menu_name":"Development & Career Paths","access_link":"/module/talent-management/development-and-career-paths","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":158,"parent_id":508,"level":3,"menu_name":"Certifications","access_link":"/module/talent-management/certifications","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":404,"parent_id":509,"level":3,"menu_name":"My Capability","access_link":"/module/talent-management/my-capability","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":301,"parent_id":509,"level":3,"menu_name":"My Competency Assessment","access_link":"/module/lms/learning/my-assessment","status":1,"sub_institute_id":null,"menu_type":null}
+{"id":401,"parent_id":509,"level":3,"menu_name":"My Certifications","access_link":"/module/talent-management/my-certifications","status":1,"sub_institute_id":null,"menu_type":null}
+-- 202 rows

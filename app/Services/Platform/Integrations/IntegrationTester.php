@@ -17,7 +17,7 @@ namespace App\Services\Platform\Integrations;
  *
  * `test()` never throws. A network failure, a DNS failure, a timeout — all of it is
  * caught and returned as `['ok' => false, 'message' => ...]`, because the caller
- * (`IntegrationController::test()`) is answering "did the real thing work", not
+ * (`AccountTester`, behind Communication's Test button) is answering "did the real thing work", not
  * propagating an exception from a routine connectivity check.
  */
 interface IntegrationTester

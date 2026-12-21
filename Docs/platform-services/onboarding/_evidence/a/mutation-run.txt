@@ -1,0 +1,93 @@
+=== M1-leak-when-engine-says-nothing
+planted M1-leak-when-engine-says-nothing: a step the person cannot see is returned anyway: when the engine finds nothing visible in a journey, the catalogue is shown instead
+OK (22 tests, 220 assertions)
+restored, sha256 verified 4246d2e6a74258bb2d502bfba9a266f8bac8bd57e856f61e96be3fc25edbdbf9
+=== M1b-leak-by-role
+planted M1b-leak-by-role: the person is treated as an administrator whatever they are: steps meant for other roles are returned
+1) Tests\Feature\Onboarding\NextStepsAdapterTest::test_the_role_decides_whom_a_step_is_for_and_a_right_decides_whether_they_may_open_it
+2) Tests\Feature\Onboarding\NextStepsAdapterTest::test_the_adapter_resolves_nothing_by_numeric_menu_id_and_names_no_role_but_the_one_rule
+FAILURES!
+Tests: 22, Assertions: 218, Failures: 2.
+restored, sha256 verified 4246d2e6a74258bb2d502bfba9a266f8bac8bd57e856f61e96be3fc25edbdbf9
+=== M1c-wrong-profile
+planted M1c-wrong-profile: the rights are read for the wrong profile (the user id instead of the profile id)
+1) Tests\Feature\Onboarding\NextStepsAdapterTest::test_the_answer_has_the_old_shape_and_the_words_come_from_the_engine
+1) Tests\Feature\Onboarding\NextStepsAdapterTest::test_only_what_is_still_to_do_is_shown_in_the_order_the_panel_has_always_used
+2) Tests\Feature\Onboarding\NextStepsAdapterTest::test_my_learning_stands_for_finishing_the_first_course
+3) Tests\Feature\Onboarding\NextStepsAdapterTest::test_the_role_decides_whom_a_step_is_for_and_a_right_decides_whether_they_may_open_it
+4) Tests\Feature\Onboarding\NextStepsAdapterTest::test_a_step_the_person_cannot_see_is_never_returned_or_named
+5) Tests\Feature\Onboarding\NextStepsAdapterTest::test_a_screen_the_sidebar_does_not_reach_is_not_offered
+6) Tests\Feature\Onboarding\NextStepsAdapterTest::test_a_person_is_shown_only_the_work_of_their_own_organisation
+7) Tests\Feature\Onboarding\NextStepsAdapterTest::test_a_step_skipped_on_the_setup_page_is_not_repeated_on_the_dashboard
+8) Tests\Feature\Onboarding\NextStepsAdapterTest::test_a_dismissed_step_stays_hidden_even_when_the_work_is_still_undone_or_comes_back
+9) Tests\Feature\Onboarding\NextStepsAdapterTest::test_a_dismissal_made_before_this_change_still_counts_and_restoring_brings_the_step_back
+10) Tests\Feature\GroupDelegateNextStepsTest::test_a_new_branch_with_one_real_person_still_says_add_your_people_after_the_group_admin_enters
+11) Tests\Feature\GroupDelegateNextStepsTest::test_the_reporting_line_and_capability_steps_do_not_switch_on_because_of_a_delegate
+12) Tests\Feature\GroupDelegateNextStepsTest::test_real_people_are_still_counted_and_the_delegate_is_the_only_thing_left_out
+13) Tests\Feature\GroupDelegateNextStepsTest::test_a_suspended_person_is_not_a_person_for_the_checklist_any_more
+ERRORS!
+Tests: 22, Assertions: 157, Errors: 1, Failures: 13.
+restored, sha256 verified 4246d2e6a74258bb2d502bfba9a266f8bac8bd57e856f61e96be3fc25edbdbf9
+=== M2-dismissal-ignored
+planted M2-dismissal-ignored: a dismissed step is shown again
+1) Tests\Feature\Onboarding\NextStepsAdapterTest::test_a_dismissed_step_stays_hidden_even_when_the_work_is_still_undone_or_comes_back
+2) Tests\Feature\Onboarding\NextStepsAdapterTest::test_a_dismissal_made_before_this_change_still_counts_and_restoring_brings_the_step_back
+3) Tests\Feature\Onboarding\NextStepsAdapterTest::test_enable_modules_can_be_dismissed_like_any_other_step
+FAILURES!
+Tests: 22, Assertions: 207, Failures: 3.
+restored, sha256 verified 4246d2e6a74258bb2d502bfba9a266f8bac8bd57e856f61e96be3fc25edbdbf9
+=== M3a-enable-modules-for-anyone-with-screens
+planted M3a-enable-modules-for-anyone-with-screens: enable_modules fires even when the administrator can open screens
+1) Tests\Feature\Onboarding\NextStepsAdapterTest::test_the_answer_has_the_old_shape_and_the_words_come_from_the_engine
+2) Tests\Feature\Onboarding\NextStepsAdapterTest::test_only_what_is_still_to_do_is_shown_in_the_order_the_panel_has_always_used
+3) Tests\Feature\Onboarding\NextStepsAdapterTest::test_a_step_the_person_cannot_see_is_never_returned_or_named
+4) Tests\Feature\Onboarding\NextStepsAdapterTest::test_a_screen_the_sidebar_does_not_reach_is_not_offered
+5) Tests\Feature\Onboarding\NextStepsAdapterTest::test_a_person_is_shown_only_the_work_of_their_own_organisation
+6) Tests\Feature\Onboarding\NextStepsAdapterTest::test_enable_modules_fires_only_for_an_administrator_who_can_open_no_screen_at_all
+7) Tests\Feature\Onboarding\NextStepsAdapterTest::test_enable_modules_is_not_for_anyone_else_and_a_refusal_is_not_a_screen
+FAILURES!
+Tests: 22, Assertions: 185, Failures: 7.
+restored, sha256 verified 4246d2e6a74258bb2d502bfba9a266f8bac8bd57e856f61e96be3fc25edbdbf9
+=== M3b-enable-modules-for-any-role
+planted M3b-enable-modules-for-any-role: enable_modules fires for any role that can open nothing, not only the administrator
+1) Tests\Feature\Onboarding\NextStepsAdapterTest::test_enable_modules_is_not_for_anyone_else_and_a_refusal_is_not_a_screen
+2) Tests\Feature\Onboarding\NextStepsAdapterTest::test_the_adapter_resolves_nothing_by_numeric_menu_id_and_names_no_role_but_the_one_rule
+FAILURES!
+Tests: 22, Assertions: 216, Failures: 2.
+restored, sha256 verified 4246d2e6a74258bb2d502bfba9a266f8bac8bd57e856f61e96be3fc25edbdbf9
+=== M3c-enable-modules-counts-refusals
+planted M3c-enable-modules-counts-refusals: a rights row that refuses a screen counts as a screen (can_view = 0 is not a refusal any more)
+1) Tests\Feature\Onboarding\NextStepsAdapterTest::test_enable_modules_is_not_for_anyone_else_and_a_refusal_is_not_a_screen
+FAILURES!
+Tests: 22, Assertions: 218, Failures: 1.
+restored, sha256 verified 4246d2e6a74258bb2d502bfba9a266f8bac8bd57e856f61e96be3fc25edbdbf9
+=== M4-waiting-and-done-are-shown
+planted M4-waiting-and-done-are-shown: steps that are done or waiting are returned as well as the ones still to do
+1) Tests\Feature\Onboarding\NextStepsAdapterTest::test_only_what_is_still_to_do_is_shown_in_the_order_the_panel_has_always_used
+2) Tests\Feature\Onboarding\NextStepsAdapterTest::test_my_learning_stands_for_finishing_the_first_course
+3) Tests\Feature\Onboarding\NextStepsAdapterTest::test_the_role_decides_whom_a_step_is_for_and_a_right_decides_whether_they_may_open_it
+4) Tests\Feature\Onboarding\NextStepsAdapterTest::test_a_person_is_shown_only_the_work_of_their_own_organisation
+5) Tests\Feature\GroupDelegateNextStepsTest::test_the_reporting_line_and_capability_steps_do_not_switch_on_because_of_a_delegate
+6) Tests\Feature\GroupDelegateNextStepsTest::test_real_people_are_still_counted_and_the_delegate_is_the_only_thing_left_out
+7) Tests\Feature\GroupDelegateNextStepsTest::test_a_suspended_person_is_not_a_person_for_the_checklist_any_more
+FAILURES!
+Tests: 22, Assertions: 217, Failures: 7.
+restored, sha256 verified 4246d2e6a74258bb2d502bfba9a266f8bac8bd57e856f61e96be3fc25edbdbf9
+=== M5-legacy-row-beats-stamped-row
+planted M5-legacy-row-beats-stamped-row: the first rights row wins instead of the organisation's own row
+1) Tests\Feature\Onboarding\NextStepsAdapterTest::test_enable_modules_is_not_for_anyone_else_and_a_refusal_is_not_a_screen
+FAILURES!
+Tests: 22, Assertions: 219, Failures: 1.
+restored, sha256 verified 4246d2e6a74258bb2d502bfba9a266f8bac8bd57e856f61e96be3fc25edbdbf9
+=== final check
+4246d2e6a74258bb2d502bfba9a266f8bac8bd57e856f61e96be3fc25edbdbf9 *app/Services/Onboarding/NextStepsService.php
+
+=== M1 re-run after the test was strengthened (menu rows now exist for every screen, so a leak is not hidden by a missing row)
+planted M1-leak-when-engine-says-nothing
+1) Tests\Feature\Onboarding\NextStepsAdapterTest::test_a_step_the_person_cannot_see_is_never_returned_or_named
+FAILURES! Tests: 18, Assertions: 186, Failures: 1.
+restored, sha256 verified 4246d2e6a74258bb2d502bfba9a266f8bac8bd57e856f61e96be3fc25edbdbf9
+(the first run above shows M1 as OK = SURVIVED: the leaked step had no menu row, so the menu-id guard in the adapter dropped it by accident)
+
+=== what-if for the delegate pin (scratch/AGroupDelegateWhatIfTest.php: the delegate marker column unknown)
+Tests: 5, Assertions: 34, Failures: 1 (test_a_delegate_is_not_a_person_even_when_it_is_switched_on)

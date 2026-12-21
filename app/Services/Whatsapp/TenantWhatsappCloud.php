@@ -137,7 +137,7 @@ class TenantWhatsappCloud
     public static function explain(int|string|null $code, string $message): string
     {
         $hint = match ((int) $code) {
-            190 => 'The access token is invalid or has expired. Create a permanent System User token and save it under Platform Services > Integration.',
+            190 => 'The access token is invalid or has expired. Create a permanent System User token and save it under Platform Services > Communication > Accounts.',
             100 => 'A request field was rejected - check the phone number id and the Graph API version saved for this organisation.',
             131030 => 'The recipient is not on the allowed list. While the WhatsApp number is in test mode, add the recipient under API Setup > To in the Meta app, or move the number to production.',
             131026 => 'The recipient cannot receive WhatsApp messages (no WhatsApp on that number, or the number is wrong).',
