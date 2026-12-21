@@ -2,18 +2,22 @@
 
 > Living log. Read this first after any reset, then `_original/TASK-AS-PASTED.md` (the owner's exact words and his 11 rules), then `PLAN-APPROVED-2026-12-21.md` (the approved plan: four answers, rewritten prompt in Part 2, architecture, UX, phases, findings MS-001..037, defaults D4..D15). Tags: **V** read in source by me, **R** ran by me, **A** agent-read, **W** web, **U** unverified.
 
-## 0. Where we are (updated after every step)
+## 0. Where we are (updated 21 Dec 2026, evening)
+
+**Stage A (the spine, the leave engine, the payroll counting, the side doors, the screens, the in-module door) is built, committed on both repos and proved on DEV. Nothing is pushed or deployed. db3 is untouched. Stage B (the other areas) was NOT REACHED.**
 
 | Phase | What | State |
 |---|---|---|
-| Plan | Six explorers, two cold reviewers, owner's three answers, plan approved 21 Dec 2026 | DONE |
-| 0 | Verify, claim, preserve | DONE (section 3) |
-| 1 | Raw evidence (dev SELECT-only, golden master, reader inventory, checklist, K12 map, encashment path) | DONE except the K12 coverage map (small, from explorer 01; to write): dev probe, golden master, `p1-leave-readers-writers.md`, `p1-encashment-payroll-path.md`, `01-REQUIREMENTS-CHECKLIST.md` (132 rows), oracle (71 cases) |
-| 2 | Decisions | answered (see section 2); new ones asked in Gujarati before the first migration |
-| 3 | Design direction + the spine (registry, store, resolver, API, audit, rights, shell) | IN PROGRESS: backend spine written + 20 unit tests green + table and menu row on DEV (section 5); API feature tests, front end shell, launcher patch, wireframe still to do |
-| 4 | Parallel tracks | RUNNING: 1a pure engine (+ timeline + opening-start, sent as a follow-up), 2 payroll counting + side doors, 3 front end. WRITTEN, NOT LAUNCHED (waiting for a slot): 1b engine core, 1c integration into the real leave screens. See section 9 |
-| 5 | Stage B waves (ranked) | not started |
-| 6-8 | Proof, design and usability review, Gujarati documents, stop | not started |
+| Plan | six explorers, two cold reviewers, owner's three answers, plan approved | DONE |
+| 0, 1 | claims, raw evidence, golden master, checklist (132 rows), K12 map | DONE |
+| 2 | decisions | owner's 3 answered; D4-D15 defaults written in Gujarati (`02-DECISIONS-GUJARATI.md`); **encashment BLOCKED**, it asks him 4 questions |
+| 3 | spine: registry, version store, resolver, API, audit, rights, launcher entry | DONE, committed |
+| 4 | tracks 1a 1b 1c 1d 2 3 3b 4 | DONE, committed (3b's agent died mid-way; I finished and verified it myself) |
+| 5 | Stage B areas | **NOT REACHED** (section 8: the exact queue and why) |
+| 6 | proof | DONE for Stage A on dev (section 7); the human gates are NOT RUN |
+| 7 | design review | done as far as the tools allow (`_evidence/design-review-20261221.md`); the impeccable detector could not be run |
+| 8 | documents | `01-REPORT-GUJARATI.md`, `02-DECISIONS-GUJARATI.md`, `03-USER-GUIDE-GUJARATI.md` written |
+| db3 | the four migrations | **NOT DONE on purpose** (the owner's go and the browser pass first; section 8) |
 
 Status line to end every message with: **one line + rough percent** (owner's standing request).
 
@@ -77,7 +81,7 @@ Seeded from the plan (Part 8): MS-001 .. MS-037. Statuses are kept here as they 
 
 None yet. (Only new files under `docs/platform-services/master-setup/`.)
 
-## 5. Modified and created files (21 Dec 2026, nothing committed yet)
+## 5. Modified and created files (21 Dec 2026; all committed, see section 0 and git log)
 
 **New, hp_erp (mine):** `database/migrations/2027_01_22_100000_create_g2g_ms_policy_version_table.php` (run on DEV [R], shape saved in `_evidence/p3-show-create-g2g_ms_policy_version-dev.txt`); `2027_01_22_100100_add_master_setup_menu_row.php` (run on DEV [R]: menu id 523, status 0, 33 administrator grants with all four rights); `app/Domain/MasterSetup/{Scope,Version,PolicyException,PolicyStore,Resolver,Resolution,SubjectFacts,DbSubjectFacts,Impact,ScopeLabels,TenantClock,MasterSetupAudit}.php`, `Registry/{Area,SettingDef,AreaRegistry}.php`, `Areas/LeavePolicyArea.php`, `Access/{MasterSetupActor,MasterSetupActors,MasterSetupRights}.php`; `app/Domain/Audit/Catalogue/MasterSetup.php` (auto-loaded by glob); `app/Http/Controllers/Api/MasterSetup/MasterSetupController.php`; `app/Providers/MasterSetupServiceProvider.php`; `routes/master_setup.php` (8 routes under `/api/platform/master-setup`, verified with `route:list` [R]); `config/master_setup.php`; `tests/Unit/MasterSetup/{PolicyStoreTest,ResolverTest}.php` (20 tests, 71 assertions, green [R]).
 **Shared file patched (mine, one line):** `bootstrap/providers.php` (+ `MasterSetupServiceProvider`). It was clean before [R].
@@ -149,28 +153,49 @@ MS-038..045 are in `01-REQUIREMENTS-CHECKLIST.md` section 11.2 (scheduler hold o
 - **Provisioner:** my hook is committed `fd0599ea0` as a hunk-only commit with `_evidence/tools/ms_commit_hunks.py` (builds the blob from the committed text + my replacement, so the Help Guide session's uncommitted line in the same file is untouched). Field settings had already committed the same pattern (`FieldsProvisionRights`). The same tool is for the g2gv0 shared files.
 - **Commits so far (Milan-2, none pushed):** `720eb5d8b` spine, `cf1888367` engine + docs, `4ac8cfb7e` payroll + side doors + ProvisionRights, `fab091941` engine core + sentinel scripts, `fd0599ea0` provisioner hunk, `4134a5a28` integration.
 
+## 9e. Findings of the browser pass and the last proofs (21 Dec 2026, evening)
+
+| ID | Sev | Finding | State |
+|---|---|---|---|
+| MS-059 | M | With the policy on, the old Leave Types table still showed "Annual Quota 12" next to a policy of 21, with nothing to say why (only the edit dialog had been made read-only) | FIXED: one banner over the table, same as Entitlements; checked in the browser for A (on) and D (off, unchanged) |
+| MS-060 | M | My own `payroll:leave-count-from` called `Schema::hasTable` / `hasColumn`, which throw on live's MariaDB 10.1, exactly where its impact report would be run | FIXED, found by the new `MasterSetupMariaDb101SafetyTest` |
+| MS-061 | L | A front-end vocabulary test I had committed was red: it banned the word "policy" anywhere in copy.ts, but the four lines of the door legitimately name the screen "Leave policy" | FIXED (allows exactly those four) |
+| MS-062 | L | The existing Leave Requests page shows a refused application as "Unable to load leave requests" behind the drawer (the drawer's own sentence is right) | NOT MINE; for the owner of that screen |
+| MS-063 | note | The engine judges a request as of its own first day and counts earlier-dated leave only, so two requests that together overdraw can both be ACCEPTED when the later-dated one arrives first; the second one is refused at APPROVAL in words | by design (LeaveRequestEngine); proved by the two-process run; worth telling the owner |
+| MS-064 | env | The shared dev front end on :3000 stopped answering for over ten minutes (one Node process at 100% CPU, about 9,000 CPU-seconds) | not mine; I ran my own copy on :3080 and stopped it afterwards |
+| MS-065 | env | `php -S` re-compiles the framework on every request: 7-15 s each on this busy machine, 0.25 s with opcache | recorded in section 8 |
+
 ## 6. Issues and their solutions
 
 | # | Issue | Solution |
 |---|---|---|
 | I-1 | Sub-agent transcripts: `tasks/<id>.output` files are empty; the real transcripts are `~/.claude/projects/.../subagents/agent-<id>.jsonl` | Extracted the longest assistant message of each with `_evidence/tools/ms_extract_reports.py` (copy of the scratch script) |
 
-## 7. Testing and verification results
+## 7. Testing and verification results (21 Dec 2026; R = I ran it myself)
 
-None yet. Gates are listed in plan Part 7.
+**Back end (PHPUnit, in-memory sqlite, through `phpunit-lock.sh`)** [R]: the last combined run is in `_evidence/final-tests-20261221.txt`. The new gates of today: `WiringLedgerTest` (17 settings flipped through their readers; 5 mutations each turn exactly their own flip red), `MasterSetupMariaDb101SafetyTest` (a static scan of the four migrations and every Master Setup / leave engine file, and the byte width of the five new indexes: widest column 256 of 767, widest key 592 of 3072; 3 mutations red). The scan found a real fault in my own earlier `payroll:leave-count-from`, which called `Schema::hasTable`, which throws on live's 10.1: fixed.
+**Front end (node test runner)** [R]: 208 tests (165 Master Setup + 43 for the in-module door) pass; eslint clean on all my files; `scripts/dead-controls.mjs` finds 0 in 18 files (its self-test passes); the launcher panel tests (18) pass. Running ALL of them together found one test I had committed red (a vocabulary test that banned the word "policy" even in the four lines of the door): fixed.
+**Golden master** [R]: 232 payroll-day and balance rows compared with the file recorded before any code change: IDENTICAL.
+**Real browser, through the real screens, on DEV** [R] (my own front end on :3080 and my own back end on :8080 with opcache; the shared :3000 stopped answering for over ten minutes):
+- Org A: Casual Leave "Once a year" configured on the Master Setup screen, saved (201), turned on with "the new rules as if they had applied since the leave year began": Priya 21, Meera 10.5 (joined 15 Oct). Priya applies for 3 days (Pending), the administrator approves on the Leave Requests screen: balance 18 of 21. Priya applies for 27 days with 18 left: approved as 18 days "Approved" + 9 days "Approved LWP", split across the Sunday. The real payroll code takes Meera's unpaid 5 days from 26 to 21 payroll days (`lwp_-: 5`); Org D (never turned on) stays 26.
+- Org B: "Every month" configured and turned on: 18 days so far (9 x 2), Meera 5.1. A request for 27 days is refused in the drawer: "You have 20 days left. This leave cannot go below zero."
+- Org C: "Once a year" + "Allow below zero" 3: a 23-day request is approved, balance -2 days.
+- Change of policy: A 21 -> 24 from the next leave year, through the screen; the History drawer shows both versions; **only `g2g_ms_policy_version` changed (1 -> 2 rows)**; ledger, stamps, leaves, allocations, tenant settings and users are checksum-identical, and Priya's balance and requests are unchanged.
+- Isolation [R]: row checksums of every sentinel organisation before and after Org A's whole flow: only A's rows changed (1 version, 6 opening rows, 1 stamp, 1 leave, 2 settings); B, C, D, E identical in every table (`ms_checksums.php`).
+- Central = module slice = Leave Configuration tab: the same row ("On from 21 Dec", the same sentence, "Changed by Asha Admin on 21 Dec") on `/platform-services/master-setup`, on `?module=hrms` and in the sixth tab "Leave policy"; Leave Types has one banner and the quota and carry forward disabled with "Set in Leave policy"; Entitlements read-only under one banner; for Org D both old tabs are unchanged and editable.
+- Rights [R]: HR with the module row only reads (chip "View only") and gets 403 on save; an employee gets 403 on every Master Setup call; Org E (a brand-new organisation from the real provisioner) shows its Administrator the Leave policy area as "Not set up".
+- Two real PHP processes on one MariaDB with a barrier [R] (`concurrency-run-d-20261221.txt`, `concurrency-run-policy-20261221.txt`): the same days applied for twice give one request; two applications that do not both fit give exactly one; two approvals of one request give one effect; an approval and a rejection give one; two approvals that together overdraw a "block" policy give one approval and one refusal in words; two approvals under "extra days unpaid" give exactly the person's 21 paid days and the rest unpaid (twice, two people). What the first version of the "block" race taught me is in the file: the engine judges a request as of its own first day and counts earlier-dated leave only, so the guarantee is at approval.
+- axe-core at 1440 / 1024 / 390 [R]: only `landmark-banner-is-top-level` and `landmark-main-is-top-level` (moderate), the app shell's nesting, on every width; no sideways scroll at 390 px.
+**Not run** (human gates and gaps): five unaided people, the owner's own walkthrough, the second reviewer of `impeccable critique`, any run on db3, how the DDL behaves on MariaDB 10.1 (only the static scan), a MariaDB lane for `FIND_IN_SET`, the cold Playwright run with goal cards, a mutation run of the 9-step scenario.
 
-## 8. Next steps (RESUME HERE; updated 21 Dec 2026 ~14:10)
+## 8. What is left (RESUME HERE; 21 Dec 2026 evening)
 
-**State (older text, see 9d for the latest):** 4 commits on Milan-2 (`720eb5d8b` spine, `cf1888367` engine + docs, `4ac8cfb7e` payroll + side doors; nothing pushed). Running agents (check `ListAgents` / their reports): **1b** engine core (ledger, stamps, `LeaveEngineSwitch`, `LeaveBalance`, turn-on / off), **3** front end (g2gv0 new files), **4** sentinel seed + cleanup scripts. Briefs: `briefs/track-*.md`. Uncommitted of mine: the g2gv0 registry / icons / launcher / launcher-test patches (shared with the Onboarding session's uncommitted edits), the `TenantProvisioner` hook (shared with the Help Guide session's hook), this progress file.
+**Not done, in the order I would do it:**
+1. **db3.** For each of the four migrations: a `zz_probe_ms_*` scratch table with the same DDL first (insert, duplicate refused, drop the scratch table), then `php artisan migrate --database=live --path=<file> --force` ONE FILE AT A TIME (never a plain `migrate`: the Workflows session holds two unrelated migrations unapplied on db3), SELECT-check, fill "Applied on live" in DB-CHANGELOG rows MS-1..MS-4. No organisation is turned on. `payroll:leave-count-from` is not applied; its dry-run impact report from db3 (read-only) is still to be made for the owner. Held because a live-database write wants the owner's go and the browser pass only finished tonight.
+2. **Encashment**: BLOCKED on four owner answers (`02-DECISIONS-GUJARATI.md` D14); the real payroll path exists (`hrms_emp_payroll_deduction`) with traps (`_evidence/p1-encashment-payroll-path.md`). Its settings stay hidden.
+3. **Stage B**, in the checklist's ranked order (`01-REQUIREMENTS-CHECKLIST.md` section 13), each preceded by its owner question (section 14): probation and onboarding defaults; task priority / SLA; capability scale; learning defaults; performance rating; offboarding; numbering series; hiring pipeline; support SLA; documents; CRM stage meaning; outreach; shared lists; grade master; calendar consumers. Each closes on reader + screen + flip test (add a case to `WiringLedgerTest`) + browser pass, or is written BLOCKED. **0 of them reached.** The machinery is ready: the registry, the wiring ledger, the safety scan, the screen, the module slice.
+4. Design debts F1 (the phone header shows the draft's date), F2 (the Turn on sheet repeats its table), F3 (tabs clip at 1024) in `_evidence/design-review-20261221.md`.
+5. The five-people test and the owner's walkthrough.
+6. Tell the owner: MS-046 (an unauthenticated, tenant-blind MCP leave route in g2gv0: `app/api/mcp/queryBusinessData/route.ts` and `lib/mcp/server/sql/*`), MS-057, LIM-1 (a person who moves department has earlier days re-resolved), MS-058 (the leave roles table is created by a read: nobody but a self-scoped employee sees leave requests until an administrator has opened Leave Configuration > Roles & Access once), the Leave Requests page's "Unable to load leave requests" behind a refused application, and the two pre-existing failing tests that are not mine (`AuditChangeFloorTest` create-names-the-record; two Intelligence registry tests of another session).
 
-**Order from here (each step: review the agent's files and re-run its tests MYSELF before trusting it):**
-1. When 1b reports: read its files; run `bash /d/g2g-wpa1-work/phpunit-lock.sh tests/Unit/MasterSetup tests/Feature/MasterSetup`; run migrations `2027_01_22_100200_*` and `100300_*` on DEV only (`php artisan migrate --path=<file> --force`, one at a time; save `SHOW CREATE TABLE` to `_evidence/`); then launch **1c** (`briefs/track-1c-integration.md`). Once `LeaveEngineSwitch` exists the Leave area becomes visible: that must only happen when 1c's patches are in (the engine obeyed by the real screens). If 1b lands first, keep the area hidden by NOT committing `LeaveEngineSwitch` until 1c is green, or accept a short window on dev only.
-2. When 4 reports: `php -l`, run the seed on DEV with a session file OUTSIDE the repo (`D:/dev/ms-sessions/session.json`), check the manifest, run the cleanup dry-run, then keep the organisations for the browser proof (remove at the end).
-3. When 3 reports: run its node tests + `tsc` on its files; start the backend on **8080** (`php artisan serve --port=8080`, single-threaded: probes sequential) and the front end on **3080**; open the screens in Chromium (`D:\dev\.cache\playwright`, token + cookie injection per the `g2gv0-browser-test-auth` note; `127.0.0.1` vs `localhost` matters); look at them at 1440 / 1024 / 390 px; apply Unslop / impeccable (critique) / web-design-guidelines; fix.
-4. The leave end-to-end through the real browser for A, B, C, D, E (plan Part 7, scenarios 1-9), reading rows back from the database; golden master compare; isolation checksums; endpoint matrix; mutation proofs; two-process concurrency script; MariaDB private lane for `FIND_IN_SET`.
-5. Patch the existing Leave Configuration tabs (Leave Types quota / carry-forward, Entitlements grid) to show "Managed in Leave policy" and go read-only when the API says `engine.on`; add the "Leave policy" tab to `leave-configuration/page.tsx` mounting the same component (new files + one small edit; `HolidayCalendarTab.tsx`, `use-leave.ts`, `services/hrms/leave.ts` are another session's).
-6. Encashment (a real payroll path exists, see `_evidence/p1-encashment-payroll-path.md`): policy fields + request + approval + `encash` ledger row + an earning through `hrms_emp_payroll_deduction` (mind the traps). Whole or absent: do not show its settings until all of it works.
-7. Commit the shared g2gv0 hunks ONLY (build each blob from HEAD + my hunk; helper to write: `_evidence/tools/ms_commit_hunks.py`), the `TenantProvisioner` hunk likewise; DB-CHANGELOG rows (next free number after 133, label `MS-n`) by patch.
-8. db3 (owner answer: dev and db3 together with safeguards; db3 is LIVE): for each of the four migrations in order, `zz_probe_ms_*` scratch table first, then the real file with `--database=live --path=...` one at a time, SELECT-check, record in DB-CHANGELOG. The engine stays OFF for every organisation (no `ms.leave.engine` row is written anywhere on db3). `payroll:leave-count-from` is NOT applied; produce its dry-run impact report from db3 READ-ONLY for the owner. Never push or deploy.
-9. Stage B (ranked order in `01-REQUIREMENTS-CHECKLIST.md` section 13) as time allows, each preceded by its owner question (section 14); each area closes on reader + screen + flip test + browser pass or is written BLOCKED.
-10. Final: `01-REPORT-GUJARATI.md`, `02-DECISIONS-GUJARATI.md`, `03-USER-GUIDE-GUJARATI.md` (exact URLs, role to log in as, buttons, expected results), the K12 map, the checklist, `_evidence/`; say plainly which human gates (five unaided people, the owner's walkthrough) have NOT been run; tell the owner about MS-046 (unauthenticated tenant-blind MCP leave route in g2gv0), MS-057, LIM-1; one-line percent status in every message.
+**How to run the proof again:** the back end `php -d zend_extension=php_opcache.dll -d opcache.enable_cli=1 -S 127.0.0.1:8080 .../server.php` from `public/` (without opcache every request cost 7-15 s on this machine); a front end copy (a plain copy of g2gv0 with a `node_modules` junction and a `turbopack.root` that covers both), because the shared :3000 stalled; `_evidence/e2e/README.md` for the sentinel seed and cleanup; the browser scripts in `_evidence/browser/` (`ms_ui_policy.cjs`, `ms_ui_apply.cjs`, `ms_ui_decide.cjs`, `ms_ui_surfaces.cjs`, `ms_ui_types.cjs`, `ms_ui_change.cjs`, `ms_ui_axe.cjs`).

@@ -1,0 +1,74 @@
+# Master Setup: tamara nirnay (saral Gujarati, English akshar ma)
+
+> 21 Dec 2026. Darek nirnay ma: **prashn**, **udaharan**, **mari bhalaman**, ane **aaje shu sthiti chhe**. Je nirnay tame pehla j aapya chhe te "tame aapyo" lakhelo chhe. Baaki badha me default tarike rakhya chhe; tame badlo tya sudhi e j chalse. Kai pan sachi (live) database par tamara "go" vagar nathi thayu.
+
+## A. Tame aapela traNa jawab
+
+### 1. Database: dev ane db3 saathe, safeguards sathe  (tame aapyo)
+- **Prashn:** navi tables kai database ma banavvi?
+- **Udaharan:** db3 e sachi LIVE database chhe (Future Varsity na sacha loko). Etle darek navi table pehla dev par, test paas thay pachi db3 par; db3 par pehla `zz_probe_ms_` naam no scratch table banavi ne tapaasvi, pachi j asli.
+- **Mari bhalaman:** e j rakho. Kai delete ke drop nahi; push ane deploy tame j karo.
+- **Aaje sthiti:** dev par chaar migration thaya chhe (policy versions, menu row, leave ledger, leave stamps). **db3 par haju kai nathi thayu.** Kaaran: browser ma screens ni chhelli tapas baaki chhe, ane navi tables khaali pade chhe, tethi db3 par utavad nathi. Tame "go" aapo to hu scratch-table thi shuru karu.
+
+### 2. Employee category: Field Settings ma "Employee category" dropdown  (tame aapyo)
+- **Udaharan:** HR "Add/Edit Employee" ma "Permanent / Contract / Probation" pasand kare. "Contract staff ni alag leave policy" e j dropdown vanchi ne lagu thay. Employee table ma navo column nathi.
+- **Aaje sthiti:** "category" level banyu chhe ane test thayu chhe. Screen category no option **fakt tyare j batave jyare organisation ma `employee_category` field hoy**; nahi to e option dekhato j nathi (adhuru ke grey nahi).
+
+### 3. Payroll bug: badha organisation mate sudharo, pan surakshaa sathe  (tame aapyo)
+- **Prashn:** Ramesh nu leave haju "pending" chhe (approve nathi thayu), chhata payroll ma e divas "paid leave" tarike ganay chhe. Withdraw karelu leave pan ganay chhe.
+- **Mari surakshaa:** sudharo **fakt aavta payroll mahina thi** lagu thay; juna mahina, locked mahina ane juna payslip e j rahe. Deploy pehla "kai organisation ma ketla loko ni pagar par asar" evo impact report tame juo.
+- **Aaje sthiti:** code taiyaar ane test thayelo chhe, pan **koi organisation mate chalu nathi** (`payroll:leave-count-from` haju `--apply` thayu nathi). **Impact report haju banavyo nathi** (e db3 ma fakt vaanchi ne j banay; tame kaho tyare banavish).
+
+## B. Baaki nirnay (default tarike me rakhya chhe)
+
+### D4. Koi badlav kari shake?
+- **Default:** fakt Administrator. HR ne aapvu hoy to Role & Permissions ma profile mujab tame j aapo (view / add / edit / delete alag).
+- **Udaharan:** HR ne fakt "view" aapo to e policy vaanchi shake, pan save nahi kari shake (e test thayu chhe).
+- **Mari bhalaman:** pehla Administrator j; pachhi HR Manager ne edit.
+
+### D5. Policy badalo to junu shu thay?
+- **Udaharan:** Org A ma 1 April thi 21 ni jagya e 24 divas karo. Navi policy **aagal ni tarikh thi** lagu thay. Pehla na grant, approved leave ane pagar e j rahe, kem ke darek nirnay potani tarikh ni policy mujab j ganay chhe.
+- **Retro (pachhal ni tarikh thi) option aapyo nathi.**
+- **Mari bhalaman:** e j rakho. Pachhal ni tarikh thi badalvu hoy to "adjust" divas ek ek vyakti ne aapva (haju screen ma nathi).
+- **Ek maryada (LIM-1):** jo koi vyakti department badle, to tena juna divaso nu "kai department ni policy" e **aaj ni** department mujab fari ganay chhe. Policy ni edit juna divas ne nathi badalti, pan department badlavi ne badlay chhe.
+
+### D6. Chalu kevi rite karvu ("Turn on")?
+- **Default:** organisation junu j chalavse jyaa sudhi tame "Turn on" confirm na karo. Turn on **aaj ni tarikh thi** j thay (bhavishya ni tarikh nathi, kem ke opening balance aajnu hoy chhe).
+- **Turn on vakhate be rite:** (1) **"Aaje bacheli rajaa"** (juna system ma je bachelu hoy te), (2) **"Navi niyam mujab"** (jaane navi policy leave-year ni shuruaat thi j lagu hati). Jo organisation ma juni allocation j nathi, to default (2).
+- **Udaharan (Org A, 21 divas yearly):** juni allocation nathi, etle darek ne **21** thi shuruaat; je loko ne 1 April pachhi joined thaya temne mahina pramane bhaag.
+- **Mari bhalaman:** juni allocation hoy to (1), nahi to (2). Screen sauthi pehla farak ni yaadi (juno balance → navo balance) batave chhe.
+
+### D7. Presets ("Once a year" / "Every month" / paid leave)
+- **Default:** e fakt **udaharan** chhe, kanoon nahi. Darek number badli shakay.
+- **Kaaran:** rajaa na kanoon rajya pramane alag chhe; encashment par tax no niyam 2023 ma badlayo ane navo Income-tax Act aavyo. Tax ni ganatri payroll ma rahe, Master Setup ma nahi.
+
+### D8. Menu ma sthan
+- **Default:** nine-grid launcher ma "Setup and configuration" ma **8mi row** "Master Setup"; ane HRMS ni down-arrow pattee pan (same records, same API, same rights).
+- **Aaje sthiti:** registry ma entry banavi chhe ane launcher ni test (7+7 row) jaan-bujhi ne 8 row mate badli chhe. **Haju commit nathi thayu** (g2gv0 ma bijha sessions ni file ma mari line bhelvani baaki chhe).
+
+### D9. CRM
+- Signals ane Ingestion frozen; hu e ne aadhu nathi. Master Setup koi CRM table vaanche ke lakhe nahi. Fakt `DB-CHANGELOG` ma MS-1..MS-4 rows jodi chhe (ane CRM log ma ek line).
+
+### D10. Payroll ni moti file
+- Refactor nahi. Fakt leave-ganatri nu D3-mujab sudhaaro. **Pagar-kapat no dar (LOP)** payroll no junoj rule (mahina na divas par bhaag). PF/PT/ESIC jevu statutory aa vakhte nahi.
+- **Pending leave (build vakhate mem nakki karyu):** sudhaarela mahina thi pending leave payroll ni ganatri ma **koi asar na kare**; approve thay tyare j ganay. Jo tame ichchho ke pending ne "paid" gano, to e ek line no farak chhe.
+
+### D11. Leave year
+- **Default:** leave year ni shuruaat no mahino **policy ma** lakhelo (default April = aaje jevu). Je organisation "Turn on" nathi karti tenu April hardcoded j rahe chhe, etle junu byte-barabar chalu rahe.
+- Calendar-year ane joining-anniversary cycle haju nathi (pachhi).
+
+### D12. Juna "side door" endpoints (leave-apply, leave-authorisation-store)
+- Suraksha na sudhaara **badha** organisation mate (tenant, permission, status guard). Navi policy na niyam **fakt turn-on thayela** organisation mate. Mobile app no response ane group delegate approver e j rahe.
+- **Udaharan:** pehla koi pan id aapi ne bija organisation nu leave approve thai shakatu; have nahi.
+
+### D13. Rajaa kyare male (accrual na niyam)
+- Fakt active employee; chhodi gayela ne navi grant nahi (juni leave e j rahe); bhoot-kaali tarikh nahi; ganatri organisation na timezone ma.
+- **Divas nu balance te divas ni sanje (divas puro thaya pachhi) nu ganay.** Etle ek divas ni grant te j divase male, ane te divase leave leva ma te divas nu balance vaparay.
+
+### D14. Rajaa ni kimat (encashment)
+- **Aaje sthiti: BLOCKED / banavyu nathi.** Payroll ma "ek var no earning" jodvano rasto chhe (Payroll Deduction screen), pan teni ghani jaal chhe: head ne structure ma hovo j joiye, `day_count` '1' hovo joiye, Jan-Mar ma year+1, ane month-lock ne gane nahi.
+- **Tamara mate prashn (Gujarati ma):** (1) kai pay head ma jamaa thase? (2) dar kevi rite: "basic / 30" ke "mahina na divas"? (3) kitla divas rakhvi pade? (4) tax ni ganatri payroll kare?
+- **Whole-or-absent:** jyaa sudhi aa puru na thay tya sudhi encashment ni setting **screen par dekhati j nathi**.
+
+### D15. Kaam kyare "puru"?
+- Ek area tyare j "puru" jyare teno reader, screen, flip-test ane browser pass badha green. "Pachhi karishu" ne puru nathi ganatu. Aa report ma jo kai **NOT RUN / BLOCKED / NOT REACHED** hoy, to te spasht lakhyu chhe.

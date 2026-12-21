@@ -1,0 +1,10 @@
+Master Setup concurrency proof, organisation D (never turned on), 21 Dec 2026, dev MariaDB 10.11, two PHP processes (127.0.0.1:8080 and 127.0.0.1:8081), requests released together by a barrier.
+Output of `python ms_concurrency.py` (the run that found the answer to race 1; check 1 below was then rewritten to say what is really required):
+
+PASS the leave roles table is there
+FAIL(as first written: "exactly one accepted") 1. the same days applied for twice at once -> 201 "Leave applied successfully" id 249 | 200 "Leave request updated successfully" id 249
+      meaning: the leave screen treats a second application for the same days as a re-submission of the first; BOTH answered 2xx and BOTH name request 249.
+PASS 1. and exactly one request exists for those days (1 row)
+PASS 2. two requests that each fit the balance alone but not together: exactly one accepted (Priya had 10.0 Casual days left before the race)
+PASS 3. two approvals of one pending request: exactly one took effect, and the request is approved once
+PASS 4. an approval and a rejection of one pending request: exactly one took effect, and the final state is the winner's
