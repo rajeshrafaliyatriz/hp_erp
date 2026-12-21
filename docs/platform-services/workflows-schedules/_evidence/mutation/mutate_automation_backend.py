@@ -76,6 +76,9 @@ FD = D + 'Registry/FieldDef.php'
 TF, OL, TC = 'app/Services/Talent/OnboardingJourneyFactory.php', 'app/Services/Events/OnboardingLauncher.php', 'config/automation.php'
 T_S2_STEP = ['tests/Feature/Automation/TalentProviderTest.php', 'tests/Feature/Automation/OnboardingStepWithReactorTest.php']
 T_S2_OLD = ['tests/Feature/Automation/OnboardingStepWithReactorTest.php', 'tests/Feature/Talent/OnboardingLauncherCharacterisationTest.php']
+# Stage B, card 8: the two moments of the Process builder a workflow may listen to (ProcessProvider).
+PP = D + 'Registry/Providers/ProcessProvider.php'
+T_PROC = ['tests/Feature/Automation/ProcessProviderTest.php']
 
 MUTATIONS = [
     # ── the schedule clock ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -268,6 +271,11 @@ MUTATIONS = [
     ('QR-107', 'omitting disabled on save re-enables an existing disabled task', SC, [("if ($request->exists('disabled')) {", "if (true) {")], T_WS79A),
     ('QR-108', 'a second Run now request starts while the first request holds its lock', SC, [("if (! $manualLock->get()) {", "if (false) {")], T_WS79C),
     ('QR-109', 'a course that does not exist in this organisation can pass validation', AS, [("if (! $known[$courseId]) {", "if (false) {")], T_MP),
+    ('QR-110', 'a finished process names a person as its subject, so personal workflows may listen for it', PP, [("], null, 'Every step of a run of a process is done.", "], 'entity_id', 'Every step of a run of a process is done.")], T_PROC),
+    ('QR-111', 'the step-attention moment is filed under another module, so the wrong people see and may edit it', PP, [("'process.step.attention', 'A process step needs attention', 'task'", "'process.step.attention', 'A process step needs attention', 'platform'")], T_PROC),
+    ('QR-112', 'the process name is not a fact a condition may name, so a workflow cannot be limited to one process', PP, [("                new FieldDef('process_name', 'The process', 'string', [], 'process_name'),\n                new FieldDef('run_name', 'This run of it', 'string', [], 'run_name'),\n            ], null, 'Every step", "                new FieldDef('run_name', 'This run of it', 'string', [], 'run_name'),\n            ], null, 'Every step")], T_PROC),
+    ('QR-113', 'the provider is not listed in config/automation.php, so no organisation is ever offered the two moments', TC, [("        \\App\\Domain\\Automation\\Registry\\Providers\\ProcessProvider::class,\n", "")], T_PROC),
+    ('QR-114', 'the finished-process moment listens for an event name the Process builder never writes', PP, [("new TriggerDef('process.run.completed',", "new TriggerDef('process.run.complete',")], T_PROC),
 ]
 
 

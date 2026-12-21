@@ -408,3 +408,31 @@ Real Chromium setup `14 pass`, My approvals strict audit `5 pass`, desktop/mobil
 નાનું ઉદાહરણ: કોઈ approval pending ન હોય ત્યારે હવે માત્ર **Nothing is waiting for you.** દેખાય છે; ખોટું `0 requests...` ફરીથી નથી દેખાતું.
 
 સંપૂર્ણ evidence: `_evidence/codex/card5-impeccable-20261218.md` અને `_evidence/design/impeccable-card5-audit.md`.
+
+
+## ભાગ ૨૭. ૨૧ ડિસેમ્બર ૨૦૨૬: Codex નું બાકી કામ Claude એ પૂરું કર્યું (module screens માં panel, Process ના બે પ્રસંગ, drawer નું Close)
+
+> આ લખાણ મૂળ ગુજરાતી વાચકે વાંચ્યું નથી.
+
+**પૃષ્ઠભૂમિ:** Codex નું Card ૦ થી ૬ ૧૮ ડિસેમ્બરે પૂરું થયું, પછી તેની મર્યાદા પૂરી થઈ. બાકીનું મેં પૂરું કર્યું. Codex ના ૪ સુધારા (replay ની પરવાનગી, `disabled` સાચવવું, Run now નું તાળું, course ની ચકાસણી) મેં કોડમાં જાતે વાંચ્યા: કોઈ ખામી મળી નથી.
+
+**શું બન્યું:**
+1. **Module ની પોતાની screen માં Workflows (Card 7):** Learning, HR, Capability Intelligence ના Dashboard માં નીચે, અને Talent > Performance માં નવો **Workflows** tab. એ જ panel, એ જ API, ફક્ત પોતાના module ના workflows. માર્ગદર્શિકા ભાગ ૧૮.
+2. **Process ના બે પ્રસંગ (Card 8):** **A process is finished** અને **A process step needs attention**. ઉદાહરણ: "Employee onboarding" પૂરી થાય એટલે HR ને સૂચના. માર્ગદર્શિકા ભાગ ૧૯.
+3. **Drawer નું Close (X) (WS-081):** દેખાવ એ જ, પણ ક્લિક કરવાની જગ્યા ૧૬ px ને બદલે ૪૦ px.
+
+**ચકાસણી (મેં ચલાવી):**
+| શું | પરિણામ |
+|---|---|
+| Automation ના બધા ટેસ્ટ | **૬૩૭ લીલા** (૨,૮૯૫ ચકાસણી) |
+| Process ના પ્રસંગો ની તોડફોડ | **૫ માંથી ૫ પકડાઈ** |
+| Module screens ના ટેસ્ટ | ૧૦ માંથી ૧૦; દરેક screen ની જોડ તોડી તો ટેસ્ટ લાલ થયો |
+| આજુબાજુના ટેસ્ટ (Competency, Drawer) | ૧૧૫ અને ૫૨ લીલા |
+| બાકીના (Platform, Leave, Talent, MariaDB 10.1) | **243 ટેસ્ટ, 1669 ચકાસણી) લીલા** |
+| Routes | આ કામે ઉમેરેલો કોઈ route દરવાજા વગરનો નથી |
+
+**જે નથી થયું, સીધું:**
+- **સાચા બ્રાઉઝરમાં** આ ચાર screens અને ફોન પરનું drawer જોયું નથી. (Module ની screens મેનુ-પંક્તિ વગર sentinel સંસ્થામાં ખુલતી નથી.) તમે એક વાર જોઈ લો.
+- **Performance માટે પ્રસંગો (triggers) નથી:** Performance વિભાગ કોઈ event લખતો જ નથી. Schedule વાળા અને "Run now" વાળા workflows ચાલે છે (દા.ત. દર સોમવારે "ટીમના goals જુઓ"). Triggers માટે Performance ના back end માં નવા events ઉમેરવા પડે: તમારા શબ્દ પછી.
+- **"Start a process" step નથી:** builder માં process પસંદ કરવાની યાદી અને Process builder ની ફાઇલમાં નાનું wrapper જોઈએ. તમે કહો તો કરીશ.
+- Cold review (નવા વાચક દ્વારા) નથી; ફક્ત મારી પોતાની સમીક્ષા.

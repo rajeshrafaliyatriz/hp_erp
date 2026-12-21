@@ -181,3 +181,7 @@ Stage B step **S2 is DONE** (`00-PROGRESS.md` 14.15): the Talent step, its templ
 ## Update, 16 Dec 2026 afternoon: the work is being handed to Codex
 
 The owner will hand the remaining work to Codex when Claude's usage limit ends. Start from `codex-handover/00-READ-ME-FIRST.md` (it names the other documents), not from section 17 above (that prompt is for a Claude session). Two corrections to what is written above: **the live clock exists** (db3 shows a heartbeat and a ledger row every 30 minutes since 15 Dec 14:00 UTC), **but at a 30-minute cadence, not every minute** (WS-083); and Card 1 of the new plan (`_evidence/codex/triage-WS-open-findings.md`) re-measured the open findings of section 5 (`00-PROGRESS.md` 14.16).
+
+## Update, 21 Dec 2026: Cards 0 to 9c are done
+
+Codex did Cards 0 to 6 (18 Dec); Claude finished Card 7 (the panel in the LMS, HR, Capability and Performance screens), Card 8 (the two Process moments; the "Start a process" action is NOT built), Card 9c (WS-081) and the route inventory (`00-PROGRESS.md` 14.28). Open: a real-browser pass of the four host screens and of the drawer at 390 px; Performance triggers (the Performance back end writes no event); the "Start a process" action; a cold review by a fresh reader; the owner's decisions listed in 14.28 and in `_evidence/codex/triage-WS-open-findings.md`.

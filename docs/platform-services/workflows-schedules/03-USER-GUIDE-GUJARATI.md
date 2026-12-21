@@ -233,3 +233,24 @@ Workflowમાં **Save and switch on** દબાવ્યા પછી require
 જો કોઈ approval pending ન હોય તો **My approvals**માં સીધું **Nothing is waiting for you.** દેખાશે. ખાલી યાદીમાં ખોટો `0 requests...` count બતાવવામાં આવતો નથી. જો જૂની Leave અથવા Offer requests લાવી ન શકાય તો screen તે વાત અલગથી કહે છે; તેને સંપૂર્ણ ખાલી list સમજી ન લેવી.
 
 નાનું ઉદાહરણ: HR manager page ખોલે અને કોઈ workflow question ન હોય તો એક જ સ્પષ્ટ empty message વાંચે, પછી જરૂર હોય તો **Refresh** દબાવે.
+
+
+## ૧૮. દરેક module ની પોતાની screen માં તેના Workflows
+
+હવે module ની screen છોડ્યા વગર જ તેના workflows દેખાય છે, મધ્યવર્તી **Workflows** screen જેવી જ યાદી, એ જ બટનો (**Run now** સહિત) અને એ જ **Workflows** / **History** tab. ક્યાં દેખાય છે:
+- **Learning** (LMS) dashboard: નીચે **Learning workflows**.
+- **HR** dashboard: નીચે **HR workflows**.
+- **Capability Intelligence > Dashboard**: નીચે **Capability workflows**.
+- **Talent > Performance**: ઉપરના tab માં નવો **Workflows** tab (**Performance workflows**).
+
+દરેક screen ફક્ત પોતાના module ના workflows બતાવે છે. HR screen માં Learning નો workflow નહીં દેખાય, અને કોઈ વ્યક્તિ બીજા module નો workflow જોઈ કે બદલી શકે નહીં (એ નિયમ server પર છે, screen પર નહીં).
+
+નાનું ઉદાહરણ: HR manager **HR** dashboard ખોલે, નીચે **HR workflows** માં "Welcome a new joiner" જુએ અને **Run now** દબાવે. એ જ વ્યક્તિ **Learning** dashboard ખોલે તો ત્યાં "Welcome a new joiner" નહીં, ફક્ત learning ના workflows દેખાય.
+
+## ૧૯. Process બાબતે બે નવા પ્રસંગ (When)
+
+Workflow બનાવતી વખતે **When** માં હવે બે નવા પ્રસંગ મળે છે (module: Task management): **A process is finished** (process ના બધા step પૂરા) અને **A process step needs attention** (કોઈ step આગળ વધી શકતું નથી, કારણ સાથે). Condition માં **The process**, **This run of it**, અને step માટે **The step** અને **Why it needs attention** વાપરી શકાય.
+
+નાનું ઉદાહરણ: "Employee onboarding" process પૂરી થાય ત્યારે HR ને સૂચના મોકલવી હોય તો **When** = A process is finished, **If** = The process = Employee onboarding, **Then** = સૂચના (notice) મોકલો.
+
+આ પ્રસંગો કોઈ એક વ્યક્તિ વિશે નથી, એટલે ફક્ત **whole organisation** કે **role** માટેના workflow તેમને સાંભળી શકે; personal workflow નહીં. **Process શરૂ કરવાનું step ("Start a process") હજી બન્યું નથી**: તે માટે builder માં process પસંદ કરવાની યાદી અને Process builder ની પોતાની ફાઇલમાં એક નાનું wrapper જોઈએ.

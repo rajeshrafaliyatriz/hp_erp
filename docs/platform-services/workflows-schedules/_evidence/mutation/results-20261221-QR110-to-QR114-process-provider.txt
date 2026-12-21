@@ -1,0 +1,16 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-21 10:24
+baseline (no mutation): OK (637 tests, 2895 assertions)
+
+QR-110 CAUGHT               a finished process names a person as its subject, so personal workflows may listen for it
+        by: test_a_workflow_on_a_process_moment_saves_for_a_whole_organisation_but_not_as_a_personal_one; test_the_provider_declares_the_two_moments_for_the_task_module_with_no_one_person_as_subject
+QR-111 CAUGHT               the step-attention moment is filed under another module, so the wrong people see and may edit it
+        by: test_the_provider_declares_the_two_moments_for_the_task_module_with_no_one_person_as_subject
+QR-112 CAUGHT               the process name is not a fact a condition may name, so a workflow cannot be limited to one process
+        by: test_a_condition_on_the_process_name_lets_only_that_process_through; test_the_provider_declares_the_two_moments_for_the_task_module_with_no_one_person_as_subject
+QR-113 CAUGHT               the provider is not listed in config/automation.php, so no organisation is ever offered the two moments
+        by: test_the_provider_is_listed_in_the_shipped_config_so_a_real_organisation_is_offered_it
+QR-114 CAUGHT               the finished-process moment listens for an event name the Process builder never writes
+        by: test_a_condition_on_the_process_name_lets_only_that_process_through; test_a_finished_process_tells_the_workflows_owner_in_the_name_of_that_run; test_a_workflow_on_a_process_moment_saves_for_a_whole_organisation_but_not_as_a_personal_one
+
+TOTAL: CAUGHT 5, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)
