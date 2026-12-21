@@ -2,7 +2,7 @@
 
 **How to use.** Do exactly one card per turn, in this order. Run the loop of `00-READ-ME-FIRST.md` section 5 inside every card that changes something. A card is DONE only when every line of its **Gate** has evidence (command + real output) in `00-PROGRESS.md`; otherwise say NOT DONE and why. Tags: **AUTO** = proceed when the previous card's gate is met; **OWNER GATE** = ask first, build only after his answer; **BLOCKED** = cannot start yet, write that in the log and take the next card. Log sections start at `14.17` (`14.16` is Claude's handover entry); finding ids at `WS-084`; mutants `QR-106` / `FM-32`.
 
-**Status 21 Dec 2026.** Cards 0 to 6 were done by Codex (18 Dec). Cards 7, 8 (the two Process moments only: the "Start a process" action is not built) and 9c were done by Claude (21 Dec, `00-PROGRESS.md` 14.28). Still open: a real-browser pass of the four host screens, Performance triggers, "Start a process", a cold review (Card 10), and the owner decisions of Card 9.
+**Status 21 Dec 2026.** Cards 0 to 6 were done by Codex (18 Dec). Cards 7, 8 (the two Process moments only: the "Start a process" action is not built) and 9c were done by Claude (21 Dec, `00-PROGRESS.md` 14.28). Card 10 was done by a fresh agent (`_evidence/codex/cold-review-20261221.md`): no High finding, four fixed (WS-095 to WS-098), the rest registered (WS-088 to WS-094, WS-099). The Performance goal trigger exists (`14.29`). Still open: a real-browser pass of the host screens (the dev database takes no writes: WS-087), "Start a process", the open findings above, and the owner decisions of Card 9.
 
 ---
 

@@ -162,7 +162,7 @@ class OnboardingJourneyFactory
         try {
             return Cache::lock(self::journeyLockKey($tenant, (int) $offer->id), self::LOCK_SECONDS)->block($this->lockWaitSeconds(), fn () => $this->startOnce($offer, $tenant, $actorId));
         } catch (LockTimeoutException) {
-            throw new \RuntimeException('Another process is starting the onboarding of offer ' . (int) $offer->id . ' at this moment; this attempt waited for it and gave up, and the other process makes the journey.');
+            throw new OnboardingBusyException('Another process is starting the onboarding of offer ' . (int) $offer->id . ' at this moment; this attempt waited for it and gave up, and the other process makes the journey.');
         }
     }
 

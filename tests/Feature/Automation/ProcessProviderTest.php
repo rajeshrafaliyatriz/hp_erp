@@ -69,7 +69,7 @@ class ProcessProviderTest extends TestCase
         $this->assertSame(['task', 'task'], [$triggers['process.run.completed']['module'], $triggers['process.step.attention']['module']]);
         $this->assertSame([false, false], [$triggers['process.run.completed']['has_subject'], $triggers['process.step.attention']['has_subject']], 'a run is about a process, not about one person');
         $this->assertSame(['process_name', 'run_name'], collect($triggers['process.run.completed']['fields'])->pluck('key')->all());
-        $this->assertSame(['process_name', 'run_name', 'step_title', 'reason'], collect($triggers['process.step.attention']['fields'])->pluck('key')->all());
+        $this->assertSame(['process_name', 'run_name', 'step_title'], collect($triggers['process.step.attention']['fields'])->pluck('key')->all(), 'the reason is a machine code and is not offered to people');
         $this->assertSame([], collect($catalogue['actions'])->where('module', 'task')->values()->all(), 'no step is offered yet: "Start a process" is not built');
     }
 
@@ -120,15 +120,15 @@ class ProcessProviderTest extends TestCase
         $this->assertSame(0, DB::table(Tables::RUN)->where('automation_id', $id)->count());
     }
 
-    public function test_a_step_that_needs_attention_can_be_listened_to_with_its_reason(): void
+    public function test_a_step_that_needs_attention_can_be_listened_to_by_the_steps_title(): void
     {
         $id = $this->workflow([
             'trigger' => ['kind' => 'event', 'event' => 'process.step.attention', 'subject' => 'any'],
-            'conditions' => [['field' => 'reason', 'op' => '=', 'value' => 'no_assignee']],
+            'conditions' => [['field' => 'step_title', 'op' => '=', 'value' => 'Collect documents']],
             'steps' => [['key' => 'told', 'type' => 'notify', 'when' => [], 'params' => ['to' => 'owner', 'title' => '{{step_title}} has nobody to do it', 'body' => 'Please choose a person.']]],
         ], ['name' => 'Stuck step', 'module' => 'task', 'scope_type' => 'tenant']);
-        $this->happen('process.step.attention', 77, $this->finished() + ['step_title' => 'Collect documents', 'reason' => 'no_assignee']);
-        $this->happen('process.step.attention', 78, $this->finished() + ['step_title' => 'Sign', 'reason' => 'inactive_user', 'run_id' => 78]);
+        $this->happen('process.step.attention', 77, $this->finished() + ['step_title' => 'Collect documents', 'reason' => 'assignee_not_active']);
+        $this->happen('process.step.attention', 78, $this->finished() + ['step_title' => 'Sign', 'reason' => 'needs_outcome', 'run_id' => 78]);
 
         (new Tick())->run();
 

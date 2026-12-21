@@ -254,3 +254,25 @@ Workflow બનાવતી વખતે **When** માં હવે બે ન
 નાનું ઉદાહરણ: "Employee onboarding" process પૂરી થાય ત્યારે HR ને સૂચના મોકલવી હોય તો **When** = A process is finished, **If** = The process = Employee onboarding, **Then** = સૂચના (notice) મોકલો.
 
 આ પ્રસંગો કોઈ એક વ્યક્તિ વિશે નથી, એટલે ફક્ત **whole organisation** કે **role** માટેના workflow તેમને સાંભળી શકે; personal workflow નહીં. **Process શરૂ કરવાનું step ("Start a process") હજી બન્યું નથી**: તે માટે builder માં process પસંદ કરવાની યાદી અને Process builder ની પોતાની ફાઇલમાં એક નાનું wrapper જોઈએ.
+
+
+## ૨૦. Performance: goal સાચવાય ત્યારે workflow
+
+**Talent > Performance** ના **Workflows** tab માં (અથવા મધ્યવર્તી Workflows screen માં) નવું બનાવતી વખતે **When** માં એક નવો પ્રસંગ મળે છે: **A performance goal is saved**. કોઈનો goal ઉમેરાય કે બદલાય ત્યારે workflow શરૂ થાય; workflow **એ વ્યક્તિ વિશે** હોય છે જેનો goal છે. **If** માં **The goal's status** (draft, active, achieved, partially_achieved, missed, cancelled) અને **The goal** (શીર્ષક) વાપરી શકાય; **Then** માં સૂચના (notice) વગેરે.
+
+નાનું ઉદાહરણ: **When** = A performance goal is saved, **If** = The goal's status = achieved, **Then** = તેમના reporting manager ને સૂચના. આથી "Close 20 deals" achieved થાય ત્યારે manager ને ખબર પડે.
+
+બે વાત જાણી લો:
+- **દરેક save ગણાય છે.** Achieved goal નું શીર્ષક ફરી સાચવો તો workflow ફરી શરૂ થાય. એટલે સૂચના એક કરતાં વધુ વાર આવી શકે.
+- **Goal કાઢી નાખો** ત્યારે પણ પ્રસંગ બને છે, પણ તેમાં status હોતો નથી. **If** માં status મૂકશો તો કાઢી નાખવાથી workflow શરૂ નહીં થાય.
+
+**Performance screen મેનુમાં છુપાયેલી છે:** "Performance Reviews & Appraisals" ની મેનુ-પંક્તિ (id 49) dev અને live બંને પર status ૦ છે. જ્યાં સુધી તે ચાલુ ન થાય ત્યાં સુધી સામાન્ય યુઝર Performance screen (અને તેનો Workflows tab) મેનુમાંથી ખોલી શકતા નથી; મધ્યવર્તી **Workflows** screen તો ખુલે જ છે.
+
+
+## ૨૧. જો તમને workflows જોવાનો અધિકાર ન હોય
+
+Module ની screen (Learning, HR, Capability Dashboard, Performance) પર નીચેનો **Workflows** ભાગ ફક્ત તેમને જ દેખાય છે જેમને તે module ના workflows જોવાનો અધિકાર છે. અધિકાર ન હોય તો આ ભાગ screen પર દેખાતો જ નથી: કોઈ ભૂલનું ખોખું નહીં, કોઈ "Try again" નહીં. મધ્યવર્તી **Workflows** screen પર એવી વ્યક્તિને હજી પણ સાદા શબ્દોમાં કહેવાય છે કે અધિકાર નથી.
+
+નાનું ઉદાહરણ: કોઈ employee **Learning dashboard** ખોલે અને તેને workflows નો અધિકાર ન હોય તો dashboard પહેલાં જેવો જ સ્વચ્છ દેખાય; Administrator તે જ dashboard પર નીચે **Learning workflows** પણ જુએ.
+
+અધિકાર આપવો હોય તો **Role & Permissions** માં તે module ની Workflows પંક્તિ પર View (ફેરફાર માટે Edit) આપો.

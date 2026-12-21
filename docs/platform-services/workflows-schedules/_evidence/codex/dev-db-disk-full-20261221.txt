@@ -1,0 +1,20 @@
+READ-ONLY look at the dev database host on 21 Dec 2026 (connection mysql, 202.47.117.220), taken when the sentinel seed failed with 'Lock wait timeout exceeded' on its first INSERT (school_setup, id 99201).
+The sessions below are another user's (vivek_user from 202.47.117.61), not this effort's. State 'Waiting for someone to free space' is MariaDB's disk-full wait. time = seconds.
+
+school_setup rows with the sentinel ids: []
+{"trx_id":180409679,"trx_state":"RUNNING","trx_started":"2026-12-20 16:32:48","trx_mysql_thread_id":1614864,"q":"update `ai_pipeline_shared_state` set `state_value` = '{\\\"status\\\":\\\"running\\\",\\\"ctx\\\":{\\\"","trx_rows_locked":1}
+{"trx_id":180409681,"trx_state":"RUNNING","trx_started":"2026-12-20 16:32:49","trx_mysql_thread_id":1615118,"q":"insert into `ai_agent_runs` (`run_reference`, `agent_id`, `agent_key`, `trigger_type`, `tr","trx_rows_locked":0}
+{"trx_id":180409688,"trx_state":"RUNNING","trx_started":"2026-12-20 16:32:58","trx_mysql_thread_id":1614797,"q":"insert into `ai_agent_runs` (`run_reference`, `agent_id`, `agent_key`, `trigger_type`, `tr","trx_rows_locked":0}
+{"trx_id":180409690,"trx_state":"RUNNING","trx_started":"2026-12-20 16:33:02","trx_mysql_thread_id":1612013,"q":"insert into `ai_usage_events` (`product`, `ai_module`, `provider`, `model`, `source`, `inp","trx_rows_locked":0}
+{"trx_id":180409692,"trx_state":"RUNNING","trx_started":"2026-12-20 16:33:04","trx_mysql_thread_id":1612538,"q":"insert into `ai_usage_events` (`product`, `ai_module`, `provider`, `model`, `source`, `inp","trx_rows_locked":0}
+{"trx_id":180409695,"trx_state":"RUNNING","trx_started":"2026-12-20 16:33:08","trx_mysql_thread_id":1613522,"q":"insert into `ai_usage_events` (`product`, `ai_module`, `provider`, `model`, `source`, `inp","trx_rows_locked":0}
+{"trx_id":180409694,"trx_state":"RUNNING","trx_started":"2026-12-20 16:33:08","trx_mysql_thread_id":1614396,"q":"insert into `ai_usage_events` (`product`, `ai_module`, `provider`, `model`, `source`, `inp","trx_rows_locked":0}
+{"trx_id":180409698,"trx_state":"RUNNING","trx_started":"2026-12-20 16:33:10","trx_mysql_thread_id":1612659,"q":"insert into `ai_usage_events` (`product`, `ai_module`, `provider`, `model`, `source`, `inp","trx_rows_locked":0}
+{"id":1614864,"user":"vivek_user","host":"202.47.117.61:40484","time":65130,"state":"Waiting for someone to free space","info":"update `ai_pipeline_shared_state` set `state_value` = '{\\\"status\\\":\\\"r"}
+{"id":1615118,"user":"vivek_user","host":"202.47.117.61:43448","time":65129,"state":"Commit","info":"insert into `ai_agent_runs` (`run_reference`, `agent_id`, `agent_key`,"}
+{"id":1614797,"user":"vivek_user","host":"202.47.117.61:39722","time":65120,"state":"Commit","info":"insert into `ai_agent_runs` (`run_reference`, `agent_id`, `agent_key`,"}
+{"id":1612013,"user":"vivek_user","host":"202.47.117.61:51780","time":65116,"state":"Commit","info":"insert into `ai_usage_events` (`product`, `ai_module`, `provider`, `mo"}
+{"id":1612538,"user":"vivek_user","host":"202.47.117.61:53278","time":65114,"state":"Commit","info":"insert into `ai_usage_events` (`product`, `ai_module`, `provider`, `mo"}
+{"id":1614396,"user":"vivek_user","host":"202.47.117.61:35664","time":65109,"state":"Commit","info":"insert into `ai_usage_events` (`product`, `ai_module`, `provider`, `mo"}
+{"id":1613522,"user":"vivek_user","host":"202.47.117.61:57514","time":65109,"state":"Commit","info":"insert into `ai_usage_events` (`product`, `ai_module`, `provider`, `mo"}
+{"id":1614181,"user":"vivek_user","host":"202.47.117.61:34152","time":65108,"state":"Commit","info":"insert into `ai_usage_events` (`product`, `ai_module`, `provider`, `mo"}

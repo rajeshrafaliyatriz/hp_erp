@@ -1,0 +1,65 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (644 tests, 2936 assertions)",
+    "seconds": 295.0,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 3,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-120",
+      "what": "a busy offer lock fails the onboarding step instead of asking the engine to try again later",
+      "file": "app/Domain/Automation/Registry/Providers/TalentProvider.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\TalentProviderTest::test_a_busy_offer_lock_makes_the_step_wait_for_a_retry_and_does_not_fail_the_run"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 18.5,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-121",
+      "what": "a question opened by a first attempt that died before its notice is never announced on a later look",
+      "file": "app/Domain/Automation/Approval/ApprovalSteps.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_a_question_whose_first_notice_was_never_recorded_tells_the_people_on_the_next_look_and_only_once"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 72.6,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-122",
+      "what": "the factory refuses a busy lock with a plain exception, so a workflow cannot tell it from a failure",
+      "file": "app/Services/Talent/OnboardingJourneyFactory.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\OnboardingStepWithReactorTest::test_a_caller_who_must_make_the_journey_does_not_while_another_caller_is_making_it_and_says_why_in_words"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/TalentProviderTest.php",
+        "tests/Feature/Automation/OnboardingStepWithReactorTest.php"
+      ],
+      "seconds": 42.4,
+      "restored_identical": true
+    }
+  ]
+}

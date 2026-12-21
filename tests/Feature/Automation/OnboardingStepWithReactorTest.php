@@ -342,6 +342,7 @@ class OnboardingStepWithReactorTest extends TestCase
         }
 
         $this->assertNotNull($refused, 'the second caller did not go ahead');
+        $this->assertInstanceOf(\App\Services\Talent\OnboardingBusyException::class, $refused, 'a workflow step can tell this apart from a failure and ask again later');
         $this->assertSame('Another process is starting the onboarding of offer ' . $offer . ' at this moment; this attempt waited for it and gave up, and the other process makes the journey.', $refused->getMessage());
         $this->assertSame(0, $this->onbCount('talent_onboarding_journeys'), 'and made nothing');
         $this->assertFalse(Cache::lock('onboarding:journey:' . self::ORG . ':' . $offer, 5)->get(), 'the other caller still holds its lock: a refused caller does not take it away');

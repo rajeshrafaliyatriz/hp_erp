@@ -16,7 +16,9 @@ use App\Domain\Automation\Registry\TriggerDef;
  *
  *   process.run.completed   Every step of a run is done. About the RUN, not about one person, so it has no subject: only role and whole-organisation workflows may
  *                           listen for it (the same rule as a skill gap).
- *   process.step.attention  A step cannot go on (nobody can do it, for the reason in the payload) and the process owner has to act. Once per step and reason.
+ *   process.step.attention  A step cannot go on (nobody can do it) and the process owner has to act. Once per step and reason. The payload's `reason` is a machine code
+ *                           (`assignee_not_active`, `task_deleted`, `needs_outcome`, `no_school_year`), which a person could not type into a condition or read in a notice,
+ *                           so it is deliberately NOT offered as a fact; the step's title and the process's name are.
  *
  * The module is `task`: a process run is a set of tasks in Task Management, and the module's rights already decide who may see a workflow of it.
  */
@@ -38,7 +40,6 @@ final class ProcessProvider implements AutomationModuleProvider
                 new FieldDef('process_name', 'The process', 'string', [], 'process_name'),
                 new FieldDef('run_name', 'This run of it', 'string', [], 'run_name'),
                 new FieldDef('step_title', 'The step', 'string', [], 'step_title'),
-                new FieldDef('reason', 'Why it needs attention', 'string', [], 'reason'),
             ], null, 'A step of a run cannot go on and the process owner has to act. The workflow is about that run, not about one person.'),
         ];
     }
