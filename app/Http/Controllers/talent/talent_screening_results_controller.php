@@ -343,9 +343,12 @@ class talent_screening_results_controller extends Controller
                 'competency_scoring' => [
                     'overallFitScore' => $result->overall_fit_score,
                     'rankingScore' => $result->ranking_score,
-                    'culturalFitIndex' => 78,
-                    'matchedCompetencies' => 4,
-                    'totalRequired' => 4
+                    // These values are not stored or calculated by this
+                    // screening flow. Do not fabricate a percentage or a
+                    // competency denominator for the UI.
+                    'culturalFitIndex' => null,
+                    'matchedCompetencies' => null,
+                    'totalRequired' => null
                 ],
                 'deepseek_validation' => [
                     'competency_match' => $result->competency_match,

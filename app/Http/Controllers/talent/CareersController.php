@@ -414,11 +414,23 @@ class CareersController extends Controller
             ->first(['status', 'token_expires_at', 'submitted_at']);
 
         // Whether an offer is out. The letter itself stays behind its own link.
+        // Only an offer that was actually SENT is out: a draft (still awaiting sign-off, or not yet mailed) and a rejected or expired one are not something
+        // the candidate has been given, so the tracking page must not announce them.
         $offer = DB::table('talent_offers')
             ->where('application_id', $application->id)
             ->where('sub_institute_id', $link->sub_institute_id)
+            ->where('status', 'sent')
             ->orderByDesc('id')
             ->first(['id', 'position', 'start_date', 'status']);
+
+        // "Responded" comes from talent_offer_acceptances. talent_offers.status is an ENUM that can never hold 'accepted' or 'declined', so reading it for
+        // those values (as this did) made `responded` permanently false.
+        $offerResponded = $offer && DB::table('talent_offer_acceptances')
+            ->where('offer_id', $offer->id)
+            ->where('sub_institute_id', $link->sub_institute_id)
+            ->whereIn('decision', ['accepted', 'declined'])
+            ->whereNull('deleted_at')
+            ->exists();
 
         return response()->json([
             'status' => 1,
@@ -451,7 +463,7 @@ class CareersController extends Controller
                 'offer' => $offer ? [
                     'position'   => $offer->position,
                     'start_date' => $offer->start_date,
-                    'responded'  => in_array((string) $offer->status, ['accepted', 'declined'], true),
+                    'responded'  => (bool) $offerResponded,
                 ] : null,
                 'expires_at' => $link->expires_at,
             ],

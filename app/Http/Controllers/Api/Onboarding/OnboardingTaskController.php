@@ -113,6 +113,15 @@ class OnboardingTaskController extends Controller
             return $journey;
         }
 
+        if (!$this->onboardingUserExists(
+            $tenant,
+            array_key_exists('owner_id', $validated) && $validated['owner_id'] !== null
+                ? (int) $validated['owner_id']
+                : null
+        )) {
+            return $this->onboardingError('Task owner was not found in this organisation.', 404);
+        }
+
         $task = OnboardingTask::create(array_merge($validated, [
             'sub_institute_id' => $tenant,
             'status'           => $validated['status'] ?? 'pending',
@@ -164,6 +173,15 @@ class OnboardingTaskController extends Controller
             'status'      => 'nullable|in:pending,in_progress,sent,completed,blocked',
             'sort_order'  => 'nullable|integer|min:0',
         ]);
+
+        if (!$this->onboardingUserExists(
+            $tenant,
+            array_key_exists('owner_id', $validated) && $validated['owner_id'] !== null
+                ? (int) $validated['owner_id']
+                : null
+        )) {
+            return $this->onboardingError('Task owner was not found in this organisation.', 404);
+        }
 
         $changes = $this->diffOnboardingChanges($task->getOriginal(), $validated, self::AUDIT_LABELS);
 
@@ -284,7 +302,7 @@ class OnboardingTaskController extends Controller
      * POST /api/onboarding/tasks/bulk
      *
      * The header's bulk actions: complete / reopen / reassign / delete a
-     * selection, and "Send Reminders" for whatever is still open.
+     * selection, and "Record reminder activity" for whatever is still open.
      */
     public function bulk(Request $request)
     {
@@ -302,6 +320,13 @@ class OnboardingTaskController extends Controller
             'owner_id'    => 'nullable|integer|required_if:action,reassign',
             'owner_label' => 'nullable|string|max:100',
         ]);
+
+        if ($validated['action'] === 'reassign' && !$this->onboardingUserExists(
+            $tenant,
+            isset($validated['owner_id']) ? (int) $validated['owner_id'] : null
+        )) {
+            return $this->onboardingError('Task owner was not found in this organisation.', 404);
+        }
 
         $tasks = OnboardingTask::where('sub_institute_id', $tenant)
             ->whereIn('id', $validated['task_ids'])
@@ -330,13 +355,13 @@ class OnboardingTaskController extends Controller
                         $task->owner_label = $validated['owner_label'] ?? null;
                         break;
                     case 'remind':
-                        // Reminders are recorded on the feed; delivery is the
-                        // notification layer's job, which this module does not own.
+                        // This endpoint records an auditable reminder intention on
+                        // the feed. It does not deliver a notification or email.
                         $this->logOnboardingActivity(
                             $tenant,
                             $context['user_id'],
-                            'reminded_task',
-                            'sent a reminder for task ' . $task->title,
+                            'reminder_recorded',
+                            'recorded a reminder for task ' . $task->title,
                             'task',
                             $task->id,
                             $task->title,
@@ -379,7 +404,7 @@ class OnboardingTaskController extends Controller
                 'complete' => 'marked complete',
                 'reopen'   => 'reopened',
                 'reassign' => 'reassigned',
-                'remind'   => 'reminded',
+                'remind'   => 'recorded as reminder activity',
                 'delete'   => 'deleted',
             }
         );

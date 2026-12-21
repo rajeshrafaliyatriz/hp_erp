@@ -40,8 +40,15 @@ class TalentAcquisitionController extends Controller
                 'payload' => $this->maskSensitiveData($request->all()),
             ]);
 
-            // Get input
-            $subInstituteId = $this->apiTenantId($request);
+            // The shared resolver is the source of both the actor and tenant;
+            // never let a missing/invalid identity become a successful query
+            // against a null or request-supplied tenant.
+            $identity = $this->resolveApiIdentity($request);
+            if (!is_array($identity)) {
+                return $identity;
+            }
+
+            $subInstituteId = $identity['sub_institute_id'];
 
             // Call service
             $data = $service->getKpiMetrics($subInstituteId);

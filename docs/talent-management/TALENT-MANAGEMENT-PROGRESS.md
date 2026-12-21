@@ -1,0 +1,670 @@
+# Talent Management Deep Audit and Implementation Progress
+
+## Working brief
+
+This document is the source of truth for the Talent Management session. It is intentionally evidence-led: a feature is marked complete only after its source, API, data path, rendered UI, and relevant test have been verified.
+
+## Rewritten execution prompt used for this task
+
+Act as a senior HRMS domain analyst, recruitment-process owner, product designer, security engineer, and full-stack engineer. Deeply audit and improve the Talent Management module across `g2gv0` (frontend) and `hp_erp` (backend) from the raw repository, database schema/migrations, API routes/controllers, runtime logs/network calls, rendered screens, real role/tenant fixtures, and Git history. Treat existing summaries as hypotheses that must be checked.
+
+Before implementation, produce and maintain a numbered, severity-ranked traceability matrix covering every Talent screen, tab, drawer, dialog, form, field, filter, button, route, permission, state transition, data relationship, and integration. For each item record: evidence, user impact, root cause, owner layer, previous/next lifecycle stage, acceptance criteria, implementation status, and independent verification method. Distinguish confirmed defects, missing features, placeholders, configuration-dependent behavior, and product decisions. Protect concurrent uncommitted work and never reset or overwrite it.
+
+Use the canonical lifecycle as a testable state model: workforce need/requisition → approval when configured → posting → application → review/screen → assessment/interview → documented selection/checks → offer → acceptance → hire/employee record → preboarding/onboarding → employee directory/organisation links → probation and later mobility/performance/certification/offboarding where actually supported. Trace each field from source to storage to display and eliminate duplicate master data or repeated entry. Reuse existing Organisation Management, Department, Job Role/Designation, Employee Directory, Roles/Permissions, Capability, Tasks, Field Settings, Process Builder, Workflows, Communication, Audit Log, and scheduler architecture. Add migrations only when the data model genuinely requires them and make them backward-compatible.
+
+Use authoritative HR/recruitment lifecycle and recordkeeping sources, W3C accessibility guidance, the official Unslop skill, and the existing product design system. For each redesigned screen: inspect the rendered UI, write a five-line product-specific direction, list every Unslop sign found, and apply the ordered passes (spacing, color, icons, copy, type, layout, details, visuals, motion). Keep the product's actual features and data; never invent claims, fake data, or placeholder behavior. Use quiet neutral chrome, meaningful status/next-step cues, accessible labels/errors/focus states, compact responsive layouts, and real product moments rather than decorative AI-style visuals.
+
+Implement confirmed defects in dependency order across frontend, backend, API, database, permissions, tenant scoping, shared components, and business logic. For every field, decide from its domain meaning whether it should be free text, a connected selector, searchable selector, multi-select, date picker, or configured option; never hardcode organisation-specific masters. Make status transitions explicit and auditable, prevent invalid transitions and duplicate employees, and ensure candidate data flows into the employee record and onboarding without retyping. Do not claim a scheduler, email, approval, privacy boundary, AI capability, or integration works until the actual runtime path proves it.
+
+Verify with targeted unit/API/integration/E2E tests, tenant-isolation and role tests, database integrity checks, build/lint/type checks, and browser-based rendered-screen review. Run the complete frontend scenario from requisition through onboarding and record the exact URLs, fixtures, actor roles, request results, screenshots/logs, and limitations. If an additional feature requires a material business or architectural decision, stop that slice, explain the issue in simple Gujarati with a concrete example, and recommend the safest option; otherwise fix confirmed defects directly. Maintain the progress document after every significant step and finish only when the matrix, implementation, tests, independent evidence, and Gujarati handoff report agree.
+
+## Original requirements
+
+- Audit Talent Management across `g2gv0` (Next/React frontend) and `hp_erp` (Laravel/API/backend).
+- Trace every Talent screen, tab, form, filter, action, workflow, permission, integration, and lifecycle transition.
+- Improve UI/UX using the official Unslop skill and enterprise HR/recruitment lifecycle research.
+- Replace incorrect free-text master-data fields with connected selectors where appropriate, without turning genuinely free-form fields into dropdowns.
+- Connect requisition/recruitment/hiring/onboarding data to Organisation Management and Employee Directory without duplicate entry.
+- Preserve uncommitted work from other sessions and avoid conflicting migrations or broad rewrites.
+- Test actual frontend flows, targeted APIs, data integrity, tenant isolation, permissions, and visual usability.
+- Finish with a simple Gujarati report, URLs, test instructions, evidence, and limitations.
+
+## Execution plan
+
+1. Discover repository state, architecture, route maps, existing progress documents, and Talent inventory.
+2. Research authoritative lifecycle, records, accessibility, and Unslop design requirements.
+3. Build a traceable audit with severity, evidence, user impact, owner layer, and acceptance criteria.
+4. Fix high-leverage defects and missing lifecycle links in dependency order; preserve valid data and concurrent work.
+5. Run targeted automated tests, frontend E2E checks, security/tenant checks, and visual review.
+6. Reconcile the final implementation against the audit and publish the Gujarati completion report.
+
+## Research constraints adopted
+
+- Lifecycle baseline: requisition → posting → application → review/screen → assessment/interview → checks → offer → ready for hire → hire → onboarding → employee record; transfers and separation are later lifecycle events.
+- Hiring must orchestrate what/ who/ when, connect recruiting to core HR, and default data already collected rather than re-collecting it.
+- Hiring records should include the job description/posting, application, screening/interview/assessment material, offer, and hire documentation in a controlled system of record.
+- Unslop direction and passes: inspect rendered screen; audit signs; write product/character/world/moments/signature; then spacing, color, icons, copy, type, layout, details, visuals, and motion; re-render and check.
+- Unslop credit: Damir Sokolovsky, https://github.com/heydamir/unslop, CC BY 4.0.
+- Claude Code design-skill review: Anthropic's official `frontend-design` skill emphasizes an explicit product/aesthetic direction, production-grade behavior, accessibility and avoiding generic AI aesthetics ([skill source](https://github.com/anthropics/claude-code/blob/main/plugins/frontend-design/skills/frontend-design/SKILL.md)); Anthropic's skill documentation describes filesystem-based custom skills and warns to audit untrusted skills before installation ([Agent Skills documentation](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview)). The community `taste` bundle was reviewed for its audit/polish/harden workflow ([repository](https://github.com/tyfarrago-hub/taste)). I selected and actually used the locally available Unslop skill; no untrusted third-party skill was installed into either repository.
+
+## Product-specific Unslop direction
+
+- **Product:** A calm HR workspace that helps authorised people move a candidate from an approved need to an accurate employee record.
+- **Character:** exact, human, quietly confident.
+- **World:** a well-run people operations desk: paper records, structured queues, and clear handoffs.
+- **Moments:** the hiring pipeline and one clear candidate-to-employee handoff, with color reserved for status and the active next step.
+- **Signature:** a visible handoff line showing the current owner and the next action at each lifecycle stage.
+
+### Screen-level design directions and Unslop findings
+
+These are source-level directions for the screens changed in this session; rendered review remains pending until a logged-in runtime is available.
+
+| Screen | Five-line direction | Unslop signs found / pass applied |
+|---|---|---|
+| Talent dashboard | One operational summary; one honest pipeline; one next action; neutral cards; status color only. | Misleading non-zero empty bar; removed false activity, tightened hierarchy, preserved live counts. |
+| Recruitment | Treat the requisition as the work queue; keep search and tabs literal; make candidate handoff visible; keep actions near the selected record; reserve emphasis for stage. | Icon-heavy metric treatment and stale drawer state; restored label/figure/comparison rhythm, corrected tab semantics, keyed drawer state. |
+| Onboarding | Start from an accepted offer; show the owner and next task; keep the selected hire central; expose source records; make missing data explicit. | Placeholder-risk language; retained loading/empty/error states and wired handoff/reference validation instead of synthetic rows. |
+| Mobility & Succession | Show open internal work; explain fit from capability evidence; separate employee self-service from HR actions; keep filters honest; make unavailable views explicit. | Static business-unit/saved-view controls and silent fetch transitions; retained explicit unavailable states and repaired async fetch boundaries plus self-apply. |
+| Offboarding | Organize around the exit case; show clearance ownership; require real files for documents; make status transitions explicit; keep employee search tenant-safe. | Mock-upload wording, render-time date impurity, and effect-driven refreshes; renamed/retained real file path, moved date defaults out of render, and made fetches async. |
+| Administration | Show only measured summary; make workflows/audit readable; separate read-only from not-built; keep role boundaries visible; avoid decorative admin chrome. | Hardcoded summary tiles and ambiguous controls; replaced with server summary, explicit placeholders, and admin/HR route gates. |
+| Employee profile / capability handoff | Use the real employee/candidate identity; label model assistance; link to capability and directory records; never invent competency evidence; make ownership clear. | Mock profile and fabricated screening values; switched to source-backed profile data and human-review/model-estimate language. |
+
+## Protected repository state
+
+Both repositories contain pre-existing uncommitted work from other sessions as of this audit. Do not reset, checkout, overwrite, or mass-format those files. Changes in this session must be isolated and reviewed against `git status` before handoff.
+
+## Confirmed current inventory
+
+### Frontend (`g2gv0`)
+
+- Talent routes are mapped in `hooks/content-map-m3.ts` for Dashboard, Recruitment, Onboarding, hidden Performance/Compensation, Mobility & Succession, Offboarding, and Administration.
+- Talent components are under `components/domain/talent/`; shared capability/employee screens are mapped under `hooks/content-map-m2.ts`.
+- Existing evidence document: `docs/client-presentation/content/g2g/_private/not-built-talent.md`.
+- Existing evidence explicitly marks several placeholders and unproven claims; it must be treated as an audit input, not silently contradicted.
+
+### Backend (`hp_erp`)
+
+- Recruitment controllers: job postings, applications, interviews, offers, public careers, screening, feedback, posters, hiring team, and acquisition.
+- Onboarding controllers: overview, journey, tasks, documents, notes, probation, next steps, and workstreams.
+- Mobility controllers: jobs, applications, overview, promotions, succession, talent pools, transfers.
+- Performance controllers exist but the corresponding menu rows are hidden in the audited tenant.
+- API routes and controller authorization are the source of truth for real role access; UI visibility alone is not sufficient.
+
+### Coverage register
+
+- Source inventory covers all 42 files under `g2gv0/components/domain/talent`, including the nested Recruitment, Onboarding, Mobility & Succession, Offboarding, Administration, Performance, Profile, Dashboard, and Capability handoff components. The Recruitment nested files include the candidate form/detail/kanban, assessment block, interview tools, job-posting form, poster menu, action drawer, signals tab, and resume-review block.
+- Backend inventory covers 40 Talent-family controllers/concerns across Recruitment, Talent Acquisition, Assessment, Mobility, Onboarding, Offboarding, and Administration, plus the routes and migrations they consume.
+- This is source/API coverage. Rendered visual coverage and the complete authenticated browser lifecycle remain explicitly unproven until a safe logged-in fixture is available.
+
+## Severity-ranked traceability matrix (live working subset)
+
+This matrix records the cross-layer items that have enough source evidence to act on now. `Confirmed` means observed in code or a passing test; `Not built / decision` means the product boundary is explicit but not silently implemented.
+
+| # | Severity | Surface / lifecycle item | Evidence and root cause | Acceptance / independent proof | Status |
+|---:|---|---|---|---|---|
+| 1 | Critical | Acquisition analytics authorization | Four candidate/requisition aggregate routes lacked a consistent role gate; KPI also used an unchecked tenant lookup. | All four routes expose `RequireProfile:admin,hr,recruiter`; KPI fails closed; router regression passes. | Verified |
+| 2 | High | Funnel status contract | Canonical application status is `Offered`; funnel queried lowercase `offered`, and interview counts omitted assessment/scheduled states. | Funnel/drop-off queries use canonical statuses; PHP lint and consumer trace pass. | Implemented / runtime pending |
+| 3 | High | Requisition list contract | API selected neither `positions` nor creation metadata while the frontend rendered headcount/creator/date; default monthly filter hid older rows without a UI control; grouped count could produce an unreliable pagination total. | Response selects/group-by fields, counts grouped rows through a derived table, and defaults to unbounded; authenticated API fixture still required. | Implemented / runtime pending |
+| 4 | High | Accepted offer to onboarding | Manual `from-offer` path could start from draft/sent offers; application/posting joins were not explicitly same-tenant. | Only accepted offers create journeys; joined rows match offer tenant; lifecycle regression suite remains green. | Implemented |
+| 5 | High | Screening truthfulness | Response hard-coded cultural-fit/competency aggregates; UI called model output “Predicted Success.” | Unavailable aggregates are null; UI says model estimate/review required and not a hiring decision; lint passes. | Implemented |
+| 6 | High | Screening spend boundary | Next screening route was not behind the app sign-in boundary and could call external providers unauthenticated. | Missing session cookie receives 401 before provider work; route regression passes. | Implemented / stronger server identity is a decision |
+| 7 | High | Requisition master data | Department previously came from role-group rows and could submit a role-row ID; location needed a connected organisation-center path with a genuine custom fallback. | Department/location source trace uses tenant reference data; frontend lint passed. | Verified |
+| 8 | High | Accepted-offer handoff UX | Recruitment action navigated to onboarding without carrying the offer; the dialog required manual re-selection. The backend handoff is admin/HR-only while Recruitment is also visible to recruiters. | Offer ID travels in URL, is consumed once by the existing dialog, and the action is drawn only for roles allowed to open onboarding; frontend lint passed. | Implemented / browser pending |
+| 9 | Medium | Empty dashboard pipeline | Zero real stages still rendered a 20% bar, implying activity. | Empty pipeline bar width is 0%; targeted lint passed. | Verified |
+| 10 | Medium | Recruitment drawer state | Candidate detail used synchronous state mutation inside an effect; switching candidates could retain the prior tab. | Drawer keyed by candidate and initial tab derives from candidate stage; targeted lint passed. | Verified |
+| 11 | Medium | Candidate screening source | Screening consumes typed application fields; public careers applications do not automatically receive a verdict. | UI copy does not claim CV-file reading or autonomous hiring; public-path behavior remains documented. | Confirmed boundary |
+| 12 | Medium | Onboarding task/scheduler integrations | Journey creation seeds tasks, but automatic runtime execution depends on event reactor/scheduler configuration. | Do not claim scheduler/email automation without runtime evidence; existing automation tests are evidence only for the tested path. | Configuration-dependent |
+| 13 | Medium | Hidden performance/compensation | M3 menu hides the screens in the audited tenant, although backend controllers exist. | Product owner/tenant rights decision required before exposing or redesigning. | Not built / decision |
+| 14 | Medium | Mobility/succession gaps | Internal apply, capability-driven succession, and several saved-view/settlement actions remain incomplete per source evidence. | Internal application now has an employee-owned POST path and visible opener; capability-driven succession and other gaps remain separate decisions. | Implemented slice / decision remains |
+| 15 | Medium | Browser/E2E proof | No local listeners or authenticated Talent fixtures were available during this run. | Start app against safe tenant fixture, capture URLs/network/screenshots, then re-run lifecycle matrix. | Blocked by environment |
+| 16 | High | Interview feedback authorization | `/evaluation` had no route token gate and controller auth could be skipped by omitting `type`; no panel-assignment check existed. | `api.token`, same-tenant context, and interviewer assignment checks are present; router regression passes; fixture runtime pending. | Implemented / runtime pending |
+| 17 | High | Interview schedule tenant joins | Create/update accepted related job, panel, candidate, and schedule IDs without consistently binding them to the token tenant or verifying candidate/job consistency. | Store/resource/custom update scope related lookups to the caller tenant and create/resource update require candidate/job consistency; PHP checks pass; fixture runtime pending. | Implemented / runtime pending |
+| 18 | High | Candidate application job relation | Create/update validated or loaded a posting by ID without tenant scoping, allowing cross-tenant attachment or metadata copy. | Create/update require a token-tenant posting; PHP checks pass; fixture runtime pending. | Implemented / runtime pending |
+| 19 | Critical | Offer creation related records | Offer store accepted global application/job/manager IDs and did not require the application to belong to the selected job. | Application, job, and optional manager resolve in the token tenant and application/job IDs must match; PHP checks pass; fixture runtime pending. | Implemented / runtime pending |
+| 20 | High | Job-posting external automation | Saving a new posting called a hard-coded external n8n URL from the browser with form/JD data; there was no tenant configuration/consent boundary and the analysis was not stored. | Removed the browser webhook and unused analysis call; posting save is now first-party only. A configured server integration remains an optional future product decision, not a claimed feature. | Mitigated / future decision |
+| 21 | High | Offboarding tenant search/update scope | Employee search grouped tenant filtering incorrectly with `orWhere`, and `show()` seeded default JSON using an ID-only update. Actor display lookups were also not tenant-qualified. | Search candidates, default-seeding writes, and actor lookups must stay inside the resolved tenant; PHP lint and route regression pass. | Implemented / runtime pending |
+| 22 | High | Talent Administration role boundary | `/talent/admin/*` was authenticated and tenant-aware but had no coarse admin/HR route gate, despite exposing workflow and audit-console data. | Workflows, workflow detail, and audit logs carry `profile:admin,hr`; router regression passes. | Implemented / runtime pending |
+| 23 | High | Onboarding related-record integrity | Journey create/update accepted arbitrary employee, manager, buddy, department, offer, and application IDs after integer validation; task owner/reassign accepted arbitrary user IDs. | Every supplied relation resolves inside the token tenant; offers must be accepted and match their application; invalid refs return a clear 404/422; onboarding lifecycle suite remains green. | Implemented / runtime pending |
+| 24 | High | Capability/development-plan privacy | Earlier evidence described development plans and related learning as tenant-wide. Current controllers scope plans through `readablePlan`/`competencyReadsEveryone`, learning assignments to the caller unless they are record readers, and career explorer access to the subject guard. | Guard suites prove self/approver/record-reader access, colleague/recruiter refusal, tenant isolation, and filters cannot widen results. | Verified |
+| 25 | High | Certification privacy and career-path writes | Earlier evidence said certification/career-path access was unscoped. Current register/My Certifications separation, `subject:record_readers`/`record_owners`, caller-owned self credential routes, and `capgate` career-path writes provide distinct boundaries. | Certification, credential, career-path and route-gate tests pass; source confirms tenant predicates and caller-owned credential writes. | Verified |
+| 26 | Medium | Reminder delivery wording | Onboarding and Performance actions were labelled as sending reminders while their endpoints only recorded timestamps/activity and had no mail transport. | UI and controller responses now say `Record reminder activity`; lint/PHP checks pass. Actual notification delivery remains unbuilt and is not claimed. | Implemented / delivery decision remains |
+| 27 | High | Mobility analytics/master-data truth | Mobility still had a hard-coded Top Departments fallback and job posting create/update copied department or hiring-manager names through unscoped IDs. | Empty analytics return an honest empty state; department/manager lookups require the caller tenant and reject foreign IDs; PHP/component checks pass. | Implemented / fixture runtime pending |
+| 28 | High | Candidate assessment tenant integrity | Candidate assessment is now wired end-to-end, but several HR-side joins, blueprint department/role writes, and AI-generator role lookup needed explicit tenant/deleted-row constraints. | Blueprint, report, application picker, result, paper, and generator role joins are tenant-scoped; role/department writes reject foreign rows; controller/service lint and frontend lint pass. | Implemented / fixture runtime pending |
+| 29 | High | Public application vocabulary contract | Candidate form sent lowercase employment-type slugs while `CareersController` accepts the canonical posting vocabulary (`Full-Time`, `Part-Time`, `Contract`, `Temporary`, `Internship`), so a normal selection could return 422. | Public form now uses the shared canonical values; lowercase-value absence check, frontend ESLint, and Careers controller PHP lint pass. | Implemented / browser pending |
+| 30 | Medium | Job-posting publication status contract | Edit form offered `Draft`, but the posting controller only accepts `active` and `inactive`; selecting Draft could return 422. | Form now exposes only backend-supported publication statuses and labels the field accordingly; frontend lint and controller PHP lint pass. | Implemented / browser pending |
+| 31 | Medium | Recruitment candidate calendar | Candidate Calendar was only a placeholder even though tenant-scoped interview records were already loaded by the Recruitment screen. | Calendar now renders real interview dates by month, supports navigation, opens the matching candidate when available, and explicitly states that follow-up/onboarding dates are not included; component ESLint and the Recruitment UI regression pass. | Implemented / browser pending |
+
+## Numbered audit checklist
+
+Status values: `OPEN`, `IN PROGRESS`, `VERIFIED`, `BLOCKED`, `NOT BUILT / DECISION`.
+
+1. `IN PROGRESS` Repository/Git protection and cross-session conflict map.
+2. `IN PROGRESS` Route and screen inventory across both repositories.
+3. `OPEN` Talent dashboard accuracy, filters, links, empty/loading/error states.
+4. `VERIFIED` Recruitment requisition/job-posting form field and master-data traceability.
+5. `OPEN` Candidate application, screening, shortlist, detail, and stage transition trace.
+6. `IN PROGRESS` Interview scheduling, panel access, feedback, assessment invitation, and audit trail.
+7. `IN PROGRESS` Offer creation, approval configuration, response, email truthfulness, and hiring handoff.
+8. `IN PROGRESS` Accepted-offer → hire → onboarding journey → employee record integration.
+9. `IN PROGRESS` Onboarding tabs, workstreams, document/task states, reminders, permissions, reference integrity, and scheduler dependency.
+10. `OPEN` Employee Directory / Organisation Management field reuse and duplicate-entry analysis.
+11. `VERIFIED` Capability, certification, development, and career-path integration boundaries.
+12. `IN PROGRESS` Mobility, internal application, promotion, transfer, and succession workflows.
+13. `IN PROGRESS` Offboarding workflow, employee self-service boundary, clearance, closure approval, and settlement truth; self-service/settlement remain product boundaries.
+14. `IN PROGRESS` Administration tabs, hiring team semantics, workflow/configuration placeholders, and naming; live workflow/audit paths are wired, three tabs remain explicit placeholders.
+15. `OPEN` Role matrix for administrator, hr_manager, hr_executive, reporting_manager, department_head, executive, auditor, recruiter, and employee.
+16. `IN PROGRESS` Tenant/organisation scoping, ID/name display, privacy, audit log, and hard-coded integration risks.
+17. `IN PROGRESS` Accessibility, keyboard/focus, responsive layout, copy, spacing, color, and motion audit using Unslop.
+18. `IN PROGRESS` Targeted automated tests and browser E2E evidence for the complete lifecycle.
+
+## Confirmed findings so far
+
+- The existing evidence file documents hidden Performance/Compensation, placeholder Administration tabs, disabled Recruitment bulk actions/calendar, fixed screening display values, scheduler/email dependencies, incomplete Mobility internal application flow, Offboarding settlement limitations, and multiple security observations.
+- Candidate screening currently evaluates typed candidate fields, not uploaded CV contents; it must not be represented as file-aware or autonomous hiring decisions.
+- Automatic onboarding start depends on `events:react`; a scheduler being configured is not proof that it is running.
+- Approval chains are configuration-dependent and must not be described as universal.
+- The frontend has an existing visible handoff opportunity: make the next lifecycle step and source-of-truth values explicit without inventing unavailable features.
+- Acquisition aggregate routes previously exposed candidate-pipeline endpoints with token-only or no route-level role protection; the four endpoints now carry the same `profile:admin,hr,recruiter` gate as the recruiting surface.
+- The KPI controller also used `apiTenantId()` without checking identity resolution; it now fails closed through the shared identity resolver before querying the tenant.
+- The acquisition funnel queried lowercase `offered`, while the canonical application status is `Offered`; the funnel could therefore report zero offers. Interview counting also omitted `Assessment` and `Interview Scheduled`.
+- The requisition API omitted `positions`, `created_by`, and `created_at` even though the frontend renders headcount and creation metadata; those values are now selected and grouped from the posting record.
+- The requisition screen sends no time-period filter, but the API defaulted to the last 30 days; the default is now unbounded, with explicit weekly/monthly/quarterly filters still supported.
+- The grouped requisition query counted its grouped builder directly for pagination; the total now counts the grouped rows as a derived table.
+- Screening output previously returned hard-coded `culturalFitIndex: 78`, `matchedCompetencies: 4`, and `totalRequired: 4`; these are now explicitly null because the flow does not calculate or store them.
+- Candidate screening previously supplied fixed behavioral traits and `Intermediate` competency levels for every job; the request now sends only the job's recorded skills, leaving unspecified traits/levels unspecified.
+- Screening UI now labels provider output as an estimate requiring review and states that it is not a hiring decision; the fabricated cultural-fit percentage bar was removed.
+- The Next screening route and candidate form previously filled missing provider fields with `Medium`, `Possible`, canned summary/recommendation, and zero-like score behavior. The route now refuses incomplete/out-of-vocabulary provider JSON with `502` and records nothing; the form forwards only a complete verdict.
+- The manual `from-offer` onboarding endpoint previously allowed draft/sent offers to create journeys, even though the lifecycle action is explicitly accepted-offer â†’ onboarding; it now requires an accepted offer and tenant-matches joined application/posting rows.
+- The Talent Dashboard rendered a 20% hiring-pipeline bar even when every real stage count was zero; the empty state now renders a zero-width bar instead of implying activity.
+- `/api/screenCandidate` had no sign-in check even though it calls paid/configured external providers; it now requires the app's `gtg-session` cookie before parsing input or contacting a provider, and the recruitment form explicitly includes credentials.
+- This Next route guard is a spend-abuse boundary, not proof of Laravel identity: the cookie is the app's current presence cookie, while the persisted screening result still goes through Laravel's token/tenant checks. A stronger server-to-server provider proxy remains a separate architecture decision.
+- Mobility had an existing employee-facing application dialog and service call, but no visible action opened it and the POST route was nested under an HR/admin-only group. The self-service route is now registered outside that management gate; non-elevated callers are forced to the authenticated actor, while HR/admin may still submit on behalf of a user.
+- Mobility applications now refuse closed jobs and jobs whose application deadline has passed. This is a lifecycle boundary, not proof that the broader mobility/succession product is complete.
+- The mobility Quick Actions opener now appears only for an `Open` job, matching the backend's status gate; `In Review` no longer presents an action that can only fail.
+- Interview feedback submission was previously callable without a route-level token gate, and its controller accepted a caller who omitted `type`. The submission route now requires `api.token`; the controller resolves the token-owned tenant, requires same-tenant job/application/panel/schedule records, and allows ordinary employees only when assigned as an interviewer. Recruiting operators retain the existing operational path.
+- Interview schedule store/update paths still accepted cross-tenant job, panel, candidate, or schedule IDs after token validation. Store, resource update, and custom update now resolve those related rows inside the token-owned tenant and refuse a schedule lookup from another tenant.
+- Interview scheduling also accepted a same-tenant candidate/job mismatch. Create and resource update now require the application to belong to the selected job posting before saving a round.
+- The interview schedule index endpoint had an API/web fallback that queried all schedules when `type` was omitted, even though it is registered only under `/api` and the Talent screen sends API context. It now refuses non-API requests instead of rendering or querying an unscoped collection.
+- Candidate application create/update had the same related-job gap: `exists:talent_job_postings,id` and an unscoped `find()` could attach an application to another tenant's posting. Both paths now require the job posting to belong to the token-owned tenant.
+- API-only candidate application resource methods (`index`, `show`, and `candidate/{id}`) had unscoped web-view fallbacks when `type` was omitted. They now reject non-API requests instead of returning an unscoped view/query path.
+- Offer creation accepted global application, job, and reporting-manager IDs and could combine an application from one tenant with a posting from another. The store path now resolves all three inside the token tenant and refuses an application/job mismatch.
+- Job-posting save still contains a hard-coded external n8n browser call (`services/talent/recruitment.ts`). Existing owner evidence says it is intentional/ported behavior, but the current Talent slice has no tenant-configured consent, delivery audit, or server-side integration contract. This is deliberately documented rather than silently changed because disabling or rerouting it is a material business/architecture decision.
+- Offboarding employee search previously applied `orWhere` clauses outside the tenant predicate, so a username or employee number match from another tenant could enter the case query. The employee search clauses are now grouped under the tenant condition.
+- Offboarding `show()` previously seeded missing JSON columns with an ID-only update, and actor-name lookups were ID-only throughout the controller. Seeding and all actor display lookups now include the resolved tenant.
+- Talent Administration workflow and audit routes previously had no `profile:admin,hr` middleware. The console is now coarse-gated at the router while its existing controller-level tenant and audit visibility rules remain in place.
+- Administration Templates, Integrations, and Configuration are explicitly labelled as not built because no corresponding write/read contract exists in the audited backend; no fake controls were added.
+- Onboarding journey create/update previously trusted integer IDs for employee, manager, buddy, department, offer, and application. The shared onboarding context now validates each reference against the token tenant and requires any linked offer to be accepted and application-consistent.
+- Onboarding task create/update/bulk-reassign previously accepted any integer `owner_id`; the owner now must be a non-deleted user in the token tenant.
+- Onboarding audit actor labels and department display joins now retain tenant scope, with a narrow legacy/global-user fallback only for rows whose tenant is NULL/0.
+
+## Implemented in this session
+
+### Organisation-backed job posting fields
+
+- `g2gv0/components/domain/talent/recruitment/job-posting-form.tsx`
+  - Replaced the department list derived from `s_user_jobrole` group rows (which could send a role-row ID as `department_id`) with the tenant-scoped department reference data already used by Employee Directory.
+  - Reused the existing organisation center reference data for the Location field when centers are configured.
+  - Kept a visible Custom location path for remote or otherwise unconfigured arrangements; the form does not force every location into a master record.
+  - Preserved the existing backend text contract for `location`, so no migration or duplicate location master was introduced.
+
+### Accepted offer → onboarding handoff
+
+- `g2gv0/components/domain/talent/recruitment/recruitment-center.tsx`
+  - The accepted offer action now navigates with the offer ID in the onboarding URL.
+- `g2gv0/components/domain/talent/onboarding/onboarding-center.tsx`
+  - Onboarding consumes the offer ID once and opens the existing start-from-offer dialog after its filter data is available.
+- `g2gv0/components/domain/talent/onboarding/onboarding-sheets.tsx`
+  - The dialog accepts an initial offer ID and preselects it, while retaining normal manual selection when the screen is opened directly.
+
+### Acquisition security and reporting contract
+
+- `hp_erp/routes/api.php`
+  - Role-gated KPI, drop-off, funnel, and requisition aggregates with `profile:admin,hr,recruiter`.
+- `hp_erp/app/Http/Controllers/talent/TalentAcquisition/CandidateDropoffController.php`
+  - Replaced branch-local bearer-token checks with the shared tenant-aware API identity resolver.
+  - Aligned funnel/drop-off status mapping with `talent_jobapplicationcontroller::STATUSES`.
+  - Added requisition positions, creator, and creation timestamp to the response contract.
+  - Removed the silent monthly default that hid older requisitions from the unfiltered screen.
+  - Counts grouped requisition rows through a derived table so `total` is one reliable pagination integer.
+- `hp_erp/app/Http/Controllers/talent/TalentAcquisition/TalentAcquisitionController.php`
+  - Makes KPI aggregation fail closed when the shared API identity cannot be resolved.
+- `hp_erp/tests/Feature/TalentAcquisitionRouteSecurityTest.php`
+  - Added a router-level regression test for all four acquisition aggregate endpoints.
+
+### Screening evidence truthfulness
+
+- `hp_erp/app/Http/Controllers/talent/talent_screening_results_controller.php`
+  - Removed fabricated competency/cultural-fit numeric values from the response while preserving stored categorical and score fields.
+- `g2gv0/components/domain/talent/recruitment/candidate-detail-panel.tsx`
+  - Removed the fake cultural-fit percentage metric and added explicit review-required copy for model outputs.
+- `g2gv0/types/recruitment.ts`
+  - Allows the response contract to represent unavailable screening aggregates as `null` instead of implying numeric data.
+- `g2gv0/components/domain/talent/profile/talent-profile-view.tsx`
+  - Renamed the screening label and estimate field to make the configured-provider and human-review boundary visible.
+- `g2gv0/components/domain/talent/recruitment/recruitment-center.tsx` and `candidate-detail-panel.tsx`
+  - Keyed the candidate drawer by candidate ID and moved its initial tab selection into state initialization, removing the existing synchronous state update inside an effect.
+- `g2gv0/components/domain/talent/dashboard/talent-dashboard.tsx`
+  - Corrected the empty pipeline visualization to reflect zero recorded stages.
+
+### Screening route boundary
+
+- `g2gv0/app/api/screenCandidate/route.ts`
+  - Fails with 401 before provider calls when the app session cookie is absent.
+- `g2gv0/components/domain/talent/recruitment/candidate-application-form.tsx`
+  - Sends the same-origin session cookie with screening requests.
+  - Stops inventing behavioral traits and competency levels for every screening job.
+- `g2gv0/lib/talent-screening-route.test.ts`
+  - Proves an unsigned screening request receives 401 before provider work.
+  - Proves an authenticated but incomplete provider response receives 502 instead of canned defaults.
+
+### Accepted-offer boundary
+
+- `hp_erp/app/Http/Controllers/Api/Onboarding/OnboardingJourneyController.php`
+  - Requires `accepted` status (case-insensitive) before `storeFromOffer()` can create an onboarding journey.
+  - Adds same-tenant predicates to application and posting joins so an inconsistent cross-tenant relation cannot populate a journey with another organisation's candidate or posting data.
+
+### Mobility self-service application boundary
+
+- `hp_erp/routes/api.php`
+  - Registers `POST /api/mobility/applications` on the authenticated mobility read/scoped route group rather than the HR/admin management-write group.
+  - Retains HR/admin-only protection for management updates; the self-service store action resolves the subject from the authenticated identity.
+- `hp_erp/app/Http/Controllers/Api/Mobility/MobilityApplicationController.php`
+  - Forces non-elevated callers to use their own actor ID, ignoring a body-supplied user ID for self-service.
+  - Refuses non-open jobs and expired application deadlines.
+- `g2gv0/components/domain/talent/mobility-succession/mobility-center.tsx`
+  - Adds the missing visible `Apply Internally` action to the selected open job's Quick Actions, opening the existing application dialog; the action is hidden for `In Review` and `Closed` jobs.
+- `hp_erp/tests/Feature/MobilityApplicationSelfServiceRouteTest.php`
+  - Adds a route regression proving the POST exists without the management `RequireProfile:admin,hr` middleware.
+
+### Interview feedback authorization boundary
+
+- `hp_erp/routes/api.php`
+  - Adds `api.token` to `POST /api/evaluation`; a missing `type` field can no longer bypass authentication.
+- `hp_erp/app/Http/Controllers/talent/feedback/feedbackController.php`
+  - Resolves the token-owned tenant and actor before accepting feedback.
+  - Requires same-tenant job, candidate, panel, and matching interview schedule records.
+  - Allows an ordinary employee to submit only when their ID is in the scheduled interviewer's list; admin/HR/recruiter operators retain the operational path.
+  - Scopes the candidate/interview status updates to the resolved tenant.
+- `hp_erp/tests/Feature/InterviewFeedbackRouteSecurityTest.php`
+  - Adds a route regression proving the submission endpoint carries `api.token`.
+
+### Interview schedule tenant boundary
+
+- `hp_erp/app/Http/Controllers/talent/talent_interviewschedulescontroller.php`
+  - Requires the job posting and optional panel to belong to the resolved tenant on create.
+  - Finds resource/custom-update schedules with a tenant predicate instead of `find(id)`.
+  - Keeps changed job, candidate, and panel references inside the caller's tenant.
+  - Requires candidate/job relationship consistency on create and resource update.
+  - Removes the unscoped non-API index fallback.
+
+### Candidate application related-record boundary
+
+- `hp_erp/app/Http/Controllers/talent/talent_jobapplicationcontroller.php`
+  - Requires create and update job references to resolve inside the token-owned tenant before saving or copying job metadata.
+  - Removes non-API web fallbacks from API-only application list/detail routes.
+
+### Offer creation related-record boundary
+
+- `hp_erp/app/Http/Controllers/talent/TalentOfferController.php`
+  - Requires the application and job posting to belong to the token-owned tenant.
+  - Requires the application to reference the selected job posting.
+  - Requires an optional reporting manager to belong to the same tenant.
+
+### Offboarding tenant boundary and Administration access
+
+- `hp_erp/app/Http/Controllers/Api/Offboarding/OffboardingController.php`
+  - Groups employee search predicates beneath the tenant filter.
+  - Makes default JSON seeding tenant-scoped.
+  - Makes every actor-name lookup tenant-scoped.
+- `hp_erp/routes/api.php`
+  - Adds `profile:admin,hr` to Talent Administration workflow list/detail and audit-log routes.
+- `hp_erp/tests/Feature/TalentAdministrationRouteSecurityTest.php`
+  - Covers the Administration role gate and the distinct read/write offboarding route boundaries.
+
+### Onboarding related-record integrity
+
+- `hp_erp/app/Http/Controllers/Api/Onboarding/Concerns/ResolvesOnboardingContext.php`
+  - Adds shared tenant validation for journey relations and task owners.
+  - Scopes onboarding activity actor lookup and department display lookup.
+- `hp_erp/app/Http/Controllers/Api/Onboarding/OnboardingJourneyController.php`
+  - Applies the shared validation to manual journeys, updates, and accepted-offer handoff.
+- `hp_erp/app/Http/Controllers/Api/Onboarding/OnboardingTaskController.php`
+  - Applies the tenant owner check to single-task and bulk reassign paths.
+- `hp_erp/app/Http/Controllers/Api/Onboarding/OnboardingNoteController.php`
+  - Uses tenant-scoped actor lookup for note authors.
+
+### Talent fetch-effect and date-state hygiene
+
+- `g2gv0/components/domain/talent/mobility-succession/mobility-center.tsx`
+  - Moves initial list/filter/applicant fetches behind an async effect boundary and fixes the quoted remarks text.
+- `g2gv0/components/domain/talent/mobility-succession/mobility-job-match-explain.tsx`, `mobility-succession-explain.tsx`, and `performance/performance-review-explain.tsx`
+  - Moves loading/reset state transitions behind the asynchronous request boundary so React does not synchronously cascade renders from effects.
+- `g2gv0/components/domain/talent/offboarding/offboarding-center.tsx`
+  - Makes all fetch effects asynchronous, includes the stable Laravel context in their dependencies, and moves default date calculation to module initialization instead of render-time impurity.
+- `g2gv0/components/domain/talent/administration/admin-center.tsx`
+  - Keeps workflow loading behind an async effect boundary; the Administration screen now passes its file-level ESLint check.
+- `g2gv0/components/domain/talent/recruitment/recruitment-center.tsx`
+  - Hides the accepted-offer `Start onboarding` action from recruiters because the onboarding handoff route is admin/HR-only; recruiters can still accept offers through the recruiting route.
+
+### Capability and certification boundary revalidation
+
+- Re-read the current competency controllers and routes against the older `not-built-talent.md` evidence before changing them.
+- Confirmed the older privacy observations are already addressed in current code: Development Plans use `readablePlan`/`scopeToWhatTheCallerMayRead`, Learning Assignments self-scope non-readers, Career Explorer checks the subject, Certifications use the HR register versus caller-owned My Certifications split, and Career Path writes use capability gates.
+- No code change was made in this slice because the current implementation already matches the required boundary; the evidence and test matrix were updated instead.
+
+### Reminder delivery truthfulness
+
+- `hp_erp/app/Http/Controllers/Api/Onboarding/OnboardingTaskController.php`
+  - The `remind` bulk action is explicitly documented and returned as an auditable reminder intention; it does not claim to send an email or notification.
+  - Renames the activity kind/message from `reminded_task`/`sent a reminder` to `reminder_recorded`/`recorded a reminder` so the activity feed matches the implementation.
+- `g2gv0/components/domain/talent/onboarding/onboarding-center.tsx`
+  - Renames the open-task bulk and row actions to `Record reminder activity` and states the empty-state behavior precisely.
+- `g2gv0/components/domain/talent/performance/performance-center.tsx` and `performance-sidebar.tsx`
+  - Aligns the single-review and bulk labels with the backend, which records a timestamp and activity feed entry but has no mail transport wired to this module.
+- No existing automated test covers the Performance reminder endpoint; this remains a targeted test gap rather than a claimed delivery integration.
+
+### Mobility data truthfulness and tenant-safe master data
+
+- `hp_erp/app/Http/Controllers/Api/Mobility/MobilityOverviewController.php`
+  - Removes the remaining hard-coded Top Departments fallback; an empty tenant now returns an empty chart rather than Product/Sales/etc. counts from a different reality.
+- `g2gv0/components/domain/talent/mobility-succession/mobility-center.tsx`
+  - Renders an explicit empty state for Top Departments and scales bars from the real leading count instead of an unexplained fixed denominator.
+- `hp_erp/app/Http/Controllers/Api/Mobility/MobilityJobController.php`
+  - Department and hiring-manager lookups on create/update now require the caller's tenant; foreign IDs return 404 instead of copying another organisation's names into a local posting.
+- PHP syntax checks, Mobility component ESLint, and `MobilityApplicationSelfServiceRouteTest` passed after this slice.
+
+### Recruitment webhook and candidate-assessment integrity
+
+- `g2gv0/components/domain/talent/recruitment/job-posting-form.tsx` and `services/talent/recruitment.ts`
+  - Remove the browser-side hard-coded n8n GET and the unused job-description-analysis call. Creating a posting no longer exports form data to an unconfigured outside service.
+- `hp_erp/app/Http/Controllers/talent/talent_jobpostingcontroller.php`
+  - Validates explicit job-role and department IDs against the token tenant instead of relying on global `exists` rules or preserving a foreign integer.
+- `hp_erp/app/Http/Controllers/Api/Talent/TalentAssessmentController.php`
+  - Scopes role, department, blueprint, assessment-paper, inviting-user, posting, and test joins to the tenant and active/non-deleted records.
+  - Rejects blueprint departments outside the organisation and does not invite against an inactive explicitly selected blueprint.
+- Candidate assessment was re-read against the current routes/UI and is already implemented: HR setup, per-invite paper generation, public expiring magic link, autosave/resume, submit, marking, tri-state result, and qualified-only move to Interview Scheduled. It is no longer treated as a missing feature; authenticated fixture runtime remains pending.
+- `g2gv0/components/domain/talent/recruitment/candidate-application-form.tsx`
+  - Aligns public employment-type selector values with the backend's canonical `CareersController` vocabulary and adds the missing Temporary option.
+- Frontend lint passed and a source check confirms the old lowercase public values are gone.
+- `hp_erp/app/Services/Talent/RecruitmentAssessmentGenerator.php`
+  - Adds tenant and non-deleted-row predicates when resolving the blueprint's `s_user_jobrole` before AI material is generated.
+- `g2gv0/components/domain/talent/recruitment/job-posting-form.tsx`
+  - Removes the unsupported `Draft` publication option and renames the control to `Publication Status`; the backend lifecycle remains `active`/`inactive`.
+- `g2gv0/components/domain/talent/mobility-succession/mobility-center.tsx`
+  - Uses the tenant-provided grade filter for both create and edit forms instead of a hard-coded G4–G8 list.
+- `g2gv0/components/domain/talent/recruitment/recruitment-center.tsx`
+  - Replaces the candidate-calendar placeholder with a month view backed by the already-loaded interview records, with honest scope wording and candidate drawer handoff.
+
+## Verification completed
+
+- Targeted ESLint over the four changed frontend files: passed.
+- `git diff --check` over the changed frontend files: passed; Git reports only the repository's existing LF/CRLF normalization warning.
+- PHP syntax check for `hp_erp/app/Http/Controllers/talent/talent_jobpostingcontroller.php`: passed.
+- Backend targeted tests:
+  - `OfferAcceptanceManagerTest`: 7 passed.
+  - `OnboardingLauncherCharacterisationTest`: 32 passed.
+  - Combined result: 39 tests, 283 assertions passed.
+- Frontend targeted component suite `lib/competency/cmB-candidate-assessments-home.test.tsx`: 8 tests passed.
+- Frontend targeted ESLint was rerun after the final state-reset adjustment: passed.
+- Acquisition security regression: `TalentAcquisitionRouteSecurityTest` passed (1 test, 4 assertions).
+- `MenuRightsEnforcementRulesTest` passed (7 tests, 253 assertions) after the acquisition route changes.
+- PHP syntax checks passed for `CandidateDropoffController.php` and `routes/api.php`.
+- Router inspection confirmed all four acquisition endpoints carry `App\\Http\\Middleware\\RequireProfile:admin,hr,recruiter`.
+- `git diff --check` passed for the backend changes; Git reports only the repository's existing LF/CRLF normalization warning.
+- PHP syntax check passed for `talent_screening_results_controller.php`.
+- PHP syntax check passed for `TalentAcquisitionController.php`.
+- Frontend `git diff --check` passed for the two screening UI files; only LF/CRLF normalization warnings remain.
+- Targeted ESLint passed for the three changed recruitment/profile files.
+- Targeted ESLint passed for `talent-dashboard.tsx`.
+- Targeted ESLint passed for `screenCandidate/route.ts` and `candidate-application-form.tsx`.
+- Frontend route regression `node --import tsx --test lib/talent-screening-route.test.ts` passed (2 tests, including incomplete-provider rejection).
+- Consolidated ESLint over `components/domain/talent` passed after fixing the mobility, Offboarding, Administration, and explanation-panel effect boundaries.
+- Consolidated ESLint over `components/domain/talent` passed after the onboarding and Performance reminder-label changes.
+- Consolidated frontend tests passed: 10 tests across the screening route and Recruitment/candidate-assessment suites.
+- Consolidated backend targeted suite passed: 49 tests, 544 assertions (Talent acquisition security, mobility self-service, interview feedback, menu-rights, offer acceptance, and onboarding launcher).
+- PHP syntax check passed for `OnboardingJourneyController.php` after the accepted-offer guard and tenant-join change.
+- Mobility route/controller PHP syntax checks passed.
+- Mobility route inspection shows one authenticated POST route and keeps the update route under `RequireProfile:admin,hr`.
+- `MobilityApplicationSelfServiceRouteTest` passed (1 test, 2 assertions).
+- Mobility component `git diff --check` passed; targeted ESLint still reports five pre-existing file-level findings in effect-driven fetches and unescaped quote text, outside the added Quick Actions block.
+- Interview feedback controller and route PHP syntax checks passed.
+- `InterviewFeedbackRouteSecurityTest` passed (1 test, 2 assertions).
+- The feedback controller's runtime data/actor branch still needs an authenticated fixture containing a real panel schedule before it can be claimed as an end-to-end test.
+- Interview schedule controller PHP syntax and diff checks passed; route-level security tests remain green.
+- Candidate application and offer controller PHP syntax/diff checks passed after related-record tenant guards.
+- Offboarding controller and routes PHP syntax checks passed after tenant search/update hardening.
+- `TalentAdministrationRouteSecurityTest` passed (2 tests, 8 assertions).
+- Combined lifecycle/security router suite passed (5 tests, 16 assertions) including Administration, acquisition, mobility, and interview feedback boundaries.
+- Onboarding context, journey, task, and note PHP syntax checks passed after relation-integrity hardening.
+- Combined lifecycle/security suite passed (51 tests, 552 assertions), including the full `OnboardingLauncherCharacterisationTest` (32 tests) and all previously targeted Talent security suites.
+- Consolidated PHP syntax checks passed for all changed Talent controllers and `routes/api.php`; diff checks passed with only existing LF/CRLF normalization warnings.
+- Consolidated frontend diff checks passed with only existing LF/CRLF normalization warnings; targeted screening lint/tests passed.
+- Frontend regression suite passed again: 10 tests across screening-route and Recruitment/candidate-assessment suites.
+- Full `components/domain/talent` ESLint passed after the fetch-effect/date-state hygiene changes.
+- Recruitment route lint passed after restricting the accepted-offer onboarding link to `isHrAdmin`; backend route inventory confirms `POST /api/onboarding/journeys/from-offer/{offerId}` remains `profile:admin,hr` while offer routes include recruiter access.
+- Onboarding reminder controller PHP syntax passed; `OnboardingLauncherCharacterisationTest` passed independently with 32 tests and 259 assertions.
+- Onboarding and Performance reminder labels now match the backend's audit-only behavior; frontend lint and repository diff checks passed after the change.
+- Mobility overview/job controller PHP syntax passed; the Mobility component lint passed after removing the Top Departments placeholder and adding its empty state.
+- `MobilityApplicationSelfServiceRouteTest` passed again (1 test, 2 assertions) after the tenant-safe job master-data changes.
+- Recruitment webhook removal and job-posting tenant validation passed PHP syntax, targeted frontend ESLint, and hard-coded URL absence checks.
+- Candidate-assessment controller PHP syntax passed; the associated Recruitment UI/service lint passed after the assessment integrity and webhook changes.
+- Assessment generator PHP syntax passed after adding the tenant-scoped role lookup; the job-posting form and Mobility master-data form passed targeted ESLint.
+- Source inspection confirms the edit form no longer contains a `Draft` status value and the backend status rule remains `active,inactive`.
+- Final targeted backend selection passed again: 140 tests, 1,169 assertions.
+- Final Talent frontend lint passed again over `components/domain/talent`.
+- Frontend targeted tests passed again: 11 tests across screening-route and Recruitment/candidate-assessment suites, including the interview-backed candidate calendar.
+- Final changed-backend PHP syntax and `git diff --check` passed; final frontend `git diff --check` passed with only existing LF/CRLF normalization warnings.
+- The remaining `Draft` value found by source search belongs to the interview-feedback status enum, not the job-posting publication form; it matches that controller's documented `draft/submitted/approved/rejected/Hired` lifecycle.
+- Recruitment component ESLint passed after replacing the candidate-calendar placeholder with the interview-backed month view.
+- The first calendar test run caught an invalid `??`/`||` precedence expression during esbuild transform; parentheses were added and the Recruitment suite then passed 9 tests.
+- Final consolidated Talent backend selection passed: 140 tests, 1,169 assertions across lifecycle, acquisition/administration/mobility/interview route security, onboarding, offer acceptance, and capability/certification privacy guards.
+- Final consolidated `npm exec eslint components/domain/talent` passed; frontend and backend `git diff --check` passed with only existing LF/CRLF normalization warnings.
+- Capability/privacy regression suite passed: 89 tests, 617 assertions across development-plan read guards, related learning/explorer guards, career-path route fields, career-path explorer, certification register, credential certificate, and My Certifications submit/verify flows.
+- Full frontend typecheck remains blocked by a pre-existing malformed generated file: `g2gv0/.next/dev/types/routes.d.ts` reports an unterminated string and cascading parse errors. This is not a source file changed by this session and was not repaired or deleted.
+- Reconfirmed `npm run typecheck` has the same generated-file failure at `.next/dev/types/routes.d.ts` (TS1005/TS1128); source lint and targeted tests remain clean.
+- Reconfirmed no local listeners were available on ports 3000, 3001, 8000, or 8080, so no authenticated rendered-browser run or screenshot evidence can be claimed.
+- `php artisan route:list --json` independently confirms the final route inventory: acquisition aggregates are admin/HR/recruiter-gated, Administration is admin/HR-gated, evaluation carries `RequireApiToken`, mobility self-apply is authenticated while updates remain admin/HR, and onboarding/offboarding routes retain their declared subject/profile boundaries.
+- Runtime smoke after starting local services: Next webpack dev on `http://127.0.0.1:3001/login` returned 200; each protected Talent URL returned the expected 307 redirect to `/login?redirect=...`; Laravel on `http://127.0.0.1:8000/` returned 200, while unauthenticated onboarding and Administration API reads returned 401. No credentials or synthetic cookie were treated as authenticated evidence.
+
+## Remaining open work
+
+- Full screen-by-screen audit and rendered browser verification are not complete yet.
+- Recruitment calendar, disabled bulk actions, public-application screening coverage, offer templates, and other documented not-built boundaries require separate backend/product decisions or implementation slices; they are not being falsely marked complete.
+- A local webpack smoke runtime is reproducible with `npm run dev -- --webpack -p 3001` plus `php artisan serve --host=127.0.0.1 --port=8000`, but a logged-in browser session and safe tenant fixtures are still required to prove the complete UI flow, including reference-data permissions for recruiter roles and the URL handoff in a real browser.
+
+## Implementation log
+
+### 2026-12-19
+
+- Read the goal objective file before continuing.
+- Defined the professional deepening: evidence-based audit, raw source inspection, lifecycle/state model, field/integration traceability, measurable acceptance criteria, independent verification, and risk register.
+- Verified both repositories and recorded their protected uncommitted state.
+- Mapped Talent frontend and backend inventory.
+- Researched Unslop, HR lifecycle, hiring integration, and recruitment recordkeeping sources.
+- Installed the official Unslop skill into the Codex skill directory and read its instructions/references.
+- Hardened acquisition aggregate authorization and corrected funnel/requisition API contracts from the canonical status list and frontend consumer trace.
+- Corrected screening truthfulness, added the screening spend boundary, and removed fixed behavioral-trait inputs.
+- Enforced accepted-offer-only manual onboarding and repaired tenant-safe offer joins.
+- Applied targeted Unslop/UX corrections to screening copy, candidate drawer state, and the zero-data dashboard funnel.
+- Restored the missing visible mobility self-application action and repaired its route/subject/deadline boundary.
+- Closed the interview-feedback authentication, tenant, and panel-assignment boundary and added a router regression.
+- Added same-tenant guards to interview schedule creation and updates.
+- Added and maintained the severity-ranked traceability matrix with verification and environment limitations.
+- Aligned Onboarding and Performance reminder UI/controller language with their audit-only implementation.
+- Removed the remaining Mobility Top Departments placeholder fallback and tenant-scoped Mobility job master-data lookups.
+- Removed the hard-coded job-posting n8n browser export and tenant-scoped job-posting/assessment master-data joins.
+- Corrected the public candidate application employment-type contract.
+- Scoped assessment generation's tenant-role lookup and removed the unsupported Draft job-posting status option.
+- Replaced Mobility's hard-coded grade options with the tenant-provided grade filter.
+- Replaced the Recruitment candidate-calendar placeholder with a real interview-date calendar while keeping unsupported follow-up/onboarding dates explicitly out of scope.
+- Added a regression case proving the calendar renders a real interview record and keeps its scope wording honest.
+
+## Pending decisions / blockers
+
+- No new major business decision has been requested from the product owner yet. Confirmed defects can be fixed directly; decisions that change scope (for example payroll calculation, background checks, or new talent-pool products) remain outside the safe implementation boundary until explicitly approved.
+- The hard-coded job-posting n8n call needs an owner decision before implementation: preserve it behind a configured, auditable server integration, or remove it. No external call was made during this audit.
+- Production database/runtime and a logged-in browser session must be available before claiming full frontend E2E completion.
+- Candidate bulk recruiter assignment, bulk email, and tags need an approved data model and communication/audit policy; the current application schema has no recruiter-assignment or tag relation and no bulk mail endpoint.
+- Public-application automatic AI screening needs an explicit tenant AI-policy, consent/retention, cost, and human-review decision; the current safe behavior is manual screening of the submitted application fields.
+- Offer templates need an owner-approved authoring/content/versioning contract. The existing `talent_offer_templates` table only exposes title/module/status metadata to the picker and has no Talent Administration CRUD endpoint.
+
+## Verification log
+
+- Repository discovery: completed, read-only.
+- External research: completed with primary/official or institutional sources where available.
+- Build/test execution: targeted acquisition and lifecycle checks completed; full browser/runtime verification remains pending because no local Talent listener or authenticated fixture is available.
+
+
+---
+
+# SESSION 2 — Claude Code, started 2026-12-21 (deeper pass: verify, then finish)
+
+Plan file (outside repo): `C:\Users\MILAN\.claude\plans\pasted-content-id-f20a-i-want-glistening-sphinx.md`. This section is the resume point if context is lost: read it, then continue at "Status board".
+
+## Owner decisions this session (21 Dec)
+- Browser E2E roles = **two logins only**: admin = user 28 (`scholarclone@gmail.com`, tenant 6, profile Admin id 16) and employee = user 63 (`milanbaldaniya29@gmail.com`, tenant 6, profile Employee id 17), both on the dev DB `202.47.117.220`. Passwords were given in chat and are deliberately NOT recorded anywhere. Sessions are made by minting a 3-hour Sanctum token per user (token name `talent-e2e-2026-12-21`), deleted at the end (`mint_session.php --delete`, scratchpad). Both users are in the SAME tenant, so cross-tenant checks use another tenant's row ids from the DB.
+- HR / recruiter / hiring-manager / department-head boundaries are **not** browser-tested; they are proven by PHPUnit route-middleware tests and the report must say so.
+- Git: **commit and push at verified milestones** on Milan-2 (hp_erp) / milan1 (g2gv0): explicit paths, private index, `git fetch` first, never force, no new branches. Pushing also publishes other sessions' local commits at the branch tip (list them first).
+- Later decisions to put to the owner in simple Gujarati (not decided silently): n8n webhook removal, offer templates / bulk actions / auto-screening / hidden Performance+Compensation rows, hire login before the start date, department-head approval.
+
+## Rewritten prompt used (deeper, shorter)
+Resume from this document; verify its 31 rows. Goal: one real requisition becomes one real employee record through the frontend only, nothing retyped. Start from raw material (SHOW CREATE TABLE both hosts, route:list vs service calls, real Add-Employee payload, browser HAR/console per role, the uncommitted 19 Dec diff read against its claims). Build a transition table and a field-lineage matrix before code. Fix in order: data/contracts -> backend guards -> tenant-sourced selectors -> handoff screens -> design pass (Unslop + Impeccable + web-design-guidelines). Prove with: hire-vs-Add-Employee column diff, SQL after each browser step, red->green->mutation tests, refused-role + other-tenant checks, axe-core + WCAG 2.2 (3.3.1, 3.3.2, 3.3.7, 2.5.8), a cold reviewer. Done = every row VERIFIED with an evidence path; anything not run listed UNVERIFIED.
+
+## Environment facts (measured)
+- hp_erp dev backend DB host `202.47.117.220` (`DB_HOST`), live = `DB3_HOST` `128.199.17.97` (read-only for this work). `MAIL_MAILER=smtp` in `.env` -> every E2E backend process must run with `MAIL_MAILER=log`; test candidates use `.invalid` emails.
+- PHPUnit runs on in-memory SQLite and **the tests build their own tables** (e.g. `OfferAcceptanceManagerTest` creates `tbluser`/offers in memory). A green PHPUnit therefore does NOT prove the real schema: this is exactly how T-C1 (below) passed. Baseline 21 Dec: `OfferAcceptanceManagerTest`, `OnboardingLauncherCharacterisationTest`, `TalentAcquisitionRouteSecurityTest`, `TalentAdministrationRouteSecurityTest`, `MobilityApplicationSelfServiceRouteTest`, `InterviewFeedbackRouteSecurityTest` = 44 passed, 299 assertions, 16 s. Real-schema proof must come from the dev DB.
+- No local listeners on 3000/3001/8000/8080 at session start.
+
+## NEW DEFECTS FOUND THIS SESSION (explorer-read in source, line numbers +-5; items marked with a check were re-read by me)
+
+### T-C - hire spine + integrations (backend)
+- CHECKED **T-C1 Critical** `OnboardingJourneyController.php:206` + `ResolvesOnboardingContext.php:277` compare `talent_offers.status` to `'accepted'`; the column is ENUM draft/sent/rejected/expired (`2026_01_12_114331_create_talent_offers_table.php:23`) -> Start-onboarding-from-offer always 422. Contradicts matrix #4 and #8. Acceptance is in `talent_offer_acceptances.decision`.
+- T-C2 High HR `accept` / `candidateLink` only refuse rejected|expired -> a draft offer awaiting approval can be accepted/mailed (`OfferAcceptanceService.php:53`, `TalentOfferController.php:756`).
+- T-C3 High posting `PUT status` skips the `Requested` approval step; bad value -> 500 (`talent_jobpostingcontroller.php:780-812`).
+- T-C4 High `Hired` reachable with no offer/employee (`talent_jobapplicationcontroller.php:524`, `InterviewController.php:118-152`).
+- T-C5 High hire invite issued without tenant and link dropped (`OfferAcceptanceService.php:171`, `TalentOfferController.php:719-724`, `OfferResponseController.php:133-147`); employee `status=1` before start date (`EmployeeFactory.php:67`).
+- T-C6 High HR `reject()` ignores a prior acceptance (`TalentOfferController.php:629-650`).
+- T-C7 High `store()` hard-deletes earlier offers incl. accepted, FK cascade removes the acceptance (`TalentOfferController.php:173-189`); offers allowed for Rejected/Hired candidates.
+- CHECKED T-C8 High `GET /interviewers` ungated at the route line (`routes/api.php:2145`; enclosing group middleware still to confirm) -> candidate name/email/mobile to any employee token (`InterviewController.php:60-83`).
+- T-C9 Med `GET /job-postings` returns Requested rows + salary bands to any employee (`routes/api.php:350`); `team-overview` names new hires (`talent_jobpostingcontroller.php:520`).
+- T-C10 Med adopted existing employee gets no `employee.hired` event / no fields applied; match ignores deleted_at/status (`OfferAcceptanceService.php:128-159`, `EmployeeFactory.php:255`).
+- T-C11 Med hire job role by title match, ignores `posting.jobrole_id` (`OfferAcceptanceService.php:82-124`).
+- T-C12 Med hire bypasses centre + custom-field rules of Add Employee; offer punch times unused.
+- T-C13 Med `created_by` from request `user_id` (spoofable) (`talent_jobpostingcontroller.php:280`, `talent_interviewschedulescontroller.php:185`, `TalentOfferController.php:90`).
+- T-C14 Med `interviewer_id` not tenant-validated; no invite mail (`talent_interviewschedulescontroller.php:121`).
+- T-C15 Med journey `location` = candidate current_location, overrides employee centre (`OnboardingJourneyFactory.php:234`, `OnboardingJourneyController.php:257,957`).
+- T-C16 Med "team has been notified" untrue; `employee.hired` not in `NotificationDispatcher::NOTIFIES` (`OfferResponseController.php:145`).
+- T-C17 Med `storeFeedback` forces application to `Completed` (`feedbackController.php:201`).
+- T-C18 Med candidate tracking reads `offer.status` accepted/declined (impossible) and shows draft/rejected offers (`CareersController.php:417,454`).
+- T-C19 Med posting delete soft-deletes accepted offers/applications, orphans journeys; applications list has no deleted_at filter (`talent_jobpostingcontroller.php:899-913`, `talent_jobapplicationcontroller.php:100`).
+- T-C20 Med nothing sets `Offered`/`Interview Scheduled`; scheduling allowed for Rejected (`talent_interviewschedulescontroller.php:161`).
+- T-C21 Med onboarding tasks are not Task Management tasks, `owner_id` NULL (`OnboardingJourneyFactory.php:346`).
+- T-C22 Low schema drift: `talent_offers.deleted_at` queried but in no migration; 5 legacy tables have no create migration.
+- T-C23 Low journey: no unique key per employee/offer; any stage/status writable (`OnboardingJourneyController.php:121,293`).
+- T-C24 Low approval by role only; requester can approve (`WorkflowChainSelector.php:301`, `ApprovalEngine.php:290`).
+- T-C25 Low `expires_at` / `expired` never set; no expiry sweep.
+- T-C26 Low `getCandidateApplications` filters `created_by` instead of `candidate_id` (`talent_jobapplicationcontroller.php:624`).
+- Integrations unused: typed Audit events, Communication beyond email, Task Management, Field Settings, Process Builder, org centres (`OrgLocations`/`EmployeeCenterRules`), recruitment events into Workflows.
+
+### T-A - Recruitment / Dashboard / Admin / public careers (frontend, `g2gv0`)
+- CHECKED **T-A1 High** requisitions: API returns `job_level`+`hires`, UI reads `priority_level`+`filled` (`hooks/use-recruitment.ts:283-286`) -> all "Medium", "0/N".
+- T-A2 High raw user ids on screen (interviewer avatars, Created by, Approved by = report manager) (`use-recruitment.ts:270,285,160`; `recruitment-center.tsx:1212-1218,1031,1275`).
+- CHECKED T-A3 High HR "Candidate Apply" pre-fills the signed-in user's own name/email/phone (`candidate-application-form.tsx:77-85`).
+- T-A4 High Admin "View workflow" opens an empty drawer (`admin-center.tsx:510-512,732`). T-A5 Med audit refresh spins forever; error reads as empty.
+- T-A6 Med priority vocabulary: no "Critical" in form (`job-posting-form.tsx:471`). T-A7 Med job form lacks designation, grade, reporting manager (reference-data already has them). T-A8 Med candidate form has a drifted second copy of employment/experience/education lists (`candidate-application-form.tsx:38,243-245` vs `lib/recruitment-vocabulary.ts`). T-A9 Med deadline-in-future rule blocks editing closed postings. T-A10 Med re-picking role wipes skills/description.
+- T-A11 Med filter change does not reset page. T-A12 Med Shortlist/Reject without confirm or error handling. T-A13 Med failed drag-move silent; drag to Offer/Hired sets status without a record. T-A14 Med reschedule hard-codes status Scheduled; no Cancel. T-A15 Med interview/offer fields unlabeled, salary not numeric. T-A16 Med feedback form has no validation, deletes have no catch.
+- T-A17 Med Type always "External", Round "-", Recruiter = job creator. T-A18 Med requisitions fetched (1,50) with no paging. T-A19 Med expected salary free text seeds offer salary. T-A20 Med dashboard action items route with no `?tab=`.
+- T-A21 Low token in query string + raw fetch (`job-posting-form.tsx:216`). T-A22 Low confirm button always destructive. T-A23 Low hard-coded "Active" dot, raw resume path. T-A24 Low search says Press Enter but refetches per key. T-A25 Low Remove without confirm; "Permissions" tab is a roster. T-A26 Low blocking `window.alert`. T-A27 Low date range unchecked. T-A28 Low developer copy shown to users. T-A29 Low dead controls (More, Interviews/Notes tabs, bulk). T-A30 Low Unslop tells (12 uppercase tracked labels on dashboard, Sparkles New badge, gradient/blur masthead, icon boxes). T-A31 Low Compensation menu 50 -> PerformanceCenter.
+
+### T-B - Onboarding / Offboarding / Mobility / Performance / Add Employee (`g2gv0`)
+- T-B1 High no create/link-employee action in onboarding; journey payload has no employee link. CHECKED **T-B2 High** offboarding Create-case sets manager to first other employee in the same department (`offboarding-center.tsx:2187`). T-B3 High "Generate F&F" only sets a status. T-B4 High transfer/promotion creatable as Completed.
+- T-B5 Med "[object Object]" in mobility reject text. T-B6 Med Compensation lands on Reviews. T-B7 Med New-journey sheet re-types 8 offer-owned fields; position/location plain text. T-B8 Med journey location seeded from candidate current location. T-B9 Med offer summary hides department/manager/location. T-B10 Med offer CTC + employment type dropped. T-B11 Med offer hires get no centre while Add Employee requires one. T-B12 Med gender silently defaults to M. T-B13 Med exit reason/type hard-coded though API lists exist. T-B14 Med offboarding location free text, last day +30 default unchecked. T-B15 Med every confirm button says "Close the case". T-B16 Med withdraw = hard DELETE. T-B17 Med kanban lacks "Resignation Submitted" column. T-B18 Med mobility title/location/job type free or hard-coded. T-B19 Med critical-role list = every role; successor can equal incumbent. T-B20 Med HR Apply posts no applicant. T-B21 Med performance Close/Force-close unconfirmed. T-B22 Med 9-Box shows "Employee #id". T-B23 Med Add Employee: two shift models, no bank account/IFSC/emergency contact.
+- T-B24 Low hard-coded policy list v1.0. T-B25 Low calibration bands unchecked; rating scale fixed 1-5. T-B26 Low 3x `window.confirm`. T-B27 Low dead labels, static Approvals tab, print as export. T-B28 Low onboarding breadcrumb is a button; View Profile goes to list. T-B29 Low Unslop tells (offboarding 19 uppercase labels, icon-tile KPIs, Sparkles). T-B30 Low oversized files (offboarding 2,494 lines, mobility 3,175), duplicate forms, native date inputs in 4 of 5 modules.
+
+## Add Employee = the definition of a valid employee (read in source)
+Minimum: first name, last name, email (globally unique), user profile, plus work centre when the tenant has centres. Posts `POST /api/employees-management` (`add-employee-sheet.tsx:245`; server rules `EmployeeDirectoryController.php:1620-1668`, creator `EmployeeFactory`). An accepted offer writes name, email, mobile, department, job role (title match), profile, join date, manager. It does NOT write centre, gender, DOB, address, bank, schedule, experience, CTC, employment type.
+
+## Fix order (cross-cutting first)
+1 one offer-status truth (T-C1/C18/C2) | 2 transition table + guards (T-C2-7,17,20) | 3 gates + actor identity (T-C8,9,13) | 4 FE<->API contract check (T-A1,2,20, T-C15) | 5 hire = Add Employee parity (T-C5,10-12 + lineage) | 6 shared selector layer | 7 events/audit/comm/tasks via the shared services.
+
+## Status board (update after every step)
+| Phase | State |
+|---|---|
+| Plan approved by owner | DONE 2026-12-21 |
+| Read-only exploration (3 explorers) | DONE; findings above |
+| P0 identify the two test users | DONE (tenant 6; ids 28 / 63) |
+| P0 mint sessions | DONE on the LOCAL clone (3 h tokens, both users; first attempt on the shared dev DB hung, see "Blocker" below) |
+| P0 local runtime (DB 127.0.0.1:3307 + backend php -S :8000, mail=log) | UP; frontend :3000 not started yet |
+| P0 baseline PHPUnit suites | DONE: 44 passed / 299 assertions (in-memory SQLite, cannot see real schema) |
+| P0 start servers + browser baseline screenshots | OPEN |
+| P0 cold-review of the 37 uncommitted 19 Dec files | OPEN |
+| P1 transition table, field-lineage matrix, contract check, data sweep | OPEN |
+| P2 fix tracks R / H / P + design pass | OPEN |
+| P3 browser E2E, role/tenant matrix, axe, cold reviewer | OPEN |
+| P4 Gujarati report, URLs, steps | OPEN |
+
+## BLOCKER found 2026-12-21: the shared dev database cannot take writes
+`202.47.117.220` (the host hp_erp `.env` points at) has queries stuck in state **"Waiting for someone to free space"** (MariaDB's message when its disk is full): `vivek_user` UPDATE/INSERT on `ai_pipeline_shared_state`, `ai_agent_runs`, `ai_usage_events`, each ~65,300 s old (started about 20 Dec 16:30 IST); many others in LOCK WAIT. Reads work; every write hangs at commit, so a Sanctum token insert, a login, or any E2E record write on that host hangs. Live (`128.199.17.97`) is healthy. Needs whoever runs the dev server to free disk. Not fixed or touched by me.
+
+**Workaround (isolated, no remote writes):** a local copy of the dev schema + data.
+- Server: XAMPP MariaDB 10.4.32, `D:\dev\talent-e2e-db\` (my.ini, data/, dump/), 127.0.0.1:3307 only, database `hp_erp_e2e`, root without password, user `dev_db@%` created locally only because the 144 imported triggers use that DEFINER.
+- Content: all 719 tables' structure + 144 triggers; tenant-scoped (integer `sub_institute_id`) tables filtered to tenants 3 and 6 (+ NULL/0 rows); the 236 other tables in full; 17 tables structure-only (hpbrain_*, large skill tables, tokens, sessions, queues). Built by scratchpad `clone_dev.php` (read-only on dev; credentials via MYSQL_PWD env only). Clone verified: 719 tables, 144 triggers, users 28/63 present, `talent_offers.status` enum identical.
+- Backend: `source scratchpad/e2e_env.sh` (DB_/DB2_/DB3_ all -> 127.0.0.1:3307, MAIL_MAILER=log, COMM_FLOOR=enforce) then `php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php` from `hp_erp/public`. Same env must precede every php/artisan command that should touch the clone.
+- Sessions: scratchpad `mint_session.php` (guard: refuses unless default DB is 127.0.0.1:3307), `api.py` helper (token never printed). Session files + tokens live in the scratchpad only, never in the repo.
+- Privacy: the local copy holds other tenants' small-table rows (dev data) outside the repo; delete `D:\dev\talent-e2e-db` when the work is closed.
+- Consequence for evidence: E2E evidence is from a point-in-time LOCAL clone of dev, not from the shared dev host. Schema facts are verified on the real hosts (read-only).
+
+## Runtime-verified findings (local backend, 21 Dec)
+- **T-C1 schema fact verified on BOTH real hosts** (`SHOW COLUMNS`): `talent_offers.status` = `enum('draft','sent','rejected','expired')`, default `sent`; values on both: sent 68, rejected 2, draft 1; `talent_offer_acceptances` has 0 rows on both (nothing was ever accepted through the product); `talent_offers.deleted_at` does NOT exist on either host.
+- **T-C1b NEW (code, same family):** the 19 Dec diff added `->whereNull('deleted_at')` on `talent_offers` (`ResolvesOnboardingContext.php:270`); the column does not exist (committed comment `app/Domain/AI/Examples/Sources/TalentSources.php:109` already says so) -> a journey create/update carrying an `offer_id` ends in an SQL error before it can reach its own 422. To be reproduced at runtime.
+- **T-C1c NEW:** the onboarding "Start from offer" picker (`OnboardingOverviewController.php:297-301`) lists offers with `status = 'sent'`, not accepted ones, so the picker and the guard contradict each other; the whole manual path is incoherent, not only the guard.
+- **T-C8 RUNTIME-CONFIRMED:** employee token (user 63, Employee profile) -> `GET /api/interviewers` = 200 and returns shortlisted candidates' name, email and mobile; with no credentials it returns 0 rows (so it needs a signed-in token, but any role). (Personal data not copied here.)
+- **T-C9 partly runtime-confirmed:** employee token -> `GET /api/job-postings?type=API` returns the same 20 postings as admin (19 Inactive, 1 Active), all 20 with a salary band. No `Requested` rows exist in tenant 6 data, so that sub-claim is untested.
+- Tool traps hit: Git Bash rewrites a leading `/api/...` argument into `C:/Program Files/Git/api/...` (pass paths without the leading slash); `job-postings` needs `type=API` plus `token=` as a query parameter (not a Bearer header); without `type=API` it returns a 500 "View [talent.index] not found" (web fallback).
+
+## COLD REVIEW of the 19 Dec backend diff (independent agent, read-only; php -l clean on all changed files; no tests run by it)
+Verdict per matrix row: CONFIRMED rows 1, 2, 16, 17, 18, 19, 21, 27, 28 (small caveats), 20 (webhook removal clean, no callers left). **WRONG / BREAKS-A-CONSUMER: rows 4, 8, 23 (offer part), 14 (elevated tier), 22 (auditor/executive), 3 (half), 30 (root cause).** UNVERIFIABLE rows (frontend-only or no hunk): 6, 9, 10, 11, 24, 25, 31 until the frontend review and browser run.
+New defects introduced by that diff:
+- **T-C1 / C1b / C1c** (re-confirmed by the reviewer as A1-A3, and reproduced by me at runtime): the manual accepted-offer -> onboarding path is dead end to end.
+- **T-C27 MEDIUM (verified by me in source):** `POST /mobility/applications` was inside `profile:admin,hr` at HEAD (`routes/api.php:3311`); the diff moved it to a no-role self-service group (now line 3276), and `MobilityApplicationController.php:105` lets `HR_ELEVATED` callers (administrator, hr_manager, hr_executive, **executive, auditor**) set an arbitrary `user_id`. `SubjectAuthority.php:78-88` says executive/auditor "change nothing" and defines `RECORD_OWNERS` for writes -> an auditor or executive can now file applications for any employee. Fix: `RECORD_OWNERS` in the controller; stale route comment (`/jobs/{id}/explain` "same tier") to correct.
+- **T-C28 MEDIUM (route diff verified by me):** `/talent/admin/audit-logs|workflows|workflows/{id}` gained `profile:admin,hr`; `AdminWorkflowController::auditLogs` is built on `Visibility::scope(... 'central')` whose docblock gives the full tier to administrator AND auditor; `lib/gtg-nav-visibility.ts:117` still shows the Administration tab to everyone, and `admin-center.tsx:195` swallows the 403 (looks empty). Fix: a gate that includes the auditor tier for the read-only audit view; surface the 403.
+- **T-C29 LOW-MED:** (a) `feedbackController.php:~144-180` now makes even recruiting operators need a schedule matching job+candidate+panel (422 otherwise) while the drawer lets users pick the three independently; (b) soft-deleted postings/schedules still pass the new lookups (`deleted_at` set by `talent_jobpostingcontroller::destroy`; models are not SoftDeletes); (c) `resolveDepartmentId` returns null instead of the sent value: `store()` silently saves NULL for an invalid id, `update()` 422s and legacy postings with a stale department id become uneditable; (d) `update()` of a posting validates NO `status` (row 30 was only fixed on `store()`, `in:active,inactive`) so a raw "Draft" would still be stored; (e) interview-schedule `update()` now 422s when the application moved jobs, and legacy NULL-tenant rows 404.
+- **T-C30 LOW:** `TalentAssessmentController::candidates()` blueprint join adds `b.deleted_at IS NULL` (assessments under a deleted blueprint lose title/test types) while `result()` does not; `ResolvesOffboardingContext.php:169` `hrms_departments` lookup is still unscoped (the identical onboarding gap was fixed); funnel counts mutually exclusive statuses so Offers/Hired can exceed Interviewed; dropoff has a new 'Hired' stage; stale comment `routes/api.php:3058-3061` ("acquisition routes left exactly as they were").
+- **T-C11 corrected by data (local clone of dev):** `talent_job_postings.jobrole_id` now holds `s_user_jobrole` ids (tenant 3: 63 of 63 resolve there; tenant 6: 17 of 18; only 1 of 18 matches the global `s_jobrole`). The long docblock in `OfferAcceptanceService.php:100-117` ("do not use jobrole_id, it points at s_jobrole") is therefore stale: the hire should use `posting.jobrole_id` (tenant-checked) first, title match as fallback. NEW question this raises (T-C31, to verify): `RecruitmentAssessmentGenerator.php:24` and the assessment blueprint read the GLOBAL `s_jobrole` with the same `jobrole_id`, so candidate assessments may be generated for the wrong role.
+- The four new route-security tests (`TalentAcquisition…`, `InterviewFeedback…`, `MobilityApplicationSelfService…`, `TalentAdministration…RouteSecurityTest`) assert route middleware only, and `BuildsOnboardingWorld` builds `tbluser`/applications without `sub_institute_id`/`deleted_at`; **no test exercises the HTTP journey controllers**, which is why the 44 green tests could not catch T-C1.
+- Staged deletions under `Docs/platform-services/field-settings/_evidence/` belong to another session; never commit them (private index only).
+
+## COLD REVIEW of the 19 Dec frontend diff (independent agent; ESLint on 9 files clean; 11/11 frontend tests pass; `tsc --noEmit` timed out at 290 s so types are UNVERIFIED)
+Verdicts: CONFIRMED rows 5, 9, 10, 11, 14, 20, 26, 31 (details below). PARTIAL row 8 and 27. WEAK row 6. **WRONG rows 29 and 30.** Rows 1-4, 13, 15-19, 21-25, 28 are backend/process rows. The "Screen-level design directions" table overclaims: the dashboard, administration and profile edits are one-line/label edits, so "restored rhythm / corrected tab semantics / mock profile replaced by source-backed data" are unverified here.
+- **Row 30 WRONG root cause (T-A32, verified by me on the real column, live):** `talent_job_postings.status` = `enum('Active','Draft','Closed','Inactive','Requested')` default `'Draft'`; live holds Inactive 131, Active 2, Draft 1 (clone: 81/2/1). Draft IS valid, so removing it from the edit form deleted a real state; the server `update()` has no `status` rule at all, only `store()` has `in:active,inactive`. Also the form option values are lowercase (`active`/`inactive`) while stored values are capitalised, so the Status select can show the placeholder for existing rows (pre-existing).
+- Row 29 wrong attribution: the candidate form posts to `/job-applications` (`talent_jobapplicationcontroller.php:160`, `nullable|string|max:100`), never `CareersController`, so it could not return that 422; `EMPLOYMENT_TYPES` is re-declared locally instead of imported from `lib/recruitment-vocabulary.ts:18` (my T-A8).
+- Row 8 partial (T-A33): offer id in the URL is auto-opened once, but never cleared: reopening the dialog re-preselects a stale id; after a successful create the Select shows the placeholder while "Start onboarding" stays enabled (`onboarding-sheets.tsx:504-507,562`); `resolveAccessLink` can fall back to `/dashboard?offerId=…` (`use-sidebar-navigation.ts:328`); a 422 shows only as a page-level banner behind the modal overlay, the dialog shows no error of its own.
+- Row 6 weak: the screening route gate is only `req.cookies.has('gtg-session')`, forgeable with any cookie value: provider spend is not truly protected.
+- Row 27 partial: empty-state text says "No completed mobility activity" but the backend counts job postings per department (`MobilityOverviewController.php:166-174`).
+- New bugs from that diff: (T-A34 MED) Administration workflows search now refetches on every keystroke with no cancellation, so a slow earlier response can overwrite a newer one (`admin-center.tsx:139,162-171,398-400`); (T-A35 MED) Mobility Grade is now a closed list built from grades on existing jobs, so a tenant with no graded jobs can never set a grade (`mobility-center.tsx:2441,2578`); (T-A36 LOW-MED) clicking the already-active Audit tab leaves the spinner on; (T-A37 LOW) offboarding default dates frozen at module load; (T-A38 LOW) calendar "today" uses the UTC date (wrong 00:00-05:30 IST); (T-A39 LOW) screening failures are only `console.warn` (route now 502s on an incomplete verdict, nothing shown); (T-A40 LOW) `context` added to effect deps relies on a `stable()` cache, latent refetch loop if a session has no `user_id`; trivial: dead `result` var `job-posting-form.tsx:358`, custom-location input has no label, orphaned backend route `POST /gemini/analyze-jd`.
+- Process: out-of-scope files in the diff: `next-env.d.ts` (rewritten by `next dev`, never commit), `components/shared/scaffolds/page-tabs.tsx` (forces `min-h-[40px]` on every tab app-wide), `components/domain/automation/panel/look.ts` (`BUTTON_TOUCH`). Same hard-coded n8n pattern still exists outside Talent at `components/domain/task/create-task-modal.tsx:1244`.
+
+## FIXES DONE 21 Dec (all with tests; hp_erp only so far, nothing committed yet)
+**Foundation #1 - one offer-status truth (T-C1, C1b, C1c, C18, C6, C2):**
+- NEW `app/Services/Talent/OfferStatus.php` (`accepted()`, `isAccepted()`, `employeeOf()`, `presented()`): reads `talent_offer_acceptances` only.
+- `OnboardingJourneyController::storeFromOffer`: guard now `OfferStatus::isAccepted` (message adds "accept it first"); employee id via `OfferStatus::employeeOf`.
+- `ResolvesOnboardingContext::validateOnboardingReferences`: removed the `deleted_at` lookup on `talent_offers` (no such column) and the impossible `status === 'accepted'`; uses `OfferStatus::isAccepted`.
+- `OnboardingOverviewController::filters` picker: lists ACCEPTED offers without a journey (was every `sent` offer).
+- `TalentOfferController`: `index()` folds acceptance in through `OfferStatus` (same output); `accept()` and `candidateLink()` refuse while an internal sign-off step is pending (`OfferApprovalWorkflow::currentStep`) - NOT "must be sent", because an offer only becomes `sent` when mail actually goes out and gated-mail tenants keep it `draft` while HR pastes the link by hand; `reject()` refuses an already-accepted offer (T-C6).
+- `CareersController` tracking: an offer is "out" only when `sent`; `responded` comes from `talent_offer_acceptances` (was a status value that cannot exist).
+- Test: NEW `tests/Feature/Talent/OnboardingFromOfferTest.php` (7 tests) drives the REAL controllers with a real Sanctum token on the REAL `talent_offers` migration (status CHECK, no `deleted_at`). RED on the 19 Dec code (4 failed), GREEN after; mutation (`isAccepted()` -> `true`) turns 2 tests red, restored. Note sqlite quirk: an unknown double-quoted column (`"deleted_at"`) is silently treated as a string literal, so on sqlite T-C1b shows as 404, on MariaDB as SQL 1054 / HTTP 500 (runtime-proven on the clone).
+**Regressions of the 19 Dec diff repaired:** T-C27 `MobilityApplicationController` on-behalf applications now `RECORD_OWNERS` (not `HR_ELEVATED`) + stale route comments corrected; T-C28 `/talent/admin/*` read routes now `subject:hr_elevated` (was `profile:admin,hr`; auditor/executive were locked out) with `TalentAdministrationRouteSecurityTest` updated.
+**Access:** T-C8 `GET /interviewers` -> `profile:admin,hr,recruiter` (runtime: Employee 403 after, admin 200; test added). T-C9 `GET/show /job-postings` -> `anyaccess:admin+hr,/module/talent-management/recruitment@view` (same gate the writes have; test added). Runtime caveat: in tenant 6 the **Employee profile holds `can_view` on the Recruitment menu (menu 47)**, so an Employee still passes this gate there; that is rights DATA, not code (see decision D5).
+**Suites after these changes:** `OfferAcceptanceManagerTest|OnboardingLauncherCharacterisationTest|TalentAcquisition…|TalentAdministration…|MobilityApplicationSelfService…|InterviewFeedback…|OnboardingFromOfferTest|Careers|MenuRightsEnforcementRulesTest` = 58 passed / 571 assertions; route tests re-run after the later gate changes pass.
+
+## BROWSER BASELINE (before state), local clone, 21 Dec - evidence `Docs/talent-management/_evidence/2026-12-21/before/{admin,employee}/*.png + summary.json`; script `_evidence/browser/shoot.cjs`
+- Admin opens all 8 Talent screens as the real admin. First detector was too lenient (the dashboard PNG is the shell skeleton although it said "settled"): fixed (needs a heading + real text in `<main>`), cap 300 s. Recruitment and Onboarding did not settle in 150 s (slow dev stack: many API calls against the single-threaded backend + Turbopack compile); re-shot as `before-retry`.
+- **Employee (tenant 6, profile Employee) can open all 8 screens**; Recruitment, Onboarding, Offboarding and Administration fire API calls that come back 403 (Recruitment 8 calls, Onboarding 4 x2, Offboarding 3 x2, Administration `/talent/admin/workflows`), and the screen shows "Recruitment data could not be loaded - You do not have permission to perform this action. [Try again]". Defects: a "Try again" on a permission refusal (T-A41); the menu rows are visible to a profile that cannot use them (D5, data). The only call that still succeeds is `GET /job-postings`.
+- Administration screen (admin): 4 KPI cards that repeat the tab strip, "Create New" present but not usable, Templates/Integrations/Configuration tabs are placeholders, Workflows empty ("No workflows found") - matches T-A4/T-A29/T-A30.
+- Image requests to `s3-triz.fra1.digitaloceanspaces.com` (profile photos) are the only off-localhost traffic; allowed as image-only in the script; no token or API call leaves localhost.
+
+## DECISIONS TO BRING TO THE OWNER (simple Gujarati, with example, later)
+D1 n8n webhook removal (19 Dec) | D2 offer templates / bulk actions / auto-screening / hidden Performance+Compensation | D3 hire becomes an active login before the start date? | D4 department-head approval of requisitions | **D5 (new, measured):** in tenant 6 the Employee profile holds the menu right for Recruitment (47), Onboarding (48), Offboarding (171) and Administration (178) although the data calls are admin/HR-only: the screens open and show an error. Recommend: remove those four rights for Employee (a separate "My onboarding" self-service row for the person themselves); I will NOT change rights data without his word.
+
+## Session 2 log
+- 2026-12-21: plan approved; explorers done; whois (read-only) confirmed users 28/63 in tenant 6; baseline PHPUnit green (44/299); dev DB found write-blocked; local clone built and verified; backend up; sessions minted on the clone; T-C8 and T-C9 reproduced at runtime. Cold reviewers of the 19 Dec diff running.

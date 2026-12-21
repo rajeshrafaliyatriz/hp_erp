@@ -69,7 +69,7 @@ class OnboardingNoteController extends Controller
             'note'             => $validated['note'],
             'visibility'       => $validated['visibility'] ?? 'internal',
             // Snapshotted so the card keeps its author even if the user is removed.
-            'author_name'      => $this->resolveOnbActorName($context['user_id']),
+            'author_name'      => $this->resolveOnbActorName($context['user_id'], $tenant),
             'created_by'       => $context['user_id'],
             'updated_by'       => $context['user_id'],
         ]);

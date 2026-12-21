@@ -12,6 +12,7 @@ use App\Models\talent\talent_interviewschedules;
 use App\Models\talent\interview_panel\talent_interviewpanel;
 use App\Models\talent\talent_jobapplication;
 use App\Models\talent\feedback\TalentEvaluationForm;
+use App\Support\RoleKey;
 
 
 class feedbackController extends Controller
@@ -68,21 +69,11 @@ class feedbackController extends Controller
 
     public function getFeedback(Request $request, $id)
     {
-        $type = $request->type;
-
-        if ($type == "API") {
-
-            $token = $request->input('token');
-            if (!$token) {
-                return response()->json(['message' => 'Token not provided'], 401);
-            }
-
-            $accessToken = PersonalAccessToken::findToken($token);
-            if (!$accessToken) {
-                return response()->json(['message' => 'Invalid token'], 401);
-            }
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
         }
-        $subInstituteId = $this->apiTenantId($request);
+        $subInstituteId = $identity['sub_institute_id'];
         $data = DB::table('talent_evaluation_form as tef')
             ->leftJoin('talent_job_postings as tjp', 'tef.job_id', '=', 'tjp.id')
             ->leftJoin('talent_job_applications as tja', 'tef.candidate_id', '=', 'tja.id')
@@ -115,26 +106,13 @@ class feedbackController extends Controller
     }
     public function storeFeedback(Request $request)
     {
-        $type = $request->type;
-
-        // 🔐 API Token Validation
-        if ($type === "API") {
-
-            $token = $request->bearerToken()
-                ?? $request->input('token');
-
-            if (!$token) {
-                return response()->json(['message' => 'Token not provided'], 401);
-            }
-
-            $accessToken = PersonalAccessToken::findToken($token);
-
-            if (!$accessToken) {
-                return response()->json(['message' => 'Invalid token'], 401);
-            }
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
         }
 
-        $subInstituteId = $this->apiTenantId($request);
+        // 🔐 API Token Validation
+        $subInstituteId = $identity['sub_institute_id'];
 
         // 📥 Convert JSON string to array if needed
         if (is_string($request->evaluation_criteria)) {
@@ -163,6 +141,43 @@ class feedbackController extends Controller
             // omit status or be rejected.
             'status'                      => 'nullable|in:draft,submitted,approved,rejected,Hired',
         ]);
+
+        $jobExists = DB::table('talent_job_postings')
+            ->where('id', $request->job_id)
+            ->where('sub_institute_id', $subInstituteId)
+            ->exists();
+        $candidateExists = DB::table('talent_job_applications')
+            ->where('id', $request->candidate_id)
+            ->where('sub_institute_id', $subInstituteId)
+            ->exists();
+        $panelExists = DB::table('talent_interview_panel')
+            ->where('id', $request->panel_id)
+            ->where('sub_institute_id', $subInstituteId)
+            ->exists();
+
+        if (!$jobExists || !$candidateExists || !$panelExists) {
+            return response()->json(['status' => false, 'message' => 'Interview feedback context not found'], 404);
+        }
+
+        $schedule = talent_interviewschedules::query()
+            ->where('job_id', $request->job_id)
+            ->where('applicant_id', $request->candidate_id)
+            ->where('panel_id', $request->panel_id)
+            ->where('sub_institute_id', $subInstituteId)
+            ->latest('id')
+            ->first();
+
+        if (!$schedule) {
+            return response()->json(['status' => false, 'message' => 'No matching interview schedule found'], 422);
+        }
+
+        $roleKey = RoleKey::forUser($identity['user']);
+        $isRecruitingOperator = RoleKey::satisfies($roleKey, ['admin', 'hr', 'recruiter']);
+        $isAssignedInterviewer = $this->containsUserId($schedule->interviewer_id, $identity['user_id']);
+
+        if (!$isRecruitingOperator && !$isAssignedInterviewer) {
+            return response()->json(['status' => false, 'message' => 'You are not assigned to this interview panel'], 403);
+        }
         // No conversion needed, store as array (will be JSON in DB due to cast)
 
         // 💾 Save into database
@@ -181,11 +196,14 @@ class feedbackController extends Controller
         ]);
 
         // Update status in talent_job_applications
-        talent_jobapplication::where('id', $request->candidate_id)->update(['status' => 'Completed']);
+        talent_jobapplication::where('id', $request->candidate_id)
+            ->where('sub_institute_id', $subInstituteId)
+            ->update(['status' => 'Completed']);
 
         // Update status in talent_interview_schedules
         talent_interviewschedules::where('applicant_id', $request->candidate_id)
             ->where('job_id', $request->job_id)
+            ->where('sub_institute_id', $subInstituteId)
             ->update(['status' => 'Completed']);
 
         // 📤 Response
@@ -193,6 +211,21 @@ class feedbackController extends Controller
             'status' => true,
             'message' => 'Feedback saved successfully'
         ], 200);
+    }
+
+    /** @param mixed $value */
+    private function containsUserId($value, int $userId): bool
+    {
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            $value = is_array($decoded) ? $decoded : explode(',', $value);
+        }
+
+        if (!is_array($value)) {
+            return false;
+        }
+
+        return in_array((string) $userId, array_map(static fn ($item) => trim((string) $item), $value), true);
     }
 
     public function updateFeedback(Request $request, $id)

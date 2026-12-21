@@ -164,21 +164,11 @@ class MobilityOverviewController extends Controller
             ->get();
 
         $topDepartments = [];
-        if ($deptMobility->isEmpty()) {
-            $topDepartments = [
-                ['department' => 'Product', 'count' => 12],
-                ['department' => 'Sales', 'count' => 8],
-                ['department' => 'Technology', 'count' => 7],
-                ['department' => 'Marketing', 'count' => 5],
-                ['department' => 'Finance', 'count' => 4],
+        foreach ($deptMobility as $row) {
+            $topDepartments[] = [
+                'department' => $row->department ?? 'Unspecified',
+                'count' => $row->count,
             ];
-        } else {
-            foreach ($deptMobility as $row) {
-                $topDepartments[] = [
-                    'department' => $row->department ?? 'Unspecified',
-                    'count' => $row->count,
-                ];
-            }
         }
 
         return $this->mobilityResponse([
@@ -274,4 +264,3 @@ class MobilityOverviewController extends Controller
         ]);
     }
 }
-

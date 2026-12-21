@@ -298,7 +298,7 @@ class OnboardingStepWithReactorTest extends TestCase
         $foreignOffer = $this->onbOffer([], self::OTHER_ORG);
 
         $found = $factory->findOfferForHire(self::ORG, $offer, 12);
-        $this->assertSame(['id', 'application_id', 'position', 'start_date', 'reportmanager', 'first_name', 'last_name', 'email', 'mobile', 'current_location', 'department_id'], array_keys((array) $found));
+        $this->assertSame(['id', 'application_id', 'job_id', 'position', 'start_date', 'reportmanager', 'first_name', 'last_name', 'email', 'mobile', 'current_location', 'department_id'], array_keys((array) $found));
         $this->assertSame([$offer, 'Senior Accountant', 41, 'Meera', 'Joshi', 12], [(int) $found->id, $found->position, (int) $found->reportmanager, $found->first_name, $found->last_name, $found->department_id]);
 
         $this->assertNull($factory->findOfferForHire(self::ORG, $foreignOffer, 12), 'another organisation\'s offer does not exist for this hire');

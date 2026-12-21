@@ -192,13 +192,25 @@ class MobilityJobController extends Controller
         // Fetch department name if department_id is passed
         $deptName = null;
         if ($deptId = $request->input('department_id')) {
-            $deptName = DB::table('hrms_departments')->where('id', $deptId)->value('department');
+            $deptName = DB::table('hrms_departments')
+                ->where('sub_institute_id', $subInstituteId)
+                ->where('id', $deptId)
+                ->value('department');
+            if ($deptName === null) {
+                return $this->mobilityError('Department not found in this organisation.', 404);
+            }
         }
 
         // Fetch hiring manager name
         $hmName = null;
         if ($hmId = $request->input('hiring_manager_id')) {
-            $hm = DB::table('tbluser')->where('id', $hmId)->first(['first_name', 'last_name']);
+            $hm = DB::table('tbluser')
+                ->where('sub_institute_id', $subInstituteId)
+                ->where('id', $hmId)
+                ->first(['first_name', 'last_name']);
+            if (!$hm) {
+                return $this->mobilityError('Hiring manager not found in this organisation.', 404);
+            }
             if ($hm) {
                 $hmName = trim(($hm->first_name ?? '') . ' ' . ($hm->last_name ?? ''));
             }
@@ -299,15 +311,29 @@ class MobilityJobController extends Controller
         // Update department name if changed
         if ($request->has('department_id')) {
             $deptId = $request->input('department_id');
-            $data['department'] = $deptId ? DB::table('hrms_departments')->where('id', $deptId)->value('department') : null;
+            $data['department'] = $deptId
+                ? DB::table('hrms_departments')
+                    ->where('sub_institute_id', $context['sub_institute_id'])
+                    ->where('id', $deptId)
+                    ->value('department')
+                : null;
+            if ($deptId && $data['department'] === null) {
+                return $this->mobilityError('Department not found in this organisation.', 404);
+            }
         }
 
         // Update hiring manager name if changed
         if ($request->has('hiring_manager_id')) {
             $hmId = $request->input('hiring_manager_id');
             if ($hmId) {
-                $hm = DB::table('tbluser')->where('id', $hmId)->first(['first_name', 'last_name']);
-                $data['hiring_manager_name'] = $hm ? trim(($hm->first_name ?? '') . ' ' . ($hm->last_name ?? '')) : null;
+                $hm = DB::table('tbluser')
+                    ->where('sub_institute_id', $context['sub_institute_id'])
+                    ->where('id', $hmId)
+                    ->first(['first_name', 'last_name']);
+                if (!$hm) {
+                    return $this->mobilityError('Hiring manager not found in this organisation.', 404);
+                }
+                $data['hiring_manager_name'] = trim(($hm->first_name ?? '') . ' ' . ($hm->last_name ?? ''));
             } else {
                 $data['hiring_manager_name'] = null;
             }

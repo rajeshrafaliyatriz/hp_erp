@@ -213,7 +213,7 @@ class talent_jobpostingcontroller extends Controller
              * s_user_jobrole. A global-catalogue id passes `exists` and then
              * matches nothing.
              */
-            'jobrole_id'       => 'nullable|integer|exists:s_user_jobrole,id',
+            'jobrole_id'       => 'nullable|integer',
             'location'         => 'nullable|string|max:255',
             'employment_type'  => 'nullable|string|max:100',
             /*
@@ -242,6 +242,7 @@ class talent_jobpostingcontroller extends Controller
             'benefits'         => 'nullable|string',
             'description'      => 'nullable|string',
             'status'           => 'nullable|in:active,inactive',
+            'hiring_manager_id' => 'nullable|integer',
         ]);
 
         if ($validator->fails()) {
@@ -258,6 +259,19 @@ class talent_jobpostingcontroller extends Controller
             // Nullable: a posting without a role still saves, it just
             // cannot be assessed until one is chosen.
             $objtalent->jobrole_id = $this->resolveJobroleId($request);
+            if ($request->filled('jobrole_id') && $objtalent->jobrole_id === null) {
+                return response()->json(['status' => 0, 'message' => 'Job role not found in this organisation.'], 422);
+            }
+            // The person this requisition's hire will report to, chosen once here and carried to the offer and the employee record. Only a live person of THIS organisation.
+            if ($request->filled('hiring_manager_id')) {
+                $hiringManager = $this->resolveHiringManagerId($request, (int) $sub_institute_id);
+                if ($hiringManager === null) {
+                    return response()->json(['status' => 0, 'message' => 'Reporting manager not found in this organisation.'], 422);
+                }
+                if (self::postingsHaveHiringManager()) {
+                    $objtalent->hiring_manager_id = $hiringManager;
+                }
+            }
             $objtalent->location = $request->location; 
             $objtalent->employment_type = $request->employment_type;
             $objtalent->work_mode = $request->filled('work_mode') ? $request->input('work_mode') : null;
@@ -597,6 +611,35 @@ class talent_jobpostingcontroller extends Controller
 
 
     /**
+     * A live person of THIS organisation, or null. tbluser.status is 1 for active (it is not a word: `= 'active'` would match nobody).
+     */
+    private function resolveHiringManagerId(Request $request, int $tenantId): ?int
+    {
+        $id = (int) $request->input('hiring_manager_id');
+        if ($id <= 0) {
+            return null;
+        }
+
+        return DB::table('tbluser')
+            ->where('id', $id)
+            ->where('sub_institute_id', $tenantId)
+            ->whereNull('deleted_at')
+            ->where('status', 1)
+            ->exists() ? $id : null;
+    }
+
+    /**
+     * Whether `talent_job_postings.hiring_manager_id` exists on this database. A deploy that reaches a host before the migration does must keep saving postings,
+     * so the column is written only where it exists. SHOW COLUMNS, not Schema::hasColumn() (that throws error 1054 on the live MariaDB 10.1 host); asked once per process.
+     */
+    private static function postingsHaveHiringManager(): bool
+    {
+        static $has = null;
+
+        return $has ??= (bool) DB::select("SHOW COLUMNS FROM `talent_job_postings` LIKE 'hiring_manager_id'");
+    }
+
+    /**
      * The department row this posting really belongs to.
      *
      * ── WHY THE SENT ID CANNOT BE TRUSTED ───────────────────────────────────
@@ -616,8 +659,8 @@ class talent_jobpostingcontroller extends Controller
      * department NAME, and that name against hrms_departments. All 13 tenant-6
      * postings resolve this way.
      *
-     * Falls back to whatever was sent rather than nulling it: this is a repair,
-     * and a posting that saved yesterday must still save today.
+     * An explicit foreign/unknown id is refused by the caller; it is never
+     * copied across tenants merely because the integer exists somewhere.
      */
     private function resolveDepartmentId(Request $request, int $subInstituteId): ?int
     {
@@ -653,7 +696,7 @@ class talent_jobpostingcontroller extends Controller
             }
         }
 
-        return $sent;
+        return null;
     }
 
     /**
@@ -678,7 +721,14 @@ class talent_jobpostingcontroller extends Controller
     private function resolveJobroleId(Request $request): ?int
     {
         if ($request->filled('jobrole_id')) {
-            return (int) $request->input('jobrole_id');
+            $tenant = $this->apiTenantId($request);
+            $id = DB::table('s_user_jobrole')
+                ->where('sub_institute_id', $tenant)
+                ->where('id', (int) $request->input('jobrole_id'))
+                ->whereNull('deleted_at')
+                ->value('id');
+
+            return $id ? (int) $id : null;
         }
 
         $title = trim((string) $request->input('title'));
@@ -769,19 +819,42 @@ class talent_jobpostingcontroller extends Controller
          */
         $validator = Validator::make($request->all(), [
             // s_user_jobrole for the same reason as store().
-            'jobrole_id'    => 'nullable|integer|exists:s_user_jobrole,id',
+            'jobrole_id'    => 'nullable|integer',
             'department_id' => 'nullable|integer',
             // Same window rule as store(). Only checked when BOTH are sent, so a
             // partial update that touches one of them still works (F-69b).
             'start_date'    => 'nullable|date',
             'deadline'      => 'nullable|date|after_or_equal:start_date',
             'work_mode'     => 'nullable|string|in:' . implode(',', self::WORK_MODES),
+            'hiring_manager_id' => 'nullable|integer',
+            // The column is ENUM('Active','Draft','Closed','Inactive','Requested') (SHOW COLUMNS on live and dev). Any other word used to reach the database and end as a 500;
+            // 'Requested' is deliberately not accepted from a client: it is set by the approval chain, never chosen.
+            'status'        => 'nullable|in:active,inactive,draft,closed',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'status' => 0,
                 'message' => $validator->errors()->first(),
+            ], 422);
+        }
+
+        // A requisition still waiting for its internal sign-off cannot be pushed live (or closed) by editing its status: the approval is the only way out of 'Requested'.
+        if ($request->filled('status')) {
+            $currentStatus = DB::table('talent_job_postings')->where('id', $id)->where('sub_institute_id', $sub_institute_id)->value('status');
+            if (strcasecmp((string) $currentStatus, 'Requested') === 0
+                && app(\App\Services\Talent\RequisitionApprovalWorkflow::class)->currentStep((int) $id) !== null) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'This requisition is waiting for approval and its status cannot be changed until it has been decided.',
+                ], 422);
+            }
+        }
+
+        if ($request->filled('jobrole_id') && $this->resolveJobroleId($request) === null) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Job role not found in this organisation.',
             ], 422);
         }
 
@@ -818,6 +891,25 @@ class talent_jobpostingcontroller extends Controller
         // a status-only PUT still writes nothing else (F-69b).
         if ($request->has('department_id')) {
             $changes['department_id'] = $this->resolveDepartmentId($request, (int) $sub_institute_id);
+            if ($request->filled('department_id') && $changes['department_id'] === null) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'Department not found in this organisation.',
+                ], 422);
+            }
+        }
+
+        // The hiring manager: only when sent. A blank clears it; a value must be a live person of this organisation.
+        if ($request->has('hiring_manager_id') && self::postingsHaveHiringManager()) {
+            if ($request->filled('hiring_manager_id')) {
+                $hiringManager = $this->resolveHiringManagerId($request, (int) $sub_institute_id);
+                if ($hiringManager === null) {
+                    return response()->json(['status' => 0, 'message' => 'Reporting manager not found in this organisation.'], 422);
+                }
+                $changes['hiring_manager_id'] = $hiringManager;
+            } else {
+                $changes['hiring_manager_id'] = null;
+            }
         }
 
         // Perform update

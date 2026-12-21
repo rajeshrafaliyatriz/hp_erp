@@ -5,6 +5,8 @@ namespace App\Http\Controllers\talent;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Support\CandidateLink;
+use App\Services\Talent\OfferStatus;
+use App\Services\Talent\OfferApprovalWorkflow;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -83,7 +85,9 @@ class TalentOfferController extends Controller
         $org = organizationDetails::where('sub_institute_id', $sub_institute_id)->first();
 
         // Fetch job posting to get created_by
-        $job = talent_jobposting::find($request->job_id);
+        $job = talent_jobposting::where('id', $request->job_id)
+            ->where('sub_institute_id', $sub_institute_id)
+            ->first();
         $signerUser = null;
         if ($job && $job->created_by) {
             $signerUser = tbluserModel::find($job->created_by);
@@ -123,6 +127,27 @@ class TalentOfferController extends Controller
                 'status' => 0,
                 'message' => $validator->messages()->first()
             ], 422);
+        }
+
+        $application = talent_jobapplication::where('id', $request->application_id)
+            ->where('sub_institute_id', $sub_institute_id)
+            ->first();
+        $job = talent_jobposting::where('id', $request->job_id)
+            ->where('sub_institute_id', $sub_institute_id)
+            ->first();
+
+        if (!$application || !$job) {
+            return response()->json(['message' => 'Application or job posting not found'], 404);
+        }
+
+        if ((int) $application->job_id !== (int) $job->id) {
+            return response()->json(['message' => 'Application does not belong to this job posting'], 422);
+        }
+
+        if ($request->filled('reportmanager') && !tbluserModel::where('id', $request->reportmanager)
+            ->where('sub_institute_id', $sub_institute_id)
+            ->exists()) {
+            return response()->json(['message' => 'Reporting manager not found'], 404);
         }
 
         try {
@@ -212,7 +237,10 @@ class TalentOfferController extends Controller
                     'status' => 1,
                     'message' => $sendResult['mailed']
                         ? 'Talent offer created and emailed to the candidate.'
-                        : 'Talent offer created. Email was not sent (' . \App\Support\MailGate::reasonForTenant($sub_institute_id) . ').',
+                        // An empty reason means mail is allowed for this organisation but the send itself failed: say that, not "()".
+                        : 'Talent offer created. Email was not sent'
+                            . (($mailGateReason = \App\Support\MailGate::reasonForTenant($sub_institute_id)) ? ' (' . $mailGateReason . ')' : ' (the mail server did not accept it)')
+                            . '. Use "Send / copy candidate link" on the offer to hand it over.',
                     'data' => $offer,
                     'mail' => ['sent' => $sendResult['mailed']],
                 ], 200);
@@ -527,11 +555,7 @@ class TalentOfferController extends Controller
              * (use-recruitment.ts:139-146) and already counts it in the Offers KPI, so
              * nothing downstream needs to change for the badge to flip.
              */
-            $accepted = DB::table('talent_offer_acceptances')
-                ->where('sub_institute_id', $sub_institute_id)
-                ->where('decision', 'accepted')
-                ->whereNull('deleted_at')
-                ->pluck('accepted_employee_id', 'offer_id');
+            $accepted = OfferStatus::accepted((int) $sub_institute_id);
 
             $offers->each(function ($offer) use ($accepted) {
                 if ($accepted->has($offer->id)) {
@@ -614,6 +638,15 @@ class TalentOfferController extends Controller
                 ], 404);
             }
 
+            // An offer the candidate (or HR for them) already accepted has produced an employee. Rejecting it now would mark the application Rejected
+            // beside a live employee and leave the acceptance row saying 'accepted'. Withdrawing a hire is a separate, deliberate action.
+            if (OfferStatus::isAccepted((int) $tenantId, (int) $offer->id)) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'This offer was already accepted and an employee record exists, so it cannot be rejected here.',
+                ], 422);
+            }
+
             // 'rejected' is correct for talent_offers, whose enum is lower case.
             // talent_job_applications.status is Title Case, and sql_mode carries
             // STRICT_TRANS_TABLES, so the previous lower-case write raised a
@@ -679,6 +712,10 @@ class TalentOfferController extends Controller
             return response()->json(['status' => 0, 'message' => 'Offer not found'], 404);
         }
 
+        if ($blocked = $this->refusedWhileAwaitingApproval($offer, 'accepted')) {
+            return $blocked;
+        }
+
         // The sequence lives in OfferAcceptanceService so that HR recording the
         // answer and the candidate answering their own link cannot drift apart.
         $result = $this->acceptance->accept(
@@ -698,6 +735,11 @@ class TalentOfferController extends Controller
                 'created'      => $result['created'],
                 'invite_sent'  => $result['invite']['sent'],
                 'invite_error' => $result['invite']['error'],
+                // When mail is gated or failed the new hire has NO other way to set a password: the link has to reach HR so it can be handed over (the candidate's own
+                // answer path never returns it). `delivered` is 'email' only when an email was really sent.
+                'invite_delivered'     => $result['invite']['delivered'] ?? null,
+                'invite_link'          => ($result['invite']['delivered'] ?? null) === 'email' ? null : ($result['invite']['link'] ?? null),
+                'invite_expires_hours' => $result['invite']['expires_hours'] ?? null,
             ],
         ], 200);
     }
@@ -728,6 +770,10 @@ class TalentOfferController extends Controller
 
         if (!$offer) {
             return response()->json(['status' => 0, 'message' => 'Offer not found'], 404);
+        }
+
+        if ($blocked = $this->refusedWhileAwaitingApproval($offer, 'sent to a candidate')) {
+            return $blocked;
         }
 
         if (in_array($offer->status, ['rejected', 'expired'], true)) {
@@ -861,5 +907,23 @@ class TalentOfferController extends Controller
             'message' => 'Templates retrieved successfully!',
             'data' => $templates,
         ], 200);
+    }
+
+    /**
+     * An offer whose internal sign-off (`talent.recruitment.offer`) is still pending has not been agreed by anyone yet: it must be neither accepted for the candidate nor
+     * handed over as a link. A draft that is merely UNSENT (mail gated or failed) has no open step and is not affected - HR still pastes its link by hand.
+     */
+    private function refusedWhileAwaitingApproval(TalentOffer $offer, string $action): ?\Illuminate\Http\JsonResponse
+    {
+        $step = app(OfferApprovalWorkflow::class)->currentStep((int) $offer->id);
+
+        if ($step === null) {
+            return null;
+        }
+
+        return response()->json([
+            'status'  => 0,
+            'message' => 'This offer is still waiting for approval (' . ($step['step_name'] ?? 'internal sign-off') . ') and cannot be ' . $action . ' yet.',
+        ], 422);
     }
 }

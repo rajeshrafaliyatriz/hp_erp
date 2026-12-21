@@ -226,9 +226,12 @@ class OffboardingController extends Controller
             $query->where(function ($q) use ($search, $tenant) {
                 $employeeIds = DB::table('tbluser')
                     ->where('sub_institute_id', $tenant)
-                    ->where(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', "%{$search}%")
-                    ->orWhere('user_name', 'like', "%{$search}%")
-                    ->orWhere('employee_no', 'like', "%{$search}%")
+                    ->where(function ($employeeSearch) use ($search) {
+                        $employeeSearch
+                            ->where(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', "%{$search}%")
+                            ->orWhere('user_name', 'like', "%{$search}%")
+                            ->orWhere('employee_no', 'like', "%{$search}%");
+                    })
                     ->pluck('id')
                     ->all();
                 
@@ -366,6 +369,7 @@ class OffboardingController extends Controller
         // Seed if null to keep DB columns populated
         if (!$c->clearance_tasks || !$c->documents || !$c->activity_log) {
             DB::table('talent_offboarding_cases')
+                ->where('sub_institute_id', $tenant)
                 ->where('id', $id)
                 ->update([
                     'clearance_tasks' => json_encode($clearanceTasks),
@@ -443,7 +447,7 @@ class OffboardingController extends Controller
             return $this->offboardingError('Selected employee not found', 404);
         }
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         // Check if an active case already exists
@@ -530,7 +534,7 @@ class OffboardingController extends Controller
             'manager_id' => 'nullable|integer',
         ]);
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         $changes = [];
@@ -584,7 +588,7 @@ class OffboardingController extends Controller
             'status' => 'required|string|in:Resignation Submitted,Notice Period,Clearance,Exit Interview,Awaiting F&F,Closed',
         ]);
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         if ($case->status !== $validated['status']) {
@@ -704,7 +708,7 @@ class OffboardingController extends Controller
             ]);
         }
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
         $activityLog = $case->activity_log ? json_decode($case->activity_log, true) : [];
 
@@ -785,7 +789,7 @@ class OffboardingController extends Controller
             'tasks.*.status' => 'required|in:Pending,Cleared,N/A',
         ]);
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         $existingTasks = $case->clearance_tasks ? json_decode($case->clearance_tasks, true) : self::DEFAULT_CLEARANCE_TASKS;
@@ -888,7 +892,7 @@ class OffboardingController extends Controller
             return $this->offboardingError('The file could not be uploaded. Please try again.', 503);
         }
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         // The name the person recognises, not the one on disk.
@@ -940,7 +944,7 @@ class OffboardingController extends Controller
             'documents.*.fileName' => 'nullable|string',
         ]);
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         $existingDocs = $case->documents ? json_decode($case->documents, true) : self::DEFAULT_DOCUMENTS;
@@ -1034,7 +1038,7 @@ class OffboardingController extends Controller
             'comment' => 'required|string',
         ]);
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         $comments = $case->comments ? json_decode($case->comments, true) : [];
@@ -1086,7 +1090,7 @@ class OffboardingController extends Controller
             'exit_interview_notes' => 'nullable|string',
         ]);
 
-        $actor = $actorId ? DB::table('tbluser')->where('id', $actorId)->first() : null;
+        $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         $case->exit_interview_done = $validated['exit_interview_done'];

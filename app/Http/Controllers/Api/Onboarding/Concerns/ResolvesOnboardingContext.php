@@ -210,6 +210,92 @@ trait ResolvesOnboardingContext
     }
 
     /**
+     * Validate IDs that point into organisation master data before a journey is
+     * written. Integer validation alone accepts another tenant's records.
+     *
+     * @param array<string, mixed> $attributes
+     * @return array<string, mixed>|\Illuminate\Http\JsonResponse
+     */
+    protected function validateOnboardingReferences(int $tenant, array $attributes)
+    {
+        foreach ([
+            'employee_id' => 'Employee',
+            'manager_id'  => 'Reporting manager',
+            'buddy_id'    => 'Onboarding buddy',
+        ] as $field => $label) {
+            if (!array_key_exists($field, $attributes) || $attributes[$field] === null || $attributes[$field] === '') {
+                continue;
+            }
+
+            $exists = DB::table('tbluser')
+                ->where('sub_institute_id', $tenant)
+                ->where('id', (int) $attributes[$field])
+                ->whereNull('deleted_at')
+                ->exists();
+
+            if (!$exists) {
+                return $this->onboardingError($label . ' was not found in this organisation.', 404);
+            }
+        }
+
+        if (!empty($attributes['department_id'])) {
+            $departmentExists = DB::table('hrms_departments')
+                ->where('sub_institute_id', $tenant)
+                ->where('id', (int) $attributes['department_id'])
+                ->whereNull('deleted_at')
+                ->exists();
+
+            if (!$departmentExists) {
+                return $this->onboardingError('Department was not found in this organisation.', 404);
+            }
+        }
+
+        $application = null;
+        if (!empty($attributes['application_id'])) {
+            $application = DB::table('talent_job_applications')
+                ->where('sub_institute_id', $tenant)
+                ->where('id', (int) $attributes['application_id'])
+                ->whereNull('deleted_at')
+                ->first(['id']);
+
+            if (!$application) {
+                return $this->onboardingError('Application was not found in this organisation.', 404);
+            }
+        }
+
+        if (!empty($attributes['offer_id'])) {
+            // talent_offers has NO deleted_at column (a lookup that asked for one ended in SQL error 1054), and its status ENUM cannot hold 'accepted'.
+            $offer = DB::table('talent_offers')
+                ->where('sub_institute_id', $tenant)
+                ->where('id', (int) $attributes['offer_id'])
+                ->first(['id', 'application_id', 'status']);
+
+            if (!$offer) {
+                return $this->onboardingError('Offer was not found in this organisation.', 404);
+            }
+
+            if (!\App\Services\Talent\OfferStatus::isAccepted((int) $tenant, (int) $offer->id)) {
+                return $this->onboardingError('Only an accepted offer can be linked to onboarding.', 422);
+            }
+
+            if ($application && (int) $offer->application_id !== (int) $application->id) {
+                return $this->onboardingError('The offer and application do not belong together.', 422);
+            }
+        }
+
+        return $attributes;
+    }
+
+    protected function onboardingUserExists(int $tenant, ?int $userId): bool
+    {
+        return $userId === null || DB::table('tbluser')
+            ->where('sub_institute_id', $tenant)
+            ->where('id', $userId)
+            ->whereNull('deleted_at')
+            ->exists();
+    }
+
+    /**
      * Append a row to the onboarding activity feed (Lifecycle Timeline + audit).
      *
      * @param array<int, array{field:string, label:string, old:mixed, new:mixed}>|null $changes
@@ -228,7 +314,7 @@ trait ResolvesOnboardingContext
         DB::table('talent_onboarding_activity_log')->insert([
             'sub_institute_id' => $subInstituteId,
             'user_id'          => $actorId,
-            'actor_name'       => $this->resolveOnbActorName($actorId),
+            'actor_name'       => $this->resolveOnbActorName($actorId, $subInstituteId),
             'action'           => $action,
             'description'      => $description,
             'subject_type'     => $subjectType,
@@ -242,13 +328,22 @@ trait ResolvesOnboardingContext
     }
 
     /** Display name for the feed's actor column, from the single user master. */
-    protected function resolveOnbActorName(?int $userId): ?string
+    protected function resolveOnbActorName(?int $userId, ?int $subInstituteId = null): ?string
     {
         if (!$userId) {
             return null;
         }
 
-        $user = DB::table('tbluser')->where('id', $userId)->first(['first_name', 'last_name', 'user_name']);
+        $user = DB::table('tbluser')
+            ->where('id', $userId)
+            ->first(['first_name', 'last_name', 'user_name', 'sub_institute_id']);
+
+        // Legacy/system rows may be global (NULL/0 tenant). A concrete row
+        // belonging to another tenant must never be used as an actor label.
+        $actorTenant = $user->sub_institute_id ?? null;
+        if ($user && $subInstituteId !== null && !in_array((int) $actorTenant, [0, $subInstituteId], true)) {
+            return null;
+        }
 
         if (!$user) {
             return null;
@@ -328,7 +423,10 @@ trait ResolvesOnboardingContext
 
         $departments = empty($departmentIds)
             ? collect()
-            : DB::table('hrms_departments')->whereIn('id', $departmentIds)->pluck('department', 'id');
+            : DB::table('hrms_departments')
+                ->where('sub_institute_id', $subInstituteId)
+                ->whereIn('id', $departmentIds)
+                ->pluck('department', 'id');
 
         $designations = DB::table('org_designation')
             ->where('sub_institute_id', $subInstituteId)

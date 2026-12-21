@@ -7,7 +7,6 @@ use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
-use function App\Helpers\is_mobile;
 use Illuminate\Support\Facades\Validator;
 use App\Models\talent\talent_interviewschedules;
 use App\Models\talent\talent_jobposting;
@@ -62,10 +61,7 @@ class talent_interviewschedulescontroller extends Controller
                     'data'    => $interview_schedules
                 ], 200);
             }
-            $res['interview_schedules'] = DB::table('talent_interview_schedules')
-                    ->select('*')
-                    ->get();
-            return is_mobile($type, 'interview_schedules.index', $res, 'view');
+            return response()->json(['message' => 'Invalid request type'], 400);
 
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
@@ -146,6 +142,21 @@ class talent_interviewschedulescontroller extends Controller
             ->first();
         if (!$candidate) {
             return response()->json(['message' => 'Candidate not found.'], 404);
+        }
+        $job = talent_jobposting::where('id', $request->job_id)
+            ->where('sub_institute_id', $sub_institute_id)
+            ->first();
+        if (!$job) {
+            return response()->json(['message' => 'Job posting not found.'], 404);
+        }
+        if ((int) $candidate->job_id !== (int) $job->id) {
+            return response()->json(['message' => 'Candidate is not associated with this job posting.'], 422);
+        }
+        if ($request->filled('panel_id') && !DB::table('talent_interview_panel')
+            ->where('id', $request->panel_id)
+            ->where('sub_institute_id', $sub_institute_id)
+            ->exists()) {
+            return response()->json(['message' => 'Interview panel not found.'], 404);
         }
         if ($candidate->hasReachedOfferOrHiredStage()) {
             return response()->json([
@@ -263,7 +274,9 @@ class talent_interviewschedulescontroller extends Controller
     
             try {
                 // 🧠 Find existing application
-                $interview_schedules = talent_interviewschedules::find($id);
+                $interview_schedules = talent_interviewschedules::where('id', $id)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->first();
     
                 if (!$interview_schedules) {
                     return response()->json(['message' => 'interview schedules not found'], 404);
@@ -271,10 +284,37 @@ class talent_interviewschedulescontroller extends Controller
     
                 // 🧩 Update job info if job_id is changed
                 if ($request->filled('job_id')) {
-                    $jobData = talent_jobposting::find($request->job_id);
+                    $jobData = talent_jobposting::where('id', $request->job_id)
+                        ->where('sub_institute_id', $sub_institute_id)
+                        ->first();
                     if ($jobData) {
                         $interview_schedules->job_id = $jobData->id;
+                    } else {
+                        return response()->json(['message' => 'Job posting not found'], 404);
                     }
+                }
+
+                if ($request->filled('applicant_id') && !DB::table('talent_job_applications')
+                    ->where('id', $request->applicant_id)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->exists()) {
+                    return response()->json(['message' => 'Candidate not found'], 404);
+                }
+                if ($request->filled('panel_id') && !DB::table('talent_interview_panel')
+                    ->where('id', $request->panel_id)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->exists()) {
+                    return response()->json(['message' => 'Interview panel not found'], 404);
+                }
+
+                $effectiveApplicantId = $request->input('applicant_id', $interview_schedules->applicant_id);
+                $effectiveJobId = $request->input('job_id', $interview_schedules->job_id);
+                $applicationJobId = DB::table('talent_job_applications')
+                    ->where('id', $effectiveApplicantId)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->value('job_id');
+                if ($applicationJobId === null || (int) $applicationJobId !== (int) $effectiveJobId) {
+                    return response()->json(['message' => 'Candidate is not associated with this job posting'], 422);
                 }
     
                 // 🧱 Update editable fields
@@ -390,10 +430,19 @@ class talent_interviewschedulescontroller extends Controller
 
             try {
                 // 🧠 Find existing application
-                $interview_schedules = talent_interviewschedules::find($request->id);
+                $interview_schedules = talent_interviewschedules::where('id', $request->id)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->first();
 
                 if (!$interview_schedules) {
                     return response()->json(['message' => 'Interview schedule not found'], 404);
+                }
+
+                if ($request->filled('panel_id') && !DB::table('talent_interview_panel')
+                    ->where('id', $request->panel_id)
+                    ->where('sub_institute_id', $sub_institute_id)
+                    ->exists()) {
+                    return response()->json(['message' => 'Interview panel not found'], 404);
                 }
 
                 // 🧱 Update editable fields
