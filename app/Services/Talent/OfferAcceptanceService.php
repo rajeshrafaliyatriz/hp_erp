@@ -63,6 +63,10 @@ class OfferAcceptanceService
             return $this->fail('Application not found', 404);
         }
 
+        if (strcasecmp((string) $application->status, 'Rejected') === 0) {
+            return $this->fail('This candidate was rejected, so the offer can no longer be accepted. Move the application out of Rejected first if that was a mistake.', 422);
+        }
+
         if (!$application->email) {
             return $this->fail('This candidate has no email address, so an employee record cannot be created.', 422);
         }
@@ -183,10 +187,25 @@ class OfferAcceptanceService
             return ['ok' => true, 'status' => 200, 'message' => 'This offer was already declined.'];
         }
 
+        // An offer that a newer one replaced (expired) or that HR already closed (rejected) can no longer be answered. Its link used to stay live: declining it
+        // marked the candidate Rejected even while a newer offer was open or already accepted.
+        if (in_array($offer->status, ['expired', 'rejected'], true)) {
+            return $this->fail('This offer was replaced by a newer one or has been closed, so it can no longer be answered.', 422);
+        }
+
         $application = DB::table('talent_job_applications')
             ->where('id', $offer->application_id)
             ->where('sub_institute_id', $tenantId)
             ->first(['id', 'email']);
+
+        if ($application && DB::table('talent_offer_acceptances')
+                ->where('application_id', $application->id)
+                ->where('sub_institute_id', $tenantId)
+                ->where('decision', 'accepted')
+                ->whereNull('deleted_at')
+                ->exists()) {
+            return $this->fail('This candidate has already accepted an offer, so another one cannot be declined.', 422);
+        }
 
         DB::transaction(function () use ($existing, $offer, $application, $tenantId, $syear, $actorId, $decidedVia, $note) {
             $this->recordDecision($existing, $offer, $application, $tenantId, $syear, $actorId, 'declined', $decidedVia, $note, null, false);

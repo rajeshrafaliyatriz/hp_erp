@@ -243,13 +243,21 @@ class TalentDashboardController extends Controller
          * has been extended, rather than 0%, which would read as "every offer
          * was refused".
          */
-        $extendedOffers = $offers()->whereIn('o.status', ['sent', 'rejected', 'expired'])->count();
+        // An offer was ACCEPTED when talent_offer_acceptances says so (the application's Hired label is not proof: on 21 Dec 2026, 30 of 32 Hired applications in tenants
+        // 3 and 6 had no accepted offer behind them). An accepted offer on a tenant whose mail is gated is still 'draft', so it counts as extended too.
+        $acceptedAnswer = fn ($q) => $q->select(DB::raw(1))->from('talent_offer_acceptances as x')
+            ->whereColumn('x.offer_id', 'o.id')
+            ->where('x.sub_institute_id', $sid)
+            ->where('x.decision', 'accepted')
+            ->whereNull('x.deleted_at');
 
-        $acceptedOffers = $offers()
-            ->join('talent_job_applications as a', 'a.id', '=', 'o.application_id')
-            ->whereIn('o.status', ['sent', 'rejected', 'expired'])
-            ->where('a.status', 'Hired')
+        $extendedOffers = $offers()
+            ->where(function ($q) use ($acceptedAnswer) {
+                $q->whereIn('o.status', ['sent', 'rejected', 'expired'])->orWhereExists($acceptedAnswer);
+            })
             ->count();
+
+        $acceptedOffers = $offers()->whereExists($acceptedAnswer)->count();
 
         $acceptanceRate = $extendedOffers > 0
             ? round(($acceptedOffers / $extendedOffers) * 100, 1)
@@ -400,10 +408,18 @@ class TalentDashboardController extends Controller
             })
             ->count();
 
-        // 'sent' is the only pre-terminal offer state: extended, not yet answered.
-        $offerApprovals = DB::table('talent_offers')
-            ->where('sub_institute_id', $sid)
-            ->where('status', 'sent')
+        // Extended and not yet ANSWERED: 'sent', and no accepted/declined row in talent_offer_acceptances (accepting never changes talent_offers.status, so
+        // counting every 'sent' offer kept accepted ones in this number forever).
+        $offerApprovals = DB::table('talent_offers as o')
+            ->where('o.sub_institute_id', $sid)
+            ->where('o.status', 'sent')
+            ->whereNotExists(function ($q) use ($sid) {
+                $q->select(DB::raw(1))->from('talent_offer_acceptances as x')
+                    ->whereColumn('x.offer_id', 'o.id')
+                    ->where('x.sub_institute_id', $sid)
+                    ->whereIn('x.decision', ['accepted', 'declined'])
+                    ->whereNull('x.deleted_at');
+            })
             ->count();
 
         $reviewsPending = DB::table('s_performance_reviews')

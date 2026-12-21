@@ -182,11 +182,18 @@ class TalentOfferController extends Controller
 
                 // A newer offer SUPERSEDES the earlier open ones: they can no longer be accepted (expired), but they stay - rows, letters and links - as the record of what
                 // was offered. This used to DELETE the old rows (and their letters), which the foreign key from talent_offer_acceptances turned into deleting a recorded answer.
-                TalentOffer::where('application_id', $request->application_id)
+                $supersededIds = TalentOffer::where('application_id', $request->application_id)
                     ->where('sub_institute_id', $sub_institute_id)
                     ->where('id', '!=', $offer->id)
                     ->whereIn('status', ['draft', 'sent'])
-                    ->update(['status' => 'expired']);
+                    ->pluck('id');
+                if ($supersededIds->isNotEmpty()) {
+                    TalentOffer::whereIn('id', $supersededIds)->update(['status' => 'expired']);
+                    // an offer that was waiting for sign-off must not stay approvable
+                    foreach ($supersededIds as $supersededId) {
+                        app(OfferApprovalWorkflow::class)->closeOpenSteps((int) $supersededId);
+                    }
+                }
 
                 // Creating the offer is what moves the candidate to Offered (forward only), not something each screen has to remember to send.
                 $application->advanceTo('Offered');
@@ -431,6 +438,11 @@ class TalentOfferController extends Controller
             return response()->json(['status' => 0, 'message' => 'Offer not found'], 404);
         }
 
+        // Only an open draft is waiting for sign-off. An offer that a newer one replaced (expired) or that was closed (rejected) must not be revived and emailed by a late approval.
+        if ($offer->status !== 'draft') {
+            return response()->json(['status' => 0, 'message' => 'This offer is ' . $offer->status . ' and is no longer waiting for approval.'], 422);
+        }
+
         $workflow = app(\App\Services\Talent\OfferApprovalWorkflow::class);
         $current = $workflow->currentStep((int) $id);
 
@@ -639,7 +651,12 @@ class TalentOfferController extends Controller
 
             // An offer the candidate (or HR for them) already accepted has produced an employee. Rejecting it now would mark the application Rejected
             // beside a live employee and leave the acceptance row saying 'accepted'. Withdrawing a hire is a separate, deliberate action.
-            if (OfferStatus::isAccepted((int) $tenantId, (int) $offer->id)) {
+            if (in_array($offer->status, ['expired', 'rejected'], true)) {
+                return response()->json(['status' => 0, 'message' => 'This offer is already ' . $offer->status . '.'], 422);
+            }
+            if (OfferStatus::isAccepted((int) $tenantId, (int) $offer->id)
+                || DB::table('talent_offer_acceptances')->where('application_id', $offer->application_id)->where('sub_institute_id', $tenantId)
+                    ->where('decision', 'accepted')->whereNull('deleted_at')->exists()) {
                 return response()->json([
                     'status' => 0,
                     'message' => 'This offer was already accepted and an employee record exists, so it cannot be rejected here.',
@@ -737,7 +754,10 @@ class TalentOfferController extends Controller
                 // When mail is gated or failed the new hire has NO other way to set a password: the link has to reach HR so it can be handed over (the candidate's own
                 // answer path never returns it). `delivered` is 'email' only when an email was really sent.
                 'invite_delivered'     => $result['invite']['delivered'] ?? null,
-                'invite_link'          => ($result['invite']['delivered'] ?? null) === 'email' ? null : ($result['invite']['link'] ?? null),
+                // a recruiter must not receive the link: it sets the new employee's password. Only the record owners (administrator, HR) may hand it over.
+                'invite_link'          => (($result['invite']['delivered'] ?? null) === 'email' || !\App\Support\SubjectAuthority::userSatisfies((int) $identity['user_id'], \App\Support\SubjectAuthority::RECORD_OWNERS))
+                    ? null
+                    : ($result['invite']['link'] ?? null),
                 'invite_expires_hours' => $result['invite']['expires_hours'] ?? null,
             ],
         ], 200);

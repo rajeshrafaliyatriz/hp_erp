@@ -419,7 +419,15 @@ class CareersController extends Controller
         $offer = DB::table('talent_offers')
             ->where('application_id', $application->id)
             ->where('sub_institute_id', $link->sub_institute_id)
-            ->where('status', 'sent')
+            ->where(function ($q) use ($link) {
+                $q->where('status', 'sent')->orWhereExists(function ($sub) use ($link) {
+                    $sub->select(DB::raw(1))->from('talent_offer_acceptances as x')
+                        ->whereColumn('x.offer_id', 'talent_offers.id')
+                        ->where('x.sub_institute_id', $link->sub_institute_id)
+                        ->whereIn('x.decision', ['accepted', 'declined'])
+                        ->whereNull('x.deleted_at');
+                });
+            })
             ->orderByDesc('id')
             ->first(['id', 'position', 'start_date', 'status']);
 

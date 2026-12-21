@@ -115,6 +115,7 @@ class talent_jobapplication extends Model
         $moved = DB::table($this->table)
             ->where('id', $this->id)
             ->where('sub_institute_id', $this->sub_institute_id)
+            ->where('status', (string) $this->status)   // compare-and-set: if somebody changed it meanwhile (a reject), do not overwrite it
             ->update(['status' => $target, 'updated_at' => now()]);
 
         if ($moved) {
