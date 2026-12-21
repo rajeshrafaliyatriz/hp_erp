@@ -1,0 +1,29 @@
+== hp_erp (back end) | Milan-2 288d6d344
+   files compared: 96 | identical to every ref: 83 | to look at: 13
+    HEAD=same origin/main=DIFF app/Domain/Automation/Approval/ApprovalSteps.php
+    HEAD=same origin/main=not-in-ref app/Domain/Automation/Registry/Providers/ProcessProvider.php
+    HEAD=same origin/main=DIFF app/Domain/Automation/Registry/Providers/TalentProvider.php
+    HEAD=same origin/main=DIFF app/Domain/Automation/Service/AutomationService.php
+    HEAD=same origin/main=DIFF app/Services/Talent/OnboardingJourneyFactory.php
+    HEAD=same origin/main=DIFF config/automation.php
+    HEAD=same origin/main=DIFF routes/platform.php
+    HEAD=same origin/main=DIFF tests/Feature/Automation/ApprovalStepTest.php
+    HEAD=same origin/main=DIFF tests/Feature/Automation/ModuleProvidersTest.php
+    HEAD=same origin/main=DIFF tests/Feature/Automation/OnboardingStepWithReactorTest.php
+    HEAD=same origin/main=not-in-ref tests/Feature/Automation/PerformanceGoalTriggerTest.php
+    HEAD=same origin/main=not-in-ref tests/Feature/Automation/ProcessProviderTest.php
+    HEAD=same origin/main=DIFF tests/Feature/Automation/TalentProviderTest.php
+== g2gv0 (front end) | milan1 30055499
+   files compared: 163 | identical to every ref: 151 | to look at: 12
+    HEAD=same origin/main=DIFF app/platform-services/my-approvals/page.tsx
+    HEAD=same origin/main=DIFF components/domain/automation/approvals/ApprovalsInbox.tsx
+    HEAD=same origin/main=DIFF components/domain/automation/builder/conditions-section.tsx
+    HEAD=same origin/main=DIFF components/domain/automation/builder/starting-choices.tsx
+    HEAD=same origin/main=DIFF components/domain/automation/builder/step-card.tsx
+    HEAD=same origin/main=DIFF components/domain/automation/panel/AutomationsPanel.tsx
+    HEAD=same origin/main=DIFF components/domain/automation/panel/WorkflowsView.tsx
+    HEAD=same origin/main=DIFF components/domain/automation/panel/look.ts
+    HEAD=same origin/main=DIFF lib/automation/builder/builder-parts.test.tsx
+    HEAD=same origin/main=DIFF lib/automation/builder/builder-start.test.tsx
+    HEAD=same origin/main=not-in-ref lib/automation/module-panels.test.tsx
+    HEAD=same origin/main=DIFF lib/automation/workflows-tab.test.tsx
