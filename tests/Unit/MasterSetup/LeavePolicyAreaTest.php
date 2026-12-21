@@ -496,23 +496,24 @@ class LeavePolicyAreaTest extends TestCase
         $this->assertSame([1, 2, 3], array_column($p['leave_types'], 'id'));
         $this->assertSame(['Casual Leave', 'Earned Leave', 'Unpaid Leave'], array_column($p['leave_types'], 'name'));
 
-        // yearly, 21 a year, 5 carry over: joined 1 Apr 2024, so 5 carried in and the 21 of this year
+        // The typical person joined on the first day of the leave year (1 Apr 2026): this is what turning the policy on gives someone, the new rules as if they had applied since the year began.
+        // yearly, 21 a year, 5 carry over: the 21 of this year and nothing carried in
         [$yearly, $monthly, $unpaid] = $p['leave_types'];
         $this->assertSame(21.0, $yearly['entitlement_to_date']);
         $this->assertSame(0.0, $yearly['used']);
-        $this->assertSame(26.0, $yearly['balance']);
+        $this->assertSame(21.0, $yearly['balance']);
         $this->assertSame(['date' => '2027-04-01', 'days' => 21.0], $yearly['next_grant']);
-        $this->assertSame(['carry_days' => 5.0, 'expire_days' => 21.0], $yearly['year_end']);
+        $this->assertSame(['carry_days' => 5.0, 'expire_days' => 16.0], $yearly['year_end'], 'of the 21 left on the last day, 5 carry over and 16 are lost');
         $this->assertCount(12, $yearly['series']);
         $this->assertSame(['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'], array_column($yearly['series'], 'month'));
-        $this->assertSame([26.0, 26.0, 26.0, 26.0, 26.0, 26.0, 26.0, 26.0, 26.0, 26.0, 26.0, 5.0], array_column($yearly['series'], 'balance'), 'the last month shows the year-end rule: only 5 carry over');
+        $this->assertSame([21.0, 21.0, 21.0, 21.0, 21.0, 21.0, 21.0, 21.0, 21.0, 21.0, 21.0, 5.0], array_column($yearly['series'], 'balance'), 'the last month shows the year-end rule: only 5 carry over');
 
-        // monthly 2 up to 24: the ceiling was reached in the first year and nothing more arrives until days are used
-        $this->assertSame(0.0, $monthly['entitlement_to_date']);
-        $this->assertSame(24.0, $monthly['balance']);
-        $this->assertNull($monthly['next_grant'], 'every grant would be clipped to nothing');
+        // monthly 2 up to 24: six months of 2 by 15 Sep (Apr to Sep), then 2 more on the 1st of each month until the ceiling of 24 is reached in March
+        $this->assertSame(12.0, $monthly['entitlement_to_date']);
+        $this->assertSame(12.0, $monthly['balance']);
+        $this->assertSame(['date' => '2026-10-01', 'days' => 2.0], $monthly['next_grant']);
         $this->assertSame(['carry_days' => 24.0, 'expire_days' => 0.0], $monthly['year_end']);
-        $this->assertSame(array_fill(0, 12, 24.0), array_column($monthly['series'], 'balance'));
+        $this->assertSame([2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 24.0], array_column($monthly['series'], 'balance'));
 
         // an unpaid leave type that gives no days
         $this->assertSame(0.0, $unpaid['balance']);
@@ -520,12 +521,26 @@ class LeavePolicyAreaTest extends TestCase
         $this->assertSame(['carry_days' => 0.0, 'expire_days' => 0.0], $unpaid['year_end']);
     }
 
+    public function test_a_wait_for_new_joiners_does_not_empty_the_typical_example(): void
+    {
+        $payload = $this->area->normalise(self::T, ['cycle_start_month' => 4, 'leave_types' => ['1' => $this->yearlyRules(['eligibility_after_months' => 6])]]);
+
+        $typical = $this->area->preview(self::T, $payload, ['user_id' => null, 'as_of' => '2026-09-15']);
+
+        $this->assertSame(21.0, $typical['leave_types'][0]['balance'], 'the typical person has already served the 6 months');
+
+        DB::table('tbluser')->insert(['id' => 104, 'sub_institute_id' => self::T, 'first_name' => 'New', 'last_name' => 'Joiner', 'joined_date' => '2026-08-01']);
+        $joiner = $this->area->preview(self::T, $payload, ['user_id' => 104, 'as_of' => '2026-09-15']);
+
+        $this->assertSame(0.0, $joiner['leave_types'][0]['balance'], 'a real person who joined last month is still waiting');
+    }
+
     public function test_the_preview_is_the_engines_own_answer(): void
     {
         $payload = $this->previewPayload();
         $p = (new LeavePreview())->forPerson(self::T, $payload, ['user_id' => null, 'as_of' => '2026-09-15']);
 
-        $r = LeaveAccrual::compute(AccrualPolicy::fromRules($payload['leave_types']['1']), '2024-04-01', null, [], '2026-09-15', 4);
+        $r = LeaveAccrual::compute(AccrualPolicy::fromRules($payload['leave_types']['1']), '2026-04-01', null, [], '2026-09-15', 4);
 
         $this->assertSame(round($r['entitlement_to_date'] / 100, 2), $p['leave_types'][0]['entitlement_to_date']);
         $this->assertSame(round($r['balance'] / 100, 2), $p['leave_types'][0]['balance']);

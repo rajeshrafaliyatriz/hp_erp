@@ -1,0 +1,21 @@
+const path = require('path')
+const { open, text, waitText, settle, WEB } = require('./ms_browser_lib.cjs')
+const OUT = path.join(__dirname, 'shots')
+;(async () => {
+  const { browser, page, log } = await open('a_admin', 1440, 900)
+  try {
+    await page.goto(WEB + '/platform-services/master-setup', { waitUntil: 'domcontentloaded', timeout: 120000 })
+    await waitText(page, 'Leave policy', 120000); await settle(page)
+    await page.getByText('Leave policy').first().click()
+    await waitText(page, 'Start from an example', 120000); await settle(page)
+    await page.locator('label', { hasText: 'Once a year' }).first().click()
+    await page.waitForTimeout(1500); await settle(page)
+    await page.screenshot({ path: path.join(OUT, 'ui-a-after-preset-1440.png') })
+    console.log((await text(page, 3500)).split('\n').slice(24).join(' | '))
+    const controls = await page.evaluate(() => Array.from(document.querySelectorAll('main input, main select, main button, main [role=radio], main [role=switch], main [role=tab], main textarea')).map((e) => (e.getAttribute('aria-label') || e.id || e.name || e.innerText || '').trim().slice(0, 50) + ' <' + e.tagName.toLowerCase() + (e.type ? ':' + e.type : '') + '>').filter(Boolean).slice(0, 60))
+    console.log('CONTROLS: ' + controls.join(' ; '))
+  } catch (e) { console.log('ERROR ' + String(e).slice(0, 400)) }
+  console.log('api:', log.api.filter((x) => x.includes('master-setup')).join(' ; '))
+  console.log('errors:', log.errors.slice(0, 6).join(' ; ') || 'none')
+  await browser.close()
+})()

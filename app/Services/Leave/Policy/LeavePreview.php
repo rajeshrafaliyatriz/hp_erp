@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\DB;
  * What a leave policy does to one person, for the Master Setup preview. It reads the person and their leave, then asks `LeaveAccrual::compute` (the SAME function the leave module will
  * use) for every number: nothing here re-implements the arithmetic, so the preview cannot disagree with the result.
  *
- * WHO. With no `user_id`, a TYPICAL person: someone who joined two years before the leave year containing `as_of` began and has taken no leave. With a `user_id`, that person of this
+ * WHO. With no `user_id`, a TYPICAL person: someone who joined on the first day of the leave year containing `as_of` (or, when a rule makes new joiners wait some months, that many months
+ * before it, so the rule does not leave the example empty) and has taken no leave. This is what turning the policy on for the first time really gives such a person: the new rules as if they
+ * had applied since the leave year began, with nothing carried in from before. With a `user_id`, that person of this
  * organisation (another organisation's person is `PolicyException::notFound`): the joining date is `tbluser.joined_date` (the only joining-date column the table has; `join_year` is a
  * year label, and `created_at` is when the row was made). That column is sparse (14 of 299 live people have it) and may hold MariaDB's zero date, so a missing or invalid date falls
  * back to the typical joining date and says so (`person.joined` is null). The person is treated as still employed: the exit and relieving dates are not
@@ -44,10 +46,11 @@ final class LeavePreview
         $fy = LeaveCycle::startMonthOf($cleanPayload);
         $year = LeaveCycle::bounds($fy, $asOf);
 
-        $typicalJoin = LeaveCycle::addMonths($year['start'], -24);
+        $typicalJoin = $year['start'];
         $userId = (int) ($subject['user_id'] ?? 0);
         $person = null;
         $join = $typicalJoin;
+        $joinKnown = false;
         $leave = [];
 
         if ($userId > 0) {
@@ -63,6 +66,7 @@ final class LeavePreview
             ];
             if ($joined !== null) {
                 $join = $joined;
+                $joinKnown = true;
             }
             $leave = $this->leaveOf($tenant, $userId, $join);
         }
@@ -78,7 +82,10 @@ final class LeavePreview
 
         $types = [];
         foreach ($rulesByType as $id => $rules) {
-            $types[] = $this->forType($id, (string) ($names[$id] ?? ('Leave type ' . $id)), AccrualPolicy::fromRules($rules), $join, $leave[$id] ?? [], $asOf, $fy, $year);
+            $policy = AccrualPolicy::fromRules($rules);
+            // A typical person has already served the months this type makes a joiner wait; a real person joined when they joined.
+            $typeJoin = $joinKnown ? $join : LeaveCycle::addMonths($join, -$policy->eligibilityAfterMonths);
+            $types[] = $this->forType($id, (string) ($names[$id] ?? ('Leave type ' . $id)), $policy, $typeJoin, $leave[$id] ?? [], $asOf, $fy, $year);
         }
 
         return [
