@@ -241,6 +241,54 @@ class AuditScopeTest extends TestCase
         $this->assertNotContains('onboarding.legacy_step', $this->typesSeenBy($admin, ['scope' => 'task']));
     }
 
+    public function test_older_and_stray_module_keys_show_in_the_module_they_belong_to(): void
+    {
+        // Real rows found on db3 on 21 Dec 2026: stamped with a key no view lists (`learning`, `certification`), or with no module at all and a first word nobody mapped.
+        $row = fn (string $type, ?string $module) => DB::table('g2g_event')->insert([
+            'event_uuid' => (string) \Illuminate\Support\Str::uuid(), 'sub_institute_id' => 1, 'type' => $type, 'entity_type' => 'user', 'entity_id' => 77, 'actor_id' => 145,
+            'payload' => '{}', 'occurred_at' => now()->format('Y-m-d H:i:s.v'), 'recorded_at' => now()->format('Y-m-d H:i:s.v'), 'module' => $module,
+        ]);
+        $row('learning.assignment_overdue', 'learning');
+        $row('certification.expired', 'certification');
+        $row('development_plan.created', null);
+        $row('account.signed_out', null);
+        $row('process.step.attention', 'process');
+
+        $admin = new AuditViewer(145, 1, 'administrator');
+
+        $this->assertSame(['learning.assignment_overdue'], $this->typesSeenBy($admin, ['scope' => 'lms']));
+        $competency = $this->typesSeenBy($admin, ['scope' => 'competency']);
+        sort($competency);
+        $this->assertSame(['certification.expired', 'development_plan.created'], $competency);
+        $this->assertSame([], $this->typesSeenBy($admin, ['scope' => 'talent']), 'and in no other module');
+        $this->assertSame(['account.signed_out'], $this->typesSeenBy($admin, ['module' => 'auth']), 'the central module filter follows the same aliases');
+        $this->assertSame(['process.step.attention'], $this->typesSeenBy($admin, ['module' => 'platform']));
+
+        $keys = array_map(fn (array $e) => $e['module']['key'], (new AuditQuery($admin))->page([])['entries']);
+        sort($keys);
+        $this->assertSame(['auth', 'competency', 'competency', 'lms', 'platform'], $keys, 'the screen names the listed module, not the stray key');
+
+        $facetKeys = array_column((new AuditQuery($admin))->facets()['modules'], 'key');
+        $this->assertNotContains('learning', $facetKeys, 'the filter list does not offer a stray key as a module of its own');
+        $this->assertNotContains('certification', $facetKeys);
+
+        // and the Action list files each action under the listed module, so choosing a module narrows the actions to its own
+        $actionModules = array_column((new AuditQuery($admin))->facets()['actions'], 'module', 'type');
+        $this->assertSame('lms', $actionModules['learning.assignment_overdue']);
+        $this->assertSame('competency', $actionModules['certification.expired']);
+        $this->assertSame('auth', $actionModules['account.signed_out']);
+    }
+
+    public function test_every_module_alias_points_at_a_listed_module_and_is_not_itself_listed(): void
+    {
+        $known = array_keys((array) config('audit.modules'));
+
+        foreach ((array) config('audit.module_aliases') as $from => $to) {
+            $this->assertContains($to, $known, "alias {$from} points at {$to}, which is not an audit module");
+            $this->assertNotContains($from, $known, "{$from} is both an audit module and an alias of {$to}");
+        }
+    }
+
     // ---- what a scope must never do -----------------------------------------------------------------------------------------------------------------------------------------
 
     public function test_a_scope_never_shows_a_person_more_than_the_central_list_does(): void

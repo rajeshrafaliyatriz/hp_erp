@@ -87,6 +87,21 @@ return [
     ],
 
     /**
+     * OLDER ROWS AND A FEW WRITERS STAMP A MODULE KEY THE MODULE VIEWS DO NOT LIST (found 21 Dec by reading db3's own events: `learning` 60, `certification` 47, `account` 530,
+     * `development_plan` 10 ...). The store is append-only, so they are not rewritten: this says which listed module such a key belongs to, and it is applied when reading (the
+     * filters, the module name on the screen, the filter lists) and for an event with no module at all (the first word of its type). Every target is a key of `modules`.
+     */
+    'module_aliases' => [
+        'learning' => 'lms', 'learning_assignment' => 'competency', 'certification' => 'competency', 'development_plan' => 'competency', 'task_execution' => 'competency',
+        'framework' => 'competency', 'framework_item' => 'competency', 'jobrole' => 'competency', 'jobrole_skill_map' => 'competency', 'jobrole_competency_map' => 'competency',
+        'course_competency_map' => 'competency', 'competency_kasba_rating' => 'competency', 'competency_approval' => 'competency', 'competency_proficiency_level' => 'competency',
+        'account' => 'auth', 'process' => 'platform', 'notifications' => 'platform', 'user-journey-logs' => 'platform', 'fact' => 'platform', 'context' => 'platform',
+        'bulk-task' => 'task', 'task_config' => 'task',
+        'department' => 'organization', 'employee_reporting_line' => 'organization',
+        'candidate' => 'recruitment', 'portfolio' => 'crm',
+    ],
+
+    /**
      * Event types (shell patterns) whose audit row is part of the action: if it cannot be written the action does not happen (fail closed).
      * Every other type fails OPEN: a failed write is logged, counted, spooled to a file, and the business action goes on.
      */

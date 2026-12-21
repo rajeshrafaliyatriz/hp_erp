@@ -204,7 +204,7 @@ final class AuditQuery
             $present = array_merge($present, DB::table('g2g_audit_legacy')->where('sub_institute_id', $tenant)->whereNotNull('module')->distinct()->pluck('module')->all());
         }
 
-        $keys = array_values(array_unique(array_merge(array_keys($configured), $present)));
+        $keys = array_values(array_unique(array_merge(array_keys($configured), array_map(static fn ($key) => AuditCatalogue::canonicalModule((string) $key), $present))));
         sort($keys);
 
         $types = DB::table('g2g_event')
@@ -316,9 +316,16 @@ final class AuditQuery
             return;
         }
 
+        // A row stamped with an older or stray key (`learning`, `certification` ...) belongs to the listed module that key is an alias of.
+        $stamped = $modules;
         $prefixes = [];
 
         foreach ($modules as $module) {
+            foreach (AuditCatalogue::aliasesOf($module) as $alias) {
+                $stamped[] = $alias;
+                $prefixes[] = $alias;
+            }
+
             $prefixes[] = $module;
 
             foreach (array_keys(array_filter((array) config('audit.prefix_module', []), fn ($m) => $m === $module)) as $prefix) {
@@ -328,8 +335,8 @@ final class AuditQuery
 
         $prefixes = array_values(array_unique($prefixes));
 
-        $query->where(function (Builder $q) use ($modules, $prefixes) {
-            $q->whereIn('e.module', $modules)->orWhere(function (Builder $legacy) use ($prefixes) {
+        $query->where(function (Builder $q) use ($stamped, $prefixes) {
+            $q->whereIn('e.module', array_values(array_unique($stamped)))->orWhere(function (Builder $legacy) use ($prefixes) {
                 $legacy->whereNull('e.module')->where(function (Builder $any) use ($prefixes) {
                     foreach ($prefixes as $prefix) {
                         $any->orWhere('e.type', 'like', $prefix . '.%');
@@ -476,7 +483,7 @@ final class AuditQuery
         $subjects = $this->currentSubjectNames($rows);
 
         return array_map(function (object $r) use ($counts, $current, $subjects) {
-            $module = $r->module ?? AuditCatalogue::moduleFor((string) $r->type);
+            $module = AuditCatalogue::canonicalModule((string) ($r->module ?? AuditCatalogue::moduleFor((string) $r->type)));
             $old = ($r->source ?? 'event') === 'legacy'; // an entry copied from an old trail: its own sentence and words, stored when it was copied
             $legacy = $r->data_quality === null || $old;
             $actorName = $r->actor_label ?? ($r->actor_id !== null ? ($current[(int) $r->actor_id] ?? null) : 'System');
