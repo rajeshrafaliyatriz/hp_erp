@@ -37,7 +37,7 @@ Kendri page, HRMS ni pattee ane Leave Configuration ni chhathi tab **ek j screen
 
 ## 5. Kaise tapasyu (ane kone tame bharoso rakhi shako)
 
-- **PHP tests:** {{BACKEND}} (Master Setup, Leave, Payroll). **Front-end tests:** 208 (Master Setup 165 + Leave door 43). **Golden master:** payroll-divas ane balance ni 232 row, kam shuru karya pehla na record sathe **IDENTICAL**.
+- **PHP tests:** **591 tests, 318,427 assertions, badha lila** (Master Setup, Leave, Payroll). **Front-end tests:** 208 (Master Setup 165 + Leave door 43). **Golden master:** payroll-divas ane balance ni 232 row, kam shuru karya pehla na record sathe **IDENTICAL**.
 - **"Darek setting ne kai vachnar chhe?":** 17 setting ne bani-ne be kimat aapi, tene vanchnara code ne same savaal puchhyo: jawab alag aavya. Pach jagya e code toditi ne tapasyu: darek vakhat **fakt te j** test lal thayo.
 - **Be sachi PHP process, ek MariaDB** (barrier thi ek sathe): sarkhi tarikh be var → ek j request; be apply je sathe nahi samay → ek j swikar; ek request ni be approval → ek asar; approval + reject → ek; "block" policy ma be approval jemathi overdraw → ek approve, ek refuse (kaaran lakheli); "vadharana divas vagar pagar" ma be sathe approval → paid divas **barobar 21**, baaki unpaid (be vyakti par).
 - **MariaDB 10.1 surakshaa scan:** chaar migration ane badha code: JSON, foreign key, TIMESTAMP vagere nathi; pancho index 767 byte ni andar (sauthi motu column 256, sauthi motu key 592 / 3072). Aa scan ma **maru j junu payroll command** pakadayu (`Schema::hasTable` live par fatke) ane sudhaaryu.
@@ -52,7 +52,7 @@ Kendri page, HRMS ni pattee ane Leave Configuration ni chhathi tab **ek j screen
 4. **Manas-mate ni tapas:** paanch alag manas ne kaam soNpvu, ane tamaro pote no walkthrough: **NOT RUN**.
 5. **Payroll leave-counting sudhaaro** koi organisation par chalu nathi; impact report haju banavyo nathi.
 6. **Design baaki:** phone par header ma "from ..." draft ni tarikh batave chhe; turn-on sheet ma ek j yaadi be var; 1024 px par tab ni patti kapay chhe (`_evidence/design-review-20261221.md`).
-7. **Jaanva jevu:** (a) kharab design nathi, pan engine e leave ni sharuaat ni tarikh sudhi ni balance joyi ne request ne chhe, tethi be request je sathe overdraw kare te **apply ma sweekarai shake**, **approve ma** refuse thay chhe (lakheli saaf sentence); (b) jyaa sudhi administrator "Roles & Access" ek var khole nahi tya sudhi leave roles table banti nathi, tethi leave requests ni list khali dekhay (MS-058); (c) jo karmchari department badle to ena junaa divas fari ganay (LIM-1); (d) g2gv0 ma ek **authentication vagar, tenant vagar** nu MCP leave route mali aavyu (MS-046): alag thi sudhaaravo joiye.
+7. **Jaanva jevu:** (a) engine darek request ne tena **potana pehla divas** sudhi ni balance thi jue chhe (te divas pehla ni leave gane chhe, pachhi ni nahi), tethi be request je bhega overdraw kare te bane **apply ma swikarai shake** (jyare moda divas wali pehla aave), pan **approve ma** ek refuse thay chhe (saaf sentence sathe). Aa design chhe, bug nahi; (b) jyaa sudhi administrator "Roles & Access" ek var khole nahi tya sudhi leave roles table banti nathi, tethi leave requests ni list khali dekhay (MS-058); (c) jo karmchari department badle to ena junaa divas fari ganay (LIM-1); (d) g2gv0 ma ek **authentication vagar, tenant vagar** nu MCP leave route mali aavyu (MS-046): alag thi sudhaaravo joiye.
 
 ## 7. Kya kya jovu (files)
 
