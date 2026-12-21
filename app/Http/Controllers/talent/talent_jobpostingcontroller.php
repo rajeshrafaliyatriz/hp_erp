@@ -411,6 +411,20 @@ class talent_jobpostingcontroller extends Controller
             ], 403);
         }
 
+        // Owner's rule (21 Dec 2026, D4): the department head approves, and the administrator may approve any requisition too.
+        // A department head decides for THEIR OWN department only, and nobody (except the administrator) approves a requisition they raised themselves.
+        if ($actorRoleKey !== 'administrator') {
+            if ($actorRoleKey === 'department_head') {
+                $actorDepartment = DB::table('tbluser')->where('id', (int) $actorId)->where('sub_institute_id', $sub_institute_id)->value('department_id');
+                if (!$actorDepartment || (int) $actorDepartment !== (int) $posting->department_id) {
+                    return response()->json(['status' => 0, 'message' => 'This requisition belongs to another department, so you cannot decide it.'], 403);
+                }
+            }
+            if (!empty($posting->requested_by) && (int) $posting->requested_by === (int) $actorId) {
+                return response()->json(['status' => 0, 'message' => 'You raised this requisition, so someone else has to approve it.'], 403);
+            }
+        }
+
         $decision = $request->input('decision') === 'approve' ? 'approved' : 'rejected';
 
         $progress = $workflow->recordDecision(

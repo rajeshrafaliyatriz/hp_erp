@@ -45,4 +45,14 @@ class TalentAcquisitionRouteSecurityTest extends TestCase
             $this->assertContains('anyaccess:admin+hr,/module/talent-management/recruitment@view', $route->gatherMiddleware(), $call);
         }
     }
+
+    public function test_the_organisation_wide_talent_dashboard_is_not_for_ordinary_employees(): void
+    {
+        // An Employee login received every pipeline number, the offer acceptance rate and the HR quick links (21 Dec 2026).
+        foreach (['/api/talent/dashboard', '/api/talent/dashboard/filters', '/api/talent/team-overview'] as $uri) {
+            $route = $this->app['router']->getRoutes()->match(Request::create($uri, 'GET'));
+
+            $this->assertContains('profile:admin,hr,recruiter,executive,auditor', $route->gatherMiddleware(), $uri);
+        }
+    }
 }

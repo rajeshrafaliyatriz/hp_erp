@@ -1,0 +1,28 @@
+{
+  "label": "login-employee",
+  "signedIn": true,
+  "screens": {
+    "dashboard": {
+      "loaded": true,
+      "path": "/module/talent-management/talent-dashboard",
+      "text": "Home > Talent Management You don't have access to this screen Your role does not include this screen. Ask an administrator to give your role View on it in Role & Permissions. Back to my screens"
+    },
+    "recruitment": {
+      "loaded": true,
+      "path": "/module/talent-management/recruitment",
+      "text": "Home > Talent Management You don't have access to this screen Your role does not include this screen. Ask an administrator to give your role View on it in Role & Permissions. Back to my screens"
+    },
+    "mobility": {
+      "loaded": true,
+      "path": "/module/talent-management/mobility-and-succession",
+      "text": "Home > Talent Management > Mobility & Succession Internal Mobility & Succession Center Manage internal job opportunities, talent movement and build future leadership pipelines. Export Create New Overview Internal Jobs Ap"
+    }
+  },
+  "landedOn": "/dashboard",
+  "profile": {
+    "profile": "Employee",
+    "role_key": "employee",
+    "tenant": 6,
+    "hasToken": true
+  }
+}

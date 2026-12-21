@@ -362,7 +362,8 @@ Route::match(['put', 'patch'], 'job-postings/{job_posting}', [talent_jobpostingc
 Route::delete('job-postings/{job_posting}', [talent_jobpostingcontroller::class, 'destroy'])
     ->middleware('anyaccess:admin+hr,/module/talent-management/recruitment@view')
     ->name('job-postings.destroy');
-Route::get('/talent/team-overview', [talent_jobpostingcontroller::class, 'getHiringStatus']);
+Route::get('/talent/team-overview', [talent_jobpostingcontroller::class, 'getHiringStatus'])
+    ->middleware('profile:admin,hr,recruiter,executive,auditor');
 // ROUND 5. The internal sign-off talent.recruitment.requisition declares,
 // for a posting a platform chain has gated before it can go live.
 Route::post('job-postings/{id}/decision', [talent_jobpostingcontroller::class, 'decideRequisition'])
@@ -3078,8 +3079,13 @@ Route::delete('/performance/saved-views/{id}', [PerformanceSavedViewController::
 */
 
 // Executive dashboard - one aggregate across all five talent modules.
-Route::get('/talent/dashboard', [TalentDashboardController::class, 'index']);
-Route::get('/talent/dashboard/filters', [TalentDashboardController::class, 'filters']);
+// The Talent Dashboard is the organisation's hiring, onboarding and exit picture (pipeline, acceptance rate, offer approvals, new hires' names): people who run recruiting and
+// people who oversee it. It had no gate at all, so an Employee login got every number and the HR quick links (seen with the real Employee login, 21 Dec 2026). An employee's own
+// view of their onboarding, reviews and internal jobs belongs on their own screens, not here.
+Route::middleware('profile:admin,hr,recruiter,executive,auditor')->group(function () {
+    Route::get('/talent/dashboard', [TalentDashboardController::class, 'index']);
+    Route::get('/talent/dashboard/filters', [TalentDashboardController::class, 'filters']);
+});
 
 /*
  * The v1 Talent routes that stood here - onboarding journeys/tasks/documents,
