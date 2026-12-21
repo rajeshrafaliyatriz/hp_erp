@@ -7,6 +7,12 @@ namespace App\Domain\Graph\Enrichment;
 /**
  * An entity extracted from a connector, document, or system activity
  * prior to or after semantic mapping and entity resolution.
+ *
+ * @deprecated Part of the `App\Domain\Graph\Enrichment` pipeline, superseded
+ *     by the centralized engine in `hpbrain_backend`. Never reachable from a
+ *     route, and the quarantine table downstream of it
+ *     (`hpbrain_kg_enrichment_quarantine`) was never migrated. Kept pending
+ *     an explicit removal decision; not deleted, logic unchanged.
  */
 final readonly class ExtractedEntity
 {

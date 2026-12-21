@@ -10,6 +10,13 @@ use Ramsey\Uuid\Uuid;
 /**
  * Persistent, tenant-scoped repository for ambiguous entity matches
  * awaiting manual steward review.
+ *
+ * @deprecated Part of the `App\Domain\Graph\Enrichment` pipeline, superseded
+ *     by the centralized enrichment engine in `hpbrain_backend`. Never
+ *     wired to a route, and its own target table
+ *     (`hpbrain_kg_enrichment_quarantine`, see `self::TABLE` below) was
+ *     never migrated. Retained pending an explicit removal decision — not
+ *     deleted, logic unchanged.
  */
 final class QuarantineRepository
 {

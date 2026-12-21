@@ -7,6 +7,12 @@ namespace App\Domain\Graph\Enrichment;
 /**
  * Computes evidence-based confidence scores [0.0, 1.0] for extracted entities
  * and relationships based on source reliability, completeness, and resolution match.
+ *
+ * @deprecated This `App\Domain\Graph\Enrichment` pipeline is superseded by
+ *     the centralized enrichment engine in `hpbrain_backend`. It was never
+ *     wired to a route, and its quarantine table
+ *     (`hpbrain_kg_enrichment_quarantine`) was never migrated. Retained
+ *     pending an explicit removal decision — not deleted, logic unchanged.
  */
 final class ConfidenceScorer
 {

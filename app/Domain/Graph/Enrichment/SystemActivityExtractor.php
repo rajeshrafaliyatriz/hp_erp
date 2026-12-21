@@ -7,6 +7,12 @@ namespace App\Domain\Graph\Enrichment;
 /**
  * Extracts intelligence-loop entities (Signals, Evidence, Cases, Decisions,
  * Outcomes, ImportJobs) and their causal relationships from system activities.
+ *
+ * @deprecated Superseded by the centralized enrichment engine in
+ *     `hpbrain_backend`. This `App\Domain\Graph\Enrichment` pipeline was
+ *     never wired to a route, and its quarantine table
+ *     (`hpbrain_kg_enrichment_quarantine`) was never migrated. Retained
+ *     pending an explicit removal decision — not deleted, logic unchanged.
  */
 final class SystemActivityExtractor implements EnrichmentExtractor
 {

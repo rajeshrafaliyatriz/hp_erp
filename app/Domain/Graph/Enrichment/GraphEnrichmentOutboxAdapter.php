@@ -15,6 +15,12 @@ use InvalidArgumentException;
  * Uses GraphOutbox::node() and GraphOutbox::relationship() so all writes
  * remain tenant-scoped, idempotent, and GraphVocabulary-validated without
  * bypassing GraphDrain or Neo4j synchronization.
+ *
+ * @deprecated Part of the `App\Domain\Graph\Enrichment` pipeline, which is
+ *     superseded by the centralized enrichment engine in `hpbrain_backend`.
+ *     Never reachable from a route, and the quarantine table upstream of it
+ *     (`hpbrain_kg_enrichment_quarantine`) was never migrated. Kept pending
+ *     an explicit removal decision; not deleted, logic unchanged.
  */
 final class GraphEnrichmentOutboxAdapter
 {
