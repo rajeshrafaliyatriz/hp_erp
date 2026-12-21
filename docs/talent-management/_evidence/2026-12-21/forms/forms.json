@@ -1,0 +1,498 @@
+{
+  "New Job Opening": {
+    "title": "Create New Job Posting",
+    "controls": [
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Loading departments..."
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select job title"
+      },
+      {
+        "label": "Location(optional)",
+        "tag": "input",
+        "type": "",
+        "role": "",
+        "placeholder": "Enter location or remote arrangement",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select employment type"
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select work mode"
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select experience level"
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select education level"
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select priority"
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "No reporting manager"
+      },
+      {
+        "label": "Number of Positions(optional)",
+        "tag": "input",
+        "type": "number",
+        "role": "",
+        "placeholder": "",
+        "required": false,
+        "value": "1"
+      },
+      {
+        "label": "Minimum Salary(optional)",
+        "tag": "input",
+        "type": "number",
+        "role": "",
+        "placeholder": "e.g., 80000",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Maximum Salary(optional)",
+        "tag": "input",
+        "type": "number",
+        "role": "",
+        "placeholder": "e.g., 120000",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Active"
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select a skill to add"
+      },
+      {
+        "label": "Certifications",
+        "tag": "input",
+        "type": "",
+        "role": "",
+        "placeholder": "Enter required certifications",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Job Description(optional)",
+        "tag": "textarea",
+        "type": "",
+        "role": "",
+        "placeholder": "Describe responsibilities and requirements",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Benefits(optional)",
+        "tag": "textarea",
+        "type": "",
+        "role": "",
+        "placeholder": "Describe compensation and benefits, or leave blank",
+        "required": false,
+        "value": ""
+      }
+    ],
+    "buttons": [
+      "Loading departments...",
+      "Select job title",
+      "Add New Job Role",
+      "Select employment type",
+      "Select work mode",
+      "Select experience level",
+      "Select education level",
+      "Select priority",
+      "No reporting manager",
+      "Pick a date",
+      "Pick a date",
+      "Active",
+      "Select a skill to add",
+      "Cancel"
+    ]
+  },
+  "Candidate Apply": {
+    "title": "Candidate Apply",
+    "controls": [
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Loading open job openings…"
+      },
+      {
+        "label": "First Name *",
+        "tag": "input",
+        "type": "",
+        "role": "",
+        "placeholder": "John",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Middle Name",
+        "tag": "input",
+        "type": "",
+        "role": "",
+        "placeholder": "Michael",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Last Name *",
+        "tag": "input",
+        "type": "",
+        "role": "",
+        "placeholder": "Doe",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Email *",
+        "tag": "input",
+        "type": "email",
+        "role": "",
+        "placeholder": "john.doe@example.com",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Mobile *",
+        "tag": "input",
+        "type": "",
+        "role": "",
+        "placeholder": "+1 (555) 123-4567",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Preferred Location *",
+        "tag": "input",
+        "type": "",
+        "role": "",
+        "placeholder": "Surat, Mumbai",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select employment type"
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select experience level"
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select education level"
+      },
+      {
+        "label": "Expected salary (₹ per year) *",
+        "tag": "input",
+        "type": "",
+        "role": "",
+        "placeholder": "e.g. 800000",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Skills *",
+        "tag": "input",
+        "type": "",
+        "role": "",
+        "placeholder": "JavaScript, React, Node.js, Python",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Certifications",
+        "tag": "input",
+        "type": "",
+        "role": "",
+        "placeholder": "AWS Certified, PMP, Scrum Master",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Resume *",
+        "tag": "input",
+        "type": "file",
+        "role": "",
+        "placeholder": "",
+        "required": false,
+        "value": ""
+      }
+    ],
+    "buttons": [
+      "Loading open job openings…",
+      "Select employment type",
+      "Select experience level",
+      "Select education level",
+      "Cancel",
+      "Submit",
+      "Close"
+    ]
+  },
+  "Schedule Interview": {
+    "title": "Schedule interview",
+    "controls": [
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select job"
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select candidate"
+      },
+      {
+        "label": "Time",
+        "tag": "input",
+        "type": "time",
+        "role": "",
+        "placeholder": "",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Duration (minutes)",
+        "tag": "input",
+        "type": "",
+        "role": "",
+        "placeholder": "e.g. 45",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select panel"
+      },
+      {
+        "label": "Location or meeting link",
+        "tag": "input",
+        "type": "",
+        "role": "",
+        "placeholder": "Room, address or video link",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Notes",
+        "tag": "textarea",
+        "type": "",
+        "role": "",
+        "placeholder": "",
+        "required": false,
+        "value": ""
+      }
+    ],
+    "buttons": [
+      "Select job",
+      "Select candidate",
+      "Pick a date",
+      "Select panel",
+      "Cancel",
+      "Schedule interview",
+      "Close"
+    ]
+  },
+  "Create Offer": {
+    "title": "Create offer",
+    "controls": [
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select candidate"
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select job"
+      },
+      {
+        "label": "Salary / CTC (₹ per year)",
+        "tag": "input",
+        "type": "",
+        "role": "",
+        "placeholder": "e.g. 800000",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "Select template"
+      },
+      {
+        "label": "",
+        "tag": "button",
+        "type": "button",
+        "role": "combobox",
+        "placeholder": "",
+        "required": false,
+        "value": "None selected"
+      },
+      {
+        "label": "Work start time",
+        "tag": "input",
+        "type": "time",
+        "role": "",
+        "placeholder": "",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Work end time",
+        "tag": "input",
+        "type": "time",
+        "role": "",
+        "placeholder": "",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Responsibilities",
+        "tag": "textarea",
+        "type": "",
+        "role": "",
+        "placeholder": "",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Benefits",
+        "tag": "textarea",
+        "type": "",
+        "role": "",
+        "placeholder": "",
+        "required": false,
+        "value": ""
+      },
+      {
+        "label": "Offer notes",
+        "tag": "textarea",
+        "type": "",
+        "role": "",
+        "placeholder": "",
+        "required": false,
+        "value": ""
+      }
+    ],
+    "buttons": [
+      "Select candidate",
+      "Select job",
+      "Pick a date",
+      "Select template",
+      "None selected",
+      "Cancel",
+      "Create offer",
+      "Close"
+    ]
+  }
+}

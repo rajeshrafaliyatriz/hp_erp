@@ -1,0 +1,91 @@
+{
+  "role": "employee",
+  "label": "after-f1",
+  "at": "2026-12-21T08:15:37.986Z",
+  "pages": {
+    "recruitment": {
+      "url": "/module/talent-management/recruitment",
+      "failed": [
+        "GET http://127.0.0.1:8000/e2e-spaces/public/hp_user/63_b5qoe2soH8VBNoRyi0NB9MSs.png net::ERR_BLOCKED_BY_ORB"
+      ],
+      "http": [
+        "403 GET http://127.0.0.1:8000/api/candidate",
+        "403 GET http://127.0.0.1:8000/api/job-applications",
+        "403 GET http://127.0.0.1:8000/api/offers",
+        "403 GET http://127.0.0.1:8000/api/interview-details",
+        "403 GET http://127.0.0.1:8000/api/interview-panel/users",
+        "403 POST http://127.0.0.1:8000/api/talent-acquisition/funnel",
+        "403 GET http://127.0.0.1:8000/api/pending-feedback",
+        "403 POST http://127.0.0.1:8000/api/talent-acquisition/requisitions"
+      ],
+      "console": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ],
+      "pageErrors": [],
+      "settled": true,
+      "settleMs": 66518,
+      "finalPath": "/module/talent-management/recruitment",
+      "h1": null,
+      "bodyChars": 367,
+      "tabs": [],
+      "buttons": [],
+      "totalMs": 67741
+    },
+    "dashboard": {
+      "url": "/module/talent-management/talent-dashboard",
+      "failed": [
+        "GET http://127.0.0.1:8000/e2e-spaces/public/hp_user/63_b5qoe2soH8VBNoRyi0NB9MSs.png net::ERR_BLOCKED_BY_ORB"
+      ],
+      "http": [],
+      "console": [],
+      "pageErrors": [],
+      "settled": true,
+      "settleMs": 36110,
+      "finalPath": "/module/talent-management/talent-dashboard",
+      "h1": "Talent Dashboard",
+      "bodyChars": 1942,
+      "tabs": [],
+      "buttons": [
+        "All",
+        "All",
+        "1 Dec - 31 Dec 2026",
+        "Dashboard actions",
+        "Open positions\n2\n0 Critical",
+        "Candidate pipeline\n27\nNo prior period to compare",
+        "Onboarding\n2\n2 Preboarding",
+        "Performance\n1\n0 Pending Reviews",
+        "Mobility\n1\n0 Applications",
+        "Offboarding\n0\n0 Clearances Pending",
+        "View Details",
+        "View Details",
+        "View Details",
+        "View All",
+        "Job Openings Closing This Week\n0\nAll clear",
+        "Interview Feedback Pending\n0\nAll clear",
+        "Offer Approvals\n13\nOpen",
+        "Performance Reviews Pending\n0\nAll clear",
+        "Onboarding Tasks Pending\n30\nOpen",
+        "Clearances Pending\n0\nAll clear",
+        "Refresh",
+        "Create Requisition",
+        "Post a Job",
+        "Add Candidate",
+        "Schedule Interview",
+        "Launch Review Cycle",
+        "Internal Job Posting",
+        "Onboarding Checklist",
+        "Initiate Exit"
+      ],
+      "totalMs": 37364
+    }
+  },
+  "foreignRequests": [],
+  "imageHostsOnly": []
+}

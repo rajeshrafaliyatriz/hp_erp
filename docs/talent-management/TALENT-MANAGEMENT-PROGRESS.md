@@ -711,5 +711,32 @@ Confirmed defects it found in what I wrote, all re-read by me before fixing:
 Tests added: 3 in `OfferAcceptanceManagerTest` (stale link cannot decline; stale link cannot reject a candidate who accepted another offer; rejected candidate cannot be hired), 2 valid mutants each killed by exactly one test. Affected suites: 123 passed / 929 assertions.
 Deliberately NOT done (noted for the owner/next session): the frontend still renders `expired` as "Draft" in the Offers list (`hooks/use-recruitment.ts:131`, fix it with the next frontend pass); a "Hired" interview decision with no evaluation form is a silent no-op (message still says recorded); feedback now needs an exact job+candidate+panel schedule (19 Dec change, walk-in interviews impossible: product decision); `/job-postings` read gate does not include `recruiter` unless they hold the Recruitment page right; `TalentSources.php`/`ModuleDataSourceCatalog.php` expose raw offer status; concurrency: store() supersede is not in a transaction/lock; `recordDecision` may write evaluation statuses the live ENUM lacks (pre-existing).
 
+## END-TO-END THROUGH THE REAL SCREENS (admin login, local clone) - script `_evidence/browser/e2e_ui.cjs`, evidence `_evidence/2026-12-21/e2e-ui-r1` (steps 1-4) and `e2e-ui-r8` (steps 5-7), forms dump in `forms/`
+Each step ends with a SQL assertion; synthetic data only (`.invalid` e-mail, fake PDF); the external AI screening call blocked; mail to the log; uploads to a local folder; the run asserts no request left localhost.
+| Step (UI action) | Result | Database proof |
+|---|---|---|
+| 1 Recruitment opens | OK | - |
+| 2 Create New > New Job Opening: Department, Job Title (role list), Employment type, Work mode, Experience, Education, Priority, **Reporting manager** - all selectors | OK | posting 375: department 117, hiring_manager_id 63 |
+| 3 Create New > Candidate Apply (job picker, 3 selectors, numeric salary, résumé upload) | OK | application 1016, status Pending Review |
+| 4 Candidates > Table > row menu > Shortlist > confirm dialog | OK | status Shortlisted |
+| 5 Create New > Schedule Interview (job, candidate, date, time, duration, panel) | OK (after the form correctly refused a past date and a missing panel) | interview row; application moved to **Interview Scheduled by itself** |
+| 6 Create New > Create Offer | OK: the **Report manager arrived pre-selected from the requisition** with the hint "Taken from the job. Change it if this hire reports to someone else." | offer 190 (draft: mail gated), application moved to **Offered by itself** |
+| 7 Offers > Accept offer > confirm ("The candidate becomes an employee: a record is created in the Employee Directory...") | OK | employee 1321: department 117, job role 4282, **reporting manager 63 (never retyped)**, profile Employee, active; acceptance row `accepted`; application **Hired** |
+| 8 Onboarding journey for the hire (`events:react` run by hand, as the 10-minute schedule does in production) | DB proof only: the page navigation timed out (see below) | journey 84: employee 1321, manager 63, position from the requisition, 15 tasks (owner still NULL) |
+| 9 Employee Directory shows the person | NOT shown in a browser; the person exists in `tbluser` (the directory's table) | the directory API's `search` parameter did not filter, so no claim made |
+**Why steps 8-9 and the accessibility run are not browser-proven:** from about 14:20 the shared Next dev server on port 3000 was taken over by another session's `next dev` (started 14:21) and stopped answering for 9+ minutes under their load, so the Onboarding screen, the Employee Directory screen and the axe-core run could not be completed. Also NOT seen in a browser after the redesign: the Onboarding "Start from an accepted offer" dialog, Offboarding, Mobility, Performance and Administration screens (their changes are verified by ESLint and by 30 unit/component tests that render the real dialog, but not by eye). `a11y.cjs` is written and ready; it has not been run, so no axe result is claimed.
+Browser-verified after the redesign: Recruitment (admin) and the Employee's refusal state (`after-f1`), all Create forms (`forms`), steps 1-7 above. Before-state screenshots exist for all 8 screens, both roles.
+
+## FINAL STATUS BOARD (end of the 21 Dec session) - supersedes the earlier board
+| Item | State |
+|---|---|
+| Plan, rewritten prompt, 4-question answers | DONE (approved by the owner) |
+| Audit: ~118 items (T-A/T-B/T-C), 3 independent explorers + 3 cold reviewers (19 Dec backend, 19 Dec frontend, my own backend) | DONE; every high item re-read by me; defects found by reviewers were fixed |
+| Backend milestones 1-4 (offer-status truth, hire lineage, gates, lifecycle rules, interview list, review fixes) | DONE + tested (123 tests / 929 assertions in the affected suites) + runtime-proven; milestones 1-2 PUSHED (`cb4376e15`, `0c3649e96`), 3-4 committed locally (`3d3d855fb`, `b0e5d86ec`) |
+| Frontend: Recruitment/Dashboard/careers (F1) + Onboarding/Offboarding/Mobility/Performance/Admin (F2) | DONE + lint + 76 tests; committed locally (`7e4aa7ec`, plus the Expired-status commit); browser-verified only for Recruitment, the Create forms and the employee refusal state |
+| Browser E2E | steps 1-7 DONE; 8-9 DB proof only; accessibility run NOT run |
+| Push | HELD: other sessions' unpushed commits sit under mine on both branches (decision for the owner) |
+| Open: Audit events, Communication beyond e-mail, Task Management links (onboarding tasks owner NULL), Field Settings/Process Builder for Talent, `hiring_manager_id` migration on dev + live, T-B1/B16/B19/B24/B25/B27/B28, nine-box names, decisions D1-D6 | OPEN |
+
 ## Session 2 log
 - 2026-12-21: plan approved; explorers done; whois (read-only) confirmed users 28/63 in tenant 6; baseline PHPUnit green (44/299); dev DB found write-blocked; local clone built and verified; backend up; sessions minted on the clone; T-C8 and T-C9 reproduced at runtime. Cold reviewers of the 19 Dec diff running.

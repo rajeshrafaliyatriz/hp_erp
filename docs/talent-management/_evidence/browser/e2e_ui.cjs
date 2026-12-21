@@ -41,7 +41,7 @@ async function step(name, fn) {
   }
 }
 
-async function contentReady(ms = 240000) {
+async function contentReady(ms = 600000) {
   const start = Date.now()
   while (Date.now() - start < ms) {
     const ok = await page.evaluate(() => {
@@ -104,11 +104,14 @@ async function main() {
   fs.writeFileSync(pdf, '%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n')
   let postingId, applicationId, offerId, employeeId
   const RESUME = process.env.RESUME
+  const FROM = Number(process.env.FROM || 5)
   if (RESUME) {
     // steps 1-4 were done by an earlier run: take its candidate from the database instead of creating another
     const row = sql(`select id, last_name, email, job_id from talent_job_applications where email like 'e2e.ui.${RESUME}-%' order by id desc limit 1`).split('	')
     applicationId = row[0]; candLast = row[1]; email = row[2]; postingId = row[3]
     role = sql(`select r.jobrole from talent_job_postings p join s_user_jobrole r on r.id=p.jobrole_id where p.id=${postingId}`)
+    offerId = sql(`select id from talent_offers where application_id=${applicationId} order by id desc limit 1`) || undefined
+    employeeId = sql(`select accepted_employee_id from talent_offer_acceptances where application_id=${applicationId} and decision='accepted' limit 1`) || undefined
     console.log('RESUME: using application', applicationId, candLast)
   }
 
@@ -180,7 +183,7 @@ async function main() {
     return { status }
   })
 
-  await step('5 schedule an interview', async () => {
+  if (FROM <= 5) await step('5 schedule an interview', async () => {
     if (RESUME) await openRecruitment()
     await openCreate('Schedule Interview')
     const d = dlg()
@@ -201,7 +204,7 @@ async function main() {
     return { interviews: row, status }
   })
 
-  await step('6 create the offer - the reporting manager must arrive pre-selected from the requisition', async () => {
+  if (FROM <= 6) await step('6 create the offer - the reporting manager must arrive pre-selected from the requisition', async () => {
     await openRecruitment()
     await openCreate('Create Offer')
     const d = dlg()
@@ -222,7 +225,7 @@ async function main() {
     return { offer: offerId, offerStatus: sql(`select status from talent_offers where id=${offerId}`), application: status, managerPreselected, combos: comboTexts.map((t) => t.trim().slice(0, 24)) }
   })
 
-  await step('7 accept the offer (Offers tab > Accept offer > confirm)', async () => {
+  if (FROM <= 7) await step('7 accept the offer (Offers tab > Accept offer > confirm)', async () => {
     await openRecruitment()
     await page.getByRole('tab', { name: 'Offers' }).click()
     await sleep(2500)
@@ -245,7 +248,7 @@ async function main() {
     execFileSync('php', ['artisan', 'events:react'], { cwd: 'C:/Users/MILAN/Downloads/hp_erp', env: E2E_ENV, encoding: 'utf8', timeout: 180000 })
     const journey = sql(`select id, manager_id, location, stage from talent_onboarding_journeys where employee_id=${employeeId}`)
     if (!journey) throw new Error('no journey for the new hire')
-    await page.goto(ORIGIN + '/module/talent-management/onboarding', { waitUntil: 'domcontentloaded', timeout: 240000 })
+    await page.goto(ORIGIN + '/module/talent-management/onboarding', { waitUntil: 'domcontentloaded', timeout: 900000 })
     await contentReady()
     await page.getByText(candLast).first().waitFor({ state: 'visible', timeout: 90000 })
     await shot('onboarding')
@@ -253,7 +256,7 @@ async function main() {
   })
 
   await step('9 Employee Directory shows the new employee', async () => {
-    await page.goto(ORIGIN + '/module/organizational-management/user-management/employee-directory', { waitUntil: 'domcontentloaded', timeout: 240000 })
+    await page.goto(ORIGIN + '/module/organizational-management/user-management/employee-directory', { waitUntil: 'domcontentloaded', timeout: 900000 })
     await contentReady()
     const search = page.getByPlaceholder(/Search/i).first()
     await search.fill(candLast)
