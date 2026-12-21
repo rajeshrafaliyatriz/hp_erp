@@ -167,6 +167,19 @@ final class PolicyStore
     }
 
     /**
+     * The dates (Y-m-d) on which ANY version of an area, at any level, starts within `(after, upTo]`: the only dates on which anyone's policy can change. Ascending, unique.
+     *
+     * @return list<string>
+     */
+    public function startDates(int $tenant, string $area, string $after, string $upTo): array
+    {
+        return DB::table(self::TABLE)->where('sub_institute_id', $tenant)->where('area_key', $area)
+            ->where('effective_from', '>', $after)->where('effective_from', '<=', $upTo)
+            ->distinct()->orderBy('effective_from')->pluck('effective_from')
+            ->map(fn ($d) => substr((string) $d, 0, 10))->unique()->values()->all();
+    }
+
+    /**
      * Every version saved for one scope, newest first (the history drawer).
      *
      * @return list<Version>

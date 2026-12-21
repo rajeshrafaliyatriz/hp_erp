@@ -33,10 +33,13 @@ Route::prefix('api/platform/master-setup')
             Route::get('/areas/{key}/impact', [MasterSetupController::class, 'impact'])->where('key', '[a-z0-9._-]+');
             Route::get('/areas/{key}/resolve', [MasterSetupController::class, 'resolve'])->where('key', '[a-z0-9._-]+');
             Route::post('/areas/{key}/preview', [MasterSetupController::class, 'preview'])->where('key', '[a-z0-9._-]+');
+            Route::get('/areas/{key}/live-preview', [MasterSetupController::class, 'livePreview'])->where('key', '[a-z0-9._-]+');
             Route::get('/people', [MasterSetupController::class, 'people']);
         });
 
         Route::middleware($gate('edit'))->group(function () {
             Route::post('/areas/{key}/versions', [MasterSetupController::class, 'save'])->where('key', '[a-z0-9._-]+');
+            Route::post('/areas/{key}/turn-on', [MasterSetupController::class, 'turnOn'])->where('key', '[a-z0-9._-]+');
+            Route::post('/areas/{key}/turn-off', [MasterSetupController::class, 'turnOff'])->where('key', '[a-z0-9._-]+');
         });
     });

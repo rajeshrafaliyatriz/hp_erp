@@ -47,6 +47,36 @@ final class Resolver
     }
 
     /**
+     * The person's policy as a TIMELINE over `[from, to]`: each entry is a stretch that starts on `from` and holds until the next entry, with the version that applied then (null when none
+     * did). A change appears only where the policy that applies to THIS person actually changes: a version saved for another department never splits their timeline.
+     *
+     * This is what lets the leave engine give every grant the policy in force on ITS OWN date: a policy changed in October leaves April to September exactly as they were.
+     *
+     * Facts about the person (department, category) are read ONCE, as they are now: a person who moved department is resolved by where they are now for every date asked. That limit is
+     * recorded in the plan (LIM-1) and is why settled cycles are frozen when the engine closes them.
+     *
+     * @return list<array{from: string, version: ?Version, source: string}>
+     */
+    public function timeline(int $tenant, string $area, int $userId, string $from, string $to): array
+    {
+        $dates = array_merge([$from], $this->store->startDates($tenant, $area, $from, $to));
+
+        $out = [];
+        $previous = null;
+        foreach ($dates as $date) {
+            $resolution = $this->resolve($tenant, $area, $userId, $date);
+            $key = $resolution->version?->id;
+            if ($out !== [] && $key === $previous) {
+                continue;
+            }
+            $previous = $key;
+            $out[] = ['from' => $date, 'version' => $resolution->hasPolicy() ? $resolution->version : null, 'source' => $resolution->source];
+        }
+
+        return $out;
+    }
+
+    /**
      * The organisation-level policy alone, for screens that are not about a person ("what is the default?").
      */
     public function organisationDefault(int $tenant, string $area, string $asOf): ?Version

@@ -8,10 +8,10 @@
 |---|---|---|
 | Plan | Six explorers, two cold reviewers, owner's three answers, plan approved 21 Dec 2026 | DONE |
 | 0 | Verify, claim, preserve | DONE (section 3) |
-| 1 | Raw evidence (dev SELECT-only, golden master, reader inventory, checklist, K12 map, encashment path) | IN PROGRESS: dev probe DONE, golden master DONE (below); 3 evidence agents running (leave readers + encashment path, checklist, Python oracle) |
+| 1 | Raw evidence (dev SELECT-only, golden master, reader inventory, checklist, K12 map, encashment path) | DONE except the K12 coverage map (small, from explorer 01; to write): dev probe, golden master, `p1-leave-readers-writers.md`, `p1-encashment-payroll-path.md`, `01-REQUIREMENTS-CHECKLIST.md` (132 rows), oracle (71 cases) |
 | 2 | Decisions | answered (see section 2); new ones asked in Gujarati before the first migration |
 | 3 | Design direction + the spine (registry, store, resolver, API, audit, rights, shell) | IN PROGRESS: backend spine written + 20 unit tests green + table and menu row on DEV (section 5); API feature tests, front end shell, launcher patch, wireframe still to do |
-| 4 | Three parallel tracks (engine, calendar + payroll fix, front end) | Track 1a (pure engine, 71 oracle cases) RUNNING |
+| 4 | Parallel tracks | RUNNING: 1a pure engine (+ timeline + opening-start, sent as a follow-up), 2 payroll counting + side doors, 3 front end. WRITTEN, NOT LAUNCHED (waiting for a slot): 1b engine core, 1c integration into the real leave screens. See section 9 |
 | 5 | Stage B waves (ranked) | not started |
 | 6-8 | Proof, design and usability review, Gujarati documents, stop | not started |
 
@@ -89,6 +89,45 @@ None yet. (Only new files under `docs/platform-services/master-setup/`.)
 - `AiController::handle()` turns ANY `RuntimeException` into HTTP 422 with its message; `PolicyException` overrides `handle` in my controller to keep its own status (401/403/404/422) and its per-field messages.
 - `MenuRight::can()` prefers the correctly stamped row, falls back to a legacy NULL-stamped one (read `app/Support/MenuRight.php:43-54`).
 - The dev app database is `mysql` @ 202.47.117.220 / `hp_erp` (MariaDB 10.11.9, strict) [R: tinker]; db3 is never touched without the gate in section 2.
+
+## 9. Build tracks (briefs are in `briefs/`; at most 3 agents at once; agents never start agents and never commit)
+
+| Track | Brief | Owns (files) | State |
+|---|---|---|---|
+| Spine (me) | n/a | `app/Domain/MasterSetup/**`, routes, controller, migrations 100000 / 100100, tests/*/MasterSetup | built, committed `720eb5d8b`; later additions (timeline, turn-on endpoints) uncommitted |
+| 1a pure engine | `briefs/track-1a-engine-pure.md` | `app/Services/Leave/Policy/{AccrualPolicy,LeaveAccrual,LeaveRules,LeaveCycle,LeavePreview}.php` + tests | RUNNING; follow-up sent: timeline of policies (every event uses the policy of ITS date, so a mid-year change never rewrites history) and `start` with an opening balance |
+| 1b engine core | `briefs/track-1b-engine-core.md` | migrations 100200 (ledger) / 100300 (stamps); `LeaveLedger, LeaveStamps, LeaveEngineSwitch, LeaveBalance` | written; launch after 1a |
+| 1c integration | `briefs/track-1c-integration.md` | patches to `LeaveRequestApiController`, `LeaveAnalyticsService`, `ResolvesLeaveContext`, `MyHrController`, allocation writers, attendance overlays, `MeDashboardService`, `HritSources` | written; launch after 1b |
+| 2 payroll + side doors | `briefs/track-2-payroll-and-side-doors.md` | `PayrollController` (guarded), `LeaveAuthorisationController`, `ApplyLeaveController`, `LeaveCountingPolicy`, `PayrollLeaveCountFrom` command | RUNNING |
+| 3 front end | `briefs/track-3-frontend.md` | g2gv0 `app/platform-services/master-setup`, `components/domain/master-setup`, `services/platform/master-setup.ts`, `hooks/use-master-setup.ts`, `lib/master-setup`, `types/master-setup.ts` | RUNNING |
+
+**Engine design as built (decided 21 Dec after the cold review and the oracle):** recompute on read; nothing about grants is stored. A balance is `LeaveAccrual::compute(timeline, join, exit, usage, asOf, fyStartMonth, start)`; `timeline` = `Resolver::timeline` (the policy in force on each date for THIS person; a change saved for another department never splits it); stored (append-only `hrms_leave_ledger`): `opening` (written once at turn-on = today's legacy remaining), `adjust`, `encash` (writers only); each decision is stamped in `g2g_ms_leave_stamp` (version + paid / unpaid split). **Turn-on is TODAY only**; no projection into `hrms_leave_allocation` while on; at TURN-OFF the engine writes employee-level allocation rows so the old code shows the same remaining. The split of a request into paid and unpaid happens at APPROVAL, by dates, into an `approved` row and an `approved_lwp` row (payroll already reads `approved_lwp` by date).
+
+**LIM-1 (honest limit):** a person's department / category is read as it is now for every date asked, so a person who MOVES department between two reads has the earlier days re-resolved under the new department's policy. Policy edits never rewrite history (versions are append-only and timeline-resolved); assignment moves can. Fix when needed: freeze each closed leave year (a `close` ledger row). Reported to the owner in the final report.
+
+**Resolver additions (mine, tested, 22 tests):** `PolicyStore::startDates`, `Resolver::timeline`.
+**Controller additions (mine, tested, 24 feature tests):** `GET /areas/{key}/live-preview`, `POST /areas/{key}/turn-on`, `POST /areas/{key}/turn-off` (generic: any area with an on / off implements `turnOnPreview / turnOn / turnOff`; the test area proves the path).
+**Shared g2gv0 patches (mine, in the working tree now, NOT yet committed because the files also hold the Onboarding session's uncommitted edits):** `packages/platform-services-core/src/registry.ts` (+ entry `platform.master-setup`), `lib/platform/icons.tsx` (+ `BookOpenCheck`), `components/shell/gtg-platform-services-launcher.tsx` (+ `case 'master-setup'` with `fields-configuration`), `lib/ui-regression/platform-launcher-panel.test.tsx` (the Setup column may hold 8 rows: decision D8). 31 launcher / registry tests pass. At commit time: build each blob from HEAD + my hunk only, through the private index.
+
+## 9b. Findings added since the plan (agent-read unless marked)
+
+MS-038..045 are in `01-REQUIREMENTS-CHECKLIST.md` section 11.2 (scheduler hold on `leave.escalate`; two document config stacks; orphaned GTM forecast code; role literals `['admin','hr']`; PF base; Intelligence thresholds env-global; education stop words in account dedupe). Added by `p1-leave-readers-writers.md` and my own checks:
+
+| ID | Sev | Finding |
+|---|---|---|
+| MS-046 | **H (security; not Master Setup's to fix; REPORT TO THE OWNER)** | g2gv0 `app/api/mcp/queryBusinessData/route.ts` accepts a POST with no authentication of its own (**V**: read in full) and runs 14 leave-analytics SQL queries (`lib/mcp/server/sql/*`, six files, **V**: zero `sub_institute_id` predicates) across every organisation: per-employee leave frequency, days consumed, department burden. The Next proxy's cookie check is described in its own comment as "mock auth" (**V**). Whether the MCP server behind it (`MCP_SERVER_URL`, default `localhost:3400`) is deployed and reachable is **U**. Its CTE (`WITH`) cannot run on db3's MariaDB 10.1 (A) |
+| MS-047 | M | A fourth leave-balance implementation exists outside Laravel (the MCP SQL above) and dashboards assume 30 days for everyone (`AttendanceDashboardApiController.php:335`, A) |
+| MS-048 | M | A rejected or sent-back leave overlapping a holiday or Sunday still cuts the paid-holiday count in payroll (`PayrollController.php:4066-4073`, not status-gated; A) |
+| MS-049 | M | `HrmsLeaveController::store` "All" branch uses allocation row ids as department ids; `update` / `destroy` have no tenant predicate (A) |
+| MS-050 | L | `LeaveImport` class is missing, so legacy leave import 500s (A) |
+| MS-051 | L | `Traits/Helpers.php:82-99` year pickers end at 2025: legacy leave summary, apply and payroll-deduction cannot select 2026 (A) |
+| MS-052 | M | `hrms-general-setting/store` (the only writer of `sandwich_leave`, `half_days_allowed`, `sat_late_day`) is reachable by `executive` and `auditor` roles (`routes/hrms.php:158,197-198`, A) |
+| MS-053 | M | `LeaveAuthorisationController`, `LeaveReportController`, `leaveEncashmentController` take the tenant from request input when `type=API` (A) |
+| MS-054 | M | The platform's `AiController::handle()` returns the message of any `RuntimeException` to the caller, and a `QueryException` IS one: any platform controller that does not override it can show SQL and table names (**V** in a Master Setup test; mine overrides) |
+| MS-055 | L | Field settings' `ActorFactory::forUser` reads `X-AI-Institute-Id` although its docblock says it never reads a header (**V**) |
+| MS-056 | L | A payroll one-off earning path exists (`hrms_emp_payroll_deduction` folded into `total_payment`, `PayrollController.php:2959-2995, 3007-3073`) with traps: the head must already be in the employee's structure, `day_count = '1'`, zero paid days zero it out, Jan-Mar needs year + 1, its year picker ends at 2025, the write ignores the month lock (A). Encashment can use it (see `p1-encashment-payroll-path.md`) |
+
+**Owner decisions still to ask (checklist section 14), asked just before the area starts:** invoice numbering series (B7); hiring stages (B8); performance rating scale (B5); probation and notice defaults (B1, B6); response / resolution clocks (B2, B9); discount approval (B11).
 
 ## 6. Issues and their solutions
 

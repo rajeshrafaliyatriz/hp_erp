@@ -32,6 +32,22 @@ final class MasterSetupAudit
         )->write();
     }
 
+    /** The area was turned on or off for the organisation from a date. `$people` is how many people it then covers (on) or released (off). */
+    public function engine(int $tenant, int $actorId, Area $area, bool $on, string $from, int $people): void
+    {
+        $entry = Audit::event($on ? 'master_setup.engine_turned_on' : 'master_setup.engine_turned_off')
+            ->tenant($tenant)
+            ->actor($actorId)
+            ->subject('master_setup_policy', 0, $area->title())
+            ->with(['effective_from' => $from]);
+
+        if ($on) {
+            $entry = $entry->change(['people' => '0'], ['people' => (string) $people]);
+        }
+
+        $entry->write();
+    }
+
     /** One text of all the sentences, so the log shows what a person reads on screen. */
     private static function flat(array $sentences): string
     {

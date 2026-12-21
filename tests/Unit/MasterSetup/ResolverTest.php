@@ -154,6 +154,38 @@ class ResolverTest extends TestCase
         }
     }
 
+    public function test_a_persons_timeline_changes_only_where_their_own_policy_changes(): void
+    {
+        $this->set(Scope::ORGANISATION, '', 'org-1');
+        $this->set(Scope::ORGANISATION, '', 'org-2', '2027-07-01');
+        $this->set(Scope::DEPARTMENT, '6', 'other-dept', '2027-08-01');       // not person 2's department
+        $this->set(Scope::DEPARTMENT, '5', 'dept-5', '2027-09-01');            // person 2's department
+
+        $timeline = $this->resolver->timeline(self::T, 'leave.policy', 2, '2027-04-01', '2027-12-31');
+
+        $this->assertSame(['2027-04-01', '2027-07-01', '2027-09-01'], array_column($timeline, 'from'), 'the other department\'s change on 1 August does not split this person\'s timeline');
+        $this->assertSame(['org-1', 'org-2', 'dept-5'], array_map(fn ($e) => $e['version']->payload['label'], $timeline));
+        $this->assertSame(['organisation', 'organisation', 'department'], array_column($timeline, 'source'));
+
+        // A person with no department of their own (user 4) sees only organisation changes.
+        $other = $this->resolver->timeline(self::T, 'leave.policy', 4, '2027-04-01', '2027-12-31');
+        $this->assertSame(['2027-04-01', '2027-07-01'], array_column($other, 'from'));
+    }
+
+    public function test_a_timeline_before_anything_starts_is_empty_of_policy_and_a_stranger_gets_none(): void
+    {
+        $this->set(Scope::ORGANISATION, '', 'org-1', '2027-06-01');
+
+        $t = $this->resolver->timeline(self::T, 'leave.policy', 4, '2027-04-01', '2027-12-31');
+        $this->assertSame(['2027-04-01', '2027-06-01'], array_column($t, 'from'));
+        $this->assertNull($t[0]['version'], 'nothing applies before the first version starts');
+        $this->assertSame('org-1', $t[1]['version']->payload['label']);
+
+        $stranger = $this->resolver->timeline(self::T, 'leave.policy', 99, '2027-04-01', '2027-12-31');
+        $this->assertCount(1, $stranger);
+        $this->assertNull($stranger[0]['version'], 'a person of another organisation is never given this organisation\'s policy');
+    }
+
     public function test_the_organisation_default_alone(): void
     {
         $this->assertNull($this->resolver->organisationDefault(self::T, 'leave.policy', '2027-04-02'));

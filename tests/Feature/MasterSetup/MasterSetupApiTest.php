@@ -275,6 +275,67 @@ class MasterSetupApiTest extends TestCase
         $this->ms('POST', '/areas/test.policy/preview', $admin, ['payload' => ['amount' => 999]])->assertStatus(422);
     }
 
+    // ── turning an area on and off ───────────────────────────────────────────────────────────────────────────────────────────────
+
+    public function test_an_area_cannot_be_turned_on_until_its_preview_says_it_is_ready_and_the_reason_is_in_words(): void
+    {
+        $admin = $this->msAdmin();
+
+        $this->ms('GET', '/areas/test.policy/live-preview', $admin)->assertOk()->assertJsonPath('data.ready', false)->assertJsonPath('data.blockers.0', 'Save a policy first.');
+        $this->ms('POST', '/areas/test.policy/turn-on', $admin, [])->assertStatus(422)->assertJsonPath('errors.blockers', 'Save a policy first.');
+        $this->assertSame(0, DB::table('tenant_setting')->where('setting_key', 'ms.test.on')->count());
+        $this->assertSame(0, DB::table('g2g_event')->where('type', 'master_setup.engine_turned_on')->count());
+    }
+
+    public function test_turning_on_changes_the_live_state_and_is_audited_and_turning_off_returns_to_before(): void
+    {
+        $admin = $this->msAdmin();
+        $this->employee(self::T);
+        $this->ms('POST', '/areas/test.policy/versions', $admin, $this->org(['amount' => 10]))->assertStatus(201);
+        $this->ms('GET', '/areas/test.policy', $admin)->assertOk()->assertJsonPath('data.live.live', false);
+
+        $this->ms('POST', '/areas/test.policy/turn-on', $admin, [])->assertOk()->assertJsonPath('data.live.live', true)->assertJsonPath('data.live.from', $this->today());
+        $this->ms('GET', '/areas', $admin)->assertOk()->assertJsonPath('data.areas.0.live.live', true);
+
+        $event = DB::table('g2g_event')->where('type', 'master_setup.engine_turned_on')->first();
+        $this->assertNotNull($event);
+        $this->assertSame(self::T, (int) $event->sub_institute_id);
+
+        $this->ms('POST', '/areas/test.policy/turn-off', $admin, [])->assertOk()->assertJsonPath('data.live.live', false);
+        $this->assertSame(1, DB::table('g2g_event')->where('type', 'master_setup.engine_turned_off')->count());
+    }
+
+    public function test_it_cannot_be_turned_on_from_a_past_date_and_a_scheduled_start_is_not_live_yet(): void
+    {
+        $admin = $this->msAdmin();
+        $this->ms('POST', '/areas/test.policy/versions', $admin, $this->org(['amount' => 10]))->assertStatus(201);
+
+        $this->ms('POST', '/areas/test.policy/turn-on', $admin, ['from' => $this->plus(-1)])->assertStatus(422)->assertJsonPath('errors.from', 'Choose today or a later date.');
+        $this->ms('POST', '/areas/test.policy/turn-on', $admin, ['from' => $this->plus(7)])->assertOk()->assertJsonPath('data.live.live', false)->assertJsonPath('data.live.from', $this->plus(7));
+    }
+
+    public function test_a_view_only_person_can_see_what_turning_on_would_do_but_cannot_do_it(): void
+    {
+        $viewer = $this->person('hr_manager', ['hrms' => ['view']]);
+
+        $this->ms('GET', '/areas/test.policy/live-preview', $viewer)->assertOk();
+        $this->ms('POST', '/areas/test.policy/turn-on', $viewer, [])->assertStatus(403);
+        $this->ms('POST', '/areas/test.policy/turn-off', $viewer, [])->assertStatus(403);
+    }
+
+    public function test_turning_on_in_one_organisation_never_turns_it_on_in_another(): void
+    {
+        $one = $this->msAdmin(self::T);
+        $two = $this->msAdmin(self::T2);
+        $this->ms('POST', '/areas/test.policy/versions', $one, $this->org(['amount' => 10]))->assertStatus(201);
+        $this->ms('POST', '/areas/test.policy/versions', $two, $this->org(['amount' => 10]))->assertStatus(201);
+
+        $this->ms('POST', '/areas/test.policy/turn-on', $one, [])->assertOk();
+
+        $this->ms('GET', '/areas/test.policy', $two)->assertOk()->assertJsonPath('data.live.live', false);
+        $this->assertSame(1, DB::table('tenant_setting')->where('setting_key', 'ms.test.on')->where('setting_value', '!=', '')->count());
+    }
+
     // ── audit ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
     public function test_every_save_is_written_to_the_audit_log_with_the_policy_in_words(): void

@@ -7,6 +7,7 @@ use App\Domain\MasterSetup\PolicyStore;
 use App\Domain\MasterSetup\Registry\Area;
 use App\Domain\MasterSetup\Registry\SettingDef;
 use App\Domain\MasterSetup\Scope;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A FINISHED area made only for the spine's tests: one number, every level allowed, readers that exist. It proves that a second area is one class and one config line, and keeps the
@@ -67,5 +68,31 @@ final class TestPolicyArea extends Area
     public function preview(int $tenant, array $payload, array $subject): array
     {
         return ['amount' => (float) $payload['amount'], 'user_id' => $subject['user_id'] ?? null];
+    }
+
+    // A real on / off, kept in the settings table, so the controller's turn-on path is tested without the leave engine.
+
+    public function liveState(int $tenant, string $today): ?array
+    {
+        $from = DB::table('tenant_setting')->where('sub_institute_id', $tenant)->where('setting_key', 'ms.test.on')->value('setting_value');
+
+        return ['live' => $from !== null && $from !== '' && $from <= $today, 'from' => $from !== null && $from !== '' ? (string) $from : null];
+    }
+
+    public function turnOnPreview(int $tenant, string $today): ?array
+    {
+        $hasPolicy = DB::table('g2g_ms_policy_version')->where('sub_institute_id', $tenant)->where('area_key', 'test.policy')->exists();
+
+        return ['ready' => $hasPolicy, 'blockers' => $hasPolicy ? [] : ['Save a policy first.'], 'people' => DB::table('tbluser')->where('sub_institute_id', $tenant)->count(), 'opening' => [], 'differences' => []];
+    }
+
+    public function turnOn(int $tenant, string $from, int $actorId, string $today): void
+    {
+        DB::table('tenant_setting')->updateOrInsert(['sub_institute_id' => $tenant, 'setting_key' => 'ms.test.on'], ['setting_value' => $from]);
+    }
+
+    public function turnOff(int $tenant, string $from, int $actorId, string $today): void
+    {
+        DB::table('tenant_setting')->updateOrInsert(['sub_institute_id' => $tenant, 'setting_key' => 'ms.test.on'], ['setting_value' => '']);
     }
 }

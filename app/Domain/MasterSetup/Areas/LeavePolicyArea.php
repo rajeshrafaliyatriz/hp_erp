@@ -84,6 +84,21 @@ final class LeavePolicyArea extends Area
         return LeaveEngineSwitch::state($tenant, $today);
     }
 
+    public function turnOnPreview(int $tenant, string $today): ?array
+    {
+        return LeaveEngineSwitch::previewTurnOn($tenant, $today);
+    }
+
+    public function turnOn(int $tenant, string $from, int $actorId, string $today): void
+    {
+        LeaveEngineSwitch::turnOn($tenant, $from, $actorId, $today);
+    }
+
+    public function turnOff(int $tenant, string $from, int $actorId, string $today): void
+    {
+        LeaveEngineSwitch::turnOff($tenant, $from, $actorId, $today);
+    }
+
     public function settings(): array
     {
         $accrue = LeaveAccrual::class . '::compute';

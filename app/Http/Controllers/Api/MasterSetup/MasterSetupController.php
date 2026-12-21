@@ -233,6 +233,71 @@ class MasterSetupController extends PlatformController
         }
     }
 
+    // ── turning an area on and off (areas that have an on / off: leave) ──────────────────────────────────────────────────────────────
+
+    /** GET /areas/{key}/live-preview : what turning it on would do, BEFORE anyone confirms: who is covered, each person's opening balance, and any difference from today's numbers. */
+    public function livePreview(Request $request, string $key): JsonResponse
+    {
+        try {
+            $actor = $this->actor($request);
+            $area = $this->area($key);
+            $this->allow($actor, $area, 'view');
+
+            $preview = $area->turnOnPreview($actor->orgId, TenantClock::today($actor->orgId));
+            if ($preview === null) {
+                throw PolicyException::notFound('This has no on / off.');
+            }
+
+            return $this->success('Turning it on.', $preview);
+        } catch (Throwable $e) {
+            return $this->handle($e);
+        }
+    }
+
+    /** POST /areas/{key}/turn-on {from?} : the module starts to follow this policy from `from` (today or later). Refused, with the reasons, while the preview says it is not ready. */
+    public function turnOn(Request $request, string $key): JsonResponse
+    {
+        return $this->switchTo($request, $key, true);
+    }
+
+    /** POST /areas/{key}/turn-off {from?} : the module goes back to how it worked before. Nothing already decided is changed. */
+    public function turnOff(Request $request, string $key): JsonResponse
+    {
+        return $this->switchTo($request, $key, false);
+    }
+
+    private function switchTo(Request $request, string $key, bool $on): JsonResponse
+    {
+        try {
+            $actor = $this->actor($request);
+            $area = $this->area($key);
+            $this->allow($actor, $area, 'edit');
+
+            $today = TenantClock::today($actor->orgId);
+            $from = (string) $request->input('from', '') === '' ? $today : $this->date((string) $request->input('from'), '');
+            if ($from === '' || $from < $today) {
+                throw new PolicyException('retroactive', 'Choose today or a later date.', ['from' => 'Choose today or a later date.']);
+            }
+
+            $preview = $area->turnOnPreview($actor->orgId, $today);
+            if ($preview === null) {
+                throw PolicyException::notFound('This has no on / off.');
+            }
+            if ($on && ! ($preview['ready'] ?? false)) {
+                throw new PolicyException('not_ready', 'This cannot be turned on yet.', ['blockers' => implode(' ', (array) ($preview['blockers'] ?? []))]);
+            }
+
+            DB::transaction(function () use ($actor, $area, $on, $from, $today, $preview) {
+                $on ? $area->turnOn($actor->orgId, $from, $actor->userId, $today) : $area->turnOff($actor->orgId, $from, $actor->userId, $today);
+                $this->audit->engine($actor->orgId, $actor->userId, $area, $on, $from, (int) ($preview['people'] ?? 0));
+            });
+
+            return $this->success($on ? 'Turned on.' : 'Turned off.', ['live' => $area->liveState($actor->orgId, $today)]);
+        } catch (Throwable $e) {
+            return $this->handle($e);
+        }
+    }
+
     // ── people search for the "who" pickers ────────────────────────────────────────────────────────────────────────────────────────
 
     /** GET /people?q= : up to 20 people of THIS organisation by name, with their department. Names, never ids, are what a person picks. */

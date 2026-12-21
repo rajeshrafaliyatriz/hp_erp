@@ -2,6 +2,7 @@
 
 namespace App\Domain\MasterSetup\Registry;
 
+use App\Domain\MasterSetup\PolicyException;
 use App\Domain\MasterSetup\Scope;
 
 /**
@@ -93,6 +94,29 @@ abstract class Area
     public function liveState(int $tenant, string $today): ?array
     {
         return null;
+    }
+
+    /**
+     * For an area with an on / off: what turning it on would do, shown BEFORE anyone confirms. Null means the area has no on / off (the API then answers "not found").
+     * Shape: `['ready' => bool, 'blockers' => list<string>, 'people' => int, 'opening' => list<array{person: string, leave_type: string, remaining: float}>, 'differences' => list<array{person: string, leave_type: string, old: float, new: float, reason: string}>]`.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function turnOnPreview(int $tenant, string $today): ?array
+    {
+        return null;
+    }
+
+    /** Turn the area on from `$from` (today or later). Throws `PolicyException` when it cannot, with a sentence a person understands. */
+    public function turnOn(int $tenant, string $from, int $actorId, string $today): void
+    {
+        throw PolicyException::notFound('This cannot be turned on.');
+    }
+
+    /** Turn the area off from `$from`: the module goes back to how it worked before. */
+    public function turnOff(int $tenant, string $from, int $actorId, string $today): void
+    {
+        throw PolicyException::notFound('This cannot be turned off.');
     }
 
     /**
