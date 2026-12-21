@@ -1,0 +1,45 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+Time: 00:05.603, Memory: 94.00 MB
+
+There were 5 failures:
+
+1) Tests\Feature\Fields\FieldPerformanceGoalTest::test_the_goal_registry_names_the_existing_goal_write_routes_and_the_hosts_role_tier
+s_performance_goals is not in the registry
+Failed asserting that null is not null.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Fields\FieldPerformanceGoalTest.php:46
+
+2) Tests\Feature\Fields\FieldPerformanceGoalTest::test_the_real_create_route_refuses_a_missing_required_answer_before_creating_a_goal
+Expected response status code [422] but received 201.
+Failed asserting that 201 is identical to 422.
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Fields\FieldPerformanceGoalTest.php:70
+
+3) Tests\Feature\Fields\FieldPerformanceGoalTest::test_create_and_edit_save_the_answer_with_the_goal
+Failed asserting that null is identical to 'Review with the owner'.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Fields\FieldPerformanceGoalTest.php:87
+
+4) Tests\Feature\Fields\FieldPerformanceGoalTest::test_another_organisation_cannot_read_or_write_the_answer_of_a_goal
+Failed asserting that null is identical to 'GOAL-SECRET-8815'.
+
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Fields\FieldPerformanceGoalTest.php:108
+
+5) Tests\Feature\Fields\FieldPerformanceGoalTest::test_a_person_without_the_hosts_role_is_refused_exactly_as_the_host_refuses
+Expected response status code [403] but received 404.
+Failed asserting that 404 is identical to 403.
+
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+C:\Users\MILAN\Downloads\hp_erp\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+C:\Users\MILAN\Downloads\hp_erp\tests\Feature\Fields\FieldPerformanceGoalTest.php:130
+
+FAILURES!
+Tests: 5, Assertions: 23, Failures: 5.
+
+finished with exit 1

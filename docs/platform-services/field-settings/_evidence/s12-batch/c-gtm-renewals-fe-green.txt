@@ -1,0 +1,37 @@
+TAP version 13
+# Subtest: GTM renewal custom fields
+    # Subtest: renders the shared custom section in the existing renewal dialog and sends its answer with create
+    ok 1 - renders the shared custom section in the existing renewal dialog and sends its answer with create
+      ---
+      duration_ms: 71752.7575
+      ...
+    # Subtest: does not send a renewal while a required custom answer is empty
+    ok 2 - does not send a renewal while a required custom answer is empty
+      ---
+      duration_ms: 2531.0871
+      ...
+    # Subtest: sends a changed answer with the edit and says so when the answers could not be saved
+    ok 3 - sends a changed answer with the edit and says so when the answers could not be saved
+      ---
+      duration_ms: 2556.4774
+      ...
+    # Subtest: hides the Field settings link from a person who may not manage fields
+    ok 4 - hides the Field settings link from a person who may not manage fields
+      ---
+      duration_ms: 1303.298
+      ...
+    1..4
+ok 1 - GTM renewal custom fields
+  ---
+  duration_ms: 78180.3206
+  type: 'suite'
+  ...
+1..1
+# tests 4
+# suites 1
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 99239.2858
