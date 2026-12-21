@@ -103,12 +103,12 @@ Skip અને Mark as done audit log માં નોંધાય છે.
 
 ## હજી બાકી / સાવધાની (સાચું કહું છું)
 
-1. **Live અને db3 પર migration ચલાવ્યું નથી.** ફક્ત dev database પર ચાલ્યું છે. Live પર ચલાવતાં પહેલાં તમારી "go" અને `zz_probe_` રિહર્સલ જરૂરી (DB-RULES). નીચેના બે migration ચલાવવા પડશે:
+1. **Live અને db3 પર migration ચાલી ગયું છે (21 ડિસેમ્બર, તમારી "go" પછી).** પહેલાં backup, `zz_probe_` રિહર્સલ અને rollback વાળું રિહર્સલ કર્યું; પછી એક પછી એક બે migration ચલાવ્યા. live અને db3 એક જ database છે. ચાલેલા migration:
    - `2027_01_20_100000_create_g2g_onboarding_state`
    - `2027_01_20_100100_add_onboarding_menu_row`
 2. **નવી સંસ્થાના admin ને શરૂઆતમાં People tab નથી મળતો.** તેને Role & Permissions માં "Onboarding progress of everyone" નો view હક જાતે આપવો પડે (બીજી Platform Services screens જેવું જ).
 3. **Setup steps ત્યારે જ દેખાય જ્યારે add/edit નો હક હોય.** ઘણા administrator profile માં અમુક screens પર ફક્ત view નો હક છે. તેમને તે setup steps દેખાશે નહીં, જ્યાં સુધી Role & Permissions માં add/edit આપો નહીં.
 4. **Integrations નું એક editor ગયું:** "Outbound webhook" નું credential form. product માં કંઈ તેની તરફ મોકલતું નથી, એટલે બીજું કંઈ તૂટ્યું નથી. SMTP / SMS / WhatsApp નું સંચાલન Communication > Accounts માં જ છે. ડેટા કાઢ્યો નથી.
 5. **કોઈ પહેલી વાર વાપરનાર (non-technical) વ્યક્તિએ હજી વાપરી નથી.** આગળની `03-USER-GUIDE-GUJARATI.md` માં તમારા માટે ટેસ્ટ સ્ક્રિપ્ટ આપી છે.
-6. **આ commits push કર્યા નથી.** hp_erp: Milan-2, g2gv0: milan1. VS Code ની Sync તે branch push કરી દે એવું બની શકે છે.
+6. **Push અને Pull Request થઈ ગયા છે.** કોડ production માં ત્યારે જ આવશે જ્યારે PR merge થઈને deploy થાય.
 7. **બીજા sessions નું કામ:** Help guide, Master setup, Audit, Talent વગેરે બીજા sessions નું કામ મેં અડક્યું નથી. મારા commit માં ફક્ત મારી લીટીઓ છે.

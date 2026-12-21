@@ -1,7 +1,7 @@
 # Platform Services > Onboarding: progress file
 
 Read this first when you resume. It is the source of truth, not the chat. Updated after every significant step.
-Last updated: 2026-12-21 evening: BUILT, VERIFIED ON DEV, COMMITTED (hp_erp 72ea90cb2 on Milan-2, g2gv0 a82722d5 on milan1), NOT pushed, NOT on live/db3.
+Last updated: 2026-12-21 evening: BUILT, VERIFIED ON DEV, COMMITTED (hp_erp 72ea90cb2 on Milan-2, g2gv0 a82722d5 on milan1). MIGRATIONS RUN ON db3 = live on 21 Dec 2026 (owner's go; section 11). Pushing and the pull requests follow (section 11).
 
 ## 1. Original requirements (owner, 21 Dec 2026, summarised without loss)
 
@@ -35,7 +35,8 @@ Last updated: 2026-12-21 evening: BUILT, VERIFIED ON DEV, COMMITTED (hp_erp 72ea
 | 6 | Independent verification | DONE on dev (section 7) |
 | 7 | Design ledger, Gujarati report and test script, handover | DONE (`DESIGN-LEDGER.md`, `01-REPORT-GUJARATI.md`, `03-USER-GUIDE-GUJARATI.md`, `HANDOVER-ONBOARDING-2026-12-21.md`) |
 | 8 | Commits | hp_erp `72ea90cb2` (249 paths), g2gv0 `a82722d5` (47 paths); the exact tree of g2gv0 was verified in a scratch checkout before the branch moved |
-| open | live / db3 migrations; a first-time-user test; owner decision on the setup wizard | not done (owner) |
+| 9 | Live / db3 migrations | DONE 21 Dec 2026 on the owner's go (section 11) |
+| open | a first-time-user test; the owner's decision on the setup wizard; deploying the merged code | not done (owner) |
 
 ## 4. Key technical decisions
 
@@ -117,3 +118,17 @@ Conditions for Phase 5:
 1. Read this file, then `CONTRACT.md`, then the plan file above.
 2. `git status` on both repos; other sessions' edits are not yours.
 3. Continue at the first phase not marked done.
+
+
+## 11. The live run (21 Dec 2026, owner's go: "db3 live ... push ... PR without conflict")
+
+`live` and `db3` are two names for the same database (128.199.17.97 / hp_erp, MariaDB 10.1.48, `sql_mode` NO_ENGINE_SUBSTITUTION), so one run covers both. Scripts and outputs: `_evidence/lead/onb_live_preflight.php` (`live-preflight.txt`), `onb_live_rehearsal.php` (`live-probe-show-create-table.txt`), `onb_live_smoke.php` (`live-smoke.txt`).
+
+Order followed (DB-RULES.md "Order for every change" and "Rehearsal"):
+1. **Preflight, read-only** (`live-preflight.txt`): my two migrations not recorded; no table; no row; every column the menu migration inserts exists on both tables; 25 Administrator profiles in 17 organisations would be granted; every table the catalogue reads exists on live.
+2. **Backup** of the two tables the menu migration writes to, outside the repo: `D:\dev\onb-live-backup-2026-12-21` (`tblmenumaster_g2g` 297 rows, `tblgroupwise_rights_g2g` 7545 rows, sha256 in the rehearsal output).
+3. **Rehearsal**: a scratch table `zz_probe_g2g_onboarding_state` with the migration's own DDL was created on live, exercised (insert; a duplicate is refused by the unique key) and dropped; the menu migration's `up()` ran INSIDE a transaction on live (all three tables InnoDB), created row + 25 grants, was repeatable (second run changed nothing) and was ROLLED BACK (counts identical afterwards).
+4. **Real run**, one file at a time with `--database=live --path=`: `2027_01_20_100000_create_g2g_onboarding_state` (table created, `SHOW CREATE TABLE` as expected, 0 rows) then `2027_01_20_100100_add_onboarding_menu_row` (row id 518, status 0, parent 1, level 2; 25 grants, exactly the Administrator profiles, each view/add/edit/delete = 1). Menu rows 297 -> 298, rights rows 7545 -> 7570; every pre-existing rights row still there.
+5. **After**: `php artisan onboarding:verify-catalogue --connection=live` = 61 steps, 0 problems (6 notes = the intended hidden platform rows). **Read-only engine smoke on live**: 19 real active people (organisations 1, 3, 6, 7, 13; 9 roles): the engine's steps equal the independent raw-SQL rule (parent chain included) for every one, 0 writes (`live-smoke.txt`). Query counts: an administrator's overview plus every journey plus the dashboard call is 100 to 200 queries in my script (one `journey()` per journey), and seconds only because my PC reaches the database over the network; the app server is next to it.
+6. Logged in `docs/agentic-crm/DB-CHANGELOG.md`, rows 134 and 135.
+7. Not done: nothing in the PRODUCTION app uses this yet. The code reaches production only when the pull requests are merged and deployed; the live tables and the row are in place for it.

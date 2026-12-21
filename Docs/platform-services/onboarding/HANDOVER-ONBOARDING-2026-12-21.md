@@ -2,7 +2,7 @@
 
 Read `00-PROGRESS.md` first for the full record (requirements, decisions, issues, evidence). This file is the short version for whoever picks the work up next.
 
-## State: built, verified on dev, committed on Milan-2 (hp_erp) and milan1 (g2gv0), NOT pushed, NOT on live or db3
+## State: built, verified on dev, committed on Milan-2 (hp_erp) and milan1 (g2gv0); the two migrations are APPLIED on db3 = live (21 Dec 2026, owner's go); pushed and in pull requests (see the end of 00-PROGRESS.md section 11); the code is NOT deployed
 
 | Repo | Commit | What |
 |---|---|---|
@@ -13,7 +13,7 @@ Read `00-PROGRESS.md` first for the full record (requirements, decisions, issues
 
 `OnboardingService` (app/Domain/Onboarding) reads the typed catalogue (`Catalogue/Journeys/*.php`) and, for the signed-in person, returns only the steps whose gate screen is reachable for them (the row and every parent: status 1, visible to the organisation, viewable; hidden platform rights rows are accepted at status 0) and whose audience contains their role. "Done" is proved from real rows at request time (`Proof::rows/people/fields/event/manual/custom`). Only skips and manual acknowledgements are stored (`g2g_onboarding_state`, `user_id 0` = organisation-wide). `GET /api/platform/onboarding/{overview, journeys/{module}, people}` and `POST .../{steps/{key}, seen}`. The screen is `/platform-services/onboarding`, with `?module=` from a module's strip.
 
-## To put it on a real host (needs the owner's word first, see Docs/agentic-crm/DB-RULES.md)
+## To put it on another host (the live / db3 run is DONE, see 00-PROGRESS.md section 11; for any other host, with the owner's word first, see Docs/agentic-crm/DB-RULES.md)
 
 1. Rehearse on a `zz_probe_` copy, one file at a time: `php artisan migrate --database=live --path=database/migrations/2027_01_20_100000_create_g2g_onboarding_state.php`, then `...2027_01_20_100100_add_onboarding_menu_row.php`. Never a bare `migrate`. The table DDL uses `ROW_FORMAT=DYNAMIC`; MariaDB 10.1.48 on live stored the sibling Field Settings tables as Compact with the same DDL, so it works there.
 2. Run `php artisan onboarding:verify-catalogue --connection=<host>` (read-only): it reports any gate link or table or column the catalogue needs that this host lacks. The newest tables (`org_locations`, `g2g_automation`, `g2g_field_meta.origin_sub_institute_id`, `g2g_product_master`, `g2g_simulation_progress`, `hrms_shifts`, `hrms_expense_*`) are the likeliest to be missing.
