@@ -254,7 +254,10 @@ class MasterSetupController extends PlatformController
         }
     }
 
-    /** POST /areas/{key}/turn-on {from?} : the module starts to follow this policy from `from` (today or later). Refused, with the reasons, while the preview says it is not ready. */
+    /**
+     * POST /areas/{key}/turn-on {from?, opening?} : the module starts to follow this policy from `from` (today or later). Refused, with the reasons, while the preview says it is not ready.
+     * `opening` is how people start, the id of one of the preview's `modes`; anything else, or nothing, is the preview's `default_mode` (never an error). The answer says the one used in `opening_mode`.
+     */
     public function turnOn(Request $request, string $key): JsonResponse
     {
         return $this->switchTo($request, $key, true);
@@ -287,15 +290,43 @@ class MasterSetupController extends PlatformController
                 throw new PolicyException('not_ready', 'This cannot be turned on yet.', ['blockers' => implode(' ', (array) ($preview['blockers'] ?? []))]);
             }
 
-            DB::transaction(function () use ($actor, $area, $on, $from, $today, $preview) {
-                $on ? $area->turnOn($actor->orgId, $from, $actor->userId, $today) : $area->turnOff($actor->orgId, $from, $actor->userId, $today);
+            // How people start: one of the preview's own modes, else its default; an area with no modes has no choice (null).
+            $mode = $on ? $this->openingMode($request->input('opening'), $preview) : null;
+
+            DB::transaction(function () use ($actor, $area, $on, $from, $today, $preview, $mode) {
+                $on ? $area->turnOn($actor->orgId, $from, $actor->userId, $today, $mode === null ? [] : ['mode' => $mode]) : $area->turnOff($actor->orgId, $from, $actor->userId, $today);
                 $this->audit->engine($actor->orgId, $actor->userId, $area, $on, $from, (int) ($preview['people'] ?? 0));
             });
 
-            return $this->success($on ? 'Turned on.' : 'Turned off.', ['live' => $area->liveState($actor->orgId, $today)]);
+            $data = ['live' => $area->liveState($actor->orgId, $today)];
+            if ($on) {
+                $data['opening_mode'] = $mode;
+            }
+
+            return $this->success($on ? 'Turned on.' : 'Turned off.', $data);
         } catch (Throwable $e) {
             return $this->handle($e);
         }
+    }
+
+    /**
+     * The way people start that a turn-on uses: what was asked when it is one of the preview's `modes`, else the preview's `default_mode`, else (an area with no choice) null. A wrong value,
+     * of any type, is never an error: it is the default.
+     *
+     * @param  array<string, mixed>  $preview
+     */
+    private function openingMode(mixed $asked, array $preview): ?string
+    {
+        $ids = array_map(static fn ($mode): string => (string) ($mode['id'] ?? ''), array_values((array) ($preview['modes'] ?? [])));
+        if ($ids === []) {
+            return null;
+        }
+        if (is_string($asked) && in_array($asked, $ids, true)) {
+            return $asked;
+        }
+        $default = (string) ($preview['default_mode'] ?? '');
+
+        return in_array($default, $ids, true) ? $default : null;
     }
 
     // ── people search for the "who" pickers ────────────────────────────────────────────────────────────────────────────────────────

@@ -98,7 +98,11 @@ abstract class Area
 
     /**
      * For an area with an on / off: what turning it on would do, shown BEFORE anyone confirms. Null means the area has no on / off (the API then answers "not found").
-     * Shape: `['ready' => bool, 'blockers' => list<string>, 'people' => int, 'opening' => list<array{person: string, leave_type: string, remaining: float}>, 'differences' => list<array{person: string, leave_type: string, old: float, new: float, reason: string}>]`.
+     * Shape: `['ready' => bool, 'blockers' => list<string>, 'people' => int, 'modes' => list<array{id: string, label: string}>, 'default_mode' => string, 'opening' => list<array{person: string, leave_type: string, remaining: float, by_policy: float}>, 'differences' => list<array{person: string, leave_type: string, old: float, new: float, reason: string}>]`.
+     *
+     * `modes` are the ways people can start when it is turned on (leave: `legacy` = the days they have left now, `policy` = the new rules as if they had applied since the leave year began), each with
+     * the words to show, and `default_mode` is the id to preselect. In every `opening` row `remaining` is the opening of the `legacy` mode and `by_policy` the opening of the `policy` mode. An area
+     * with nothing to choose gives no modes (an empty list) and the screen shows no choice.
      *
      * @return array<string, mixed>|null
      */
@@ -107,8 +111,14 @@ abstract class Area
         return null;
     }
 
-    /** Turn the area on from `$from` (today or later). Throws `PolicyException` when it cannot, with a sentence a person understands. */
-    public function turnOn(int $tenant, string $from, int $actorId, string $today): void
+    /**
+     * Turn the area on from `$from` (today or later). Throws `PolicyException` when it cannot, with a sentence a person understands.
+     *
+     * `$options['mode']` is the id of one of the preview's `modes` (leave: how people start). Anything else, or nothing, means the preview's `default_mode`; a wrong value is never an error.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public function turnOn(int $tenant, string $from, int $actorId, string $today, array $options = []): void
     {
         throw PolicyException::notFound('This cannot be turned on.');
     }

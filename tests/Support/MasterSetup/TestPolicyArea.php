@@ -83,12 +83,18 @@ final class TestPolicyArea extends Area
     {
         $hasPolicy = DB::table('g2g_ms_policy_version')->where('sub_institute_id', $tenant)->where('area_key', 'test.policy')->exists();
 
-        return ['ready' => $hasPolicy, 'blockers' => $hasPolicy ? [] : ['Save a policy first.'], 'people' => DB::table('tbluser')->where('sub_institute_id', $tenant)->count(), 'opening' => [], 'differences' => []];
+        return [
+            'ready' => $hasPolicy, 'blockers' => $hasPolicy ? [] : ['Save a policy first.'], 'people' => DB::table('tbluser')->where('sub_institute_id', $tenant)->count(),
+            'modes' => [['id' => 'legacy', 'label' => 'The days people have left now'], ['id' => 'policy', 'label' => 'The new rules, as if they had applied since the leave year began']],
+            'default_mode' => 'legacy', 'opening' => [], 'differences' => [],
+        ];
     }
 
-    public function turnOn(int $tenant, string $from, int $actorId, string $today): void
+    /** The way people start is kept next to the on / off, so a test can see which mode the controller handed on. */
+    public function turnOn(int $tenant, string $from, int $actorId, string $today, array $options = []): void
     {
         DB::table('tenant_setting')->updateOrInsert(['sub_institute_id' => $tenant, 'setting_key' => 'ms.test.on'], ['setting_value' => $from]);
+        DB::table('tenant_setting')->updateOrInsert(['sub_institute_id' => $tenant, 'setting_key' => 'ms.test.mode'], ['setting_value' => (string) ($options['mode'] ?? '')]);
     }
 
     public function turnOff(int $tenant, string $from, int $actorId, string $today): void

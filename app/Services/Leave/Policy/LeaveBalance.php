@@ -159,6 +159,20 @@ final class LeaveBalance
         return $out;
     }
 
+    /**
+     * The leave the balance counts as taken (approved and pending, the very rows `forMany` reads, charged to each request's first day) dated on or before `$asOf`, per person and leave
+     * type, oldest first. `LeaveEngineSwitch` asks it for the days already taken before the day it is turned on, so the opening it works out takes off exactly what the balance would.
+     *
+     * @param  list<int>  $userIds
+     * @return array<int, array<int, list<array{date: string, hundredths: int, status: string}>>>  [user id][leave type id] => usage
+     */
+    public function takenUpTo(int $tenant, array $userIds, string $asOf): array
+    {
+        $ids = self::ids($userIds);
+
+        return $tenant <= 0 || $ids === [] ? [] : $this->usage($tenant, $ids, LeaveCycle::check($asOf));
+    }
+
     // ── the shapes the old balance code returns ──────────────────────────────────────────────────────────────────────────────────
 
     /**

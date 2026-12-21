@@ -91,9 +91,9 @@ final class LeavePolicyArea extends Area
         return LeaveEngineSwitch::previewTurnOn($tenant, $today);
     }
 
-    public function turnOn(int $tenant, string $from, int $actorId, string $today): void
+    public function turnOn(int $tenant, string $from, int $actorId, string $today, array $options = []): void
     {
-        LeaveEngineSwitch::turnOn($tenant, $from, $actorId, $today);
+        LeaveEngineSwitch::turnOn($tenant, $from, $actorId, $today, $options);
     }
 
     public function turnOff(int $tenant, string $from, int $actorId, string $today): void

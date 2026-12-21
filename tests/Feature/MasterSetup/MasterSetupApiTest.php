@@ -319,6 +319,39 @@ class MasterSetupApiTest extends TestCase
         $this->assertSame(1, DB::table('g2g_event')->where('type', 'master_setup.engine_turned_off')->count());
     }
 
+    public function test_the_preview_offers_the_ways_to_start_and_turning_on_says_which_one_was_used(): void
+    {
+        $admin = $this->msAdmin();
+        $this->ms('POST', '/areas/test.policy/versions', $admin, $this->org(['amount' => 10]))->assertStatus(201);
+
+        $preview = $this->ms('GET', '/areas/test.policy/live-preview', $admin)->assertOk()->json('data');
+        $this->assertSame(['legacy', 'policy'], array_column($preview['modes'], 'id'));
+        $this->assertSame('legacy', $preview['default_mode']);
+
+        // asked for the new rules: the area is handed that and the answer says so
+        $this->ms('POST', '/areas/test.policy/turn-on', $admin, ['opening' => 'policy'])->assertOk()->assertJsonPath('data.opening_mode', 'policy');
+        $this->assertSame('policy', DB::table('tenant_setting')->where('sub_institute_id', self::T)->where('setting_key', 'ms.test.mode')->value('setting_value'));
+
+        // turning off does not talk about how people start
+        $this->ms('POST', '/areas/test.policy/turn-off', $admin, [])->assertOk()->assertJsonMissingPath('data.opening_mode');
+    }
+
+    public function test_an_unknown_way_to_start_is_the_default_and_never_an_error(): void
+    {
+        $admin = $this->msAdmin();
+        $this->ms('POST', '/areas/test.policy/versions', $admin, $this->org(['amount' => 10]))->assertStatus(201);
+
+        foreach (['banana', '', 'POLICY', ['policy'], 7, null] as $asked) {
+            $this->ms('POST', '/areas/test.policy/turn-off', $admin, [])->assertOk();
+            $this->ms('POST', '/areas/test.policy/turn-on', $admin, ['opening' => $asked])->assertOk()->assertJsonPath('data.opening_mode', 'legacy');
+            $this->assertSame('legacy', DB::table('tenant_setting')->where('sub_institute_id', self::T)->where('setting_key', 'ms.test.mode')->value('setting_value'), json_encode($asked));
+        }
+
+        // and nothing asked at all is the default too
+        $this->ms('POST', '/areas/test.policy/turn-off', $admin, [])->assertOk();
+        $this->ms('POST', '/areas/test.policy/turn-on', $admin, [])->assertOk()->assertJsonPath('data.opening_mode', 'legacy');
+    }
+
     public function test_it_cannot_be_turned_on_from_a_past_date_and_a_scheduled_start_is_not_live_yet(): void
     {
         $admin = $this->msAdmin();

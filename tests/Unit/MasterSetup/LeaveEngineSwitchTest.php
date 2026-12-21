@@ -82,14 +82,19 @@ class LeaveEngineSwitchTest extends TestCase
         $this->assertSame(3, $p['people'], 'Dev Mehta is not active');
         $this->assertSame(2027, $p['year']);
         $this->assertSame(6, $p['total_rows']);
+        // `remaining` is the opening when people start from the days they have left now; `by_policy` when they start from the new rules as if applied since 1 April: what the policy has
+        // given by 10 June (Casual 12 once on 1 Apr; Earned 2 on 1 Apr, 1 May and 1 Jun = 6; Chitra, who joined on 20 May, gets Casual 12 and Earned 2 + 2 = 4) less the leave taken BEFORE today
+        // (Asha Casual 2 and Earned 3, Bala Earned 5; the 25 June day and the 20 June days are not taken off, the engine counts them on the day).
         $this->assertSame([
-            ['person' => 'Asha Rao', 'leave_type' => 'Casual Leave', 'remaining' => 10.0],
-            ['person' => 'Asha Rao', 'leave_type' => 'Earned Leave', 'remaining' => 17.0],
-            ['person' => 'Bala Iyer', 'leave_type' => 'Casual Leave', 'remaining' => 12.0],
-            ['person' => 'Bala Iyer', 'leave_type' => 'Earned Leave', 'remaining' => 15.0],
-            ['person' => 'Chitra Das', 'leave_type' => 'Casual Leave', 'remaining' => 10.0],
-            ['person' => 'Chitra Das', 'leave_type' => 'Earned Leave', 'remaining' => 15.0],
+            ['person' => 'Asha Rao', 'leave_type' => 'Casual Leave', 'remaining' => 10.0, 'by_policy' => 10.0],
+            ['person' => 'Asha Rao', 'leave_type' => 'Earned Leave', 'remaining' => 17.0, 'by_policy' => 3.0],
+            ['person' => 'Bala Iyer', 'leave_type' => 'Casual Leave', 'remaining' => 12.0, 'by_policy' => 12.0],
+            ['person' => 'Bala Iyer', 'leave_type' => 'Earned Leave', 'remaining' => 15.0, 'by_policy' => 1.0],
+            ['person' => 'Chitra Das', 'leave_type' => 'Casual Leave', 'remaining' => 10.0, 'by_policy' => 12.0],
+            ['person' => 'Chitra Das', 'leave_type' => 'Earned Leave', 'remaining' => 15.0, 'by_policy' => 4.0],
         ], $p['opening']);
+        $this->assertSame([['id' => 'legacy', 'label' => 'The days people have left now'], ['id' => 'policy', 'label' => 'The new rules, as if they had applied since the leave year began']], $p['modes']);
+        $this->assertSame('legacy', $p['default_mode'], 'the old allocation of this organisation is real');
         $this->assertContains('Sick Leave has no rule in the policy, so it keeps working as before.', $p['notes']);
         $this->assertContains('Leave already booked for today or a later day is not taken off the opening balance: it is counted on the day it falls.', $p['notes']);
 

@@ -23,6 +23,14 @@ use Illuminate\Support\Facades\DB;
  * approved and pending days of the leave year), never negative (a person over their old allowance opens at 0; the excess is not carried as a debt), with ONE adjustment: leave already booked
  * for today or a later day is added back, because the engine counts a request from its own first day and would otherwise take those days off twice.
  *
+ * HOW PEOPLE START (the opening mode, chosen by the administrator BEFORE confirming). `legacy`, "the days people have left now", is what the paragraph above describes. It is right for an
+ * organisation whose old allocation is real, and wrong for one that never configured leave allocation: the old allocation is empty, "remaining" is 0, and a policy of 21 days a year would
+ * leave everybody with nothing until the next leave year. `policy`, "the new rules, as if they had applied since the leave year began", opens each person at what the policy's own replay
+ * from the first day of the current leave year gives (the same replay as the preview's `differences`: joiners share by their joining date, the cap as the rules say) less the leave they
+ * already took in this leave year BEFORE today, never below 0. Leave dated today or later is not taken off in either mode: the engine counts it on the day it falls. The default is `policy`
+ * when the organisation has no old allocation row for any leave type of the policy in the current leave year (nothing was ever configured), otherwise `legacy`. The opening is then FRESH
+ * days of the current leave year in both modes; nothing else about the engine changes with the mode.
+ *
  * TURN OFF, TODAY ONLY. While the engine is on, nothing is written to `hrms_leave_allocation`. At turn-off ONLY, the engine writes one employee-level row per person and leave type for the
  * current leave year, so that the old code shows what the engine showed: remaining = engine balance (less leave already booked for after today, which the old code takes off at once).
  * Only rows of this organisation, person, leave type and that year are touched; every other year is left alone. The ledger and every stamp are left untouched.
@@ -43,6 +51,17 @@ final class LeaveEngineSwitch
 
     /** Rows shown in the preview tables; the totals are always given. */
     public const SHOWN = 50;
+
+    /** How people start when the policy is turned on: the days they have left on the old screens, or the new rules applied since the leave year began. */
+    public const MODE_LEGACY = 'legacy';
+
+    public const MODE_POLICY = 'policy';
+
+    /** @var list<array{id: string, label: string}> what the administrator is offered; the labels are the words the screen shows. */
+    public const MODES = [
+        ['id' => self::MODE_LEGACY, 'label' => 'The days people have left now'],
+        ['id' => self::MODE_POLICY, 'label' => 'The new rules, as if they had applied since the leave year began'],
+    ];
 
     /** A long-running process (a queue worker, the scheduler) must not hold an old answer for ever. */
     private const MEMO_SECONDS = 60;
@@ -101,11 +120,13 @@ final class LeaveEngineSwitch
      * What turning the engine on would do, shown BEFORE anyone confirms (the shape of `Area::turnOnPreview`).
      *
      * `blockers` are plain sentences and `ready` is true only when there are none. `notes` are warnings that do not stop it. `people` is the number of active people. `opening` is one row per person
-     * and leave type of their policy, the first 50 in name order (`total_rows` says how many there are); `remaining` is the opening balance that will be written. `differences` lists where the
-     * engine, replaying the proposed policy from the start of the current leave year with an opening of nothing, gives a different entitlement to date than the old allocation shows
-     * (information for the administrator, never a blocker); at most 50, `total_differences` says how many.
+     * and leave type of their policy, the first 50 in name order (`total_rows` says how many there are); `remaining` is the opening balance that is written when people start from the days they
+     * have left now, `by_policy` the one that is written when they start from the new rules as if applied since the leave year began (see the class comment). `modes` are the two ways
+     * to start, with the words to show, and `default_mode` the one to preselect. `differences` lists where the engine, replaying the proposed policy from the start of the current leave year
+     * with an opening of nothing, gives a different entitlement to date than the old allocation shows (information for the administrator, never a blocker); at most 50, `total_differences`
+     * says how many.
      *
-     * @return array{ready: bool, blockers: list<string>, notes: list<string>, people: int, year: int, opening: list<array{person: string, leave_type: string, remaining: float}>, total_rows: int, differences: list<array{person: string, leave_type: string, old: float, new: float, reason: string}>, total_differences: int}
+     * @return array{ready: bool, blockers: list<string>, notes: list<string>, people: int, year: int, modes: list<array{id: string, label: string}>, default_mode: string, opening: list<array{person: string, leave_type: string, remaining: float, by_policy: float}>, total_rows: int, differences: list<array{person: string, leave_type: string, old: float, new: float, reason: string}>, total_differences: int}
      */
     public static function previewTurnOn(int $tenant, string $today): array
     {
@@ -117,8 +138,10 @@ final class LeaveEngineSwitch
             'notes' => $plan['notes'],
             'people' => $plan['people'],
             'year' => $plan['year'],
+            'modes' => self::MODES,
+            'default_mode' => $plan['default_mode'],
             'opening' => array_map(
-                static fn (array $r): array => ['person' => $r['person'], 'leave_type' => $r['leave_type'], 'remaining' => $r['remaining']],
+                static fn (array $r): array => ['person' => $r['person'], 'leave_type' => $r['leave_type'], 'remaining' => $r['remaining'], 'by_policy' => $r['by_policy']],
                 array_slice($plan['rows'], 0, self::SHOWN),
             ),
             'total_rows' => count($plan['rows']),
@@ -129,11 +152,15 @@ final class LeaveEngineSwitch
 
     /**
      * Turn the engine on. Runs inside the caller's transaction. Refused (with the reason in words) unless the preview is ready and `$from` is today. Repeatable: asked again on the same day it
-     * changes nothing (the ledger keeps one opening per person and leave type, the two settings are already what they would be set to).
+     * changes nothing, whatever the mode of the second ask (the ledger keeps one opening per person and leave type, the two settings are already what they would be set to).
+     *
+     * `$options['mode']` is how people start: `legacy` or `policy` (see the class comment). Anything else, or nothing, is the preview's `default_mode`; a wrong value is never an error.
+     *
+     * @param  array<string, mixed>  $options
      *
      * @throws PolicyException
      */
-    public static function turnOn(int $tenant, string $from, int $actorId, string $today): void
+    public static function turnOn(int $tenant, string $from, int $actorId, string $today, array $options = []): void
     {
         if ($from !== $today) {
             throw PolicyException::invalid("Turn it on today. The opening balance is today's balance, so a later date would lose the days taken in between.", ['from' => 'Choose today.']);
@@ -149,13 +176,17 @@ final class LeaveEngineSwitch
             throw new PolicyException('not_ready', 'This cannot be turned on yet. ' . implode(' ', $plan['blockers']), ['blockers' => implode(' ', $plan['blockers'])]);
         }
 
+        $mode = self::modeOf($options['mode'] ?? null, $plan['default_mode']);
+        $byPolicy = $mode === self::MODE_POLICY;
         $items = array_map(static fn (array $r): array => [
             'user_id' => $r['user_id'],
             'leave_type_id' => $r['leave_type_id'],
             'effective_on' => $from,
-            'hundredths' => $r['hundredths'],
+            'hundredths' => $byPolicy ? $r['by_policy_hundredths'] : $r['hundredths'],
             'policy_version_id' => $r['version_id'],
-            'note' => 'Opening balance when the leave policy was turned on.',
+            'note' => $byPolicy
+                ? 'Opening balance when the leave policy was turned on: the new rules as if they had applied since the leave year began.'
+                : 'Opening balance when the leave policy was turned on.',
         ], $plan['rows']);
         (new LeaveLedger())->appendMany($tenant, LeaveLedger::OPENING, 'turn-on:' . $from, $items, $actorId);
 
@@ -248,15 +279,16 @@ final class LeaveEngineSwitch
     // ── the plan of a turn-on ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /**
-     * Everything a turn-on does or would do, worked out once: the blockers and notes, the people, the opening of every person and leave type, and where the engine differs from the old
-     * allocation. `rows` are in name order and carry what `turnOn` writes.
+     * Everything a turn-on does or would do, worked out once: the blockers and notes, the people, the opening of every person and leave type (both ways to start: `hundredths` / `remaining` from
+     * the old allocation, `by_policy_hundredths` / `by_policy` from the policy's own replay), the mode to preselect, and where the engine differs from the old allocation. `rows` are in name
+     * order and carry what `turnOn` writes.
      *
-     * @return array{blockers: list<string>, notes: list<string>, people: int, year: int, rows: list<array<string, mixed>>, differences: list<array<string, mixed>>}
+     * @return array{blockers: list<string>, notes: list<string>, people: int, year: int, default_mode: string, rows: list<array<string, mixed>>, differences: list<array<string, mixed>>}
      */
     private static function plan(int $tenant, string $today): array
     {
         LeaveCycle::check($today);
-        $plan = ['blockers' => [], 'notes' => [], 'people' => 0, 'year' => self::legacyYear($today), 'rows' => [], 'differences' => []];
+        $plan = ['blockers' => [], 'notes' => [], 'people' => 0, 'year' => self::legacyYear($today), 'default_mode' => self::MODE_LEGACY, 'rows' => [], 'differences' => []];
 
         $people = DB::table('tbluser')->where('sub_institute_id', $tenant)->where('status', 1)->whereNull('deleted_at')->orderBy('id')->get(['id', 'first_name', 'last_name', 'joined_date']);
         $plan['people'] = $people->count();
@@ -314,7 +346,14 @@ final class LeaveEngineSwitch
         $consumed = $analytics->consumedByType($tenant, $year);
         $booked = self::booked($tenant, $year, $today, true);
 
-        $resolutions = $resolver->resolveMany($tenant, self::AREA, $people->pluck('id')->map(fn ($id) => (int) $id)->all(), $today);
+        // An organisation that never configured an allocation for any leave type of the policy is opened by the policy itself, otherwise by what the old screens show.
+        $covered = array_values(array_filter(array_keys($named), static fn (int $id): bool => isset($active[$id])));
+        $plan['default_mode'] = $covered !== [] && ! self::hasOldAllocation($tenant, $year, $covered) ? self::MODE_POLICY : self::MODE_LEGACY;
+
+        $ids = $people->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $resolutions = $resolver->resolveMany($tenant, self::AREA, $ids, $today);
+        // The leave the balance counts as taken, up to yesterday: the engine counts leave dated today or later itself, on the day it falls.
+        $taken = (new LeaveBalance($resolver, $store))->takenUpTo($tenant, $ids, LeaveCycle::addDays($today, -1));
 
         $roster = [];
         foreach ($people as $p) {
@@ -350,15 +389,27 @@ final class LeaveEngineSwitch
                     $plan['notes'][] = 'Leave already booked for today or a later day is not taken off the opening balance: it is counted on the day it falls.';
                 }
 
-                $plan['rows'][] = [
-                    'user_id' => $person['id'], 'leave_type_id' => $typeId, 'person' => $person['name'], 'leave_type' => $name,
-                    'remaining' => $remaining, 'hundredths' => (int) round($remaining * 100), 'version_id' => $resolution->version->id,
-                ];
-
+                // The policy replayed from the first day of the leave year with an opening of nothing: what it would have given by today. It serves the "differences" below and the second way to start.
                 $join = $person['joined'] ?? LeaveCycle::addMonths($yearStart, -24);
                 $start = $join < $yearStart ? ['date' => LeaveCycle::addDays($yearStart, -1), 'opening_hundredths' => 0] : null;
                 $replay = LeaveAccrual::compute(AccrualPolicy::fromRules($rules), $join, null, [], $today, $fy, $start);
                 $new = round($replay['entitlement_to_date'] / 100, 2);
+
+                // What the person has already taken in this leave year before today, counted the way the balance counts it (a request on its first day; leave dated before joining on the joining day).
+                $takenHundredths = 0;
+                foreach ($taken[$person['id']][$typeId] ?? [] as $use) {
+                    $date = $person['joined'] !== null && $use['date'] < $person['joined'] ? $person['joined'] : $use['date'];
+                    if ($date >= $yearStart && $date < $today) {
+                        $takenHundredths += $use['hundredths'];
+                    }
+                }
+                $byPolicy = max(0, $replay['entitlement_to_date'] - $takenHundredths);
+
+                $plan['rows'][] = [
+                    'user_id' => $person['id'], 'leave_type_id' => $typeId, 'person' => $person['name'], 'leave_type' => $name,
+                    'remaining' => $remaining, 'hundredths' => (int) round($remaining * 100), 'by_policy' => round($byPolicy / 100, 2), 'by_policy_hundredths' => $byPolicy,
+                    'version_id' => $resolution->version->id,
+                ];
                 if (abs($new - round($total, 2)) > 0.004) {
                     $plan['differences'][] = [
                         'person' => $person['name'], 'leave_type' => $name, 'old' => round($total, 2), 'new' => $new,
@@ -387,6 +438,25 @@ final class LeaveEngineSwitch
         }
 
         return 'The new policy gives ' . $days($new) . ' for the year. The old allocation shows ' . $days($old) . '.';
+    }
+
+    // ── how people start ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    /** The mode asked for when it is one of the two, else `$default`: a wrong value is never an error. */
+    private static function modeOf(mixed $asked, string $default): string
+    {
+        return $asked === self::MODE_LEGACY || $asked === self::MODE_POLICY ? $asked : $default;
+    }
+
+    /**
+     * Has the organisation ever configured an old allocation (a department grant or a person's own row, not deleted) for any of these leave types in this leave year of the old code? An
+     * organisation that has none was never opened by the old screens, so "what is left" would be nothing for everybody.
+     *
+     * @param  list<int>  $typeIds
+     */
+    private static function hasOldAllocation(int $tenant, int $year, array $typeIds): bool
+    {
+        return DB::table('hrms_leave_allocation')->where('sub_institute_id', $tenant)->where('year', $year)->whereNull('deleted_at')->whereIn('leave_type_id', $typeIds)->exists();
     }
 
     // ── the old code's own year and bookings ──────────────────────────────────────────────────────────────────────────────────────
