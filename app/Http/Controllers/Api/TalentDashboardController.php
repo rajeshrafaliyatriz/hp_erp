@@ -188,7 +188,8 @@ class TalentDashboardController extends Controller
                                      + $promotions()->whereIn('status', $activeMove)->count(),
             'mobility_applications' => $mobilityApplications()->count(),
 
-            'offboarding'           => $offboarding()->whereIn('status', OffboardingCase::ACTIVE_STATUSES)->count(),
+            // open in either spelling: the HR centre's own words ('Notice Period' ...) and the model's / an Employee's resignation ('initiated' ...)
+            'offboarding'           => OffboardingCase::whereOpen($offboarding())->count(),
             'clearances_pending'    => $this->pendingClearances($sid),
         ];
     }

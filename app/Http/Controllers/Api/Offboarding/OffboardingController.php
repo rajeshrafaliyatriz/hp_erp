@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Offboarding;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Offboarding\Concerns\ResolvesOffboardingContext;
+use App\Models\talent\OffboardingCase;
 use App\Models\talent\TalentOffboardingCase;
 use App\Services\Documents\Federation\OffboardingDocumentIndexer;
 use Illuminate\Http\Request;
@@ -57,17 +58,18 @@ class OffboardingController extends Controller
         $tenant = $context['sub_institute_id'];
         $departmentId = $this->activeOffbFilter($request->input('department_id'));
 
-        $scope = fn () => DB::table('talent_offboarding_cases')
+        // A withdrawn resignation is over: it is in nobody's totals. An Employee's own resignation is a voluntary exit and its status is in the model's spelling (OffboardingCase::HR_WORDS).
+        $scope = fn () => OffboardingCase::whereNotWithdrawn(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')
-            ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId));
+            ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId)));
 
         $totalExits = (clone $scope())->count();
-        $resignations = (clone $scope())->where('exit_type', 'voluntary')->count();
-        $noticePeriod = (clone $scope())->where('status', 'Notice Period')->count();
-        $clearancePending = (clone $scope())->where('status', 'Clearance')->count();
-        $exitInterviews = (clone $scope())->where('status', 'Exit Interview')->count();
-        $closed = (clone $scope())->where('status', 'Closed')->count();
+        $resignations = (clone $scope())->whereIn('exit_type', ['voluntary', 'resignation'])->count();
+        $noticePeriod = (clone $scope())->whereIn('status', OffboardingCase::spellings('Notice Period'))->count();
+        $clearancePending = (clone $scope())->whereIn('status', OffboardingCase::spellings('Clearance'))->count();
+        $exitInterviews = (clone $scope())->whereIn('status', OffboardingCase::spellings('Exit Interview'))->count();
+        $closed = (clone $scope())->whereIn('status', OffboardingCase::spellings('Closed'))->count();
 
         $kpis = [
             [
@@ -148,10 +150,9 @@ class OffboardingController extends Controller
             ->all();
 
         // Get active offboarding cases to exclude them from the dropdown
-        $excludedUserIds = DB::table('talent_offboarding_cases')
+        $excludedUserIds = OffboardingCase::whereOpen(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $tenant)
-            ->whereNull('deleted_at')
-            ->where('status', '!=', 'Closed')
+            ->whereNull('deleted_at'))
             ->pluck('employee_id')
             ->all();
 
@@ -220,9 +221,10 @@ class OffboardingController extends Controller
             ->where('c.sub_institute_id', $tenant)
             ->whereNull('c.deleted_at')
             ->when($departmentId, fn ($q) => $q->where('c.department_id', $departmentId))
-            ->when($status, fn ($q) => $q->where('c.status', $status))
-            ->when($exitType, fn ($q) => $q->where('c.exit_type', $exitType))
+            ->when($status, fn ($q) => $q->whereIn('c.status', OffboardingCase::spellings((string) $status)))
+            ->when($exitType, fn ($q) => $q->whereIn('c.exit_type', $exitType === 'voluntary' ? ['voluntary', 'resignation'] : [$exitType]))
             ->when($exitReason, fn ($q) => $q->where('c.exit_reason', $exitReason));
+        OffboardingCase::whereNotWithdrawn($query, 'c.status');
 
         if ($search) {
             $query->where(function ($q) use ($search, $tenant) {
@@ -278,8 +280,8 @@ class OffboardingController extends Controller
                 'department' => $emp ? $emp['department'] : 'N/A',
                 'location' => $c->location,
                 'exitReason' => $c->exit_reason,
-                'exitType' => $c->exit_type,
-                'status' => $c->status ?: 'Resignation Submitted',
+                'exitType' => OffboardingCase::hrExitType($c->exit_type),
+                'status' => OffboardingCase::hrStatus($c->status),
                 'owner' => $owner ? $owner['name'] : 'HR Specialist',
                 'updatedOn' => date('d M Y', strtotime($c->updated_at)),
                 'noticeDate' => $c->notice_date ? date('Y-m-d', strtotime($c->notice_date)) : null,
@@ -398,8 +400,8 @@ class OffboardingController extends Controller
             'department_id' => $emp ? (string) $emp['department_id'] : null,
             'location' => $c->location,
             'exitReason' => $c->exit_reason,
-            'exitType' => $c->exit_type ?: 'voluntary',
-            'status' => $c->status ?: 'Resignation Submitted',
+            'exitType' => OffboardingCase::hrExitType($c->exit_type),
+            'status' => OffboardingCase::hrStatus($c->status),
             'owner' => $owner ? $owner['name'] : 'HR Specialist',
             'updatedOn' => date('d M Y', strtotime($c->updated_at)),
             'noticeDate' => $c->notice_date ? date('Y-m-d', strtotime($c->notice_date)) : null,
@@ -453,11 +455,10 @@ class OffboardingController extends Controller
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
         // Check if an active case already exists
-        $existing = DB::table('talent_offboarding_cases')
+        $existing = OffboardingCase::whereOpen(DB::table('talent_offboarding_cases')
             ->where('sub_institute_id', $tenant)
             ->where('employee_id', $validated['employee_id'])
-            ->whereNull('deleted_at')
-            ->where('status', '!=', 'Closed')
+            ->whereNull('deleted_at'))
             ->first();
 
         if ($existing) {
@@ -594,7 +595,12 @@ class OffboardingController extends Controller
         $actor = $actorId ? DB::table('tbluser')->where('sub_institute_id', $tenant)->where('id', $actorId)->first() : null;
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'HR Specialist';
 
-        if ($case->status !== $validated['status']) {
+        // A withdrawn resignation is over: HR cannot move it through the exit stages (a new exit is a new case).
+        if ($case->status === 'cancelled') {
+            return $this->offboardingError('This resignation was withdrawn by the employee, so it cannot be moved to another stage.', 422);
+        }
+
+        if (OffboardingCase::hrStatus($case->status) !== $validated['status']) {
             /*
              * ROUND 4. THE ONE TRANSITION THIS POINT GATES: INTO 'Closed'.
              *

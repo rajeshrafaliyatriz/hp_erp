@@ -3087,6 +3087,17 @@ Route::middleware('profile:admin,hr,recruiter,executive,auditor')->group(functio
     Route::get('/talent/dashboard/filters', [TalentDashboardController::class, 'filters']);
 });
 
+// "My Talent": an employee's OWN onboarding, exit and summary (owner decision of 21 Dec 2026: an Employee needs proper screens of their own, not the HR centers).
+// api.token only, and deliberately NO role gate: every row is looked up by the token owner's own user id and tenant, nothing a caller sends can name another person.
+Route::middleware('api.token')->prefix('me/talent')->group(function () {
+    Route::get('/summary', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'summary']);
+    Route::get('/onboarding', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'onboarding']);
+    Route::post('/onboarding/tasks/{id}/complete', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'completeTask'])->whereNumber('id');
+    Route::get('/exit', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'exit']);
+    Route::post('/exit/resign', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'resign']);
+    Route::post('/exit/withdraw', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'withdraw']);
+});
+
 /*
  * The v1 Talent routes that stood here - onboarding journeys/tasks/documents,
  * mobility internal-jobs/requests, succession, and offboarding

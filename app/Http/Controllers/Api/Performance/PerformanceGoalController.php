@@ -54,6 +54,9 @@ class PerformanceGoalController extends Controller
         [$sortBy, $sortDir] = $this->performanceSort($request, self::SORTABLE, 'due_date', 'asc');
 
         $query = $this->baseQuery($tenant, $filters, $request);
+        // An employee reads their OWN rows here, never a colleague's (the route comment promised this "in the controller" but only the reviews list did it: found 21 Dec 2026,
+        // while building the Employee's own screens). HR_ELEVATED callers keep the whole organisation; the summary below counts from this same scoped query.
+        $this->scopePerformanceToSelf($query, $context, 'g.user_id');
         $total = (clone $query)->count('g.id');
 
         $rows = $query
@@ -73,7 +76,7 @@ class PerformanceGoalController extends Controller
                     'total'     => $total,
                     'last_page' => (int) max(1, ceil($total / $perPage)),
                 ],
-                'summary' => $this->summary($tenant, $filters, $request),
+                'summary' => $this->summary($tenant, $filters, $request, $context),
             ]
         );
     }
@@ -370,9 +373,10 @@ class PerformanceGoalController extends Controller
     }
 
     /** The Goals tab header strip: totals by status plus average progress. */
-    private function summary(int $tenant, array $filters, Request $request): array
+    private function summary(int $tenant, array $filters, Request $request, array $context): array
     {
         $scope = $this->baseQuery($tenant, $filters, $request);
+        $this->scopePerformanceToSelf($scope, $context, 'g.user_id');
 
         return [
             'total'        => (clone $scope)->count('g.id'),
