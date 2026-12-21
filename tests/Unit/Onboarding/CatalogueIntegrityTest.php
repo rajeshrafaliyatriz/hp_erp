@@ -29,9 +29,24 @@ use Tests\TestCase;
  */
 class CatalogueIntegrityTest extends TestCase
 {
-    private const EVIDENCE = __DIR__ . '/../../../Docs/platform-services/onboarding/_evidence/c/';
+    /**
+     * The documentation file at `$relative` under platform-services/onboarding, found under WHICHEVER spelling git tracks it by.
+     *
+     * This repository tracks `Docs/` and `docs/` as two different folders (the same folder to Windows, two folders to the Linux CI runner). A hard-coded spelling made every
+     * test that reads these files fail on the runner with "file not found" while passing on Windows (found on 21 Dec 2026 from the pull request's PHPUnit run: five extra
+     * errors that this test had not shown locally). Some of these files are tracked under one spelling and some under the other, so each is looked up on its own.
+     */
+    private static function docs(string $relative): string
+    {
+        foreach (['docs', 'Docs'] as $folder) {
+            $path = __DIR__ . '/../../../' . $folder . '/platform-services/onboarding/' . $relative;
+            if (is_file($path)) {
+                return $path;
+            }
+        }
 
-    private const CATALOGUE_DOC = __DIR__ . '/../../../Docs/platform-services/onboarding/CATALOGUE.md';
+        return __DIR__ . '/../../../docs/platform-services/onboarding/' . $relative;   // not found: the caller's file_get_contents then fails with this path in its message
+    }
 
     /** Words a person must never read (CONTRACT.md section 0, item 6). */
     private const BANNED = ['cron', 'utc', 'payload', 'endpoint', 'json', 'slug', 'enum', 'scope', 'trigger', 'tenant', 'token', 'entity', 'entities'];
@@ -253,7 +268,7 @@ class CatalogueIntegrityTest extends TestCase
 
         $this->assertEqualsCanonicalizing(array_keys(self::OLD_KEYS), array_values(array_unique($found[1])), 'NextStepsService changed: update OLD_KEYS and CATALOGUE.md');
 
-        $doc = (string) file_get_contents(self::CATALOGUE_DOC);
+        $doc = (string) file_get_contents(self::docs('CATALOGUE.md'));
         $this->assertNotSame('', $doc, 'CATALOGUE.md is missing');
 
         foreach (self::OLD_KEYS as $old => $new) {
@@ -268,7 +283,7 @@ class CatalogueIntegrityTest extends TestCase
 
     public function test_the_document_lists_every_step_of_the_catalogue(): void
     {
-        $doc = (string) file_get_contents(self::CATALOGUE_DOC);
+        $doc = (string) file_get_contents(self::docs('CATALOGUE.md'));
 
         foreach (array_keys($this->catalogue->steps()) as $key) {
             $this->assertStringContainsString("`{$key}`", $doc, "CATALOGUE.md does not describe {$key}");
@@ -357,7 +372,7 @@ class CatalogueIntegrityTest extends TestCase
     /** @return array{tables: array<string, array<string, string>>} */
     private function schemaSnapshot(): array
     {
-        $json = json_decode((string) file_get_contents(self::EVIDENCE . 'schema-snapshot.json'), true);
+        $json = json_decode((string) file_get_contents(self::docs('_evidence/c/schema-snapshot.json')), true);
         $this->assertIsArray($json['tables'] ?? null, 'schema-snapshot.json is missing or broken: run c_make_snapshots.php');
 
         return $json;
@@ -366,7 +381,7 @@ class CatalogueIntegrityTest extends TestCase
     /** @return list<array{id: int, link: ?string, status: int}> */
     private function linkRows(): array
     {
-        $json = json_decode((string) file_get_contents(self::EVIDENCE . 'links-snapshot.json'), true);
+        $json = json_decode((string) file_get_contents(self::docs('_evidence/c/links-snapshot.json')), true);
         $this->assertIsArray($json['rows'] ?? null, 'links-snapshot.json is missing or broken: run c_make_snapshots.php');
 
         return $json['rows'];

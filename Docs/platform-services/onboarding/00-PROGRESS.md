@@ -76,6 +76,7 @@ Last updated: 2026-12-21 evening: BUILT, VERIFIED ON DEV, COMMITTED (hp_erp 72ea
 | 13 | Another session ("AU MODULE") reused my fixed test ids and deleted my rows | FIXED in my tooling (see 5) |
 | 14 | Desktop `PageTabs` tabs are 38 px tall (shared scaffold, another session's uncommitted edits) | OPEN, noted: the 40 px house rule is for a phone and holds at 390 px |
 | 15 | For a person with no role the PRODUCT's own menu calls answer 400 / 403 | Not ours; the guide shows its plain sentence |
+| 16 | **CI-only failure found after the push.** The pull request's PHPUnit run (GitHub, Linux) showed 5 more errors than the runs before it: `CatalogueIntegrityTest` read its snapshot files through `Docs/...`, but git tracks the onboarding documents under BOTH spellings (`Docs/` for the top-level documents, `docs/` for most evidence) and Linux treats them as two folders. Windows hid it. | FIXED: the test now finds each file under whichever spelling exists (`CatalogueIntegrityTest::docs()`), verified against the paths git tracks. The same PHPUnit run still dies at about 45% of 12,000+ tests on PHP's 300-second limit, as it does on `main` and did on `Milan-2` before my push (25 F / 10 E now, 23 F / 5 E before, 26 F / 5 E on `main`), so CI cannot show the result; my own suites pass locally (860 tests). |
 
 ## 7. Testing and verification results (all on dev; live and db3 untouched)
 
