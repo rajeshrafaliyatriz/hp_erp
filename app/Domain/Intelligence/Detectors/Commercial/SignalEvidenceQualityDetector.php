@@ -102,7 +102,7 @@ final class SignalEvidenceQualityDetector extends CommercialDetector
                     Evidence::window('Discovered between', $from, $to),
                 ],
                 Coverage::of($fetchKnown, $total, 'signals with a recorded evidence level', 1),
-                'Review the snippet-only signals and open the source page before pursuing them.', '/signal-review', 'rule_based');
+                'Review the snippet-only signals and open the source page before pursuing them.', '/signals', 'rule_based');
         }
 
         $undatedPct = self::pct($undated, $total);
@@ -132,7 +132,7 @@ final class SignalEvidenceQualityDetector extends CommercialDetector
                     Evidence::window('Discovered between', $from, $to),
                 ],
                 Coverage::of($total - $unreviewed, $total, 'signals that have a review decision', 0),
-                'Work through the review queue, starting with the highest-priority signals.', '/signal-review', 'measured');
+                'Work through the review queue, starting with the highest-priority signals.', '/signals', 'measured');
         }
 
         return DetectorResult::ok($this, $insights, $coverage, $clock->asOf());

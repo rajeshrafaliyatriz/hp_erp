@@ -1,0 +1,484 @@
+{
+ "name": "support_a",
+ "about": "Coverage track A, Support: tickets (create/status/comment/bulk), FAQs, service contracts, SLA policies, Support Projects (shared ProjectController) and the queue claim. None of these routes sends anything (read in source: no Mail/notify/SMS in the four CRM support controllers or SupportProjectTickets). Ticket import, document upload and the other file routes are not run. SU-08 cannot run here: Support Queue picking is switched off for the sentinel organisation (503), so its event (crm.ticket.claimed, written by the controller) is read in source only.",
+ "actions": [
+  {
+   "id": "SU-00 customer organisation (setup, a CRM route)",
+   "module": "crm",
+   "section": "crm",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/organizations",
+   "body": {
+    "name": "AU oracle customer {{run}}",
+    "assignedTo": "{{a_admin_id}}"
+   },
+   "capture": {
+    "org1": "data.id"
+   },
+   "expect": {
+    "audit_module": "crm",
+    "tables_written_any": [
+     "crm_organizations"
+    ],
+    "verdict": "FLOOR-ONLY"
+   }
+  },
+  {
+   "id": "SU-01 ticket created",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/tickets",
+   "body": {
+    "title": "AU oracle ticket {{run}}",
+    "organizationId": "{{org1}}",
+    "status": "Open",
+    "priority": "High",
+    "severity": "Major",
+    "category": "Billing",
+    "description": "made by the oracle",
+    "assignedTo": "{{a_admin_id}}"
+   },
+   "capture": {
+    "tk1": "data.id"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_tickets"
+    ]
+   }
+  },
+  {
+   "id": "SU-02 ticket created (no owner)",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/tickets",
+   "body": {
+    "title": "AU oracle ticket two {{run}}",
+    "organizationId": "{{org1}}",
+    "priority": "Low"
+   },
+   "capture": {
+    "tk2": "data.id"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_tickets"
+    ]
+   }
+  },
+  {
+   "id": "SU-03 ticket created (no owner)",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/tickets",
+   "body": {
+    "title": "AU oracle ticket three {{run}}",
+    "organizationId": "{{org1}}",
+    "priority": "Medium"
+   },
+   "capture": {
+    "tk3": "data.id"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_tickets"
+    ]
+   }
+  },
+  {
+   "id": "SU-04 ticket status",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/crm/tickets/{{tk1}}/status",
+   "body": {
+    "status": "In Progress"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_tickets"
+    ]
+   }
+  },
+  {
+   "id": "SU-05 ticket comment",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/tickets/{{tk1}}/comments",
+   "body": {
+    "comment": "A comment written by the oracle"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_ticket_comments"
+    ]
+   }
+  },
+  {
+   "id": "SU-06 ticket changed (controller event)",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/crm/tickets/{{tk1}}",
+   "body": {
+    "title": "AU oracle ticket {{run}} edited",
+    "priority": "Low",
+    "severity": "Minor",
+    "category": "Billing",
+    "status": "In Progress",
+    "description": "edited by the oracle",
+    "assignedTo": "{{a_admin_id}}",
+    "organizationId": "{{org1}}"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_tickets"
+    ]
+   }
+  },
+  {
+   "id": "SU-07 tickets reassigned in bulk",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/tickets/bulk/assign",
+   "body": {
+    "ids": [
+     "{{tk1}}",
+     "{{tk2}}"
+    ],
+    "assignedTo": "{{a_employee_id}}"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_tickets"
+    ]
+   }
+  },
+  {
+   "id": "SU-08 queue claim (switched off in the sentinel organisation: HTTP 503)",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/support-queue/{{tk3}}/claim",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_tickets"
+    ],
+    "verdict": "NO-WRITE"
+   }
+  },
+  {
+   "id": "SU-09 faq created",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/faqs",
+   "body": {
+    "question": "AU oracle question {{run}}?",
+    "answer": "An answer written by the oracle",
+    "category": "General",
+    "status": "Draft"
+   },
+   "capture": {
+    "faq1": "data.id"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_faqs"
+    ]
+   }
+  },
+  {
+   "id": "SU-10 faq changed (controller event)",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/crm/faqs/{{faq1}}",
+   "body": {
+    "question": "AU oracle question {{run}} edited?",
+    "answer": "An edited answer",
+    "category": "General",
+    "status": "Published"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_faqs"
+    ]
+   }
+  },
+  {
+   "id": "SU-11 faq deleted (controller event)",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/crm/faqs/{{faq1}}",
+   "body": {},
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_faqs"
+    ]
+   }
+  },
+  {
+   "id": "SU-12 contract created",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/service-contracts",
+   "body": {
+    "subject": "AU oracle contract {{run}}",
+    "organizationId": "{{org1}}",
+    "totalUnits": 100,
+    "trackingUnit": "Hours",
+    "contractStatus": "In Planning",
+    "contractType": "Support",
+    "priority": "High",
+    "startDate": "2026-12-01",
+    "endDate": "2027-11-30",
+    "assignedTo": "{{a_admin_id}}"
+   },
+   "capture": {
+    "sc1": "data.id"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_service_contracts"
+    ]
+   }
+  },
+  {
+   "id": "SU-13 contract deleted (controller event)",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/crm/service-contracts/{{sc1}}",
+   "body": {},
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_service_contracts"
+    ]
+   }
+  },
+  {
+   "id": "SU-14 SLA policy saved",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/sla-policies",
+   "body": {
+    "priority": "AUHigh{{run}}",
+    "responseHours": 4
+   },
+   "capture": {
+    "sla1": "data.id"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_sla_policies"
+    ]
+   }
+  },
+  {
+   "id": "SU-15 SLA escalation set",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "PATCH",
+   "uri": "/api/crm/sla-policies/{{sla1}}/escalation",
+   "body": {
+    "escalateToUserId": "{{a_admin_id}}",
+    "autoReassignOnBreach": true
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_sla_policies"
+    ]
+   }
+  },
+  {
+   "id": "SU-16 SLA policy removed",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/crm/sla-policies/{{sla1}}",
+   "body": {},
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_sla_policies"
+    ]
+   }
+  },
+  {
+   "id": "SU-17 support project created",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/support-projects",
+   "body": {
+    "name": "AU oracle support project {{run}}",
+    "crm_organization_id": "{{org1}}",
+    "manager_id": "{{a_admin_id}}",
+    "priority": "High",
+    "syear": "2026"
+   },
+   "capture": {
+    "sp1": "data.id"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "task_management_projects"
+    ]
+   }
+  },
+  {
+   "id": "SU-18 support project changed",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/support-projects/{{sp1}}",
+   "body": {
+    "name": "AU oracle support project {{run}} edited",
+    "crm_organization_id": "{{org1}}",
+    "manager_id": "{{a_admin_id}}",
+    "priority": "Low",
+    "status": "IN PROGRESS",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "task_management_projects"
+    ]
+   }
+  },
+  {
+   "id": "SU-19 ticket linked to a support project",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/support-projects/{{sp1}}/tickets",
+   "body": {
+    "ticket_id": "{{tk1}}",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "task_management_project_tickets"
+    ]
+   }
+  },
+  {
+   "id": "SU-20 ticket unlinked",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/support-projects/{{sp1}}/tickets/{{tk1}}",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "task_management_project_tickets"
+    ]
+   }
+  },
+  {
+   "id": "SU-21 support project archived",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/support-projects/{{sp1}}/archive",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "task_management_projects"
+    ]
+   }
+  },
+  {
+   "id": "SU-22 tickets deleted in bulk",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/tickets/bulk/delete",
+   "body": {
+    "ids": [
+     "{{tk2}}"
+    ]
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_tickets"
+    ]
+   }
+  },
+  {
+   "id": "SU-23 ticket deleted (controller event)",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/crm/tickets/{{tk1}}",
+   "body": {},
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_tickets"
+    ]
+   }
+  }
+ ]
+}

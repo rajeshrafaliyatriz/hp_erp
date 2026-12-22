@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -39,6 +40,15 @@ class AuditController extends Controller
         'cursor' => ['sometimes', 'nullable', 'string', 'max:200'],
         'limit' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
     ];
+
+    /**
+     * The filter rules. `scope` is the module the person is working in (the Audit Log opened from a module's own dropdown): it must name a module view that exists
+     * (config audit.groups), so a typo is an error and not a silently empty list. A scope only narrows what Visibility already allows; it can never widen it.
+     */
+    private function filterRules(): array
+    {
+        return ['scope' => ['sometimes', 'nullable', 'string', Rule::in(array_keys((array) config('audit.groups', [])))]] + self::FILTERS;
+    }
 
     public function events(Request $request): JsonResponse
     {
@@ -112,7 +122,7 @@ class AuditController extends Controller
             return $failure;
         }
 
-        $request->validate(self::FILTERS + [
+        $request->validate($this->filterRules() + [
             'subject_type' => ['required', 'string', 'max:64'],
             'subject_id' => ['required', 'integer', 'min:1'],
         ]);
@@ -124,7 +134,7 @@ class AuditController extends Controller
             return $this->notFound(); // a record you may not read answers like one that does not exist
         }
 
-        $filters = $request->only(array_keys(self::FILTERS));
+        $filters = $request->only(array_keys($this->filterRules()));
         $filters += in_array($type, (array) config('audit.person_entities', []), true)
             ? ['about_person' => $id]
             : ['subject_type' => $type, 'subject_id' => $id];
@@ -159,8 +169,8 @@ class AuditController extends Controller
             return response()->json(['status' => 0, 'message' => 'Exporting the audit log is for administrators and auditors.'], 403);
         }
 
-        $request->validate(self::FILTERS);
-        $filters = array_filter($request->only(array_keys(self::FILTERS)), fn ($v) => $v !== null && $v !== '');
+        $request->validate($this->filterRules());
+        $filters = array_filter($request->only(array_keys($this->filterRules())), fn ($v) => $v !== null && $v !== '');
         $max = (int) config('audit.export_max_rows', 10000);
 
         // Audit the auditor: the export is recorded before a single row leaves.
@@ -202,9 +212,9 @@ class AuditController extends Controller
             return $failure;
         }
 
-        $request->validate(self::FILTERS);
+        $request->validate($this->filterRules());
 
-        return response()->json(['status' => 1, 'data' => (new AuditQuery($viewer))->page($request->only(array_keys(self::FILTERS)), $mode)]);
+        return response()->json(['status' => 1, 'data' => (new AuditQuery($viewer))->page($request->only(array_keys($this->filterRules())), $mode)]);
     }
 
     /** @param JsonResponse|null $failure set when the caller cannot be served */

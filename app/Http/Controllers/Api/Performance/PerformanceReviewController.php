@@ -105,7 +105,7 @@ class PerformanceReviewController extends Controller
             ->get();
 
         return $this->performanceResponse(
-            $rows->map(fn ($row) => $this->presentRow($row))->all(),
+            $rows->map(fn ($row) => $this->presentRowFor($row, $context))->all(),
             'Success',
             200,
             [
@@ -164,7 +164,7 @@ class PerformanceReviewController extends Controller
                 'stage_label'  => $this->stageLabel($stage),
                 'column_total' => (int) ($totals[$stage] ?? 0),
                 'truncated'    => (int) ($totals[$stage] ?? 0) > $rows->count(),
-                'cards'        => $rows->map(fn ($row) => $this->presentRow($row))->all(),
+                'cards'        => $rows->map(fn ($row) => $this->presentRowFor($row, $context))->all(),
             ];
         }
 
@@ -205,7 +205,7 @@ class PerformanceReviewController extends Controller
             return $this->performanceError('You may only view your own review.', 403);
         }
 
-        $base = $this->presentRow($row);
+        $base = $this->presentRowFor($row, $context);
 
         // The stepper: everything before the current stage is complete.
         $currentIndex = array_search($row->stage, PerformanceReview::STAGES, true);
@@ -779,7 +779,7 @@ class PerformanceReviewController extends Controller
         // `ignored` names any field the caller sent and may not write, so a
         // silent drop cannot read as a successful save of that field.
         return $this->performanceResponse(
-            $this->presentRow($row),
+            $this->presentRowFor($row, $context),
             'Review updated',
             200,
             $ignored ? ['ignored' => $ignored] : []
@@ -903,7 +903,7 @@ class PerformanceReviewController extends Controller
 
         $row = $this->baseQuery($tenant, [])->where('r.id', $review->id)->first();
 
-        return $this->performanceResponse($this->presentRow($row), 'Review moved to ' . $this->stageLabel($target));
+        return $this->performanceResponse($this->presentRowFor($row, $context), 'Review moved to ' . $this->stageLabel($target));
     }
 
     /**
@@ -1250,6 +1250,30 @@ class PerformanceReviewController extends Controller
     }
 
     /** The exact shape the table row, kanban card and sidebar all consume. */
+    /**
+     * presentRow() for one caller.
+     *
+     * An ordinary employee reading THEIR OWN review before it is completed must not receive the manager's rating and comments, the calibrated rating, the potential rating or the
+     * overall rating: those are still being decided about them (calibration is an HR-only conversation) and the screen only shows them once the review is finished. They are sent as
+     * null, not left to the screen to hide. Only the SUBJECT's own row is masked: a manager (or any person who is not the subject, even on an Employee profile) reading a report's row keeps what they
+     * write, and nothing is masked once the review is completed.
+     */
+    private function presentRowFor($row, array $context): array
+    {
+        $presented = $this->presentRow($row);
+        $caller = (int) ($context['user_id'] ?? 0);
+
+        if ($row->stage === 'completed' || (int) $row->user_id !== $caller || !$this->performanceIsOrdinaryEmployee($context)) {
+            return $presented;
+        }
+
+        foreach (['manager_rating', 'calibrated_rating', 'overall_rating', 'overall_rating_label', 'potential_rating', 'potential_rating_label', 'manager_comments', 'calibrated_label'] as $key) {
+            $presented[$key] = null;
+        }
+
+        return $presented;
+    }
+
     private function presentRow($row): array
     {
         $employeeName = trim(($row->emp_first_name ?? '') . ' ' . ($row->emp_last_name ?? ''));

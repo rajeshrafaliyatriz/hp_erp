@@ -39,9 +39,10 @@ return new class extends Migration
             $table->bigIncrements('id');
             $table->unsignedBigInteger('sub_institute_id')->index();
             $table->string('source_label', 64);
-            $table->string('source_uid', 255);
+            // 191, not 255: both uids are in the unique key below, and live is MariaDB 10.1 where a utf8mb4 index column over 191 characters (767 bytes) is refused.
+            $table->string('source_uid', 191);
             $table->string('target_label', 64);
-            $table->string('target_uid', 255);
+            $table->string('target_uid', 191);
             $table->string('relationship_type', 64);
             // DISCOVERED|QUARANTINED|PENDING_APPROVAL|APPROVED|REJECTED — kept as a plain
             // string rather than an ENUM column so a future status can be added without an
@@ -49,7 +50,8 @@ return new class extends Migration
             // `status` column elsewhere in this codebase.
             $table->string('status', 32)->default('DISCOVERED')->index();
             $table->decimal('confidence', 5, 4)->default(0);
-            $table->json('evidence')->nullable();
+            // JSON text in a LONGTEXT: live is MariaDB 10.1, which has no JSON type (10.2.7+). The code encodes and decodes it itself.
+            $table->longText('evidence')->nullable();
             $table->string('discovery_method', 32);
             $table->unsignedBigInteger('reviewed_by')->nullable();
             $table->timestamp('reviewed_at')->nullable();

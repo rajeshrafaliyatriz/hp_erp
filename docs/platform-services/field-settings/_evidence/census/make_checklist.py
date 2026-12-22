@@ -72,6 +72,76 @@ INTEGRATION = {
     'Import': NO + ': delivery and integration settings have no custom-field import flow',
     'Report': NO + ': no integration-credential report module reads custom fields',
 }
+CENTER = {
+    'Add': OK + ': the existing Center Master dialog asks the custom questions and sends them with the center request (`FieldOrgLocationTest`; g2gv0 `center-custom-fields.test.tsx`)',
+    'Edit': OK + ': the existing Center Master dialog uses the edit surface and sends changed answers with the update route (`FieldOrgLocationTest`; shared custom-field hook)',
+    'Page': NO + ': the Centers screen has no read-only custom-field detail surface',
+    'List column': NO + ': the Centers list shows no custom columns',
+    'Filter': NO + ': the Centers list has no custom-field filter',
+    'Download': NO + ': the Centers screen has no custom-field download',
+    'Import': NO + ': centers have no custom-field import flow',
+    'Report': NO + ': no Centers report module reads custom fields',
+}
+SHIFT = {
+    'Add': OK + ': the existing ShiftMaster dialog asks the custom questions and sends them with the shift request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing ShiftMaster dialog uses the edit surface and sends changed answers with the update route (registry and form coverage)',
+    'Page': NO + ': the Shift Master screen has no read-only custom-field detail surface',
+    'List column': NO + ': the Shift Master list shows no custom columns',
+    'Filter': NO + ': the Shift Master list has no custom-field filter',
+    'Download': NO + ': the Shift Master screen has no custom-field download',
+    'Import': NO + ': shifts have no custom-field import flow',
+    'Report': NO + ': no Shift Master report module reads custom fields',
+}
+DEPARTMENT = {
+    'Add': OK + ': the existing DepartmentCreateWizard asks the custom questions and sends them with the department request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing EditDepartmentDialog asks the custom questions and sends them with the department update request (registry and form coverage)',
+    'Page': NO + ': the Department Management screen has no read-only custom-field detail surface',
+    'List column': NO + ': the Department list shows no custom columns',
+    'Filter': NO + ': the Department list has no custom-field filter',
+    'Download': NO + ': the Department screen has no custom-field download',
+    'Import': NO + ': the Department screen has no custom-field import flow',
+    'Report': NO + ': no Department report module reads custom fields',
+}
+POLICY = {
+    'Add': OK + ': the existing PoliciesTab form asks the custom questions and sends them with the policy request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing PoliciesTab form asks the custom questions and sends them with the policy update request (registry and form coverage)',
+    'Page': NO + ': the Policy detail view has no read-only custom-field section',
+    'List column': NO + ': the Policies tab shows no custom columns',
+    'Filter': NO + ': the Policies tab has no custom-field filter',
+    'Download': NO + ': the Policies tab has no custom-field download',
+    'Import': NO + ': the Policies tab has no custom-field import flow',
+    'Report': NO + ': no Department Policy report module reads custom fields',
+}
+RULE = {
+    'Add': OK + ': the existing RulesTab form asks the custom questions and sends them with the rule request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing RulesTab form asks the custom questions and sends them with the rule update request (registry and form coverage)',
+    'Page': NO + ': the Rule detail view has no read-only custom-field section',
+    'List column': NO + ': the Rules tab shows no custom columns',
+    'Filter': NO + ': the Rules tab has no custom-field filter',
+    'Download': NO + ': the Rules tab has no custom-field download',
+    'Import': NO + ': the Rules tab has no custom-field import flow',
+    'Report': NO + ': no Department Rule report module reads custom fields',
+}
+SOP = {
+    'Add': OK + ': the existing SopsTab upload form asks the custom questions and sends them with the SOP request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing SopsTab edit form asks the custom questions and sends them with the SOP update request (registry and form coverage)',
+    'Page': NO + ': the SOP detail view has no read-only custom-field section',
+    'List column': NO + ': the SOP tab shows no custom columns',
+    'Filter': NO + ': the SOP tab has no custom-field filter',
+    'Download': NO + ': the SOP download has no custom-field data',
+    'Import': NO + ': the SOP tab has no custom-field import flow',
+    'Report': NO + ': no Department SOP report module reads custom fields',
+}
+FOLDER = {
+    'Add': OK + ': the existing MyDepartmentDocuments and DepartmentDocumentsTab New folder dialogs render the shared custom-field section and send answers with the folder request (`document-folder-custom-fields.test.tsx`; PHP guard test)',
+    'Edit': NO + ': the current folder screens expose rename/move actions but have no custom-field edit form; the PATCH/move guards are present for a future edit surface',
+    'Page': NO + ': the folder browser has no read-only custom-field detail surface',
+    'List column': NO + ': the folder browser shows no custom columns',
+    'Filter': NO + ': the folder browser has no custom-field filter',
+    'Download': NO + ': folders have no custom-field download',
+    'Import': NO + ': folders have no custom-field import flow',
+    'Report': NO + ': no folder report module reads custom fields',
+}
 CRM = {
     'Add': OK + ': the create dialog asks the questions and sends them in the same request (77 unit tests across the 12 dialogs on 15 Dec; Lead covered in full, the others by one whole create flow each)',
     'Edit': OK + ': the edit dialog (same hook) and the record page\'s Custom Fields tab; a partly refused save is no longer reported as "Saved."',
@@ -114,9 +184,27 @@ CERTIFICATION_REQUIREMENT = {
 # A census candidate can be closed without a field-settings adoption only when the source census proves there is no current g2gv0 form or frontend writer for any of its write routes.
 # Keep this list explicit and one-row-at-a-time: it is evidence-backed closure, not a blanket rule that hides future business records.
 NO_FRONTEND_FORM = {
+    'group_delegates': 'This table is a technical pointer created and maintained by `GroupDelegates` when a group administrator enters a branch; the Employee Directory routes and form write `tbluser`, never this table, and no current g2gv0 form authors a group-delegate record. There is therefore no user-facing tenant-owned record to resolve for Field settings.',
     's_user_jobrole_task': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; the only historical Next route was removed and had zero callers, so no tenant-owned user-facing record can be resolved for Field settings.',
     's_user_jobrole': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; current callers use it only as a read-only lookup, so no tenant-owned user-facing record can be resolved for Field settings.',
     'g2g_product_claims': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; the only current caller reads approved claims for the outreach gate, so no tenant-owned user-facing record can be resolved for Field settings.',
+    'g2g_product_master': 'No current g2gv0 form or frontend caller exists for this record or any of its write routes; the Product Portfolio reads master records and writes only sub-product offer records, so no tenant-owned user-facing master-record form can be resolved for Field settings.',
+    'g2g_icp_profile_versions': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): A version snapshot of g2g_icp_profiles written by the ICP profile save (IcpProfileController.php:306,315); no form of its own.',
+    'gtm_playbook_versions': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): A history snapshot written by the playbook save and restore routes (PlaybookController.php:99,184); never authored directly.',
+    's_competency_mapping_reviews': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): An approval-queue row created by submit and closed by a decision (services/competency/studio.ts:663-669, approval-queue.tsx:70); no record form.',
+    's_skill_matrix': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): A per-employee skill-level rating row: hooks/use-employee-profile.ts:152-170 define the calls but cm-employee-profiles.tsx:153 never uses them, so no form writes it.',
+    's_user_skill_jobrole': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): A skill-to-job-role mapping keyed by name; the job-role form writes s_user_jobrole, not this table (LibraryController.php:71-72,705-707).',
+    'eso': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): Rows are generated per task and only change status in the UI (eso-panel.tsx:98,135); the create call services/competency/eso.ts:117 has no component caller.',
+    's_performance_attachments': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): Child attachments and notes of a review, entered by an upload control and a note box inside performance-center.tsx:1075-1079,1258.',
+    's_performance_saved_views': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): A saved filter view (rename and share toggles, performance-center.tsx:799-808), not a business record.',
+    'talent_candidate_assessments': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): Rows are generated by an invite action and filled in by the candidate through public token routes; no staff form authors them (candidate-assessment-block.tsx:98).',
+    'task_management_calendar_attendees': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): Child link rows picked inside the calendar event forms (create-event-modal.tsx:148-149).',
+    'task_management_attachment_versions': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): The file version history of a task attachment (services/task/index.ts:859,874).',
+    'task_management_subtasks': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): A checklist child row of a task with only a title and a done flag (subtasks-tab.tsx:100).',
+    'g2g_icp_profiles': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): The new front end never calls its own routes (git grep icp/profiles in g2gv0 finds nothing); an ICP is saved as part of the product record (ProductWriter.php:3-20).',
+    's_skill_knowledge_ability': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): A link table joining skills to knowledge and ability entries; no form writes it (LibraryController.php:1157,1585).',
+    'template_versions': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): A version snapshot written by the template save and restore routes (TemplateController.php:35,84,128).',
+    'academic_year': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): A by-product row of organisation signup in a platform-owner administration flow (UserSignupController.php:100); there is no academic-year form.',
 }
 
 # Some census rows point at a tenant table but their current g2gv0 screen is an
@@ -125,6 +213,8 @@ NO_FRONTEND_FORM = {
 # not hidden by a blanket category rule.
 ADMINISTRATION_ONLY = {
     'tbluserprofilemaster': 'The current g2gv0 Role & Access screen provisions standard platform roles and edits only role administration settings (data scope, landing page and notification); it is not a user-authored business-record form.',
+    's_proficiency_levels': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): The proficiency scale is a catalogue edited in place (cm-framework-mapping.tsx:571-572, an edit-only dialog); its create route has no component caller.',
+    'lms_integrations': 'Triage of 21 Dec 2026 (agent-read from source; two of its claims re-checked by the lead): A per-provider connection setting (a provider pick and an on/off switch, governance-panels.tsx:874-935) with no authored fields.',
 }
 
 WORKFLOW = {
@@ -137,19 +227,99 @@ WORKFLOW = {
     'Import': NO + ': workflows have no custom-field import flow',
     'Report': NO + ': no workflow report module reads custom fields',
 }
+OUTREACH = {
+    'Add': OK + ': the existing New message dialog asks the custom questions and sends answers with the draft request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing message dialog uses the edit surface and sends changed answers with the message update route (registry and form coverage)',
+    'Page': NO + ': the message queue has no separate read-only custom-field detail surface',
+    'List column': NO + ': the message queue shows no custom columns',
+    'Filter': NO + ': the message queue has no custom-field filter',
+    'Download': NO + ': outreach messages have no custom-field download',
+    'Import': NO + ': outreach messages have no custom-field import flow',
+    'Report': NO + ': no outreach report module reads custom fields',
+}
+CAMPAIGN = {
+    'Add': OK + ': the existing New campaign dialog asks the custom questions and sends answers with the campaign request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing campaign dialog uses the edit surface and sends changed answers with the campaign update route (registry and form coverage)',
+    'Page': NO + ': the campaign detail page has no separate custom-field detail surface',
+    'List column': NO + ': the campaign list shows no custom columns',
+    'Filter': NO + ': the campaign list has no custom-field filter',
+    'Download': NO + ': campaigns have no custom-field download',
+    'Import': NO + ': campaigns have no custom-field import flow',
+    'Report': NO + ': no campaign report module reads custom fields',
+}
+SEGMENT = {
+    'Add': OK + ': the existing New segment dialog asks the custom questions and sends answers with the segment request (PHP guard test; g2gv0 jsdom form test)',
+    'Edit': OK + ': the existing segment dialog uses the edit surface and sends changed answers with the segment update route (registry and form coverage)',
+    'Page': NO + ': the segment preview has no separate custom-field detail surface',
+    'List column': NO + ': the segment list shows no custom columns',
+    'Filter': NO + ': the segment list has no custom-field filter',
+    'Download': NO + ': segments have no custom-field download',
+    'Import': NO + ': segments have no custom-field import flow',
+    'Report': NO + ': no segment report module reads custom fields',
+}
 
 MATRIX = {
     'tbluser': EMPLOYEE,
     'hrms_emp_leaves': LEAVE,
     'hrms_leave_types': LEAVE_TYPE,
     'g2g_integration_credentials': INTEGRATION,
+    'org_locations': CENTER,
+    'org_details': {
+        'Add': OK + ': the existing Organization Information edit panel asks the custom questions and sends them with the organization profile upsert (PHP guard test; g2gv0 jsdom form test)',
+        'Edit': OK + ': the same existing Organization Information edit panel loads and sends changed custom answers for the profile row (registry and form coverage)',
+        'Page': NO + ': the organization profile page has no separate read-only custom-field detail surface',
+        'List column': NO + ': organization profiles have no custom-field list',
+        'Filter': NO + ': organization profiles have no custom-field filter',
+        'Download': NO + ': organization profiles have no custom-field download',
+        'Import': NO + ': organization profiles have no custom-field import flow',
+        'Report': NO + ': no organization-profile report module reads custom fields',
+    },
+    'hrms_shifts': SHIFT,
+    'hrms_departments': DEPARTMENT,
+    'department_policies': POLICY,
+    'department_rules': RULE,
+    'department_sops': SOP,
+    'document_folders': FOLDER,
     'crm_products': PRODUCT,
     'crm_sales_orders': ORDER,
     'crm_invoices': INVOICE,
     's_competency_career_paths': CAREER,
     's_competency_certification_requirements': CERTIFICATION_REQUIREMENT,
     'gtm_workflows': WORKFLOW,
+    'gtm_outreach_messages': OUTREACH,
+    'gtm_campaigns': CAMPAIGN,
+    'gtm_segments': SEGMENT,
 }
+# Records adopted in the S12 batch of 21 Dec 2026: one honest matrix each (a form with the questions, a guarded save route; nothing else is built for them).
+def ADOPTED(record, edit_form=True):
+    return {
+        'Add': OK + ': the existing %s form asks the custom questions and sends the answers with the save (PHP guard test through the real route; g2gv0 jsdom form test; no real browser run)' % record,
+        'Edit': (OK + ': the same form on the edit surface sends only changed answers with the update route (PHP guard test; jsdom form test)') if edit_form
+                else (NO + ': the update route is registered and covered by PHP tests, but this screen has no form that edits the record'),
+        'Page': NO + ': no separate custom-field detail surface for this record',
+        'List column': NO + ': the list shows no custom columns',
+        'Filter': NO + ': the list has no custom-field filter',
+        'Download': NO + ': no custom-field download',
+        'Import': NO + ': no custom-field import flow',
+        'Report': NO + ': no report module reads custom fields',
+    }
+
+
+for table, (record, edit_form) in {
+    'hrms_holidays': ('Holiday Calendar dialog', True),
+    'hrms_expense_categories': ('expense category dialog', True),
+    'lms_virtual_classroom': ('training session sheet', True),
+    'crm_email_templates': ('email template modal', True),
+    'task_management_backlog_items': ('backlog item form', True),
+    'talent_team_members': ('hiring team member dialog', False),
+    'gtm_renewals': ('renewal dialog', True),
+    's_competency_frameworks': ('framework dialog', True),
+    's_competency_assessment_cycles': ('new review cycle dialog', False),
+    's_performance_goals': ('goal dialog', True),
+    's_performance_appraisals': ('appraisal dialog', True),
+}.items():
+    MATRIX.setdefault(table, ADOPTED(record, edit_form))
+
 for table in ['crm_leads', 'crm_contacts', 'crm_organizations', 'crm_campaigns', 'crm_opportunities', 'crm_quotes', 'crm_tickets', 'crm_faqs', 'crm_service_contracts', 'crm_assets']:
     MATRIX[table] = CRM
 

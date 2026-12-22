@@ -57,9 +57,15 @@ class TalentAssessmentController extends Controller
              * talent_job_postings.jobrole_id, and postings carry tenant-library
              * ids. See the comment on the validation in store().
              */
-            ->leftJoin('s_user_jobrole as r', 'r.id', '=', 'b.jobrole_id')
+            ->leftJoin('s_user_jobrole as r', function ($join) use ($sid) {
+                $join->on('r.id', '=', 'b.jobrole_id')
+                    ->where('r.sub_institute_id', '=', $sid)
+                    ->whereNull('r.deleted_at');
+            })
             ->leftJoin('hrms_departments as d', function ($join) use ($sid) {
-                $join->on('d.id', '=', 'b.department_id')->where('d.sub_institute_id', '=', $sid);
+                $join->on('d.id', '=', 'b.department_id')
+                    ->where('d.sub_institute_id', '=', $sid)
+                    ->whereNull('d.deleted_at');
             })
             ->where('b.sub_institute_id', $sid)
             ->whereNull('b.deleted_at')
@@ -157,6 +163,21 @@ class TalentAssessmentController extends Controller
                 'status'  => 0,
                 'message' => 'That job role is not in your organisation\'s library.',
             ], 422);
+        }
+
+        if ($request->filled('department_id')) {
+            $departmentExists = DB::table('hrms_departments')
+                ->where('id', $request->integer('department_id'))
+                ->where('sub_institute_id', $sid)
+                ->whereNull('deleted_at')
+                ->exists();
+
+            if (!$departmentExists) {
+                return response()->json([
+                    'status'  => 0,
+                    'message' => 'That department is not in your organisation.',
+                ], 422);
+            }
         }
 
         $values = [
@@ -419,9 +440,21 @@ class TalentAssessmentController extends Controller
             ->leftJoin('talent_job_postings as jp', function ($join) use ($sid) {
                 $join->on('jp.id', '=', 'ap.job_id')->where('jp.sub_institute_id', '=', $sid);
             })
-            ->leftJoin('talent_assessment_blueprints as b', 'b.id', '=', 'a.blueprint_id')
-            ->leftJoin('competency_assessment_test as t', 't.id', '=', 'a.test_id')
-            ->leftJoin('tbluser as u', 'u.id', '=', 'a.created_by')
+            ->leftJoin('talent_assessment_blueprints as b', function ($join) use ($sid) {
+                $join->on('b.id', '=', 'a.blueprint_id')
+                    ->where('b.sub_institute_id', '=', $sid)
+                    ->whereNull('b.deleted_at');
+            })
+            ->leftJoin('competency_assessment_test as t', function ($join) use ($sid) {
+                $join->on('t.id', '=', 'a.test_id')
+                    ->where('t.sub_institute_id', '=', $sid)
+                    ->whereNull('t.deleted_at');
+            })
+            ->leftJoin('tbluser as u', function ($join) use ($sid) {
+                $join->on('u.id', '=', 'a.created_by')
+                    ->where('u.sub_institute_id', '=', $sid)
+                    ->whereNull('u.deleted_at');
+            })
             ->where('a.sub_institute_id', $sid)
             ->whereNull('a.deleted_at')
             ->whereNull('ap.deleted_at');
@@ -564,7 +597,9 @@ class TalentAssessmentController extends Controller
 
         $query = DB::table('talent_job_applications as ap')
             ->leftJoin('talent_job_postings as jp', function ($join) use ($sid) {
-                $join->on('jp.id', '=', 'ap.job_id')->where('jp.sub_institute_id', '=', $sid);
+                $join->on('jp.id', '=', 'ap.job_id')
+                    ->where('jp.sub_institute_id', '=', $sid)
+                    ->whereNull('jp.deleted_at');
             })
             ->leftJoin('talent_candidate_assessments as a', function ($join) use ($sid) {
                 $join->on('a.application_id', '=', 'ap.id')
@@ -654,7 +689,11 @@ class TalentAssessmentController extends Controller
             ->leftJoin('talent_assessment_blueprints as b', function ($join) use ($sid) {
                 $join->on('b.id', '=', 'a.blueprint_id')->where('b.sub_institute_id', '=', $sid);
             })
-            ->leftJoin('competency_assessment_test as t', 't.id', '=', 'a.test_id')
+            ->leftJoin('competency_assessment_test as t', function ($join) use ($sid) {
+                $join->on('t.id', '=', 'a.test_id')
+                    ->where('t.sub_institute_id', '=', $sid)
+                    ->whereNull('t.deleted_at');
+            })
             ->where('a.application_id', $applicationId)
             ->where('a.sub_institute_id', $sid)
             ->whereNull('a.deleted_at')
@@ -728,7 +767,9 @@ class TalentAssessmentController extends Controller
             ->where('sub_institute_id', $sid)->whereNull('deleted_at');
 
         if ($explicitId) {
-            return $query->where('id', (int) $explicitId)->first();
+            return $query->where('id', (int) $explicitId)
+                ->where('is_active', 1)
+                ->first();
         }
 
         $jobroleId = DB::table('talent_job_postings')

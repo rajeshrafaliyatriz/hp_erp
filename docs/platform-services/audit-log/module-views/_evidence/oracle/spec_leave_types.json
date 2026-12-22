@@ -1,0 +1,20 @@
+{
+  "name": "leave-types",
+  "about": "The four leave-type actions of au_oracle_wave1.php (create, edit, switch off, delete) through the real stack, plus a refused attempt by a plain employee. Module: HRMS / Leave.",
+  "actions": [
+    {"id": "LT-1 create", "module": "hrms", "section": "leave", "actor": "a_admin", "method": "POST", "uri": "/api/leave/leave-types",
+     "body": {"leave_type": "AU oracle leave {{run}}", "annual_quota": 5, "status": true}, "capture": {"typeId": "data.id"},
+     "expect": {"audit_module": "leave", "types_any": ["leave.type_created"], "tables_written_any": ["hrms_leave_types"]}},
+    {"id": "LT-2 edit", "module": "hrms", "section": "leave", "actor": "a_admin", "method": "PUT", "uri": "/api/leave/leave-types/{{typeId}}",
+     "body": {"leave_type": "AU oracle leave {{run}}", "annual_quota": 9, "status": true},
+     "expect": {"audit_module": "leave", "types_any": ["leave.type_updated"], "tables_written_any": ["hrms_leave_types"]}},
+    {"id": "LT-3 switch off", "module": "hrms", "section": "leave", "actor": "a_admin", "method": "PATCH", "uri": "/api/leave/leave-types/{{typeId}}/status",
+     "body": {"status": 0},
+     "expect": {"audit_module": "leave", "types_any": ["leave.type_status_changed"], "tables_written_any": ["hrms_leave_types"]}},
+    {"id": "LT-4 delete", "module": "hrms", "section": "leave", "actor": "a_admin", "method": "DELETE", "uri": "/api/leave/leave-types/{{typeId}}",
+     "expect": {"audit_module": "leave", "types_any": ["leave.type_deleted"], "tables_written_any": ["hrms_leave_types"]}},
+    {"id": "LT-5 refused (employee)", "module": "hrms", "section": "leave", "actor": "a_employee", "method": "POST", "uri": "/api/leave/leave-types",
+     "body": {"leave_type": "Not allowed {{run}}", "annual_quota": 1},
+     "expect": {"audit_module": "leave", "verdict": "NO-WRITE"}}
+  ]
+}

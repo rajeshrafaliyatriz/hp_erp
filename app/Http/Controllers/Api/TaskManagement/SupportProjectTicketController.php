@@ -21,6 +21,11 @@ use Illuminate\Support\Facades\Validator;
  *
  * The rights are the routes' (routes/support_projects.php). What a person may SEE is decided here: a project that is not there, is of another organisation, is a main project, or is a
  * Support Project the person may not see (ProjectVisibility) is "not found", never "forbidden". The work is SupportProjectTickets.
+ *
+ * THE SAME FOUR ACTIONS ARE ALSO SERVED UNDER PROJECT MANAGEMENT (Docs/project-management-merge/CONTRACT.md 3.3), at `/task-management/projects/{id}/tickets`,
+ * `/task-management/projects/{id}/tickets/{ticketId}` and `/task-management/projects/ticket-options`, gated by `task.permission:project.manage` (and the Tickets view right to read ticket
+ * text), never by a right on the Support Projects row. Those routes carry the route default `any_project_kind`, which makes the project of ANY kind (a project with a customer, a main
+ * project) the one the actions work on; everything else, including the "not found, never forbidden" rule for another organisation's id, is the same code.
  */
 class SupportProjectTicketController extends Controller
 {
@@ -36,7 +41,7 @@ class SupportProjectTicketController extends Controller
         if (! is_array($context)) {
             return $context;
         }
-        if ($this->project($context, $id) === null) {
+        if ($this->project($context, $id, $this->anyKind($request)) === null) {
             return $this->fail('Project not found.', 404);
         }
 
@@ -61,7 +66,7 @@ class SupportProjectTicketController extends Controller
             return $this->fail($validator->errors()->first(), 422, $validator->errors()->toArray());
         }
 
-        $project = $this->project($context, $id);
+        $project = $this->project($context, $id, $this->anyKind($request));
         if ($project === null) {
             return $this->fail('Project not found.', 404);
         }
@@ -77,7 +82,7 @@ class SupportProjectTicketController extends Controller
         if (! is_array($context)) {
             return $context;
         }
-        if ($this->project($context, $id) === null) {
+        if ($this->project($context, $id, $this->anyKind($request)) === null) {
             return $this->fail('Project not found.', 404);
         }
 
@@ -95,7 +100,7 @@ class SupportProjectTicketController extends Controller
 
         $project = null;
         if ($request->filled('project_id')) {
-            $project = $this->project($context, $request->integer('project_id'));
+            $project = $this->project($context, $request->integer('project_id'), $this->anyKind($request));
             if ($project === null) {
                 return $this->fail('Project not found.', 404);
             }
@@ -105,9 +110,19 @@ class SupportProjectTicketController extends Controller
     }
 
     /**
-     * The Support Project this person may work with, or null: not there, another organisation's or school year's, a main project, or one the person may not see.
+     * Is this the generic door (`/task-management/projects/{id}/tickets`, Docs/project-management-merge/CONTRACT.md 3.3), which works on any project the person may see? The route says so
+     * with the default `any_project_kind`; the Support routes (`/support-projects/...`) have none and keep to Support Projects.
      */
-    private function project(array $context, int $id): ?object
+    private function anyKind(Request $request): bool
+    {
+        return (bool) $request->route('any_project_kind');
+    }
+
+    /**
+     * The project this person may work with, or null: not there, another organisation's or school year's, one the person may not see and, through the Support door, a main project
+     * (the generic door takes a project of either kind).
+     */
+    private function project(array $context, int $id, bool $anyKind = false): ?object
     {
         if (! SupportProjects::ready()) {
             return null;
@@ -117,7 +132,7 @@ class SupportProjectTicketController extends Controller
             ->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])
             ->first(['id', 'name', 'status', 'archived_at', 'crm_organization_id', 'project_kind', 'created_by', 'manager_id', 'sponsor_id']);
 
-        if (! $project || ! SupportProjects::isSupport($project)) {
+        if (! $project || (! $anyKind && ! SupportProjects::isSupport($project))) {
             return null;
         }
 

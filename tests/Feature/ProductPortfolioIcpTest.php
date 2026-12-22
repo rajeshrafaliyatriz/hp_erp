@@ -210,26 +210,32 @@ class ProductPortfolioIcpTest extends TestCase
             'disqualifiers' => [['label' => 'preschool', 'phrases' => ['preschool']]]];
     }
 
-    public function test_a_run_for_one_sub_product_is_refused_with_the_reason_unless_it_is_this_products_and_has_a_usable_icp(): void
+    public function test_a_run_for_one_sub_product_is_refused_only_when_it_is_not_this_products_and_one_with_no_usable_icp_goes_on_like_any_other(): void
     {
         $h = $this->h();
         $this->postJson('/api/portfolio/offers', $this->body(['offer_id' => 'MY-01', 'name' => 'Fee Suite']), $h)->assertCreated();                       // no ICP
         $this->postJson('/api/portfolio/offers', $this->body(['offer_id' => 'MY-02', 'name' => 'Half Done', 'icp_config' => ['label' => 'x', 'industry_label' => 'schools']]), $h)->assertCreated();
         $this->postJson('/api/portfolio/offers', $this->body(['offer_id' => 'EB-09', 'name' => 'Brain Thing', 'parent_product' => 'EB', 'icp_config' => $this->subIcp()]), $h)->assertCreated();
+        $this->postJson('/api/portfolio/offers', $this->body(['offer_id' => 'MY-03', 'name' => 'Ready One', 'icp_config' => $this->subIcp()]), $h)->assertCreated();
 
         $run = fn (string $offer) => $this->postJson('/api/signals/research/run', ['product' => 'scholarclone', 'offer_id' => $offer], $h);
-        $run('MY-01')->assertStatus(422)->assertJsonPath('code', 'sub_product_not_ready')->assertJsonFragment(['offer_id' => 'MY-01']);
-        $this->assertStringContainsString('no Individual ICP', $run('MY-01')->json('message'));
-        $this->assertContains('its ICP lists no buying triggers', $run('MY-02')->assertStatus(422)->json('missing'));
+        // What is still refused: another product's offer, and one that does not exist (422 `unknown_sub_product`).
         $run('EB-09')->assertStatus(422)->assertJsonPath('code', 'unknown_sub_product');   // another product's offer is never accepted
         $run('NOPE-1')->assertStatus(422)->assertJsonPath('code', 'unknown_sub_product');
 
-        // a usable one passes the sub-product checks (it then stops at the providers, which this test does not configure)
-        $this->postJson('/api/portfolio/offers', $this->body(['offer_id' => 'MY-03', 'name' => 'Ready One', 'icp_config' => $this->subIcp()]), $h)->assertCreated();
-        $this->assertNotContains($run('MY-03')->json('code'), ['sub_product_not_ready', 'unknown_sub_product']);
+        // What is not refused any more (9e046c46e, owner-confirmed 22 Dec 2026): a sub-product with no ICP, or a half-done one, is no longer `sub_product_not_ready`. It passes the
+        // sub-product checks exactly like the usable one and then stops at the providers, which this test does not configure: the three answers are the same.
+        $usable = $run('MY-03');
+        $this->assertSame('research_not_configured', $usable->json('code'), 'it got as far as the providers');
+        foreach (['MY-01', 'MY-02'] as $offer) {
+            $r = $run($offer);
+            $this->assertSame($usable->getStatusCode(), $r->getStatusCode(), "{$offer} goes as far as the usable one");
+            $this->assertSame($usable->json('code'), $r->json('code'), "{$offer} goes as far as the usable one");
+            $this->assertNull($r->json('missing'), "{$offer} is not refused with a list of what its ICP lacks");
+        }
     }
 
-    public function test_the_product_list_says_which_sub_products_have_a_usable_icp(): void
+    public function test_the_product_list_says_which_sub_products_have_an_icp_of_their_own_and_every_one_is_ready(): void
     {
         $h = $this->h();
         $this->postJson('/api/portfolio/offers', $this->body(['offer_id' => 'MY-01', 'name' => 'Fee Suite']), $h)->assertCreated();
@@ -237,9 +243,13 @@ class ProductPortfolioIcpTest extends TestCase
 
         $offers = collect($this->getJson('/api/portfolio/products', $h)->assertOk()->json('data.products'))->firstWhere('key', 'scholarclone')['offers'];
         $by = collect($offers)->keyBy('offer_id');
+        // Both are ready (the universal ICP covers the one with none); the list still says which one has an ICP of its own.
         $this->assertTrue($by['MY-03']['icp_ready']);
-        $this->assertFalse($by['MY-01']['icp_ready']);
-        $this->assertNotEmpty($by['MY-01']['icp_missing']);
+        $this->assertTrue($by['MY-01']['icp_ready']);
+        $this->assertSame([], $by['MY-01']['icp_missing']);
+        $this->assertTrue($by['MY-03']['icp_models']['b2b']['configured']);
+        $this->assertFalse($by['MY-01']['icp_models']['b2b']['configured']);
+        $this->assertFalse($by['MY-03']['icp_models']['b2g']['configured'], 'a B2B ICP is not a B2G one');
     }
 
     public function test_a_sub_product_context_uses_its_own_icp_and_keeps_the_products_qualification_rules(): void

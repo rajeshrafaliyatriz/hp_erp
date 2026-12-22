@@ -20,7 +20,6 @@ final class CommercialAccess
     public const SIGNALS_FALLBACK_ROLES = ['administrator', 'hr_manager', 'hr_executive', 'reporting_manager'];
 
     public const LINK_SIGNALS = '/signals';
-    public const LINK_SIGNAL_REVIEW = '/signal-review';
     public const LINK_GTM_DEALS = '/gtm/deals';
     public const LINK_GTM_COMMAND_CENTER = '/gtm/command-center';
     public const LINK_GTM_CUSTOMERS = '/gtm/customers';

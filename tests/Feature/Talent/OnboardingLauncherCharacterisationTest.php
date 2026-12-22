@@ -694,7 +694,8 @@ class OnboardingLauncherCharacterisationTest extends TestCase
         $this->onbDispatch($event);
 
         $this->assertRow($this->expectedJourney($hire, [
-            'candidate_name' => 'Candidate #' . $foreign, 'candidate_email' => null, 'candidate_phone' => null, 'location' => null,
+            // The candidate's own details are not joined (another organisation's application), but the work location is the REQUISITION's - the offer's own organisation - so it stays.
+            'candidate_name' => 'Candidate #' . $foreign, 'candidate_email' => null, 'candidate_phone' => null, 'location' => 'Ahmedabad',
         ]), $this->theJourney());
         $this->assertSame(['status' => 'done', 'attempts' => 1, 'last_error' => null, 'completed_at' => self::NOW], $this->onbLedger((int) $event->id));
     }

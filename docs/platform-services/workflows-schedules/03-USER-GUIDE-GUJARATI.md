@@ -195,3 +195,84 @@
 - આ step ફક્ત **The whole organisation** અને **Everyone with a role** વાળા workflow માં મળે; **One department** કે **My team** માં **નથી મળતો** (કારણ કે તે સંસ્થાના shared records બદલે છે).
 - **Only if** (શરત) માં hire વિશે ફક્ત **Their e-mail address** મળે; offer નો નંબર કે department શરતમાં વાપરી શકાતાં નથી.
 - ફોન પર (૩૯૦ px) આડું સ્ક્રોલ નથી. drawer નો **Close** (X) ફક્ત ૧૬ px નો છે: આખા product ના drawer માં એવો જ છે (finding WS-081, હજુ બદલ્યો નથી); **Cancel** બટન અને **Esc** વાપરી શકાય.
+
+## ૧૩. LMS course પસંદ કરતી વખતે
+
+`lms.enrol` stepમાં course **Pick the course from the list**માંથી પસંદ કરો. **Try it** અથવા **Save and switch on** કરતી વખતે course તમારી organisationમાં હજુ ઉપલબ્ધ અને deleted ન થયેલો હોવો જરૂરી છે.
+
+જો APIથી ખોટો course number આવે, તો `course_id` field પાસે સીધું વાક્ય દેખાશે: *“That course does not exist in this organisation. Pick a course from the list.”* ઉદાહરણ તરીકે બીજી organisationનો course અહીં પસંદ કરશો તો workflow on નહીં થાય.
+
+## ૧૪. My approvals screen હવે કેવી રીતે સમજવો
+
+ઉપરનું ટૂંકું વાક્ય કહે છે: **Workflow questions are answered here; older requests open in their own screens**.
+
+- Workflowનું question હોય તો અહીં **Reason**, **Approve** અને **Reject** દેખાશે.
+- Leave, offer અથવા બીજી જૂની request હોય તો અહીં નિર્ણયના buttons નહીં હોય; **Open to decide** દબાવી તેની પોતાની screen પર નિર્ણય કરો.
+- જૂની requests વાંચવામાં અત્યારે તકલીફ હોય તો પીળી notice દેખાશે અને **Refresh** દબાવવાથી ફરી પ્રયાસ કરી શકાય.
+
+નાનું ઉદાહરણ: “Approve the purchase” પર **Approve** દબાવશો તો question અહીંથી દૂર થશે અને workflow આગળ ચાલશે; “Leave request” પર **Open to decide** દબાવશો તો Leave Requests screen ખુલશે.
+
+## ભાગ 15. Workflow builderમાં approval અને onboarding step
+
+**New workflow** ખોલ્યા પછી ready-made cardની નીચે બે ટૂંકી માહિતી વાંચો: `For ... · Reaches ...`.
+
+Approval step ઉમેરો ત્યારે **Who decides**માં server માન્ય લોકો જ આવે છે, જેમ કે **A specific person** અથવા **Everyone with a role**. આ listમાં જે શબ્દ ન દેખાય તે પસંદ કરી શકાતો નથી.
+
+Talentનું **Start onboarding for the new hire** step પસંદ કરો ત્યારે તેમાં ભરવા માટે કોઈ extra field નથી. Trigger **A new person joins** અને scope સાચો હોય તો સીધું **Save and switch on** કરી શકો.
+
+નાનું ઉદાહરણ: accepted job offerથી નવી વ્યક્તિ જોડાય ત્યારે whole organisation માટે onboarding workflow બનાવો. Talent step ઉમેર્યા પછી ખાલી field શોધશો નહીં; step પોતે પૂરતો છે.
+
+## ૧૬. Validation error પછી focus સમજવું
+
+Workflowમાં **Save and switch on** દબાવ્યા પછી required field ખાલી હોય તો screen focus સીધું ખોટી જગ્યા પર લઈ જાય છે. Conditions ખોટી હોય તો `wfb-conditions` વિસ્તાર અને stepનું **When** ખોટું હોય તો `wfb-step-0-when` વિસ્તાર focus થાય છે. Keyboardથી કામ કરતા userને ત્યાં દેખાતી ring મદદ કરે છે.
+
+નાનું ઉદાહરણ: Trigger પસંદ કર્યા વગર **Save and switch on** દબાવો. **When** section પર focus અને visible ring દેખાય તો ત્યાંથી field ભરીને આગળ વધો. Approval અને Talent screens માટે desktop તથા mobile બંને ચકાસવામાં આવ્યા છે.
+
+## ૧૭. My approvals ખાલી હોય ત્યારે
+
+જો કોઈ approval pending ન હોય તો **My approvals**માં સીધું **Nothing is waiting for you.** દેખાશે. ખાલી યાદીમાં ખોટો `0 requests...` count બતાવવામાં આવતો નથી. જો જૂની Leave અથવા Offer requests લાવી ન શકાય તો screen તે વાત અલગથી કહે છે; તેને સંપૂર્ણ ખાલી list સમજી ન લેવી.
+
+નાનું ઉદાહરણ: HR manager page ખોલે અને કોઈ workflow question ન હોય તો એક જ સ્પષ્ટ empty message વાંચે, પછી જરૂર હોય તો **Refresh** દબાવે.
+
+
+## ૧૮. દરેક module ની પોતાની screen માં તેના Workflows
+
+હવે module ની screen છોડ્યા વગર જ તેના workflows દેખાય છે, મધ્યવર્તી **Workflows** screen જેવી જ યાદી, એ જ બટનો (**Run now** સહિત) અને એ જ **Workflows** / **History** tab. ક્યાં દેખાય છે:
+- **Learning** (LMS) dashboard: નીચે **Learning workflows**.
+- **HR** dashboard: નીચે **HR workflows**.
+- **Capability Intelligence > Dashboard**: નીચે **Capability workflows**.
+- **Talent > Performance**: ઉપરના tab માં નવો **Workflows** tab (**Performance workflows**).
+
+દરેક screen ફક્ત પોતાના module ના workflows બતાવે છે. HR screen માં Learning નો workflow નહીં દેખાય, અને કોઈ વ્યક્તિ બીજા module નો workflow જોઈ કે બદલી શકે નહીં (એ નિયમ server પર છે, screen પર નહીં).
+
+નાનું ઉદાહરણ: HR manager **HR** dashboard ખોલે, નીચે **HR workflows** માં "Welcome a new joiner" જુએ અને **Run now** દબાવે. એ જ વ્યક્તિ **Learning** dashboard ખોલે તો ત્યાં "Welcome a new joiner" નહીં, ફક્ત learning ના workflows દેખાય.
+
+## ૧૯. Process બાબતે બે નવા પ્રસંગ (When)
+
+Workflow બનાવતી વખતે **When** માં હવે બે નવા પ્રસંગ મળે છે (module: Task management): **A process is finished** (process ના બધા step પૂરા) અને **A process step needs attention** (કોઈ step આગળ વધી શકતું નથી, કારણ સાથે). Condition માં **The process**, **This run of it**, અને step માટે **The step** અને **Why it needs attention** વાપરી શકાય.
+
+નાનું ઉદાહરણ: "Employee onboarding" process પૂરી થાય ત્યારે HR ને સૂચના મોકલવી હોય તો **When** = A process is finished, **If** = The process = Employee onboarding, **Then** = સૂચના (notice) મોકલો.
+
+આ પ્રસંગો કોઈ એક વ્યક્તિ વિશે નથી, એટલે ફક્ત **whole organisation** કે **role** માટેના workflow તેમને સાંભળી શકે; personal workflow નહીં. **Process શરૂ કરવાનું step ("Start a process") હજી બન્યું નથી**: તે માટે builder માં process પસંદ કરવાની યાદી અને Process builder ની પોતાની ફાઇલમાં એક નાનું wrapper જોઈએ.
+
+
+## ૨૦. Performance: goal સાચવાય ત્યારે workflow
+
+**Talent > Performance** ના **Workflows** tab માં (અથવા મધ્યવર્તી Workflows screen માં) નવું બનાવતી વખતે **When** માં એક નવો પ્રસંગ મળે છે: **A performance goal is saved**. કોઈનો goal ઉમેરાય કે બદલાય ત્યારે workflow શરૂ થાય; workflow **એ વ્યક્તિ વિશે** હોય છે જેનો goal છે. **If** માં **The goal's status** (draft, active, achieved, partially_achieved, missed, cancelled) અને **The goal** (શીર્ષક) વાપરી શકાય; **Then** માં સૂચના (notice) વગેરે.
+
+નાનું ઉદાહરણ: **When** = A performance goal is saved, **If** = The goal's status = achieved, **Then** = તેમના reporting manager ને સૂચના. આથી "Close 20 deals" achieved થાય ત્યારે manager ને ખબર પડે.
+
+બે વાત જાણી લો:
+- **દરેક save ગણાય છે.** Achieved goal નું શીર્ષક ફરી સાચવો તો workflow ફરી શરૂ થાય. એટલે સૂચના એક કરતાં વધુ વાર આવી શકે.
+- **Goal કાઢી નાખો** ત્યારે પણ પ્રસંગ બને છે, પણ તેમાં status હોતો નથી. **If** માં status મૂકશો તો કાઢી નાખવાથી workflow શરૂ નહીં થાય.
+
+**Performance screen મેનુમાં છુપાયેલી છે:** "Performance Reviews & Appraisals" ની મેનુ-પંક્તિ (id 49) dev અને live બંને પર status ૦ છે. જ્યાં સુધી તે ચાલુ ન થાય ત્યાં સુધી સામાન્ય યુઝર Performance screen (અને તેનો Workflows tab) મેનુમાંથી ખોલી શકતા નથી; મધ્યવર્તી **Workflows** screen તો ખુલે જ છે.
+
+
+## ૨૧. જો તમને workflows જોવાનો અધિકાર ન હોય
+
+Module ની screen (Learning, HR, Capability Dashboard, Performance) પર નીચેનો **Workflows** ભાગ ફક્ત તેમને જ દેખાય છે જેમને તે module ના workflows જોવાનો અધિકાર છે. અધિકાર ન હોય તો આ ભાગ screen પર દેખાતો જ નથી: કોઈ ભૂલનું ખોખું નહીં, કોઈ "Try again" નહીં. મધ્યવર્તી **Workflows** screen પર એવી વ્યક્તિને હજી પણ સાદા શબ્દોમાં કહેવાય છે કે અધિકાર નથી.
+
+નાનું ઉદાહરણ: કોઈ employee **Learning dashboard** ખોલે અને તેને workflows નો અધિકાર ન હોય તો dashboard પહેલાં જેવો જ સ્વચ્છ દેખાય; Administrator તે જ dashboard પર નીચે **Learning workflows** પણ જુએ.
+
+અધિકાર આપવો હોય તો **Role & Permissions** માં તે module ની Workflows પંક્તિ પર View (ફેરફાર માટે Edit) આપો.

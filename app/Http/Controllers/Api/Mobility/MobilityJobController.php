@@ -110,8 +110,14 @@ class MobilityJobController extends Controller
             ->limit($paging['per_page'])
             ->get();
 
-        // Top up with application counters
+        // Top up with application counters. An ordinary employee is told neither how many others applied nor who holds the job now (found 21 Dec 2026): both are the hiring side's.
+        $ordinary = $this->mobilityIsOrdinaryEmployee($context);
         foreach ($items as $item) {
+            if ($ordinary) {
+                $item->makeHidden(['current_incumbent']);
+                continue;
+            }
+
             $item->applications_count = DB::table('s_mobility_applications')
                 ->where('job_posting_id', $item->id)
                 ->whereNull('deleted_at')
@@ -192,13 +198,25 @@ class MobilityJobController extends Controller
         // Fetch department name if department_id is passed
         $deptName = null;
         if ($deptId = $request->input('department_id')) {
-            $deptName = DB::table('hrms_departments')->where('id', $deptId)->value('department');
+            $deptName = DB::table('hrms_departments')
+                ->where('sub_institute_id', $subInstituteId)
+                ->where('id', $deptId)
+                ->value('department');
+            if ($deptName === null) {
+                return $this->mobilityError('Department not found in this organisation.', 404);
+            }
         }
 
         // Fetch hiring manager name
         $hmName = null;
         if ($hmId = $request->input('hiring_manager_id')) {
-            $hm = DB::table('tbluser')->where('id', $hmId)->first(['first_name', 'last_name']);
+            $hm = DB::table('tbluser')
+                ->where('sub_institute_id', $subInstituteId)
+                ->where('id', $hmId)
+                ->first(['first_name', 'last_name']);
+            if (!$hm) {
+                return $this->mobilityError('Hiring manager not found in this organisation.', 404);
+            }
             if ($hm) {
                 $hmName = trim(($hm->first_name ?? '') . ' ' . ($hm->last_name ?? ''));
             }
@@ -252,6 +270,12 @@ class MobilityJobController extends Controller
             return $this->mobilityError('Job posting not found', 404);
         }
 
+        if ($this->mobilityIsOrdinaryEmployee($context)) {
+            $job->makeHidden(['current_incumbent']);
+
+            return $this->mobilityResponse($job);
+        }
+
         $job->applications_count = DB::table('s_mobility_applications')
             ->where('job_posting_id', $job->id)
             ->whereNull('deleted_at')
@@ -299,15 +323,29 @@ class MobilityJobController extends Controller
         // Update department name if changed
         if ($request->has('department_id')) {
             $deptId = $request->input('department_id');
-            $data['department'] = $deptId ? DB::table('hrms_departments')->where('id', $deptId)->value('department') : null;
+            $data['department'] = $deptId
+                ? DB::table('hrms_departments')
+                    ->where('sub_institute_id', $context['sub_institute_id'])
+                    ->where('id', $deptId)
+                    ->value('department')
+                : null;
+            if ($deptId && $data['department'] === null) {
+                return $this->mobilityError('Department not found in this organisation.', 404);
+            }
         }
 
         // Update hiring manager name if changed
         if ($request->has('hiring_manager_id')) {
             $hmId = $request->input('hiring_manager_id');
             if ($hmId) {
-                $hm = DB::table('tbluser')->where('id', $hmId)->first(['first_name', 'last_name']);
-                $data['hiring_manager_name'] = $hm ? trim(($hm->first_name ?? '') . ' ' . ($hm->last_name ?? '')) : null;
+                $hm = DB::table('tbluser')
+                    ->where('sub_institute_id', $context['sub_institute_id'])
+                    ->where('id', $hmId)
+                    ->first(['first_name', 'last_name']);
+                if (!$hm) {
+                    return $this->mobilityError('Hiring manager not found in this organisation.', 404);
+                }
+                $data['hiring_manager_name'] = trim(($hm->first_name ?? '') . ' ' . ($hm->last_name ?? ''));
             } else {
                 $data['hiring_manager_name'] = null;
             }

@@ -112,6 +112,13 @@ class LeaveSummaryReportController extends Controller
         }
         $get_hrms_leave_allocations = $leaveAllocationsQuery->get()->toArray();
                    
+        // Master Setup, Track 1c. The leave year is April to March, unless the organisation's leave engine is on: then it starts in the month its leave policy says.
+        $yearFrom = $years.'-04-01';
+        $yearTo   = ($years+1).'-03-31';
+        if (\App\Services\Leave\Policy\LeaveEngineSwitch::isOn((int) $sub_institute_id)) {
+            [$yearFrom, $yearTo] = (new \App\Services\Leave\LeaveAnalyticsService())->leaveYearBounds((int) $years, (int) $sub_institute_id);
+        }
+
         $get_employee_leave_lists = DB::table('hrms_emp_leaves as hel')
             ->selectRaw("hel.*, u.*,CONCAT_WS(' ',u.first_name,u.middle_name,u.last_name) AS employee_name, group_concat(hlt.leave_type) as leave_type,group_concat(hel.status) as leave_status,group_concat(hel.from_date) as leave_from_date,group_concat(hel.to_date) as leave_to_date, hlt.id as leave_id, hel.status as hel_status, group_concat(hel.day_type) as total_day_type, hd.department as department_name,hd.id as department_id,u.openingleave,u.CL_opening_leave,u.probation_period_from,u.probation_period_to")
             ->join('tbluser as u', 'u.id', '=', 'hel.user_id')
@@ -123,8 +130,8 @@ class LeaveSummaryReportController extends Controller
             ->where('hel.sub_institute_id', $sub_institute_id)
             ->where('u.status', 1)
             // ->whereYear('hel.from_date', '=', $years)
-            ->where('hel.from_date','>=',$years.'-04-01')
-            ->where('hel.to_date','<=',($years+1).'-03-31')
+            ->where('hel.from_date','>=',$yearFrom)
+            ->where('hel.to_date','<=',$yearTo)
             ->when($employee_id!=0, function ($query) use ($employee_id) {
                 return $query->where('hel.user_id', $employee_id);
             })
@@ -228,6 +235,22 @@ class LeaveSummaryReportController extends Controller
             } 
 
         }
+        // Master Setup, Track 1c. An organisation whose leave engine is on: for the leave types its policy has a rule for, the entitlement and the days used are the engine's, the same numbers the
+        // Leave screens show. Every other leave type, and every other organisation, keeps the numbers worked out above.
+        if (\App\Services\Leave\Policy\LeaveEngineSwitch::isOn((int) $sub_institute_id)) {
+            $engine = new \App\Services\Leave\Policy\LeaveBalance();
+            $engineTotal = $engine->entitlementShape((int) $sub_institute_id, (int) $years, $department_id != 0 ? (int) $department_id : null, $employee_id != 0 ? (int) $employee_id : null);
+            $engineUsed  = $engine->consumedShape((int) $sub_institute_id, (int) $years, $department_id != 0 ? (int) $department_id : null, $employee_id != 0 ? (int) $employee_id : null);
+            foreach ($get_employee_leave_lists as $listed) {
+                foreach ($engineTotal as $typeName => $byUser) {
+                    if (isset($byUser[$listed->user_id])) {
+                        $op_data[$typeName][$listed->user_id] = number_format($byUser[$listed->user_id], 2);
+                        $new_data[$typeName][$listed->id]     = $engineUsed[$typeName][$listed->user_id] ?? 0.0;
+                    }
+                }
+            }
+        }
+
         // echo "<pre>";print_r($op_data);exit;
         $res['allyears'] = Helpers::getPairYears();
         $res['employee_id']=$employee_id;
@@ -253,6 +276,12 @@ class LeaveSummaryReportController extends Controller
         $leaveTypeId = $request->leave_type_id;
         $leaveType = $request->leaveType;
         $year = $request->year;
+        // Master Setup, Track 1c. April to March, unless the organisation's leave engine is on: then the month its leave policy starts the leave year in.
+        $yearFrom = $year.'-04-01';
+        $yearTo   = ($year+1).'-03-31';
+        if (\App\Services\Leave\Policy\LeaveEngineSwitch::isOn((int) $sub_institute_id)) {
+            [$yearFrom, $yearTo] = (new \App\Services\Leave\LeaveAnalyticsService())->leaveYearBounds((int) $year, (int) $sub_institute_id);
+        }
         // DB::enableQueryLog();
         $get_employee_leave_lists = DB::table('hrms_emp_leaves as hel')
         ->selectRaw("hel.*, CONCAT_WS(' ',u.first_name,u.last_name) AS employee_name, hlt.leave_type,u.department_id")
@@ -263,8 +292,8 @@ class LeaveSummaryReportController extends Controller
         })
         ->where('hel.sub_institute_id', $sub_institute_id)
         // ->whereYear('hel.from_date', '>=', $year)
-        ->where('hel.from_date','>=',$year.'-04-01')
-        ->where('hel.to_date','<=',($year+1).'-03-31')
+        ->where('hel.from_date','>=',$yearFrom)
+        ->where('hel.to_date','<=',$yearTo)
         ->when($leaveType!='lwp',function($q) use($leaveTypeId,$employee_id){
             $q->where('hel.leave_type_id',$leaveTypeId)
             ->where('hel.user_id',$employee_id)

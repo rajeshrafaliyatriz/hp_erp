@@ -12,6 +12,13 @@ Living log for building the agentic CRM one slice at a time.
 
 ## Next action
 
+### 21 Dec 2026 - AUDIT LOG MODULE VIEWS: CRM SALES AND MARKETING, SUPPORT AND MARKET SIGNALS GET REAL AUDIT EVENTS (UNCOMMITTED on Milan-2 and milan1; NO database change except the throwaway test organisations 99701/99702 on dev, removed after each run; nothing sent). Folder `docs/platform-services/audit-log/module-views/` (read `HANDOVER-module-views-2026-12-21.md`).
+**Built (read in source):** the Audit Log opens from the down-arrow strip of every module, narrowed to that module (`?module=crm`, and `&section=support` or `signals` from a page inside them). CRM: 299 catalogue types (the controllers' own `crm.*`, `gtm.*`, `agent.*`, `product.*`, `portfolio.*`, `signals.*`, `outreach.claim.*`, `fact.*` events now read as sentences and are filed under CRM or Market signals) and 182 CRM/Signals change routes declared (the coverage floor reads the record before and after and writes the event; NO CRM controller was edited). Support: 23 of 30 routes declared, 7 written by the controllers; Support Projects are `confidential` (name and values withheld). Files: `app/Domain/Audit/Catalogue/{Crm,Signals,Support}.php`, `app/Domain/Audit/Routes/{Crm,Signals,Support}.php`.
+**Verified (I ran it, database oracle through the real kernel + the engine's binary log):** CRM 60 floor-declared actions EXPLAINED, 7 controller events as controls, 2 expected non-EXPLAINED (a re-save of the same owner records nothing: correct; `org-accounts/for-crm` is an idempotent no-op that still gets the generic line); Signals 9/9; Support 30 actions EXPLAINED; the read side (module view holds the events, another module does not, central holds the same, a plain employee is refused, another organisation sees none) ALL PASS; 82 audit unit tests.
+**Not verified:** every route that sends or runs something (email, SMS, WhatsApp, campaign send, outreach send, agent runs, connectors, OAuth, webhooks, AI) is declared only and was never executed; connectors, ICP profiles, manual signals, portfolio offers, agent settings (the throwaway organisation has no products); CRM row-level access (the two-layer access) is NOT applied to the declared events: an auditor reading the CRM view can see what the Audit right already shows; rows stored before the catalogue existed under `agent.*`, `outreach.*`, `fact.*`, `portfolio.*` keep their old module and stay out of the CRM view.
+**Checked and found NOT a risk:** the CRM History tab reads `g2g_audit_log` (a separate table), not `g2g_event`, so the new events cannot reach `crm-history-tab.tsx`.
+**Next:** entity references for organisations, contacts, products, campaigns, assets and signals (`config/audit.php` references/entity_refs); decide the row-level access question with the CRM owner; the `org-accounts/for-crm` no-op line.
+
 ### 14 Dec 2026 - NAVBAR LAUNCHER PANEL: ONE ROW, NO SCROLL, AGENT MANAGEMENT DROPDOWN (UI only: no database change, nothing sent. PUSHED 14 Dec on the owner's word: g2gv0 `milan1` 65137dd5 is PR g2gv0 #444, this log and the evidence are PR hp_erp #643; the owner merges, nothing is deployed). Evidence `_evidence/launcher-layout-2026-12-14/` (its README has the numbers)
 **Ask (owner, 14 Dec, in Gujarati):** the panel behind the navbar's 9-grid button needed scrolling. Put Platform services, AI and insights and Signal engine on one line with no scroll, and give AI and insights one "Agent management" button that opens a dropdown of the seven agent screens.
 **Built (read in source):** new `components/shell/platform-launcher-panel.tsx` (layout, dropdown, `splitIntoColumns`); `gtg-platform-services-launcher.tsx` edited (who sees what is unchanged; Signal engine is now its own section; Agent Management is the first AI row); new test `lib/ui-regression/platform-launcher-panel.test.tsx` (17 tests). The frozen Signals design was not touched (`lib/signals-nav.ts` is imported, not edited).
@@ -617,3 +624,23 @@ Work log: `Docs/platform-services/field-settings/00-PROGRESS.md` and `HANDOVER-f
 
 - What changed (g2gv0, `milan1`; the commits of 16 Dec are listed in `docs/platform-services/field-settings/00-PROGRESS.md` section 10): the same twelve `components/domain/crm/create-*-modal.tsx` append `answersNotice(response)` (`lib/fields/answers-notice.ts`) to the message they show after Create; test `lib/crm/custom-fields-in-modals-1.test.tsx` (d2). No CRM route, table or rule changed.
 - Verified: that test, inside the front-end broad regression of 16 Dec (1,764 of 1,764). Not verified: a real browser on any CRM dialog. Still open: "sales order from a quote" and "invoice from a sales order" do not carry custom fields (owner decision: Field settings `02-DECISIONS-GUJARATI.md`, A1).
+
+## 18 Dec 2026: Platform Services > Field settings — GTM outreach message custom fields (in progress)
+
+Read `CLAUDE.local.md`, this progress file, and the S10 outreach slice before touching the GTM outreach screen. The current Field settings slice is `gtm_outreach_messages`; the existing Account and Contact native dropdowns remain unchanged. Red-first frontend coverage is being added for the existing New message dialog; no email or message is sent.
+
+## 18 Dec 2026: Platform Services > Field settings - GTM campaign custom fields (done)
+
+The existing GTM Campaigns create/edit dialog now carries `custom_fields` through the same campaign create/PATCH requests. The existing Kind, Owner, Segment, and Industry pack project Select controls remain unchanged; no new dropdown UI was added. Red-first PHP and jsdom coverage passed after the registry, guards, shared hook/section, service payload, and census entry were added. No campaign email or other message was sent.
+
+## 18 Dec 2026: Platform Services > Field settings - GTM segment custom fields (done)
+
+The existing GTM Campaigns Segments tab and segment create/edit dialog now carry `custom_fields` through the same segment create/PATCH requests. The existing segment-kind Select and filter controls remain unchanged; no new dropdown UI was added. Red-first PHP and jsdom coverage passed after the registry, guards, shared hook/section, service payload, and census entry were added. No campaign email or other message was sent.
+
+## 21 Dec 2026: Platform Services > Master Setup added four rows to DB-CHANGELOG (not a CRM slice)
+
+The only CRM-folder file touched is `docs/agentic-crm/DB-CHANGELOG.md`: rows MS-1 to MS-4 for the four Master Setup migrations (`g2g_ms_policy_version`, the hidden menu row, `hrms_leave_ledger`, `g2g_ms_leave_stamp`). They are dev only; db3 is untouched. Master Setup reads and writes no CRM table, and Signals and Ingestion are not touched. Detail: `Docs/platform-services/master-setup/00-PROGRESS.md`.
+
+## 22 Dec 2026: Platform Services > Master Setup: its four migrations are now applied on db3 (not a CRM slice)
+
+`docs/agentic-crm/DB-CHANGELOG.md` rows MS-1 to MS-4 now carry the live date (22 Dec 2026, batches 554-557, the owner's go, rehearsed on scratch tables first). No CRM table is read or written by Master Setup; Signals and Ingestion are untouched. Detail: `Docs/platform-services/master-setup/00-PROGRESS.md`.

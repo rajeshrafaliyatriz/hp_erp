@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Onboarding\Concerns\ResolvesOnboardingContext;
 use App\Models\Onboarding\OnboardingJourney;
 use App\Models\Onboarding\OnboardingJourneyStage;
+use App\Services\Talent\OfferStatus;
+use App\Services\Talent\OnboardingJourneyFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -148,6 +150,11 @@ class OnboardingJourneyController extends Controller
             'seed_stages'     => 'nullable|boolean',
         ]);
 
+        $validated = $this->validateOnboardingReferences($tenant, $validated);
+        if ($validated instanceof \Illuminate\Http\JsonResponse) {
+            return $validated;
+        }
+
         $journey = $this->createJourney($tenant, $context['user_id'], $validated);
 
         $directory = $this->onboardingDirectory($tenant, [
@@ -178,12 +185,18 @@ class OnboardingJourneyController extends Controller
         $tenant = $context['sub_institute_id'];
 
         $offer = DB::table('talent_offers as o')
-            ->leftJoin('talent_job_applications as a', 'o.application_id', '=', 'a.id')
-            ->leftJoin('talent_job_postings as p', 'o.job_id', '=', 'p.id')
+            ->leftJoin('talent_job_applications as a', function ($join) {
+                $join->on('o.application_id', '=', 'a.id')
+                    ->whereColumn('a.sub_institute_id', 'o.sub_institute_id');
+            })
+            ->leftJoin('talent_job_postings as p', function ($join) {
+                $join->on('o.job_id', '=', 'p.id')
+                    ->whereColumn('p.sub_institute_id', 'o.sub_institute_id');
+            })
             ->where('o.sub_institute_id', $tenant)
             ->where('o.id', $offerId)
             ->first([
-                'o.id', 'o.position', 'o.start_date', 'o.reportmanager', 'o.application_id', 'o.status',
+                'o.id', 'o.job_id', 'o.position', 'o.start_date', 'o.reportmanager', 'o.application_id', 'o.status',
                 'a.first_name', 'a.last_name', 'a.email', 'a.mobile', 'a.current_location',
                 'p.department_id',
             ]);
@@ -192,8 +205,12 @@ class OnboardingJourneyController extends Controller
             return $this->onboardingError('Offer not found', 404);
         }
 
-        if (in_array($offer->status, ['rejected', 'expired'], true)) {
-            return $this->onboardingError('This offer was ' . $offer->status . ' and cannot start onboarding', 422);
+        // "Accepted" is not a value of talent_offers.status (an ENUM without it); it is a row in talent_offer_acceptances. See OfferStatus.
+        if (!OfferStatus::isAccepted($tenant, (int) $offer->id)) {
+            return $this->onboardingError(
+                'Only an accepted offer can start onboarding; this offer is ' . ($offer->status ?: 'not accepted') . ' - accept it first.',
+                422
+            );
         }
 
         $existing = OnboardingJourney::where('sub_institute_id', $tenant)
@@ -225,14 +242,14 @@ class OnboardingJourneyController extends Controller
          * employee_id is null. A journey with no employee is a journey whose
          * outcome goes nowhere.
          */
-        $acceptedEmployeeId = DB::table('talent_offer_acceptances')
-            ->where('offer_id', $offer->id)
-            ->where('sub_institute_id', $tenant)
-            ->where('decision', 'accepted')
-            ->whereNull('deleted_at')
-            ->value('accepted_employee_id');
+        $acceptedEmployeeId = OfferStatus::employeeOf($tenant, (int) $offer->id);
 
-        $journey = $this->createJourney($tenant, $context['user_id'], [
+        // Same sources as the reactor's journey (OnboardingJourneyFactory): the work location of the requisition, and the manager the offer / employee record / requisition names.
+        $posting = !empty($offer->job_id)
+            ? DB::table('talent_job_postings')->where('id', (int) $offer->job_id)->where('sub_institute_id', $tenant)->first()
+            : null;
+
+        $journeyAttributes = [
             'employee_id'     => $acceptedEmployeeId ? (int) $acceptedEmployeeId : null,
             'offer_id'        => (int) $offer->id,
             'application_id'  => $offer->application_id ? (int) $offer->application_id : null,
@@ -240,11 +257,18 @@ class OnboardingJourneyController extends Controller
             'candidate_email' => $offer->email,
             'candidate_phone' => $offer->mobile,
             'position'        => $offer->position,
-            'location'        => $offer->current_location,
+            'location'        => !empty($posting->location) ? $posting->location : null,
             'department_id'   => $offer->department_id ? (int) $offer->department_id : null,
             'joining_date'    => $offer->start_date,
-            'manager_id'      => $offer->reportmanager ? (int) $offer->reportmanager : null,
-        ]);
+            'manager_id'      => app(OnboardingJourneyFactory::class)->managerFor($offer, (int) $tenant, $acceptedEmployeeId ? (int) $acceptedEmployeeId : null, $posting),
+        ];
+
+        $validatedReferences = $this->validateOnboardingReferences($tenant, $journeyAttributes);
+        if ($validatedReferences instanceof \Illuminate\Http\JsonResponse) {
+            return $validatedReferences;
+        }
+
+        $journey = $this->createJourney($tenant, $context['user_id'], $validatedReferences);
 
         $directory = $this->onboardingDirectory($tenant, [$journey->manager_id]);
 
@@ -286,6 +310,11 @@ class OnboardingJourneyController extends Controller
             'probation_end'   => 'nullable|date|after_or_equal:probation_start',
             'notes'           => 'nullable|string',
         ]);
+
+        $validated = $this->validateOnboardingReferences($tenant, $validated);
+        if ($validated instanceof \Illuminate\Http\JsonResponse) {
+            return $validated;
+        }
 
         $changes = $this->diffOnboardingChanges($journey->getOriginal(), $validated, self::AUDIT_LABELS);
 

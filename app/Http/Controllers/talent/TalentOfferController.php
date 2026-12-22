@@ -5,12 +5,16 @@ namespace App\Http\Controllers\talent;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Support\CandidateLink;
+use App\Services\Talent\OfferStatus;
+use App\Services\Talent\OfferApprovalWorkflow;
+use App\Services\Talent\OfferLetterRenderer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use App\Models\talent\TalentOffer;
 use App\Models\talent\talent_jobapplication;
 use App\Models\talent\talent_jobposting;
@@ -83,7 +87,9 @@ class TalentOfferController extends Controller
         $org = organizationDetails::where('sub_institute_id', $sub_institute_id)->first();
 
         // Fetch job posting to get created_by
-        $job = talent_jobposting::find($request->job_id);
+        $job = talent_jobposting::where('id', $request->job_id)
+            ->where('sub_institute_id', $sub_institute_id)
+            ->first();
         $signerUser = null;
         if ($job && $job->created_by) {
             $signerUser = tbluserModel::find($job->created_by);
@@ -116,6 +122,20 @@ class TalentOfferController extends Controller
             'reportmanager' => 'nullable|integer|exists:tbluser,id',
             'punchintime' => 'nullable|date_format:H:i',
             'punchouttime' => 'nullable|date_format:H:i',
+            /*
+             * A LETTER TEMPLATE OF THIS ORGANISATION, AND AN ACTIVE ONE.
+             *
+             * The offer form always posted template_id and nothing read it. It now chooses the wording of the letter (OfferLetterRenderer), so the id has to be one
+             * the caller may use: it must exist in talent_offer_templates, belong to the caller's own organisation (an id from another organisation's list would put
+             * their wording into this letter) and not be archived (archiving only hides a template from the picker; it is checked here, on the way in, and an offer
+             * that already chose a template keeps rendering from it). Empty is the standard letter.
+             */
+            'template_id' => ['nullable', 'integer', Rule::exists('talent_offer_templates', 'id')
+                ->where('sub_institute_id', $sub_institute_id)
+                ->where('status', 1)],
+        ], [
+            'template_id.integer' => "Choose one of this organisation's letter templates.",
+            'template_id.exists' => "Choose one of this organisation's letter templates.",
         ]);
 
         if ($validator->fails()) {
@@ -123,6 +143,36 @@ class TalentOfferController extends Controller
                 'status' => 0,
                 'message' => $validator->messages()->first()
             ], 422);
+        }
+
+        $application = talent_jobapplication::where('id', $request->application_id)
+            ->where('sub_institute_id', $sub_institute_id)
+            ->first();
+        $job = talent_jobposting::where('id', $request->job_id)
+            ->where('sub_institute_id', $sub_institute_id)
+            ->first();
+
+        if (!$application || !$job) {
+            return response()->json(['message' => 'Application or job posting not found'], 404);
+        }
+
+        if ((int) $application->job_id !== (int) $job->id) {
+            return response()->json(['message' => 'Application does not belong to this job posting'], 422);
+        }
+
+        // An offer is made to someone still in the running. A rejected candidate gets none; a candidate whose offer was already accepted is an employee - a second offer
+        // would, and used to, delete the first one's rows (the acceptance included) while the employee stayed.
+        if (strcasecmp((string) $application->status, 'Rejected') === 0) {
+            return response()->json(['message' => 'This candidate was rejected, so an offer cannot be made.'], 422);
+        }
+        if ($application->hasAcceptedOffer()) {
+            return response()->json(['message' => 'This candidate already accepted an offer and is an employee.'], 422);
+        }
+
+        if ($request->filled('reportmanager') && !tbluserModel::where('id', $request->reportmanager)
+            ->where('sub_institute_id', $sub_institute_id)
+            ->exists()) {
+            return response()->json(['message' => 'Reporting manager not found'], 404);
         }
 
         try {
@@ -139,6 +189,9 @@ class TalentOfferController extends Controller
                 'reportmanager' => $request->reportmanager,
                 'punchintime' => $request->punchintime,
                 'punchouttime' => $request->punchouttime,
+                // validated above: an active template of this organisation, or nothing (the standard letter). Kept on the offer so a letter made later
+                // (after an approval chain, or again) is made from the same template.
+                'template_id' => $request->filled('template_id') ? (string) (int) $request->template_id : null,
                 'status' => 'draft', // default status
             ]);
 
@@ -146,26 +199,23 @@ class TalentOfferController extends Controller
                 // Set updated_at to null for new records
                 DB::table('talent_offers')->where('id', $offer->id)->update(['updated_at' => null]);
 
-                // Delete old offer letters from DigitalOcean for the same application
-                $existingOffers = TalentOffer::where('application_id', $request->application_id)
-                    ->whereNotNull('offer_letter_url')
+                // A newer offer SUPERSEDES the earlier open ones: they can no longer be accepted (expired), but they stay - rows, letters and links - as the record of what
+                // was offered. This used to DELETE the old rows (and their letters), which the foreign key from talent_offer_acceptances turned into deleting a recorded answer.
+                $supersededIds = TalentOffer::where('application_id', $request->application_id)
+                    ->where('sub_institute_id', $sub_institute_id)
                     ->where('id', '!=', $offer->id)
-                    ->get();
-                foreach ($existingOffers as $existingOffer) {
-                    $url = $existingOffer->offer_letter_url;
-                    $baseUrl = 'https://' . env('DO_SPACES_BUCKET') . '.' . env('DO_SPACES_REGION') . '.digitaloceanspaces.com/';
-                    if (str_starts_with($url, $baseUrl)) {
-                        $file_path = str_replace($baseUrl, '', $url);
-                        try {
-                            Storage::disk('digitalocean')->delete($file_path);
-                            Log::info('Deleted old offer letter: ' . $file_path);
-                            $existingOffer->delete(); // Delete the old offer record
-                        } catch (\Exception $e) {
-                            Log::error('Failed to delete old offer letter: ' . $e->getMessage());
-                        }
+                    ->whereIn('status', ['draft', 'sent'])
+                    ->pluck('id');
+                if ($supersededIds->isNotEmpty()) {
+                    TalentOffer::whereIn('id', $supersededIds)->update(['status' => 'expired']);
+                    // an offer that was waiting for sign-off must not stay approvable
+                    foreach ($supersededIds as $supersededId) {
+                        app(OfferApprovalWorkflow::class)->closeOpenSteps((int) $supersededId);
                     }
-                
                 }
+
+                // Creating the offer is what moves the candidate to Offered (forward only), not something each screen has to remember to send.
+                $application->advanceTo('Offered');
 
                 /*
                  * ROUND 4. HOLD THE SEND WHEN A PLATFORM CHAIN IS ACTIVE.
@@ -212,7 +262,10 @@ class TalentOfferController extends Controller
                     'status' => 1,
                     'message' => $sendResult['mailed']
                         ? 'Talent offer created and emailed to the candidate.'
-                        : 'Talent offer created. Email was not sent (' . \App\Support\MailGate::reasonForTenant($sub_institute_id) . ').',
+                        // An empty reason means mail is allowed for this organisation but the send itself failed: say that, not "()".
+                        : 'Talent offer created. Email was not sent'
+                            . (($mailGateReason = \App\Support\MailGate::reasonForTenant($sub_institute_id)) ? ' (' . $mailGateReason . ')' : ' (the mail server did not accept it)')
+                            . '. Use "Send / copy candidate link" on the offer to hand it over.',
                     'data' => $offer,
                     'mail' => ['sent' => $sendResult['mailed']],
                 ], 200);
@@ -273,8 +326,8 @@ class TalentOfferController extends Controller
             'website' => $org->website ?? null,
         ];
 
-        // Render blade view to HTML
-        $html = view('offer_letter2', $data)->render();
+        // Render the letter: the organisation's template when the offer chose one, the standard letter otherwise
+        $html = OfferLetterRenderer::html($offer, $data);
 
         // Generate PDF
         $pdf = PDF::loadHTML($html);
@@ -404,6 +457,11 @@ class TalentOfferController extends Controller
             return response()->json(['status' => 0, 'message' => 'Offer not found'], 404);
         }
 
+        // Only an open draft is waiting for sign-off. An offer that a newer one replaced (expired) or that was closed (rejected) must not be revived and emailed by a late approval.
+        if ($offer->status !== 'draft') {
+            return response()->json(['status' => 0, 'message' => 'This offer is ' . $offer->status . ' and is no longer waiting for approval.'], 422);
+        }
+
         $workflow = app(\App\Services\Talent\OfferApprovalWorkflow::class);
         $current = $workflow->currentStep((int) $id);
 
@@ -527,11 +585,7 @@ class TalentOfferController extends Controller
              * (use-recruitment.ts:139-146) and already counts it in the Offers KPI, so
              * nothing downstream needs to change for the badge to flip.
              */
-            $accepted = DB::table('talent_offer_acceptances')
-                ->where('sub_institute_id', $sub_institute_id)
-                ->where('decision', 'accepted')
-                ->whereNull('deleted_at')
-                ->pluck('accepted_employee_id', 'offer_id');
+            $accepted = OfferStatus::accepted((int) $sub_institute_id);
 
             $offers->each(function ($offer) use ($accepted) {
                 if ($accepted->has($offer->id)) {
@@ -614,6 +668,20 @@ class TalentOfferController extends Controller
                 ], 404);
             }
 
+            // An offer the candidate (or HR for them) already accepted has produced an employee. Rejecting it now would mark the application Rejected
+            // beside a live employee and leave the acceptance row saying 'accepted'. Withdrawing a hire is a separate, deliberate action.
+            if (in_array($offer->status, ['expired', 'rejected'], true)) {
+                return response()->json(['status' => 0, 'message' => 'This offer is already ' . $offer->status . '.'], 422);
+            }
+            if (OfferStatus::isAccepted((int) $tenantId, (int) $offer->id)
+                || DB::table('talent_offer_acceptances')->where('application_id', $offer->application_id)->where('sub_institute_id', $tenantId)
+                    ->where('decision', 'accepted')->whereNull('deleted_at')->exists()) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'This offer was already accepted and an employee record exists, so it cannot be rejected here.',
+                ], 422);
+            }
+
             // 'rejected' is correct for talent_offers, whose enum is lower case.
             // talent_job_applications.status is Title Case, and sql_mode carries
             // STRICT_TRANS_TABLES, so the previous lower-case write raised a
@@ -679,6 +747,10 @@ class TalentOfferController extends Controller
             return response()->json(['status' => 0, 'message' => 'Offer not found'], 404);
         }
 
+        if ($blocked = $this->refusedWhileAwaitingApproval($offer, 'accepted')) {
+            return $blocked;
+        }
+
         // The sequence lives in OfferAcceptanceService so that HR recording the
         // answer and the candidate answering their own link cannot drift apart.
         $result = $this->acceptance->accept(
@@ -698,6 +770,14 @@ class TalentOfferController extends Controller
                 'created'      => $result['created'],
                 'invite_sent'  => $result['invite']['sent'],
                 'invite_error' => $result['invite']['error'],
+                // When mail is gated or failed the new hire has NO other way to set a password: the link has to reach HR so it can be handed over (the candidate's own
+                // answer path never returns it). `delivered` is 'email' only when an email was really sent.
+                'invite_delivered'     => $result['invite']['delivered'] ?? null,
+                // a recruiter must not receive the link: it sets the new employee's password. Only the record owners (administrator, HR) may hand it over.
+                'invite_link'          => (($result['invite']['delivered'] ?? null) === 'email' || !\App\Support\SubjectAuthority::userSatisfies((int) $identity['user_id'], \App\Support\SubjectAuthority::RECORD_OWNERS))
+                    ? null
+                    : ($result['invite']['link'] ?? null),
+                'invite_expires_hours' => $result['invite']['expires_hours'] ?? null,
             ],
         ], 200);
     }
@@ -728,6 +808,10 @@ class TalentOfferController extends Controller
 
         if (!$offer) {
             return response()->json(['status' => 0, 'message' => 'Offer not found'], 404);
+        }
+
+        if ($blocked = $this->refusedWhileAwaitingApproval($offer, 'sent to a candidate')) {
+            return $blocked;
         }
 
         if (in_array($offer->status, ['rejected', 'expired'], true)) {
@@ -854,6 +938,7 @@ class TalentOfferController extends Controller
             ->where('sub_institute_id', $identity['sub_institute_id'])
             ->where('status', 1)
             ->orderBy('sort_order')
+            ->orderBy('title')
             ->get(['id', 'module_name', 'title', 'sort_order']);
 
         return response()->json([
@@ -861,5 +946,23 @@ class TalentOfferController extends Controller
             'message' => 'Templates retrieved successfully!',
             'data' => $templates,
         ], 200);
+    }
+
+    /**
+     * An offer whose internal sign-off (`talent.recruitment.offer`) is still pending has not been agreed by anyone yet: it must be neither accepted for the candidate nor
+     * handed over as a link. A draft that is merely UNSENT (mail gated or failed) has no open step and is not affected - HR still pastes its link by hand.
+     */
+    private function refusedWhileAwaitingApproval(TalentOffer $offer, string $action): ?\Illuminate\Http\JsonResponse
+    {
+        $step = app(OfferApprovalWorkflow::class)->currentStep((int) $offer->id);
+
+        if ($step === null) {
+            return null;
+        }
+
+        return response()->json([
+            'status'  => 0,
+            'message' => 'This offer is still waiting for approval (' . ($step['step_name'] ?? 'internal sign-off') . ') and cannot be ' . $action . ' yet.',
+        ], 422);
     }
 }

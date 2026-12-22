@@ -96,7 +96,19 @@ final class AuditCatalogue
 
         $prefix = strtolower(explode('.', $type, 2)[0]);
 
-        return (string) (((array) config('audit.prefix_module', []))[$prefix] ?? $prefix);
+        return self::canonicalModule((string) (((array) config('audit.prefix_module', []))[$prefix] ?? $prefix));
+    }
+
+    /** The listed module an older or stray module key belongs to (config audit.module_aliases); a key that is not an alias is itself. */
+    public static function canonicalModule(string $key): string
+    {
+        return (string) (((array) config('audit.module_aliases', []))[$key] ?? $key);
+    }
+
+    /** @return list<string> the keys that mean this listed module (read-side only) */
+    public static function aliasesOf(string $module): array
+    {
+        return array_keys(array_filter((array) config('audit.module_aliases', []), static fn ($to) => $to === $module));
     }
 
     public static function moduleName(string $key): string

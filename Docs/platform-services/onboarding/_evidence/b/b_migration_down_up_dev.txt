@@ -1,0 +1,24 @@
+== down 1 (menu row)
+   INFO  Rolling back migrations.  
+  2027_01_20_100100_add_onboarding_menu_row  ...  1s DONE
+STATE row=NULL grants=0 table=1
+== up 2 (menu row)
+   INFO  Running migrations.  
+  2027_01_20_100100_add_onboarding_menu_row  ...  3s DONE
+STATE row=521 grants=31 table=1
+== down 2 (menu row)
+   INFO  Rolling back migrations.  
+  2027_01_20_100100_add_onboarding_menu_row  ...  364.24ms DONE
+STATE row=NULL grants=0 table=1
+== down (table)
+   INFO  Rolling back migrations.  
+  2027_01_20_100000_create_g2g_onboarding_state  ...  621.06ms DONE
+STATE row=NULL grants=0 table=0
+== up 2 (table)
+   INFO  Running migrations.  
+  2027_01_20_100000_create_g2g_onboarding_state  ...  248.31ms DONE
+STATE row=NULL grants=0 table=1
+== up 3 (menu row)
+   INFO  Running migrations.  
+  2027_01_20_100100_add_onboarding_menu_row  ...  2s DONE
+STATE row=522 grants=31 table=1

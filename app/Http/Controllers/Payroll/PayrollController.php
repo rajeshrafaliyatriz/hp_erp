@@ -4017,23 +4017,74 @@ public function deleteMonthlyPayrolls(Request $request, $month)
         // echo "<br>No Att<br>";
         // echo "<pre>";print_r($noAtt);exit;
         // get users leave
-        $userLeaves = DB::table('hrms_emp_leaves as hel')
+        /*
+         * Master Setup, Track 2. WHICH LEAVE COUNTING APPLIES TO THIS PAYROLL MONTH.
+         *
+         * `payroll.leave_count_from` (tenant_setting, one `Y-m` per organisation, written only by `php artisan payroll:leave-count-from --apply`) names the
+         * first payroll month that uses the corrected counting. With no setting this is false for every month and everything below is today's code, line for
+         * line. The month is decided by `from_date`, the first day of the payroll month being counted, which is what monthlyPayrollCreate and the payslip PDF
+         * both pass. The corrected counting differs from today's in exactly three ways, each guarded where it happens:
+         *   (a) a soft-deleted (withdrawn) leave row is not read at all (the query below);
+         *   (b) `pending` leave is not paid leave (`$leaveStatus` below);
+         *   (c) a `rejected` or `sent_back` row no longer takes away the paid holiday or weekly off it overlaps (`$leaveTouchesCounters` in the loop).
+         */
+        $correctLeaveCounting = \App\Services\Payroll\LeaveCountingPolicy::appliesTo((int) $sub_institute_id, $from_date->format('Y-m-d'));
+
+        /*
+         * Master Setup, Track 2. THE LEAVE QUERY, WITH BOUND VALUES AND AN EXPLICIT ORGANISATION.
+         *
+         * It used to splice from_date, to_date and user_id into the SQL text and had no organisation predicate at all (the employee's organisation was
+         * implicit in `user_id`), so `GET /getTotalDays?emp_id=<someone in another organisation>` returned that person's leave days. The window and the
+         * status rule are unchanged; the three values are now bindings (`user_id` is bound as a string, which is what the quoted literal was).
+         *
+         * THE ORGANISATION PREDICATE IS "THE EMPLOYEE BELONGS TO THIS ORGANISATION", NOT `hel.sub_institute_id = <organisation>`. `hrms_emp_leaves.sub_institute_id`
+         * is nullable and, on the live database, a leave row can be stamped with another organisation than its owner's (F-136: id 221, user 86 of organisation 3,
+         * row stamped 1; see LeaveRequestApiController::store). A predicate on the row's own stamp would drop such a row from payroll, which is a change to
+         * what somebody is paid, and this change must not move any pay. The employee-membership form gives the identical answer for every employee who is in
+         * the organisation (every employee a payroll run lists) and an empty answer for one who is not.
+         */
+        $userLeavesQuery = DB::table('hrms_emp_leaves as hel')
         // ->where('hel.user_id',$user_id)
-        ->whereRaw('((hel.from_date >= "'.$from_date->format('Y-m-d').'" and hel.to_date <="'.$to_date->format('Y-m-d').'") 
-                    OR hel.from_date like "'.$to_date->format('Y-m').'%" OR hel.to_date like "'.$to_date->format('Y-m').'%")
-                    and hel.user_id = "'.$user_id.'"') 
-                    ->where('hel.status','!=','cancelled')
+        ->where(function ($window) use ($from_date, $to_date) {
+            $window->where(function ($inside) use ($from_date, $to_date) {
+                $inside->where('hel.from_date', '>=', $from_date->format('Y-m-d'))
+                       ->where('hel.to_date', '<=', $to_date->format('Y-m-d'));
+            })
+            ->orWhere('hel.from_date', 'like', $to_date->format('Y-m').'%')
+            ->orWhere('hel.to_date', 'like', $to_date->format('Y-m').'%');
+        })
+        ->where('hel.user_id', (string) $user_id)
+        ->whereExists(function ($member) use ($sub_institute_id) {
+            $member->select(DB::raw(1))->from('tbluser as emp')
+                ->whereColumn('emp.id', 'hel.user_id')
+                ->where('emp.sub_institute_id', $sub_institute_id);
+        })
+        ->where('hel.status','!=','cancelled');
+        if ($correctLeaveCounting) {
+            // (a) withdrawn leave (soft-deleted) is not leave
+            $userLeavesQuery->whereNull('hel.deleted_at');
+        }
         //->whereRaw('(hel.from_date >= "'.$from_date->format('Y-m-d').'")
-        ->get()->toArray();
+        $userLeaves = $userLeavesQuery->get()->toArray();
         //echo "<pre>";print_r($userLeaves);exit();
-      
+
       $leaveStatus=["approved","pending"];
-      
+      if ($correctLeaveCounting) {
+          // (b) a leave nobody has approved yet is not paid leave
+          $leaveStatus=["approved"];
+      }
+      // (c) the statuses that may still take away the paid holiday / weekly off a leave day overlaps, exactly as an approved one does today.
+      // A rejected, sent-back or still-pending request is not leave: it must be INERT. (`pending` was listed first; it adds no leave day back under (b), so it
+      // would have cost a paid holiday or Sunday for a leave nobody had approved. Decided 21 Dec 2026, the owner's rule: a pending leave is neither paid nor a cut.)
+      $counterStatuses=["approved","approved_lwp"];
+
         $totLeaveDay = $tot_lwp_leave = $noData = 0;
         $leaveDates=[];
         $searchMonth = $from_date->format('Y-m');
         // check leave date in attandance and also aprroved_lwp
         foreach ($userLeaves as $key => $value) {
+            // (c) only the corrected counting asks; with it off this is always true and the two decrements below are today's.
+            $leaveTouchesCounters = !$correctLeaveCounting || in_array($value->status, $counterStatuses);
             $leaveFrom = Carbon::parse($value->from_date);
             $leaveTo = Carbon::parse($value->to_date);
             // echo $lastDateOfMonth;
@@ -4063,12 +4114,12 @@ public function deleteMonthlyPayrolls(Request $request, $month)
                         }
                         
                         // Adjust holiday count
-                        if(in_array($checkLeave,$holidayDates)){// && $tot_lwp_leave!=0
+                        if(in_array($checkLeave,$holidayDates) && $leaveTouchesCounters){// && $tot_lwp_leave!=0
                             $holiday--;
                         }
 
                         // Adjust weekday off count
-                        if(in_array($checkLeave,$weekDays)){
+                        if(in_array($checkLeave,$weekDays) && $leaveTouchesCounters){
                             $weekday_off--;
                         }
                         

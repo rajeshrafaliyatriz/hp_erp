@@ -28,7 +28,8 @@ return new class extends Migration
             $table->string('from_status', 32)->nullable();
             $table->string('to_status', 32)->nullable();
             $table->unsignedBigInteger('actor_id')->nullable();
-            $table->json('metadata')->nullable();
+            // JSON text in a LONGTEXT: live is MariaDB 10.1, which has no JSON type (10.2.7+).
+            $table->longText('metadata')->nullable();
             $table->timestamp('created_at')->useCurrent();
 
             // Explicit short name: Laravel's default convention

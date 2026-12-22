@@ -896,14 +896,18 @@ final class FieldService
     /** The name a field answers to inside one organisation and kind of record: lower case letters, digits and underscores, from its label. Unique, or the call is refused in words. */
     private function makeKey(Entity $entity, int $org, string $label): string
     {
-        $key = self::slug($label, 50);
-        $key = $key === '' ? 'field' : $key;
+        if ($this->labelTaken($entity, $org, $label, 0)) {
+            throw FieldRefusal::field('label', 'You already have a field called "' . $label . '" on ' . $entity->label . '. Open it, or pick another name.');
+        }
 
-        $clash = DB::table(FieldRepository::FIELDS)
-            ->where('table_name', $entity->table)->where('sub_institute_id', $org)->where('field_name', $key)->where('is_deleted', 'N')->first(['field_label']);
+        // A label with no Latin letters (Gujarati, Chinese ...) has no ASCII spelling: its key is "field", and a second one is "field_2", never a refusal that names somebody else's field.
+        $base = self::slug($label, 44);
+        $base = $base === '' ? 'field' : $base;
+        $key = $base;
 
-        if ($clash !== null) {
-            throw FieldRefusal::field('label', 'You already have a field called "' . $clash->field_label . '" on ' . $entity->label . '. Open it, or pick another name.');
+        for ($n = 2; $n < 500 && DB::table(FieldRepository::FIELDS)
+            ->where('table_name', $entity->table)->where('sub_institute_id', $org)->where('field_name', $key)->where('is_deleted', 'N')->exists(); $n++) {
+            $key = $base . '_' . $n;
         }
 
         return $key;

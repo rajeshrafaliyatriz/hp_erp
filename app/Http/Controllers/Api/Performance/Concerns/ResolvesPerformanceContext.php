@@ -121,6 +121,17 @@ trait ResolvesPerformanceContext
     }
 
     /**
+     * An ordinary employee: neither a reader of the whole organisation (HR_ELEVATED) nor a people manager (PEOPLE_MANAGERS).
+     *
+     * They get their OWN records and no directory of colleagues. Used where a response would otherwise hand them everybody's name or a rating that is still being decided about them.
+     */
+    protected function performanceIsOrdinaryEmployee(array $context): bool
+    {
+        return !$this->performanceElevated($context, SubjectAuthority::HR_ELEVATED)
+            && !$this->performanceElevated($context, SubjectAuthority::PEOPLE_MANAGERS);
+    }
+
+    /**
      * Narrow a list query to the caller unless they are elevated.
      *
      * For reads that mean something different to an employee than to HR: an

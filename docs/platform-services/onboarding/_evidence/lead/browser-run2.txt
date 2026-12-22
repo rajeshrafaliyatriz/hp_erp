@@ -1,0 +1,59 @@
+PASS S1 title and the three tabs (Organisation setup, My start, People) are there
+PASS S1 the page never mentions Integrations
+PASS S1 an administrator lands on Organisation setup, the tab that is their job
+FAIL S1 the module list has 5 journeys: organization, talent, competency, crm, platform  -> ["organization","talent","competency","crm","platform"]
+FAIL S1 steps are listed
+PASS S1 exactly ONE button opens a screen (the next step's), no second competing primary action
+PASS S1 axe on the guide: no violations
+FAIL S1 every control inside the guide is at least 40 px tall  -> ["148x38 button \"Organisation setup\"","79x38 button \"My start\"","69x38 button \"People\""]
+PASS S1 People lists 8 people with a header
+FAIL S1 People tab: controls at least 40 px
+PASS S1 My start lists the administrator's own first steps
+PASS S1 no console errors, no page errors, no refused or failed requests
+PASS S2 a_admin: the nine-grid has an Onboarding tile pointing at the new page
+PASS S2 a_admin: no Integrations tile in the nine-grid
+PASS S2 a_admin: the old HR hiring tile is not in the nine-grid
+PASS S2 a_emp: the nine-grid has an Onboarding tile pointing at the new page
+PASS S2 a_emp: no Integrations tile in the nine-grid
+PASS S2 a_emp: the old HR hiring tile is not in the nine-grid
+PASS S2 b_emp: the nine-grid has an Onboarding tile pointing at the new page
+PASS S2 b_emp: no Integrations tile in the nine-grid
+PASS S2 b_emp: the old HR hiring tile is not in the nine-grid
+PASS S2 the module strip has an Onboarding pill that carries the module
+PASS S2 the module strip has NO Integrations pill
+PASS S2 from the strip the page is PINNED to the module: no module list, one journey
+PASS S2 the pinned page shows the HRMS journey
+PASS S2 the pinned (strip) and central views list the same HRMS steps with the same statuses
+PASS S3 the next step has its button: "Open centers" (organization.centers)
+PASS S3 it opened a real screen of the product, marked with the step
+PASS S3 the return bar says "Back to checklist"
+PASS S3 the return bar names the step ("Onboarding: <step title>")
+PASS S3 back on the checklist, on the right tab
+PASS S3 no page errors on the way
+FAIL S4 threw  -> locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Skip this step' })[22m
+
+PASS S5 SKIP: this administrator cannot see the departments step
+PASS S6 a_norole (no role): one plain sentence, no empty page
+PASS S6 a_norole: no step is shown
+PASS S6 a_norole: none of the guide's own calls was refused or failed
+PASS S6 b_emp (nothing for this role): one plain sentence, no empty page
+PASS S6 b_emp: no step is shown
+PASS S6 b_emp: none of the guide's own calls was refused or failed
+PASS S7 a_admin: no horizontal scroll at 390 px
+PASS S7 a_admin: the module list is a native select
+PASS S7 a_admin: every control inside the guide is at least 40 px tall
+PASS S7 a_admin: axe on the guide: no violations
+PASS S7 a_emp: no horizontal scroll at 390 px
+PASS S7 a_emp: the module list is a native select
+PASS S7 a_emp: every control inside the guide is at least 40 px tall
+PASS S7 a_emp: axe on the guide: no violations
+PASS S8 Tab reaches the step rows
+PASS S8 Enter opens and closes a row
+PASS S8 Tab reaches the primary button that opens the real screen
+PASS S8 every step row and the primary button show a visible focus ring
+PASS S8 Escape closes the confirmation (no keyboard trap)
+PASS S8 and nothing was skipped by leaving it
+
+== 5 failure(s) ==

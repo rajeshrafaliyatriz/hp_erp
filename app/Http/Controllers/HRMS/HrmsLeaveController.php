@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use function App\Helpers\is_mobile;
 use App\Traits\Helpers;
+use App\Services\Leave\Policy\LeaveEngineSwitch;
+use App\Services\Leave\Policy\LeaveRequestEngine;
 //use GenTux\Jwt\GetsJwtToken;
 use Laravel\Sanctum\PersonalAccessToken;
 use DB;
@@ -113,6 +115,11 @@ class HrmsLeaveController extends Controller
                 'status'  => 0,
                 'message' => 'Unable to identify your organisation.',
             ], 401);
+        }
+
+        // Master Setup, Track 1c. An organisation whose leave engine is on sets its leave days in Master Setup > Leave policy; nothing reads this old allocation then.
+        if (LeaveEngineSwitch::isOn((int) $sub_institute_id)) {
+            return $this->engineManagedRefusal();
         }
         $insert = 0;
         // for department wise starts
@@ -231,6 +238,10 @@ class HrmsLeaveController extends Controller
         {
             $user_id = session()->get('user_id');
         }
+        // Master Setup, Track 1c. The organisation is the one the allocation row belongs to (this method has always written by id alone), and the one the request names.
+        if ($this->engineOwnsAllocation((int) $id, (int) $sub_institute_id)) {
+            return $this->engineManagedRefusal();
+        }
         $res['department_ids'] = $department_ids = $request->department_id;
         // $res['leave_type_ids'] = $leave_type_ids = $request->leave_type_ids;
         $leave_type_ids = (int) (is_array($request->leave_type_ids) 
@@ -284,12 +295,31 @@ class HrmsLeaveController extends Controller
             $syear = $request->get('syear');            
         }
 
+        // Master Setup, Track 1c. Same lock as update(): the allocation row's own organisation decides.
+        if ($this->engineOwnsAllocation((int) $id, (int) $request->get('sub_institute_id'))) {
+            return $this->engineManagedRefusal();
+        }
+
         $delete = DB::table('hrms_leave_allocation')->where('id',$id)->delete();
         $res['status_code'] = 1;
         $res['message'] = "Deleted SuccessFully";
         
         
         return is_mobile($type, "designation_leave.index", $res);
+    }
+
+    /** Master Setup, Track 1c. True when the leave engine is on for the organisation this allocation row belongs to, or for the organisation the request names. */
+    private function engineOwnsAllocation(int $allocationId, int $requestTenant): bool
+    {
+        $owner = (int) DB::table('hrms_leave_allocation')->where('id', $allocationId)->value('sub_institute_id');
+
+        return ($owner > 0 && LeaveEngineSwitch::isOn($owner)) || ($requestTenant > 0 && LeaveEngineSwitch::isOn($requestTenant));
+    }
+
+    /** The answer of every old allocation writer while the engine is on: HTTP 409 and one sentence. */
+    private function engineManagedRefusal(): \Illuminate\Http\JsonResponse
+    {
+        return response()->json(['status' => 0, 'status_code' => 0, 'message' => LeaveRequestEngine::MANAGED_MESSAGE], 409);
     }
 
     // 1. MY LEAVE SUMMARY API

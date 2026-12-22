@@ -1,0 +1,2652 @@
+{
+    "meta": {
+        "recorded_at": "2026-12-21T06:33:11+00:00",
+        "tenants": [
+            3,
+            6,
+            7
+        ],
+        "months": [
+            "2026-07",
+            "2026-08",
+            "2026-09",
+            "2026-10",
+            "2026-11",
+            "2026-12"
+        ],
+        "years": [
+            2025,
+            2026
+        ],
+        "per_tenant": 12,
+        "git_head": "cb4376e15",
+        "payroll_rows": 174,
+        "balance_rows": 58
+    },
+    "rows": {
+        "payroll_days": {
+            "3|12|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|12|2026-08": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":1,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|12|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|12|2026-10": {
+                "totalDays": 2,
+                "json": "{\"att_+\":1,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":3,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|12|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|12|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|163|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|163|2026-08": {
+                "totalDays": 19,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":2,\"tot_leave_+\":19,\"sandwich_-\":2,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|163|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|163|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|163|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|163|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|19|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|19|2026-08": {
+                "totalDays": 16,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":3,\"tot_leave_+\":16,\"sandwich_-\":3,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|19|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|19|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|19|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|19|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|54|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|54|2026-08": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":1,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|54|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|54|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|54|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|54|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|66|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|66|2026-08": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":1,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|66|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|66|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|66|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|66|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|6|2026-07": {
+                "totalDays": 4,
+                "json": "{\"att_+\":3,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":3,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|6|2026-08": {
+                "totalDays": 10,
+                "json": "{\"att_+\":6,\"holidays_+\":1,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":2,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|6|2026-09": {
+                "totalDays": 9,
+                "json": "{\"att_+\":8,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":3,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|6|2026-10": {
+                "totalDays": 2,
+                "json": "{\"att_+\":2,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|6|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|6|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|88|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|88|2026-08": {
+                "totalDays": 18,
+                "json": "{\"att_+\":0,\"holidays_+\":-1,\"weekoff_+\":3,\"tot_leave_+\":19,\"sandwich_-\":3,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|88|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|88|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|88|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "3|88|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|28|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|28|2026-08": {
+                "totalDays": 2,
+                "json": "{\"att_+\":2,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|28|2026-09": {
+                "totalDays": 1,
+                "json": "{\"att_+\":1,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|28|2026-10": {
+                "totalDays": 6,
+                "json": "{\"att_+\":5,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":3,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|28|2026-11": {
+                "totalDays": 1,
+                "json": "{\"att_+\":1,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|28|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|29|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|29|2026-08": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|29|2026-09": {
+                "totalDays": 1,
+                "json": "{\"att_+\":1,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|29|2026-10": {
+                "totalDays": 19,
+                "json": "{\"att_+\":16,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":1,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|29|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|29|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|33|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|33|2026-08": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|33|2026-09": {
+                "totalDays": 1,
+                "json": "{\"att_+\":1,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|33|2026-10": {
+                "totalDays": 18,
+                "json": "{\"att_+\":15,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":1,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|33|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|33|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|34|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|34|2026-08": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|34|2026-09": {
+                "totalDays": 1,
+                "json": "{\"att_+\":1,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|34|2026-10": {
+                "totalDays": 17,
+                "json": "{\"att_+\":14,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":1,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|34|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|34|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|35|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|35|2026-08": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|35|2026-09": {
+                "totalDays": 1,
+                "json": "{\"att_+\":1,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|35|2026-10": {
+                "totalDays": 21,
+                "json": "{\"att_+\":17,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|35|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|35|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|42|2026-07": {
+                "totalDays": 5,
+                "json": "{\"att_+\":4,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":3,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|42|2026-08": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|42|2026-09": {
+                "totalDays": 2,
+                "json": "{\"att_+\":2,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|42|2026-10": {
+                "totalDays": 25,
+                "json": "{\"att_+\":21,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|42|2026-11": {
+                "totalDays": 9,
+                "json": "{\"att_+\":7,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":3,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|42|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|49|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|49|2026-08": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|49|2026-09": {
+                "totalDays": 2,
+                "json": "{\"att_+\":1,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":3,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|49|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|49|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|49|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|50|2026-07": {
+                "totalDays": 2,
+                "json": "{\"att_+\":1,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":3,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|50|2026-08": {
+                "totalDays": 2,
+                "json": "{\"att_+\":1,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|50|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|50|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|50|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|50|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|61|2026-07": {
+                "totalDays": 16,
+                "json": "{\"att_+\":13,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":1,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|61|2026-08": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|61|2026-09": {
+                "totalDays": 1,
+                "json": "{\"att_+\":1,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|61|2026-10": {
+                "totalDays": 17,
+                "json": "{\"att_+\":14,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":1,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|61|2026-11": {
+                "totalDays": 7,
+                "json": "{\"att_+\":5,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":3,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|61|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|63|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|63|2026-08": {
+                "totalDays": 6,
+                "json": "{\"att_+\":1,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":5,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|63|2026-09": {
+                "totalDays": 1,
+                "json": "{\"att_+\":1,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|63|2026-10": {
+                "totalDays": 18,
+                "json": "{\"att_+\":15,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":1,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|63|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "6|63|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|386|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|386|2026-08": {
+                "totalDays": 31,
+                "json": "{\"att_+\":26,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|386|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|386|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|386|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|386|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|387|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|387|2026-08": {
+                "totalDays": 31,
+                "json": "{\"att_+\":26,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|387|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|387|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|387|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|387|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|388|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|388|2026-08": {
+                "totalDays": 31,
+                "json": "{\"att_+\":26,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|388|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|388|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|388|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|388|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|389|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|389|2026-08": {
+                "totalDays": 31,
+                "json": "{\"att_+\":26,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|389|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|389|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|389|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|389|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|390|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|390|2026-08": {
+                "totalDays": 31,
+                "json": "{\"att_+\":26,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|390|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|390|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|390|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|390|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|391|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|391|2026-08": {
+                "totalDays": 31,
+                "json": "{\"att_+\":26,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|391|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|391|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|391|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|391|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|392|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|392|2026-08": {
+                "totalDays": 31,
+                "json": "{\"att_+\":26,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|392|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|392|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|392|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|392|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|393|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|393|2026-08": {
+                "totalDays": 31,
+                "json": "{\"att_+\":26,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|393|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|393|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|393|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|393|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|394|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|394|2026-08": {
+                "totalDays": 31,
+                "json": "{\"att_+\":26,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|394|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|394|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|394|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|394|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|395|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|395|2026-08": {
+                "totalDays": 31,
+                "json": "{\"att_+\":26,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|395|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|395|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|395|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|395|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|396|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|396|2026-08": {
+                "totalDays": 31,
+                "json": "{\"att_+\":26,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|396|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|396|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|396|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|396|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|44|2026-07": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|44|2026-08": {
+                "totalDays": 31,
+                "json": "{\"att_+\":26,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":0,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|44|2026-09": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|44|2026-10": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|44|2026-11": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":5,\"tot_leave_+\":0,\"sandwich_-\":5,\"lwp_-\":0,\"sat_late-\":0}"
+            },
+            "7|44|2026-12": {
+                "totalDays": 0,
+                "json": "{\"att_+\":0,\"holidays_+\":0,\"weekoff_+\":4,\"tot_leave_+\":0,\"sandwich_-\":4,\"lwp_-\":0,\"sat_late-\":0}"
+            }
+        },
+        "balances": {
+            "3|12|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "3|12|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 5,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 6,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0.25,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 11.25,
+                    "remaining": 0
+                }
+            },
+            "3|163|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "3|163|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 12.5,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 12.5,
+                    "remaining": 0
+                }
+            },
+            "3|19|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "3|19|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 16.5,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 5,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0.25,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 21.75,
+                    "remaining": 0
+                }
+            },
+            "3|54|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "3|54|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 5,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 6,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0.25,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 11.25,
+                    "remaining": 0
+                }
+            },
+            "3|66|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "3|66|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 2,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 3,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0.25,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 5.25,
+                    "remaining": 0
+                }
+            },
+            "3|6|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "3|6|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 4,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 6,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0.25,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 10.25,
+                    "remaining": 0
+                }
+            },
+            "3|88|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "3|88|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 11,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Condolence Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Earned Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Hospitalization Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Maternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Medical Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paternity Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 2,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "test",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 13,
+                    "remaining": 0
+                }
+            },
+            "6|28|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 5,
+                        "used": 0,
+                        "remaining": 5
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 10,
+                        "used": 0,
+                        "remaining": 10
+                    }
+                ],
+                "overall": {
+                    "total": 15,
+                    "used": 0,
+                    "remaining": 15
+                }
+            },
+            "6|28|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "6|29|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 5,
+                        "used": 0,
+                        "remaining": 5
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 10,
+                        "used": 0,
+                        "remaining": 10
+                    }
+                ],
+                "overall": {
+                    "total": 15,
+                    "used": 0,
+                    "remaining": 15
+                }
+            },
+            "6|29|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "6|33|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 5,
+                        "used": 0,
+                        "remaining": 5
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 10,
+                        "used": 0,
+                        "remaining": 10
+                    }
+                ],
+                "overall": {
+                    "total": 15,
+                    "used": 0,
+                    "remaining": 15
+                }
+            },
+            "6|33|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "6|34|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 5,
+                        "used": 0,
+                        "remaining": 5
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 10,
+                        "used": 0,
+                        "remaining": 10
+                    }
+                ],
+                "overall": {
+                    "total": 15,
+                    "used": 0,
+                    "remaining": 15
+                }
+            },
+            "6|34|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "6|35|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 5,
+                        "used": 0,
+                        "remaining": 5
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 10,
+                        "used": 0,
+                        "remaining": 10
+                    }
+                ],
+                "overall": {
+                    "total": 15,
+                    "used": 0,
+                    "remaining": 15
+                }
+            },
+            "6|35|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "6|42|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 5,
+                        "used": 0,
+                        "remaining": 5
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 10,
+                        "used": 0,
+                        "remaining": 10
+                    }
+                ],
+                "overall": {
+                    "total": 15,
+                    "used": 0,
+                    "remaining": 15
+                }
+            },
+            "6|42|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "6|49|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 5,
+                        "used": 0,
+                        "remaining": 5
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 10,
+                        "used": 0,
+                        "remaining": 10
+                    }
+                ],
+                "overall": {
+                    "total": 15,
+                    "used": 0,
+                    "remaining": 15
+                }
+            },
+            "6|49|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "6|50|2025": {
+                "leave_types": [],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "6|50|2026": {
+                "leave_types": [],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "6|61|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 5,
+                        "used": 0,
+                        "remaining": 5
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 10,
+                        "used": 0,
+                        "remaining": 10
+                    }
+                ],
+                "overall": {
+                    "total": 15,
+                    "used": 0,
+                    "remaining": 15
+                }
+            },
+            "6|61|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "6|63|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 5,
+                        "used": 0,
+                        "remaining": 5
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 10,
+                        "used": 0,
+                        "remaining": 10
+                    }
+                ],
+                "overall": {
+                    "total": 15,
+                    "used": 0,
+                    "remaining": 15
+                }
+            },
+            "6|63|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave",
+                        "total": 0,
+                        "used": 3,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 3,
+                    "remaining": 0
+                }
+            },
+            "7|386|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|386|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|387|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|387|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|388|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|388|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|389|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|389|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|390|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|390|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|391|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|391|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|392|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|392|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|393|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|393|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|394|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|394|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|395|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|395|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|396|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|396|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|44|2025": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            },
+            "7|44|2026": {
+                "leave_types": [
+                    {
+                        "leave_type": "Casual Leave (CL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Paid Leave (PL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    },
+                    {
+                        "leave_type": "Sick Leave (SL)",
+                        "total": 0,
+                        "used": 0,
+                        "remaining": 0
+                    }
+                ],
+                "overall": {
+                    "total": 0,
+                    "used": 0,
+                    "remaining": 0
+                }
+            }
+        }
+    }
+}

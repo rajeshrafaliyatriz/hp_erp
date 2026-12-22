@@ -261,7 +261,9 @@ class OrganizationProfileController extends Controller
 
         $logo = $this->storeLogo($request, 'logo');
 
-        DB::transaction(function () use ($data, $tenant, $actor, $logo, $request) {
+        $orgId = null;
+
+        DB::transaction(function () use ($data, $tenant, $actor, $logo, $request, &$orgId) {
             $existing = DB::table('org_details')->where('sub_institute_id', $tenant)->first(['id']);
 
             $columns = [
@@ -354,6 +356,7 @@ class OrganizationProfileController extends Controller
         return response()->json([
             'status' => true,
             'message' => 'Your organisation details are saved.',
+            'data' => ['id' => $orgId],
         ]);
     }
 

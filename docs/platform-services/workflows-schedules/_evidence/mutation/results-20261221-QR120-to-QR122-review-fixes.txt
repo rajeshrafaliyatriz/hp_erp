@@ -1,0 +1,12 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-21 11:16
+baseline (no mutation): OK (644 tests, 2936 assertions)
+
+QR-120 CAUGHT               a busy offer lock fails the onboarding step instead of asking the engine to try again later
+        by: test_a_busy_offer_lock_makes_the_step_wait_for_a_retry_and_does_not_fail_the_run
+QR-121 CAUGHT               a question opened by a first attempt that died before its notice is never announced on a later look
+        by: test_a_question_whose_first_notice_was_never_recorded_tells_the_people_on_the_next_look_and_only_once
+QR-122 CAUGHT               the factory refuses a busy lock with a plain exception, so a workflow cannot tell it from a failure
+        by: test_a_caller_who_must_make_the_journey_does_not_while_another_caller_is_making_it_and_says_why_in_words
+
+TOTAL: CAUGHT 3, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

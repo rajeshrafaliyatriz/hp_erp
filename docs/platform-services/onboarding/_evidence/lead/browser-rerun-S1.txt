@@ -1,0 +1,12 @@
+PASS S1 title and the three tabs (Organisation setup, My start, People) are there
+PASS S1 the page never mentions Integrations
+PASS S1 an administrator lands on Organisation setup, the tab that is their job
+PASS S1 the module list has 5 journeys with setup steps for this administrator: organization, talent, competency, crm, platform
+PASS S1 steps are listed (finished ones are tucked under Show completed)
+PASS S1 exactly ONE button opens a screen (the next step's), no second competing primary action
+PASS S1 axe on the guide: no violations
+PASS S1 People lists 8 people with a header
+PASS S1 My start lists the administrator's own first steps
+PASS S1 no console errors, no page errors, no refused or failed requests
+
+== 0 failure(s) ==

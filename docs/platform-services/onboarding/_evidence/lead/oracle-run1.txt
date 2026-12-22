@@ -1,0 +1,255 @@
+PASS a_admin overview answers 200
+PASS a_admin journey organization answers 200
+PASS a_admin journey hrms answers 200
+PASS a_admin journey talent answers 200
+PASS a_admin journey lms answers 200
+PASS a_admin journey competency answers 200
+PASS a_admin journey task answers 200
+PASS a_admin journey crm answers 200
+PASS a_admin journey platform answers 200
+PASS a_admin P2: nothing is shown that the rights SQL does not allow
+PASS a_admin P2: nothing the rights SQL allows is missing
+FAIL a_admin P1: every step shown is a screen the sidebar grants (right included)  -> SHOWN-BUT-NOT-IN-SIDEBAR crm.ticket
+PASS a_admin P1: every sidebar-granted screen of the audience has its step
+PASS a_admin organization overview.setup agrees with the step list (scope org)
+PASS a_admin organization overview.mine agrees with the step list (scope user)
+PASS a_admin hrms overview.setup agrees with the step list (scope org)
+PASS a_admin hrms overview.mine agrees with the step list (scope user)
+PASS a_admin talent overview.setup agrees with the step list (scope org)
+PASS a_admin talent overview.mine agrees with the step list (scope user)
+PASS a_admin lms overview.setup agrees with the step list (scope org)
+PASS a_admin lms overview.mine agrees with the step list (scope user)
+PASS a_admin competency overview.setup agrees with the step list (scope org)
+PASS a_admin competency overview.mine agrees with the step list (scope user)
+PASS a_admin task overview.setup agrees with the step list (scope org)
+PASS a_admin task overview.mine agrees with the step list (scope user)
+PASS a_admin crm overview.setup agrees with the step list (scope org)
+PASS a_admin crm overview.mine agrees with the step list (scope user)
+PASS a_admin platform overview.setup agrees with the step list (scope org)
+PASS a_admin platform overview.mine agrees with the step list (scope user)
+PASS a_hr overview answers 200
+PASS a_hr journey organization answers 200
+PASS a_hr journey hrms answers 200
+PASS a_hr journey talent answers 200
+PASS a_hr journey lms answers 200
+PASS a_hr journey competency answers 200
+PASS a_hr journey task answers 200
+PASS a_hr journey platform answers 200
+PASS a_hr P2: nothing is shown that the rights SQL does not allow
+PASS a_hr P2: nothing the rights SQL allows is missing
+FAIL a_hr P1: every step shown is a screen the sidebar grants (right included)  -> SHOWN-BUT-NOT-IN-SIDEBAR organization.centers,competency.readiness
+PASS a_hr P1: every sidebar-granted screen of the audience has its step
+PASS a_hr hidden journey crm answers 404
+PASS a_hr hidden journey crm leaks no steps
+PASS a_hr organization overview.setup agrees with the step list (scope org)
+PASS a_hr organization overview.mine agrees with the step list (scope user)
+PASS a_hr hrms overview.setup agrees with the step list (scope org)
+PASS a_hr hrms overview.mine agrees with the step list (scope user)
+PASS a_hr talent overview.setup agrees with the step list (scope org)
+PASS a_hr talent overview.mine agrees with the step list (scope user)
+PASS a_hr lms overview.setup agrees with the step list (scope org)
+PASS a_hr lms overview.mine agrees with the step list (scope user)
+PASS a_hr competency overview.setup agrees with the step list (scope org)
+PASS a_hr competency overview.mine agrees with the step list (scope user)
+PASS a_hr task overview.setup agrees with the step list (scope org)
+PASS a_hr task overview.mine agrees with the step list (scope user)
+PASS a_hr platform overview.setup agrees with the step list (scope org)
+PASS a_hr platform overview.mine agrees with the step list (scope user)
+PASS a_sales overview answers 200
+PASS a_sales journey crm answers 200
+PASS a_sales P2: nothing is shown that the rights SQL does not allow
+PASS a_sales P2: nothing the rights SQL allows is missing
+FAIL a_sales P1: every step shown is a screen the sidebar grants (right included)  -> SHOWN-BUT-NOT-IN-SIDEBAR crm.organization,crm.contact,crm.lead,crm.deal
+PASS a_sales P1: every sidebar-granted screen of the audience has its step
+PASS a_sales hidden journey organization answers 404
+PASS a_sales hidden journey organization leaks no steps
+PASS a_sales hidden journey hrms answers 404
+PASS a_sales hidden journey hrms leaks no steps
+PASS a_sales hidden journey talent answers 404
+PASS a_sales hidden journey talent leaks no steps
+PASS a_sales hidden journey lms answers 404
+PASS a_sales hidden journey lms leaks no steps
+PASS a_sales hidden journey competency answers 404
+PASS a_sales hidden journey competency leaks no steps
+PASS a_sales hidden journey task answers 404
+PASS a_sales hidden journey task leaks no steps
+PASS a_sales hidden journey platform answers 404
+PASS a_sales hidden journey platform leaks no steps
+PASS a_sales crm overview.setup agrees with the step list (scope org)
+PASS a_sales crm overview.mine agrees with the step list (scope user)
+PASS a_emp overview answers 200
+PASS a_emp P2: nothing is shown that the rights SQL does not allow
+PASS a_emp P2: nothing the rights SQL allows is missing
+PASS a_emp P1: every step shown is a screen the sidebar grants (right included)
+PASS a_emp P1: every sidebar-granted screen of the audience has its step
+PASS a_emp hidden journey organization answers 404
+PASS a_emp hidden journey organization leaks no steps
+PASS a_emp hidden journey hrms answers 404
+PASS a_emp hidden journey hrms leaks no steps
+PASS a_emp hidden journey talent answers 404
+PASS a_emp hidden journey talent leaks no steps
+PASS a_emp hidden journey lms answers 404
+PASS a_emp hidden journey lms leaks no steps
+PASS a_emp hidden journey competency answers 404
+PASS a_emp hidden journey competency leaks no steps
+PASS a_emp hidden journey task answers 404
+PASS a_emp hidden journey task leaks no steps
+PASS a_emp hidden journey crm answers 404
+PASS a_emp hidden journey crm leaks no steps
+PASS a_emp hidden journey platform answers 404
+PASS a_emp hidden journey platform leaks no steps
+PASS a_plain overview answers 200
+PASS a_plain P2: nothing is shown that the rights SQL does not allow
+PASS a_plain P2: nothing the rights SQL allows is missing
+PASS a_plain P1: every step shown is a screen the sidebar grants (right included)
+PASS a_plain P1: every sidebar-granted screen of the audience has its step
+PASS a_plain hidden journey organization answers 404
+PASS a_plain hidden journey organization leaks no steps
+PASS a_plain hidden journey hrms answers 404
+PASS a_plain hidden journey hrms leaks no steps
+PASS a_plain hidden journey talent answers 404
+PASS a_plain hidden journey talent leaks no steps
+PASS a_plain hidden journey lms answers 404
+PASS a_plain hidden journey lms leaks no steps
+PASS a_plain hidden journey competency answers 404
+PASS a_plain hidden journey competency leaks no steps
+PASS a_plain hidden journey task answers 404
+PASS a_plain hidden journey task leaks no steps
+PASS a_plain hidden journey crm answers 404
+PASS a_plain hidden journey crm leaks no steps
+PASS a_plain hidden journey platform answers 404
+PASS a_plain hidden journey platform leaks no steps
+FAIL a_off overview answers 200  -> got 401
+PASS a_norole overview answers 200
+PASS a_norole P2: nothing is shown that the rights SQL does not allow
+PASS a_norole P2: nothing the rights SQL allows is missing
+PASS a_norole P1: every step shown is a screen the sidebar grants (right included)
+PASS a_norole P1: every sidebar-granted screen of the audience has its step
+PASS a_norole hidden journey organization answers 404
+PASS a_norole hidden journey organization leaks no steps
+PASS a_norole hidden journey hrms answers 404
+PASS a_norole hidden journey hrms leaks no steps
+PASS a_norole hidden journey talent answers 404
+PASS a_norole hidden journey talent leaks no steps
+PASS a_norole hidden journey lms answers 404
+PASS a_norole hidden journey lms leaks no steps
+PASS a_norole hidden journey competency answers 404
+PASS a_norole hidden journey competency leaks no steps
+PASS a_norole hidden journey task answers 404
+PASS a_norole hidden journey task leaks no steps
+PASS a_norole hidden journey crm answers 404
+PASS a_norole hidden journey crm leaks no steps
+PASS a_norole hidden journey platform answers 404
+PASS a_norole hidden journey platform leaks no steps
+PASS b_admin overview answers 200
+PASS b_admin journey organization answers 200
+PASS b_admin journey competency answers 200
+PASS b_admin P2: nothing is shown that the rights SQL does not allow
+PASS b_admin P2: nothing the rights SQL allows is missing
+FAIL b_admin P1: every step shown is a screen the sidebar grants (right included)  -> SHOWN-BUT-NOT-IN-SIDEBAR competency.competencies,competency.good_looks_like,competency.framework
+PASS b_admin P1: every sidebar-granted screen of the audience has its step
+PASS b_admin hidden journey hrms answers 404
+PASS b_admin hidden journey hrms leaks no steps
+PASS b_admin hidden journey talent answers 404
+PASS b_admin hidden journey talent leaks no steps
+PASS b_admin hidden journey lms answers 404
+PASS b_admin hidden journey lms leaks no steps
+PASS b_admin hidden journey task answers 404
+PASS b_admin hidden journey task leaks no steps
+PASS b_admin hidden journey crm answers 404
+PASS b_admin hidden journey crm leaks no steps
+PASS b_admin hidden journey platform answers 404
+PASS b_admin hidden journey platform leaks no steps
+PASS b_admin organization overview.setup agrees with the step list (scope org)
+PASS b_admin organization overview.mine agrees with the step list (scope user)
+PASS b_admin competency overview.setup agrees with the step list (scope org)
+PASS b_admin competency overview.mine agrees with the step list (scope user)
+PASS b_hr overview answers 200
+PASS b_hr journey organization answers 200
+PASS b_hr journey competency answers 200
+PASS b_hr P2: nothing is shown that the rights SQL does not allow
+PASS b_hr P2: nothing the rights SQL allows is missing
+FAIL b_hr P1: every step shown is a screen the sidebar grants (right included)  -> SHOWN-BUT-NOT-IN-SIDEBAR competency.competencies,competency.good_looks_like,competency.framework
+PASS b_hr P1: every sidebar-granted screen of the audience has its step
+PASS b_hr hidden journey hrms answers 404
+PASS b_hr hidden journey hrms leaks no steps
+PASS b_hr hidden journey talent answers 404
+PASS b_hr hidden journey talent leaks no steps
+PASS b_hr hidden journey lms answers 404
+PASS b_hr hidden journey lms leaks no steps
+PASS b_hr hidden journey task answers 404
+PASS b_hr hidden journey task leaks no steps
+PASS b_hr hidden journey crm answers 404
+PASS b_hr hidden journey crm leaks no steps
+PASS b_hr hidden journey platform answers 404
+PASS b_hr hidden journey platform leaks no steps
+PASS b_hr organization overview.setup agrees with the step list (scope org)
+PASS b_hr organization overview.mine agrees with the step list (scope user)
+PASS b_hr competency overview.setup agrees with the step list (scope org)
+PASS b_hr competency overview.mine agrees with the step list (scope user)
+PASS b_emp overview answers 200
+PASS b_emp P2: nothing is shown that the rights SQL does not allow
+PASS b_emp P2: nothing the rights SQL allows is missing
+PASS b_emp P1: every step shown is a screen the sidebar grants (right included)
+PASS b_emp P1: every sidebar-granted screen of the audience has its step
+PASS b_emp hidden journey organization answers 404
+PASS b_emp hidden journey organization leaks no steps
+PASS b_emp hidden journey hrms answers 404
+PASS b_emp hidden journey hrms leaks no steps
+PASS b_emp hidden journey talent answers 404
+PASS b_emp hidden journey talent leaks no steps
+PASS b_emp hidden journey lms answers 404
+PASS b_emp hidden journey lms leaks no steps
+PASS b_emp hidden journey competency answers 404
+PASS b_emp hidden journey competency leaks no steps
+PASS b_emp hidden journey task answers 404
+PASS b_emp hidden journey task leaks no steps
+PASS b_emp hidden journey crm answers 404
+PASS b_emp hidden journey crm leaks no steps
+PASS b_emp hidden journey platform answers 404
+PASS b_emp hidden journey platform leaks no steps
+FAIL tenant 99701 organization.departments: API says absent, SQL says done  -> null
+FAIL tenant 99701 organization.people: API says absent, SQL says done  -> null
+FAIL tenant 99701 organization.profile: API says absent, SQL says not done  -> null
+FAIL tenant 99701 organization.roles: API says absent, SQL says not done  -> null
+PASS tenant 99703 organization.departments: API says todo, SQL says not done
+PASS tenant 99703 organization.people: API says done, SQL says done
+PASS tenant 99703 organization.profile: API says todo, SQL says not done
+PASS tenant 99703 organization.roles: API says done, SQL says done
+PASS no token: overview answers 401
+PASS a made-up token answers 401
+FAIL a_admin people: 200 for the administrator  -> got 401
+FAIL a_admin skip of an unknown step is 404  -> got 401
+FAIL a_admin seen with a bad body is 422  -> got 401
+FAIL a_hr people: 403 for everyone else  -> got 401
+FAIL a_hr skip of an unknown step is 404  -> got 401
+FAIL a_hr seen with a bad body is 422  -> got 401
+FAIL a_sales people: 403 for everyone else  -> got 401
+FAIL a_sales skip of an unknown step is 404  -> got 401
+FAIL a_sales seen with a bad body is 422  -> got 401
+FAIL a_emp people: 403 for everyone else  -> got 401
+FAIL a_emp skip of an unknown step is 404  -> got 401
+FAIL a_emp seen with a bad body is 422  -> got 401
+FAIL a_plain people: 403 for everyone else  -> got 401
+FAIL a_plain skip of an unknown step is 404  -> got 401
+FAIL a_plain seen with a bad body is 422  -> got 401
+FAIL a_off people: 403 for everyone else  -> got 401
+FAIL a_off skip of an unknown step is 404  -> got 401
+FAIL a_off seen with a bad body is 422  -> got 401
+FAIL a_norole people: 403 for everyone else  -> got 401
+FAIL a_norole skip of an unknown step is 404  -> got 401
+FAIL a_norole seen with a bad body is 422  -> got 401
+FAIL b_admin people: 200 for the administrator  -> got 403
+PASS b_admin skip of an unknown step is 404
+PASS b_admin seen with a bad body is 422
+PASS b_hr people: 403 for everyone else
+PASS b_hr skip of an unknown step is 404
+PASS b_hr seen with a bad body is 422
+PASS b_emp people: 403 for everyone else
+PASS b_emp skip of an unknown step is 404
+PASS b_emp seen with a bad body is 422
+FAIL acknowledging a derived step is 422  -> got 401 {"success":false,"message":"The authentication token is invalid.","data":null,"errors":null}
+FAIL a step the employee cannot see answers exactly like an unknown step  -> hidden=401 unknown=401
+PASS organisation B people never name organisation A people
+
+== 34 failure(s) ==

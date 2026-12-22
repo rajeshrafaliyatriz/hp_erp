@@ -1,0 +1,10 @@
+{
+  "name": "proof-mark-after",
+  "about": "PROOF 5a, the oracle can fail: a real leave-type create (which DOES change hrms_leave_types and DOES write a domain event) with the binlog mark taken AFTER the request on purpose, so the writes are not in the slice. A naive oracle would say NO-WRITE; this one must say ORACLE-ERROR because g2g_event shows an event of the organisation that the slice does not attribute to this process. It must never say EXPLAINED.",
+  "actions": [
+    {"id": "PF-1 late mark", "module": "hrms", "section": "leave", "actor": "a_admin", "method": "POST", "uri": "/api/leave/leave-types",
+     "body": {"leave_type": "AU late mark {{run}}", "annual_quota": 3, "status": true},
+     "debug": {"mark_after": true},
+     "expect": {"audit_module": "leave", "types_any": ["leave.type_created"], "tables_written_any": ["hrms_leave_types"]}}
+  ]
+}

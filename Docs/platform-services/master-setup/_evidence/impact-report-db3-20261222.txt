@@ -1,0 +1,32 @@
+DRY RUN: corrected leave counting from payroll month 2027-01; impact measured on 2026-10, 2026-11, 2026-12.
+
++--------------+---------+-----------+-------------------+-------------------------------+-------------+-------------------+
+| Organisation | Pending | Withdrawn | People (3 months) | Months locked with such leave | Setting now | Dry run           |
++--------------+---------+-----------+-------------------+-------------------------------+-------------+-------------------+
+| 1            | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 2            | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 3            | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 4            | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 5            | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 6            | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 7            | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 8            | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 9            | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 10           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 13           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 14           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 15           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 16           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 17           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 18           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 19           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 20           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 21           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 22           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 23           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 24           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 25           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 26           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
+| 27           | 0       | 0         | 0                 | 0                             | none        | would set 2027-01 |
++--------------+---------+-----------+-------------------+-------------------------------+-------------+-------------------+
+Nothing was written. Read the report with HR, then add --apply to write payroll.leave_count_from = 2027-01 for 25 organisation(s).

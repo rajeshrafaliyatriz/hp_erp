@@ -63,6 +63,10 @@ class OfferAcceptanceService
             return $this->fail('Application not found', 404);
         }
 
+        if (strcasecmp((string) $application->status, 'Rejected') === 0) {
+            return $this->fail('This candidate was rejected, so the offer can no longer be accepted. Move the application out of Rejected first if that was a mistake.', 422);
+        }
+
         if (!$application->email) {
             return $this->fail('This candidate has no email address, so an employee record cannot be created.', 422);
         }
@@ -82,53 +86,34 @@ class OfferAcceptanceService
         $posting = DB::table('talent_job_postings')
             ->where('id', $offer->job_id)
             ->where('sub_institute_id', $tenantId)
-            ->first(['department_id', 'title']);
+            ->first();
 
         $departmentId = $posting->department_id ?? null;
 
         /*
-         * THE JOB ROLE, WHICH A HIRE NEVER USED TO GET.
+         * THE JOB ROLE, WHICH A HIRE NEVER USED TO GET - and where it now comes from (revised 21 Dec 2026).
          *
-         * This path set department_id and nothing else about the person's role,
-         * so a candidate hired from an offer landed in the Employee Directory
-         * with an empty `allocated_standards` - no job role, and therefore no
-         * competency expectations, no role-based learning, and nothing for the
-         * 9-box or succession planning to read. Someone added by hand through
-         * the Add Employee wizard got one; the identical person arriving through
-         * recruitment did not.
+         * Without a role a hired candidate landed in the Employee Directory with an empty `allocated_standards`: no competency expectations, no role-based learning, nothing for
+         * the 9-box or succession planning to read, while someone added by hand through Add Employee got one.
          *
-         * ── WHY THE POSTING'S OWN jobrole_id IS NOT USED ────────────────────
-         *
-         * `talent_job_postings.jobrole_id` points at `s_jobrole`, the GLOBAL
-         * catalogue of 3,347 roles used to generate assessments.
-         * `tbluser.allocated_standards` holds an `s_user_jobrole` id - this
-         * tenant's own list. Measured: of 21 populated values, 14 exist in
-         * s_user_jobrole and ZERO exist in s_jobrole. Copying one into the other
-         * would be F-73 again in a new form: a plausible-looking number from the
-         * wrong table, silently detaching the employee from every join that
-         * reads it.
-         *
-         * So the posting's TITLE is resolved against this tenant's job roles.
-         * Measured on tenant 6: 12 of 13 posting titles match exactly.
-         *
-         * A miss leaves the column NULL - never the title text. An empty job
-         * role is visibly missing and can be set by hand; a name in an id column
-         * is corruption that looks like data.
+         * The first version used the posting's TITLE, because `talent_job_postings.jobrole_id` then pointed at the global `s_jobrole` catalogue and `tbluser.allocated_standards`
+         * holds an `s_user_jobrole` id (this organisation's own list). That is no longer true: the posting form now picks from the organisation's own list, so `jobrole_id` is an
+         * `s_user_jobrole` id. Measured on the dev data of 21 Dec 2026: tenant 3, 63 of 63 postings resolve in s_user_jobrole; tenant 6, 17 of 18; only 1 of 18 matches the global
+         * `s_jobrole`. So the posting's own choice is used FIRST (and checked to be a live role of THIS organisation); the exact title stays as the fallback for postings that
+         * predate the picker. A miss leaves the column NULL - never the title text: an empty role is visibly missing, a name in an id column is corruption that looks like data.
          */
-        $jobroleId = !empty($posting->title)
-            ? DB::table('s_user_jobrole')
-                ->where('sub_institute_id', $tenantId)
-                ->whereNull('deleted_at')
-                ->where('jobrole', $posting->title)
-                ->value('id')
-            : null;
+        $jobroleId = $this->jobroleFor($posting, $tenantId);
+
+        // The work centre. Add Employee fills it from the department's centre (rule R7, EmployeeCenterRules); a hire did not, so every hired person arrived with none. Best effort
+        // only: R8 ("a new employee must have a centre") is deliberately NOT enforced on this path, because accepting an offer must never fail over it.
+        $locationId = $departmentId ? \App\Services\Org\DepartmentCenterRules::centerOf($tenantId, (int) $departmentId) : null;
 
         // (2) Adopt an employee that already exists for this address rather than
         // creating a second one - the same person may have been added by hand.
         $employeeId = $this->employees->findByEmail($tenantId, $application->email);
 
         // The manager the offer named, re-checked for this organisation (QF12). See hiringManagerId().
-        $managerId = $this->hiringManagerId($offer, $tenantId);
+        $managerId = $this->hiringManagerId($offer, $tenantId, $posting);
         $created = false;
 
         try {
@@ -149,11 +134,12 @@ class OfferAcceptanceService
                     'joined_date'     => $offer->start_date,
                     // The Employee Directory's own manager field, which the profile card reads (QF12). Null when the offer named nobody usable.
                     'reporting_manager_id' => $managerId,
-                ], [
+                ] + ($locationId ? ['location_id' => $locationId] : []), [
                     'department_id'  => $departmentId,
+                    'location_id'    => $locationId,
                     'effective_date' => $offer->start_date,
                     'remarks'        => 'Hired from offer #' . $offer->id,
-                    'event_payload'  => ['offer_id' => (int) $offer->id, 'source' => 'offer_acceptance', 'via' => $decidedVia, 'jobrole_resolved' => (bool) $jobroleId],
+                    'event_payload'  => ['offer_id' => (int) $offer->id, 'source' => 'offer_acceptance', 'via' => $decidedVia, 'jobrole_resolved' => (bool) $jobroleId, 'location_resolved' => (bool) $locationId],
                 ]);
                 $created = true;
             }
@@ -168,7 +154,7 @@ class OfferAcceptanceService
         $this->recordDecision($existing, $offer, $application, $tenantId, $syear, $actorId, 'accepted', $decidedVia, $note, $employeeId);
 
         $invite = $created
-            ? $this->employees->issueInvite($application->email)
+            ? $this->employees->issueInvite($application->email, $tenantId)
             : ['sent' => false, 'error' => null];
 
         return [
@@ -201,10 +187,25 @@ class OfferAcceptanceService
             return ['ok' => true, 'status' => 200, 'message' => 'This offer was already declined.'];
         }
 
+        // An offer that a newer one replaced (expired) or that HR already closed (rejected) can no longer be answered. Its link used to stay live: declining it
+        // marked the candidate Rejected even while a newer offer was open or already accepted.
+        if (in_array($offer->status, ['expired', 'rejected'], true)) {
+            return $this->fail('This offer was replaced by a newer one or has been closed, so it can no longer be answered.', 422);
+        }
+
         $application = DB::table('talent_job_applications')
             ->where('id', $offer->application_id)
             ->where('sub_institute_id', $tenantId)
             ->first(['id', 'email']);
+
+        if ($application && DB::table('talent_offer_acceptances')
+                ->where('application_id', $application->id)
+                ->where('sub_institute_id', $tenantId)
+                ->where('decision', 'accepted')
+                ->whereNull('deleted_at')
+                ->exists()) {
+            return $this->fail('This candidate has already accepted an offer, so another one cannot be declined.', 422);
+        }
 
         DB::transaction(function () use ($existing, $offer, $application, $tenantId, $syear, $actorId, $decidedVia, $note) {
             $this->recordDecision($existing, $offer, $application, $tenantId, $syear, $actorId, 'declined', $decidedVia, $note, null, false);
@@ -238,21 +239,52 @@ class OfferAcceptanceService
      * (EmployeeDirectoryController::checkReferences). Anything else leaves the manager empty: an empty manager is visibly missing and can be set by hand, whereas another
      * organisation's person on a reporting line would be corruption that looks like data.
      */
-    private function hiringManagerId(object $offer, int $tenantId): ?int
+    private function hiringManagerId(object $offer, int $tenantId, ?object $posting = null): ?int
     {
-        $id = (int) ($offer->reportmanager ?? 0);
+        // The person the offer named wins; when it named nobody usable, the hiring manager chosen on the requisition (talent_job_postings.hiring_manager_id) is used.
+        foreach ([(int) ($offer->reportmanager ?? 0), (int) ($posting->hiring_manager_id ?? 0)] as $id) {
+            if ($id <= 0) {
+                continue;
+            }
 
-        if ($id <= 0) {
+            $belongsHere = DB::table('tbluser')
+                ->where('id', $id)
+                ->where('sub_institute_id', $tenantId)
+                ->whereNull('deleted_at')
+                ->exists();
+
+            if ($belongsHere) {
+                return $id;
+            }
+        }
+
+        return null;
+    }
+
+    /** The posting's own job role when it is a live role of this organisation, else the role whose name equals the posting title, else null. */
+    private function jobroleFor(?object $posting, int $tenantId): ?int
+    {
+        if (!$posting) {
             return null;
         }
 
-        $belongsHere = DB::table('tbluser')
-            ->where('id', $id)
-            ->where('sub_institute_id', $tenantId)
-            ->whereNull('deleted_at')
-            ->exists();
+        $roles = fn () => DB::table('s_user_jobrole')->where('sub_institute_id', $tenantId)->whereNull('deleted_at');
 
-        return $belongsHere ? $id : null;
+        if (!empty($posting->jobrole_id)) {
+            $id = $roles()->where('id', (int) $posting->jobrole_id)->value('id');
+            if ($id) {
+                return (int) $id;
+            }
+        }
+
+        if (!empty($posting->title)) {
+            $id = $roles()->where('jobrole', $posting->title)->value('id');
+            if ($id) {
+                return (int) $id;
+            }
+        }
+
+        return null;
     }
 
     private function existingAcceptance($offerId, int $tenantId)

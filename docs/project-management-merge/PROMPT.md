@@ -1,0 +1,22 @@
+# The sharpened prompt (approved by the owner on 22 Dec 2026)
+
+The owner's task rewritten "deeper, not bigger" after his four-question template (what a top professional would add, the rawest material, the methods and tools, what other than the assistant or the owner shows it is right). The exact original is in `_original/TASK-AS-PASTED.md`; every requirement of it is still here. Resume from `00-PROGRESS.md`.
+
+---
+
+**Merge Support Projects into Task Management → Project Management, with one interactive Gantt (hp_erp + g2gv0)**
+
+**Read first:** `CLAUDE.local.md`, `docs/agentic-crm/DB-RULES.md`, `docs/support-projects/CONTRACT.md` and `FINAL-REPORT-GUJARATI.md`, the memory index. Run `git status` on both repos: other sessions work in them; never overwrite their files; stage exact paths through a private index; branches Milan-2 / milan1 only; no worktrees; no agent starts agents; at most 3 agents with disjoint files and one written contract. Keep `docs/project-management-merge/00-PROGRESS.md`: my words verbatim (in `_original/`), plan, status, decisions, files changed, problems and fixes, checks and their results, exact next step. Update it after every task; after a compaction or new session re-read it and my words first, then continue without redoing finished work. Verify every claim in code, DB and both repos before building on it; tag claims verified / read in source / inferred / unverified. Give a one-line status with a rough percent every few steps.
+
+**Words.** *Project Management* = Task Management → Projects & Workstreams and its project detail. *Support Project* = a `task_management_projects` row with `project_kind='SUPPORT'` (merged 16 Dec, PRs #658/#455). Live DB = `live`/db3 (MariaDB 10.1.48, no JSON).
+
+**What I want.** One project system. A project can carry a Customer and a "Part of (main project)"; a Customer implementation is just such a project, shown inside Project Management. Remove the Support Projects menu, screens, duplicate API surface and logic after everything needed is merged. Existing projects, tickets, tasks, assignments and links are preserved. The interactive Gantt lives in Project Management and shows project tasks, employee tasks, assigned tasks, support/ticket tasks, project events and workstream tasks, with filters for project, workstream, employee, task type, status and date range, and keeps drag, resize, timeline navigation and expand/collapse. Every Gantt change saves through the one hardened schedule route and shows in Task Management, My Tasks, Task Calendar and Support; no duplicate task rows, no second scheduling logic, no hard-coded department/role/tenant names, no temporary fixes.
+
+**Interface.** Real people use it and cannot see the back end. Compact, professional, self-explanatory, consistent with the existing design system; no long screens, extra cards, explanatory paragraphs or prototype look. Use the web-researched design skills (Impeccable, and my approved unslop https://github.com/heydamir/unslop, plus web-design-guidelines) by invoking them, and save their notes.
+
+**Step 1 – raw evidence first** (saved in `_evidence/`): reverse-dependency inventory of everything naming Support Projects; read-only before-snapshot of live and dev (counts by `project_kind`, tickets, links, tasks, calendar events, leaf 515 and who holds its rights); route-list and route-manifest before; which of the 16 Dec Gantt behaviours need only a re-import.
+**Step 2 – decide in `CONTRACT.md`, short:** data model stays additive; one project API shape; the unified feed contract (scope, kinds, workstream, date window, cap); where the Gantt lives; the filter set; removal order; two-release deploy order. Argue each rejected option (flatten `project_kind`, keep a Support leaf, swap the Gantt engine) as hard as the chosen one.
+**Step 3 – build** back end, front end and design in parallel tracks against the contract; the lead integrates and re-runs what the agents report.
+**Checks:** only build, compile, route/migration safety and deployment checks. No separate manual or end-to-end phase; I review live myself. Never say comprehensive testing was done.
+**Deploy** by the existing process: push to Milan-2 / milan1, update the PRs; I merge and pull; two releases; the single live menu-retire step is dry-run first with a before-image and a restore.
+**Finish.** Check every requirement against the result, then give me a short summary in simple Gujarati: what was merged, what was removed, the exact live URLs to review, and what is not verified.

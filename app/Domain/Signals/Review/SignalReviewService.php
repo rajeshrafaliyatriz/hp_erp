@@ -222,7 +222,7 @@ final class SignalReviewService
             throw SignalReviewRefused::invalid(['contact_id' => ['That person is not listed for this signal\'s company.']]);
         }
         $q = DB::table('g2g_signal_contacts')->where('sub_institute_id', $tenantId)->where('company_id', (int) $signal->company_id)->where('id', $contactId);
-        if (Schema::hasColumn('g2g_signal_contacts', 'deleted_at')) {
+        if (\App\Support\ColumnExists::has('g2g_signal_contacts', 'deleted_at')) {
             $q->whereNull('deleted_at');
         }
 

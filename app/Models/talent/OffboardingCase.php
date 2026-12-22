@@ -41,6 +41,59 @@ class OffboardingCase extends Model
         'initiated', 'notice-period', 'clearance', 'exit-interview', 'awaiting-fnf',
     ];
 
+    /**
+     * Two vocabularies live in `status` (and `exit_type`) of the same table.
+     *
+     * The HR Offboarding centre has always written its own words ('Notice Period', 'Clearance', 'Closed', exit type 'voluntary'); the model above and the Employee's own resignation
+     * (My Talent, 21 Dec 2026) use the lower-case list. The centre must show an Employee's resignation in ITS columns, count it in ITS totals, and must not let a person with an open
+     * case (in either spelling) be given a second one. A withdrawn resignation is 'cancelled': over for everyone, hidden from the HR lists.
+     */
+    public const HR_WORDS = [
+        'initiated'      => 'Resignation Submitted',
+        'notice-period'  => 'Notice Period',
+        'clearance'      => 'Clearance',
+        'exit-interview' => 'Exit Interview',
+        'awaiting-fnf'   => 'Awaiting F&F',
+        'closed'         => 'Closed',
+    ];
+
+    /** Every spelling of "this exit is over" (finished or withdrawn). */
+    public const ENDED_STATUSES = ['Closed', 'closed', 'cancelled'];
+
+    /** The word the HR centre shows for a stored status ('' / NULL has always read as a submitted resignation there). */
+    public static function hrStatus(?string $status): string
+    {
+        $status = trim((string) $status);
+
+        return $status === '' ? 'Resignation Submitted' : (self::HR_WORDS[$status] ?? $status);
+    }
+
+    /** The exit type in the centre's two words: the Employee's own 'resignation' is a voluntary exit. */
+    public static function hrExitType(?string $type): string
+    {
+        $type = trim((string) $type);
+
+        return $type === '' || $type === 'resignation' ? 'voluntary' : $type;
+    }
+
+    /** Every stored spelling of one status word the HR centre uses (the centre's own and the model's). @return list<string> */
+    public static function spellings(string $hrWord): array
+    {
+        return array_values(array_unique(array_merge([$hrWord], array_keys(array_filter(self::HR_WORDS, fn ($word) => $word === $hrWord)))));
+    }
+
+    /** Narrow a query (model or builder) to cases that are still open. A NULL status reads as "Resignation Submitted" in the centre, so it is open. */
+    public static function whereOpen($query, string $column = 'status')
+    {
+        return $query->where(fn ($q) => $q->whereNull($column)->orWhereNotIn($column, self::ENDED_STATUSES));
+    }
+
+    /** Narrow a query to cases that were not withdrawn. */
+    public static function whereNotWithdrawn($query, string $column = 'status')
+    {
+        return $query->where(fn ($q) => $q->whereNull($column)->orWhere($column, '!=', 'cancelled'));
+    }
+
     protected $casts = [
         'sub_institute_id'    => 'integer',
         'employee_id'         => 'integer',

@@ -1,0 +1,56 @@
+FAIL S1 threw  -> page.goto: Timeout 180000ms exceeded.
+Call log:
+[2m  - navigating to "http://localhost:3000/platform-services/onboarding", waiting until "domcontentloaded"[22m
+
+PASS S2 a_admin: the nine-grid has an Onboarding tile pointing at the new page
+PASS S2 a_admin: no Integrations tile in the nine-grid
+PASS S2 a_admin: the old HR hiring tile is not in the nine-grid
+PASS S2 a_emp: the nine-grid has an Onboarding tile pointing at the new page
+PASS S2 a_emp: no Integrations tile in the nine-grid
+PASS S2 a_emp: the old HR hiring tile is not in the nine-grid
+PASS S2 b_emp: the nine-grid has an Onboarding tile pointing at the new page
+PASS S2 b_emp: no Integrations tile in the nine-grid
+PASS S2 b_emp: the old HR hiring tile is not in the nine-grid
+PASS S2 the module strip has an Onboarding pill that carries the module
+PASS S2 the module strip has NO Integrations pill
+PASS S2 from the strip the page is PINNED to the module: no module list, one journey
+PASS S2 the pinned page shows the HRMS journey
+FAIL S2 the pinned and central views agree on the same steps and statuses  -> pinned=2 central=0
+PASS S3 the next step has its button: "Open centers" (organization.centers)
+PASS S3 it opened a real screen of the product, marked with the step
+PASS S3 the return bar says "Back to checklist"
+PASS S3 back on the checklist, on the right tab
+PASS S3 no page errors on the way
+FAIL S4 threw  -> locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('#onboarding-step-organization.centers')[22m
+
+PASS S5 before: the departments step is not done
+FAIL S5 threw  -> locator.getAttribute: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('[data-step="organization.departments"]').first()[22m
+
+PASS S6 a_norole (no role): one plain sentence, no empty page
+PASS S6 a_norole: no step is shown
+FAIL S6 a_norole: no console errors or refused requests  -> {"console":["Failed to load resource: the server responded with a status of 400 (Bad Request)","Failed to load resource: the server responded with a status of 403 (Forbidden)","Failed to load resource: the server responded with a status of 400 (Bad Request)"],"page":[],"requests":[]}
+PASS S6 b_emp (nothing for this role): one plain sentence, no empty page
+PASS S6 b_emp: no step is shown
+PASS S6 b_emp: no console errors or refused requests
+PASS S7 a_admin: no horizontal scroll at 390 px
+PASS S7 a_admin: the module list is a native select
+PASS S7 a_admin: every control inside the guide is at least 40 px tall
+PASS S7 a_admin: axe on the guide: no violations
+PASS S7 a_emp: no horizontal scroll at 390 px
+PASS S7 a_emp: the module list is a native select
+PASS S7 a_emp: every control inside the guide is at least 40 px tall
+PASS S7 a_emp: axe on the guide: no violations
+PASS S8 Tab reaches the step rows
+PASS S8 Enter opens and closes a row
+PASS S8 Tab reaches the primary button that opens the real screen
+PASS S8 every step row and the primary button show a visible focus ring
+FAIL S8 threw  -> locator.focus: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Skip this step' })[22m
+
+
+== 6 failure(s) ==

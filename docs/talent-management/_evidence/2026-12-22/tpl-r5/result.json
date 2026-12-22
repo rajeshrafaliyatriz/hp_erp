@@ -1,0 +1,72 @@
+{
+  "label": "tpl-r5",
+  "steps": [
+    {
+      "name": "signed in",
+      "info": {
+        "at": "/dashboard"
+      }
+    },
+    {
+      "name": "templates tab",
+      "info": "Home\n>\nTalent Management\n>\nAdministration\nAdministration & Governance\nConfigure workflows, the hiring team and governance for the Talent Management module.\nAudit Logs\n0\nActive workflows\n9\nUser roles\n106\nAudit events, last 30 days\nWorkflows\nTemplates\nHiring team\nIntegrations\nConfiguration\nAudit & Compliance\nOffer letter templates\nThe letters your organisation sends with an offer. A template that is archived stays usable by the offers already using it.\nNew template\nTitle Status Used in Last changed\nStandard Offer Letter\nCreated by Scholar Clone\n Active No offers yet 22 Dec 2026"
+    },
+    {
+      "name": "new template sheet",
+      "info": "New template\nWrite the letter as you would write an email. A detail in curly brackets, like {candidate_name}, is filled in for each person.\nTitle\nLetter text\nBold\nItalic\nHeading\nBullet list\nNumbered list\nDivider\nStart a line with # for a heading, - for a bullet or 1. for a numbered line. Put ** around bold words and _ around italic words. A line with only --- draws a divider.\nInsert a detail\nChoose a detail\nPreview of the whole letter\nShown with sample details. Nothing is sent from here.\nStart writing and the whole letter appears here, with sample details.\nCancel\nSave template\nClose"
+    },
+    {
+      "name": "letter text typed",
+      "info": "Dear {candidate_name},\n\nWe are pleased to offer you the role of {position} at {company_name}.\n\nWhat we offer\n# \n- Salary: {salary}\n- Start date: {start_date}\n\nPlease reply by {deadline}.\n\nWarm regards,\n{signer_name}"
+    },
+    {
+      "name": "preview iframe",
+      "info": {
+        "sandboxAttr": "",
+        "letterTextStart": "EXAMPLE COMPANY PVT LTD HEADQUARTERS 12 Business Park, Ahmedabad, Gujarat 380015 CONTACT +91 79 5550 0100 hr@example.com WEBSITE www.example.com JOB OFFER STATUS: OFFER EXTENDED JOB OFFER Reference: #OFF-2027-00042 Dear Priya Sharma, We are pleased to offer you the role of Senior Accountant at Example Company Pvt Ltd. What we offer # Salary: 85,000 per month Start date: February 01, 2027 Please reply by January 29, 2027. Warm regards, Meera Joshi © 2026 Example Company Pvt Ltd. All rights reserved. | Private & Confidential"
+      }
+    },
+    {
+      "name": "after save",
+      "info": "New template\nWrite the letter as you would write an email. A detail in curly brackets, like {candidate_name}, is filled in for each person.\nActive\nLast changed 22 Dec 2026\nTitle\nLetter text\nBold\nItalic\nHeading\nBullet list\nNumbered list\nDivider\nStart a line with # for a heading, - for a bullet or 1. for a numbered line. Put ** around bold words and _ around italic words. A line with only --- draws a divider.\nInsert a detail\nChoose a detail\nPreview of the whole letter\nShown with sample details. Nothing is sent from here.\nArchive template\nSaved.\nCancel\nSave template\nClose"
+    },
+    {
+      "name": "list after save",
+      "info": "Home\n>\nTalent Management\n>\nAdministration\nAdministration & Governance\nConfigure workflows, the hiring team and governance for the Talent Management module.\nAudit Logs\n0\nActive workflows\n9\nUser roles\n106\nAudit events, last 30 days\nWorkflows\nTemplates\nHiring team\nIntegrations\nConfiguration\nAudit & Compliance\nOffer letter templates\nThe letters your organisation sends with an offer. A template that is archived stays usable by the offers already using it.\nNew template\nSaved “Offer for Developers (browser test)”.\nTitle Status Used in Last changed\nOffer for Developers (browser test)\nCreated by Scholar Clone\n Active No offers yet 22 Dec 2026\nStandard Offer Letter\nCreated by Scholar Clone\n Active No offers yet 22 Dec 2026"
+    },
+    {
+      "name": "archive confirm",
+      "info": "Archive “Offer for Developers (browser test)”?\nOffers that already use this template keep using it. It stops being offered for new offers, and you can restore it at any time.\nCancel\nArchive template"
+    },
+    {
+      "name": "after archive",
+      "info": "Edit template\nWrite the letter as you would write an email. A detail in curly brackets, like {candidate_name}, is filled in for each person.\nActive\nLast changed 22 Dec 2026\nTitle\nLetter text\nBold\nItalic\nHeading\nBullet list\nNumbered list\nDivider\nStart a line with # for a heading, - for a bullet or 1. for a numbered line. Put ** around bold words and _ around italic words. A line with only --- draws a divider.\nInsert a detail\nLoading details…\nPreview of the whole letter\nShown with sample details. "
+    }
+  ],
+  "requests": [
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear \"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name}\"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of \"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position}\"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position} at \"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position} at {company_name}\"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position} at {company_name}.\\n\\nWhat we offer\\n# \\n- Salary: \"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position} at {company_name}.\\n\\nWhat we offer\\n# \\n- Salary: {salary}\"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position} at {company_name}.\\n\\nWhat we offer\\n# \\n- Salary: {salary}\\n- Start date: \"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position} at {company_name}.\\n\\nWhat we offer\\n# \\n- Salary: {salary}\\n- Start date: {start_date}\"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position} at {company_name}.\\n\\nWhat we offer\\n# \\n- Salary: {salary}\\n- Start date: {start_date}\\n\\nPlease reply by \"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position} at {company_name}.\\n\\nWhat we offer\\n# \\n- Salary: {salary}\\n- Start date: {start_date}\\n\\nPlease reply by {deadline}\"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position} at {company_name}.\\n\\nWhat we offer\\n# \\n- Salary: {salary}\\n- Start date: {start_date}\\n\\nPlease reply by {deadline}.\\n\\nWarm regards,\\n\"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position} at {company_name}.\\n\\nWhat we offer\\n# \\n- Salary: {salary}\\n- Start date: {start_date}\\n\\nPlease reply by {deadline}.\\n\\nWarm regards,\\n{signer_name}\"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates {\"title\":\"Offer for Developers (browser test)\",\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position} at {company_name}.\\n\\nWhat we offer\\n# \\n- Salary: {salary}\\n- Start date: {start_date}\\n\\nPlease reply by {deadline}.\\n\\nWarm regards,\\n{signer_name}\"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position} at {company_name}.\\n\\nWhat we offer\\n#\\n\\n- Salary: {salary}\\n- Start date: {start_date}\\n\\nPlease reply by {deadline}.\\n\\nWarm regards,\\n{signer_name}\"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/preview {\"body\":\"Dear {candidate_name},\\n\\nWe are pleased to offer you the role of {position} at {company_name}.\\n\\nWhat we offer\\n#\\n\\n- Salary: {salary}\\n- Start date: {start_date}\\n\\nPlease reply by {deadline}.\\n\\nWarm regards,\\n{signer_name}\"}",
+    "POST http://127.0.0.1:8000/api/talent/admin/offer-templates/2/archive {}"
+  ],
+  "problems": [
+    "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+    "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+    "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+  ]
+}

@@ -1,0 +1,8 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-18 10:37
+baseline (no mutation): OK (627 tests, 2851 assertions)
+
+QR-107 CAUGHT               omitting disabled on save re-enables an existing disabled task
+        by: test_saving_without_disabled_does_not_reenable_a_task_that_is_already_off
+
+TOTAL: CAUGHT 1, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

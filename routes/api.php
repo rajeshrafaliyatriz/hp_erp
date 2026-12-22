@@ -347,7 +347,11 @@ Route::resource('job-applications', talent_jobapplicationcontroller::class)
 Route::post('job-postings', [talent_jobpostingcontroller::class, 'store'])
     ->middleware('anyaccess:admin+hr,/module/talent-management/recruitment@view')
     ->name('job-postings.store');
-Route::resource('job-postings', talent_jobpostingcontroller::class)->except(['store', 'update', 'destroy']);
+// READS carry the same gate as the writes below: the Recruitment page right, or the administrator/HR role. This list (every status, with the salary band) was readable
+// by ANY signed-in employee token - 20 postings, 19 of them Inactive, all with a salary band, returned to an Employee login on 21 Dec 2026. The only caller is the
+// Recruitment screen (services/talent/recruitment.ts); the public careers page uses CareersController.
+Route::resource('job-postings', talent_jobpostingcontroller::class)->except(['store', 'update', 'destroy'])
+    ->middleware('anyaccess:admin+hr,/module/talent-management/recruitment@view');
 // Editing and deleting a posting (delete cascades to its applications, interviews and offers) had
 // the same hole as store(); same gate, same Recruitment page right. URLs and route names unchanged.
 // The gate is the page right OR the administrator/HR role, so an admin in an organisation whose
@@ -358,7 +362,8 @@ Route::match(['put', 'patch'], 'job-postings/{job_posting}', [talent_jobpostingc
 Route::delete('job-postings/{job_posting}', [talent_jobpostingcontroller::class, 'destroy'])
     ->middleware('anyaccess:admin+hr,/module/talent-management/recruitment@view')
     ->name('job-postings.destroy');
-Route::get('/talent/team-overview', [talent_jobpostingcontroller::class, 'getHiringStatus']);
+Route::get('/talent/team-overview', [talent_jobpostingcontroller::class, 'getHiringStatus'])
+    ->middleware('profile:admin,hr,recruiter,executive,auditor');
 // ROUND 5. The internal sign-off talent.recruitment.requisition declares,
 // for a posting a platform chain has gated before it can go live.
 Route::post('job-postings/{id}/decision', [talent_jobpostingcontroller::class, 'decideRequisition'])
@@ -459,10 +464,16 @@ Route::get('talent-offer-letter/{offerId}', [TalentOfferController::class, 'getO
 Route::get('talent-templates', [TalentOfferController::class, 'getTemplates'])
     ->middleware('profile:admin,hr,recruiter');
 
-Route::post('/talent-acquisition/kpis', [TalentAcquisitionController::class, 'getKpis'])->middleware('api.token');
-Route::post('/talent-acquisition/dropoff', [CandidateDropoffController::class, 'getDropoff']);
-Route::post('/talent-acquisition/funnel', [CandidateDropoffController::class, 'getFunnelData']);
-Route::post('/talent-acquisition/requisitions', [CandidateDropoffController::class, 'getRequisitions']);
+// Talent-acquisition aggregates expose candidate pipeline counts and requisition
+// details. They belong to the same recruiting surface as applications, offers,
+// interviews and screening; a valid token alone must not make them available to
+// ordinary employees.
+Route::middleware('profile:admin,hr,recruiter')->group(function () {
+    Route::post('/talent-acquisition/kpis', [TalentAcquisitionController::class, 'getKpis']);
+    Route::post('/talent-acquisition/dropoff', [CandidateDropoffController::class, 'getDropoff']);
+    Route::post('/talent-acquisition/funnel', [CandidateDropoffController::class, 'getFunnelData']);
+    Route::post('/talent-acquisition/requisitions', [CandidateDropoffController::class, 'getRequisitions']);
+});
 
 Route::post('designation_leave', [HrmsLeaveController::class, 'store'])->middleware('api.token');
 
@@ -1849,6 +1860,7 @@ Route::prefix('shifts')->middleware('api.token')->group(function () {
     Route::middleware('profile:admin,hr')->group(function () {
         Route::post('/', [\App\Http\Controllers\HRMS\ShiftController::class, 'store']);
         Route::post('/assign', [\App\Http\Controllers\HRMS\ShiftController::class, 'assign']);
+        Route::post('/check', [\App\Http\Controllers\HRMS\ShiftController::class, 'check']);
         Route::put('/{id}', [\App\Http\Controllers\HRMS\ShiftController::class, 'update'])->whereNumber('id');
         Route::delete('/{id}', [\App\Http\Controllers\HRMS\ShiftController::class, 'destroy'])->whereNumber('id');
     });
@@ -2136,7 +2148,9 @@ Route::delete('skill_library/competency/{id}', [skillLibraryController::class, '
 */
 Route::resource('skill_library', skillLibraryController::class)->names('api.skill_library');
 Route::get('/positions', [InterviewController::class, 'getPositions']);
-Route::get('/interviewers', [InterviewController::class, 'getInterviewers']);
+// Despite the name this lists SHORTLISTED CANDIDATES (name, e-mail, mobile). It had no role gate, so any signed-in employee token could read them (runtime-confirmed
+// 21 Dec 2026 with an Employee login). The Talent screens never call it - panel members come from /interview-panel/users below.
+Route::get('/interviewers', [InterviewController::class, 'getInterviewers'])->middleware('profile:admin,hr,recruiter');
 Route::get('/get-employee-tasks', [AJAXController::class, 'getUsersMappings'])->middleware('api.token');
 
 Route::get('/interview-panel/users', [talent_interviewpanelController::class, 'getInterviewers'])
@@ -2164,13 +2178,13 @@ Route::get('/feedback/{id}', [feedbackController::class, 'getFeedback'])
 | on admin,hr,recruiter would stop interviewers doing the one thing they are
 | there to do.
 |
-| It is not correctly guarded either: the controller does not check that the
-| caller is on the panel for the interview being scored. That check belongs
-| with the decision-payload fix in Sprint 3, which already rewrites this
-| contract. Recorded here so the gap is visible at the point the route is
-| declared, rather than looking like an oversight.
+| The route now requires a valid API token and the controller checks that the
+| ordinary caller is assigned to the matching interview schedule. Recruiting
+| operators keep their existing operational path; the controller still owns
+| the tenant and relationship checks.
 */
-Route::post('/evaluation', [feedbackController::class, 'storeFeedback']);
+Route::post('/evaluation', [feedbackController::class, 'storeFeedback'])
+    ->middleware('api.token');
 
 Route::get('/pending-feedback', [feedbackController::class, 'getPendingFeedback'])
     ->middleware('profile:admin,hr,recruiter');
@@ -2426,6 +2440,17 @@ Route::prefix('task-management')->middleware('task.sanitize')->group(function ()
     Route::delete('/calendar/shares/{id}', [CalendarShareController::class, 'destroy'])->whereNumber('id');
     Route::get('/calendar/feeds', [CalendarShareController::class, 'feeds']);
     Route::get('/projects/options', [ProjectController::class, 'options']);
+    // Customer implementations and linked tickets under Project Management (Docs/project-management-merge/CONTRACT.md 3.3). Static paths first. The picker needs the same tier as creating or
+    // changing a project (it lists the customers); the ticket routes read like the project (its visibility, 404 for another organisation) and write with project.manage (+ the Tickets view
+    // right to read ticket text). None of them asks for a right on the Support Projects row; `any_project_kind` lets them work on a project of either kind.
+    Route::get('/projects/implementation-options', [ProjectController::class, 'supportOptions'])->middleware('task.permission:project.create');
+    Route::get('/projects/ticket-options', [\App\Http\Controllers\Api\TaskManagement\SupportProjectTicketController::class, 'options'])->defaults('any_project_kind', true)
+        ->middleware(['task.permission:project.manage', 'platformright:/module/crm/support/tickets,view']);
+    Route::get('/projects/{id}/tickets', [\App\Http\Controllers\Api\TaskManagement\SupportProjectTicketController::class, 'index'])->defaults('any_project_kind', true)->whereNumber('id');
+    Route::post('/projects/{id}/tickets', [\App\Http\Controllers\Api\TaskManagement\SupportProjectTicketController::class, 'store'])->defaults('any_project_kind', true)
+        ->middleware(['task.permission:project.manage', 'platformright:/module/crm/support/tickets,view'])->whereNumber('id');
+    Route::delete('/projects/{id}/tickets/{ticketId}', [\App\Http\Controllers\Api\TaskManagement\SupportProjectTicketController::class, 'destroy'])->defaults('any_project_kind', true)
+        ->middleware('task.permission:project.manage')->whereNumber(['id', 'ticketId']);
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::post('/projects', [ProjectController::class, 'store'])->middleware('task.permission:project.create');
     Route::get('/projects/{id}', [ProjectController::class, 'show'])->whereNumber('id');
@@ -3066,8 +3091,24 @@ Route::delete('/performance/saved-views/{id}', [PerformanceSavedViewController::
 */
 
 // Executive dashboard - one aggregate across all five talent modules.
-Route::get('/talent/dashboard', [TalentDashboardController::class, 'index']);
-Route::get('/talent/dashboard/filters', [TalentDashboardController::class, 'filters']);
+// The Talent Dashboard is the organisation's hiring, onboarding and exit picture (pipeline, acceptance rate, offer approvals, new hires' names): people who run recruiting and
+// people who oversee it. It had no gate at all, so an Employee login got every number and the HR quick links (seen with the real Employee login, 21 Dec 2026). An employee's own
+// view of their onboarding, reviews and internal jobs belongs on their own screens, not here.
+Route::middleware('profile:admin,hr,recruiter,executive,auditor')->group(function () {
+    Route::get('/talent/dashboard', [TalentDashboardController::class, 'index']);
+    Route::get('/talent/dashboard/filters', [TalentDashboardController::class, 'filters']);
+});
+
+// "My Talent": an employee's OWN onboarding, exit and summary (owner decision of 21 Dec 2026: an Employee needs proper screens of their own, not the HR centers).
+// api.token only, and deliberately NO role gate: every row is looked up by the token owner's own user id and tenant, nothing a caller sends can name another person.
+Route::middleware('api.token')->prefix('me/talent')->group(function () {
+    Route::get('/summary', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'summary']);
+    Route::get('/onboarding', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'onboarding']);
+    Route::post('/onboarding/tasks/{id}/complete', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'completeTask'])->whereNumber('id');
+    Route::get('/exit', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'exit']);
+    Route::post('/exit/resign', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'resign']);
+    Route::post('/exit/withdraw', [\App\Http\Controllers\Api\Me\MyTalentController::class, 'withdraw']);
+});
 
 /*
  * The v1 Talent routes that stood here - onboarding journeys/tasks/documents,
@@ -3089,8 +3130,12 @@ Route::get('/talent/dashboard/filters', [TalentDashboardController::class, 'filt
 | No new table: g2g_event is already the append-only record, written in the same
 | transaction as the change it describes, with no UPDATE or DELETE path.
 */
-Route::get('/talent/admin/audit-logs', [AdminWorkflowController::class, 'auditLogs']);
-Route::get('/talent/admin/workflows', [AdminWorkflowController::class, 'index']);
+// Read-only governance views, so the READ tier (SubjectAuthority::HR_ELEVATED = administrator, hr_manager, hr_executive, executive, auditor) - the same tier
+// Offboarding reads use in this module. AdminWorkflowController::auditLogs scopes what each of them sees through Visibility::scope. profile:admin,hr alone
+// locked the auditor out while the menu still showed them the tab.
+Route::middleware('subject:hr_elevated')->group(function () {
+    Route::get('/talent/admin/audit-logs', [AdminWorkflowController::class, 'auditLogs']);
+    Route::get('/talent/admin/workflows', [AdminWorkflowController::class, 'index']);
 /*
 | The detail route was never registered, so opening a workflow in Administration
 | & Governance 404'd. The controller method has existed all along.
@@ -3104,8 +3149,24 @@ Route::get('/talent/admin/workflows', [AdminWorkflowController::class, 'index'])
 | itself, and was simply never reached. Constrained to the shape the client
 | actually sends instead: wf-12 or 12, nothing else.
 */
-Route::get('/talent/admin/workflows/{id}', [AdminWorkflowController::class, 'show'])
-    ->where('id', '(wf-)?[0-9]+');
+    Route::get('/talent/admin/workflows/{id}', [AdminWorkflowController::class, 'show'])
+        ->where('id', '(wf-)?[0-9]+');
+});
+
+// Administration > Templates: the offer letter templates of the organisation (build order item 2, 22 Dec 2026). Reading is the same tier as the other Administration reads
+// (HR_ELEVATED: auditors and executives may look); changing a template changes what candidates receive, so writing is the record owners' (administrator, HR) only.
+Route::middleware('subject:hr_elevated')->group(function () {
+    Route::get('/talent/admin/offer-templates', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'index']);
+    Route::get('/talent/admin/offer-templates/placeholders', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'placeholders']);
+    Route::get('/talent/admin/offer-templates/{id}', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'show'])->whereNumber('id');
+});
+Route::middleware('subject:record_owners')->group(function () {
+    Route::post('/talent/admin/offer-templates/preview', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'preview']);
+    Route::post('/talent/admin/offer-templates', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'store']);
+    Route::put('/talent/admin/offer-templates/{id}', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'update'])->whereNumber('id');
+    Route::post('/talent/admin/offer-templates/{id}/archive', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'archive'])->whereNumber('id');
+    Route::post('/talent/admin/offer-templates/{id}/restore', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'restore'])->whereNumber('id');
+});
 /*
 |--------------------------------------------------------------------------
 | Talent Management -> Onboarding & Employee Lifecycle Center
@@ -3248,8 +3309,8 @@ Route::prefix('mobility')->group(function () {
      * browsing the job board itself, this reveals named candidates' own
      * competency gaps against the role, which is the same class of
      * per-person sensitivity /successions and /pools are gated for (S9) -
-     * gated here at the SAME tier /applications POST already uses for acting
-     * on a specific person's application.
+     * gated here at the SAME tier an on-behalf application needs (record
+     * owners; /applications POST checks it in the controller).
      */
     Route::middleware('profile:admin,hr')->group(function () {
         Route::get('/jobs/{id}/explain', [App\Http\Controllers\Api\Mobility\MobilityJobController::class, 'explain'])->whereNumber('id');
@@ -3262,6 +3323,11 @@ Route::prefix('mobility')->group(function () {
      * illegitimate one. An elevated caller is not narrowed at all.
      */
     Route::get('/applications', [App\Http\Controllers\Api\Mobility\MobilityApplicationController::class, 'index']);
+    // Applying to an open internal role is self-service. The controller forces
+    // every caller who is not a record owner (administrator, hr_manager,
+    // hr_executive) to apply as themselves; those three may still file an
+    // application for a selected employee from the management view.
+    Route::post('/applications', [App\Http\Controllers\Api\Mobility\MobilityApplicationController::class, 'store']);
     Route::get('/transfers', [App\Http\Controllers\Api\Mobility\MobilityTransferController::class, 'index']);
     // Phase 9, item 6 - "transfer impact on department skill coverage".
     // Doc-flagged: deterministic graph traversal only, no LLM layer. Same
@@ -3299,16 +3365,13 @@ Route::prefix('mobility')->group(function () {
     });
 
     // â”€â”€ Writes: HR and administrators only â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-    // An employee applying to an internal job is deliberately inside this gate
-    // too: /applications POST records a decision about a person, and today the
-    // screen only exposes it to HR. If self-service application is wanted later
-    // that is a separate, deliberate route.
+    // Management writes remain HR/admin-only. The self-service application
+    // write is registered above and scopes a non-elevated caller to themselves.
     Route::middleware('profile:admin,hr')->group(function () {
         Route::post('/jobs', [App\Http\Controllers\Api\Mobility\MobilityJobController::class, 'store']);
         Route::put('/jobs/{id}', [App\Http\Controllers\Api\Mobility\MobilityJobController::class, 'update'])->whereNumber('id');
         Route::delete('/jobs/{id}', [App\Http\Controllers\Api\Mobility\MobilityJobController::class, 'destroy'])->whereNumber('id');
 
-        Route::post('/applications', [App\Http\Controllers\Api\Mobility\MobilityApplicationController::class, 'store']);
         Route::put('/applications/{id}', [App\Http\Controllers\Api\Mobility\MobilityApplicationController::class, 'update'])->whereNumber('id');
 
         Route::post('/transfers', [App\Http\Controllers\Api\Mobility\MobilityTransferController::class, 'store']);
@@ -4272,8 +4335,6 @@ Route::prefix('gtm')->middleware('api.token')->group(function () {
     Route::middleware(ModuleGate::gtm('/gtm/deals|/gtm/outreach|/gtm/campaigns|/gtm/customers|/gtm/agents', 'view'))->group(function () use ($acc) {
         Route::get('/accounts', [$acc, 'index']);
         Route::get('/accounts/{id}', [$acc, 'show'])->whereNumber('id');
-        // Sales & Marketing unification, Phase 7.
-        Route::get('/accounts/{id}/cross-module-links', [$acc, 'crossModuleLinks'])->whereNumber('id');
     });
 
     // Phase 5+ GTM routes (segments, campaigns, customers, workflows, reports, monitoring, inbound ...).

@@ -41,7 +41,30 @@ return [
         'performance' => 'Performance',
         'onboarding' => 'Onboarding',
         'recruitment' => 'Recruitment',
+        'offboarding' => 'Offboarding',
+        'mobility' => 'Mobility and succession',
+        'support' => 'Support',
+        'signals' => 'Market signals',
         'import' => 'Imports and exports',
+        'getting_started' => 'Getting started',
+    ],
+
+    /**
+     * THE MODULE VIEWS (the Audit Log opened from inside a module, `?scope=<key>`): the module a person is working in => the audit modules (sections) it contains.
+     * The keys are the platform module keys of the front end (packages/platform-services-core DECENTRALIZED_MODULES). `sections` = audit module key => the name of that
+     * section INSIDE the module (every key is a key of `modules` above). A scope only NARROWS what the viewer may already see (Visibility is applied first, unchanged); it
+     * never grants anything. A module that is not here (documents, sign-in, roles, platform services, imports) has no module view and is read in the central Audit Log only.
+     */
+    'groups' => [
+        'organization' => ['label' => 'Organisation', 'sections' => ['organization' => 'Organisation']],
+        'hrms' => ['label' => 'HR', 'sections' => ['hrms' => 'People', 'leave' => 'Leave', 'attendance' => 'Attendance', 'payroll' => 'Payroll']],
+        'talent' => ['label' => 'Talent Management', 'sections' => [
+            'talent' => 'General', 'recruitment' => 'Recruitment', 'onboarding' => 'Onboarding', 'offboarding' => 'Offboarding', 'performance' => 'Performance', 'mobility' => 'Mobility and succession',
+        ]],
+        'lms' => ['label' => 'Learning (LMS)', 'sections' => ['lms' => 'Learning']],
+        'competency' => ['label' => 'Capability Intelligence', 'sections' => ['competency' => 'Capability Intelligence']],
+        'task' => ['label' => 'Task Management', 'sections' => ['task' => 'Tasks and projects']],
+        'crm' => ['label' => 'CRM', 'sections' => ['crm' => 'Sales and marketing', 'support' => 'Support', 'signals' => 'Market signals']],
     ],
 
     /**
@@ -65,6 +88,21 @@ return [
     ],
 
     /**
+     * OLDER ROWS AND A FEW WRITERS STAMP A MODULE KEY THE MODULE VIEWS DO NOT LIST (found 21 Dec by reading db3's own events: `learning` 60, `certification` 47, `account` 530,
+     * `development_plan` 10 ...). The store is append-only, so they are not rewritten: this says which listed module such a key belongs to, and it is applied when reading (the
+     * filters, the module name on the screen, the filter lists) and for an event with no module at all (the first word of its type). Every target is a key of `modules`.
+     */
+    'module_aliases' => [
+        'learning' => 'lms', 'learning_assignment' => 'competency', 'certification' => 'competency', 'development_plan' => 'competency', 'task_execution' => 'competency',
+        'framework' => 'competency', 'framework_item' => 'competency', 'jobrole' => 'competency', 'jobrole_skill_map' => 'competency', 'jobrole_competency_map' => 'competency',
+        'course_competency_map' => 'competency', 'competency_kasba_rating' => 'competency', 'competency_approval' => 'competency', 'competency_proficiency_level' => 'competency',
+        'account' => 'auth', 'process' => 'platform', 'notifications' => 'platform', 'user-journey-logs' => 'platform', 'fact' => 'platform', 'context' => 'platform',
+        'bulk-task' => 'task', 'task_config' => 'task',
+        'department' => 'organization', 'employee_reporting_line' => 'organization',
+        'candidate' => 'recruitment', 'portfolio' => 'crm',
+    ],
+
+    /**
      * Event types (shell patterns) whose audit row is part of the action: if it cannot be written the action does not happen (fail closed).
      * Every other type fails OPEN: a failed write is logged, counted, spooled to a file, and the business action goes on.
      */
@@ -79,7 +117,7 @@ return [
      */
     'classify' => [
         'never_store' => ['password', 'passwd', 'pwd', 'secret', 'token', 'otp', 'api_key', 'apikey', 'private_key', 'credential', 'remember'],
-        'changed_only' => ['salary', 'ctc', 'basic_pay', 'gross', 'net_pay', 'bank_account', 'account_number', 'account_no', 'ifsc', 'pan_no', 'pan_number', 'aadhaar', 'aadhar', 'passport', 'tax_id', 'ssn'],
+        'changed_only' => ['salary', 'ctc', 'hourly_rate', 'day_rate', 'stipend', 'basic_pay', 'gross', 'net_pay', 'bank_account', 'account_number', 'account_no', 'ifsc', 'pan_no', 'pan_number', 'aadhaar', 'aadhar', 'passport', 'tax_id', 'ssn'],
         'masked_email' => ['email'],
         'masked_phone' => ['mobile', 'phone', 'contact_no'],
     ],
@@ -110,6 +148,12 @@ return [
         'campaign' => ['table' => 'gtm_campaigns', 'id' => 'id', 'label' => 'name', 'tenant' => 'sub_institute_id'],
         'outreach' => ['table' => 'gtm_outreach_messages', 'id' => 'id', 'label' => 'subject', 'tenant' => 'sub_institute_id'],
         'automation' => ['table' => 'g2g_automation', 'id' => 'id', 'label' => 'name', 'tenant' => 'sub_institute_id'],
+        'project' => ['table' => 'task_management_projects', 'id' => 'id', 'label' => 'name', 'tenant' => 'sub_institute_id'],
+        'job_posting' => ['table' => 'talent_job_postings', 'id' => 'id', 'label' => 'title', 'tenant' => 'sub_institute_id'],
+        'task' => ['table' => 'task', 'id' => 'id', 'label' => 'task_title', 'tenant' => 'sub_institute_id'],
+        'ticket' => ['table' => 'crm_tickets', 'id' => 'id', 'label' => 'title', 'fallback' => 'ticket_no', 'tenant' => 'sub_institute_id'],
+        'faq' => ['table' => 'crm_faqs', 'id' => 'id', 'label' => 'question', 'tenant' => 'sub_institute_id'],
+        'service_contract' => ['table' => 'crm_service_contracts', 'id' => 'id', 'label' => 'subject', 'fallback' => 'contract_no', 'tenant' => 'sub_institute_id'],
     ],
 
     /** entity_type of an event => the reference that names the record it is about (for events whose writer did not say). */
@@ -123,6 +167,10 @@ return [
         'gtm_accounts' => 'account', 'gtm_deals' => 'deal', 'gtm_contacts' => 'contact', 'gtm_workflows' => 'workflow', 'gtm_campaigns' => 'campaign',
         'gtm_outreach_messages' => 'outreach',
         'automation' => 'automation', 'g2g_automation' => 'automation',
+        'task' => 'task',
+        'ticket' => 'ticket', 'crm_ticket' => 'ticket', 'crm_tickets' => 'ticket',
+        'faq' => 'faq', 'crm_faq' => 'faq', 'crm_faqs' => 'faq',
+        'service_contract' => 'service_contract', 'crm_service_contract' => 'service_contract', 'crm_service_contracts' => 'service_contract',
     ],
 
     /** Entity types that ARE a person: the id is also the "person this is about". */
@@ -133,6 +181,7 @@ return [
      * who, which module, which action, which record. It is an `activity`-tier event of type `http.change` with `data_quality = partial` (no values). It writes ONLY when
      * the request wrote no event of its own, never blocks or fails a request, and runs after the response is sent.
      *   mode   'on' | 'off'  (AUDIT_FLOOR=off switches it off without a deploy)
+     *   paths    route path pattern => module key (checked first: for a controller that several modules share)
      *   modules  controller class contains the key => module key (first match wins); no match => the first path segment after `api/`
      *   skip_paths  route patterns that are not a change by a person (sign-in and the like have their own events; read-by-POST screens)
      *   read_verbs  an action whose name starts with one of these only reads, whatever the HTTP verb
@@ -140,15 +189,45 @@ return [
     'floor' => [
         // Off while the test suite runs (APP_ENV=testing): dozens of older tests count `g2g_event` rows exactly after an HTTP call. The floor's own test switches it on.
         'mode' => env('AUDIT_FLOOR', env('APP_ENV') === 'testing' ? 'off' : 'on'),
+        // The route declarations (app/Domain/Audit/Routes/*): 'on' = the floor reads a declared route's record before and after and writes the rich event; 'off' = every route gets
+        // the generic line, as before they existed. A switch for the day a declaration misbehaves on a host (AUDIT_FLOOR_DECLARATIONS=off needs no deploy).
+        'declarations' => env('AUDIT_FLOOR_DECLARATIONS', 'on'),
+        // A route whose controller is shared between modules is told by its path instead (checked before the controller map): Support Projects reuse the task ProjectController.
+        'paths' => [
+            'api/support-projects*' => 'support', 'api/support-queue*' => 'support',
+        ],
+        // First match wins, so a finer fragment sits before the coarser one it lives under (Support is inside CRM, Offboarding is not Talent's general area).
         'modules' => [
-            'Api\\Crm' => 'crm', 'Api\\Gtm' => 'crm', 'Api\\Signals' => 'crm', 'Api\\ProductMaster' => 'crm', 'Api\\OrgAccounts' => 'crm', 'Api\\Agentic' => 'crm', 'Api\\Agent\\' => 'crm',
+            'Api\\Crm\\CrmTicket' => 'support', 'Api\\Crm\\CrmFaq' => 'support', 'Api\\Crm\\CrmSlaPolicy' => 'support', 'Api\\Crm\\CrmServiceContract' => 'support',
+            'Api\\TaskManagement\\SupportProjectTicket' => 'support', 'Api\\TaskManagement\\SupportQueue' => 'support',
+            'Api\\Signals' => 'signals',
+            'Api\\Crm' => 'crm', 'Api\\Gtm' => 'crm', 'Api\\ProductMaster' => 'crm', 'Api\\OrgAccounts' => 'crm', 'Api\\Agentic' => 'crm', 'Api\\Agent\\' => 'crm',
             'Api\\Competency' => 'competency', 'Api\\TaskManagement' => 'task', 'Api\\Performance' => 'performance', 'Api\\Onboarding' => 'onboarding',
             'Api\\Leave' => 'leave', 'Api\\Attendance' => 'attendance', 'Payroll' => 'payroll', 'Controllers\\HRMS' => 'hrms',
-            'Api\\Talent' => 'talent', 'Controllers\\talent' => 'talent', 'Api\\Offboarding' => 'talent', 'Api\\Mobility' => 'talent', 'Api\\Portfolio' => 'talent',
+            'Api\\Offboarding' => 'offboarding', 'Api\\Mobility' => 'mobility',
+            // The legacy `Controllers\talent` namespace is all hiring (careers page, job postings, applications, interviews, offers, resume screening, hiring team): Recruitment.
+            'Api\\Talent' => 'talent', 'Controllers\\talent' => 'recruitment',
+            // "My Talent": a person's own talent actions (complete an onboarding task, resign, withdraw), added by another session on 21 Dec: found by the route guard test.
+            'Api\\Me\\MyTalent' => 'talent',
+            // The Product Portfolio (products, sub-products, opportunity intelligence) is part of Sales and Marketing: it was filed under Talent by mistake.
+            'Api\\Portfolio' => 'crm',
             'Api\\Organization' => 'organization', 'Controllers\\settings' => 'organization', 'Controllers\\school_setup' => 'organization',
             'Api\\Account' => 'auth', 'Controllers\\auth' => 'auth',
             'Controllers\\lms' => 'lms', 'Lms' => 'lms', 'Documents' => 'documents', 'Idms' => 'documents',
             'Import' => 'import', 'Controllers\\Platform' => 'platform', 'Controllers\\AI' => 'platform',
+            // Controllers that named no module (found by running the route table through moduleOf on 21 Dec 2026). A module only where the controller's own name or route prefix says
+            // which; the rest is `platform` (central log only) so that a module view never shows a record that is not its own.
+            'Controllers\\libraries' => 'competency', 'Api\\skillcontroller' => 'competency',
+            'build_with_AI' => 'lms', 'Api\\SuggestedCourse' => 'lms', 'front_desk\\BulkTask' => 'task',
+            'Api\\signup_api' => 'organization', 'Api\\Org\\' => 'organization',
+            // `Controllers\user` is mostly rights, menus and profiles (Roles and Permissions, central log only); the people controllers (tbluser, skills, ratings, education) are HR.
+            'Controllers\\user\\tblgroupwise' => 'rbac', 'Controllers\\user\\tblindividual' => 'rbac', 'Controllers\\user\\tblmenumaster' => 'rbac', 'Controllers\\user\\tbluserprofilemaster' => 'rbac',
+            'Controllers\\user\\tbluserProfileWiseMenu' => 'rbac', 'Controllers\\user\\tblmobile' => 'rbac', 'Controllers\\user\\mobileapp_menu' => 'rbac',
+            'Api\\MyHr' => 'hrms', 'HRTemplates' => 'hrms', 'Controllers\\user' => 'hrms',
+            'Api\\Outreach' => 'signals', 'Api\\WhatsappWebhook' => 'crm',
+            'Api\\Reports' => 'platform', 'Api\\Notifications' => 'platform', 'Api\\Facts' => 'platform', 'Api\\Readiness' => 'platform', 'Api\\Gemini' => 'platform',
+            'Api\\GammaApi' => 'platform', 'Api\\ExcelAutomationAgent' => 'platform', 'Api\\UserJourneyLog' => 'platform', 'NewsletterController' => 'platform',
+            'ai_generated_assessment' => 'platform',
         ],
         'skip_paths' => [
             'api/audit/*', 'api/login', 'api/logout', 'api/*/login', 'api/*/logout', 'api/auth/*', '*otp*', '*password*', '*two-factor*', '*2fa*', '*/token*', '*refresh-token*',

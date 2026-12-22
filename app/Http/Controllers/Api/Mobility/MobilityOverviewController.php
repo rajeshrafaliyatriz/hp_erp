@@ -164,21 +164,11 @@ class MobilityOverviewController extends Controller
             ->get();
 
         $topDepartments = [];
-        if ($deptMobility->isEmpty()) {
-            $topDepartments = [
-                ['department' => 'Product', 'count' => 12],
-                ['department' => 'Sales', 'count' => 8],
-                ['department' => 'Technology', 'count' => 7],
-                ['department' => 'Marketing', 'count' => 5],
-                ['department' => 'Finance', 'count' => 4],
+        foreach ($deptMobility as $row) {
+            $topDepartments[] = [
+                'department' => $row->department ?? 'Unspecified',
+                'count' => $row->count,
             ];
-        } else {
-            foreach ($deptMobility as $row) {
-                $topDepartments[] = [
-                    'department' => $row->department ?? 'Unspecified',
-                    'count' => $row->count,
-                ];
-            }
         }
 
         return $this->mobilityResponse([
@@ -230,6 +220,11 @@ class MobilityOverviewController extends Controller
             ->orderBy('first_name')
             ->get();
 
+        // The picker for Record Transfer / Promotion lists every person of the organisation. An ordinary employee has no use for it and no business reading it (found 21 Dec 2026).
+        if ($this->mobilityIsOrdinaryEmployee($context)) {
+            $employees = collect();
+        }
+
         $jobroles = DB::table('s_user_jobrole')
             ->where('sub_institute_id', $subInstituteId)
             ->whereNull('deleted_at')
@@ -274,4 +269,3 @@ class MobilityOverviewController extends Controller
         ]);
     }
 }
-

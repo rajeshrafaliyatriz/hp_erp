@@ -34,7 +34,18 @@ class CalendarVisibilityService
      */
     public function visibleOwnerIds(int $viewerId, int $subInstituteId): ?array
     {
-        if (SubjectAuthority::userSatisfies($viewerId, SubjectAuthority::TASK_PRIVILEGED)) {
+        return $this->visibleOwnerIdsFor($viewerId, $subInstituteId, SubjectAuthority::userSatisfies($viewerId, SubjectAuthority::TASK_PRIVILEGED));
+    }
+
+    /**
+     * The same answer for a caller that has ALREADY read whether the viewer is TASK_PRIVILEGED (the Gantt feed reads the person and the profile in its first query), so the role is not
+     * asked of the database a second time. `visibleOwnerIds()` is this with the role read here.
+     *
+     * @return array<int>|null
+     */
+    public function visibleOwnerIdsFor(int $viewerId, int $subInstituteId, bool $privileged): ?array
+    {
+        if ($privileged) {
             return null;
         }
 

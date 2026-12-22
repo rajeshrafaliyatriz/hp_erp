@@ -58,6 +58,42 @@ final class AutomationService
         return $this->validator ?? new DefinitionValidator($this->registry);
     }
 
+    /**
+     * Keep the definition validator pure; database-owned LMS references are checked here, where the caller tenant is known.
+     *
+     * @param  array<string, mixed>  $definition
+     * @param  array<string, string>  $errors
+     */
+    private function validateCourseReferences(array $definition, int $tenant, array &$errors): void
+    {
+        $known = [];
+        foreach (array_values((array) ($definition['steps'] ?? [])) as $index => $step) {
+            if (! is_array($step) || ($step['type'] ?? null) !== 'lms.enrol') {
+                continue;
+            }
+
+            $path = 'steps.' . $index . '.params.course_id';
+            if (array_key_exists($path, $errors)) {
+                continue;
+            }
+
+            $courseId = $step['params']['course_id'] ?? null;
+            if (! is_int($courseId) || $courseId < 1) {
+                continue;
+            }
+
+            $known[$courseId] ??= DB::table('sub_std_map')
+                ->where('id', $courseId)
+                ->where('sub_institute_id', $tenant)
+                ->whereNull('deleted_at')
+                ->exists();
+
+            if (! $known[$courseId]) {
+                $errors[$path] = 'That course does not exist in this organisation. Pick a course from the list.';
+            }
+        }
+    }
+
     // ─── make and change ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /**
@@ -87,6 +123,7 @@ final class AutomationService
 
         $scopeRef = $this->scopeRef($by, $scopeType, (int) ($input['scope_ref'] ?? 0));
         $checked = $this->validator()->validate((array) ($input['definition'] ?? []), $scopeType, $this->zone($by->tenantId));
+        $this->validateCourseReferences($checked['definition'], $by->tenantId, $checked['errors']);
         $module = $this->moduleFor((string) ($input['module'] ?? ''), $checked['modules'], $scopeType);
         $this->assertModuleFits($module, $checked['modules']);
         $recorded = $this->rightModules($module, $checked['modules']);
@@ -153,6 +190,7 @@ final class AutomationService
         }
 
         $checked = $this->validator()->validate((array) $input['definition'], (string) $automation->scope_type, $this->zone($by->tenantId));
+        $this->validateCourseReferences($checked['definition'], $by->tenantId, $checked['errors']);
         $this->assertModuleFits((string) $automation->module, $checked['modules']);
         $recorded = $this->rightModules((string) $automation->module, $checked['modules']);
         $definition = $this->withMeta($checked['definition'], $recorded);
@@ -207,6 +245,7 @@ final class AutomationService
 
         $stored = json_decode((string) $automation->draft_definition, true);
         $checked = $this->validator()->validate((array) ($stored ?? []), (string) $automation->scope_type, $this->zone($by->tenantId));
+        $this->validateCourseReferences($checked['definition'], $by->tenantId, $checked['errors']);
         if ($checked['errors'] !== []) {
             throw new AutomationInvalid($checked['errors'], 'This workflow is not finished yet.');
         }
@@ -398,6 +437,7 @@ final class AutomationService
         }
         $scopeRef = $this->scopeRef($by, $scopeType, (int) ($input['scope_ref'] ?? 0));
         $checked = $this->validator()->validate((array) ($input['definition'] ?? []), $scopeType, $this->zone($by->tenantId));
+        $this->validateCourseReferences($checked['definition'], $by->tenantId, $checked['errors']);
         $definition = $checked['definition'];
         $now = Utc::now();
 

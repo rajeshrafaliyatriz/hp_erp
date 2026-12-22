@@ -2,13 +2,22 @@
   "restored": true,
   "results": [
     {
-      "mutation": "S5 a failure that is not about an answer is turned into an answer refusal",
+      "mutation": "L1 the leave service drops the answers from the request",
       "verdict": "KILLED",
       "failing": [
-        "does not dress up a failure that is not a refusal as one, even when its reply happens to name an answer",
-        "saveCustomFieldValues"
+        "sends the answers as custom_fields in the one request that makes the leave request",
+        "Apply Leave: the request the page sends"
       ],
-      "seconds": 10.5
+      "seconds": 35.4
+    },
+    {
+      "mutation": "L3 the hook reports a request whose answers were not stored as a plain success",
+      "verdict": "KILLED",
+      "failing": [
+        "does not call a request a plain success when it was made but its answers were not stored",
+        "Apply Leave: the request the page sends"
+      ],
+      "seconds": 34.9
     }
   ]
 }

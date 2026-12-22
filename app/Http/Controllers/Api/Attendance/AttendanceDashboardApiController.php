@@ -313,10 +313,11 @@ class AttendanceDashboardApiController extends Controller
         $startDate   = $currentYear . '-04-01';
         $endDate     = ($currentYear + 1) . '-03-31';
 
+        // Master Setup, Track 1c: an organisation whose leave engine is on also counts its unpaid leave (`approved_lwp`) as leave taken.
         $leaveQuery = DB::table('hrms_emp_leaves')
             ->join('tbluser', 'hrms_emp_leaves.user_id', '=', 'tbluser.id')
             ->where('hrms_emp_leaves.sub_institute_id', $subInstituteId)
-            ->where('hrms_emp_leaves.status', 'approved')
+            ->when(\App\Services\Leave\Policy\LeaveEngineSwitch::isOn((int) $subInstituteId), fn ($q) => $q->whereIn('hrms_emp_leaves.status', ['approved', 'approved_lwp']), fn ($q) => $q->where('hrms_emp_leaves.status', 'approved'))
             ->where('hrms_emp_leaves.from_date', '>=', $startDate)
             ->where('hrms_emp_leaves.to_date', '<=', $endDate);
 

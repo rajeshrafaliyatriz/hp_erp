@@ -1,0 +1,649 @@
+{
+ "name": "task_b",
+ "about": "Coverage track A, Task Management part 2: backlog (assign/rank/delete), configuration (statuses and priorities: written by the controller, filed under module task via the catalogue), deadline extensions (written by the service), calendar events, repeat, attendees and shares.",
+ "actions": [
+  {
+   "id": "BL-01 backlog add",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/backlog",
+   "body": {
+    "title": "AU oracle idea {{run}}",
+    "type": "NEW",
+    "priority": "High",
+    "notes": "made by the oracle",
+    "syear": "2026"
+   },
+   "capture": {
+    "bl1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_backlog_items"
+    ]
+   }
+  },
+  {
+   "id": "BL-02 backlog change",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/backlog/{{bl1}}",
+   "body": {
+    "title": "AU oracle idea {{run}} edited",
+    "type": "FIX",
+    "priority": "Low",
+    "notes": "edited by the oracle",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_backlog_items"
+    ]
+   }
+  },
+  {
+   "id": "BL-03 backlog moved",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PATCH",
+   "uri": "/api/task-management/backlog/{{bl1}}/rank",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_backlog_items"
+    ]
+   }
+  },
+  {
+   "id": "TT-10 task for backlog",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/my-tasks/quick",
+   "body": {
+    "title": "AU oracle backlog task {{run}}",
+    "syear": "2026"
+   },
+   "capture": {
+    "bt1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task"
+    ]
+   }
+  },
+  {
+   "id": "BL-04 backlog to task",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PATCH",
+   "uri": "/api/task-management/backlog/{{bl1}}/assign",
+   "body": {
+    "task_id": "{{bt1}}",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_backlog_items"
+    ]
+   }
+  },
+  {
+   "id": "BL-05 backlog removed",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/backlog/{{bl1}}",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_backlog_items"
+    ]
+   }
+  },
+  {
+   "id": "CF-01 status added",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/statuses",
+   "body": {
+    "name": "AU Review {{run}}",
+    "category": "IN-PROGRESS",
+    "color": "#3366ff",
+    "syear": "2026"
+   },
+   "capture": {
+    "st1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_statuses"
+    ]
+   }
+  },
+  {
+   "id": "CF-02 status changed",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/statuses/{{st1}}",
+   "body": {
+    "name": "AU Review {{run}} v2",
+    "category": "ON HOLD",
+    "color": "#112233",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_statuses"
+    ]
+   }
+  },
+  {
+   "id": "CF-03 status switched off",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/statuses/{{st1}}",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_statuses"
+    ]
+   }
+  },
+  {
+   "id": "CF-04 priority added",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/priorities",
+   "body": {
+    "name": "AU Urgent {{run}}",
+    "color": "#ff0000",
+    "sla_hours": 4,
+    "syear": "2026"
+   },
+   "capture": {
+    "pr1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_priorities"
+    ]
+   }
+  },
+  {
+   "id": "CF-05 priority changed",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/priorities/{{pr1}}",
+   "body": {
+    "name": "AU Urgent {{run}} v2",
+    "color": "#ff0011",
+    "sla_hours": 8,
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_priorities"
+    ]
+   }
+  },
+  {
+   "id": "CF-06 priority switched off",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/priorities/{{pr1}}",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_priorities"
+    ]
+   }
+  },
+  {
+   "id": "DE-01 employee task",
+   "module": "task",
+   "section": "task",
+   "actor": "a_employee",
+   "method": "POST",
+   "uri": "/api/task-management/my-tasks/quick",
+   "body": {
+    "title": "AU oracle employee task {{run}}",
+    "due_date": "2026-12-22",
+    "syear": "2026"
+   },
+   "capture": {
+    "et1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task"
+    ]
+   }
+  },
+  {
+   "id": "DE-02 more time asked",
+   "module": "task",
+   "section": "task",
+   "actor": "a_employee",
+   "method": "POST",
+   "uri": "/api/task-management/deadline-extensions",
+   "body": {
+    "task_id": "{{et1}}",
+    "requested_date": "2026-12-30",
+    "reason": "The oracle asks for more time",
+    "syear": "2026"
+   },
+   "capture": {
+    "ext1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_deadline_extensions"
+    ]
+   }
+  },
+  {
+   "id": "DE-03 more time granted",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PATCH",
+   "uri": "/api/task-management/deadline-extensions/{{ext1}}/decision",
+   "body": {
+    "decision": "approve",
+    "remarks": "Granted by the oracle",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_deadline_extensions"
+    ]
+   }
+  },
+  {
+   "id": "DE-04 more time asked again",
+   "module": "task",
+   "section": "task",
+   "actor": "a_employee",
+   "method": "POST",
+   "uri": "/api/task-management/deadline-extensions",
+   "body": {
+    "task_id": "{{et1}}",
+    "requested_date": "2027-01-06",
+    "reason": "The oracle asks again",
+    "syear": "2026"
+   },
+   "capture": {
+    "ext2": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_deadline_extensions"
+    ]
+   }
+  },
+  {
+   "id": "DE-05 request taken back",
+   "module": "task",
+   "section": "task",
+   "actor": "a_employee",
+   "method": "PATCH",
+   "uri": "/api/task-management/deadline-extensions/{{ext2}}/withdraw",
+   "body": {
+    "remarks": "Not needed",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_deadline_extensions"
+    ]
+   }
+  },
+  {
+   "id": "TC-01 event created",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/calendar/events",
+   "body": {
+    "title": "AU oracle event {{run}}",
+    "description": "made by the oracle",
+    "location": "Room 1",
+    "start_at": "2026-12-22 10:00:00",
+    "end_at": "2026-12-22 11:00:00",
+    "visibility": "PUBLIC",
+    "syear": "2026"
+   },
+   "capture": {
+    "ev1": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_calendar_events"
+    ]
+   }
+  },
+  {
+   "id": "TC-02 event changed",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/calendar/events/{{ev1}}",
+   "body": {
+    "title": "AU oracle event {{run}} edited",
+    "location": "Room 2",
+    "start_at": "2026-12-22 10:30:00",
+    "end_at": "2026-12-22 11:30:00",
+    "visibility": "PRIVATE",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_calendar_events"
+    ]
+   }
+  },
+  {
+   "id": "TC-03 event moved",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PATCH",
+   "uri": "/api/task-management/calendar/events/{{ev1}}/reschedule",
+   "body": {
+    "start_at": "2026-12-23 09:00:00",
+    "end_at": "2026-12-23 10:00:00",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_calendar_events"
+    ]
+   }
+  },
+  {
+   "id": "TC-01b second event",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/calendar/events",
+   "body": {
+    "title": "AU oracle repeating event {{run}}",
+    "description": "made by the oracle",
+    "location": "Room 1",
+    "start_at": "2026-12-22 10:00:00",
+    "end_at": "2026-12-22 11:00:00",
+    "visibility": "PUBLIC",
+    "syear": "2026"
+   },
+   "capture": {
+    "ev2": "data.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_calendar_events"
+    ]
+   }
+  },
+  {
+   "id": "TC-04 event repeat set",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/calendar/events/{{ev2}}/recurrence",
+   "body": {
+    "frequency": "weekly",
+    "interval": 1,
+    "until": "2027-01-20",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_calendar_recurrences"
+    ]
+   }
+  },
+  {
+   "id": "TC-05 event repeat cleared",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/calendar/events/{{ev2}}/recurrence",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_calendar_recurrences",
+     "task_management_calendar_events"
+    ]
+   }
+  },
+  {
+   "id": "TC-06 attendee invited",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/calendar/events/{{ev1}}/attendees",
+   "body": {
+    "user_id": "{{a_employee_id}}",
+    "syear": "2026"
+   },
+   "capture": {
+    "att1": "data.attendee_id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_calendar_attendees"
+    ]
+   }
+  },
+  {
+   "id": "TC-07 attendee removed",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/calendar/events/{{ev1}}/attendees/{{att1}}",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_calendar_attendees"
+    ]
+   }
+  },
+  {
+   "id": "TC-08 event deleted",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/calendar/events/{{ev1}}",
+   "body": {
+    "scope": "all",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_calendar_events"
+    ]
+   }
+  },
+  {
+   "id": "TC-09 calendar shared",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/calendar/shares",
+   "body": {
+    "viewer_user_id": "{{a_employee_id}}",
+    "can_edit": false,
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_calendar_shares"
+    ]
+   }
+  },
+  {
+   "id": "TC-10 shares listed",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "GET",
+   "uri": "/api/task-management/calendar/shares",
+   "query": {
+    "syear": "2026"
+   },
+   "capture": {
+    "share1": "data.shares.0.id"
+   },
+   "expect": {
+    "audit_module": "task",
+    "verdict": "NO-WRITE"
+   }
+  },
+  {
+   "id": "TC-11 calendar share removed",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/calendar/shares/{{share1}}",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_calendar_shares"
+    ]
+   }
+  },
+  {
+   "id": "TT-11 task for repeat",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/task-management/my-tasks/quick",
+   "body": {
+    "title": "AU oracle repeating task {{run}}",
+    "due_date": "2026-12-24",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task"
+    ]
+   },
+   "capture": {
+    "rt1": "data.id"
+   }
+  },
+  {
+   "id": "TT-12 task repeat set",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "PUT",
+   "uri": "/api/task-management/workspace/{{rt1}}/recurrence",
+   "body": {
+    "frequency": "weekly",
+    "interval": 1,
+    "until": "2027-01-10",
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_calendar_recurrences"
+    ]
+   }
+  },
+  {
+   "id": "TT-13 task repeat cleared",
+   "module": "task",
+   "section": "task",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/task-management/workspace/{{rt1}}/recurrence",
+   "body": {
+    "syear": "2026"
+   },
+   "expect": {
+    "audit_module": "task",
+    "tables_written_any": [
+     "task_management_calendar_recurrences"
+    ]
+   }
+  }
+ ]
+}

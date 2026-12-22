@@ -132,6 +132,23 @@ class ApprovalStepTest extends TestCase
         $this->assertSame('inapp', $told[0]->channel);
     }
 
+    public function test_a_question_whose_first_notice_was_never_recorded_tells_the_people_on_the_next_look_and_only_once(): void
+    {
+        $w = $this->askingWorld();
+
+        $this->assertSame('waiting', $this->go($w['run']));
+        // The first attempt died after the question was opened and before its notice was recorded: nobody was told, and the row is already there.
+        DB::table('g2g_notification')->where('event_type', 'automation.approval_requested')->delete();
+        DB::table('g2g_event')->where('type', 'automation.approval_requested')->delete();
+
+        $this->tick('+10 minutes');
+        $this->assertSame('waiting', $this->go($w['run']));
+        $this->tick('+10 minutes');
+        $this->assertSame('waiting', $this->go($w['run']));
+
+        $this->assertSame(1, DB::table('g2g_notification')->where('event_type', 'automation.approval_requested')->where('user_id', $w['hr']['id'])->count(), 'told on the next look, and a third look tells nobody again');
+    }
+
     public function test_a_second_look_before_anybody_decides_keeps_waiting_and_opens_nothing_new(): void
     {
         $w = $this->askingWorld();

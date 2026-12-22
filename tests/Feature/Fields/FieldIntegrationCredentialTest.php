@@ -64,7 +64,6 @@ final class FieldIntegrationCredentialTest extends TestCase
             ['method' => 'PUT', 'uri' => 'api/organization/delivery/sms/status', 'surface' => 'edit', 'id_from' => 'data.id'],
             ['method' => 'POST', 'uri' => 'api/organization/delivery/whatsapp', 'surface' => 'create', 'id_from' => 'data.id'],
             ['method' => 'PUT', 'uri' => 'api/organization/delivery/whatsapp/status', 'surface' => 'edit', 'id_from' => 'data.id'],
-            ['method' => 'POST', 'uri' => 'api/platform/integrations/{key}', 'surface' => 'create', 'id_from' => 'data.provider.id'],
         ], $entity->guard);
     }
 
@@ -122,33 +121,15 @@ final class FieldIntegrationCredentialTest extends TestCase
         ])->value('value'));
     }
 
-    public function test_the_platform_integration_route_saves_the_answer_with_the_vault_row(): void
+    public function test_the_registry_no_longer_guards_the_removed_central_integrations_route(): void
     {
-        $admin = $this->person('administrator', ['organization' => ['view']], self::A);
-        $field = $this->rawField(self::A, [
-            'table_name' => 'g2g_integration_credentials',
-            'field_label' => 'Integration owner note',
-            'field_type' => 'text',
-            'required' => 1,
-        ]);
+        // The central Integrations form (POST /api/platform/integrations/{key}) was removed on 21 Dec 2026; its custom-field guard row went with it, so the registry never
+        // names a route that does not exist. The vault still takes custom fields through the two Delivery routes tested above.
+        $entity = app(EntityRegistry::class)->find('g2g_integration_credentials');
 
-        $response = $this->postJson('/api/platform/integrations/smtp', [
-            'config' => [
-                'host' => 'smtp.example.test',
-                'port' => 587,
-                'encryption' => 'tls',
-                'from_address' => 'no-reply@example.test',
-            ],
-            'custom_fields' => [(string) $field => 'Central credential note'],
-        ], $admin['h'])->assertOk();
-
-        $id = (int) $response->json('data.provider.id');
-        $this->assertGreaterThan(0, $id);
-        $this->assertSame(1, DB::table('g2g_integration_credentials')->where('id', $id)->where('sub_institute_id', self::A)->count());
-        $this->assertSame('Central credential note', DB::table('g2g_custom_field_values')->where([
-            'record_table' => 'g2g_integration_credentials',
-            'record_id' => $id,
-            'field_id' => $field,
-        ])->value('value'));
+        $this->assertNotNull($entity);
+        foreach ($entity->guard as $entry) {
+            $this->assertStringNotContainsString('platform/integrations', $entry['uri']);
+        }
     }
 }

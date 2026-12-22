@@ -12,6 +12,7 @@ use App\Domain\Automation\Service\Templates;
 use App\Domain\Automation\Support\Status;
 use App\Domain\Automation\Support\Tables;
 use App\Services\Events\EventRecorder;
+use App\Services\Talent\OnboardingBusyException;
 use App\Services\Talent\OnboardingJourneyFactory;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\BuildsAutomationWorld;
@@ -217,5 +218,25 @@ class TalentProviderTest extends TestCase
 
         $this->assertNotSame(Status::RUN_SUCCEEDED, $run->status, 'a journey that was not written is never reported as done');
         $this->assertNotSame('succeeded', $step->status);
+    }
+
+    public function test_a_busy_offer_lock_makes_the_step_wait_for_a_retry_and_does_not_fail_the_run(): void
+    {
+        $this->factory = new class(new EventRecorder()) extends OnboardingJourneyFactory {
+            public function fromHire(int $tenant, int $offerId, mixed $departmentId = null): array
+            {
+                throw new OnboardingBusyException('Another process is starting the onboarding of offer 41 at this moment; this attempt waited for it and gave up, and the other process makes the journey.');
+            }
+        };
+        $this->app->instance(OnboardingJourneyFactory::class, $this->factory);
+        $automation = $this->fromTemplate();
+        $this->hired(['offer_id' => 41]);
+
+        (new Tick())->run();
+        $run = DB::table(Tables::RUN)->where('automation_id', $automation)->first();
+        $step = DB::table(Tables::STEP)->where('run_id', $run->id)->where('step_key', 'start_onboarding')->first();
+
+        $this->assertSame(Status::STEP_RETRY_WAIT, $step->status, 'a lock held by another process is "ask again a little later", not "failed"');
+        $this->assertNotSame(Status::RUN_FAILED, $run->status);
     }
 }

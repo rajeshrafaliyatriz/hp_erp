@@ -6,7 +6,7 @@ use App\Http\Controllers\Platform\AutomationRunController;
 use App\Http\Controllers\Platform\CustomFieldValueController;
 use App\Http\Controllers\Platform\EventBusController;
 use App\Http\Controllers\Platform\FieldConfigController;
-use App\Http\Controllers\Platform\IntegrationController;
+use App\Http\Controllers\Platform\OnboardingController;
 use App\Http\Controllers\Platform\ProcessController;
 use App\Http\Controllers\Platform\RegistryController;
 use App\Http\Controllers\Platform\SchedulerController;
@@ -89,13 +89,13 @@ Route::prefix('api/platform')
     ->group(function () {
 
         /*
-        | Event Bus — read-only, over `g2g_event` and `g2g_event_delivery`.
+        | Event Bus — reads over `g2g_event` and `g2g_event_delivery`, plus one narrowly
+        | scoped replay of a pure projector.
         |
-        | There is deliberately no replay, redrive or publish route. A projector is pure
-        | and re-running it is harmless; a reactor enrols people on courses, issues
-        | certificates and sends notifications, so replaying one does those things again.
-        | `events:project` and `events:react` are separate commands for that reason, and
-        | a button on a screen would hand that distinction to whoever clicks it.
+        | There is deliberately no redrive or publish route. A projector is pure and
+        | re-running it is harmless; a reactor enrols people on courses, issues
+        | certificates and sends notifications, so the replay endpoint is edit-gated and
+        | the controller refuses reactors even when called directly.
         |
         | `/catalogue` and `/options` are declared before nothing in particular — there
         | are no wildcards in this block — but the ordering habit is kept so a future
@@ -111,8 +111,9 @@ Route::prefix('api/platform')
             Route::get('/events/failures', [EventBusController::class, 'failures']);
             Route::get('/events/catalogue', [EventBusController::class, 'catalogue']);
             Route::get('/events/options', [EventBusController::class, 'options']);
-            Route::post('/events/replay', [EventBusController::class, 'replay']);
         });
+        Route::middleware('platformright:/platform-services/event-bus,edit')
+            ->post('/events/replay', [EventBusController::class, 'replay']);
 
         /*
         | Workflows and Schedules (Docs/platform-services/workflows-schedules/CONTRACT.md, section 10).
@@ -158,6 +159,21 @@ Route::prefix('api/platform')
             // theirs is "not found".
             Route::middleware('platformright:/platform-services/my-approvals,view')->get('/inbox', [AutomationApprovalController::class, 'inbox']);
             Route::middleware('platformright:/platform-services/my-approvals,edit')->post('/approvals/{id}/decide', [AutomationApprovalController::class, 'decide'])->whereNumber('id');
+        });
+
+        /*
+        | Onboarding (Docs/platform-services/onboarding/CONTRACT.md section 6).
+        |
+        | Four routes need only the token: what a person may see is decided step by step inside the service, from their own rights on each step's screen, so a route right
+        | here would hide steps the person is entitled to. `people` is the exception, because it lets one person read another's progress: it asks for the right on the
+        | hidden row `/platform-services/onboarding` (Administrator by default), and the service asks again. Identity is the token's, never the request's.
+        */
+        Route::prefix('onboarding')->group(function () {
+            Route::get('/overview', [OnboardingController::class, 'overview']);
+            Route::get('/journeys/{module}', [OnboardingController::class, 'journey']);
+            Route::post('/steps/{key}', [OnboardingController::class, 'step']);
+            Route::post('/seen', [OnboardingController::class, 'seen']);
+            Route::middleware('platformright:/platform-services/onboarding,view')->get('/people', [OnboardingController::class, 'people']);
         });
 
         /*
@@ -263,16 +279,8 @@ Route::prefix('api/platform')
             Route::post('/process/{id}/publish', [ProcessController::class, 'publish'])->whereNumber('id');
             Route::get('/process/{id}/history', [ProcessController::class, 'history'])->whereNumber('id');
 
-            /*
-            | Integrations — every third-party connection the platform declares, real
-            | status for the readonly/stub/existing kinds, and real save + test for the
-            | two new `credential` providers. See config/platform_services.php and
-            | IntegrationController for the full account of what this consolidates.
-            */
-            Route::get('/integrations', [IntegrationController::class, 'index']);
-            Route::post('/integrations/{key}', [IntegrationController::class, 'upsert']);
-            Route::post('/integrations/{key}/test', [IntegrationController::class, 'test']);
-            Route::delete('/integrations/{key}', [IntegrationController::class, 'destroy']);
+            // There is no `/integrations` route here any more (removed 21 Dec 2026, owner decision): the accounts an organisation sends through are saved and tested
+            // under /api/platform/communication/accounts, and the vault table (`g2g_integration_credentials`) stays behind them.
         });
     });
 

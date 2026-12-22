@@ -1,0 +1,24 @@
+{
+  "label": "emp-r5",
+  "profile": {
+    "profile": "Employee",
+    "role_key": "employee"
+  },
+  "screens": {},
+  "steps": {
+    "apply": {
+      "requests": [
+        "POST http://127.0.0.1:8000/api/mobility/applications {\"token\":\"<hidden>\",\"sub_institute_id\":\"6\",\"syear\":\"2025\",\"financial_year\":\"2025\",\"user_id\":\"63\",\"organization_id\":\"6\",\"org_type\":\"Information Technology\",\"profile_id\":\"17\",\"type\":\"API\",\"job_posting_id\":2,\"remarks\":\"I have led two platform teams and would"
+      ],
+      "after": "Senior Developer (E2E)\n\nDevelopment · Ahmedabad\n\nGrade\nG5\nType\nPermanent\nOpenings\n1\nHiring manager\nScholar Clone\nPosted on\n18 Dec 2026\nCloses on\n20 Jan 2027\nRelocation\nNo\nReference\nINT-E2E-001\nAbout this job\n\nLead the platform team for the new talent screens.\n\nYou applied on 21 Dec 2026.\n\nApplied\n\nNote: I have led two platform teams and would like to move into this role.\n\nSee my applications\nClose",
+      "problems": [
+        "console: In HTML, %s cannot be a descendant of <%s>.\nThis will cause a hydration error.%s <div> p \n\n  ...\n    <ProtectedLayout>\n      <GtgAppShell>\n        <div role=\"ap",
+        "console: <%s> cannot contain a nested %s.\nSee this log for the ancestor stack trace. p <div>",
+        "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+        "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+        "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ]
+    }
+  }
+}

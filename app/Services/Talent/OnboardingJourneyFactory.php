@@ -162,7 +162,7 @@ class OnboardingJourneyFactory
         try {
             return Cache::lock(self::journeyLockKey($tenant, (int) $offer->id), self::LOCK_SECONDS)->block($this->lockWaitSeconds(), fn () => $this->startOnce($offer, $tenant, $actorId));
         } catch (LockTimeoutException) {
-            throw new \RuntimeException('Another process is starting the onboarding of offer ' . (int) $offer->id . ' at this moment; this attempt waited for it and gave up, and the other process makes the journey.');
+            throw new OnboardingBusyException('Another process is starting the onboarding of offer ' . (int) $offer->id . ' at this moment; this attempt waited for it and gave up, and the other process makes the journey.');
         }
     }
 
@@ -223,6 +223,11 @@ class OnboardingJourneyFactory
 
         $name = trim(($offer->first_name ?? '') . ' ' . ($offer->last_name ?? ''));
 
+        // What the journey says about WHERE and UNDER WHOM comes from the requisition and the employee record, not from the candidate's own details (21 Dec 2026).
+        $posting = !empty($offer->job_id)
+            ? DB::table('talent_job_postings')->where('id', (int) $offer->job_id)->where('sub_institute_id', $tenant)->first()
+            : null;
+
         $journey = $this->create($tenant, $actorId, [
             'employee_id'     => $acceptedEmployeeId ? (int) $acceptedEmployeeId : null,
             'offer_id'        => (int) $offer->id,
@@ -231,13 +236,42 @@ class OnboardingJourneyFactory
             'candidate_email' => $offer->email ?? null,
             'candidate_phone' => $offer->mobile ?? null,
             'position'        => $offer->position ?? null,
-            'location'        => $offer->current_location ?? null,
+            // The place the person will WORK (the requisition's location), not where they live today: a candidate's current city is not an office, and on the profile card
+            // it used to override the employee's real centre.
+            'location'        => !empty($posting->location) ? $posting->location : null,
             'department_id'   => !empty($offer->department_id) ? (int) $offer->department_id : null,
             'joining_date'    => $offer->start_date ?? null,
-            'manager_id'      => !empty($offer->reportmanager) ? (int) $offer->reportmanager : null,
+            'manager_id'      => $this->managerFor($offer, $tenant, $acceptedEmployeeId ? (int) $acceptedEmployeeId : null, $posting),
         ]);
 
         return ['journey' => $journey, 'created' => true, 'reason' => null];
+    }
+
+    /**
+     * Who the new person reports to: the person the offer named; else whoever the Employee Directory (the master) already says, once the employee exists; else the hiring
+     * manager chosen on the requisition. Only a live person of THIS organisation, and none otherwise - an empty manager is visibly missing and can be set by hand.
+     */
+    public function managerFor(object $offer, int $tenant, ?int $employeeId, ?object $posting): ?int
+    {
+        // The offer's own choice is used as it always was: the offer form validated it when HR picked it, and nothing here second-guesses a person HR named.
+        if (!empty($offer->reportmanager)) {
+            return (int) $offer->reportmanager;
+        }
+
+        // The fall-backs are re-checked: they come from a record that may have been edited since, and another organisation's person must never become a reporting line.
+        $fallbacks = [];
+        if ($employeeId) {
+            $fallbacks[] = (int) DB::table('tbluser')->where('id', $employeeId)->where('sub_institute_id', $tenant)->value('reporting_manager_id');
+        }
+        $fallbacks[] = (int) ($posting->hiring_manager_id ?? 0);
+
+        foreach ($fallbacks as $id) {
+            if ($id > 0 && DB::table('tbluser')->where('id', $id)->where('sub_institute_id', $tenant)->exists()) {
+                return $id;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -259,7 +293,7 @@ class OnboardingJourneyFactory
             ->where('o.id', $offerId)
             ->where('o.sub_institute_id', $tenant)
             ->first([
-                'o.id', 'o.application_id', 'o.position', 'o.start_date', 'o.reportmanager',
+                'o.id', 'o.application_id', 'o.job_id', 'o.position', 'o.start_date', 'o.reportmanager',
                 'a.first_name', 'a.last_name', 'a.email', 'a.mobile', 'a.current_location',
             ]);
 

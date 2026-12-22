@@ -705,6 +705,28 @@ class MeDashboardService
             ->whereRaw("LOWER(COALESCE(status,'')) IN ('pending','applied','')")
             ->count();
 
+        // Master Setup, Track 1c. An organisation whose leave engine is on: the entitlement shown is what the leave policy has given the person so far this leave year, the same number the Leave
+        // screens show (`LeaveAnalyticsService`, which reads the engine), and the year is the leave year that contains today. Every other organisation: the allocation read below, as ever.
+        if (\App\Services\Leave\Policy\LeaveEngineSwitch::isOn($sid)) {
+            $window  = \App\Services\Leave\Policy\LeaveCycle::bounds(\App\Services\Leave\Policy\LeaveCycle::startMonthFor($sid), \App\Domain\MasterSetup\TenantClock::today($sid));
+            $policyYear = (int) substr($window['start'], 0, 4);
+            $policyDays = (float) (new \App\Services\Leave\LeaveAnalyticsService())->balancesForEmployee($sid, $policyYear, $me)['overall']['total'];
+
+            return [
+                'requests'      => $requests,
+                'pending'       => $pending,
+                'allocated_days'=> $policyDays > 0 ? $policyDays : null,
+                'allocated_by'  => $policyDays > 0 ? 'policy' : null,
+                'year'          => $policyYear,
+                'allocation_note' => $policyDays > 0
+                    ? 'This is what your organisation\'s leave policy has given you so far this leave year.'
+                    : $this->allocationNote(0.0, 'policy', $policyYear),
+                'empty_reason'  => empty($requests)
+                    ? 'You have not applied for any leave. Applications and their decisions appear here.'
+                    : null,
+            ];
+        }
+
         $personal = DB::table('hrms_leave_allocation')
             ->where('sub_institute_id', $sid)
             ->where('employee_id', $me)

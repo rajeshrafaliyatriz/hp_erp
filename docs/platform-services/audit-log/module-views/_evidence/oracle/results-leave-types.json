@@ -1,0 +1,791 @@
+{
+    "summary": {
+        "spec": "leave-types",
+        "run_id": "7e9f47",
+        "at": "2026-12-21T06:57:50+00:00",
+        "server": {
+            "tag_enabled": true,
+            "tag": 2099701000,
+            "session_server_id": 2099701000,
+            "connection_id": 9456,
+            "binlog_format": "ROW",
+            "row_image": "FULL",
+            "annotate_rows": true,
+            "server_version": "10.11.9-MariaDB-log"
+        },
+        "actions": 5,
+        "gaps": 0,
+        "oracle_errors": 0,
+        "verdicts": {
+            "EXPLAINED": 4,
+            "NO-WRITE": 1
+        }
+    },
+    "results": [
+        {
+            "id": "LT-1 create",
+            "module": "hrms",
+            "section": "leave",
+            "actor": "a_admin",
+            "tenant": 99701,
+            "method": "POST",
+            "uri": "/api/leave/leave-types",
+            "expect": {
+                "audit_module": "leave",
+                "types_any": [
+                    "leave.type_created"
+                ],
+                "tables_written_any": [
+                    "hrms_leave_types"
+                ]
+            },
+            "debug": null,
+            "http_status": 201,
+            "response_message": "Leave type added successfully",
+            "verdict": "EXPLAINED",
+            "reason": "one domain event leave.type_created (module leave, data_quality full, 4 field change rows)",
+            "expected_verdict": "EXPLAINED",
+            "types_ok": true,
+            "tables_ok": true,
+            "ok": true,
+            "business_changes": [
+                {
+                    "table": "hrms_leave_types",
+                    "op": "INSERT",
+                    "rows": 1,
+                    "pks": [
+                        "57"
+                    ],
+                    "changed": []
+                }
+            ],
+            "technical_changes": [
+                {
+                    "table": "personal_access_tokens",
+                    "ops": {
+                        "UPDATE": 1
+                    },
+                    "reason": "Sanctum stamps last_used_at on the token of every authenticated API request"
+                },
+                {
+                    "table": "menu_right_shadow_log",
+                    "ops": {
+                        "INSERT": 1
+                    },
+                    "reason": "D1 menu-rights shadow mode: logs what the global rights middleware WOULD have decided"
+                }
+            ],
+            "audit": {
+                "events_of_this_organisation": [
+                    {
+                        "id": 13452,
+                        "type": "leave.type_created",
+                        "module": "leave",
+                        "sub_module": "Leave types",
+                        "summary": "Mira AUMod created the leave type \"AU oracle leave 7e9f47\"",
+                        "data_quality": "full",
+                        "tenant": 99701,
+                        "actor_id": "1339",
+                        "outcome": "success",
+                        "txn": 1,
+                        "in_table": true,
+                        "field_changes_in_table": 4,
+                        "table_matches_binlog": true,
+                        "origin": "domain"
+                    }
+                ],
+                "events_of_other_organisations": [],
+                "field_change_rows_in_binlog": 4,
+                "legacy_log_rows": 0,
+                "updates_or_deletes_of_audit_rows": 0,
+                "table_matches_binlog": true,
+                "events_in_table_not_attributed": [],
+                "timing": "in the SAME transaction as the business write (1) [during-request]"
+            },
+            "queued_work": [],
+            "transactions": [
+                {
+                    "index": 0,
+                    "gtid": "0-2099701000-8678115",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": false,
+                    "phase": "during-request",
+                    "end_pos": 568295371,
+                    "tables": [
+                        "hp_erp.personal_access_tokens"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "gtid": "0-2099701000-8678116",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": true,
+                    "audit": true,
+                    "phase": "during-request",
+                    "end_pos": 568300629,
+                    "tables": [
+                        "hp_erp.hrms_leave_types",
+                        "hp_erp.g2g_event",
+                        "hp_erp.g2g_audit_change"
+                    ]
+                },
+                {
+                    "index": 2,
+                    "gtid": "0-2099701000-8678117",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": false,
+                    "phase": "after-response",
+                    "end_pos": 568301382,
+                    "tables": [
+                        "hp_erp.menu_right_shadow_log"
+                    ]
+                }
+            ],
+            "attribution": {
+                "groups_attributed": 3,
+                "by": {
+                    "server_id": 3,
+                    "gtid": 3
+                },
+                "other_sessions_groups_in_slice": 0,
+                "tag": 2099701000,
+                "connection_ids": [
+                    9456
+                ],
+                "warnings": []
+            },
+            "binlog": {
+                "from": {
+                    "file": "mysql-bin.000090",
+                    "pos": 568294715
+                },
+                "to": {
+                    "file": "mysql-bin.000090",
+                    "pos": 568301382
+                },
+                "complete": true,
+                "events_parsed": 22
+            },
+            "connections_opened_by_the_application": [
+                "mysql"
+            ],
+            "other_connection_warning": [],
+            "statements": [
+                [
+                    "update `personal_access_tokens` set `last_used_at` = '2026-12-21 06:57:47', `expires_at` = '2027-01-20 06:57:47' where `id` = 7092"
+                ],
+                [
+                    "insert into `hrms_leave_types` (`leave_type`, `sort_order`, `status`, `carry_forward`, `sub_institute_id`, `deleted_at`, `leave_type_id`, `created_at`, `created_by`) values ('AU oracle leave 7e9f47', 0, 1, 0, 99701, NULL, 'LTY001', '2026-12-21 06:57:47', 1339)",
+                    "insert into `g2g_event` (`event_uuid`, `type`, `sub_institute_id`, `entity_type`, `entity_id`, `actor_id`, `acting_for_id`, `payload`, `metadata`, `correlation_id`, `causation_id`, `idempotency_key`, `occurred_at`, `recorded_at`, `module`, `sub_module`, `tier`, `outcome`, `actor_kind`, `actor_label`...[1658 more]",
+                    "insert into `g2g_audit_change` (`change_kind`, `classification`, `created_at`, `event_id`, `field_key`, `field_label`, `new_display`, `new_raw`, `old_display`, `old_raw`, `position`, `sub_institute_id`, `value_type`) values ('added', 'full', '2026-12-21 06:57:47.911', 13452, 'leave_type', 'Name', 'A...[455 more]"
+                ],
+                [
+                    "insert ignore into `menu_right_shadow_log` (`fingerprint`, `day`, `sub_institute_id`, `profile_id`, `user_id`, `rule`, `menu_id`, `method`, `route`, `action`, `mode`, `hits`, `last_status`, `first_seen_at`, `last_seen_at`) values ('bb2b5dc13b5c3b5a51428741657bfe9d9464ab80', '2026-12-21', 99701, 0, N...[110 more]"
+                ]
+            ]
+        },
+        {
+            "id": "LT-2 edit",
+            "module": "hrms",
+            "section": "leave",
+            "actor": "a_admin",
+            "tenant": 99701,
+            "method": "PUT",
+            "uri": "/api/leave/leave-types/57",
+            "expect": {
+                "audit_module": "leave",
+                "types_any": [
+                    "leave.type_updated"
+                ],
+                "tables_written_any": [
+                    "hrms_leave_types"
+                ]
+            },
+            "debug": null,
+            "http_status": 200,
+            "response_message": "Leave type updated successfully",
+            "verdict": "EXPLAINED",
+            "reason": "one domain event leave.type_updated (module leave, data_quality partial, 0 field change rows)",
+            "expected_verdict": "EXPLAINED",
+            "types_ok": true,
+            "tables_ok": true,
+            "ok": true,
+            "business_changes": [
+                {
+                    "table": "hrms_leave_types",
+                    "op": "UPDATE",
+                    "rows": 1,
+                    "pks": [
+                        "57"
+                    ],
+                    "changed": [
+                        "updated_by",
+                        "updated_at"
+                    ]
+                }
+            ],
+            "technical_changes": [
+                {
+                    "table": "menu_right_shadow_log",
+                    "ops": {
+                        "UPDATE": 1
+                    },
+                    "reason": "D1 menu-rights shadow mode: logs what the global rights middleware WOULD have decided"
+                }
+            ],
+            "audit": {
+                "events_of_this_organisation": [
+                    {
+                        "id": 13453,
+                        "type": "leave.type_updated",
+                        "module": "leave",
+                        "sub_module": "Leave types",
+                        "summary": "Mira AUMod updated the leave type \"AU oracle leave 7e9f47\"",
+                        "data_quality": "partial",
+                        "tenant": 99701,
+                        "actor_id": "1339",
+                        "outcome": "success",
+                        "txn": 0,
+                        "in_table": true,
+                        "field_changes_in_table": 0,
+                        "table_matches_binlog": true,
+                        "origin": "domain"
+                    }
+                ],
+                "events_of_other_organisations": [],
+                "field_change_rows_in_binlog": 0,
+                "legacy_log_rows": 0,
+                "updates_or_deletes_of_audit_rows": 0,
+                "table_matches_binlog": true,
+                "events_in_table_not_attributed": [],
+                "timing": "in the SAME transaction as the business write (1) [during-request]"
+            },
+            "queued_work": [],
+            "transactions": [
+                {
+                    "index": 0,
+                    "gtid": "0-2099701000-8678118",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": true,
+                    "audit": true,
+                    "phase": "during-request",
+                    "end_pos": 568303657,
+                    "tables": [
+                        "hp_erp.hrms_leave_types",
+                        "hp_erp.g2g_event"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "gtid": "0-2099701000-8678119",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": false,
+                    "phase": "after-response",
+                    "end_pos": 568304297,
+                    "tables": [
+                        "hp_erp.menu_right_shadow_log"
+                    ]
+                }
+            ],
+            "attribution": {
+                "groups_attributed": 2,
+                "by": {
+                    "server_id": 2,
+                    "gtid": 2
+                },
+                "other_sessions_groups_in_slice": 0,
+                "tag": 2099701000,
+                "connection_ids": [
+                    9456
+                ],
+                "warnings": []
+            },
+            "binlog": {
+                "from": {
+                    "file": "mysql-bin.000090",
+                    "pos": 568301382
+                },
+                "to": {
+                    "file": "mysql-bin.000090",
+                    "pos": 568304297
+                },
+                "complete": true,
+                "events_parsed": 14
+            },
+            "connections_opened_by_the_application": [
+                "mysql"
+            ],
+            "other_connection_warning": [],
+            "statements": [
+                [
+                    "update `hrms_leave_types` set `leave_type` = 'AU oracle leave 7e9f47', `sort_order` = 0, `status` = 1, `carry_forward` = 0, `sub_institute_id` = 99701, `deleted_at` = NULL, `updated_at` = '2026-12-21 06:57:48', `updated_by` = 1339 where `id` = '57'",
+                    "insert into `g2g_event` (`event_uuid`, `type`, `sub_institute_id`, `entity_type`, `entity_id`, `actor_id`, `acting_for_id`, `payload`, `metadata`, `correlation_id`, `causation_id`, `idempotency_key`, `occurred_at`, `recorded_at`, `module`, `sub_module`, `tier`, `outcome`, `actor_kind`, `actor_label`...[707 more]"
+                ],
+                [
+                    "update `menu_right_shadow_log` set `hits` = hits + 1, `last_status` = 200, `last_seen_at` = '2026-12-21 06:57:48' where `fingerprint` = 'bb2b5dc13b5c3b5a51428741657bfe9d9464ab80'"
+                ]
+            ]
+        },
+        {
+            "id": "LT-3 switch off",
+            "module": "hrms",
+            "section": "leave",
+            "actor": "a_admin",
+            "tenant": 99701,
+            "method": "PATCH",
+            "uri": "/api/leave/leave-types/57/status",
+            "expect": {
+                "audit_module": "leave",
+                "types_any": [
+                    "leave.type_status_changed"
+                ],
+                "tables_written_any": [
+                    "hrms_leave_types"
+                ]
+            },
+            "debug": null,
+            "http_status": 200,
+            "response_message": "Leave type disabled",
+            "verdict": "EXPLAINED",
+            "reason": "one domain event leave.type_status_changed (module leave, data_quality full, 1 field change rows)",
+            "expected_verdict": "EXPLAINED",
+            "types_ok": true,
+            "tables_ok": true,
+            "ok": true,
+            "business_changes": [
+                {
+                    "table": "hrms_leave_types",
+                    "op": "UPDATE",
+                    "rows": 1,
+                    "pks": [
+                        "57"
+                    ],
+                    "changed": [
+                        "status"
+                    ]
+                }
+            ],
+            "technical_changes": [
+                {
+                    "table": "menu_right_shadow_log",
+                    "ops": {
+                        "UPDATE": 1
+                    },
+                    "reason": "D1 menu-rights shadow mode: logs what the global rights middleware WOULD have decided"
+                }
+            ],
+            "audit": {
+                "events_of_this_organisation": [
+                    {
+                        "id": 13454,
+                        "type": "leave.type_status_changed",
+                        "module": "leave",
+                        "sub_module": "Leave types",
+                        "summary": "Mira AUMod disabled the leave type \"AU oracle leave 7e9f47\"",
+                        "data_quality": "full",
+                        "tenant": 99701,
+                        "actor_id": "1339",
+                        "outcome": "success",
+                        "txn": 0,
+                        "in_table": true,
+                        "field_changes_in_table": 1,
+                        "table_matches_binlog": true,
+                        "origin": "domain"
+                    }
+                ],
+                "events_of_other_organisations": [],
+                "field_change_rows_in_binlog": 1,
+                "legacy_log_rows": 0,
+                "updates_or_deletes_of_audit_rows": 0,
+                "table_matches_binlog": true,
+                "events_in_table_not_attributed": [],
+                "timing": "in the SAME transaction as the business write (1) [during-request]"
+            },
+            "queued_work": [],
+            "transactions": [
+                {
+                    "index": 0,
+                    "gtid": "0-2099701000-8678121",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": true,
+                    "audit": true,
+                    "phase": "during-request",
+                    "end_pos": 568623108,
+                    "tables": [
+                        "hp_erp.hrms_leave_types",
+                        "hp_erp.g2g_event",
+                        "hp_erp.g2g_audit_change"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "gtid": "0-2099701000-8678122",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": false,
+                    "phase": "after-response",
+                    "end_pos": 568623748,
+                    "tables": [
+                        "hp_erp.menu_right_shadow_log"
+                    ]
+                }
+            ],
+            "attribution": {
+                "groups_attributed": 2,
+                "by": {
+                    "server_id": 2,
+                    "gtid": 2
+                },
+                "other_sessions_groups_in_slice": 1,
+                "tag": 2099701000,
+                "connection_ids": [
+                    9456
+                ],
+                "warnings": []
+            },
+            "binlog": {
+                "from": {
+                    "file": "mysql-bin.000090",
+                    "pos": 568304297
+                },
+                "to": {
+                    "file": "mysql-bin.000090",
+                    "pos": 568623748
+                },
+                "complete": true,
+                "events_parsed": 22
+            },
+            "connections_opened_by_the_application": [
+                "mysql"
+            ],
+            "other_connection_warning": [],
+            "statements": [
+                [
+                    "update `hrms_leave_types` set `status` = 0, `updated_at` = '2026-12-21 06:57:48', `updated_by` = 1339 where `id` = '57'",
+                    "insert into `g2g_event` (`event_uuid`, `type`, `sub_institute_id`, `entity_type`, `entity_id`, `actor_id`, `acting_for_id`, `payload`, `metadata`, `correlation_id`, `causation_id`, `idempotency_key`, `occurred_at`, `recorded_at`, `module`, `sub_module`, `tier`, `outcome`, `actor_kind`, `actor_label`...[954 more]",
+                    "insert into `g2g_audit_change` (`change_kind`, `classification`, `created_at`, `event_id`, `field_key`, `field_label`, `new_display`, `new_raw`, `old_display`, `old_raw`, `position`, `sub_institute_id`, `value_type`) values ('status', 'full', '2026-12-21 06:57:48.615', 13454, 'status', 'Status', 'Di...[49 more]"
+                ],
+                [
+                    "update `menu_right_shadow_log` set `hits` = hits + 1, `last_status` = 200, `last_seen_at` = '2026-12-21 06:57:48' where `fingerprint` = 'bb2b5dc13b5c3b5a51428741657bfe9d9464ab80'"
+                ]
+            ]
+        },
+        {
+            "id": "LT-4 delete",
+            "module": "hrms",
+            "section": "leave",
+            "actor": "a_admin",
+            "tenant": 99701,
+            "method": "DELETE",
+            "uri": "/api/leave/leave-types/57",
+            "expect": {
+                "audit_module": "leave",
+                "types_any": [
+                    "leave.type_deleted"
+                ],
+                "tables_written_any": [
+                    "hrms_leave_types"
+                ]
+            },
+            "debug": null,
+            "http_status": 200,
+            "response_message": "Leave type deleted successfully",
+            "verdict": "EXPLAINED",
+            "reason": "one domain event leave.type_deleted (module leave, data_quality full, 0 field change rows)",
+            "expected_verdict": "EXPLAINED",
+            "types_ok": true,
+            "tables_ok": true,
+            "ok": true,
+            "business_changes": [
+                {
+                    "table": "hrms_leave_types",
+                    "op": "UPDATE",
+                    "rows": 1,
+                    "pks": [
+                        "57"
+                    ],
+                    "changed": [
+                        "deleted_by",
+                        "deleted_at"
+                    ]
+                }
+            ],
+            "technical_changes": [
+                {
+                    "table": "menu_right_shadow_log",
+                    "ops": {
+                        "UPDATE": 1
+                    },
+                    "reason": "D1 menu-rights shadow mode: logs what the global rights middleware WOULD have decided"
+                }
+            ],
+            "audit": {
+                "events_of_this_organisation": [
+                    {
+                        "id": 13455,
+                        "type": "leave.type_deleted",
+                        "module": "leave",
+                        "sub_module": "Leave types",
+                        "summary": "Mira AUMod deleted the leave type \"AU oracle leave 7e9f47\"",
+                        "data_quality": "full",
+                        "tenant": 99701,
+                        "actor_id": "1339",
+                        "outcome": "success",
+                        "txn": 0,
+                        "in_table": true,
+                        "field_changes_in_table": 0,
+                        "table_matches_binlog": true,
+                        "origin": "domain"
+                    }
+                ],
+                "events_of_other_organisations": [],
+                "field_change_rows_in_binlog": 0,
+                "legacy_log_rows": 0,
+                "updates_or_deletes_of_audit_rows": 0,
+                "table_matches_binlog": true,
+                "events_in_table_not_attributed": [],
+                "timing": "in the SAME transaction as the business write (1) [during-request]"
+            },
+            "queued_work": [],
+            "transactions": [
+                {
+                    "index": 0,
+                    "gtid": "0-2099701000-8678123",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": true,
+                    "audit": true,
+                    "phase": "during-request",
+                    "end_pos": 568625946,
+                    "tables": [
+                        "hp_erp.hrms_leave_types",
+                        "hp_erp.g2g_event"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "gtid": "0-2099701000-8678124",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": false,
+                    "phase": "after-response",
+                    "end_pos": 568626586,
+                    "tables": [
+                        "hp_erp.menu_right_shadow_log"
+                    ]
+                }
+            ],
+            "attribution": {
+                "groups_attributed": 2,
+                "by": {
+                    "server_id": 2,
+                    "gtid": 2
+                },
+                "other_sessions_groups_in_slice": 0,
+                "tag": 2099701000,
+                "connection_ids": [
+                    9456
+                ],
+                "warnings": []
+            },
+            "binlog": {
+                "from": {
+                    "file": "mysql-bin.000090",
+                    "pos": 568623748
+                },
+                "to": {
+                    "file": "mysql-bin.000090",
+                    "pos": 568626586
+                },
+                "complete": true,
+                "events_parsed": 14
+            },
+            "connections_opened_by_the_application": [
+                "mysql"
+            ],
+            "other_connection_warning": [],
+            "statements": [
+                [
+                    "update `hrms_leave_types` set `deleted_at` = '2026-12-21 06:57:49', `deleted_by` = 1339 where `id` = '57'",
+                    "insert into `g2g_event` (`event_uuid`, `type`, `sub_institute_id`, `entity_type`, `entity_id`, `actor_id`, `acting_for_id`, `payload`, `metadata`, `correlation_id`, `causation_id`, `idempotency_key`, `occurred_at`, `recorded_at`, `module`, `sub_module`, `tier`, `outcome`, `actor_kind`, `actor_label`...[727 more]"
+                ],
+                [
+                    "update `menu_right_shadow_log` set `hits` = hits + 1, `last_status` = 200, `last_seen_at` = '2026-12-21 06:57:50' where `fingerprint` = 'bb2b5dc13b5c3b5a51428741657bfe9d9464ab80'"
+                ]
+            ]
+        },
+        {
+            "id": "LT-5 refused (employee)",
+            "module": "hrms",
+            "section": "leave",
+            "actor": "a_employee",
+            "tenant": 99701,
+            "method": "POST",
+            "uri": "/api/leave/leave-types",
+            "expect": {
+                "audit_module": "leave",
+                "verdict": "NO-WRITE"
+            },
+            "debug": null,
+            "http_status": 403,
+            "response_message": "You do not have permission to change leave types.",
+            "verdict": "NO-WRITE",
+            "reason": "the engine saw no business table change (technical tables only: cache, personal_access_tokens, menu_right_shadow_log); HTTP 403",
+            "expected_verdict": "NO-WRITE",
+            "types_ok": null,
+            "tables_ok": null,
+            "ok": true,
+            "business_changes": [],
+            "technical_changes": [
+                {
+                    "table": "cache",
+                    "ops": {
+                        "INSERT": 1
+                    },
+                    "reason": "CACHE_STORE=database: rate-limit counters and cached lookups the request touched"
+                },
+                {
+                    "table": "personal_access_tokens",
+                    "ops": {
+                        "UPDATE": 1
+                    },
+                    "reason": "Sanctum stamps last_used_at on the token of every authenticated API request"
+                },
+                {
+                    "table": "menu_right_shadow_log",
+                    "ops": {
+                        "UPDATE": 1
+                    },
+                    "reason": "D1 menu-rights shadow mode: logs what the global rights middleware WOULD have decided"
+                }
+            ],
+            "audit": {
+                "events_of_this_organisation": [],
+                "events_of_other_organisations": [],
+                "field_change_rows_in_binlog": 0,
+                "legacy_log_rows": 0,
+                "updates_or_deletes_of_audit_rows": 0,
+                "table_matches_binlog": true,
+                "events_in_table_not_attributed": [],
+                "timing": "nothing written"
+            },
+            "queued_work": [],
+            "transactions": [
+                {
+                    "index": 0,
+                    "gtid": "0-2099701000-8678125",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": false,
+                    "phase": "during-request",
+                    "end_pos": 568627192,
+                    "tables": [
+                        "hp_erp.cache"
+                    ]
+                },
+                {
+                    "index": 1,
+                    "gtid": "0-2099701000-8678126",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": false,
+                    "phase": "during-request",
+                    "end_pos": 568627848,
+                    "tables": [
+                        "hp_erp.personal_access_tokens"
+                    ]
+                },
+                {
+                    "index": 2,
+                    "gtid": "0-2099701000-8678127",
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ],
+                    "business": false,
+                    "audit": false,
+                    "phase": "after-response",
+                    "end_pos": 568628488,
+                    "tables": [
+                        "hp_erp.menu_right_shadow_log"
+                    ]
+                }
+            ],
+            "attribution": {
+                "groups_attributed": 3,
+                "by": {
+                    "server_id": 3,
+                    "gtid": 3
+                },
+                "other_sessions_groups_in_slice": 0,
+                "tag": 2099701000,
+                "connection_ids": [
+                    9456
+                ],
+                "warnings": []
+            },
+            "binlog": {
+                "from": {
+                    "file": "mysql-bin.000090",
+                    "pos": 568626586
+                },
+                "to": {
+                    "file": "mysql-bin.000090",
+                    "pos": 568628488
+                },
+                "complete": true,
+                "events_parsed": 16
+            },
+            "connections_opened_by_the_application": [
+                "mysql"
+            ],
+            "other_connection_warning": [],
+            "statements": [
+                [
+                    "insert into `cache` (`expiration`, `key`, `value`) values (1797836570, 'laravel_cache_menu_ids_for_rule_link:/module/hrit-solutions/leave-management/leave-configuration', 'a:1:{i:0;i:165;}') on duplicate key update `expiration` = values(`expiration`), `key` = values(`key`), `value` = values(`value`)"
+                ],
+                [
+                    "update `personal_access_tokens` set `last_used_at` = '2026-12-21 06:57:50', `expires_at` = '2027-01-20 06:57:50' where `id` = 7094"
+                ],
+                [
+                    "update `menu_right_shadow_log` set `hits` = hits + 1, `last_status` = 403, `last_seen_at` = '2026-12-21 06:57:50' where `fingerprint` = 'bb2b5dc13b5c3b5a51428741657bfe9d9464ab80'"
+                ]
+            ]
+        }
+    ]
+}

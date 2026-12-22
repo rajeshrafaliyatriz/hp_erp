@@ -152,12 +152,14 @@ class SupportProjectApiTest extends TestCase
         $viaSupport->assertStatus(201);
         $this->assertSame('SUPPORT', $this->supportRow((int) $viaSupport->json('data.id'))->project_kind, 'a Support door cannot be made to create a main project');
 
+        // AMENDED 22 Dec 2026 (Docs/project-management-merge/CONTRACT.md 3.2): the generic door takes a validated body `project_kind`; without one it still makes a main project, even when it
+        // names a customer. (Until then this said "a body project_kind of SUPPORT through the generic door is ignored"; the Support door above still ignores it.)
         $generic = $this->api('POST', 'task-management/projects', $this->admin, [
             'name' => 'A main project', 'description' => 'd', 'manager_id' => $this->admin, 'priority' => 'High', 'start_date' => '2026-12-01', 'due_date' => '2026-12-31',
-            'project_kind' => 'SUPPORT', 'crm_organization_id' => $this->orgA,
+            'crm_organization_id' => $this->orgA,
         ]);
         $generic->assertStatus(201);
-        $this->assertSame('STANDARD', $this->supportRow((int) $generic->json('data.id'))->project_kind, 'the generic door always creates a main project');
+        $this->assertSame('STANDARD', $this->supportRow((int) $generic->json('data.id'))->project_kind, 'the generic door makes a main project unless the body asks for SUPPORT');
         $this->assertSame('STANDARD', $generic->json('data.project_kind'));
     }
 

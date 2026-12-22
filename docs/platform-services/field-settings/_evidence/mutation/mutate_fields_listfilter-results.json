@@ -7,7 +7,7 @@
       "failing": [
         "test_another_organisations_answers_and_another_kinds_of_records_never_match"
       ],
-      "seconds": 5.0
+      "seconds": 17.8
     },
     {
       "mutation": "L2 an answer of another kind of record matches again (the record-kind predicate is dropped)",
@@ -15,7 +15,7 @@
       "failing": [
         "test_another_organisations_answers_and_another_kinds_of_records_never_match"
       ],
-      "seconds": 6.0
+      "seconds": 16.6
     },
     {
       "mutation": "L3 a percent sign or an underscore typed into the box is a wildcard again",
@@ -23,7 +23,7 @@
       "failing": [
         "test_a_text_field_is_filtered_by_what_it_contains_and_a_wildcard_is_only_a_letter"
       ],
-      "seconds": 11.0
+      "seconds": 17.6
     },
     {
       "mutation": "L4 a pick-several filter finds a part of a longer choice again (no pipes around the value)",
@@ -31,7 +31,7 @@
       "failing": [
         "test_a_pick_one_is_one_of_and_a_pick_several_has_any_of_and_never_a_part_of_a_longer_choice"
       ],
-      "seconds": 14.5
+      "seconds": 17.7
     },
     {
       "mutation": "L5 a number is compared as text again",
@@ -39,7 +39,7 @@
       "failing": [
         "test_a_number_is_compared_as_a_number_a_date_and_a_yes_no_exactly"
       ],
-      "seconds": 15.7
+      "seconds": 15.1
     },
     {
       "mutation": "L6 a field the person may not filter by is ignored instead of refused",
@@ -50,7 +50,7 @@
         "test_a_person_who_may_see_only_their_own_record_is_given_no_filter_at_all",
         "test_an_offered_field_filters_only_where_it_was_switched_on_and_only_by_that_organisations_answers"
       ],
-      "seconds": 9.6
+      "seconds": 15.9
     },
     {
       "mutation": "L7 a person who may see only their own record is given the filter again",
@@ -58,7 +58,7 @@
       "failing": [
         "test_a_person_who_may_see_only_their_own_record_is_given_no_filter_at_all"
       ],
-      "seconds": 7.5
+      "seconds": 13.9
     },
     {
       "mutation": "L8 a sensitive answer shown as hidden can be read out by filtering again",
@@ -66,7 +66,7 @@
       "failing": [
         "test_a_field_limited_to_other_roles_and_a_sensitive_one_are_not_filters_for_a_person_who_may_not_see_the_real_answer"
       ],
-      "seconds": 11.0
+      "seconds": 19.4
     },
     {
       "mutation": "L9 a request may carry any number of conditions again",
@@ -74,7 +74,7 @@
       "failing": [
         "test_more_than_the_allowed_number_of_conditions_is_refused_for_that_reason_alone"
       ],
-      "seconds": 14.4
+      "seconds": 15.2
     },
     {
       "mutation": "L10 a `cf` that is not a list is read as one again",
@@ -82,7 +82,7 @@
       "failing": [
         "test_a_request_that_is_not_understood_is_refused_with_a_sentence"
       ],
-      "seconds": 13.3
+      "seconds": 21.5
     },
     {
       "mutation": "L11 a value of any length is accepted again",
@@ -90,7 +90,7 @@
       "failing": [
         "test_a_request_that_is_not_understood_is_refused_with_a_sentence"
       ],
-      "seconds": 26.8
+      "seconds": 25.7
     },
     {
       "mutation": "L12 a list is told that anybody may see everybody (so it offers columns that are empty for them)",
@@ -98,7 +98,7 @@
       "failing": [
         "test_a_person_who_may_see_only_their_own_record_is_given_no_filter_at_all"
       ],
-      "seconds": 21.2
+      "seconds": 28.9
     }
   ]
 }

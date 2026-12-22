@@ -1,0 +1,30 @@
+Route inventory of 21 Dec 2026: routes/platform.php lines ADDED since the engine began (git diff 323aee0b^ HEAD), with the gate each sits under. Read-only.
+Groups: workflowGate(view|add|edit|delete) = platformright on the module row or the personal row (AutomationRouteGateTest); the approvals routes and the replay route carry their own platformright middleware.
+
++        Route::middleware('platformright:/platform-services/event-bus,edit')
++        Route::prefix('automations')->group(function () use ($workflowGate) {
++            Route::middleware($workflowGate('view'))->group(function () {
++                Route::get('/', [AutomationController::class, 'index']);
++                Route::get('/registry', [AutomationController::class, 'registry']);
++                Route::get('/health', [AutomationController::class, 'health']);
++                Route::get('/runs', [AutomationRunController::class, 'index']);
++                Route::get('/runs/{id}', [AutomationRunController::class, 'show'])->whereNumber('id');
++                Route::get('/{id}', [AutomationController::class, 'show'])->whereNumber('id');
++            Route::middleware($workflowGate('add'))->group(function () {
++                Route::post('/', [AutomationController::class, 'store']);
++                Route::post('/preview', [AutomationController::class, 'preview']);
++            Route::middleware($workflowGate('edit'))->group(function () {
++                Route::put('/{id}', [AutomationController::class, 'update'])->whereNumber('id');
++                Route::post('/{id}/activate', [AutomationController::class, 'activate'])->whereNumber('id');
++                Route::post('/{id}/pause', [AutomationController::class, 'pause'])->whereNumber('id');
++                Route::post('/{id}/resume', [AutomationController::class, 'resume'])->whereNumber('id');
++                Route::post('/{id}/run', [AutomationController::class, 'run'])->whereNumber('id');
++                Route::post('/runs/{id}/cancel', [AutomationRunController::class, 'cancel'])->whereNumber('id');
++                Route::post('/runs/{id}/retry', [AutomationRunController::class, 'retry'])->whereNumber('id');
++            Route::middleware($workflowGate('delete'))->group(function () {
++                Route::delete('/{id}', [AutomationController::class, 'archive'])->whereNumber('id');
++            Route::middleware('platformright:/platform-services/my-approvals,view')->get('/inbox', [AutomationApprovalController::class, 'inbox']);
++            Route::middleware('platformright:/platform-services/my-approvals,edit')->post('/approvals/{id}/decide', [AutomationApprovalController::class, 'decide'])->whereNumber('id');
+
+Routes without a gate added by this effort: none (every Route:: line above is inside a gated group or carries its own middleware).
+routes/process.php belongs to the Process builder session (not part of this inventory).

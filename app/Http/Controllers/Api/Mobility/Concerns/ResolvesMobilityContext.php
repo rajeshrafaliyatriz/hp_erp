@@ -46,6 +46,18 @@ trait ResolvesMobilityContext
     }
 
     /**
+     * An ordinary employee: neither a reader of the whole organisation (HR_ELEVATED) nor a people manager (PEOPLE_MANAGERS). They get open jobs and their own applications, not a
+     * directory of colleagues and not who currently holds a job or how many others applied.
+     */
+    protected function mobilityIsOrdinaryEmployee(array $context): bool
+    {
+        $userId = (int) ($context['user_id'] ?? 0);
+
+        return !SubjectAuthority::userSatisfies($userId, SubjectAuthority::HR_ELEVATED)
+            && !SubjectAuthority::userSatisfies($userId, SubjectAuthority::PEOPLE_MANAGERS);
+    }
+
+    /**
      * @return array{sub_institute_id:int, user_id:int|null}|\Illuminate\Http\JsonResponse
      */
     protected function mobilityContext(Request $request)

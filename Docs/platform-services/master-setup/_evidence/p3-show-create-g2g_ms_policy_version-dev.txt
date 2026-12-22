@@ -1,0 +1,18 @@
+﻿CREATE TABLE `g2g_ms_policy_version` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `area_key` varchar(64) NOT NULL,
+  `scope_type` varchar(16) NOT NULL,
+  `scope_id` varchar(64) NOT NULL DEFAULT '',
+  `version_no` int(10) unsigned NOT NULL,
+  `effective_from` date NOT NULL,
+  `state` varchar(8) NOT NULL DEFAULT 'set',
+  `payload` longtext DEFAULT NULL,
+  `schema_version` smallint(5) unsigned NOT NULL DEFAULT 1,
+  `change_note` varchar(255) DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ms_policy_version` (`sub_institute_id`,`area_key`,`scope_type`,`scope_id`,`version_no`),
+  KEY `ix_ms_policy_lookup` (`sub_institute_id`,`area_key`,`scope_type`,`scope_id`,`effective_from`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

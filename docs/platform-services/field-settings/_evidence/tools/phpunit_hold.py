@@ -33,7 +33,7 @@ if not got:
     sys.exit(3)
 
 try:
-    result = subprocess.run([PHP, 'vendor/phpunit/phpunit/phpunit', '--colors=never', '--no-progress', *args], cwd=ROOT, capture_output=True, text=True, timeout=1500)
+    result = subprocess.run([PHP, 'vendor/phpunit/phpunit/phpunit', '--colors=never', '--no-progress', *args], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=1500)
     with open(out_path, 'w', encoding='utf-8') as handle:
         handle.write(result.stdout + result.stderr + f'\nfinished with exit {result.returncode}\n')
 finally:

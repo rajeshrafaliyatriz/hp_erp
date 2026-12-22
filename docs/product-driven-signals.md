@@ -1,5 +1,7 @@
 # Product-driven Signals
 
+> **22 Dec 2026 - read this first.** Since 9e046c46e (5 Nov 2026) a product with no ICP is *ready* and runs on a synthesised universal ICP built from its own offers. The 422 `product_not_configured` and `sub_product_not_ready` refusals described below no longer exist (an unknown product or sub-product is still refused, `unknown_product` / `unknown_sub_product`). Owner confirmed, 22 Dec 2026.
+
 Which product a run is for decides everything it uses. Nothing is borrowed from another product.
 
 ## Where a product's configuration lives

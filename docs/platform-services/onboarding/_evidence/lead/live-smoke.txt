@@ -1,0 +1,25 @@
+default connection: live  host 128.199.17.97  10.1.48-MariaDB
+sample: 19 real live people (tenant:role)
+
+1:administrator       OK   8 journeys  27 steps   done=11 todo=13 waiting=3  dashboard=1 steps  126 queries 19544 ms
+1:employee            OK   6 journeys  11 steps   done=3 todo=6 waiting=2  dashboard=0 steps  76 queries 9105 ms
+1:hr_manager          OK   6 journeys  17 steps   done=6 todo=9 waiting=2  dashboard=1 steps  90 queries 14656 ms
+3:administrator       OK   8 journeys  28 steps   done=9 todo=16 waiting=3  dashboard=3 steps  131 queries 19219 ms
+3:employee            OK   6 journeys  10 steps   done=2 todo=6 waiting=2  dashboard=0 steps  74 queries 8086 ms
+3:hr_manager          OK   6 journeys  17 steps   done=8 todo=7 waiting=2  dashboard=0 steps  90 queries 15590 ms
+6:administrator       OK   8 journeys  61 steps   done=48 todo=13 waiting=0  dashboard=0 steps  198 queries 32086 ms
+6:employee            OK   7 journeys  19 steps   done=6 todo=9 waiting=4  dashboard=1 steps  98 queries 12548 ms
+7:administrator       OK   8 journeys  28 steps   done=9 todo=15 waiting=4  dashboard=1 steps  130 queries 21101 ms
+7:department_head     OK   2 journeys  4 steps    done=3 todo=1 waiting=0  dashboard=0 steps  37 queries 5814 ms
+7:employee            OK   6 journeys  11 steps   done=3 todo=6 waiting=2  dashboard=0 steps  76 queries 8987 ms
+7:auditor             OK   1 journeys  1 steps    done=0 todo=1 waiting=0  dashboard=0 steps  23 queries 3449 ms
+7:hr_manager          OK   6 journeys  18 steps   done=8 todo=8 waiting=2  dashboard=0 steps  92 queries 15595 ms
+7:hr_executive        OK   5 journeys  7 steps    done=4 todo=3 waiting=0  dashboard=1 steps  62 queries 8662 ms
+7:recruiter           OK   1 journeys  1 steps    done=0 todo=1 waiting=0  dashboard=0 steps  23 queries 3951 ms
+7:reporting_manager   OK   2 journeys  3 steps    done=2 todo=1 waiting=0  dashboard=0 steps  34 queries 4781 ms
+7:executive           OK   1 journeys  1 steps    done=0 todo=1 waiting=0  dashboard=0 steps  23 queries 3658 ms
+13:administrator      OK   7 journeys  24 steps   done=1 todo=19 waiting=4  dashboard=4 steps  118 queries 18073 ms
+13:employee           OK   1 journeys  1 steps    done=0 todo=1 waiting=0  dashboard=0 steps  23 queries 4322 ms
+
+ALL OK: the engine and the independent SQL rule agree for every sampled live person
+writes made by this script: 0 (it calls overview(), journey() and forUser() only)

@@ -46,6 +46,9 @@ class PerformanceAppraisalController extends Controller
         [$sortBy, $sortDir] = $this->performanceSort($request, self::SORTABLE, 'created_at');
 
         $query = $this->baseQuery($tenant, $filters);
+        // An employee reads their OWN rows here, never a colleague's (the route comment promised this "in the controller" but only the reviews list did it: found 21 Dec 2026,
+        // while building the Employee's own screens). HR_ELEVATED callers keep the whole organisation; the summary below counts from this same scoped query.
+        $this->scopePerformanceToSelf($query, $context, 'a.user_id');
         $total = (clone $query)->count('a.id');
 
         $rows = $query

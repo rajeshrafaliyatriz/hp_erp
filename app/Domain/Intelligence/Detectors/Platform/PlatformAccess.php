@@ -7,8 +7,10 @@ namespace App\Domain\Intelligence\Detectors\Platform;
  * own route guard asks for on the screen the insight links to (MenuRightsChecker, no administrator bypass: a profile needs a rights row, as everywhere else).
  *
  * Where each link comes from (all verified in this repository):
- *   Scheduler and Integrations   routes/platform.php `platformright:/platform-services/workflow?module={module},view`. The `{module}` template admits ANY of the
- *                                seven decentralized modules (RequirePlatformRight::DECENTRALIZED_MODULES), so the caller needs the row of at least one.
+ *   Scheduler and Integration    routes/platform.php `platformright:/platform-services/workflow?module={module},view` (Scheduler), and routes/communication.php (the
+ *   status (links to Communication)  integration-status insight now opens Communication, since the Integrations page was removed on 21 Dec 2026), which accepts the
+ *                                same module rows OR the Communication row. The `{module}` template admits ANY of the seven decentralized modules
+ *                                (RequirePlatformRight::DECENTRALIZED_MODULES), so the caller needs the row of at least one.
  *   Event bus                    routes/platform.php `platformright:/platform-services/event-bus,view`.
  *   AI usage and cost, policies  routes/ai.php `platformright:/ai/usage-cost,view` and `/ai/policies,view`.
  *   Agentic AI                   routes/api.php `prefix('agentic')` has NO rights middleware (a known gap), so Intelligence does not copy it: it asks for `view` on

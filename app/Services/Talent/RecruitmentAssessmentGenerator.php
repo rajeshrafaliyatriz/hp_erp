@@ -106,6 +106,8 @@ class RecruitmentAssessmentGenerator
          */
         $tenantRole = DB::table('s_user_jobrole')
             ->where('id', $blueprint->jobrole_id)
+            ->where('sub_institute_id', $tenantId)
+            ->whereNull('deleted_at')
             ->first(['id', 'jobrole', 'catalogue_jobrole_id']);
 
         if (!$tenantRole) {

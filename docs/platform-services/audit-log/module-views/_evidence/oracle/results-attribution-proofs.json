@@ -1,0 +1,182 @@
+{
+    "at": "2026-12-21T06:58:03+00:00",
+    "server": {
+        "tag_enabled": true,
+        "tag": 2099701000,
+        "session_server_id": 2099701000,
+        "connection_id": 9476,
+        "binlog_format": "ROW",
+        "row_image": "FULL",
+        "annotate_rows": true,
+        "server_version": "10.11.9-MariaDB-log"
+    },
+    "passed": 5,
+    "of": 5,
+    "steps": [
+        {
+            "id": "P1",
+            "what": "second Laravel connection in this process, tagged",
+            "connection": {
+                "kind": "laravel connection au_second",
+                "connection_id": 9477,
+                "session_server_id": 2099701000
+            },
+            "expected": {
+                "attributed": true,
+                "by": [
+                    "gtid",
+                    "server_id"
+                ]
+            },
+            "attributed_groups_writing_school_setup": [
+                {
+                    "gtid": "0-2099701000-8678134",
+                    "server_id": 2099701000,
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ]
+                }
+            ],
+            "logged_by_the_engine_but_NOT_attributed (found by the marker in the SQL text)": [],
+            "groups_of_other_sessions_in_slice": 1,
+            "other_sessions_server_ids": {
+                "1": 1
+            },
+            "attributed_groups_total": 1,
+            "warnings": [],
+            "pass": true
+        },
+        {
+            "id": "P2",
+            "what": "second Laravel connection in this process, NOT tagged",
+            "connection": {
+                "kind": "laravel connection au_second_untagged",
+                "connection_id": 9479,
+                "session_server_id": 1
+            },
+            "expected": {
+                "attributed": true,
+                "by": [
+                    "gtid"
+                ]
+            },
+            "attributed_groups_writing_school_setup": [
+                {
+                    "gtid": "0-1-8678136",
+                    "server_id": 1,
+                    "attributed_by": [
+                        "gtid"
+                    ]
+                }
+            ],
+            "logged_by_the_engine_but_NOT_attributed (found by the marker in the SQL text)": [],
+            "groups_of_other_sessions_in_slice": 0,
+            "other_sessions_server_ids": [],
+            "attributed_groups_total": 1,
+            "warnings": [],
+            "pass": true
+        },
+        {
+            "id": "P3",
+            "what": "raw PDO opened by hand, outside Laravel",
+            "connection": {
+                "kind": "raw PDO",
+                "connection_id": 9481,
+                "session_server_id": 1
+            },
+            "expected": {
+                "attributed": false,
+                "by": []
+            },
+            "attributed_groups_writing_school_setup": [],
+            "logged_by_the_engine_but_NOT_attributed (found by the marker in the SQL text)": [
+                {
+                    "gtid": "0-1-8678137",
+                    "server_id": 1,
+                    "tables": [
+                        "hp_erp.school_setup",
+                        "hp_erp.g2g_graph_outbox"
+                    ],
+                    "markers": [
+                        "AU MODULE ORG A proof P3 93fe17"
+                    ]
+                }
+            ],
+            "groups_of_other_sessions_in_slice": 1,
+            "other_sessions_server_ids": {
+                "1": 1
+            },
+            "attributed_groups_total": 0,
+            "warnings": [],
+            "pass": true
+        },
+        {
+            "id": "P4",
+            "what": "child process (another PHP, its own connection: like another session)",
+            "connection": {
+                "kind": "child process",
+                "rows": 1,
+                "connection_id": 9483,
+                "server_id": 1
+            },
+            "expected": {
+                "attributed": false,
+                "by": []
+            },
+            "attributed_groups_writing_school_setup": [],
+            "logged_by_the_engine_but_NOT_attributed (found by the marker in the SQL text)": [
+                {
+                    "gtid": "0-1-8678142",
+                    "server_id": 1,
+                    "tables": [
+                        "hp_erp.school_setup",
+                        "hp_erp.g2g_graph_outbox"
+                    ],
+                    "markers": [
+                        "AU MODULE ORG A proof P4 e36a64"
+                    ]
+                }
+            ],
+            "groups_of_other_sessions_in_slice": 2,
+            "other_sessions_server_ids": {
+                "1": 2
+            },
+            "attributed_groups_total": 0,
+            "warnings": [],
+            "pass": true
+        },
+        {
+            "id": "P5",
+            "what": "the default connection (control)",
+            "connection": {
+                "kind": "default connection",
+                "connection_id": 9476,
+                "session_server_id": 2099701000
+            },
+            "expected": {
+                "attributed": true,
+                "by": [
+                    "gtid",
+                    "server_id"
+                ]
+            },
+            "attributed_groups_writing_school_setup": [
+                {
+                    "gtid": "0-2099701000-8678143",
+                    "server_id": 2099701000,
+                    "attributed_by": [
+                        "server_id",
+                        "gtid"
+                    ]
+                }
+            ],
+            "logged_by_the_engine_but_NOT_attributed (found by the marker in the SQL text)": [],
+            "groups_of_other_sessions_in_slice": 0,
+            "other_sessions_server_ids": [],
+            "attributed_groups_total": 1,
+            "warnings": [],
+            "pass": true
+        }
+    ]
+}

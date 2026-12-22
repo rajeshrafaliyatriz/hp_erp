@@ -60,7 +60,10 @@ return [
 
         // Digital Ocean
         'digitalocean' => [
-            'driver' => 's3',
+            // 's3' everywhere. A test run (the Talent end-to-end) sets DO_SPACES_DRIVER=local and DO_SPACES_LOCAL_ROOT so that a candidate's resume lands in a
+            // local folder and not in the company bucket. Both are unset in every real environment, which changes nothing.
+            'driver' => env('DO_SPACES_DRIVER', 's3'),
+            'root' => env('DO_SPACES_LOCAL_ROOT'),
             'key' => env('DO_SPACES_KEY'),
             'secret' => env('DO_SPACES_SECRET'),
             'endpoint' => env('DO_SPACES_ENDPOINT'),

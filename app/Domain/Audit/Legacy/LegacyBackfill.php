@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\DB;
 final class LegacyBackfill
 {
     private const INSERT_SLICE = 40; // rows per INSERT statement: stays far below sqlite's old 999-variable limit
+    /** An old row and the event of the same action are written by the same request: seconds apart at most (the floor writes after the response). */
+    public const SUPERSEDED_WINDOW_SECONDS = 10;
 
     /** @return list<string> the old tables a `--source` value names ('all', a table name, or the short alias) */
     public static function tablesFor(string $source): array
@@ -147,12 +149,18 @@ final class LegacyBackfill
             $existing = $tablePresent && $ids !== []
                 ? array_flip(array_map('intval', DB::table('g2g_audit_legacy')->where('source_table', $table)->whereIn('source_id', array_keys($ids))->pluck('source_id')->all()))
                 : [];
+            $superseded = $this->supersededIds($mapped);
             $fresh = [];
 
             foreach ($mapped as $id => $entry) {
                 $by = &$result['by'][$entry['tenant']][$entry['month']];
 
-                if (isset($existing[$id])) {
+                if (isset($superseded[$id])) {
+                    // The same action is already in the event store: the module's route now writes a real event, so the old trail's copy would show it twice.
+                    $result['skipped']++;
+                    $result['skip_reasons']['superseded_by_event'] = ($result['skip_reasons']['superseded_by_event'] ?? 0) + 1;
+                    $by['skipped'] = ($by['skipped'] ?? 0) + 1;
+                } elseif (isset($existing[$id])) {
                     $result['existing']++;
                     $by['existing'] = ($by['existing'] ?? 0) + 1;
                 } else {
@@ -192,6 +200,60 @@ final class LegacyBackfill
      * @param list<array<string,mixed>> $morePlain
      * @param array<string,mixed> $one
      */
+    /**
+     * The old rows whose action the EVENT STORE already holds. Since the routes of Capability, Performance and Onboarding are declared to the Audit Log, one action writes the old
+     * trail row (the controller's own helper) AND a real event (the coverage floor): copying the old row as well would list the action twice in the central list and in the module
+     * view. A row is "the same action" when an event of the same organisation, the same module and the same person was recorded within WINDOW seconds of it.
+     *
+     * Deliberately forgiving in one direction: if a different action of the same person in the same module falls into the same few seconds, the older row is left uncopied, and the
+     * event that IS in the store still tells that the person did something there. Showing an action twice is the failure this removes.
+     *
+     * @param array<int, array{one: array<string,mixed>, tenant: int, month: string}> $mapped
+     * @return array<int, true> source id => true
+     */
+    private function supersededIds(array $mapped): array
+    {
+        if ($mapped === [] || ! \Illuminate\Support\Facades\Schema::hasTable('g2g_event') || ! \Illuminate\Support\Facades\Schema::hasColumn('g2g_event', 'module')) {
+            return [];
+        }
+
+        $window = self::SUPERSEDED_WINDOW_SECONDS;
+        $times = array_map(static fn (array $e) => strtotime((string) $e['one']['row']['occurred_at'] . ' UTC') ?: 0, $mapped);
+        $from = gmdate('Y-m-d H:i:s', min($times) - $window);
+        $to = gmdate('Y-m-d H:i:s', max($times) + $window + 1);
+        $tenants = array_values(array_unique(array_map(static fn (array $e) => (int) $e['tenant'], $mapped)));
+        $modules = array_values(array_unique(array_map(static fn (array $e) => (string) $e['one']['row']['module'], $mapped)));
+
+        $events = [];
+
+        foreach (DB::table('g2g_event')->whereIn('sub_institute_id', $tenants)->whereIn('module', $modules)->whereNotNull('actor_id')
+            ->where('occurred_at', '>=', $from)->where('occurred_at', '<=', $to)->get(['sub_institute_id', 'module', 'actor_id', 'occurred_at']) as $event) {
+            $events[(int) $event->sub_institute_id . '|' . $event->module . '|' . (int) $event->actor_id][] = strtotime((string) $event->occurred_at . ' UTC') ?: 0;
+        }
+
+        $superseded = [];
+
+        foreach ($mapped as $id => $entry) {
+            $row = $entry['one']['row'];
+
+            if ($row['actor_id'] === null) {
+                continue;
+            }
+
+            $at = strtotime((string) $row['occurred_at'] . ' UTC') ?: 0;
+
+            foreach ($events[(int) $entry['tenant'] . '|' . $row['module'] . '|' . (int) $row['actor_id']] ?? [] as $eventAt) {
+                if (abs($eventAt - $at) <= $window) {
+                    $superseded[(int) $id] = true;
+
+                    break;
+                }
+            }
+        }
+
+        return $superseded;
+    }
+
     private function example(array &$firstOfKind, array &$morePlain, array $one): void
     {
         $kind = $one['cut'] ? 'cut' : ($one['system'] ? 'system' : 'plain');

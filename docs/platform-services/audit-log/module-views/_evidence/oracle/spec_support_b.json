@@ -1,0 +1,174 @@
+{
+ "name": "support_b",
+ "about": "Coverage track A, Support part 2: the bulk routes of FAQs and service contracts.",
+ "actions": [
+  {
+   "id": "SB-01 faq created",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/faqs",
+   "body": {
+    "question": "AU oracle bulk question one {{run}}?",
+    "answer": "A",
+    "status": "Draft"
+   },
+   "capture": {
+    "f1": "data.id"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_faqs"
+    ]
+   }
+  },
+  {
+   "id": "SB-02 faq created",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/faqs",
+   "body": {
+    "question": "AU oracle bulk question two {{run}}?",
+    "answer": "B",
+    "status": "Draft"
+   },
+   "capture": {
+    "f2": "data.id"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_faqs"
+    ]
+   }
+  },
+  {
+   "id": "SB-03 faqs reassigned in bulk",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/faqs/bulk/assign",
+   "body": {
+    "ids": [
+     "{{f1}}",
+     "{{f2}}"
+    ],
+    "assignedTo": "{{a_employee_id}}"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_faqs"
+    ]
+   }
+  },
+  {
+   "id": "SB-04 faqs deleted in bulk",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/faqs/bulk/delete",
+   "body": {
+    "ids": [
+     "{{f1}}",
+     "{{f2}}"
+    ]
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_faqs"
+    ]
+   }
+  },
+  {
+   "id": "SB-05 contract created",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/service-contracts",
+   "body": {
+    "subject": "AU oracle bulk contract one {{run}}",
+    "totalUnits": 10
+   },
+   "capture": {
+    "c1": "data.id"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_service_contracts"
+    ]
+   }
+  },
+  {
+   "id": "SB-06 contract created",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/service-contracts",
+   "body": {
+    "subject": "AU oracle bulk contract two {{run}}",
+    "totalUnits": 20
+   },
+   "capture": {
+    "c2": "data.id"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_service_contracts"
+    ]
+   }
+  },
+  {
+   "id": "SB-07 contracts reassigned in bulk",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/service-contracts/bulk/assign",
+   "body": {
+    "ids": [
+     "{{c1}}",
+     "{{c2}}"
+    ],
+    "assignedTo": "{{a_employee_id}}"
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_service_contracts"
+    ]
+   }
+  },
+  {
+   "id": "SB-08 contracts deleted in bulk",
+   "module": "support",
+   "section": "support",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/crm/service-contracts/bulk/delete",
+   "body": {
+    "ids": [
+     "{{c1}}",
+     "{{c2}}"
+    ]
+   },
+   "expect": {
+    "audit_module": "support",
+    "tables_written_any": [
+     "crm_service_contracts"
+    ]
+   }
+  }
+ ]
+}

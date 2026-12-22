@@ -1,0 +1,10 @@
+Card 5 empty-state green result
+
+Command:
+node --import tsx --test lib/platform/my-approvals-screen.test.tsx
+
+After the smallest fix, the real result was:
+
+# tests 19
+# pass 19
+# fail 0

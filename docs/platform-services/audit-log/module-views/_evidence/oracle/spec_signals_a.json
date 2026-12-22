@@ -1,0 +1,197 @@
+{
+ "name": "signals_a",
+ "about": "Coverage track E: the Outreach tab of Market Signals (companies and people: add, change, consent, reassign, remove) and the shared list of places. Nothing here sends anything (read in source: SignalOutreachController writes drafts only through other routes, and none of these calls Mail, SMS or a model; the consent route syncs the do-not-contact data to the send engine, it sends nothing). NOT run, declared only: connectors (need a product the sentinel organisation does not have), AI signal providers, ingestion upload / url / analyse, ICP profiles.",
+ "actions": [
+  {
+   "id": "SG-01 company added to Outreach",
+   "module": "signals",
+   "section": "signals",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/signals/outreach/companies",
+   "body": {
+    "name": "AU oracle company {{run}}",
+    "website": "https://example.org",
+    "industry": "Education",
+    "assigned_to": "{{a_admin_id}}"
+   },
+   "capture": {
+    "sc1": "data.id"
+   },
+   "expect": {
+    "audit_module": "signals",
+    "types_any": [
+     "signals.outreach_company_added"
+    ],
+    "tables_written_any": [
+     "g2g_companies"
+    ]
+   }
+  },
+  {
+   "id": "SG-02 company changed",
+   "module": "signals",
+   "section": "signals",
+   "actor": "a_admin",
+   "method": "PATCH",
+   "uri": "/api/signals/outreach/companies/{{sc1}}",
+   "body": {
+    "industry": "Software",
+    "description": "changed by the oracle"
+   },
+   "expect": {
+    "audit_module": "signals",
+    "types_any": [
+     "signals.outreach_company_changed"
+    ],
+    "tables_written_any": [
+     "g2g_companies"
+    ]
+   }
+  },
+  {
+   "id": "SG-03 person added to Outreach",
+   "module": "signals",
+   "section": "signals",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/signals/outreach/people",
+   "body": {
+    "company_id": "{{sc1}}",
+    "full_name": "AU Oracle Person",
+    "designation": "Principal",
+    "email": "au.oracle.{{run}}@acme-oracle.in"
+   },
+   "capture": {
+    "sp1": "data.id"
+   },
+   "expect": {
+    "audit_module": "signals",
+    "types_any": [
+     "signals.outreach_person_added"
+    ],
+    "tables_written_any": [
+     "g2g_signal_contacts"
+    ]
+   }
+  },
+  {
+   "id": "SG-04 person changed",
+   "module": "signals",
+   "section": "signals",
+   "actor": "a_admin",
+   "method": "PATCH",
+   "uri": "/api/signals/outreach/people/{{sp1}}",
+   "body": {
+    "designation": "Director"
+   },
+   "expect": {
+    "audit_module": "signals",
+    "types_any": [
+     "signals.outreach_person_changed"
+    ],
+    "tables_written_any": [
+     "g2g_signal_contacts"
+    ]
+   }
+  },
+  {
+   "id": "SG-05 person consent changed",
+   "module": "signals",
+   "section": "signals",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/signals/outreach/people/{{sp1}}/consent",
+   "body": {
+    "email_opt_out": true,
+    "reason": "asked by the oracle"
+   },
+   "expect": {
+    "audit_module": "signals",
+    "types_any": [
+     "signals.outreach_consent_changed"
+    ],
+    "tables_written_any": [
+     "g2g_signal_contacts"
+    ]
+   }
+  },
+  {
+   "id": "SG-06 company reassigned",
+   "module": "signals",
+   "section": "signals",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/signals/outreach/assign",
+   "body": {
+    "company_ids": [
+     "{{sc1}}"
+    ],
+    "assigned_to": "{{a_employee_id}}"
+   },
+   "expect": {
+    "audit_module": "signals",
+    "types_any": [
+     "signals.outreach_assigned"
+    ],
+    "tables_written_any": [
+     "g2g_companies"
+    ]
+   }
+  },
+  {
+   "id": "SG-07 person removed",
+   "module": "signals",
+   "section": "signals",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/signals/outreach/people/{{sp1}}",
+   "expect": {
+    "audit_module": "signals",
+    "types_any": [
+     "signals.outreach_person_removed"
+    ],
+    "tables_written_any": [
+     "g2g_signal_contacts"
+    ]
+   }
+  },
+  {
+   "id": "SG-08 company removed",
+   "module": "signals",
+   "section": "signals",
+   "actor": "a_admin",
+   "method": "DELETE",
+   "uri": "/api/signals/outreach/companies/{{sc1}}",
+   "expect": {
+    "audit_module": "signals",
+    "types_any": [
+     "signals.outreach_company_removed"
+    ],
+    "tables_written_any": [
+     "g2g_companies"
+    ]
+   }
+  },
+  {
+   "id": "SG-09 place added to the shared list",
+   "module": "signals",
+   "section": "signals",
+   "actor": "a_admin",
+   "method": "POST",
+   "uri": "/api/signals/locations",
+   "body": {
+    "country": "AU oracle land {{run}}"
+   },
+   "expect": {
+    "audit_module": "signals",
+    "types_any": [
+     "signals.location_added"
+    ],
+    "tables_written_any": [
+     "g2g_locations"
+    ]
+   }
+  }
+ ]
+}

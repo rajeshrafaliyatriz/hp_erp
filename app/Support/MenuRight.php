@@ -101,21 +101,34 @@ final class MenuRight
      */
     public static function viewable(int $profileId, ?int $tenant, array $menuIds): array
     {
+        return self::allowed($profileId, $tenant, $menuIds, 'view');
+    }
+
+    /**
+     * Of these menu ids, the ones the profile holds `$action` (view, add, edit or delete) on: exactly the decision `can()` makes for each of them (the stamped row wins over
+     * a legacy one, then the precedence in `permits()`), taken from ONE query instead of one per screen. `viewable()` is this with 'view'; Onboarding asks it for each of the
+     * rights its steps need, so a whole catalogue is judged at once.
+     *
+     * @param  array<int,int|string>  $menuIds
+     * @return array<int,int>  the ids the action is allowed on
+     */
+    public static function allowed(int $profileId, ?int $tenant, array $menuIds, string $action): array
+    {
         if ($menuIds === []) {
             return [];
         }
 
-        $viewable = [];
+        $allowed = [];
 
         foreach (DB::table('tblgroupwise_rights_g2g')->where('profile_id', $profileId)->whereIn('menu_id', $menuIds)->get()->groupBy('menu_id') as $menuId => $rows) {
             $row = $rows->first(fn ($candidate) => (string) $candidate->sub_institute_id === (string) $tenant) ?? $rows->first();
 
-            if (self::permits($row, 'view')) {
-                $viewable[] = (int) $menuId;
+            if (self::permits($row, $action)) {
+                $allowed[] = (int) $menuId;
             }
         }
 
-        return $viewable;
+        return $allowed;
     }
 
     /** The tblmenumaster_g2g id for a real access_link, or null. Cached — this table changes rarely. */

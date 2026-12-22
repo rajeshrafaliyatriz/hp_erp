@@ -361,17 +361,30 @@ class ChildProductDiscoveryTest extends TestCase
         $this->assertSame('scholar', $opp->business_fit, 'it is still the product\'s signal');
     }
 
-    public function test_a_sub_product_run_that_is_not_ready_stores_nothing_and_says_why(): void
+    public function test_a_sub_product_run_with_no_icp_of_its_own_runs_on_a_universal_one_for_that_sub_product_only(): void
     {
         $this->child();
+        $this->fees();   // a sibling in the same product line, which must stay out of this run
         $this->fake([$this->lead()]);
 
         $run = app(\App\Domain\Signals\Opportunities\OpportunityResearcher::class)->run(self::T, 'manual', null, null, null, null, 'scholarclone', null, 'SCH-CAREER');
 
-        $this->assertSame('skipped', $run->status);
-        $this->assertStringContainsString('No Individual ICP', (string) $run->error_message);
-        $this->assertSame(0, CompanyOpportunity::count());
-        $this->assertSame([], $this->searches(), 'no search was made');
+        // Not skipped for "No Individual ICP" any more (9e046c46e, owner-confirmed 22 Dec 2026): a sub-product with no ICP of its own gets a universal one built from its own offer.
+        $this->assertSame('success', $run->status);
+        $this->assertNull($run->error_code);
+        $searches = $this->searches();
+        $this->assertNotEmpty($searches, 'the run really searched');
+        $this->assertNotEmpty(array_filter($searches, fn ($s) => str_contains($s, 'Career Guidance Programme')), 'from the sub-product\'s own offer');
+        $this->assertEmpty(array_filter($searches, fn ($s) => str_contains($s, 'Fee Collection Desk')), 'never a sibling\'s');
+        $prompt = implode(' ', $this->aiPrompts());
+        $this->assertStringContainsString('SUB-PRODUCT FOCUS', $prompt);
+        $this->assertStringContainsString('Career Guidance Programme', $prompt);
+        $this->assertStringNotContainsString('Fee Collection Desk', $prompt, 'another sub-product of the line is not offered to the model');
+        // What it stores is marked as this sub-product's.
+        $this->assertSame(1, CompanyOpportunity::count(), 'the lead the model returned was stored');
+        foreach (CompanyOpportunity::all() as $opp) {
+            $this->assertSame(['offer_id' => 'SCH-CAREER', 'name' => 'Career Guidance Programme'], $opp->assessment['sub_product']);
+        }
     }
 
     public function test_a_snippet_only_match_is_marked_as_needing_further_research(): void
