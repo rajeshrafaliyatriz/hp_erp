@@ -181,6 +181,12 @@ MS-038..045 are in `01-REQUIREMENTS-CHECKLIST.md` section 11.2 (scheduler hold o
 
 **NOT verified:** the Onboarding SCREEN (only its API was driven: the fields are the reader's, the screen was not opened); the exit form at 390 px; five people trying it; F2 in a browser (no organisation was saved-but-not-turned-on).
 
+## 9i. 22 Dec 2026 evening: Stage B area 2, "Task priorities and deadlines" (B2), plan and evidence
+
+Owner answered D17 (working-hours clock, one list Low / Medium / High / Urgent) and said "start". **Plan:** slice 1 = the list + the clock (this run); slice 2 = renaming a level's words (needs a stable key beside a display label in seven front-end files; NOT now, so no `label` setting is shown); Support ticket vocabulary = B9. Contract and file lists: `briefs/track-7-task-sla.md`. Two tracks (7B back end, 7C front end), I review both, then real HTTP + browser proof, then docs.
+
+**Raw evidence [R = read-only probe or source read by me, 22 Dec]:** tasks store the priority BY NAME in `task.task_type` (dev and db3: Medium 2838 / 2925, High 1203 / 1137, Low 367 / 283, plus legacy `project` 18 and `weekly task` 12); the only custom priority on either host is tenant 3 "Critical", sla 24, inactive (no custom "Urgent", so a system "Urgent" collides with nothing); `sla_hours` of a priority is read by nothing but an AI data source (`TaskSources.php:182`); four controllers validate against a literal High / Medium / Low list (`MyTasksController`, `BacklogController`, `ProjectController`, `WorkspaceController`); the Create Task screen posts to `LegacyTaskController::store` (due date may be NULL), `MyTasksController::store` defaults the due date to today; there is NO working-hours clock anywhere, only `LeaveDayCounter` reading `hrms_weekdays` / `hrms_holidays` for whole days; the task files were clean in both working trees after the other sessions committed.
+
 ## 9g. Findings of 22 Dec 2026
 
 | ID | Sev | Finding | State |
