@@ -93,7 +93,7 @@
 
 ### D19. Performance rating scale (Stage B, B5): tame 22 Dec 2026 (raate) jawab aapyo
 - **Darek cycle pote 3 thi 10 point pasand kare** (aaje cycle form je aape chhe te j sachu). Juna review potani j scale rakhe; junu data badlay nahi.
-- **Aaje sthiti:** `rating_scale_max` save thay chhe pan screens/average/reports fix words vapare chhe: pehlo kaam e reader sudharvo (decorative setting). **Banavvanu baaki.**
+- **Aaje sthiti (22 Dec raate): BANI GAYU, dev par tapasyu ane PUSH thayu** (`00-PROGRESS.md` 9k): rating cycle ni potani scale sudhi j swikaray; 3 thi 10 point ma pan words (Below Expectations ... Outstanding) cheda sacvine goth vay chhe, 5-point ma junu j; cycle ni scale ratings aavya pachhi badlay nahi; navi cycle mate organisation default points (default 5).
 
 ### D20. Numbering series (B7): jawab
 - **Darek financial year ma ek krama-vadh (gap vagar) series**, udaharan `INV/2026-27/00042`; prefix organisation badli shake. Aaje 6 prakar na document ne random 8-akshar no code male chhe; navo counter navi table magshe, etle **db3 par migration (tamara go sathe, scratch table pehla)** joshe. **Banavvanu baaki.**
@@ -101,6 +101,15 @@
 ### D21. Hiring stages (B8) ane CRM discount approval (B11): jawab
 - **Hiring:** **ek standard list** (Applied, Screened, Assessment, Interview, Offer, Hired, Rejected), meaning ane krama fix, **shabdo badli shakay**. Aaje 4 alag list chhe: junu data nu mapping joshe (mara pehla evidence). **Banavvanu baaki.**
 - **CRM discount approval:** **koi approval nahi (junu)**: aa mate kai banavvanu nathi (B11 no aa bhaag band). Baaki B11 (stage meaning, loss reason, quote terms) mate hajuu prashn puchish.
+
+### D22. Certificate / credential reminder (Stage B, B4): jawab
+- **Default 90, 60, 30 divas pehla** (tamari 5 Dec 2026 ni decision DEC7, `certifications:scan-expiry` ma aaje e j chhe); **organisation badli shake**. (Maro prashn pehla bhul vala hato: te 7/30/90 kahto hato; tame sudhaaryu.) Aaje je jagya e alag alag number chhe: `CertificationCompliance::EXPIRING_WINDOW_DAYS` = 90, `lms.certificate_warning_days` = 90, assessment cycle `reminder_days_before` = 7 (te alag vastu chhe, assessment ni). **BANI GAYU (22 Dec raate), dev par tapasyu, push thayu**: "expiring soon" ni sima ane reminder na divas organisation badli shake; kai save na kare to 90/60/30 j.
+
+### D23. Document retention (B10): jawab
+- **Organisation retention divas lakhe; automatic delete NAHI**: samay puro thay to document par chinha / yaad, delete manas j kare. `DocumentLibraryController.php` haju bija session ni uncommitted file chhe: te mukt thaya pachhi j hath lagadish. **Banavvanu baaki.**
+
+### D24. Outreach limits (B12): jawab
+- **Hafta ma 2 message per contact, quiet hours 9 PM thi 8 AM** (organisation badli shake). **Sending BAND j rahe**: hu kai moklto nathi; fakt niyam, preview ane reader (Communication session no sender tene vaanche che). **Banavvanu baaki.**
 
 ### D15. Kaam kyare "puru"?
 - Ek area tyare j "puru" jyare teno reader, screen, flip-test ane browser pass badha green. "Pachhi karishu" ne puru nathi ganatu. Aa report ma jo kai **NOT RUN / BLOCKED / NOT REACHED** hoy, to te spasht lakhyu chhe.

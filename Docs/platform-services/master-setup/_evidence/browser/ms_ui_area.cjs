@@ -1,6 +1,8 @@
 /* Master Setup, two areas THROUGH THE REAL SCREEN (22 Dec 2026): Task priorities and deadlines, and Capability scale and scoring.
  *   MS_WEB=http://localhost:3080 node ms_ui_area.cjs task   <who e.g. c_admin> <opens HH:MM> <closes HH:MM> <urgent> <high> <medium> <low|none>
  *   MS_WEB=...                   node ms_ui_area.cjs capability <who> <level5> <level4> <level3> <level2> <min questions>
+ *   MS_WEB=...                   node ms_ui_area.cjs rating <who> <points>
+ *   MS_WEB=...                   node ms_ui_area.cjs credential <who> <expiring days> <reminders e.g. 60,14>
  * Opens /platform-services/master-setup?module=<task|competency> as that person, opens the area, prints what the screen says, types the numbers into their labelled boxes, picks "Today",
  * presses Save and prints the confirmation and the "What this does" sentences. Never prints a token or a URL query. */
 const path = require('path')
@@ -16,6 +18,8 @@ const lines = async (page, from = 0, to = 40) => (await text(page, 9000)).split(
 const AREAS = {
   task: { module: 'task', title: 'Task priorities and deadlines', ready: 'Time to finish' },
   capability: { module: 'competency', title: 'Capability scale and scoring', ready: 'Score to level' },
+  rating: { module: 'talent', title: 'Performance rating scale', ready: 'Rating scale' },
+  credential: { module: 'competency', title: 'Credential reminders', ready: 'Credential reminders' },
 }
 
 ;(async () => {
@@ -56,6 +60,18 @@ const AREAS = {
       await level('a High', high)
       await level('a Medium', medium)
       await level('a Low', low)
+    } else if (which === 'rating') {
+      step = 'type the points'
+      await page.getByLabel("Points on a new review cycle's rating scale").fill(rest[0])
+    } else if (which === 'credential') {
+      step = 'type the expiring window and the reminders'
+      const [expiring, list] = rest
+      await page.getByLabel('Show as expiring soon this many days before it lapses').fill(expiring)
+      const wanted = list.split(',')
+      const boxes = () => page.locator('input[aria-label^="Remind people this many days before, reminder"]').count()
+      while ((await boxes()) > wanted.length) { await page.getByRole('button', { name: 'Remove reminder ' + (await boxes()) }).click(); await page.waitForTimeout(300) }
+      while ((await boxes()) < wanted.length) { await page.getByRole('button', { name: 'Add a reminder' }).click(); await page.waitForTimeout(300) }
+      for (let i = 0; i < wanted.length; i++) await page.getByLabel('Remind people this many days before, reminder ' + (i + 1), { exact: true }).fill(wanted[i])
     } else {
       const [l5, l4, l3, l2, min] = rest
       step = 'type the bands'

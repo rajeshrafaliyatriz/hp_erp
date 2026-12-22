@@ -113,9 +113,21 @@ Leave policy screen par **Turn off** → confirm. Saved niyam rahe; leave junu r
 
 **Maryada (spasht):** level na shabdo (slice 2) haju nathi; automatic level ni upar-sima 4 fix chhe ("Expert" mate manas joiye); real assessment end-to-end browser ma haju nathi chalavyu (readers sidha real database par tapasya).
 
+## 7f. Performance rating scale (Talent)
+
+**Settings (Administrator):** Master setup (`/platform-services/master-setup?module=talent`) → **Performance rating scale** → **Points on a new review cycle's rating scale** = **7** (3 thi 10) → "What this does": *"A new review cycle is rated on 7 points. ... A rating of 4 out of 7 is 4 - Meets."* → Save. **Darek cycle potani scale pan pasand kari shake** (cycle form ma); je cycle e kai pasand na karyu te default (7) le.
+**Asar:** rating te cycle ni scale thi vadhu na lakhay (*"A rating on this cycle is from 0 to 7."*); ratings aavya pachhi cycle ni scale **badlay nahi** (*"This cycle already has ratings, so its scale cannot be changed."*); rating ni bajuma nu shabd (Below Expectations ... Outstanding) cycle ni scale pramane goth vay chhe, 5-point ma junu j.
+**Maryada (spasht):** Goal na self/manager rating haju 0-10 chhe; real launched review par rating-vadhu-refuse browser ma joyu nathi (tests ma chhe).
+
+## 7g. Credential reminders (Capability)
+
+**Settings (Administrator):** Master setup (`/platform-services/master-setup?module=competency`) → **Credential reminders** → **Show as expiring soon this many days before it lapses** = 60; **Remind people this many days before** = 60 ane 14 (**Add a reminder** / **Remove**; 1 thi 4, motu pehla). Pehlo reminder "expiring soon" ni sima thi vadhu na hoy (45 + 60 lakho to server refuse kare chhe ane screen ma bhul dekhay chhe). *"A credential with 5 days left reads as expiring soon. The 14-day reminder applies to it."*
+**Asar (dev par real sweep dry-run thi joyu):** 100 divas baaki = compliant, kai yaad nahi; 50 divas = expiring, 60 ni yaad; 10 divas = expiring, **14** ni yaad (junu hot to 30). **Kai save na karyu hoy tya 90/60/30 j** (tamari 5 Dec ni decision).
+**Maryada:** requirement ni potani reminder day hamesha pehla; assessment cycle ni reminder alag vastu chhe; real mail/SMS kai moklyu nathi (dry run).
+
 ## 8. Je haju nathi (spasht)
 
 - **Encashment db3 (live) ma:** be migration haju db3 ma nathi (tamara go pachhi). Dev ma puru chalyu.
-- **Bija areas** (learning, performance scale, numbering vagere): **NOT REACHED**. Master Setup ma aaje chaar area chhe: **Leave policy**, **Probation and notice**, **Task priorities and deadlines**, **Capability scale and scoring** (pachhi na be fakt slice 1, level na shabdo baaki).
+- **Bija areas** (numbering, hiring stages, documents, outreach vagere): **NOT REACHED**. Master Setup ma aaje chha area chhe: **Leave policy**, **Probation and notice**, **Task priorities and deadlines**, **Capability scale and scoring**, **Performance rating scale**, **Credential reminders** (Task ane Capability fakt slice 1, level na shabdo baaki).
 - **Pachhal ni tarikh thi (retro) policy:** nathi.
 - **Pending leave payroll ma:** je organisation mate `payroll:leave-count-from` chalu karyu hoy tya j navi ganatri; haju koi organisation par chalu nathi.
