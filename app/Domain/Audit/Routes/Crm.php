@@ -42,6 +42,10 @@ $routes = [
     // ------------------------------------------------------------------------------------------------------------------------------------------ records that were created silently
     'POST api/crm/organizations' => $org + ['type' => 'crm.organization.created', 'create' => true],
     'POST api/crm/organizations/{id}/transfer-ownership' => $org + ['type' => 'crm.organization.owner_changed'],
+    // The Projects tab: the first numeric parameter is the organization; the controller hands the floor the project's name (`audit.floor.with`). A link that was already there answers
+    // `replayed: true` and so leaves no event.
+    'POST api/crm/organizations/{id}/projects' => $org + ['type' => 'crm.organization.project_linked'],
+    'DELETE api/crm/organizations/{id}/projects/{projectId}' => $org + ['type' => 'crm.organization.project_unlinked'],
     'POST api/crm/campaigns' => $campaign + ['type' => 'crm.campaign.created', 'create' => true],
     'POST api/crm/assets' => $asset + ['type' => 'crm.asset.created', 'create' => true],
     'POST api/crm/products' => $product + ['type' => 'crm.product.created', 'create' => true],

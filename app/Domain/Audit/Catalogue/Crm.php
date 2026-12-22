@@ -328,6 +328,12 @@ $types += [
     'crm.opportunity.product_removed' => $opp + ['label' => 'Product removed from an opportunity', 'changes' => false, 'summary' => '{actor} removed a product from the opportunity {subject}'],
 ];
 
+// Task Management projects connected to an organization (the Projects tab of the organization). The route hands the floor the project's name as a fact (`audit.floor.with`: project).
+$types += [
+    'crm.organization.project_linked' => $org + ['label' => 'Project connected to an organization', 'changes' => false, 'summary' => '{actor} connected the project {with:project|(a project)} to the organization {subject}'],
+    'crm.organization.project_unlinked' => $org + ['label' => 'Project disconnected from an organization', 'changes' => false, 'summary' => '{actor} disconnected the project {with:project|(a project)} from the organization {subject}'],
+];
+
 // Totals of a document change when its lines are saved: the before and after are real (the totals), the lines themselves are in the document.
 $totals = [
     'subtotal' => ['label' => 'Subtotal', 'type' => 'money'],

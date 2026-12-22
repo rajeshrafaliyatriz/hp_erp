@@ -17,7 +17,8 @@ final class Hrms
 {
     private const LEAVE_CONFIG = '/module/hrit-solutions/leave-management/leave-configuration';
 
-    private const SHIFTS = '/module/organizational-management/organization-setup/shift-master';
+    // Shifts are managed from HRIT only (Manage Employee Attendance > Shifts); the Organisation > Shift Master menu row was removed on 22 Dec 2026.
+    private const SHIFTS = '/module/hrit-solutions/attendance-management/manage-employee-attendance';
 
     private const PAYROLL_TYPE = '/module/hrit-solutions/payroll-management/payroll-type';
 
@@ -82,7 +83,7 @@ final class Hrms
                 why: 'Shifts decide when a working day starts and ends for attendance.',
                 doneWhen: 'At least one shift exists',
                 gate: Gate::add(self::SHIFTS),
-                actionLabel: 'Open shift master',
+                actionLabel: 'Open shifts',
                 actionLink: self::SHIFTS,
                 audience: $hr,
                 proof: Proof::rows('hrms_shifts', 1, noun: 'shift'),

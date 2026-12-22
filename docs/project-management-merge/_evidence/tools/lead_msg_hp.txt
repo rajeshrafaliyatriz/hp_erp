@@ -1,0 +1,15 @@
+Support Projects into Project Management, release 1 (back end): one project API, one Gantt feed for projects, personal, assigned, ticket and event rows, and the menu-retire command
+
+A Support Project was always a row of task_management_projects (project_kind, parent_project_id, crm_organization_id), so nothing is copied or migrated and no column or table is dropped.
+The generic project routes now carry what the Support routes carried: the project resource gains customer, parent, departments, counts and can (additive keys only); the generic create and
+update accept project_kind, a customer and a parent under the same rules; the ticket routes, the ticket picker and the customer/main-project options exist under
+/api/task-management/projects/... with Project Management's own gates (a person with no right on the Support Projects row works). The Gantt feed gains all_visible, workstream_id[],
+types[] lenses, unfiled tasks grouped per person (only the viewer's own unless a person is named) and project events (locked: the Task Calendar owns their dates); a call without the new
+parameters answers byte for byte as before (a golden file written by the old feed proves it); the in-progress status spellings are folded like the Workspace folds them.
+The /api/support-projects routes are untouched in this release: the front end that is live today still calls them. support-projects:retire-menu (dry run by default, a before-image,
+--restore) is built and tested but not run anywhere; it is release 2.
+
+Checked on SQLite through the lock wrapper: tests/Feature/ProjectManagement 92, tests/Feature/SupportProjects 253, tests/Unit/SupportProjects 35, the two audit tests 23 + 15,
+CalendarFeedLinkedEvents 8, MariaDb101Safety 6. Not run on MariaDB 10.1 and not in a browser. The progress file, contract and live before-snapshot are in docs/project-management-merge.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
