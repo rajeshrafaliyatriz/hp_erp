@@ -159,6 +159,8 @@ final class G2gAgentProvider implements AgentProvider
             mayExecuteActions: true,
             allowedRoles: ['admin', 'administrator', 'hr'],
             available: class_exists(\App\Services\Lms\Content\G2gContentBatch::class),
+            // G2G's own knowledge (KASBA), never K-12's.
+            knowledgeSources: ['tables' => ['competency', 'competency_kasba_item', 'jobrole_competency_map', 's_user_jobrole', 'hrms_departments', 'course_competency_map']],
         );
 
         // 4. Agentic AI & AI Stack tool agents from `agentic_agents`

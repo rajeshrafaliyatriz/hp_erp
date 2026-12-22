@@ -43,6 +43,14 @@ class G2gAgentRegistrySnapshotTest extends TestCase
         ], $rows);
     }
 
+    public function test_content_agent_declares_g2g_own_knowledge_only(): void
+    {
+        $d = app(CentralAgentRegistry::class)->find('g2g:content_generation', 1);
+        $this->assertContains('competency_kasba_item', $d->knowledgeSources['tables']);
+        $this->assertSame([], array_intersect($d->knowledgeSources['tables'], ['chapter_master', 'lms_concept', 'topic_master']));
+        $this->assertArrayHasKey('knowledge_sources', $d->toArray());
+    }
+
     public function test_every_source_has_a_runner_and_a_provider_failure_does_not_break_listing(): void
     {
         $runners = config('ai.orchestration.agent_runners');
