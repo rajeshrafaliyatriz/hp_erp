@@ -1,0 +1,7 @@
+host,t,rows_n,with_shift,with_roster_time,in_within_15m_of_shift_start,in_more_than_15m_after_shift_start,in_more_than_15m_before_shift_start,in_within_15m_of_roster_in,in_more_than_15m_after_roster_in,attendance_on_roster_off_day,attendance_of_status0_user
+dev,1,10,0,10,0,0,0,3,7,1,0
+dev,3,72,0,63,0,0,0,4,56,10,0
+dev,6,1324,963,686,10,949,4,455,78,125,361
+db3,1,10,0,10,0,0,0,3,7,1,0
+db3,3,73,0,64,0,0,0,4,57,11,0
+db3,6,1362,1001,708,13,979,9,457,83,131,361

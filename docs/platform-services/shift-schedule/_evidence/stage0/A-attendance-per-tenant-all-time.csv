@@ -1,0 +1,14 @@
+host,sub_institute_id,row_count,punchin_null,punchout_null,punchout_before_punchin,punchout_next_day_or_later,day_ne_date_punchin,status_1,status_0,status_other,timestamp_diff_populated,timestamp_diff_equals_out_minus_in,closed_but_diff_null,work_mode_not_office,in_note_1,out_note_1,tenant_null,distinct_users,distinct_days
+dev,1,10,0,3,1,0,0,10,0,0,7,2,0,0,6,4,0,3,9
+dev,3,72,0,44,1,0,0,72,0,0,28,3,0,0,15,4,0,6,67
+dev,6,1324,0,454,1,0,0,1324,0,0,870,151,0,0,253,118,0,17,244
+dev,7,2914,586,586,0,0,0,2328,0,586,0,0,2328,0,0,0,0,94,31
+dev,19,5,5,5,0,0,0,5,0,0,0,0,0,0,0,0,0,5,1
+dev,20,3,3,3,0,0,0,3,0,0,0,0,0,0,0,0,0,3,1
+dev,21,6,6,6,0,0,0,6,0,0,0,0,0,0,0,0,0,6,1
+db3,1,10,0,3,1,0,0,10,0,0,7,2,0,0,6,4,0,3,9
+db3,3,73,0,44,1,0,0,73,0,0,29,3,0,0,16,5,0,6,68
+db3,6,1362,0,470,1,0,0,1362,0,0,892,170,0,0,291,127,0,17,269
+db3,7,2914,586,586,0,0,0,2328,0,586,0,0,2328,0,0,0,0,94,31
+db3,19,3,3,3,0,0,0,3,0,0,0,0,0,0,0,0,0,3,1
+db3,20,6,6,6,0,0,0,6,0,0,0,0,0,0,0,0,0,6,1

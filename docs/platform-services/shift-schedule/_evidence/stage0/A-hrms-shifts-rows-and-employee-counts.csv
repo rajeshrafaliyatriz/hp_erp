@@ -1,0 +1,17 @@
+host,id,t,name,code,start_time,end_time,is_overnight,break_minutes,grace_minutes,color,status,deleted,emp_total,emp_status1,emp_status1_not_deleted,emp_other_tenant
+dev,1,6,"General Shift",GS,09:00:00,18:00:00,0,60,10,#2563eb,1,no,9,9,9,0
+dev,2,6,"Morning Shift",MS,06:00:00,14:00:00,0,30,10,#d97706,1,no,0,0,0,0
+dev,3,6,"Afternoon Shift",AS,14:00:00,22:00:00,0,30,10,#16a34a,1,no,0,0,0,0
+dev,4,6,"Night Shift",NS,22:00:00,06:00:00,1,45,15,#7c3aed,1,no,0,0,0,0
+dev,5,6,"Early Shift",ES,08:00:00,16:30:00,0,30,5,#0891b2,1,no,2,2,2,0
+dev,6,6,"Late Shift",LS,11:00:00,20:00:00,0,60,10,#db2777,1,no,0,0,0,0
+dev,7,6,"Half Day (Morning)",HD,09:00:00,13:00:00,0,0,10,#475569,1,no,0,0,0,0
+dev,8,6,"Flexible Shift",FX,10:00:00,19:00:00,0,60,60,#dc2626,1,no,0,0,0,0
+db3,1,6,"General Shift",GS,09:00:00,18:00:00,0,60,10,#2563eb,1,no,9,9,9,0
+db3,2,6,"Morning Shift",MS,06:00:00,14:00:00,0,30,10,#d97706,1,no,0,0,0,0
+db3,3,6,"Afternoon Shift",AS,14:00:00,22:00:00,0,30,10,#16a34a,1,no,0,0,0,0
+db3,4,6,"Night Shift",NS,22:00:00,06:00:00,1,45,15,#7c3aed,1,no,0,0,0,0
+db3,5,6,"Early Shift",ES,08:00:00,16:30:00,0,30,5,#0891b2,1,no,2,2,2,0
+db3,6,6,"Late Shift",LS,11:00:00,20:00:00,0,60,10,#db2777,1,no,0,0,0,0
+db3,7,6,"Half Day (Morning)",HD,09:00:00,13:00:00,0,0,10,#475569,1,no,0,0,0,0
+db3,8,6,"Flexible Shift",FX,10:00:00,19:00:00,0,60,60,#dc2626,1,no,0,0,0,0

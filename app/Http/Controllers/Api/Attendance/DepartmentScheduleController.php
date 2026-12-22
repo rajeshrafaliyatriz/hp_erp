@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\Attendance;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Controller;
 use App\Services\Attendance\RosterProvenance;
+use App\Services\Attendance\RosterWriter;
+use App\Services\Attendance\ShiftSchema;
 use App\Services\Events\EventRecorder;
 use App\Support\RoleKey;
 use Illuminate\Http\Request;
@@ -214,8 +216,8 @@ class DepartmentScheduleController extends Controller
                     ],
                     [
                         'is_working' => $entry['is_working'] ? 1 : 0,
-                        'in_time'    => $entry['in_time'] ?: null,
-                        'out_time'   => $entry['out_time'] ?: null,
+                        'in_time'    => ($entry['in_time'] ?? null) ?: null,
+                        'out_time'   => ($entry['out_time'] ?? null) ?: null,
                         'updated_by' => $actorId,
                         'updated_at' => now(),
                         'created_at' => now(),
@@ -357,6 +359,12 @@ class DepartmentScheduleController extends Controller
                 'status'  => 0,
                 'message' => 'This department has no active employees to apply hours to.',
             ], 422);
+        }
+
+        // Shift / Attendance / Schedule merge: once the schedule migrations are on this host the preview and the write both go through RosterWriter (the one writer),
+        // with the same response shape. Before that, the original code below runs unchanged.
+        if (ShiftSchema::ready()) {
+            return $this->throughWriter($write, $tenantId, $actorId, $departmentId, $weekdays, $override, $schedule, $employees);
         }
 
         /* ---------------- what would change ---------------- */
@@ -577,56 +585,7 @@ class DepartmentScheduleController extends Controller
             }
         });
 
-        /*
-         * The before-image, after commit. This is the thing the deleted version
-         * of this feature could not do: when somebody asks in March why their
-         * Saturday ends at 18:00, this says who applied what, when, and what it
-         * used to be.
-         */
-        try {
-            app(EventRecorder::class)->record(
-                'department.schedule.applied',
-                $tenantId,
-                'hrms_departments',
-                $departmentId,
-                $actorId,
-                [
-                    'weekdays'  => $weekdays,
-                    'employees' => count($updates),
-                    'applied'   => array_map(static fn ($row) => [
-                        'weekday'    => $row['weekday'],
-                        'is_working' => $row['is_working'],
-                        'in_time'    => $row['in_time'],
-                        'out_time'   => $row['out_time'],
-                    ], $perWeekday),
-                    'before'    => $before,
-                ],
-                null,
-                /*
-                 * THE WEEKDAYS ARE IN THE KEY, AND THEY HAVE TO BE.
-                 *
-                 * g2g_event.idempotency_key carries a UNIQUE index
-                 * (uq_event_idem) on both hosts, so the deduplication is done
-                 * by the database: a repeated key makes the insert throw, and
-                 * the try/catch around this swallows it. EventRecorder itself
-                 * does no checking.
-                 *
-                 * That makes the key's precision load-bearing. Keyed on
-                 * department + second + actor, applying Monday and then
-                 * Saturday within the same second would record only the first,
-                 * and the second apply's before-image - the whole reason this
-                 * event exists - would be silently gone. Including the weekday
-                 * selection separates two real applies while still absorbing a
-                 * double-submit of the same one.
-                 */
-                'department.schedule.applied:' . $departmentId
-                    . ':' . implode('-', $weekdays)
-                    . ':' . now()->format('YmdHis')
-                    . ':' . $actorId,
-            );
-        } catch (\Throwable $caught) {
-            report($caught);
-        }
+        $this->recordApplied($tenantId, $departmentId, $actorId, $weekdays, count($updates), $perWeekday, $before);
 
         return response()->json([
             'status'  => 1,
@@ -664,6 +623,171 @@ class DepartmentScheduleController extends Controller
             ),
             'data'    => $summary,
         ]);
+    }
+
+    /**
+     * The department apply on the one writer. Same request, same response keys as the original path
+     * (`employees_left_alone_list` stays a map of id => name), same `department.schedule.applied` event with
+     * its before-image. What changes underneath: the write is RosterWriter::apply (source `department_apply`),
+     * so it also records history, sets `shift_id` consistently (a department template makes people custom, not
+     * "on a shift"), and a non-working day is written as flag 0 with NO times.
+     *
+     * @param array<int,string>                            $weekdays
+     * @param \Illuminate\Support\Collection<string,object> $schedule  the template rows by weekday
+     * @param \Illuminate\Support\Collection               $employees active people of the department
+     */
+    private function throughWriter(bool $write, int $tenantId, int $actorId, int $departmentId, array $weekdays, bool $override, $schedule, $employees)
+    {
+        $week = [];
+
+        foreach ($weekdays as $weekday) {
+            $row    = $schedule[$weekday];
+            $week[] = [
+                'weekday'    => $weekday,
+                'is_working' => (int) $row->is_working === 1,
+                'in_time'    => $row->in_time ? substr((string) $row->in_time, 0, 5) : null,
+                'out_time'   => $row->out_time ? substr((string) $row->out_time, 0, 5) : null,
+            ];
+        }
+
+        $change = ['week' => $week, 'weekdays' => $weekdays, 'override_employee_hours' => $override, 'note' => 'Department office hours'];
+        $ids    = $employees->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $writer = app(RosterWriter::class);
+        $plan   = $writer->preview($tenantId, $ids, $change);
+
+        $names = [];
+        foreach ($employees as $employee) {
+            $names[(int) $employee->id] = trim(($employee->first_name ?? '') . ' ' . ($employee->last_name ?? ''));
+        }
+
+        $skipped = [];
+        foreach ($plan['employees_left_alone_list'] as $entry) {
+            $skipped[(int) $entry['user_id']] = $names[(int) $entry['user_id']] ?? '';
+        }
+
+        $summary = [
+            'department_id'      => $departmentId,
+            'employees'          => $employees->count(),
+            'weekdays'           => $weekdays,
+            'includes_weekend'   => array_values(array_intersect($weekdays, self::WEEKEND)),
+            'per_weekday'        => $plan['per_weekday'],
+            'employees_touched'  => $plan['employees_touched'],
+            'total_would_change' => $plan['total_would_change'],
+            'total_would_set'    => $plan['total_would_set'],
+
+            'override_employee_hours'   => $override,
+            // Two counts, and they are different numbers: see the original path's note.
+            'total_employee_set'        => $plan['total_employee_set'],
+            'employees_left_alone'      => count($skipped),
+            'employees_left_alone_list' => $skipped,
+        ];
+
+        if (!$write) {
+            return response()->json(['status' => 1, 'applied' => false, 'data' => $summary]);
+        }
+
+        if ($plan['employees_touched'] === 0) {
+            return response()->json([
+                'status'  => 1,
+                'applied' => false,
+                'message' => 'Every employee in this department already has these hours.'
+                    . ' Nothing was changed.',
+                'data'    => $summary,
+            ]);
+        }
+
+        $writer->apply($tenantId, $ids, $change, RosterProvenance::DEPARTMENT_APPLY, $actorId, $departmentId);
+
+        $this->recordApplied($tenantId, $departmentId, $actorId, $weekdays, $plan['employees_touched'], $plan['per_weekday'], $plan['before']);
+
+        return response()->json([
+            'status'  => 1,
+            'applied' => true,
+            'message' => sprintf(
+                'Applied to %d %s. %d had different hours and were changed; %d had none set.%s',
+                $plan['employees_touched'],
+                $plan['employees_touched'] === 1 ? 'employee' : 'employees',
+                $summary['total_would_change'],
+                $summary['total_would_set'],
+                $override
+                    ? ($summary['total_employee_set'] > 0
+                        ? sprintf(' %d had their OWN hours overwritten, because you ticked the override.', $summary['total_employee_set'])
+                        : '')
+                    : (count($skipped) > 0
+                        ? sprintf(
+                            ' %d %s left alone because they set their own hours: %s.',
+                            count($skipped),
+                            count($skipped) === 1 ? 'employee was' : 'employees were',
+                            implode(', ', array_slice(array_values($skipped), 0, 5))
+                                . (count($skipped) > 5 ? ' and others' : ''),
+                        )
+                        : ''),
+            ),
+            'data'    => $summary,
+        ]);
+    }
+
+    /**
+     * `department.schedule.applied`, after commit, with the before-image of every employee it touched. This is the thing the
+     * deleted version of this feature could not do: when somebody asks in March why their Saturday ends at 18:00, this says who
+     * applied what, when, and what it used to be. Never fatal.
+     *
+     * @param array<int,string>                                         $weekdays
+     * @param array<int,array<string,mixed>>                            $perWeekday
+     * @param array<int,array<string,array<string,mixed>>>              $before     user id => weekday => {is_working,in_time,out_time}
+     */
+    private function recordApplied(int $tenantId, int $departmentId, int $actorId, array $weekdays, int $employeesTouched, array $perWeekday, array $before): void
+    {
+        /*
+         * The before-image, after commit. This is the thing the deleted version
+         * of this feature could not do: when somebody asks in March why their
+         * Saturday ends at 18:00, this says who applied what, when, and what it
+         * used to be.
+         */
+        try {
+            app(EventRecorder::class)->record(
+                'department.schedule.applied',
+                $tenantId,
+                'hrms_departments',
+                $departmentId,
+                $actorId,
+                [
+                    'weekdays'  => $weekdays,
+                    'employees' => $employeesTouched,
+                    'applied'   => array_map(static fn ($row) => [
+                        'weekday'    => $row['weekday'],
+                        'is_working' => $row['is_working'],
+                        'in_time'    => $row['in_time'],
+                        'out_time'   => $row['out_time'],
+                    ], $perWeekday),
+                    'before'    => $before,
+                ],
+                null,
+                /*
+                 * THE WEEKDAYS ARE IN THE KEY, AND THEY HAVE TO BE.
+                 *
+                 * g2g_event.idempotency_key carries a UNIQUE index
+                 * (uq_event_idem) on both hosts, so the deduplication is done
+                 * by the database: a repeated key makes the insert throw, and
+                 * the try/catch around this swallows it. EventRecorder itself
+                 * does no checking.
+                 *
+                 * That makes the key's precision load-bearing. Keyed on
+                 * department + second + actor, applying Monday and then
+                 * Saturday within the same second would record only the first,
+                 * and the second apply's before-image - the whole reason this
+                 * event exists - would be silently gone. Including the weekday
+                 * selection separates two real applies while still absorbing a
+                 * double-submit of the same one.
+                 */
+                'department.schedule.applied:' . $departmentId
+                    . ':' . implode('-', $weekdays)
+                    . ':' . now()->format('YmdHis')
+                    . ':' . $actorId,
+            );
+        } catch (\Throwable $caught) {
+            report($caught);
+        }
     }
 
     /* ====================================================================== */

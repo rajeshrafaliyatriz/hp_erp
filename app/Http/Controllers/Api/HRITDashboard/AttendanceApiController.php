@@ -68,9 +68,17 @@ class AttendanceApiController extends Controller
         }
 
         $attendance = $attendanceQuery
-            ->select('hrms_attendances.*', 'tbluser.first_name', 'tbluser.monday_in_date', 'tbluser.department_id')
+            ->select('hrms_attendances.*', 'tbluser.first_name', 'tbluser.department_id')
             ->orderBy('hrms_attendances.day', 'ASC')
             ->get();
+
+        // Each punch is scored against the week that person was on THAT day (it used to be compared with `monday_in_date`, whatever the weekday).
+        $timeline = \App\Services\Attendance\RosterTimeline::load(
+            (int) $subInstituteId,
+            $attendance->pluck('user_id')->unique()->all(),
+            $start->format('Y-m-d'),
+            $start->copy()->addDays(6)->format('Y-m-d')
+        );
 
         // Labels
         $labels = ["Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -111,12 +119,12 @@ class AttendanceApiController extends Controller
                 ->count();
 
             // Late logic
-            $lateCount = $dayRecords->filter(function ($rec) {
-                if ($rec->punchin_time && $rec->monday_in_date) {
-                    $punch = Carbon::parse($rec->punchin_time)->format('H:i:s');
-                    return $punch > $rec->monday_in_date;
+            $lateCount = $dayRecords->filter(function ($rec) use ($timeline) {
+                if (!$rec->punchin_time) {
+                    return false;
                 }
-                return false;
+
+                return $timeline->evaluate((int) $rec->user_id, substr((string) $rec->day, 0, 10), (string) $rec->punchin_time, $rec->punchout_time ? (string) $rec->punchout_time : null)['is_late'];
             })->count();
 
             // Absent = total - present
@@ -433,7 +441,20 @@ class AttendanceApiController extends Controller
             }
         }
 
-        // Build daily report
+        /*
+         * Build daily report.
+         *
+         * Every day is scored by AttendanceDayStatus (the one rule of the Shift / Attendance / Schedule merge) against the week this person was on THAT day
+         * (RosterTimeline: effective-dated, so a change made today does not re-score last month). What that fixes, against the nine rules this report used to
+         * share with other screens:
+         *   - a person with NO roster reads `unset` ("schedule not set") on every day, not a month of `weekend` - and `employee.has_roster` says so;
+         *   - lateness is compared to the MINUTE, with that weekday's own start time, and with the shift's grace only when the organisation has switched grace on;
+         *   - a future working day is `upcoming`, no longer an absence that has not happened;
+         *   - a working day with a punch-in and no punch-out, once the day is over, is `incomplete`.
+         * Holidays and approved leave are read exactly as before (this report's own queries above).
+         */
+        $timeline = \App\Services\Attendance\RosterTimeline::load((int) $subInstituteId, [(int) $employee->id], $startOfMonth->format('Y-m-d'), $endOfMonth->format('Y-m-d'));
+
         $dailyReport = [];
         $presentCount = 0;
         $absentCount  = 0;
@@ -441,83 +462,86 @@ class AttendanceApiController extends Controller
         $leaveCount   = 0;
         $holidayCount = 0;
         $weekendCount = 0;
+        $unsetCount   = 0;
 
         $current = $startOfMonth->copy();
         while ($current->lte($endOfMonth)) {
             $dateStr   = $current->format('Y-m-d');
             $dayName   = $current->format('l'); // Monday, Tuesday...
-            $dayLower  = strtolower($dayName);  // sunday, monday etc.
-            $dayKey    = $dayLower . '_in_date';
 
-            $shiftTime = $employee->$dayKey ?? null;
-
-            // Check if this day is a working day for the employee (0 = off / weekend)
-            $isWorkingDay = isset($employee->$dayLower) ? (int)$employee->$dayLower : 1;
-
-            $record = $attendanceRecords->get($dateStr);
-
-            $status       = 'absent';
-            $punchIn      = null;
-            $punchOut     = null;
-            $workingHours = null;
-            $isLate       = false;
+            $record       = $attendanceRecords->get($dateStr);
             $leaveInfo    = $leaveMap[$dateStr] ?? null;
             $holidayName  = $holidayMap[$dateStr] ?? null;
 
-            if ($holidayName) {
-                $status = 'holiday';
-                $holidayCount++;
-            } elseif ($leaveInfo) {
-                $status = 'leave';
-                $leaveCount += $leaveInfo['day_type'] ?? 1;
-            } elseif ($isWorkingDay === 0) {
-                // Off day / Weekend (Sunday etc.)
-                $status = 'weekend';
-                $weekendCount++;
-            } elseif ($record) {
-                $punchIn  = $record->punchin_time  ? Carbon::parse($record->punchin_time)->format('H:i:s')  : null;
-                $punchOut = $record->punchout_time ? Carbon::parse($record->punchout_time)->format('H:i:s') : null;
+            $result = $timeline->evaluate(
+                (int) $employee->id,
+                $dateStr,
+                $record && $record->punchin_time ? (string) $record->punchin_time : null,
+                $record && $record->punchout_time ? (string) $record->punchout_time : null,
+                ['is_holiday' => $holidayName !== null, 'leave' => $leaveInfo ? 'leave' : null]
+            );
 
-                if ($punchIn && $punchOut) {
-                    $status = 'present';
-                    $presentCount++;
+            // `late` is a present day that started late: the report keeps `present` + `is_late`.
+            $status       = $result['status'] === 'late' ? 'present' : $result['status'];
 
-                    /*
-                     * F-170. This read
-                     *
-                     *     Carbon::parse($punchout)->diffInMinutes(Carbon::parse($punchin))
-                     *
-                     * with no second argument. Under Carbon 3 (composer.json
-                     * allows ^2.71 || ^3.0) diffInMinutes is SIGNED, and the
-                     * operands are the wrong way round, so a normal day came
-                     * back negative: for 09:59:16 -> 18:20:15 the difference is
-                     * -501, floor(-501/60) is -9, -501 % 60 is -21 in PHP, and
-                     * the sprintf produced "-9:-21" as the working hours.
-                     *
-                     * The rest of this codebase already knows: every other call
-                     * site passes `true` for the absolute value, and three of
-                     * them (HrmsController 523/529, 886/888, 912/916) still
-                     * carry the un-absolute line commented out directly above
-                     * the fixed one. This is the site that was missed.
-                     */
-                    $diffMinutes = (int) Carbon::parse($record->punchin_time)
-                        ->diffInMinutes(Carbon::parse($record->punchout_time), true);
-                    $hours = intdiv($diffMinutes, 60);
-                    $mins  = $diffMinutes % 60;
-                    $workingHours = sprintf('%02d:%02d', $hours, $mins);
-
-                    // Late check
-                    if ($shiftTime && $punchIn > $shiftTime) {
-                        $isLate = true;
-                        $lateCount++;
-                    }
-                } elseif ($punchIn) {
-                    $status = 'incomplete';
+            // "Schedule not set" says nothing about what HAPPENED that day: a holiday, an approved leave and a punch are facts of their own and are still reported
+            // (an unrostered person's approved leave stays a leave day). Only a day with nothing on it reads `unset`.
+            if ($status === 'unset') {
+                if ($holidayName !== null) {
+                    $status = 'holiday';
+                } elseif ($leaveInfo) {
+                    $status = 'leave';
+                } elseif ($record && $record->punchin_time) {
+                    $status = $record->punchout_time ? 'present' : 'incomplete';
                 }
-            } else {
-                // Working day but no attendance record → Absent
-                $status = 'absent';
+            }
+            $punchIn      = $record && $record->punchin_time  ? Carbon::parse($record->punchin_time)->format('H:i:s')  : null;
+            $punchOut     = $record && $record->punchout_time ? Carbon::parse($record->punchout_time)->format('H:i:s') : null;
+            $workingHours = null;
+            $isLate       = $result['is_late'] && in_array($status, ['present', 'incomplete'], true);
+            // The start of THIS weekday's shift ("09:00:00"), as the roster column used to be returned.
+            $shiftTime    = $result['expected_in'] !== null ? $result['expected_in'] . ':00' : null;
+
+            if ($status === 'holiday') {
+                $holidayCount++;
+            } elseif ($status === 'leave') {
+                $leaveCount += $leaveInfo['day_type'] ?? 1;
+            } elseif ($status === 'weekend') {
+                $weekendCount++;
+            } elseif ($status === 'unset') {
+                $unsetCount++;
+            } elseif ($status === 'absent') {
                 $absentCount++;
+            } elseif ($status === 'present') {
+                $presentCount++;
+            }
+
+            if ($isLate) {
+                $lateCount++;
+            }
+
+            if ($punchIn && $punchOut) {
+                /*
+                 * F-170. This read
+                 *
+                 *     Carbon::parse($punchout)->diffInMinutes(Carbon::parse($punchin))
+                 *
+                 * with no second argument. Under Carbon 3 (composer.json
+                 * allows ^2.71 || ^3.0) diffInMinutes is SIGNED, and the
+                 * operands are the wrong way round, so a normal day came
+                 * back negative: for 09:59:16 -> 18:20:15 the difference is
+                 * -501, floor(-501/60) is -9, -501 % 60 is -21 in PHP, and
+                 * the sprintf produced "-9:-21" as the working hours.
+                 *
+                 * The rest of this codebase already knows: every other call
+                 * site passes `true` for the absolute value, and three of
+                 * them (HrmsController 523/529, 886/888, 912/916) still
+                 * carry the un-absolute line commented out directly above
+                 * the fixed one. This is the site that was missed.
+                 */
+                $diffMinutes = (int) Carbon::parse($record->punchin_time)
+                    ->diffInMinutes(Carbon::parse($record->punchout_time), true);
+                $workingHours = sprintf('%02d:%02d', intdiv($diffMinutes, 60), $diffMinutes % 60);
             }
 
             $dailyReport[] = [
@@ -535,9 +559,8 @@ class AttendanceApiController extends Controller
 
             $current->addDay();
         }
-
         $totalDays     = $startOfMonth->daysInMonth;
-        $scheduledWorkingDays = $totalDays - $weekendCount - $holidayCount;
+        $scheduledWorkingDays = $totalDays - $weekendCount - $holidayCount - $unsetCount;
 
         return response()->json([
             'status'  => 1,
@@ -547,6 +570,8 @@ class AttendanceApiController extends Controller
                     'id'           => $employee->id,
                     'name'         => trim(($employee->first_name ?? '') . ' ' . ($employee->middle_name ?? '') . ' ' . ($employee->last_name ?? '')),
                     'employee_id'  => $employee->employee_id,
+                    // false = nobody has set which days this person works: their days read `unset`, not weekend or absent.
+                    'has_roster'   => $timeline->hasRoster((int) $employee->id) || $timeline->hasAssignment((int) $employee->id, Carbon::today()->format('Y-m-d')),
                 ],
                 'month'    => $month,
                 'summary'  => [
@@ -557,6 +582,7 @@ class AttendanceApiController extends Controller
                     'holiday_days'    => $holidayCount,
                     'late_days'       => $lateCount,
                     'weekend_days'    => $weekendCount,
+                    'unset_days'      => $unsetCount,
                     'working_days'    => max(0, $scheduledWorkingDays),
                 ],
                 'daily_report' => $dailyReport

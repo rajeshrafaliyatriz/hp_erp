@@ -142,6 +142,9 @@ class OfferAcceptanceService
                     'event_payload'  => ['offer_id' => (int) $offer->id, 'source' => 'offer_acceptance', 'via' => $decidedVia, 'jobrole_resolved' => (bool) $jobroleId, 'location_resolved' => (bool) $locationId],
                 ]);
                 $created = true;
+
+                // Shift / Attendance / Schedule merge: the new person's first week. Never blocks the hire.
+                $this->firstWeek((int) $employeeId, $tenantId, $offer, $departmentId ? (int) $departmentId : null, $actorId);
             }
         } catch (\Illuminate\Database\QueryException $e) {
             // tbluser_email_unique is global rather than per tenant.
@@ -167,6 +170,34 @@ class OfferAcceptanceService
             'created' => $created,
             'invite' => $invite,
         ];
+    }
+
+    /**
+     * A hire's first working week: the hours HR typed into the offer (`punchintime` / `punchouttime`) when both are
+     * there, else the department's default shift, else nothing - the person stays "Schedule not set" and hours are
+     * never invented (RosterWriter::forHire).
+     *
+     * AFTER the employee exists, and wrapped so that nothing here can fail a hire: the offer is accepted and the
+     * person created whatever this does. A failure is logged, and HR sets the week from Schedules.
+     */
+    private function firstWeek(int $employeeId, int $tenantId, object $offer, ?int $departmentId, ?int $actorId): void
+    {
+        try {
+            if (!\App\Services\Attendance\ShiftSchema::ready()) {
+                return;
+            }
+
+            app(\App\Services\Attendance\RosterWriter::class)->forHire(
+                $tenantId,
+                $employeeId,
+                isset($offer->punchintime) ? (string) $offer->punchintime : null,
+                isset($offer->punchouttime) ? (string) $offer->punchouttime : null,
+                $departmentId,
+                $actorId
+            );
+        } catch (\Throwable $caught) {
+            \Illuminate\Support\Facades\Log::warning('Could not give a new hire a first week', ['employee_id' => $employeeId, 'offer_id' => $offer->id ?? null, 'error' => $caught->getMessage()]);
+        }
     }
 
     /**

@@ -1,0 +1,6 @@
+host=db3 database=hp_erp server=10.1.48-MariaDB mode=rehearse
+[1] category: ALTER + UPDATE ran on a copy of 8 shift rows: [{"id":1,"name":"General Shift","category":"general"},{"id":2,"name":"Morning Shift","category":"morning"},{"id":3,"name":"Afternoon Shift","category":"evening"},{"id":4,"name":"Night Shift","category":"night"},{"id":5,"name":"Early Shift","category":"morning"},{"id":6,"name":"Late Shift","category":"general"},{"id":7,"name":"Half Day (Morning)","category":"morning"},{"id":8,"name":"Flexible Shift","category":"general"}]
+[5] usual-working-mask SELECT ran on 10.1 for tenant 6: [{"d1":1,"d2":1,"d3":1,"d4":1,"d5":1,"d6":0,"d7":0,"people":10},{"d1":1,"d2":1,"d3":1,"d4":1,"d5":1,"d6":1,"d7":0,"people":1}]
+[2] unique (shift_id, weekday) refused the duplicate, as designed
+[3,4] assignments + department defaults tables accept rows on this server
+REHEARSAL PASS: all four migration statements run on this server; scratch tables dropped (0 left)

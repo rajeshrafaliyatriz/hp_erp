@@ -1301,6 +1301,15 @@ Route::prefix('attendance')->group(function () {
         Route::post('/admin/schedules', [DepartmentScheduleController::class, 'store']);
         Route::post('/admin/schedules/preview', [DepartmentScheduleController::class, 'preview']);
         Route::post('/admin/schedules/apply', [DepartmentScheduleController::class, 'apply']);
+
+        // Shift / attendance / schedule merge (22 Dec 2026): the Schedules tab - who is on which week, history, the shift/hours mismatch choice, department default shifts, switches.
+        Route::get('/admin/schedule-overview', [\App\Http\Controllers\Api\Attendance\ShiftScheduleController::class, 'overview']);
+        Route::get('/admin/schedule-history', [\App\Http\Controllers\Api\Attendance\ShiftScheduleController::class, 'history']);
+        Route::post('/admin/schedule-drift/resolve', [\App\Http\Controllers\Api\Attendance\ShiftScheduleController::class, 'resolveDrift']);
+        Route::get('/admin/department-defaults', [\App\Http\Controllers\Api\Attendance\ShiftScheduleController::class, 'departmentDefaults']);
+        Route::put('/admin/department-defaults', [\App\Http\Controllers\Api\Attendance\ShiftScheduleController::class, 'saveDepartmentDefault']);
+        Route::get('/admin/schedule-settings', [\App\Http\Controllers\Api\Attendance\ShiftScheduleController::class, 'settings']);
+        Route::put('/admin/schedule-settings', [\App\Http\Controllers\Api\Attendance\ShiftScheduleController::class, 'saveSettings']);
     });
 
     /*

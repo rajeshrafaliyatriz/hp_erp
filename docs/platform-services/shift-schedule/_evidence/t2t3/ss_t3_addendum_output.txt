@@ -1,0 +1,40 @@
+##### (1) the instruments detect what they are meant to detect
+PASS scanner flags a 99904 shift id in a "shift_id" key
+PASS scanner flags a 99904 name in a string
+PASS scanner flags the 99904 tenant id
+PASS scanner flags a 99904 user id in user_ids list
+PASS scanner does NOT flag 99905's own ids
+PASS scanner run over the RIGHT admin's own GET /api/shifts (as if it were foreign) flags it  [6 hits]
+PASS scanner run over 99904's own overview (as if foreign) flags it  [60 hits]
+PASS snapshot moves when ONE roster column of ONE 99904 person changes, and returns when it is put back  [original thursday_in_date 09:00:00]
+
+##### (2) /employees-management/{id} read by a plain Employee (viewer) about colleagues WITH a recorded assignment
+hired c (shift via hire) (id 1653): status 200; schedule_summary {"kind":"shift","shift_id":28,"shift_name":"ss4 General","color":"#2b5f8a","category":"general","drift":false,"drift_detail":null,"source":"hire","since":"2026-12-22","has_assignment":true}
+PASS E reads colleague hired c (shift via hire) -> 200 and schedule_summary has who/when fields  [source='hire' since='2026-12-22']
+est2 (shift_assign by HR) (id 1646): status 200; schedule_summary {"kind":"shift","shift_id":32,"shift_name":"ss4 T3 Assign","color":null,"category":"general","drift":false,"drift_detail":null,"source":"shift_assign","since":"2026-12-22","has_assignment":true}
+PASS E reads colleague est2 (shift_assign by HR) -> 200 and schedule_summary has who/when fields  [source='shift_assign' since='2026-12-22']
+est3 (drift resolved by HR) (id 1647): status 200; schedule_summary {"kind":"shift","shift_id":28,"shift_name":"ss4 General","color":"#2b5f8a","category":"general","drift":false,"drift_detail":null,"source":"shift_assign","since":"2026-12-22","has_assignment":true}
+PASS E reads colleague est3 (drift resolved by HR) -> 200 and schedule_summary has who/when fields  [source='shift_assign' since='2026-12-22']
+so beyond the 21 columns + shift_id (+ legacy shift_name/shift_start/shift_end) the summary adds: color, category, kind, drift (+ both weeks when they differ), source (how the schedule was set: hire / shift_assign / hr_directory / employee_request ...) and since (the date).
+
+##### (3) my-attendance / self-summary asked about another person
+PASS GET api/attendance/my-attendance  E (employee 99904) -> colleague -> 403  [got 403 You may only view your own attendance.]
+PASS GET api/attendance/my-attendance  F (admin 99905) -> 99904 person -> 404  [got 404 That employee is not in your organisation.]
+PASS GET api/attendance/my-attendance  A (admin 99904) -> own person -> 200  [got 200 Success to Find Data]
+PASS GET api/attendance/self-summary  E (employee 99904) -> colleague -> 403  [got 403 You may only view your own attendance.]
+PASS GET api/attendance/self-summary  F (admin 99905) -> 99904 person -> 404  [got 404 That employee is not in your organisation.]
+PASS GET api/attendance/self-summary  A (admin 99904) -> own person -> 200  [got 200 Success to Find Data]
+
+##### (4) the foreign administrator cannot tell a real 99904 id from an id that does not exist
+PASS PUT /api/shifts/{id}: real 99904 id and a non-existent id answer identically (status 404)  [real={"status":404,"json":{"status":0,"message":"Shift not found"}} ghost={"status":404,"json":{"status":0,"message":"Shift not found"}}]
+PASS DELETE /api/shifts/{id}: real 99904 id and a non-existent id answer identically (status 404)  [real={"status":404,"json":{"status":0,"message":"Shift not found"}} ghost={"status":404,"json":{"status":0,"message":"Shift not found"}}]
+PASS POST /api/shifts/assign shift_id: real 99904 id and a non-existent id answer identically (status 404)  [real={"status":404,"json":{"status":0,"message":"Shift not found"}} ghost={"status":404,"json":{"status":0,"message":"Shift not found"}}]
+PASS GET schedule-history user_id: real 99904 id and a non-existent id answer identically (status 404)  [real={"status":404,"json":{"status":0,"message":"Employee not found"}} ghost={"status":404,"json":{"status":0,"message":"Employee not found"}}]
+PASS POST schedule-drift/resolve user_id: real 99904 id and a non-existent id answer identically (status 404)  [real={"status":404,"json":{"status":0,"message":"Employee not found"}} ghost={"status":404,"json":{"status":0,"message":"Employee not found"}}]
+PASS PUT department-defaults department_id: real 99904 id and a non-existent id answer identically (status 404)  [real={"status":404,"json":{"status":0,"message":"That department is not in your organisation."}} ghost={"status":404,"json":{"status":0,"message":"That department is not in your organisation."}}]
+PASS GET employees-management/{id}: real 99904 id and a non-existent id answer identically (status 404)  [real={"status":404,"json":{"status":0,"message":"Employee not found"}} ghost={"status":404,"json":{"status":0,"message":"Employee not found"}}]
+PASS PUT employees-management/{id}: real 99904 id and a non-existent id answer identically (status 404)  [real={"status":404,"json":{"status":0,"message":"Employee not found"}} ghost={"status":404,"json":{"status":0,"message":"Employee not found"}}]
+PASS GET my-attendance user_id: real 99904 id and a non-existent id answer identically (status 404)  [real={"status":404,"json":{"status":0,"message":"That employee is not in your organisation."}} ghost={"status":404,"json":{"status":0,"message":"That employee is not in your organisation."}}]
+PASS POST admin/schedules/preview department_id: real 99904 id and a non-existent id answer identically (status 404)  [real={"status":404,"json":{"status":0,"message":"That department is not in your organisation."}} ghost={"status":404,"json":{"status":0,"message":"That department is not in your organisation."}}]
+
+T3 addendum: pass 27 fail 0

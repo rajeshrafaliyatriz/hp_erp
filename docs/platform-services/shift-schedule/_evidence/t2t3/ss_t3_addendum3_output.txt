@@ -1,0 +1,11 @@
+seed of the leave roles for 99905 (GET /api/leave/roles as its admin): status 200
+PASS viewer raised a new (pending) request  [id 3]
+foreign admin, real 99904 request: 404 {"status":0,"message":"Request not found."} | non-existent request: 404 {"status":0,"message":"Request not found."}
+PASS administrator of 99905 on a PENDING 99904 request -> 404, identical to a non-existent request
+PASS request still pending, roster unchanged
+PASS administrator of 99905 cannot withdraw it either (404)  [status 404]
+PASS the 99904 administrator can approve it (the positive control for the same id)  [status 200 Approved. The employee's office hours have been updated.]
+after approval, Thursday reads: 08:00-17:00
+PASS grace is off with no start month (stored null checked with array_key_exists)  [{"compliance_pack":"gujarat_shops","grace_enabled":false,"grace_from":null}]
+
+T3 addendum 3: pass 6 fail 0

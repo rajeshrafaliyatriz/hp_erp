@@ -658,6 +658,8 @@ class tbluserController extends Controller
 
         $request->request->add(['image' => $file_name]); // add request
         $data = $this->saveData($request);
+        // Shift / Attendance / Schedule merge: record the new person's week as history and provenance. Writes no column; never throws.
+        \App\Services\Attendance\LegacyRosterReconciler::after($request, (int) $data, null);
 
         $data = tbluserModel::where(['sub_institute_id' => $sub_institute_id])->get();
 
@@ -1451,7 +1453,10 @@ class tbluserController extends Controller
         $request->request->add(['id' => $id]); // add request
         $user_id = $id;
 
+        // Shift / Attendance / Schedule merge: the roster before and after this write is recorded as history and provenance. Writes no column; never throws.
+        $rosterBefore = \App\Services\Attendance\LegacyRosterReconciler::snapshot($request, (int) $id);
         $data = $this->updateData($request, $id);
+        \App\Services\Attendance\LegacyRosterReconciler::after($request, (int) $id, $rosterBefore);
 
         $res['status_code'] = '1';
         $res['message'] = 'User updated successfully';
