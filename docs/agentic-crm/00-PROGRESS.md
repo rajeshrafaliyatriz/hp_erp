@@ -644,3 +644,7 @@ The only CRM-folder file touched is `docs/agentic-crm/DB-CHANGELOG.md`: rows MS-
 ## 22 Dec 2026: Platform Services > Master Setup: its four migrations are now applied on db3 (not a CRM slice)
 
 `docs/agentic-crm/DB-CHANGELOG.md` rows MS-1 to MS-4 now carry the live date (22 Dec 2026, batches 554-557, the owner's go, rehearsed on scratch tables first). No CRM table is read or written by Master Setup; Signals and Ingestion are untouched. Detail: `Docs/platform-services/master-setup/00-PROGRESS.md`.
+
+## 22 Dec 2026 (later): Platform Services > Master Setup: two more migrations applied on db3 (not a CRM slice)
+
+`docs/agentic-crm/DB-CHANGELOG.md` rows MS-5 (`hrms_leave_encashment`) and MS-6 (the "Leave encashment" menu row, rights copied from Leave Requests) carry the live date 22 Dec 2026 (batches 558 and 559, the owner's second go, rehearsed first). No CRM table is read or written; Signals and Ingestion are untouched.
