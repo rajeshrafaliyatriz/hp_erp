@@ -193,6 +193,22 @@ class G2gContentEngineTest extends TestCase
         $this->assertSame(2, (new G2gPendingCompetencySource())->countPending(6), 'a competency no role maps to is not offered');
     }
 
+    public function test_status_vocabulary_differs_per_tenant_so_only_retired_competencies_are_skipped(): void
+    {
+        // Real data: 'active' (tenant 1), 'draft' / 'published' / '1' (tenant 6). Only explicitly retired values are out.
+        $rows = [3 => 'draft', 4 => 'published', 5 => '1', 6 => 'inactive', 7 => 'Archived', 8 => ''];
+        foreach ($rows as $id => $status) {
+            DB::table('competency')->insert(['id' => $id, 'sub_institute_id' => 6, 'name' => "C{$id}", 'status' => $status]);
+            DB::table('jobrole_competency_map')->insert(['sub_institute_id' => 6, 'jobrole_id' => 10, 'competency_id' => $id, 'required_proficiency' => 3, 'is_mandatory' => 0]);
+        }
+
+        $ids = array_column((new G2gPendingCompetencySource())->pending(6, 50), 'competency_id');
+        sort($ids);
+
+        $this->assertSame([1, 2, 3, 4, 5, 8], $ids, 'draft, published, 1 and blank are offered; inactive and Archived are not');
+        $this->assertSame(6, (new G2gPendingCompetencySource())->countPending(6));
+    }
+
     public function test_dry_run_writes_nothing_and_never_calls_the_ai(): void
     {
         $writer = $this->writer();
