@@ -1116,12 +1116,18 @@ class LeaveRequestApiController extends Controller
      */
     private function engineApprovalRefusal(int $tenant, int $leaveId): ?string
     {
-        return DB::transaction(function () use ($tenant, $leaveId) {
+        // Whose row to lock is read OUTSIDE the transaction, so that the lock is the first statement inside it (a plain read first would open the read view before the wait for the lock).
+        $whose = DB::table('hrms_emp_leaves')->where('id', $leaveId)->where('sub_institute_id', $tenant)->value('user_id');
+        if ($whose === null) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($tenant, $leaveId, $whose) {
+            DB::table('tbluser')->where('id', $whose)->lockForUpdate()->first(['id']);
             $row = DB::table('hrms_emp_leaves')->where('id', $leaveId)->where('sub_institute_id', $tenant)->first();
-            if ($row === null) {
+            if ($row === null || (int) $row->user_id !== (int) $whose) {
                 return null;
             }
-            DB::table('tbluser')->where('id', $row->user_id)->lockForUpdate()->first(['id']);
 
             $plan = (new LeaveRequestEngine())->planApproval($tenant, $row, 'approved');
 
@@ -1170,7 +1176,15 @@ class LeaveRequestApiController extends Controller
 
         $tenant = (int) $context['sub_institute_id'];
 
-        DB::transaction(function () use ($ids, $status, $hodComments, $hrRemarks, $approverName, $context, $auditDecision, $tenant, &$updated) {
+        // The applicants to lock are named OUTSIDE the transaction and locked, in a fixed order, as its first statements: InnoDB (REPEATABLE READ) opens a transaction's read view at its first plain
+        // read, so a read before the lock would make every balance read after a wait for the lock see the world as it was before the other decision committed.
+        $applicants = DB::table('hrms_emp_leaves')->whereIn('id', $ids)->where('sub_institute_id', $tenant)->pluck('user_id')->map(fn ($u) => (int) $u)->unique()->sort()->values()->all();
+
+        DB::transaction(function () use ($ids, $status, $hodComments, $hrRemarks, $approverName, $context, $auditDecision, $tenant, $applicants, &$updated) {
+            foreach ($applicants as $applicant) {
+                DB::table('tbluser')->where('id', $applicant)->lockForUpdate()->first(['id']);
+            }
+
             $decided = [];   // the requests this call really decided (a request already decided, or one the policy no longer allows, is not one of them)
 
             foreach ($ids as $id) {

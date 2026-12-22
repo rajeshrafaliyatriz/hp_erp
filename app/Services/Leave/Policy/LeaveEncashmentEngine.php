@@ -204,16 +204,18 @@ final class LeaveEncashmentEngine
      */
     public function decide(int $tenant, int $id, int $actorId, string $decision, ?string $comment): array
     {
-        try {
-            return DB::transaction(function () use ($tenant, $id, $actorId, $decision, $comment): array {
-                $row = DB::table(self::TABLE)->where('id', $id)->where('sub_institute_id', $tenant)->first();
-                if ($row === null) {
-                    return ['missing' => true];
-                }
+        // Outside the transaction, only to know WHOSE row to lock first: InnoDB (REPEATABLE READ) opens its read view at the first plain read of a transaction, so a plain read before the lock would
+        // make every later read after a wait for the lock see the world as it was BEFORE the other approval committed (two approvals for one person once gave a pay row without one of them).
+        $whose = DB::table(self::TABLE)->where('id', $id)->where('sub_institute_id', $tenant)->value('user_id');
+        if ($whose === null) {
+            return ['missing' => true];
+        }
 
-                $this->lockPerson($tenant, (int) $row->user_id);
+        try {
+            return DB::transaction(function () use ($tenant, $id, $actorId, $decision, $comment, $whose): array {
+                $this->lockPerson($tenant, (int) $whose);   // the FIRST statement: a locking read does not open the read view
                 $row = DB::table(self::TABLE)->where('id', $id)->where('sub_institute_id', $tenant)->first();   // as it is once the person is locked
-                if ($row === null) {
+                if ($row === null || (int) $row->user_id !== (int) $whose) {
                     return ['missing' => true];
                 }
                 if ($row->status !== 'pending') {
@@ -337,12 +339,7 @@ final class LeaveEncashmentEngine
     public function cancel(int $tenant, int $id, int $userId): array
     {
         return DB::transaction(function () use ($tenant, $id, $userId): array {
-            $row = DB::table(self::TABLE)->where('id', $id)->where('sub_institute_id', $tenant)->where('user_id', $userId)->first();
-            if ($row === null) {
-                return ['missing' => true];
-            }
-
-            $this->lockPerson($tenant, $userId);
+            $this->lockPerson($tenant, $userId);   // the FIRST statement (see decide()): the person is known, so lock before any plain read
             $row = DB::table(self::TABLE)->where('id', $id)->where('sub_institute_id', $tenant)->where('user_id', $userId)->first();
             if ($row === null) {
                 return ['missing' => true];

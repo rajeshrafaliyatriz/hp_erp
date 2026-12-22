@@ -242,9 +242,11 @@ final class LeaveEncashmentPayroll
         }
 
         // the pay row: the sum of the person's approved requests of this payroll month, recomputed
+        // a LOCKING read: it sees what the other approval committed whatever this transaction has already read (the pay row must be the sum of ALL the approved requests)
         $amount = (int) DB::table(self::REQUEST_TABLE)
             ->where('sub_institute_id', $tenant)->where('user_id', $userId)->where('status', 'approved')
             ->where('payroll_month', $plan['month'])->where('payroll_year', $plan['year'])
+            ->lockForUpdate()
             ->sum('amount');
 
         $key = ['sub_institute_id' => $tenant, 'employee_id' => $userId, 'month' => $plan['month'], 'year' => $plan['year'], 'deduction_type' => $headId];
