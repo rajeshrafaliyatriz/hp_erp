@@ -51,6 +51,15 @@ class G2gAgentRegistrySnapshotTest extends TestCase
         $this->assertArrayHasKey('knowledge_sources', $d->toArray());
     }
 
+    public function test_g2g_role_matching_is_unchanged_by_the_shared_descriptor(): void
+    {
+        $d = app(CentralAgentRegistry::class)->find('g2g:content_generation', 1);
+        $this->assertTrue($d->permitsRole('Admin'), 'case is ignored, as before');
+        $this->assertTrue($d->permitsRole('hr'));
+        $this->assertFalse($d->permitsRole('student'));
+        $this->assertFalse($d->permitsRole('staff'));
+    }
+
     public function test_every_source_has_a_runner_and_a_provider_failure_does_not_break_listing(): void
     {
         $runners = config('ai.orchestration.agent_runners');
