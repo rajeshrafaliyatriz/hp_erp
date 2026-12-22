@@ -49,7 +49,6 @@ final class SupportProjectPresenter
             $percent = (int) ($progress[$id]['percent'] ?? ($total > 0 ? round($done * 100 / $total) : 0));
 
             $parentId = ($row->parent_project_id ?? null) ? (int) $row->parent_project_id : null;
-            $runsIt = $user > 0 && in_array($user, [(int) $row->created_by, (int) $row->manager_id, (int) $row->sponsor_id], true);
 
             return [
                 'id' => (string) $id,
@@ -59,34 +58,104 @@ final class SupportProjectPresenter
                 'project_kind' => SupportProjects::kindOf($row),
                 'description' => $row->description ?? null,
                 'priority' => $row->priority ?? null,
-                'customer' => ($row->crm_organization_id ?? null) ? ['id' => (string) $row->crm_organization_id, 'name' => $row->crm_organization_name ?? null] : null,
+                'customer' => $this->customer($row),
                 'crm_organization_id' => ($row->crm_organization_id ?? null) ? (string) $row->crm_organization_id : null,
                 'parent_project_id' => $parentId !== null ? (string) $parentId : null,
-                'parent' => $parentId !== null
-                    ? ['id' => (string) $parentId, 'name' => $row->parent_project_name ?? null, 'code' => $row->parent_project_code ?? null, 'start' => $row->parent_start_date ?? null, 'due' => $row->parent_due_date ?? null]
-                    : null,
+                'parent' => $this->parent($row, $parentId),
                 'outside_parent_window' => $parentId !== null && $this->outside($row),
                 'manager' => ($row->manager_id ?? null) ? ['id' => (string) $row->manager_id, 'name' => $row->manager_name ?: null] : null,
                 'sponsor' => ($row->sponsor_id ?? null) ? ['id' => (string) $row->sponsor_id, 'name' => $row->sponsor_name ?: null] : null,
-                'departments' => ($departments[$id] ?? collect())->map(fn ($d) => [
-                    'id' => (string) $d->department_id, 'name' => $d->name, 'primary' => (bool) $d->is_primary,
-                ])->values()->all(),
+                'departments' => $this->departmentList($departments[$id] ?? collect()),
                 'start' => $row->start_date,
                 'due' => $row->due_date,
                 'start_date' => $row->start_date,
                 'due_date' => $row->due_date,
                 'progress' => ['percent' => $percent, 'done' => $done, 'total' => $total],
-                'counts' => [
-                    'tasks' => (int) $row->tasks_total,
-                    'overdue' => (int) ($overdue[$id] ?? 0),
-                    'tickets_open' => (int) ($ticketsOpen[$id] ?? 0),
-                ],
+                'counts' => $this->counts($row, $overdue[$id] ?? 0, $ticketsOpen[$id] ?? 0),
                 'members_count' => (int) ($row->members_count ?? 0),
                 'archived_at' => $row->archived_at ?? null,
                 // What this viewer may do: the right AND the authority over the project (the same creator / manager / sponsor rule canManage() applies).
-                'can' => ['edit' => $holdsEdit && $runsIt],
+                'can' => ['edit' => $holdsEdit && $this->runs($row, $user)],
             ];
         })->all();
+    }
+
+    /**
+     * The keys the GENERIC project resource gains from the Support shape (Docs/project-management-merge/CONTRACT.md 3.1): `customer`, `parent`, `departments`, `counts` and `can`, with the same
+     * names and shapes `items()` gives them (the same helpers build both), for a whole page of projects in the same fixed number of queries as `items()` (departments, overdue tasks, open
+     * tickets: never one per project). `project_kind` and `parent_project_id` are already on the generic resource and are not repeated.
+     *
+     * `$mayEdit` is the RIGHT to edit that the caller's door asks for (the generic door asks for the tier `task.permission:project.manage` stands for; the Support door asks for the Support Projects
+     * edit right); this class adds the project's own authority to it (creator, manager or sponsor), as `items()` does.
+     *
+     * @param  array{user_id:int, sub_institute_id:int, syear:string}  $context
+     * @param  iterable<object>  $rows  rows of ProjectController::projectQuery()
+     * @return array<int, array<string,mixed>>  project id => the additional keys
+     */
+    public function additions(array $context, iterable $rows, bool $mayEdit): array
+    {
+        $rows = collect($rows)->values();
+        if ($rows->isEmpty()) {
+            return [];
+        }
+
+        $ids = $rows->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $departments = $this->departments($ids);
+        $overdue = $this->overdueTasks($context, $ids);
+        $ticketsOpen = $this->openTickets($context, $ids);
+        $user = (int) $context['user_id'];
+
+        $out = [];
+        foreach ($rows as $row) {
+            $id = (int) $row->id;
+            $parentId = ($row->parent_project_id ?? null) ? (int) $row->parent_project_id : null;
+            $out[$id] = [
+                'customer' => $this->customer($row),
+                'parent' => $this->parent($row, $parentId),
+                'departments' => $this->departmentList($departments[$id] ?? collect()),
+                'counts' => $this->counts($row, $overdue[$id] ?? 0, $ticketsOpen[$id] ?? 0),
+                'can' => ['edit' => $mayEdit && $this->runs($row, $user)],
+            ];
+        }
+
+        return $out;
+    }
+
+    /** @return array{id:string, name:?string}|null */
+    private function customer(object $row): ?array
+    {
+        return ($row->crm_organization_id ?? null) ? ['id' => (string) $row->crm_organization_id, 'name' => $row->crm_organization_name ?? null] : null;
+    }
+
+    /** @return array{id:string, name:?string, code:?string, start:?string, due:?string}|null */
+    private function parent(object $row, ?int $parentId): ?array
+    {
+        return $parentId !== null
+            ? ['id' => (string) $parentId, 'name' => $row->parent_project_name ?? null, 'code' => $row->parent_project_code ?? null, 'start' => $row->parent_start_date ?? null, 'due' => $row->parent_due_date ?? null]
+            : null;
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, object>  $rows  this project's rows of task_management_project_departments, primary first
+     * @return list<array{id:string, name:?string, primary:bool}>
+     */
+    private function departmentList($rows): array
+    {
+        return $rows->map(fn ($d) => [
+            'id' => (string) $d->department_id, 'name' => $d->name, 'primary' => (bool) $d->is_primary,
+        ])->values()->all();
+    }
+
+    /** @return array{tasks:int, overdue:int, tickets_open:int} */
+    private function counts(object $row, int|string $overdue, int|string $ticketsOpen): array
+    {
+        return ['tasks' => (int) $row->tasks_total, 'overdue' => (int) $overdue, 'tickets_open' => (int) $ticketsOpen];
+    }
+
+    /** The project's own authority: its creator, its manager or its sponsor (the rule ProjectController::canManage() applies). */
+    private function runs(object $row, int $user): bool
+    {
+        return $user > 0 && in_array($user, [(int) $row->created_by, (int) $row->manager_id, (int) $row->sponsor_id], true);
     }
 
     /** A project that runs outside its main project's window: allowed, shown with a soft note (CONTRACT D1, SP-16). */

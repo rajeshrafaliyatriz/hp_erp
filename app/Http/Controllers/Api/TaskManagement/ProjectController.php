@@ -67,7 +67,9 @@ class ProjectController extends Controller
         if ($this->isSupportRoute($request)) {
             $items = (new SupportProjectPresenter($visibility))->items($context, $projects->getCollection(), $progress);
         } else {
-            $projects->getCollection()->transform(fn ($project) => $this->resource($project, $progress[(int) $project->id] ?? null));
+            // The generic resource gains the Support keys (customer, parent, departments, counts, can) for the whole page in a fixed number of queries (CONTRACT 3.1).
+            $additions = (new SupportProjectPresenter($visibility))->additions($context, $projects->getCollection(), $visibility->isPrivileged());
+            $projects->getCollection()->transform(fn ($project) => $this->resource($project, $progress[(int) $project->id] ?? null) + ($additions[(int) $project->id] ?? []));
             $items = $projects->items();
         }
 
@@ -86,6 +88,10 @@ class ProjectController extends Controller
         $context = $this->context($request);
         if (!is_array($context)) return $context;
         if (($notReady = $this->supportNotReady($request)) !== null) return $notReady;
+        // The generic door may now ask for a Customer implementation (body project_kind=SUPPORT): a host before the migration cannot store one, and says so like the Support door does.
+        if (! $this->isSupportRoute($request) && $this->newProjectKind($request) === SupportProjects::KIND_SUPPORT && ! SupportProjects::ready()) {
+            return response()->json(['status' => 0, 'message' => 'Support Projects is not set up on this server yet.'], 503);
+        }
         $this->normaliseDepartmentAlias($request);
         $validator = $this->projectValidator($request, $context);
         if ($validator->fails()) return $this->validationError($validator);
@@ -481,11 +487,31 @@ class ProjectController extends Controller
     // ONE CONTROLLER, TWO DOORS. The Support routes (routes/support_projects.php) reach the methods above with a route default `project_kind=SUPPORT`; the generic routes
     // reach them with none. The rules (who may create, change or see a project; what a Support Project must name; where it may hang) are written once, above and below. The
     // only thing the door changes is the SHAPE of the answer (SupportProjectPresenter) and the kind of project the door deals with.
+    //
+    // PROJECT MANAGEMENT (Docs/project-management-merge/CONTRACT.md 3.1 and 3.2): the generic door now serves a Customer implementation too. Its answers gain the Support keys
+    // (customer, parent, departments, counts, can) after the keys they always had, and a NEW project takes its kind from a validated body field `project_kind` (STANDARD, the default,
+    // or SUPPORT) with the same rules the Support door applies. The Support door still decides the kind by its route and ignores that field; an update never reads it (the stored kind decides).
 
-    /** SUPPORT when the ROUTE says so, STANDARD for every other route: a client cannot choose the kind with a field in the body. */
+    /** SUPPORT when the ROUTE says so, STANDARD for every other route: the DOOR (the shape of the answer, the filters) is never chosen by a field in the body. */
     private function routeKind(Request $request): string
     {
         return strtoupper((string) $request->route('project_kind')) === SupportProjects::KIND_SUPPORT ? SupportProjects::KIND_SUPPORT : SupportProjects::KIND_STANDARD;
+    }
+
+    /**
+     * The kind a NEW project gets (Docs/project-management-merge/CONTRACT.md 3.2). The Support door says SUPPORT whatever the body says (a body `project_kind` is ignored there, as before);
+     * the generic door takes the body's `project_kind` (STANDARD | SUPPORT, validated in projectValidator) and makes a STANDARD project when it names none. The kind of an EXISTING project
+     * is never read from the request: an update goes by the stored kind.
+     */
+    private function newProjectKind(Request $request): string
+    {
+        if ($this->isSupportRoute($request)) {
+            return SupportProjects::KIND_SUPPORT;
+        }
+
+        $asked = $request->input('project_kind');
+
+        return is_string($asked) && strtoupper(trim($asked)) === SupportProjects::KIND_SUPPORT ? SupportProjects::KIND_SUPPORT : SupportProjects::KIND_STANDARD;
     }
 
     private function isSupportRoute(Request $request): bool
@@ -581,7 +607,7 @@ class ProjectController extends Controller
         if (! SupportProjects::ready()) return [];
 
         return [
-            'project_kind' => $this->routeKind($request),
+            'project_kind' => $this->newProjectKind($request),
             'parent_project_id' => $request->filled('parent_project_id') ? (int) $request->input('parent_project_id') : null,
         ];
     }
@@ -610,7 +636,10 @@ class ProjectController extends Controller
     {
         $context = $this->context($request);
         if (!is_array($context)) return $context;
-        if (($notReady = $this->supportNotReady($request)) !== null) return $notReady;
+        // Both doors (the Support route and the generic `implementation-options` route) read the project_kind column, so both say the same thing on a host before the migration.
+        if (! SupportProjects::ready()) {
+            return response()->json(['status' => 0, 'message' => 'Support Projects is not set up on this server yet.'], 503);
+        }
 
         $search = trim((string) $request->input('search', ''));
         $customers = DB::table('crm_organizations')->where('sub_institute_id', $context['sub_institute_id'])->whereNull('deleted_at')
@@ -708,7 +737,7 @@ class ProjectController extends Controller
      */
     private function projectValidator(Request $request, array $context, ?object $existing = null)
     {
-        $kind = $existing !== null ? SupportProjects::kindOf($existing) : $this->routeKind($request);
+        $kind = $existing !== null ? SupportProjects::kindOf($existing) : $this->newProjectKind($request);
         $support = $kind === SupportProjects::KIND_SUPPORT;
 
         $rules = [
@@ -733,6 +762,11 @@ class ProjectController extends Controller
             // The main project a Support Project hangs under (CONTRACT D1); the rules about it are in parentProblem().
             'parent_project_id' => 'nullable|integer', 'primary_department_id' => 'nullable|integer',
         ];
+        // The generic door takes the kind of a NEW project from the body (CONTRACT 3.2); the Support door ignores a body field of that name, as it always did, so it is not validated there.
+        // On an update the field is allowed but never read: the stored kind decides.
+        if (! $this->isSupportRoute($request)) {
+            $rules['project_kind'] = ['nullable', Rule::in([SupportProjects::KIND_STANDARD, SupportProjects::KIND_SUPPORT])];
+        }
         if ($support) {
             // A Support Project needs a name, a customer organisation and a manager (CONTRACT section 5): the rest can be filled in as the work gets known.
             $rules['description'] = 'nullable|string';
@@ -926,6 +960,8 @@ class ProjectController extends Controller
                 'id' => (string) $row->department_id,
                 'name' => $row->name,
                 'is_primary' => (bool) $row->is_primary,
+                // The Support shape's word for the same fact, so one reader serves both lists (CONTRACT 3.1).
+                'primary' => (bool) $row->is_primary,
             ])->all();
     }
 
@@ -1029,7 +1065,11 @@ class ProjectController extends Controller
             $resource['tasks'] = $this->linkedTasks($context, $id);
             $resource['departments'] = $this->departments($id);
         }
-        return $resource;
+        // The Support keys (customer, parent, departments, counts, can) are added AFTER the existing ones, and an existing key is never replaced: on the detail `departments` is already
+        // there (with `is_primary`, and now `primary` beside it), so the union keeps it where it was.
+        $visibility = ProjectVisibility::for($context['user_id'], $context['sub_institute_id']);
+
+        return $resource + ((new SupportProjectPresenter($visibility))->additions($context, [$row], $visibility->isPrivileged())[$id] ?? []);
     }
 
     /**

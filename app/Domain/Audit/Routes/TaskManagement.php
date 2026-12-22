@@ -32,6 +32,9 @@ return $record('deliverable', 'deliverables') + $record('checkpoint', 'checkpoin
     'PUT api/task-management/projects/{id}/tasks' => $project + ['type' => 'task.project_tasks_changed'],
     'POST api/task-management/projects/{id}/tasks' => $project + ['type' => 'task.project_task_linked'],
     'DELETE api/task-management/projects/{id}/tasks/{taskId}' => $project + ['type' => 'task.project_task_unlinked'],
+    // The tickets of a project under Project Management (22 Dec 2026): the same two events as the Support routes of the same work (`Routes/Support.php`), so both doors read alike in the log.
+    'POST api/task-management/projects/{id}/tickets' => $project + ['type' => 'support.project_ticket_linked'],
+    'DELETE api/task-management/projects/{id}/tickets/{ticketId}' => $project + ['type' => 'support.project_ticket_unlinked'],
 
     // ----------------------------------------------------------- workstreams
     'POST api/task-management/projects/{id}/workstreams' => $project + ['type' => 'task.workstream_added'],
