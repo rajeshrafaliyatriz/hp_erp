@@ -32,7 +32,6 @@ use App\Support\PersonalAccessTokenResolver;
 class WorkspaceController extends Controller
 {
     private const STATUSES = ['PENDING', 'IN-PROGRESS', 'ON HOLD', 'COMPLETED'];
-    private const PRIORITIES = ['High', 'Medium', 'Low'];
 
     /** approve_status spellings that count as an approved task. */
     private const APPROVED_VALUES = ['approved', '1', 'yes'];
@@ -203,7 +202,8 @@ class WorkspaceController extends Controller
                 ],
                 'filters' => [
                     'statuses' => self::STATUSES,
-                    'priorities' => self::PRIORITIES,
+                    // The tenant's legal set (Urgent, High, Medium, Low and its own active priorities), not a literal list.
+                    'priorities' => $this->optionSets->priorityNames($context['sub_institute_id']),
                     'users' => $this->assignableUsers($context),
                     // The tenant's full vocabularies (system + custom), for
                     // pickers that want labels rather than raw categories.

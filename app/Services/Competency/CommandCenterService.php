@@ -775,8 +775,9 @@ class CommandCenterService
     private function workQueues(int $sid, ?int $userId, ?array $scopeRoles, ?Builder $userScope): array
     {
         $today = Carbon::today()->toDateString();
-        // QF14: the ONE "expiring soon" window for credentials (90 days, owner's decision), shared with the register and the other dashboards.
-        $expiryWindowEnd = Carbon::today()->addDays(CertificationCompliance::EXPIRING_WINDOW_DAYS)->toDateString();
+        // QF14: the ONE "expiring soon" window for credentials (90 days, owner's decision, until the organisation sets its own), shared with the register and the other dashboards.
+        $expiryDays = CertificationCompliance::expiringDays($sid);
+        $expiryWindowEnd = Carbon::today()->addDays($expiryDays)->toDateString();
 
         // Pending my approvals: dev plans awaiting the current user's approval.
         $myApprovals = 0;
@@ -840,7 +841,7 @@ class CommandCenterService
             ['key' => 'my_approvals', 'label' => 'Pending My Approvals', 'count' => $myApprovals, 'scope' => 'you'],
             ['key' => 'pending_reviews', 'label' => 'Pending Reviews', 'count' => $pendingReviews, 'scope' => 'center'],
             ['key' => 'open_assessments', 'label' => 'Open Assessments', 'count' => $openAssessments, 'scope' => 'center'],
-            ['key' => 'expiring_certifications', 'label' => 'Expiring Certifications (' . CertificationCompliance::EXPIRING_WINDOW_DAYS . ' Days)', 'count' => $expiringCerts, 'scope' => 'center'],
+            ['key' => 'expiring_certifications', 'label' => 'Expiring Certifications (' . $expiryDays . ' Days)', 'count' => $expiringCerts, 'scope' => 'center'],
             ['key' => 'overdue_plans', 'label' => 'Overdue Development Plans', 'count' => $overduePlans, 'scope' => 'center'],
             ['key' => 'capability_gaps', 'label' => 'Capability Gaps Needing a Course', 'count' => $capabilityGaps, 'scope' => 'institute'],
         ];

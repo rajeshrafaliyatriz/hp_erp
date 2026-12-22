@@ -12,7 +12,7 @@ use App\Services\Lms\CourseOutcomeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use App\Support\Competency\CertificationCompliance;
+use App\Services\Competency\CredentialWindows;
 
 /**
  * My Learning - the course player.
@@ -1567,7 +1567,7 @@ class LmsLearningController extends Controller
         $wantsAll = $request->input('scope') === 'all' && $this->guardAuthoring($request) === null;
 
         $now = now();
-        $soon = $now->copy()->addDays($this->certificateWarningDays());
+        $soon = $now->copy()->addDays($this->certificateWarningDays($subInstituteId));
 
         $certificates = DB::table('lms_certificates as c')
             ->leftJoin('sub_std_map as s', 's.id', '=', 'c.course_id')
@@ -1646,7 +1646,7 @@ class LmsLearningController extends Controller
             'data' => $certificates,
             'meta' => [
                 'scope' => $wantsAll ? 'all' : 'mine',
-                'warning_days' => $this->certificateWarningDays(),
+                'warning_days' => $this->certificateWarningDays($subInstituteId),
             ],
         ]);
     }
@@ -2269,10 +2269,11 @@ class LmsLearningController extends Controller
      * Certifications & Records screen, and the value is returned in the payload
      * so the UI never hardcodes a number in its label.
      */
-    private function certificateWarningDays(): int
+    private function certificateWarningDays(int $tenant): int
     {
-        // QF14: defaults to the one shared window (90 days); the setting stays as an operations override.
-        return (int) config('lms.certificate_warning_days', env('LMS_CERT_EXPIRY_WARNING_DAYS', CertificationCompliance::EXPIRING_WINDOW_DAYS));
+        // QF14: the organisation's own "expiring soon" number when it saved one (Master Setup > Credential reminders); else the one shared window (90 days), where the setting stays as an
+        // operations override.
+        return app(CredentialWindows::class)->warningDays($tenant);
     }
 
     /**

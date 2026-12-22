@@ -70,7 +70,8 @@
 - **Ek divas ni kimat:** **BASIC / te payroll mahina na divas** (payroll no potano LOP dar je rite ganay chhe te j; payroll sathe mel khay).
 - **Kitla divas:** Leave policy ma **be setting, darek leave type mate**: *"Ochha ma ochha rakhva na divas"* ane *"Ek var ma vadhu ma vadhu divas"*; Leave policy ni jem date-wise version sathe (history khote nahi).
 - **Tax (TDS):** **payroll na junoj niyam**; Master Setup tax ganto nathi (kanoon rajya/varsh mujab badlay chhe).
-- **Aaje sthiti:** nirnay thai gayo, **banavvanu baaki** (Track 5; `briefs/track-5-encashment.md`). Whole-or-absent: jyaa sudhi reader + screen + test + browser pass badha puru na thay tya sudhi settings screen par dekhashe nahi.
+- **Aaje sthiti (22 Dec 2026):** **banyu ane dev par real browser ma tapasyu** (Org C: Priya e 8 divas mage, administrator e approve karyu, pay row 13,419, payroll no potano total 57,032). **db3 ma haju nathi**: be navi migration (`2027_01_22_100400` request table, `100500` menu row) tamara "go" pachhi, ane code deploy karta pehla e be db3 par hova j joiye. Whole-or-absent: settings tyare j dekhay jyare badhu (API + page) hoy, ane e dekhay chhe.
+- **Ek niyam jaanvu:** "ek var ma vadhu ma vadhu divas" **ekathi waiting request ni kul** par lagu padi chhe (8 divas waiting hoy ane max 10 hoy to bija 2 divas j mangi shakay).
 - **Payroll na jaal (hu dhyan rakhish):** head employee na salary structure ma hovo j joiye (nahi to payroll row ne chupchap avgane chhe); `day_count='1'` (nahi to divas par bhaag thay); Jan-Mar ma year+1; payroll month lock check; je vyakti e mahine kaam par na hoy (payable divas 0) tene e line zero thay chhe, e eka maryada chhe.
 
 ### D16. Probation ane notice period (Stage B pehlo area, B1 + B6): tame 22 Dec 2026 e jawab aapya
@@ -78,7 +79,37 @@
 - **Notice period:** default **30 divas** (aaje screen par je dekhay chhe te j); organisation badli shake.
 - **Alag alag:** **Employee category pramane** (Field Settings na "Employee category" dropdown: Permanent / Contract / Probation vagere). Navo column nahi.
 - **Udaharan:** organisation lakhe "Permanent: probation 6 mahina, notice 60 divas; Contract: probation nahi, notice 15 divas". Navo permanent joiner joining 1 Jan 2027 → probation 1 Jan thi 30 Jun 2027 aapoaap bhrai jay; rajinamu 1 Mar e aape to last working day 30 Apr (60 divas).
-- **Aaje sthiti:** nirnay thai gayo; area banavvano baaki (design: `briefs/track-6-probation-notice.md` pachhi likhish). Whole-or-absent.
+- **Aaje sthiti (22 Dec bapore):** **BANI GAYU, dev par real browser ane real API thi tapasyu** (`00-PROGRESS.md` section 9h). Probation end nu niyam: *same tarikh N mahina pachhi, ek divas pehla*; jyaa e tarikh na hoy (31 Aug + 6 mahina) tya e mahina no **chhello divas** (28 Feb, leap varsh ma 29 Feb). Whole-or-absent: area tyare j dekhay jyare banne reader (onboarding journey, offboarding exit form) hoy.
+
+### D17. Task ane Support SLA (Stage B, B2): tame 22 Dec 2026 e jawab aapya
+- **Clock:** **fakt kaam na hours** ganay; weekly off ane holiday chhodine. Kaam na hours organisation pote lakhe (default 9 thi 6); holiday ane weekly off Holiday Calendar tab thi aave.
+- **Udaharan:** Critical ticket Friday 5 PM e aave, SLA 4 hours, Sat-Sun off: clock Monday savare 9 thi chalu thay, SLA Monday 1 PM e puro (24x7 hot to Friday 9 PM).
+- **Priority shabdo:** **ek j list** badha mate: Low, Medium, High, Urgent (level ni sankhya ane krama fix; shabdo organisation badli shake, jem ke Urgent ne "P1"). Darek level no SLA hours organisation lakhe.
+- **Aaje sthiti (22 Dec raate): slice 1 BANI GAYU, dev par real browser ane real API thi tapasyu** (`00-PROGRESS.md` 9i-result): working hours ane Urgent/High/Medium/Low na hours Master setup ma; Create Task ma priority pasand karo to due date aapoaap sujhave (tame badli shako); Urgent badha task screens ma. **Baaki (slice 2):** level na **shabdo** badalvanu (Urgent ne "P1" kahevu) haju nathi banavyu; Support ticket na priority (Normal/High/Urgent) B9 ma.
+
+### D18. Capability scale (Stage B, B3): tame 22 Dec 2026 e jawab aapya
+- **Scale:** **fix 1 thi 5**; level na naam (Beginner...Expert) organisation badli shake, **sankhya nahi**. Ek j jagya e define: aaje bands be file ma (`AssessmentScoringService.php`, `EvidenceRules.php`) ane traN word set chhe.
+- **Aaje sthiti (22 Dec raate): slice 1 (aankda) BANI GAYU, dev par real browser ane real database thi tapasyu** (`00-PROGRESS.md` 9j-result): 4 score bands (90/75/60/40) ane "ochha ma ochha scored prashno" (2) organisation badli shake; ek j jagya e define. **Baaki (slice 2):** level na **shabdo** (Beginner...Expert) ek jagya e karva; aaje shabdo `s_proficiency_levels` (Frameworks and requirements > Levels) ma j chhe.
+
+### D19. Performance rating scale (Stage B, B5): tame 22 Dec 2026 (raate) jawab aapyo
+- **Darek cycle pote 3 thi 10 point pasand kare** (aaje cycle form je aape chhe te j sachu). Juna review potani j scale rakhe; junu data badlay nahi.
+- **Aaje sthiti (22 Dec raate): BANI GAYU, dev par tapasyu ane PUSH thayu** (`00-PROGRESS.md` 9k): rating cycle ni potani scale sudhi j swikaray; 3 thi 10 point ma pan words (Below Expectations ... Outstanding) cheda sacvine goth vay chhe, 5-point ma junu j; cycle ni scale ratings aavya pachhi badlay nahi; navi cycle mate organisation default points (default 5).
+
+### D20. Numbering series (B7): jawab
+- **Darek financial year ma ek krama-vadh (gap vagar) series**, udaharan `INV/2026-27/00042`; prefix organisation badli shake. Aaje 6 prakar na document ne random 8-akshar no code male chhe; navo counter navi table magshe, etle **db3 par migration (tamara go sathe, scratch table pehla)** joshe. **Banavvanu baaki.**
+
+### D21. Hiring stages (B8) ane CRM discount approval (B11): jawab
+- **Hiring:** **ek standard list** (Applied, Screened, Assessment, Interview, Offer, Hired, Rejected), meaning ane krama fix, **shabdo badli shakay**. Aaje 4 alag list chhe: junu data nu mapping joshe (mara pehla evidence). **Banavvanu baaki.**
+- **CRM discount approval:** **koi approval nahi (junu)**: aa mate kai banavvanu nathi (B11 no aa bhaag band). Baaki B11 (stage meaning, loss reason, quote terms) mate hajuu prashn puchish.
+
+### D22. Certificate / credential reminder (Stage B, B4): jawab
+- **Default 90, 60, 30 divas pehla** (tamari 5 Dec 2026 ni decision DEC7, `certifications:scan-expiry` ma aaje e j chhe); **organisation badli shake**. (Maro prashn pehla bhul vala hato: te 7/30/90 kahto hato; tame sudhaaryu.) Aaje je jagya e alag alag number chhe: `CertificationCompliance::EXPIRING_WINDOW_DAYS` = 90, `lms.certificate_warning_days` = 90, assessment cycle `reminder_days_before` = 7 (te alag vastu chhe, assessment ni). **BANI GAYU (22 Dec raate), dev par tapasyu, push thayu**: "expiring soon" ni sima ane reminder na divas organisation badli shake; kai save na kare to 90/60/30 j.
+
+### D23. Document retention (B10): jawab
+- **Organisation retention divas lakhe; automatic delete NAHI**: samay puro thay to document par chinha / yaad, delete manas j kare. `DocumentLibraryController.php` haju bija session ni uncommitted file chhe: te mukt thaya pachhi j hath lagadish. **Banavvanu baaki.**
+
+### D24. Outreach limits (B12): jawab
+- **Hafta ma 2 message per contact, quiet hours 9 PM thi 8 AM** (organisation badli shake). **Sending BAND j rahe**: hu kai moklto nathi; fakt niyam, preview ane reader (Communication session no sender tene vaanche che). **Banavvanu baaki.**
 
 ### D15. Kaam kyare "puru"?
 - Ek area tyare j "puru" jyare teno reader, screen, flip-test ane browser pass badha green. "Pachhi karishu" ne puru nathi ganatu. Aa report ma jo kai **NOT RUN / BLOCKED / NOT REACHED** hoy, to te spasht lakhyu chhe.

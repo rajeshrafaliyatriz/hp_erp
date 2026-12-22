@@ -1,0 +1,11 @@
+Test runs of 22 Dec 2026, late night: B5 (Performance rating scale), B4 (Credential reminders) and the PUSH. I ran each one.
+
+Main working tree (sqlite): PHP 1822 tests, 336007 assertions, 2 failures: SchedulerHardeningTest (the audit:seal schedule entry of the Audit Log commit 3dd72ceee is not in that test's list; not this work).
+  Track reports (read, partly re-run): 9B 170 new tests, 335 together with Feature/Performance, labels checked against the old function for 201 ratings; after my two requested changes 1140 tests / 328,108 assertions in Feature/Performance + tests/Unit/MasterSetup + tests/Feature/MasterSetup; 10B 116 new tests, 1181 in the Master Setup folders, 234 in 20 related files.
+
+CLEAN checkout of the pushed hp_erp head (origin/Milan-2 + my 13 commits, vendor copied, no other session's uncommitted file): tests/Unit/MasterSetup tests/Feature/MasterSetup tests/Feature/Leave tests/Feature/Performance tests/Feature/ProjectManagement + the task, evidence, assessment and certification tests that mention the touched classes:
+  OK (1927 tests, 340102 assertions), 11 min.
+CLEAN checkout of the pushed g2gv0 head (origin/milan1 + my 5 commits): node --import tsx --test (Master Setup, door, encashment, offboarding, performance rating scale, task, platform registry): tests 1311, pass 1311, fail 0; eslint clean. (Before the PageTabs line was committed two accessibility tests failed in this checkout: MS-075.)
+Trial merge of both pushed heads with origin/main: no conflicts (git merge-tree --write-tree).
+
+Real HTTP / dev database: e2e/ms_rating_scale_check-20261222.txt (8 checks ALL PASS), e2e/ms_credential_check-20261222.txt (12 checks ALL PASS, control organisation D). Real browser: ms_ui_area.cjs rating / credential (screenshots ui-area-rating-*, ui-area-credential-*).

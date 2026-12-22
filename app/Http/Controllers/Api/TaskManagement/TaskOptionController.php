@@ -356,8 +356,8 @@ class TaskOptionController extends Controller
 
     private function priorityNameTaken(int $sid, string $name): bool
     {
-        foreach (['High', 'Medium', 'Low'] as $system) {
-            if (strcasecmp($name, $system) === 0) {
+        foreach (TaskOptionSetService::systemPriorityNames() as $system) {
+            if (strcasecmp(trim($name), $system) === 0) {   // the name is stored trimmed, so " Urgent" is "Urgent"
                 return true;
             }
         }

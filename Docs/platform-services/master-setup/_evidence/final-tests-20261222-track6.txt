@@ -1,0 +1,15 @@
+Test runs of 22 Dec 2026, afternoon: Track 6 (Probation and notice) and the design debts. I ran each one; the agents' own reports were read, not trusted.
+
+PHP (in-memory sqlite, `bash /d/g2g-wpa1-work/phpunit-lock.sh tests/Unit/MasterSetup tests/Feature/MasterSetup tests/Feature/Leave tests/Feature/Talent tests/Unit/Payroll tests/Feature/Payroll`):
+  Tests: 1034, Assertions: 321176, Failures: 1, 11 min 17 s.
+  The one failure: LeaveEnginePatchesTest::test_p6_the_monthly_attendance_report_shows_unpaid_leave_as_leave_only_for_an_engine_organisation ('absent' expected, 'unset' found).
+  Cause read in the working tree: another session's UNCOMMITTED edit of app/Http/Controllers/Api/HRITDashboard/AttendanceApiController.php (new AttendanceDayStatus: a person with no roster reads `unset`). Not mine, not touched (MS-069).
+  The area's own files, run alone after the probationEnd fix: ProbationNoticePolicyTest + OnboardingProbationDefaultTest (62 tests), then the six Track 6B files (153 tests): OK.
+
+g2gv0 (node --import tsx --test components/domain/master-setup/copy.test.ts lib/master-setup/*.test.* lib/leave-door/*.test.* lib/leave-encashment/*.test.* lib/talent/offboarding-notice.test.tsx lib/talent/offboarding-notice-screen.test.tsx):
+  tests 365, pass 365, fail 0 (after F1-F3; the design guard test rejected a gradient and a comment containing the word, both fixed).
+  lib/platform/*.test.* components/shell/*.test.*: tests 240, pass 240 (after the Talent chip).
+  eslint (node node_modules/eslint/bin/eslint.js components/domain/master-setup lib/master-setup): clean.
+
+Real HTTP on dev: _evidence/e2e/ms_probation_api_check-20261222.txt (12 checks, ALL PASS).
+Real browser on dev (sentinel organisation C): _evidence/browser/ms_ui_probation.cjs, ms_ui_exit.cjs, ms_ui_tabcue.cjs, screenshots in shots/.

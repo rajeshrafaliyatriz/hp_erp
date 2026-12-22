@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Performance;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
+use App\Services\Performance\RatingScale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -350,6 +351,8 @@ class PerformanceOverviewController extends Controller
                 ['value' => 'probation', 'label' => 'Probation'],
                 ['value' => 'project', 'label' => 'Project'],
             ],
+            // the points the Create cycle form starts from: the organisation's default (Master Setup > Performance rating scale; 5 until one is saved)
+            'default_rating_scale_max' => app(RatingScale::class)->defaultPoints((int) $tenant),
         ]);
     }
 
@@ -386,10 +389,14 @@ class PerformanceOverviewController extends Controller
         $ratedCount = (clone $rated)->count();
         $average = $ratedCount > 0 ? round((float) (clone $rated)->avg('overall_rating'), 2) : null;
 
-        // Top performer = 4.0 and above; low performer = below 2.5. Bands follow
-        // the same 5-point scale ratingLabel() renders.
-        $topCount = $ratedCount > 0 ? (clone $rated)->where('overall_rating', '>=', 4)->count() : 0;
-        $lowCount = $ratedCount > 0 ? (clone $rated)->where('overall_rating', '<', 2.5)->count() : 0;
+        // With a cycle chosen every rating is on that cycle's scale, and the shares, the five bands and the words below follow it. With no cycle the ratings of several cycles
+        // are counted together, each on its own scale, which has no single answer: the default 5 points apply, as they always did.
+        $points = $cycleId ? $this->ratingScaleOf((int) $cycleId) : RatingScale::DEFAULT_POINTS;
+
+        // Top performer = 4.0 and above; low performer = below 2.5 (on the default 5 points). On another scale the same two lines are moved along the straight line that maps its
+        // points to the five words (RatingScale::topFrom / lowBelow). Bands follow the same scale ratingLabel() renders.
+        $topCount = $ratedCount > 0 ? (clone $rated)->where('overall_rating', '>=', RatingScale::topFrom($points))->count() : 0;
+        $lowCount = $ratedCount > 0 ? (clone $rated)->where('overall_rating', '<', RatingScale::lowBelow($points))->count() : 0;
 
         $session = DB::table('s_performance_calibration_sessions')
             ->where('sub_institute_id', $tenant)
@@ -404,12 +411,29 @@ class PerformanceOverviewController extends Controller
         // Rating distribution, used by the "View Details" drill-down.
         $distribution = [];
         foreach ([5, 4, 3, 2, 1] as $band) {
+            $inBand = clone $rated;
+            if ($points === RatingScale::DEFAULT_POINTS) {
+                $inBand->whereBetween('overall_rating', [$band - 0.5, $band + 0.49]);
+            } else {
+                // the band is a position on the five words, and a rating is worded by RatingScale::bandFor: the ratings of a band are the ones whose whole point is called that word
+                // (on 10 points band 3 is 4.5 up to but not including 6.5). A band no point of the scale is called (3 points: "Exceeds") is empty.
+                $range = RatingScale::ratingRange($band, $points);
+                if ($range === null) {
+                    $inBand->whereRaw('1 = 0');
+                } else {
+                    if ($range[0] !== null) {
+                        $inBand->where('overall_rating', '>=', $range[0]);
+                    }
+                    if ($range[1] !== null) {
+                        $inBand->where('overall_rating', '<', $range[1]);
+                    }
+                }
+            }
+
             $distribution[] = [
                 'band'  => $band,
                 'label' => $this->ratingLabel((float) $band),
-                'count' => $ratedCount > 0
-                    ? (clone $rated)->whereBetween('overall_rating', [$band - 0.5, $band + 0.49])->count()
-                    : 0,
+                'count' => $ratedCount > 0 ? $inBand->count() : 0,
             ];
         }
 
@@ -419,7 +443,7 @@ class PerformanceOverviewController extends Controller
             'total_reviews'      => (clone $scope)->count(),
             'rated_count'        => $ratedCount,
             'average_rating'     => $average,
-            'average_label'      => $average !== null ? $this->ratingBandName($average) : null,
+            'average_label'      => $average !== null ? $this->ratingBandName($average, $points) : null,
             'top_performer_pct'  => $ratedCount > 0 ? (int) round($topCount / $ratedCount * 100) : 0,
             'low_performer_pct'  => $ratedCount > 0 ? (int) round($lowCount / $ratedCount * 100) : 0,
             'top_performers'     => $topCount,
@@ -537,9 +561,9 @@ class PerformanceOverviewController extends Controller
     }
 
     /** "Meets" - the bare band name shown next to the team average. */
-    private function ratingBandName(float $rating): string
+    private function ratingBandName(float $rating, int $points = RatingScale::DEFAULT_POINTS): string
     {
-        $label = $this->ratingLabel($rating) ?? '';
+        $label = $this->ratingLabel($rating, $points) ?? '';
         $parts = explode(' - ', $label, 2);
 
         return $parts[1] ?? '';

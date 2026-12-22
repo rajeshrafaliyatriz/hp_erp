@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Services\Competency\AssessmentScoringService;
 use App\Services\Competency\AssessmentOptionNormalizer;
+use App\Services\Competency\CapabilityScale;
 use App\Services\DeepSeekService;
 use App\Services\Talent\RecruitmentAssessmentGenerator;
 use App\Support\Competency\UsableCompetencies;
@@ -219,8 +220,8 @@ class AiAssessmentController extends Controller
      *  - multiple choice only: a short answer or a coding task is marked by the AI, so it would be unmarkable without the key this path avoids;
      *  - 2 to 6 options, none empty, none the same as another (ignoring case and spaces), none longer than the column the answer is compared in;
      *  - the correct answer is one of the options;
-     *  - an item that is tested is tested by at least MIN_QUESTIONS_TO_PROPOSE questions: with fewer, the result can never become a rating, so the test
-     *    would look like an assessment and change nothing.
+     *  - an item that is tested is tested by at least the organisation's minimum of questions (CapabilityScale::minQuestions, 2 until the organisation sets its own): with
+     *    fewer, the result can never become a rating, so the test would look like an assessment and change nothing.
      */
     public function author(Request $request)
     {
@@ -342,10 +343,10 @@ class AiAssessmentController extends Controller
             ];
         }
 
-        $minimum = AssessmentScoringService::MIN_QUESTIONS_TO_PROPOSE;
+        $minimum = app(CapabilityScale::class)->minQuestions($sid);
         foreach ($perItem as $itemId => $count) {
             if ($count < $minimum) {
-                return $refuse('"' . ($byId->get($itemId)->item_label ?? 'This item') . '" has only ' . $count . ' question. Write at least ' . $minimum . ' for each item you test, or none; with fewer, the result can never become a rating.', 'too_few_questions');
+                return $refuse('"' . ($byId->get($itemId)->item_label ?? 'This item') . '" has only ' . $count . ($count === 1 ? ' question' : ' questions') . '. Write at least ' . $minimum . ' for each item you test, or none; with fewer, the result can never become a rating.', 'too_few_questions');
             }
         }
 
@@ -1252,7 +1253,8 @@ class AiAssessmentController extends Controller
                 'passed'    => $attempt->pass_percent !== null && $attempt->percent !== null
                     ? (float) $attempt->percent >= (float) $attempt->pass_percent
                     : null,
-                'bands'     => AssessmentScoringService::RATING_BANDS,
+                // the organisation's own bands (Master Setup > Capability scale and scoring), in the shape RATING_BANDS has
+                'bands'     => app(AssessmentScoringService::class)->publishedBands($sid),
             ],
             'proficiency_unchanged' => true,
         ]);

@@ -49,24 +49,29 @@ class ExpiryWindowSingleSourceTest extends TestCase
         $this->assertSame('non_compliant', CertificationCompliance::state($this->row(500, 'revoked'))['key']);
     }
 
-    /** @return array<string, array{0:string}> */
+    /**
+     * 22 Dec 2026 (Master Setup > Credential reminders): the constant is now the DEFAULT of one door, `CertificationCompliance::expiringDays($tenant)` (the organisation's own number, else the
+     * constant), and the LMS list asks the same organisation's number through `CredentialWindows::warningDays` (the installation's setting stays its fallback).
+     *
+     * @return array<string, array{0:string, 1:string}>
+     */
     public static function screensThatMustUseTheOneWindow(): array
     {
         return [
-            'capability Dashboard (work queue)' => ['app/Services/Competency/CommandCenterService.php'],
-            'HR Dashboard (Action Center row)' => ['app/Services/Dashboard/HrDashboardService.php'],
-            'home widget' => ['app/Services/Dashboard/MeDashboardService.php'],
-            'LMS certificates list' => ['app/Http/Controllers/Api/LmsLearningController.php'],
+            'capability Dashboard (work queue)' => ['app/Services/Competency/CommandCenterService.php', 'CertificationCompliance::expiringDays('],
+            'HR Dashboard (Action Center row)' => ['app/Services/Dashboard/HrDashboardService.php', 'CertificationCompliance::expiringDays('],
+            'home widget' => ['app/Services/Dashboard/MeDashboardService.php', 'CertificationCompliance::expiringDays('],
+            'LMS certificates list' => ['app/Http/Controllers/Api/LmsLearningController.php', 'CredentialWindows::class)->warningDays('],
         ];
     }
 
     /** @dataProvider screensThatMustUseTheOneWindow */
     #[\PHPUnit\Framework\Attributes\DataProvider('screensThatMustUseTheOneWindow')]
-    public function test_every_screen_reads_the_one_constant_instead_of_its_own_number(string $file): void
+    public function test_every_screen_reads_the_one_window_instead_of_its_own_number(string $file, string $door): void
     {
         $source = (string) file_get_contents(dirname(__DIR__, 2) . '/' . $file);
 
-        $this->assertStringContainsString('CertificationCompliance::EXPIRING_WINDOW_DAYS', $source, $file . ' must use the shared window');
+        $this->assertStringContainsString($door, $source, $file . ' must use the shared window');
     }
 
     public function test_the_old_per_screen_numbers_are_gone(): void
@@ -85,6 +90,7 @@ class ExpiryWindowSingleSourceTest extends TestCase
     {
         $source = (string) file_get_contents(dirname(__DIR__, 2) . '/app/Services/Competency/CommandCenterService.php');
 
-        $this->assertMatchesRegularExpression("/'label' => 'Expiring Certifications \(' \. CertificationCompliance::EXPIRING_WINDOW_DAYS \. ' Days\)'/", $source);
+        $this->assertMatchesRegularExpression("/'label' => 'Expiring Certifications \(' \. \\\$expiryDays \. ' Days\)'/", $source);
+        $this->assertStringContainsString('$expiryDays = CertificationCompliance::expiringDays($sid);', $source, 'and that number is the shared window of the organisation, not a typed one');
     }
 }
