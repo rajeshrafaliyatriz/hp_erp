@@ -640,3 +640,7 @@ The existing GTM Campaigns Segments tab and segment create/edit dialog now carry
 ## 21 Dec 2026: Platform Services > Master Setup added four rows to DB-CHANGELOG (not a CRM slice)
 
 The only CRM-folder file touched is `docs/agentic-crm/DB-CHANGELOG.md`: rows MS-1 to MS-4 for the four Master Setup migrations (`g2g_ms_policy_version`, the hidden menu row, `hrms_leave_ledger`, `g2g_ms_leave_stamp`). They are dev only; db3 is untouched. Master Setup reads and writes no CRM table, and Signals and Ingestion are not touched. Detail: `Docs/platform-services/master-setup/00-PROGRESS.md`.
+
+## 22 Dec 2026: Platform Services > Master Setup: its four migrations are now applied on db3 (not a CRM slice)
+
+`docs/agentic-crm/DB-CHANGELOG.md` rows MS-1 to MS-4 now carry the live date (22 Dec 2026, batches 554-557, the owner's go, rehearsed on scratch tables first). No CRM table is read or written by Master Setup; Signals and Ingestion are untouched. Detail: `Docs/platform-services/master-setup/00-PROGRESS.md`.
