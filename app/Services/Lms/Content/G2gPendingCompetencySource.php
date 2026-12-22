@@ -4,6 +4,7 @@ namespace App\Services\Lms\Content;
 
 use App\Domain\AI\Core\Contracts\ContentSource;
 use Illuminate\Database\Query\Builder;
+use App\Domain\AI\Support\ActiveRowFilter;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -122,7 +123,12 @@ final class G2gPendingCompetencySource implements ContentSource
                     ->whereNull('d.deleted_at');
             })
             ->where('c.sub_institute_id', $tenantId)
-            ->where('c.status', 'active')
+            // `competency.status` is 'active' | 'draft' | 'published' | '1' depending on the tenant, so ask "not retired", never
+            // "is active" (see ActiveRowFilter). Filtered in a sub-query so the unqualified `status` column is not ambiguous.
+            ->whereIn('c.id', function ($sub) {
+                $sub->select('id')->from('competency');
+                ActiveRowFilter::apply($sub, 'competency');
+            })
             ->whereNull('c.deleted_at')
             ->whereNotExists(function ($q) use ($tenantId) {
                 $q->select(DB::raw(1))
