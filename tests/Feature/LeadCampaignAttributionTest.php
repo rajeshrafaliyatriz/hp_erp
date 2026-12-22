@@ -26,7 +26,7 @@ class LeadCampaignAttributionTest extends TestCase
         'leadStatus', 'rating', 'leadScore', 'leadScoreBasis', 'annualRevenue', 'numberOfEmp', 'emailOptOut', 'lifecycleStatus', 'nextAction', 'followUpDueDate', 'consentStatus',
         'suppressedAt', 'campaignText', 'street', 'city', 'state', 'country', 'postalCode', 'poBox', 'converted', 'convertedOrganizationId', 'convertedContactId',
         'convertedOpportunityId', 'sourceCompanyOpportunityId', 'description', 'assignedTo', 'createdBy', 'createdAt', 'updatedAt', 'missingFields', 'hasRealName', 'enrichmentStatus',
-        'isQualifiedForOutreach', 'product', 'organisation_account', 'source_signal_id',
+        'isQualifiedForOutreach', 'productMasterId', 'product', 'organisation_account', 'source_signal_id',
     ];
 
     private array $user;
@@ -61,8 +61,9 @@ class LeadCampaignAttributionTest extends TestCase
         $detail = $this->getJson("/api/crm/leads/{$id}", $this->user['h'])->assertOk()->json('data');
 
         $this->assertSame(self::LEGACY_KEYS, array_slice(array_keys($item), 0, count(self::LEGACY_KEYS)), 'nothing that was there is gone, renamed or moved');
-        $this->assertSame(['campaign'], array_slice(array_keys($item), count(self::LEGACY_KEYS)), 'the list adds exactly this one');
-        $this->assertSame(['campaign', 'source_signal', 'consent'], array_slice(array_keys($detail), count(self::LEGACY_KEYS)), 'the detail keeps its two extras after it');
+        // Slice 9 added `campaign`; the geography work (a764d6dca, 2 Dec 2026, GEO-CONTRACT 2.3) added the two place ids after it. Nothing else may be added without this line saying so.
+        $this->assertSame(['campaign', 'stateId', 'cityId'], array_slice(array_keys($item), count(self::LEGACY_KEYS)), 'the list adds exactly these: the campaign, then the place ids');
+        $this->assertSame(['campaign', 'stateId', 'cityId', 'source_signal', 'consent'], array_slice(array_keys($detail), count(self::LEGACY_KEYS)), 'the detail keeps its two extras after them');
         $this->assertNull($item['campaign']);
         $this->assertNull($detail['campaign']);
         $this->assertNull($item['campaignText'], 'the old free-text field is untouched');

@@ -183,7 +183,7 @@ class IntelligenceApiTest extends IntelligenceTestCase
         $this->assertSame(['summary', 'top', 'meta'], array_keys($data));
         $this->assertSame(3, $data['summary']['total']);
         $this->assertSame(['critical' => 1, 'high' => 1, 'attention' => 0, 'info' => 1], $data['summary']['by_severity']);
-        $this->assertSame(['hr' => 2, 'commercial' => 1, 'platform' => 0], $data['summary']['by_domain']);
+        $this->assertSame(['hr' => 2, 'commercial' => 1, 'platform' => 0, 'cross' => 0], $data['summary']['by_domain']);
         $this->assertCount(3, $data['top']);
     }
 

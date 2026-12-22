@@ -20,14 +20,22 @@ use PHPUnit\Framework\TestCase;
  */
 class LeaveAccrualOracleTest extends TestCase
 {
-    private const FILE = 'docs/platform-services/master-setup/_evidence/oracle/ms_oracle_cases.json';
+    // This repository tracks documents under BOTH "Docs/" and "docs/" (two folders on a Linux checkout, one on Windows), and this file is tracked under the capital-D spelling. The test looks
+    // under whichever spelling exists, so moving the file between the two never makes it fail on CI only.
+    private const FILE = 'platform-services/master-setup/_evidence/oracle/ms_oracle_cases.json';
 
     private const START_FILE = 'tests/Unit/MasterSetup/data/engine_start_cases.json';
 
     /** @return array<string, mixed> */
     private static function document(): array
     {
-        $path = dirname(__DIR__, 3) . '/' . self::FILE;
+        $path = dirname(__DIR__, 3) . '/Docs/' . self::FILE;
+        foreach (['Docs', 'docs'] as $folder) {
+            if (is_file(dirname(__DIR__, 3) . '/' . $folder . '/' . self::FILE)) {
+                $path = dirname(__DIR__, 3) . '/' . $folder . '/' . self::FILE;
+                break;
+            }
+        }
         self::assertFileExists($path);
         $doc = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($doc);

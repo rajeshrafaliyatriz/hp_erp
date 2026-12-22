@@ -76,7 +76,8 @@ class StateVocabularyTest extends IntelligenceTestCase
     public function test_the_vocabulary_is_exactly_these_six_states_in_this_order(): void
     {
         $this->assertSame(['ok', 'insufficient_data', 'not_applicable', 'data_unavailable', 'access_restricted', 'error'], Taxonomy::STATES);
-        $this->assertSame(['hr', 'commercial', 'platform'], Taxonomy::DOMAINS);
+        // the fourth domain, 'cross', is the cross-functional detectors' (Taxonomy::DOMAIN_CROSS, added with them in ee7d39307)
+        $this->assertSame(['hr', 'commercial', 'platform', 'cross'], Taxonomy::DOMAINS);
     }
 
     public function test_every_state_is_counted_in_meta_states_and_the_keys_are_stable(): void

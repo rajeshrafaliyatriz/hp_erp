@@ -16,6 +16,9 @@ class GeoMigrationsTest extends TestCase
 {
     private const REFERENCE = '2027_01_01_090000_create_geo_reference_tables';
 
+    /** The newest migration of the repository when the geography files were added (commit a764d6dca, 2 Dec 2026). */
+    private const NEWEST_WHEN_ADDED = '2026_12_31_090400_create_group_switch_audit_table';
+
     private function migration(string $file): object
     {
         return require base_path("database/migrations/{$file}.php");
@@ -36,9 +39,15 @@ class GeoMigrationsTest extends TestCase
         $ours = array_merge([self::REFERENCE], array_map(fn ($e) => $this->columnFile($e), GeoSchema::entities()));
         $others = array_values(array_diff($names, $ours));
 
-        $this->assertGreaterThan(end($others), self::REFERENCE, 'after the newest existing migration, not by the calendar');
-        $this->assertSame($ours, array_slice($names, -count($ours)), 'the reference tables, then one file per entity, in order');
+        // Later than the newest file there was when these were written (2 Dec 2026, commit a764d6dca); other tracks add files after them, so "the very newest" is not asserted.
+        $this->assertGreaterThan(self::NEWEST_WHEN_ADDED, self::REFERENCE, 'after the newest migration that existed when the files were added, not by the calendar');
+        $this->assertSame($ours, array_values(array_intersect($names, $ours)), 'the reference tables, then one file per entity, in order');
         $this->assertCount(9, $ours);
+
+        $theirStamps = array_map(fn ($n) => substr($n, 0, 17), $others);
+        foreach ($ours as $file) {
+            $this->assertNotContains(substr($file, 0, 17), $theirStamps, "nobody else uses the timestamp of {$file}");
+        }
     }
 
     public function test_the_reference_tables_have_the_contract_columns_and_indexes(): void

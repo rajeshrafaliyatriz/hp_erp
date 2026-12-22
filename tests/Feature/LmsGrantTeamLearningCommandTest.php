@@ -161,6 +161,7 @@ class LmsGrantTeamLearningCommandTest extends TestCase
     {
         $this->restructure();
         $before = $this->everyonesLeaves();
+        $deletedRowsBefore = DB::table('tblgroupwise_rights_g2g')->where('profile_id', $this->p['deleted_manager'])->orderBy('id')->get()->all();
 
         [$code, $out] = $this->run_(['--tenant' => '6', '--apply' => true]);
         $this->assertSame(0, $code, $out);
@@ -181,9 +182,12 @@ class LmsGrantTeamLearningCommandTest extends TestCase
         }
 
         // the people it does not name, and the other organisation, see exactly what they saw
-        foreach (['employee', 'auditor', 'recruiter', 'unresolved', 'deleted_manager', 't7_manager', 't7_employee', 't7_legacy_null_stamp', 'leaf_without_learn'] as $label) {
+        foreach (['employee', 'auditor', 'recruiter', 'unresolved', 't7_manager', 't7_employee', 't7_legacy_null_stamp', 'leaf_without_learn'] as $label) {
             $this->assertSame($before[$label], $after[$label], "{$label}: untouched");
         }
+        // A DELETED profile is not in that loop: since 1d1f3dd99 (14 Dec 2026) the sidebar answers only for a live profile (sidebarProfileId), and for a deleted one it answers with the CALLER's own
+        // leaves, which do gain Team Progress. What "untouched" means for a deleted profile is that no row of the rights table that names it was added, changed or removed.
+        $this->assertSame($deletedRowsBefore, DB::table('tblgroupwise_rights_g2g')->where('profile_id', $this->p['deleted_manager'])->orderBy('id')->get()->all(), 'deleted_manager: untouched');
         $this->assertSame([], $after['auditor']);
         $this->assertSame([], $after['t7_manager'], 'the other organisation is not touched by --tenant=6');
     }
