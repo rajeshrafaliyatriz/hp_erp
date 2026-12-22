@@ -72,4 +72,44 @@ class G2gAgentRegistrySnapshotTest extends TestCase
         $this->assertTrue(is_subclass_of(\App\Domain\AI\Orchestration\G2gAgentProvider::class, AgentProvider::class));
         $this->assertInstanceOf(ExistingAgentExecutor::class, app(ExistingAgentExecutor::class));
     }
+
+    public function test_isolation_is_on_by_default_and_hides_nothing_of_g2gs_own(): void
+    {
+        $this->assertTrue((bool) config('ai.orchestration.isolate_products'));
+        $this->assertSame('people_competency', config('ai.orchestration.product'));
+
+        // Every G2G agent is people_competency or shared, so isolation on lists the same 11.
+        $this->assertCount(11, app(CentralAgentRegistry::class)->all(1));
+        $this->assertCount(11, app(CentralAgentRegistry::class)->all(1, 'all'));
+        // Asking for another product's agents still returns only this product's.
+        foreach (app(CentralAgentRegistry::class)->all(1, 'k12') as $d) {
+            $this->assertContains($d->product, ['people_competency', 'shared']);
+        }
+    }
+
+    public function test_graph_candidates_only_ask_for_the_active_product(): void
+    {
+        $captured = [];
+        $fake = new class($captured) {
+            public function __construct(private array &$captured)
+            {
+            }
+
+            public function run($query, $params = [])
+            {
+                $this->captured = $params;
+
+                return [];
+            }
+        };
+        $graph = new \App\Domain\AI\Orchestration\OrchestrationGraphService();
+        $ref = new \ReflectionClass($graph);
+        $ref->getProperty('client')->setValue($graph, $fake);
+        $ref->getProperty('booted')->setValue($graph, true);
+
+        foreach ([null, 'all', 'k12'] as $asked) {
+            $graph->discoverCandidates($asked, ['x'], [], 5);
+            $this->assertSame('people_competency', $captured['product'], 'asked for ' . var_export($asked, true));
+        }
+    }
 }

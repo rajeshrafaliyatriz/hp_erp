@@ -174,7 +174,7 @@ return [
     */
     'orchestration' => [
         'product' => env('AI_ORCHESTRATION_PRODUCT', 'people_competency'),
-        'isolate_products' => (bool) env('AI_ORCHESTRATION_ISOLATE_PRODUCTS', false),
+        'isolate_products' => (bool) env('AI_ORCHESTRATION_ISOLATE_PRODUCTS', true),
         'packs' => [
             'people_competency' => \App\Services\Lms\Content\G2gProductPack::class,
         ],
