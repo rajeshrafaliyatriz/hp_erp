@@ -39,6 +39,14 @@ class ProductCanarySweepTest extends TestCase
 
     private const PREFIXES = ['api/product-master', 'api/portfolio', 'api/signals', 'api/crm/products'];
 
+    /**
+     * The GET routes of the Product Master namespace that are PUBLIC by design and so are not swept: the public side of a Sales Kit share link (27 Nov 2026). The secret token in
+     * the address is all there is - no organisation is signed in - so there is no "A" and "B" to compare, and a valid link shows its item to whoever holds it. Their map is held by
+     * SalesKitShareApiTest (exactly these two, no sign-in, a throttle, every refusal the same plain 404). The sweep checks here that each is still a route and still carries no
+     * `api.token`: a route that asks for a sign-in, or that is not listed, must be swept.
+     */
+    private const PUBLIC_BY_DESIGN = ['api/public/sales-kit/{token}', 'api/public/sales-kit/{token}/file'];
+
     /** @var array{product: int, sub: int, item: int, offer: int, crm: int, key: string, code: string} */
     private array $a;
 
@@ -206,11 +214,19 @@ class ProductCanarySweepTest extends TestCase
             $this->assertArrayHasKey($uri, $routes, "{$uri} is swept");
         }
         // every GET route whose controller is in the Product Master namespace is in the list, wherever it is registered
+        $publicSeen = [];
         foreach (app('router')->getRoutes()->getRoutes() as $route) {
             if (in_array('GET', $route->methods(), true) && str_contains((string) $route->getActionName(), 'Controllers\\Api\\ProductMaster\\')) {
+                if (in_array($route->uri(), self::PUBLIC_BY_DESIGN, true)) {
+                    $this->assertNotContains('api.token', $route->gatherMiddleware(), $route->uri() . ' is listed as public by design, so it must carry no sign-in');
+                    $publicSeen[] = $route->uri();
+
+                    continue;
+                }
                 $this->assertArrayHasKey($route->uri(), $routes, $route->uri() . ' (' . $route->getActionName() . ') is a Product Master route and is not swept');
             }
         }
+        $this->assertEqualsCanonicalizing(self::PUBLIC_BY_DESIGN, $publicSeen, 'every route listed as public by design is a GET route of the Product Master namespace');
         $this->assertGreaterThan(40, count($routes), 'the Product Master, the Portfolio, the Signals and the catalogue: dozens of GET routes');
         // a parameter the sweep cannot resolve is a failure of the sweep, not a route it skipped
         foreach ($routes as $uri => $params) {

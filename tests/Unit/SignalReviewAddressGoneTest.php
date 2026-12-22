@@ -12,8 +12,9 @@ use PHPUnit\Framework\TestCase;
  * This reads every file of the code that could build such a link (app, config, routes, database/seeders, resources) and fails on any mention of either address.
  * Migrations are history and tests are scanned by their own assertions, so neither is read here: a migration names the retired menu ROW by its access_link, on purpose.
  *
- * The one mention that stays is the menu row's identity in the grant command (row 506 keeps `status 1`, because a Role & Permissions save deletes the rights of any row that is
- * not `status 1`; the sidebar hides it in code). The allowance is that ONE line of that ONE file, not the file: a link built in the same file is still caught.
+ * The mentions that stay are the menu row's identity: in the grant command (row 506 keeps `status 1`, because a Role & Permissions save deletes the rights of any row that is
+ * not `status 1`; the sidebar hides it in code), and as a key of the sidebar grouping command's list of merged screens (see ALLOWED). Each allowance is ONE line of ONE file, not
+ * the file: a link built in the same file is still caught.
  *
  * Plain PHPUnit, no application and no database. The detector is itself tested on lines that do and do not name the address, so a pass means something.
  */
@@ -35,6 +36,12 @@ class SignalReviewAddressGoneTest extends TestCase
         'app/Console/Commands/SignalsGrantReviewCommand.php' => [
             "~^\\s*private const MENU_LINK = '/signal-review';\\s*$~",
             'the retired screen\'s menu row keeps status 1 in the database and this command finds it by its access_link (never by id)',
+        ],
+        // Added with d16ce1682 (25 Nov 2026, the corrective run of the sidebar grouping): the same row, as the key of the map of rows that were merged or removed. They STAY in the database (their APIs find
+        // their rights through them) and the command only puts each back directly under the root, finding it by its access_link; no link is built from it.
+        'app/Console/Commands/CrmGroupSidebarCommand.php' => [
+            "~^\\s*'/signal-review' => 12,\\s*$~",
+            'the retired screen\'s menu row is named by its access_link as a key of FOLDED: the row stays and is put back under the root, never shown as a link',
         ],
     ];
 

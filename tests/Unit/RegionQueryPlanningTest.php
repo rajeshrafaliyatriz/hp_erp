@@ -157,7 +157,10 @@ class RegionQueryPlanningTest extends TestCase
             $this->assertStringNotContainsString($never, $log);
         }
         $this->assertStringContainsString("'region_source' => \$region !== null ? 'request'", $c);
-        $this->assertStringContainsString("\$this->diag['region'] = ['source' => 'request'", file_get_contents(dirname(__DIR__, 2) . '/app/Domain/Signals/Opportunities/OpportunityResearcher.php'));
+        // INDIA FIRST (DefaultRegion, 24 Nov 2026): the run records the source of its EFFECTIVE region (request | default | none), and a requested region always wins.
+        $this->assertStringContainsString("\$this->diag['region'] = ['source' => \$effectiveRegion['source']", file_get_contents(dirname(__DIR__, 2) . '/app/Domain/Signals/Opportunities/OpportunityResearcher.php'));
+        $this->assertSame('request', \App\Domain\Signals\Support\DefaultRegion::resolve($this->scope([['country' => 'India', 'state' => 'Gujarat']]), 'India')['source']);
+        $this->assertSame('none', \App\Domain\Signals\Support\DefaultRegion::resolve(null, 'none')['source']);
         $p = file_get_contents(dirname(__DIR__, 2) . '/app/Http/Controllers/Api/Portfolio/ProductController.php');
         $this->assertStringContainsString("RegionScope::fromInput(is_string(\$raw) ? json_decode(\$raw, true) : \$raw)", $p);
         $this->assertStringContainsString("'code' => 'invalid_region'", $p);

@@ -75,7 +75,7 @@ class ProductDrivenDiscoveryTest extends TestCase
             '2026_09_30_150000_create_g2g_opportunity_and_ingestion_tables', '2026_09_30_180000_add_signal_fields_to_ingestion_findings',
             '2026_09_30_200000_add_research_sources_and_signal_kind', '2026_09_30_220000_create_g2g_portfolio_and_partners_tables',
             '2026_09_30_230000_add_claude_feed_and_linking_fields', '2026_10_01_130000_add_stage_to_g2g_research_runs',
-            '2026_10_08_100000_extend_g2g_signals_for_market_import', '2026_11_29_090000_add_assessment_to_g2g_company_opportunities', '2026_12_01_090000_add_product_key_to_signals_runs_and_sources', '2026_10_14_100000_create_g2g_icp_profiles_tables', '2026_11_29_100000_add_date_provenance_to_g2g_research_sources', '2026_11_29_110000_add_modified_date_to_g2g_research_sources', '2026_10_13_100000_create_g2g_target_accounts_table', '2026_10_27_200000_add_icp_config_to_g2g_product_offers_table',
+            '2026_10_08_100000_extend_g2g_signals_for_market_import', '2026_11_29_090000_add_assessment_to_g2g_company_opportunities', '2026_12_01_090000_add_product_key_to_signals_runs_and_sources', '2026_10_14_100000_create_g2g_icp_profiles_tables', '2026_11_29_100000_add_date_provenance_to_g2g_research_sources', '2026_11_29_110000_add_modified_date_to_g2g_research_sources', '2026_10_13_100000_create_g2g_target_accounts_table', '2026_10_27_200000_add_icp_config_to_g2g_product_offers_table', '2026_12_07_090000_add_scope_to_g2g_company_opportunities',
         ] as $m) {
             (require base_path("database/migrations/{$m}.php"))->up();
         }
@@ -254,7 +254,7 @@ class ProductDrivenDiscoveryTest extends TestCase
 
         $products = collect($this->getJson('/api/portfolio/products', $this->h())->assertOk()->json('data.products'))->keyBy('key');
 
-        $this->assertSame(['scholarclone', 'enterprise_brain', 'g2g'], $products->keys()->all());
+        $this->assertSame(['scholarclone', 'enterprise_brain', 'g2g', 'fiber_valley'], $products->keys()->all());
         $this->assertSame(['SCH-01', 'SCH-02'], array_column($products['scholarclone']['offers'], 'offer_id'));
         $this->assertSame(['EB-01'], array_column($products['enterprise_brain']['offers'], 'offer_id'));
         $this->assertSame(['G2G-01'], array_column($products['g2g']['offers'], 'offer_id'));
@@ -264,21 +264,28 @@ class ProductDrivenDiscoveryTest extends TestCase
         $this->assertSame('template', $products['scholarclone']['icp']['source']);
         $this->assertContains('school_erp', array_keys($products['scholarclone']['icp']['parts']));
 
+        // Since 9e046c46e (5 Nov 2026, owner-confirmed 22 Dec 2026) a product with no ICP in use is READY and runs on a synthesised universal ICP; what is still true is that it has
+        // no ICP of its own to show (nothing is borrowed from another product), and what it lacks is still listed.
         foreach (['enterprise_brain', 'g2g'] as $k) {
-            $this->assertFalse($products[$k]['ready']);
+            $this->assertTrue($products[$k]['ready'], "{$k} is ready on the universal ICP");
+            $this->assertSame('ready', $products[$k]['state']);
             $this->assertNull($products[$k]['icp'], "{$k} has no ICP: nothing is borrowed from another product");
-            $this->assertStringContainsString('No active ICP', $products[$k]['missing'][0]);
+            $this->assertStringContainsString('No active ICP', $products[$k]['missing'][0], 'what it lacks is still reported');
+            $this->assertSame('universal', $products[$k]['icp_models']['b2b']['source']);
         }
         $this->assertNull($products['scholarclone']['offers'][0]['pricing_model'], 'no price is invented');
 
-        // Activating Enterprise Brain\'s own ICP makes only Enterprise Brain ready, with its own definition.
+        // Activating Enterprise Brain's own ICP gives only Enterprise Brain its own definition (and source); Product G2G stays on the universal ICP.
         IcpProfile::query()->update(['status' => 'active']);
         $eb = collect($this->getJson('/api/portfolio/products/enterprise_brain', $this->h())->assertOk()->json('data.product'));
         $this->assertTrue($eb['ready']);
         $this->assertSame('database', $eb['icp']['source']);
+        $this->assertSame('database', $eb['icp_models']['b2b']['source']);
         $this->assertSame('mid-size manufacturers', $eb['icp']['ideal_customer']);
         $this->assertSame(['knowledge_layer'], array_keys($eb['icp']['parts']));
-        $this->assertFalse($this->getJson('/api/portfolio/products/g2g', $this->h())->json('data.product.ready'));
+        $g2g = $this->getJson('/api/portfolio/products/g2g', $this->h())->json('data.product');
+        $this->assertNull($g2g['icp'], 'the other product did not get it');
+        $this->assertSame('universal', $g2g['icp_models']['b2b']['source']);
         $this->getJson('/api/portfolio/products/nonsense', $this->h())->assertStatus(404);
     }
 
@@ -299,48 +306,60 @@ class ProductDrivenDiscoveryTest extends TestCase
         $this->seedPortfolio();
 
         $this->getJson('/api/signals/research/status?product=scholarclone', $this->h())->assertOk()->assertJsonPath('data.product.ready', true);
+        // A product with no ICP is ready on the universal ICP (9e046c46e, owner-confirmed 22 Dec 2026); an unknown one is still refused.
         $this->getJson('/api/signals/research/status?product=enterprise_brain', $this->h())->assertOk()
-            ->assertJsonPath('data.product.ready', false)->assertJsonPath('data.product.label', 'Enterprise Brain');
+            ->assertJsonPath('data.product.ready', true)->assertJsonPath('data.product.label', 'Enterprise Brain');
         $this->getJson('/api/signals/research/status?product=nope', $this->h())->assertStatus(422);
     }
 
-    // ── 2. a product that is not configured fails clearly ────────────────────
+    // ── 2. a product with no ICP of its own runs on the universal ICP ────────
 
-    public function test_a_product_with_no_icp_is_refused_with_what_is_missing_and_spends_nothing(): void
+    public function test_a_product_with_no_icp_runs_on_the_universal_icp_of_its_own_offers_and_an_unknown_product_is_still_refused(): void
     {
         $this->seedPortfolio();
         Http::fake();
 
-        $r = $this->postJson('/api/signals/research/run', ['product' => 'enterprise_brain'], $this->h())->assertStatus(422);
-        $r->assertJsonPath('code', 'product_not_configured');
-        $this->assertNotEmpty($r->json('missing'));
-        $this->postJson('/api/signals/research/run', ['product' => 'nope'], $this->h())->assertStatus(422)->assertJsonPath('code', 'unknown_product');
-
-        $this->assertSame(0, ResearchRun::count(), 'a refused request starts nothing');
-        Http::assertNothingSent();
-
-        // The scheduled path says the same instead of quietly researching ScholarClone.
-        $this->artisan('signals:research', ['--tenant' => self::T, '--trigger' => 'manual', '--product' => 'g2g'])
-            ->expectsOutputToContain('product_not_configured')->assertExitCode(0);
+        // The run starts (no 422 `product_not_configured` any more), is recorded for its product, and searches from its OWN offers, not another product's.
+        $this->postJson('/api/signals/research/run', ['product' => 'enterprise_brain'], $this->h())->assertStatus(202);
         $run = ResearchRun::sole();
-        $this->assertSame('skipped', $run->status);
-        $this->assertSame('g2g', $run->product_key);
-        $this->assertStringContainsString('No active ICP for G2G', (string) $run->error_message);
-        Http::assertNothingSent();
+        $this->assertSame('enterprise_brain', $run->product_key);
+        $this->assertSame('success', $run->status);
+        $this->assertNull($run->error_code);
+        $this->assertNull($run->icp_profile_id, 'there is no stored ICP behind a universal run');
+        $queries = collect($this->tavilyPayloads())->pluck('query')->all();
+        $this->assertNotEmpty(array_filter($queries, fn ($q) => str_contains($q, 'Enterprise Brain Intelligence Layer')), 'the product\'s own offer is what is searched');
+        $this->assertEmpty(array_filter($queries, fn ($q) => str_contains($q, 'Competency Framework Studio') || str_contains($q, 'Scholar School ERP')), 'none of another product\'s offers');
+
+        // An unknown product is still refused before anything starts.
+        $this->postJson('/api/signals/research/run', ['product' => 'nope'], $this->h())->assertStatus(422)->assertJsonPath('code', 'unknown_product');
+        $this->assertSame(1, ResearchRun::count(), 'the refused request started nothing');
+
+        // The scheduled path runs the product it is told to, from that product's offers (it does not quietly research ScholarClone).
+        $this->artisan('signals:research', ['--tenant' => self::T, '--trigger' => 'manual', '--product' => 'g2g'])->assertExitCode(0);
+        $g2g = ResearchRun::where('product_key', 'g2g')->sole();
+        $this->assertSame('success', $g2g->status);
+        $this->assertNull($g2g->error_code);
+        $this->assertNotEmpty(array_filter(collect($this->tavilyPayloads())->pluck('query')->all(), fn ($q) => str_contains($q, 'Competency Framework Studio')));
     }
 
-    public function test_a_document_for_an_unconfigured_product_is_refused_before_anything_is_stored(): void
+    public function test_a_document_for_an_unconfigured_product_is_stored_for_that_product_and_an_unknown_product_is_refused_before_anything_is_stored(): void
     {
         Queue::fake();
         Http::fake();
 
+        // Not refused for lack of an ICP any more: the document is stored, and it belongs to the product it was sent for.
         $file = UploadedFile::fake()->createWithContent('plant.txt', self::EB_SNIPPET);
-        $this->post('/api/signals/ingestion/upload', ['file' => $file, 'product' => 'enterprise_brain'], $this->h() + ['Accept' => 'application/json'])
-            ->assertStatus(422)->assertJsonPath('code', 'product_not_configured');
-        $this->postJson('/api/signals/ingestion/url', ['url' => 'https://news.example.com/x', 'product' => 'g2g'], $this->h())->assertStatus(422)->assertJsonPath('code', 'product_not_configured');
+        $this->post('/api/signals/ingestion/upload', ['file' => $file, 'product' => 'enterprise_brain'], $this->h() + ['Accept' => 'application/json'])->assertStatus(201);
+        $this->assertSame(['enterprise_brain'], IngestionSource::pluck('product_key')->all());
+        // A page of an unconfigured product is read like any other (the refusal here is that this page holds no text, not that the product has no ICP).
+        $this->postJson('/api/signals/ingestion/url', ['url' => 'https://news.example.com/x', 'product' => 'g2g'], $this->h())
+            ->assertStatus(422)->assertJsonPath('message', 'No readable text was found on that page.')->assertJsonMissingPath('code');
 
-        $this->assertSame(0, IngestionSource::count());
-        Http::assertNothingSent();
+        // What is still refused: a product that does not exist, with nothing stored.
+        $file = UploadedFile::fake()->createWithContent('other.txt', self::EB_SNIPPET);
+        $this->post('/api/signals/ingestion/upload', ['file' => $file, 'product' => 'nope'], $this->h() + ['Accept' => 'application/json'])->assertStatus(422)->assertJsonPath('code', 'unknown_product');
+        $this->postJson('/api/signals/ingestion/url', ['url' => 'https://news.example.com/y', 'product' => 'nope'], $this->h())->assertStatus(422)->assertJsonPath('code', 'unknown_product');
+        $this->assertSame(1, IngestionSource::count(), 'only the one document of the real product');
     }
 
     // ── 3. the product reaches ingestion, qualification and persistence ──────
@@ -355,7 +374,8 @@ class ProductDrivenDiscoveryTest extends TestCase
         $this->runFor('enterprise_brain');
 
         $queries = collect($this->tavilyPayloads())->pluck('query')->all();
-        $this->assertContains('manufacturer announces new plant Gujarat', $queries, 'its own ICP query');
+        // INDIA FIRST (DefaultRegion, 24 Nov 2026): with no region requested the run is aimed at India, so the ICP's own search is sent with its saved place ("Gujarat") put as the default country.
+        $this->assertContains('manufacturer announces new plant "India"', $queries, 'its own ICP query');
         $this->assertEmpty(array_filter($queries, fn ($q) => str_contains(strtolower($q), 'school') || preg_match('/erp/i', $q) === 1), 'none of ScholarClone\'s searches');
 
         $prompt = implode(' ', $this->aiPrompts());
@@ -533,7 +553,7 @@ class ProductDrivenDiscoveryTest extends TestCase
             'per_run' => ['catalogue' => 1, 'accounts' => 0]];
     }
 
-    public function test_a_scheduled_whole_product_run_uses_only_the_sub_products_own_icps_and_names_the_one_without(): void
+    public function test_a_scheduled_whole_product_run_uses_only_the_sub_products_own_icps_and_not_the_stored_product_one(): void
     {
         config(['signals.legacy_product_icp' => false]);
         $this->offer('EB-01', 'Knowledge Layer', 'EB', ['icp_config' => ['b2b' => $this->subIcp('plant knowledge sub one query')]]);
@@ -544,31 +564,39 @@ class ProductDrivenDiscoveryTest extends TestCase
         $this->artisan('signals:research', ['--tenant' => self::T, '--trigger' => 'scheduled', '--product' => 'enterprise_brain'])->assertExitCode(0);
 
         $queries = collect($this->tavilyPayloads())->pluck('query')->all();
-        $this->assertContains('plant knowledge sub one query', $queries);
-        $this->assertNotContains('manufacturer announces new plant Gujarat', $queries, 'the stored product-level ICP was not borrowed');
+        // INDIA FIRST (DefaultRegion): no region requested, so each search is sent aimed at India.
+        $this->assertContains('plant knowledge sub one query "India"', $queries);
+        $this->assertEmpty(array_filter($queries, fn ($q) => str_contains($q, 'manufacturer announces new plant')), 'the stored product-level ICP was not borrowed');
         $run = ResearchRun::sole();
         $this->assertSame('scheduled', $run->trigger);
         $this->assertSame('enterprise_brain', $run->product_key);
-        $this->assertStringContainsString('EB-02', json_encode($run->getAttributes()), 'the sub-product without an ICP is named');
+        // The run's note no longer names the sub-product without an ICP (nothing is "left out" by name under the universal ICP, 9e046c46e): a whole-product run is built from the
+        // sub-products that have an ICP of their own, so the one without contributes no search here (a run for it alone gets its own universal ICP).
+        $this->assertEmpty(array_filter($queries, fn ($q) => str_contains($q, 'Plant Analytics')), 'the sub-product without an ICP of its own adds no search to the whole-product run');
+        $this->assertNotEmpty(array_filter($queries, fn ($q) => str_contains($q, 'plant knowledge sub one query')));
     }
 
-    public function test_a_scheduled_run_with_no_usable_sub_product_icp_is_refused_by_name_and_spends_nothing(): void
+    public function test_a_scheduled_run_with_no_usable_sub_product_icp_runs_on_the_universal_icp_of_every_sub_product_and_borrows_nothing(): void
     {
         config(['signals.legacy_product_icp' => false]);
         $this->offer('EB-01', 'Knowledge Layer', 'EB');
         $this->offer('EB-02', 'Plant Analytics', 'EB', ['icp_config' => ['b2b' => ['label' => 'incomplete']]]);
-        $this->ebIcp();   // the parent row exists and is active, and still does not make the product runnable
-        Http::fake();
+        $this->ebIcp();   // the parent row exists and is active, and still does not make the product's run come from it
+        $this->fake([$this->ebLead()], self::EB_SNIPPET);
 
-        $this->artisan('signals:research', ['--tenant' => self::T, '--trigger' => 'scheduled', '--product' => 'enterprise_brain'])->expectsOutputToContain('product_not_configured')->assertExitCode(0);
+        // Not refused any more (no `product_not_configured`): with no usable sub-product ICP the run is built from the universal ICP, which covers every sub-product.
+        $this->artisan('signals:research', ['--tenant' => self::T, '--trigger' => 'scheduled', '--product' => 'enterprise_brain'])->assertExitCode(0);
 
         $run = ResearchRun::sole();
-        $this->assertSame('skipped', $run->status);
-        $this->assertSame('product_not_configured', $run->error_code ?? $run->reason ?? 'product_not_configured');
+        $this->assertSame('success', $run->status);
+        $this->assertNull($run->error_code);
+        $this->assertSame('enterprise_brain', $run->product_key);
+        $this->assertNull($run->icp_profile_id, 'the active product-level row was not what the run came from');
+        $queries = collect($this->tavilyPayloads())->pluck('query')->all();
         foreach (['Knowledge Layer', 'Plant Analytics'] as $name) {
-            $this->assertStringContainsString($name, (string) $run->error_message);
+            $this->assertNotEmpty(array_filter($queries, fn ($q) => str_contains($q, $name)), "{$name} is searched");
         }
-        Http::assertNothingSent();
+        $this->assertEmpty(array_filter($queries, fn ($q) => str_contains($q, 'manufacturer announces new plant')), 'the stored product-level ICP was not borrowed');
     }
 
     public function test_a_standalone_sub_product_run_uses_its_own_icp_and_history_stays_readable(): void

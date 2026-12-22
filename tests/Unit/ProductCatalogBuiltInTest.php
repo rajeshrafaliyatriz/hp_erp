@@ -20,7 +20,8 @@ class ProductCatalogBuiltInTest extends TestCase
     public function test_the_built_in_products_are_unchanged_and_the_same_for_every_organisation(): void
     {
         $builtIn = ProductCatalog::definitions();
-        $this->assertSame(['scholarclone', 'enterprise_brain', 'g2g'], array_keys($builtIn));
+        // Fiber Valley became the fourth built-in product on 5 Nov 2026 (9e046c46e, config/signals_products.php).
+        $this->assertSame(['scholarclone', 'enterprise_brain', 'g2g', 'fiber_valley'], array_keys($builtIn));
         $this->assertSame($builtIn, ProductCatalog::definitionsFor(null));
         $this->assertSame($builtIn, ProductCatalog::definitionsFor(1));
         $this->assertSame($builtIn, ProductCatalog::definitionsFor(2), 'without custom products every organisation sees the same list');

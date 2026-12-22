@@ -31,6 +31,9 @@ class BuyerRuleTest extends TestCase
         // These tests run whole-product research from an ICP stored against the product, which is the legacy path (a product's ICP now comes from its sub-products).
         config(['signals.legacy_product_icp' => true]);
         config(['signals.discovery.screen_off_topic' => false]);   // fixtures here use non-school pages to exercise the gate itself
+        // INDIA FIRST (DefaultRegion): with no region requested a run is aimed at India and rejects a story that names another country (the RSK fixture is about an event in Dubai).
+        // This file is about the buyer rule, so the default region is switched off to keep every fixture story in the run; the region rules have their own tests.
+        config(['signals.region.default' => 'none']);
         foreach ([
             '2026_09_30_150000_create_g2g_opportunity_and_ingestion_tables', '2026_09_30_180000_add_signal_fields_to_ingestion_findings',
             '2026_09_30_200000_add_research_sources_and_signal_kind', '2026_09_30_220000_create_g2g_portfolio_and_partners_tables',

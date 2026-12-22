@@ -20,7 +20,12 @@ class RegionPlumbingTest extends TestCase
         $this->assertStringContainsString("'code' => 'invalid_region'", $c);
         // the region is checked before the run row is created, so an invalid request starts nothing
         $this->assertLessThan(strpos($c, 'ResearchRun::create($runAttributes)'), strpos($c, "RegionScope::fromInput(\$request->input('regions'))"));
-        $this->assertStringContainsString('$productKey, $region?->selections(), $offerId, $customerModel)', $c, 'the NORMALISED selections go to the job, not the raw input');
+        // The dispatch has a trailing argument after the customer model since 2 Dec 2026 (091ae5a48, the run's Market Context flag), so the check is on the part that matters:
+        // the NORMALISED selections are what fills the job's `regions` place, between the product key and the offer id, and nothing read straight from the request does.
+        $this->assertStringContainsString('$productKey, $region?->selections(), $offerId, $customerModel', $c, 'the NORMALISED selections go to the job, not the raw input');
+        $this->assertDoesNotMatchRegularExpression('/RunOpportunityResearchJob::dispatch\([^;]*\$request->/', $c, 'nothing read straight from the request is handed to the job');
+        $params = array_map(fn (\ReflectionParameter $p) => $p->getName(), (new \ReflectionMethod(\App\Jobs\RunOpportunityResearchJob::class, '__construct'))->getParameters());
+        $this->assertSame(['productKey', 'regions', 'offerId', 'customerModel'], array_slice($params, 5, 4), 'the place after the product key is the job\'s `regions`');
         $this->assertStringNotContainsString("input('sub_institute_id'", $c);
     }
 
@@ -28,7 +33,11 @@ class RegionPlumbingTest extends TestCase
     {
         $j = $this->src('app/Jobs/RunOpportunityResearchJob.php');
         $this->assertStringContainsString('public readonly ?array $regions = null,', $j);
-        $this->assertStringContainsString('$this->productKey, $this->regions, $this->offerId, $this->customerModel)', $j);
+        // The researcher's run() takes more arguments after the customer model since 2 Dec 2026 (091ae5a48), so the check is on the order that matters: the job passes its
+        // region positionally, and run() must still take it in the place after the product key.
+        $this->assertStringContainsString('$this->productKey, $this->regions, $this->offerId, $this->customerModel', $j);
+        $names = array_map(fn (\ReflectionParameter $p) => $p->getName(), (new \ReflectionMethod(\App\Domain\Signals\Opportunities\OpportunityResearcher::class, 'run'))->getParameters());
+        $this->assertSame(['productKey', 'regions', 'offerId', 'customerModel'], array_slice($names, 6, 4), 'the region lands in run()\'s `regions`, not in another parameter');
     }
 
     public function test_the_researcher_aims_the_plan_and_the_prompt_at_the_region_but_qualifies_with_the_original_pack(): void

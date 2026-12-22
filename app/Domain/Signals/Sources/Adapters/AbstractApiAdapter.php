@@ -65,6 +65,12 @@ abstract class AbstractApiAdapter
 
             return null;
         }
+        // The verification ceiling on search calls, spent at the request itself like the search providers do (off unless a verification command arms it).
+        if (! \App\Domain\Signals\Run\RunBudget::take(\App\Domain\Signals\Run\RunBudget::SEARCH)) {
+            $this->lastError = 'request_cap';
+
+            return null;
+        }
         $this->requests++;
         try {
             $res = $call($this->client());
