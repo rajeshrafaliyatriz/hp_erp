@@ -134,3 +134,54 @@ Visibility of status 3 (the dialog says it is working and says why it failed; th
 ### Not verified
 
 No browser: nothing was looked at in pixels. The shell's breadcrumb height (36 px), the heights of the band (about 90 px on this tab), the tab row (about 34 px), the toolbar (32 px a row) and the legend (two lines at a wide window) are read from the classes and are estimates. The number of rows seen at 1440 x 900 (about 12 without unscheduled tasks, about 10 with a one-line tray) and at 390 x 844 (about 4 to 5) is arithmetic on the row height of 36 px and the header of 56 px (`GANTT_ROW_HEIGHT`, `GANTT_HEADER_HEIGHT`), not a measurement. Not seen: the focus ring on the Expand button and in the cover, how a browser treats a node that is moved while it has focus, scroll restoration after the move in a real browser, `inert` on the shell's scroller in Safari, the dark theme, `dvh` on a phone with a collapsing address bar, the Radix alert dialog over the cover. The impeccable detector and `shot` did not exist.
+
+## F4: organization-project link
+
+Surfaces: the Projects tab of a CRM organization (the header row, the "Link project" popover, the "Unlink" question and the rows), and the "Organization (optional)" field on the first step of the project form (create and edit). The opportunity page uses the same tab and is unchanged for the person: no header row, no actions.
+
+### Method and what could not run
+
+- Impeccable `critique`, then `polish`: the launcher (`scripts/impeccable`) is not installed (same as F3), so no `context`, no detector, no `shot`. Method: DEGRADED, single-context (no launcher, and this track may not start a sub-agent): Assessment A (design review) was done from the source against the skill's rubric, Assessment B (detector, overlay) did not exist [verified: `impeccable context` failed on a missing file]. No PRODUCT.md or DESIGN.md exists in the repo; the design system was read from the neighbouring screens (`SearchableSelect`, the removed customer picker in git history, the organization page's own notices, the F3 notes above).
+- `unslop`: invoked; audit against its signs list. Result: no slop to remove (no gradient, glow, blur, emoji, uppercase or tracked label, exclamation mark, hype word, looping motion; tokens only; one icon set, 16 px at 1.5 stroke, hidden from a screen reader; one accent). Nothing was restyled. The two things that read as exceptions are kept on purpose: `py-1.5` (6 px, the product's own control padding) and the sentences that end in a full stop ("Project linked.", "No projects are connected yet." are the server's and the owner's own sentences). One change: the project count takes `tabular-nums`.
+- `web-design-guidelines`: invoked; the bundled rules were applied to the three new files. Applied: a row is a real link (`next/link`, `prefetch={false}`) so a new tab and a copied link work; the popover search placeholder ends in "…"; fallback errors say what to do next ("Try again."); `aria-live` status lines; `aria-activedescendant` in the form's list; `overscroll-contain` on both scrolling lists; `min-w-0` and `truncate` on every name. Not applied: Title Case for buttons and headings (the owner's sentence-case rule and `lib/task/project-design-rules.test.ts` govern; the project form's own neighbours are Title Case, so "Organization (optional)" sits beside "Domain / Category" in a different case: kept, see O1).
+- Gate: the four new files (`crm-projects-tab.tsx`, `crm-project-link-picker.tsx`, `project-organization-field.tsx`, `lib/task/project-organization.ts`) were added to the NEW list of `lib/task/project-design-rules.test.ts` (every rule, no ceiling) and pass; `create-project-modal.tsx` stays inside its legacy ceilings [verified: run].
+
+### Findings and what was done
+
+Single reviewer, code read, P0 (blocks) to P3 (polish).
+
+| # | Surface | Finding | Severity | Done |
+|---|---|---|---|---|
+| F1 | Organization field | Escape inside the open list closes the whole project form (Radix listens for Escape on the document in the capture phase, before any React handler can stop it), throwing away the other steps | P1 | A window-capture listener closes only the list; a test drives the real dialog, and a mutation (a bubble-phase listener) makes it fail [verified: run] |
+| F2 | Tab | A link or an unlink changed the list with nothing said to a screen reader, and focus was lost with the button that held it | P1 | An always-present polite status line says "Project linked." or "Project unlinked."; the same words show in the header; focus goes to the linked row, to the button that asked after Cancel, and to the Link project button after an unlink |
+| F3 | Rows | A row was a button that navigates: no new tab, no copied link | P2 | A real link to `?project=<id>` on the Projects screen's own route from the menu |
+| F4 | Popover rows | The keyboard focus mark was a background step (low contrast against the panel) | P2 | An inset ring in the product's ring token on the options and on the row link |
+| F5 | Lists | The highlighted organization was not exposed to a screen reader, and neither list said how many matched | P2 | Option ids with `aria-activedescendant`; a polite "N projects found." or "N organizations found." |
+| F6 | Phone | Link project, Unlink, the question's buttons and Remove organization were 28 px high | P2 | 40 px (36 px for Remove) under `sm`; the form's field is 44 px as before |
+| F7 | Popover | At 390 px the 26 rem panel, right-aligned to the button, could pass the left edge by about 8 px | P2 | Width is the smaller of 26 rem and the viewport less 4 rem |
+| F8 | Errors | The fallback sentences gave no next step | P2 | "Try again." added where the server gave no sentence of its own |
+| F9 | Popover | A project another organization holds could look like a dead row | P2 | It is shown, dimmed, with "Linked to <name>" and `aria-disabled` (still focusable and read), and cannot be chosen |
+| F10 | Header | The count was set without tabular figures | P3 | `tabular-nums` |
+
+Open, not changed (inferred, P3 unless said): O1 the label is sentence case where its neighbours are Title Case (the owner's rule wins; one string to change); O2 the unlink question replaces the row's content, so the row grows by a line (an inline question is the lighter choice than a dialog for a reversible action); O3 an option's inner radius is `rounded-md` inside a `rounded-lg` panel with 4 px of padding (the nested rule asks for 4; `SearchableSelect` does the same); O4 (P2) the organization page's own Edit and Transfer Ownership buttons are shown whatever the person's rights are; only the new actions follow the menu right (`can_edit` on the Organizations rows), because the page had no rights check to reuse.
+
+### Layout decisions (from code; no browser was run)
+
+- Tab: with projects and the right to edit, one compact row on top: "N projects" on the left (with the notice after it), the Link project button on the right (outline, small, icon and word); under it the list as before (a divided list in a bordered box, no new card). With no projects the existing empty state carries the sentence "No projects are connected yet." and, for an editor, the button inside it. A person who may not edit sees the list as it was, with a link on each row.
+- Popover: opens under the button, right-aligned (centred when the button is in the empty state), 26 rem at most; a search box on top, a list at most 18 rem high that scrolls, a note when the server's 50 are all shown, the server's refusal sentence at the foot. Name and status badge on the first line, the code and who holds it on the second.
+- Form: the first step's Category becomes a two-column row with Organization (one column under `sm`); the list opens under the field, inside the dialog (not through a portal); a remove mark sits inside the field at the right.
+
+### Heuristics (inferred, 0 to 4, single reviewer, after the fixes above)
+
+Visibility of status 3; Match with the real world 3 ("Link project", "Linked to Sunrise Academy", "The project stays; only the connection is removed"); User control 3 (Escape, Cancel, remove); Consistency 3 (the product's own Button, StatusBadge, EmptyState and SearchInput; the old customer picker's keys); Error prevention 3 (a project another organization holds cannot be chosen; the unlink is asked once; the form sends nothing it cannot be sure of); Recognition 3; Flexibility 3 (arrow keys, Enter, Escape; no bulk link); Aesthetic and minimalism 3 (no new card, one row of header); Error recovery 3 (the server's sentence next to the action, the popover and the question stay open); Help 2 (no inline help beyond the hint on an unavailable field). Total 29 of 40, "good, address the weak areas".
+
+### Personas (inferred)
+
+- Alex (power user): types and Enter in the list; Down from the search box moves into it; Escape closes only the list. No bulk link: one project at a time.
+- Sam (keyboard and screen reader): every control has a name; the list state is a status line; the highlighted option is announced; the dimmed rows are read with their reason. Not heard in a real screen reader.
+- Casey (phone): the actions are 40 px; the popover stays inside the screen; the form field is 44 px. The popover opens under the button, not in the thumb zone.
+- Riley (stress): a very long project or organization name is truncated, never wraps the row; a server that refuses a link shows its sentence and keeps the list; a refused organizations list leaves the project's connection exactly as it was; a project that vanishes between the list and the click answers 404 and the sentence is shown.
+
+### Not verified
+
+No browser: nothing was looked at in pixels. The popover's placement near the right edge and the bottom of the page, its stacking over the tabs below the card, the focus rings, the dark theme, the phone widths, the hover states and how a real screen reader reads the status lines and the dimmed rows were not seen. The Escape rule was proved in the repo's fake browser against the real Radix dialog, not in Chrome. A route change through `next/link` was not run (the fake browser does not follow it); the link's address is asserted. The impeccable detector and `shot` did not exist.
