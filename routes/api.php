@@ -4476,6 +4476,11 @@ Route::prefix('crm')->group(function () {
     Route::get('organizations/{id}/emails', [$crmOrg, 'getEmails'])->whereNumber('id')->middleware("platformright:{$orgLink}|{$orgLinkSupport},view");
     Route::get('organizations/{id}/history', [$crmOrg, 'history'])->whereNumber('id')->middleware("platformright:{$orgLink}|{$orgLinkSupport},view");
     Route::get('organizations/{id}/projects', [$crmOrg, 'projects'])->whereNumber('id')->middleware("platformright:{$orgLink}|{$orgLinkSupport},view");
+    // Connect / disconnect a Task Management project from the Organization's Projects tab. `options` (the picker) is declared before the write routes that carry a second id; connecting and
+    // disconnecting are edits of the Organization, gated like every other write of it.
+    Route::get('organizations/{id}/projects/options', [$crmOrg, 'projectOptions'])->whereNumber('id')->middleware("platformright:{$orgLink}|{$orgLinkSupport},view");
+    Route::post('organizations/{id}/projects', [$crmOrg, 'linkProject'])->whereNumber('id')->middleware("platformright:{$orgLink}|{$orgLinkSupport},edit");
+    Route::delete('organizations/{id}/projects/{projectId}', [$crmOrg, 'unlinkProject'])->whereNumber(['id', 'projectId'])->middleware("platformright:{$orgLink}|{$orgLinkSupport},edit");
     // Sales & Marketing unification, Phase 7.
     Route::get('organizations/{id}/cross-module-links', [$crmOrg, 'crossModuleLinks'])->whereNumber('id')->middleware("platformright:{$orgLink}|{$orgLinkSupport},view");
 

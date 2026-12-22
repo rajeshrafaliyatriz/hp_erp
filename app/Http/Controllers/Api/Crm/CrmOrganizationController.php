@@ -747,6 +747,191 @@ class CrmOrganizationController extends Controller
     }
 
     /**
+     * GET organizations/{id}/projects/options?search= - the projects somebody may connect to this Organization (the picker of the Projects tab).
+     *
+     * Up to 50 projects of the caller's own organisation that are not archived, filtered by `search` (a piece of the name or the code) when one is given, each with `linked_to`: null when
+     * nobody holds it, else {id, name} of the Organization that does (the one being viewed counts: it is named). Unlinked first, then by name. ONE query: the holder's name comes from a join,
+     * not a lookup per row. A holder that is gone (in the recycle bin, or not of this organisation) is not a holder: the project is offered as free, the same rule linkProject applies.
+     */
+    public function projectOptions(Request $request, int $id): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+
+        if (! is_array($identity)) {
+            return $identity;
+        }
+
+        $tenant = $identity['sub_institute_id'];
+
+        if (! $this->ownRow($tenant, $id)) {
+            return response()->json(['status' => 0, 'message' => 'Organization not found.'], 404);
+        }
+
+        $query = DB::table('task_management_projects as p')
+            ->leftJoin('crm_organizations as holder', fn ($join) => $join->on('holder.id', '=', 'p.crm_organization_id')->where('holder.sub_institute_id', $tenant)->whereNull('holder.deleted_at'))
+            ->where('p.sub_institute_id', $tenant)
+            ->whereNull('p.archived_at')
+            ->where(fn ($q) => $q->whereNull('p.status')->orWhere('p.status', '!=', 'ARCHIVED'));
+
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
+            $query->where(fn ($q) => $q->where('p.name', 'like', "%{$search}%")->orWhere('p.code', 'like', "%{$search}%"));
+        }
+
+        $rows = $query->orderByRaw('CASE WHEN holder.id IS NULL THEN 0 ELSE 1 END')->orderBy('p.name')->orderBy('p.id')->limit(50)
+            ->get(['p.id', 'p.code', 'p.name', 'p.status', 'p.priority', 'holder.id as holder_id', 'holder.name as holder_name']);
+
+        return response()->json([
+            'status' => 1,
+            'message' => 'Projects that can be linked.',
+            'data' => $rows->map(fn ($row) => [
+                'id' => (string) $row->id,
+                'code' => $row->code,
+                'name' => $row->name,
+                'status' => $row->status,
+                'priority' => $row->priority,
+                'linked_to' => $row->holder_id === null ? null : ['id' => (string) $row->holder_id, 'name' => $row->holder_name],
+            ])->all(),
+        ]);
+    }
+
+    /**
+     * POST organizations/{id}/projects {project_id} - connect a Task Management project to this Organization (the other side of the Projects tab).
+     *
+     * Writes ONE thing: task_management_projects.crm_organization_id (and who/when it was touched, as the project's own update does). It never touches the project's tasks, its other columns
+     * or its opportunity link. The project must be of the caller's own organisation (404 otherwise, the same answer as for a missing one) and must not be archived (422).
+     *   - free project: linked.
+     *   - already linked to THIS Organization: answers the same success and changes nothing (`replayed: true`, so the audit floor writes no event for a click that did nothing).
+     *   - linked to ANOTHER Organization: 422 naming it, nothing written. A project is one Organization's; moving it is an unlink there first. A holder that no longer exists (deleted, in the recycle
+     *     bin) holds nothing, so such a project is linked here rather than left stuck behind a record nobody can open.
+     * The write is guarded in the UPDATE itself, so two people linking the same project to two Organizations at once cannot both win.
+     */
+    public function linkProject(Request $request, int $id): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+
+        if (! is_array($identity)) {
+            return $identity;
+        }
+
+        $tenant = $identity['sub_institute_id'];
+
+        if (! $this->ownRow($tenant, $id)) {
+            return response()->json(['status' => 0, 'message' => 'Organization not found.'], 404);
+        }
+
+        $validator = Validator::make($request->all(), ['project_id' => 'required|integer|min:1'], ['project_id.*' => 'Choose a project to link.']);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $project = $this->tenantProject($tenant, (int) $request->input('project_id'));
+
+        if (! $project) {
+            return response()->json(['status' => 0, 'message' => 'Project not found.'], 404);
+        }
+
+        if ($project->archived_at !== null || strtoupper((string) $project->status) === 'ARCHIVED') {
+            return response()->json(['status' => 0, 'message' => 'An archived project cannot be linked.'], 422);
+        }
+
+        $this->handToAuditFloor($request, $project);
+        $held = $project->crm_organization_id === null ? null : (int) $project->crm_organization_id;
+
+        if ($held === $id) {
+            return response()->json(['status' => 1, 'message' => 'Project linked.', 'data' => $this->projectLinkRow($project), 'replayed' => true]);
+        }
+
+        if ($held !== null && ($holder = $this->ownRow($tenant, $held)) !== null) {
+            return $this->alreadyLinkedAnswer($holder->name);
+        }
+
+        // Free (or held by a record that is gone): take it, but only if it is still in the state that was just read.
+        $changed = DB::table('task_management_projects')->where('id', $project->id)->where('sub_institute_id', $tenant)
+            ->where(fn ($q) => $held === null ? $q->whereNull('crm_organization_id') : $q->where('crm_organization_id', $held))
+            ->update(['crm_organization_id' => $id, 'updated_by' => $identity['user_id'], 'updated_at' => now()]);
+
+        if ($changed === 0) {
+            // Somebody linked it between the read and the write: say what is true now.
+            $now = $this->tenantProject($tenant, (int) $project->id);
+            $nowHeld = $now?->crm_organization_id === null ? null : (int) $now->crm_organization_id;
+
+            if ($nowHeld === $id) {
+                return response()->json(['status' => 1, 'message' => 'Project linked.', 'data' => $this->projectLinkRow($now), 'replayed' => true]);
+            }
+
+            $holder = $nowHeld === null ? null : $this->ownRow($tenant, $nowHeld);
+
+            return $holder !== null
+                ? $this->alreadyLinkedAnswer($holder->name)
+                : response()->json(['status' => 0, 'message' => 'The project changed while you were linking it. Try again.'], 409);
+        }
+
+        return response()->json(['status' => 1, 'message' => 'Project linked.', 'data' => $this->projectLinkRow($project)]);
+    }
+
+    /**
+     * DELETE organizations/{id}/projects/{projectId} - take a project off this Organization (sets crm_organization_id back to NULL, nothing else).
+     *
+     * Only a project that is linked to THIS Organization (and is of the caller's own organisation) can be unlinked: any other project, a missing one, another organisation's one, and a
+     * second call after the first all answer the same 404. An archived project can be unlinked (it must be possible to clean up).
+     */
+    public function unlinkProject(Request $request, int $id, int $projectId): JsonResponse
+    {
+        $identity = $this->resolveApiIdentity($request);
+
+        if (! is_array($identity)) {
+            return $identity;
+        }
+
+        $tenant = $identity['sub_institute_id'];
+
+        if (! $this->ownRow($tenant, $id)) {
+            return response()->json(['status' => 0, 'message' => 'Organization not found.'], 404);
+        }
+
+        $notLinked = response()->json(['status' => 0, 'message' => 'That project is not linked to this organization.'], 404);
+        $project = $this->tenantProject($tenant, $projectId);
+
+        if (! $project || $project->crm_organization_id === null || (int) $project->crm_organization_id !== $id) {
+            return $notLinked;
+        }
+
+        $this->handToAuditFloor($request, $project);
+        $changed = DB::table('task_management_projects')->where('id', $project->id)->where('sub_institute_id', $tenant)->where('crm_organization_id', $id)
+            ->update(['crm_organization_id' => null, 'updated_by' => $identity['user_id'], 'updated_at' => now()]);
+
+        return $changed === 0 ? $notLinked : response()->json(['status' => 1, 'message' => 'Project unlinked.', 'data' => ['id' => (string) $project->id]]);
+    }
+
+    /** A project of THIS organisation (never another's) by id, with what the link rules read. */
+    private function tenantProject(int $tenantId, int $projectId): ?object
+    {
+        return DB::table('task_management_projects')->where('id', $projectId)->where('sub_institute_id', $tenantId)
+            ->first(['id', 'code', 'name', 'status', 'priority', 'crm_organization_id', 'archived_at']);
+    }
+
+    /** @return array{id: string, code: mixed, name: mixed, status: mixed, priority: mixed} the same row shape as the Projects tab list */
+    private function projectLinkRow(object $project): array
+    {
+        return ['id' => (string) $project->id, 'code' => $project->code, 'name' => $project->name, 'status' => $project->status, 'priority' => $project->priority];
+    }
+
+    private function alreadyLinkedAnswer(?string $organizationName): JsonResponse
+    {
+        $name = trim((string) $organizationName);
+
+        return response()->json(['status' => 0, 'message' => 'This project is already linked to ' . ($name !== '' ? $name : 'another organization') . '. Unlink it there first.'], 422);
+    }
+
+    /** The project's name, for the sentence of the audit event ("connected the project Roll-out plan (PRJ-00007) to the organization Acme"). The floor writes the event after the answer is sent. */
+    private function handToAuditFloor(Request $request, object $project): void
+    {
+        $request->attributes->set('audit.floor.with', ['project' => trim($project->name . ' (' . $project->code . ')')]);
+    }
+
+    /**
      * Sales & Marketing unification, Phase 7: this Organization's own record in
      * GTM (reverse of the Phase 3 bridge, `gtm_accounts.crm_organization_id`)
      * and in Signals (matched by name against `g2g_companies`, since nothing
