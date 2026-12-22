@@ -16,6 +16,8 @@ final class AgentDescriptor
      * @param  array<int, string>  $produces
      * @param  array<int, string>  $allowedRoles
      * @param  array<string, mixed>  $metadata
+     * @param  array<string, array<int, string>>  $knowledgeSources  What the agent reads at run time, by kind: tables, graph,
+     *                                                              knowledge_base, tools. Declared, not enforced.
      */
     public function __construct(
         public readonly string $key,
@@ -39,6 +41,7 @@ final class AgentDescriptor
         public readonly bool $available = true,
         public readonly ?string $unavailableReason = null,
         public readonly array $metadata = [],
+        public readonly array $knowledgeSources = [],
     ) {
     }
 
@@ -76,6 +79,7 @@ final class AgentDescriptor
             'available' => $this->available,
             'unavailable_reason' => $this->unavailableReason,
             'metadata' => $this->metadata,
+            'knowledge_sources' => $this->knowledgeSources,
         ];
     }
 }
