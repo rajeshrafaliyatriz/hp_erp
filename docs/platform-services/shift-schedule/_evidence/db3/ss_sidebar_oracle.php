@@ -28,8 +28,8 @@ if (isset($argv[2]) && is_file($argv[2])) {
     $image = json_decode(file_get_contents($argv[2]), true);
     $byMenu = [];
     foreach ($image['rights_rows'] as $r) $byMenu[(int) $r['menu_id']][(int) $r['profile_id']] = true;
-    // the profiles that held a right on ALL three rows
-    $profiles = count($byMenu) === 3 ? array_keys(array_intersect_key(...array_values($byMenu))) : [];
+    // the profiles that held a right on ALL the rows of the image (three for the organisation set, one for the enterprise-brain set)
+    $profiles = $byMenu !== [] ? array_keys(array_intersect_key(...array_values($byMenu))) : [];
 }
 if ($profiles !== null && $profiles !== []) {
     $in = implode(',', array_map('intval', $profiles));
@@ -70,10 +70,10 @@ $walk($json['data'] ?? []);
 $links = array_values(array_unique($links));
 sort($links);
 file_put_contents($out, json_encode(['status' => $json['status_code'] ?? $json['status'] ?? null, 'count' => count($links), 'access_links' => $links], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-$hidden = ['/organization/setup', '/module/organizational-management/organization-setup/shift-master', '/module/organizational-management/readiness-gates'];
-printf("status=%s access_links received=%d | Guided Setup %s | Shift Master %s | Readiness Gates %s | Enterprise Brain %s\n",
-    json_encode($json['status_code'] ?? $json['status'] ?? null), count($links),
-    in_array($hidden[0], $links, true) ? 'PRESENT' : 'absent', in_array($hidden[1], $links, true) ? 'PRESENT' : 'absent', in_array($hidden[2], $links, true) ? 'PRESENT' : 'absent',
-    in_array('/ai/knowledge-graph/enterprise-brain', $links, true) ? 'PRESENT' : 'absent');
+// the addresses to report on: those of the before-image when given, else the original three plus the Enterprise Brain row
+$watch = isset($image['links']) ? array_keys($image['links']) : ['/organization/setup', '/module/organizational-management/organization-setup/shift-master', '/module/organizational-management/readiness-gates', '/ai/knowledge-graph/enterprise-brain'];
+$report = [];
+foreach ($watch as $w) $report[] = $w . ' ' . (in_array($w, $links, true) ? 'PRESENT' : 'absent');
+printf("status=%s access_links received=%d | %s\n", json_encode($json['status_code'] ?? $json['status'] ?? null), count($links), implode(' | ', $report));
 $left = DB::table('personal_access_tokens')->where('name', 'ss_menu_oracle')->count();
 echo "tokens left behind: $left\n";

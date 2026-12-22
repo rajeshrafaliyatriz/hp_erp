@@ -1,28 +1,39 @@
 <?php
 /**
- * Retire three Organisation menu rows (Guided Setup, Shift Master, Readiness Gates): the lead's safety tool around migration 2027_01_23_110000.
+ * Retire menu rows for good: the lead's safety tool around migrations 2027_01_23_110000 (set `organisation`: Guided Setup, Shift Master, Readiness Gates) and 2027_01_23_110100 (set `enterprise-brain`).
  *
+ *   Every command takes --set=organisation (the default) or --set=enterprise-brain.
  *   php ss_menu_retire.php <dev|db3> dry                          READ-ONLY. The rows and the rights that the migration would delete, and what else mentions their ids.
  *   php ss_menu_retire.php <dev|db3> before --out=FILE            READ-ONLY. Saves a before-image of every such row and right (all columns) plus a checksum of everything else. Will not overwrite FILE.
  *   php ss_menu_retire.php <dev|db3> verify --before=FILE         READ-ONLY. After the migration: the three addresses are gone, their rights are gone, EVERYTHING ELSE is byte-for-byte as it was.
  *   php ss_menu_retire.php <dev|db3> restore --from=FILE [--apply]  Puts the rows and rights of a before-image back with their own ids. Dry run unless --apply. One transaction. Refuses when an id or address is taken.
  *
- * Matched by access_link, never by id (ids differ between hosts). The Enterprise Brain row is never selected: it is a permission, not only a sidebar entry.
+ * Matched by access_link, never by id (ids differ between hosts). The two sets never overlap: the Enterprise Brain row is a permission, not only a sidebar entry, so it has its own set.
  * Credentials come from hp_erp/.env at run time and are never printed.
  */
 if (PHP_SAPI !== 'cli') exit(2);
 
-const LINKS = [
-    '/organization/setup'                                                  => 'Guided Setup',
-    '/module/organizational-management/organization-setup/shift-master'    => 'Shift Master',
-    '/module/organizational-management/readiness-gates'                    => 'Readiness Gates',
+const SETS = [
+    'organisation' => [
+        '/organization/setup'                                                  => 'Guided Setup',
+        '/module/organizational-management/organization-setup/shift-master'    => 'Shift Master',
+        '/module/organizational-management/readiness-gates'                    => 'Readiness Gates',
+    ],
+    'enterprise-brain' => [
+        '/ai/knowledge-graph/enterprise-brain'                                 => 'Knowledge Graph - Enterprise Brain',
+    ],
 ];
+/** The access_links of the chosen set (--set=, default organisation). */
+function links(): array { return SETS[$GLOBALS['set']]; }
 
 [$host, $mode] = [$argv[1] ?? '', $argv[2] ?? ''];
 $opt = [];
 foreach (array_slice($argv, 3) as $a) {
     if (preg_match('/^--([a-z-]+)(?:=(.*))?$/', $a, $m)) $opt[$m[1]] = $m[2] ?? true;
 }
+$set = (string) ($opt['set'] ?? 'organisation');
+if (!isset(SETS[$set])) { fwrite(STDERR, "unknown --set=$set (organisation | enterprise-brain)\n"); exit(2); }
+$GLOBALS['set'] = $set;
 if (!in_array($host, ['dev', 'db3'], true) || !in_array($mode, ['dry', 'before', 'verify', 'restore'], true)) {
     fwrite(STDERR, "usage: php ss_menu_retire.php <dev|db3> <dry|before|verify|restore> [--out=F|--before=F|--from=F] [--apply]\n");
     exit(2);
@@ -40,15 +51,15 @@ $pdo = new PDO(sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $env[$
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
 ]);
 $ver = $pdo->query('SELECT VERSION() v')->fetch()['v'];
-echo "host=$host server=$ver mode=$mode\n";
+echo "host=$host server=$ver mode=$mode set=$set\n";
 if ($host === 'db3' && !str_starts_with($ver, '10.1.')) { fwrite(STDERR, "db3 is expected to be MariaDB 10.1: refusing\n"); exit(2); }
 $writes = $mode === 'restore' && !empty($opt['apply']);
 if (!$writes) $pdo->exec('SET SESSION TRANSACTION READ ONLY');
 
 function rows(PDO $pdo, string $sql, array $a = []): array { $s = $pdo->prepare($sql); $s->execute($a); return $s->fetchAll(); }
 function menuRows(PDO $pdo): array {
-    $in = implode(',', array_fill(0, count(LINKS), '?'));
-    return rows($pdo, "SELECT * FROM tblmenumaster_g2g WHERE access_link IN ($in) ORDER BY id", array_keys(LINKS));
+    $in = implode(',', array_fill(0, count(links()), '?'));
+    return rows($pdo, "SELECT * FROM tblmenumaster_g2g WHERE access_link IN ($in) ORDER BY id", array_keys(links()));
 }
 function rightsOf(PDO $pdo, array $ids): array {
     if ($ids === []) return [];
@@ -68,10 +79,12 @@ if ($mode === 'dry') {
     foreach ($menu as $r) {
         $c = rows($pdo, 'SELECT COUNT(*) n FROM tblmenumaster_g2g WHERE parent_id = ?', [$r['id']])[0]['n'];
         $rt = rows($pdo, 'SELECT COUNT(*) n, COUNT(DISTINCT profile_id) p FROM tblgroupwise_rights_g2g WHERE menu_id = ?', [$r['id']])[0];
-        printf("  id %-4s %-18s status=%s children=%s rights rows=%s (profiles %s)  %s\n", $r['id'], LINKS[$r['access_link']], $r['status'], $c, $rt['n'], $rt['p'], $r['access_link']);
+        printf("  id %-4s %-18s status=%s children=%s rights rows=%s (profiles %s)  %s\n", $r['id'], links()[$r['access_link']], $r['status'], $c, $rt['n'], $rt['p'], $r['access_link']);
     }
-    $enterprise = rows($pdo, "SELECT id FROM tblmenumaster_g2g WHERE access_link = '/ai/knowledge-graph/enterprise-brain'");
-    echo "Enterprise Brain row (NOT touched): " . json_encode(array_column($enterprise, 'id')) . "\n";
+    if ($set === 'organisation') {
+        $enterprise = rows($pdo, "SELECT id FROM tblmenumaster_g2g WHERE access_link = '/ai/knowledge-graph/enterprise-brain'");
+        echo "Enterprise Brain row (NOT in this set): " . json_encode(array_column($enterprise, 'id')) . "\n";
+    }
     echo "totals: menu rows=" . rows($pdo, 'SELECT COUNT(*) n FROM tblmenumaster_g2g')[0]['n'] . " rights rows=" . rows($pdo, 'SELECT COUNT(*) n FROM tblgroupwise_rights_g2g')[0]['n'] . "\n";
     exit(0);
 }
@@ -84,7 +97,7 @@ if ($mode === 'before') {
     $ids = array_map('intval', array_column($menu, 'id'));
     $image = [
         'format' => 'organisation-menu-retire-before-image/1', 'host' => $host, 'taken_at' => date('c'),
-        'links' => LINKS, 'menu_rows' => $menu, 'rights_rows' => rightsOf($pdo, $ids),
+        'links' => links(), 'set' => $set, 'menu_rows' => $menu, 'rights_rows' => rightsOf($pdo, $ids),
         'others_fingerprint' => fingerprintOthers($pdo, $ids),
     ];
     file_put_contents($out, json_encode($image, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
@@ -96,6 +109,7 @@ $file = $opt['before'] ?? $opt['from'] ?? '';
 if (!is_string($file) || !is_file($file)) { fwrite(STDERR, "--before=FILE / --from=FILE is required\n"); exit(2); }
 $image = json_decode(file_get_contents($file), true);
 if (($image['format'] ?? '') !== 'organisation-menu-retire-before-image/1' || ($image['host'] ?? '') !== $host) { fwrite(STDERR, "not a before-image of this host\n"); exit(2); }
+if (($image['set'] ?? 'organisation') !== $set) { fwrite(STDERR, "this before-image is of the set '" . ($image['set'] ?? 'organisation') . "', not '$set': pass the matching --set=\n"); exit(2); }
 $imgIds = array_map('intval', array_column($image['menu_rows'], 'id'));
 
 if ($mode === 'verify') {
