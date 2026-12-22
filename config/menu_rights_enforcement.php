@@ -163,10 +163,12 @@ return [
             'except' => ['api/departments-management/*/employees'],   // its own rule just above: either screen's right will do
         ],
         'shift-master' => [
-            'menu' => '/module/organizational-management/organization-setup/shift-master',
+            // shifts are managed from HRIT only: the Organisation > Shift Master menu row was removed on 22 Dec 2026, so the right is the one on Manage Employee Attendance
+            'menu' => '/module/hrit-solutions/attendance-management/manage-employee-attendance',
             'paths' => ['api/shifts', 'api/shifts/*'],
             'except' => ['api/shifts/assign', 'api/shifts/check'],   // assign: its own rule below; check is a dry run (compliance hints for the editor) and writes nothing
-            'actions' => ['POST' => ['add']],
+            // that desk has Add and Edit but no Delete right (nothing there deletes an attendance row), so deleting a shift needs Edit
+            'actions' => ['POST' => ['add'], 'DELETE' => ['edit']],
         ],
         'shift-assignment' => [
             // putting people on a shift is sent from the Employee Directory's bulk bar AND from the Schedules tab of Manage Employee Attendance: the right on either screen is enough

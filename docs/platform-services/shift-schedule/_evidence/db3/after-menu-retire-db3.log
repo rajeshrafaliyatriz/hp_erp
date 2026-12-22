@@ -1,0 +1,3 @@
+host=db3 server=10.1.48-MariaDB mode=verify
+three addresses gone: yes | rights on the old ids: 0 | all other menu rows and rights identical: yes
+VERIFY PASS
