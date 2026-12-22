@@ -1532,17 +1532,6 @@ Route::get('/lms/courses/{id}/audience/preview', [LmsCourseController::class, 'a
  * can see. The tenant comes from the token; the request cannot name another.
  */
 /*
- * How far this organisation has got with setting itself up.
- *
- * status is readable by any authenticated member - it is a checklist of the
- * organisation's own configuration, and an HR user needs to see what is
- * outstanding. Creating the standard roles writes to tbluserprofilemaster, so
- * that one is admin-only.
- */
-Route::get('/organization/setup-status', [\App\Http\Controllers\Api\Organization\OrganizationSetupController::class, 'status'])->middleware('api.token');
-Route::post('/organization/setup/roles', [\App\Http\Controllers\Api\Organization\OrganizationSetupController::class, 'createRoles'])->middleware('profile:admin');
-
-/*
  * ORGANISATION SETTINGS and the AUDIT TRAIL.
  *
  * The settings are `profile:admin` - they change how the product behaves for
@@ -3631,58 +3620,6 @@ Route::get('/competency/catalogue-adopt/browse', [\App\Http\Controllers\Api\Comp
 Route::post('/competency/catalogue-adopt/preview', [\App\Http\Controllers\Api\Competency\CatalogueAdoptController::class, 'preview'])->middleware('profile:admin,hr');
 Route::post('/competency/catalogue-adopt/commit', [\App\Http\Controllers\Api\Competency\CatalogueAdoptController::class, 'adopt'])->middleware('profile:admin,hr');
 
-// X-07d - readiness gates, admin surface. The guard is the EXISTING
-// profile:admin,hr middleware (exact role_key match, alias map for legacy
-// profiles); the controller deliberately does not re-implement it.
-/*
- * â”€â”€ THE FIRST ROUTES TO ENFORCE A MENU RIGHT â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
- *
- * `menuright:` was registered in bootstrap/app.php and attached to nothing -
- * every occurrence in this file was a comment saying RE-ADD WITH THE MENU.
- * So menu rights drove the sidebar and nothing else: the endpoint behind a
- * hidden screen stayed callable by anyone holding a token.
- *
- * Two things had to be true before it could be switched on anywhere, and both
- * now are:
- *
- *   1. THE MENU EXISTS. Readiness Gates is menu 304 on both databases, and
- *      the migration that created it granted view to administrator and HR
- *      in the same step - so the row and its grant arrived together. Menu 225
- *      was rolled back precisely because it did not.
- *   2. THE LOOKUP TOLERATES LEGACY ROWS. RequireMenuRight filtered strictly
- *      on sub_institute_id, and seven of twelve live tenants hold only 4
- *      stamped rows against ~149 menus - enforcing that would have refused
- *      those tenants on nearly every screen. It now prefers the stamped row
- *      and falls back to a legacy one.
- *
- * Deliberately only these two routes. Attaching menuright across the API is a
- * separate piece of work with its own blast radius; this is the beachhead
- * that proves the mechanism on a screen whose rights were created correctly.
- * `edit` is not used for acknowledge: the migration grants view only, and the
- * controller gates the acknowledgement itself.
- */
-Route::get('/readiness/gates', [\App\Http\Controllers\Api\Readiness\ReadinessGateController::class, 'index'])->middleware(['profile:admin,hr', 'menuright:304,view']);
-// âš  THE MATRIX GUARD IS TEMPORARILY UNWIRED FROM THESE TWO ROUTES.
-//
-// They carried menuright:225,view / :225,edit. Menu 225 was created to prove the
-// guard and then ROLLED BACK - so no rights row exists, and the precedence tail
-// is DENY. The result: /api/readiness/gates returned 403 TO EVERYONE, the
-// administrator included.
-//
-// A GUARD THAT NAMES A MENU IS A DEPENDENCY ON A ROW. Committing the guard while
-// rolling back the row left a correct guard pointing at nothing, and "deny when
-// undeclared" - which is the right default - turned that into a dead endpoint.
-//
-// RE-ADD BOTH when G-NAV-02 is re-run. The guard itself is unchanged and proven;
-// only its wiring is deferred, and it is deferred because the data it depends on
-// is deliberately absent.
-// MATRIX-ENFORCED. `menuright:225,edit` consults tblgroupwise_rights_g2g: menu 225 is
-// Readiness Gates, and acknowledging is an EDIT. hr_manager holds can_view=1 and
-// can_edit=0 there, so HR is refused BY THE ROW - flip the row and the answer
-// flips. profile:admin,hr STAYS as the outer coarse guard; the menu right is the
-// finer one inside it.
-Route::post('/readiness/gates/acknowledge', [\App\Http\Controllers\Api\Readiness\ReadinessGateController::class, 'acknowledge'])->middleware(['profile:admin,hr', 'menuright:304,view']);
-
 // â”€â”€ AI-generated capability assessment â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // GENERATE is admin/hr: it creates content for a whole job role.
 // MINE and SUBMIT are api.token only - any authenticated employee may take their
@@ -3866,9 +3803,9 @@ Route::prefix('competency-library')->group(function () {
 | whole page.
 |
 | profile:admin,hr matches EXACTLY on tbluserprofilemaster.role_key
-| (administrator, hr_manager, hr_executive) - the same guard /api/readiness/gates
-| already uses. The profile_id the frontend sends on every request comes from
-| localStorage; it is a UI hint and is NEVER consulted for authorisation.
+| (administrator, hr_manager, hr_executive). The profile_id the frontend sends
+| on every request comes from localStorage; it is a UI hint and is NEVER
+| consulted for authorisation.
 |
 | The prefix is /hr from the first line so the employee dashboard can land at
 | /api/dashboard/me/* beside it with no rename and no client churn.

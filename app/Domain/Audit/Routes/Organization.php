@@ -29,7 +29,6 @@ return [
     // ---- Profile, settings, setup -------------------------------------------------------------------------------------------------------------------------------------------
     'POST api/organization/profile' => ['type' => 'organization.profile_saved', 'table' => 'org_details', 'tenant' => $tenant, 'label' => ['legal_name']],
     'PUT api/organization/settings' => ['type' => 'organization.settings_changed'],
-    'POST api/organization/setup/roles' => ['type' => 'organization.standard_roles_created'],
 
     // ---- Email delivery (the password and every provider credential are never tracked) -------------------------------------------------------------------------------------
     'DELETE api/organization/delivery/profiles/{id}' => $sender + ['type' => 'organization.sender_profile_deleted'],
