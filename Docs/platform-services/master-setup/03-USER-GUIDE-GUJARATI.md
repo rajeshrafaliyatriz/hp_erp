@@ -94,9 +94,28 @@ Leave policy screen par **Turn off** → confirm. Saved niyam rahe; leave junu r
 
 **Maryada (spasht):** Onboarding **screen** browser ma khulyu nathi (fakt API thi reader tapasyo); exit form 390 px par joyu nathi; pehla thi banelo journey / exit case badlato nathi.
 
+## 7d. Task priority ane deadline (Task)
+
+**Settings (Administrator):** Platform Services → **Master setup** (`/platform-services/master-setup?module=task`) → **Task priorities and deadlines**. **Use these values** (athva sidhu lakho). **Time the working day opens** = 09:00, **closes** = 18:00; **Working hours to finish an Urgent task** = **4**, **a High task** = **8**, **a Medium task** = **24**, **a Low task** = khali (*No automatic due time*). "What this does": *"An Urgent task is due 4 working hours after it is made. ... An Urgent task made on Tue 22 Dec at 4:00 PM is due on Wed 23 Dec at 11:00 AM."* From when = **Today** → **Save** → *"Saved. The new rules apply to everyone from 22 Dec."* Weekly off ane holiday **ahiya nathi**: te Holiday Calendar tab (Leave Configuration) thi aave chhe.
+
+**Real screen ma shu thay (dev par joyu):**
+- **Task Management → Dashboard → Assign Task** (`/module/task-management/task-management-dashboard`): Task priority ma **Urgent, High, Medium, Low** (Urgent pehla, jambli). **Urgent** dabavo to due date aapoaap bhrai jay ane niche ek line: *"Due 23 Dec, 11:08 AM: 4 working hours after you create it. You can change it."* **High** → *3:08 PM, 8 working hours*; **Low** (hours nathi) → te aapoaap bharelo date nikli jay; tame **pote date lakhi hoy** (jem ke 15 Mar 2027) to Urgent pharithi dabavo to pan **tamaro j date rahe**.
+- **Task Management → Priority Management** (`/module/task-management/task-priority`): system levels ma *SLA 4h / 8h / 24h / No SLA* ane link *Open Task priorities and deadlines*. Custom priority ni potani SLA hours pan have kaam kare chhe.
+- **Sheni-ravi-holiday:** Saturday 4 PM e banelo 8-hour High task Sunday (off) ane Monday 11 Jan (holiday) kudine **Tuesday 12 Jan 3 PM** e due (real API ma 5 case swatantra ganatri sathe match).
+
+**Maryada (spasht):** pehla thi banela task badlata nathi; recurring, linked (CRM/ticket), published task ane front-desk create ma haju nathi (te Urgent pan nathi swikaarta); level na shabdo badalvana (Urgent ne "P1") haju nathi; Support ticket priority B9.
+
+## 7e. Capability scale (score thi level)
+
+**Settings (Administrator):** Master setup (`/platform-services/master-setup?module=competency`) → **Capability scale and scoring**. **Lowest score for Level 5 / 4 / 3 / 2, in percent** = 85 / 70 / 55 / 35 (default 90/75/60/40; kram utarto hovo joiye), **Scored questions needed before a level is proposed** = 3 (default 2). "What this does": *"A score of 85% or more is level 5. ... A level is proposed only when at least 3 scored questions were marked."* Save → *"Saved. The new rules apply to everyone from 22 Dec."* Level na **shabdo** mate niche link: *Frameworks and requirements, under Levels* (tya j rahe chhe).
+
+**Asar:** have test no percent level ma tya j badlay jya organisation ni sima pramane: 84.5% = Level 4, 85% = Level 5 (proposal, automatic course level ane Assessment screens ma dekhata bands, badhu ek j sima thi). **Je organisation e kai save nathi karyu te junu 90/75/60/40 ane 2 prashno j vapare.** Pehla thi apayela ratings badlata nathi.
+
+**Maryada (spasht):** level na shabdo (slice 2) haju nathi; automatic level ni upar-sima 4 fix chhe ("Expert" mate manas joiye); real assessment end-to-end browser ma haju nathi chalavyu (readers sidha real database par tapasya).
+
 ## 8. Je haju nathi (spasht)
 
 - **Encashment db3 (live) ma:** be migration haju db3 ma nathi (tamara go pachhi). Dev ma puru chalyu.
-- **Bija areas** (task SLA, performance scale vagere): **NOT REACHED**. Master Setup ma aaje be whole-area chhe: **Leave policy** ane **Probation and notice**.
+- **Bija areas** (learning, performance scale, numbering vagere): **NOT REACHED**. Master Setup ma aaje chaar area chhe: **Leave policy**, **Probation and notice**, **Task priorities and deadlines**, **Capability scale and scoring** (pachhi na be fakt slice 1, level na shabdo baaki).
 - **Pachhal ni tarikh thi (retro) policy:** nathi.
 - **Pending leave payroll ma:** je organisation mate `payroll:leave-count-from` chalu karyu hoy tya j navi ganatri; haju koi organisation par chalu nathi.

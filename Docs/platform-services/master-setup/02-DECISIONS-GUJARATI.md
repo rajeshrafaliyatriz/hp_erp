@@ -85,11 +85,11 @@
 - **Clock:** **fakt kaam na hours** ganay; weekly off ane holiday chhodine. Kaam na hours organisation pote lakhe (default 9 thi 6); holiday ane weekly off Holiday Calendar tab thi aave.
 - **Udaharan:** Critical ticket Friday 5 PM e aave, SLA 4 hours, Sat-Sun off: clock Monday savare 9 thi chalu thay, SLA Monday 1 PM e puro (24x7 hot to Friday 9 PM).
 - **Priority shabdo:** **ek j list** badha mate: Low, Medium, High, Urgent (level ni sankhya ane krama fix; shabdo organisation badli shake, jem ke Urgent ne "P1"). Darek level no SLA hours organisation lakhe.
-- **Aaje sthiti:** nirnay thai gayo, **banavvanu baaki** (handover: `HANDOVER-master-setup-2026-12-22.md`). Whole-or-absent: area tyare j dekhay jyare reader (Task validators, SLA clock, Gantt calendar) hoy.
+- **Aaje sthiti (22 Dec raate): slice 1 BANI GAYU, dev par real browser ane real API thi tapasyu** (`00-PROGRESS.md` 9i-result): working hours ane Urgent/High/Medium/Low na hours Master setup ma; Create Task ma priority pasand karo to due date aapoaap sujhave (tame badli shako); Urgent badha task screens ma. **Baaki (slice 2):** level na **shabdo** badalvanu (Urgent ne "P1" kahevu) haju nathi banavyu; Support ticket na priority (Normal/High/Urgent) B9 ma.
 
 ### D18. Capability scale (Stage B, B3): tame 22 Dec 2026 e jawab aapya
 - **Scale:** **fix 1 thi 5**; level na naam (Beginner...Expert) organisation badli shake, **sankhya nahi**. Ek j jagya e define: aaje bands be file ma (`AssessmentScoringService.php`, `EvidenceRules.php`) ane traN word set chhe.
-- **Aaje sthiti:** nirnay thai gayo, **banavvanu baaki**.
+- **Aaje sthiti (22 Dec raate): slice 1 (aankda) BANI GAYU, dev par real browser ane real database thi tapasyu** (`00-PROGRESS.md` 9j-result): 4 score bands (90/75/60/40) ane "ochha ma ochha scored prashno" (2) organisation badli shake; ek j jagya e define. **Baaki (slice 2):** level na **shabdo** (Beginner...Expert) ek jagya e karva; aaje shabdo `s_proficiency_levels` (Frameworks and requirements > Levels) ma j chhe.
 
 ### D15. Kaam kyare "puru"?
 - Ek area tyare j "puru" jyare teno reader, screen, flip-test ane browser pass badha green. "Pachhi karishu" ne puru nathi ganatu. Aa report ma jo kai **NOT RUN / BLOCKED / NOT REACHED** hoy, to te spasht lakhyu chhe.
