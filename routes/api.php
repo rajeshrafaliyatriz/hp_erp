@@ -1860,6 +1860,7 @@ Route::prefix('shifts')->middleware('api.token')->group(function () {
     Route::middleware('profile:admin,hr')->group(function () {
         Route::post('/', [\App\Http\Controllers\HRMS\ShiftController::class, 'store']);
         Route::post('/assign', [\App\Http\Controllers\HRMS\ShiftController::class, 'assign']);
+        Route::post('/check', [\App\Http\Controllers\HRMS\ShiftController::class, 'check']);
         Route::put('/{id}', [\App\Http\Controllers\HRMS\ShiftController::class, 'update'])->whereNumber('id');
         Route::delete('/{id}', [\App\Http\Controllers\HRMS\ShiftController::class, 'destroy'])->whereNumber('id');
     });
@@ -2439,6 +2440,17 @@ Route::prefix('task-management')->middleware('task.sanitize')->group(function ()
     Route::delete('/calendar/shares/{id}', [CalendarShareController::class, 'destroy'])->whereNumber('id');
     Route::get('/calendar/feeds', [CalendarShareController::class, 'feeds']);
     Route::get('/projects/options', [ProjectController::class, 'options']);
+    // Customer implementations and linked tickets under Project Management (Docs/project-management-merge/CONTRACT.md 3.3). Static paths first. The picker needs the same tier as creating or
+    // changing a project (it lists the customers); the ticket routes read like the project (its visibility, 404 for another organisation) and write with project.manage (+ the Tickets view
+    // right to read ticket text). None of them asks for a right on the Support Projects row; `any_project_kind` lets them work on a project of either kind.
+    Route::get('/projects/implementation-options', [ProjectController::class, 'supportOptions'])->middleware('task.permission:project.create');
+    Route::get('/projects/ticket-options', [\App\Http\Controllers\Api\TaskManagement\SupportProjectTicketController::class, 'options'])->defaults('any_project_kind', true)
+        ->middleware(['task.permission:project.manage', 'platformright:/module/crm/support/tickets,view']);
+    Route::get('/projects/{id}/tickets', [\App\Http\Controllers\Api\TaskManagement\SupportProjectTicketController::class, 'index'])->defaults('any_project_kind', true)->whereNumber('id');
+    Route::post('/projects/{id}/tickets', [\App\Http\Controllers\Api\TaskManagement\SupportProjectTicketController::class, 'store'])->defaults('any_project_kind', true)
+        ->middleware(['task.permission:project.manage', 'platformright:/module/crm/support/tickets,view'])->whereNumber('id');
+    Route::delete('/projects/{id}/tickets/{ticketId}', [\App\Http\Controllers\Api\TaskManagement\SupportProjectTicketController::class, 'destroy'])->defaults('any_project_kind', true)
+        ->middleware('task.permission:project.manage')->whereNumber(['id', 'ticketId']);
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::post('/projects', [ProjectController::class, 'store'])->middleware('task.permission:project.create');
     Route::get('/projects/{id}', [ProjectController::class, 'show'])->whereNumber('id');
@@ -3139,6 +3151,21 @@ Route::middleware('subject:hr_elevated')->group(function () {
 */
     Route::get('/talent/admin/workflows/{id}', [AdminWorkflowController::class, 'show'])
         ->where('id', '(wf-)?[0-9]+');
+});
+
+// Administration > Templates: the offer letter templates of the organisation (build order item 2, 22 Dec 2026). Reading is the same tier as the other Administration reads
+// (HR_ELEVATED: auditors and executives may look); changing a template changes what candidates receive, so writing is the record owners' (administrator, HR) only.
+Route::middleware('subject:hr_elevated')->group(function () {
+    Route::get('/talent/admin/offer-templates', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'index']);
+    Route::get('/talent/admin/offer-templates/placeholders', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'placeholders']);
+    Route::get('/talent/admin/offer-templates/{id}', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'show'])->whereNumber('id');
+});
+Route::middleware('subject:record_owners')->group(function () {
+    Route::post('/talent/admin/offer-templates/preview', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'preview']);
+    Route::post('/talent/admin/offer-templates', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'store']);
+    Route::put('/talent/admin/offer-templates/{id}', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'update'])->whereNumber('id');
+    Route::post('/talent/admin/offer-templates/{id}/archive', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'archive'])->whereNumber('id');
+    Route::post('/talent/admin/offer-templates/{id}/restore', [\App\Http\Controllers\Api\Talent\OfferTemplateController::class, 'restore'])->whereNumber('id');
 });
 /*
 |--------------------------------------------------------------------------

@@ -7,12 +7,14 @@ use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Support\CandidateLink;
 use App\Services\Talent\OfferStatus;
 use App\Services\Talent\OfferApprovalWorkflow;
+use App\Services\Talent\OfferLetterRenderer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use App\Models\talent\TalentOffer;
 use App\Models\talent\talent_jobapplication;
 use App\Models\talent\talent_jobposting;
@@ -120,6 +122,20 @@ class TalentOfferController extends Controller
             'reportmanager' => 'nullable|integer|exists:tbluser,id',
             'punchintime' => 'nullable|date_format:H:i',
             'punchouttime' => 'nullable|date_format:H:i',
+            /*
+             * A LETTER TEMPLATE OF THIS ORGANISATION, AND AN ACTIVE ONE.
+             *
+             * The offer form always posted template_id and nothing read it. It now chooses the wording of the letter (OfferLetterRenderer), so the id has to be one
+             * the caller may use: it must exist in talent_offer_templates, belong to the caller's own organisation (an id from another organisation's list would put
+             * their wording into this letter) and not be archived (archiving only hides a template from the picker; it is checked here, on the way in, and an offer
+             * that already chose a template keeps rendering from it). Empty is the standard letter.
+             */
+            'template_id' => ['nullable', 'integer', Rule::exists('talent_offer_templates', 'id')
+                ->where('sub_institute_id', $sub_institute_id)
+                ->where('status', 1)],
+        ], [
+            'template_id.integer' => "Choose one of this organisation's letter templates.",
+            'template_id.exists' => "Choose one of this organisation's letter templates.",
         ]);
 
         if ($validator->fails()) {
@@ -173,6 +189,9 @@ class TalentOfferController extends Controller
                 'reportmanager' => $request->reportmanager,
                 'punchintime' => $request->punchintime,
                 'punchouttime' => $request->punchouttime,
+                // validated above: an active template of this organisation, or nothing (the standard letter). Kept on the offer so a letter made later
+                // (after an approval chain, or again) is made from the same template.
+                'template_id' => $request->filled('template_id') ? (string) (int) $request->template_id : null,
                 'status' => 'draft', // default status
             ]);
 
@@ -307,8 +326,8 @@ class TalentOfferController extends Controller
             'website' => $org->website ?? null,
         ];
 
-        // Render blade view to HTML
-        $html = view('offer_letter2', $data)->render();
+        // Render the letter: the organisation's template when the offer chose one, the standard letter otherwise
+        $html = OfferLetterRenderer::html($offer, $data);
 
         // Generate PDF
         $pdf = PDF::loadHTML($html);
@@ -919,6 +938,7 @@ class TalentOfferController extends Controller
             ->where('sub_institute_id', $identity['sub_institute_id'])
             ->where('status', 1)
             ->orderBy('sort_order')
+            ->orderBy('title')
             ->get(['id', 'module_name', 'title', 'sort_order']);
 
         return response()->json([
