@@ -3,55 +3,56 @@
 namespace App\Services\TaskManagement;
 
 use App\Support\RoleKey;
+use App\Support\SubjectAuthority;
 use App\Support\TaskManagement\ApiTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * THE GANTT FEED (Docs/support-projects/CONTRACT.md D7, section 5): ONE read for any scope, for the reusable Gantt component. A project, a main project with its Support Projects,
- * several projects, a person or a department are all the same question asked with different filters, answered by the same few queries (at most 8 in the ordinary case, whatever the
- * number of rows: a test counts them for 40 and for 400 tasks and requires the same number).
+ * THE GANTT FEED: ONE read for any scope, for the reusable Gantt component. A project, several projects, a person or a department are all the same question asked with different filters,
+ * answered by the same few queries (a test counts them for 40 and for 400 tasks and requires the same number).
  *
  * WHAT IT DRAWS. Rows, flat and already in display order (a depth-first walk of the tree, so the front end never sorts): a PROJECT row, under it its WORKSTREAMS (which may nest), each
- * followed by its TASKS, then the tasks of no workstream, the project's linked TICKETS, its MILESTONES; a Support Project is nested under its main project when both are in scope. Each row has
- * `key` ("task:7"), `id`, `order` (the kind: project | workstream | task | ticket | milestone: the contract's own word), `kind` (the same, plainly named), `position` (0, 1, 2 ... in this
- * list) and `parent` (the key of the row it hangs under, or null). Then the dependencies between the tasks drawn (each with its derived `state`, never stored), and the `unscheduled` tray.
+ * followed by its TASKS, then the tasks of no workstream and the project's MILESTONES. Each row has `key` ("task:7"), `id`, `order` (the kind: project | workstream | task | milestone | event |
+ * group), `kind` (the same, plainly named), `position` (0, 1, 2 ... in this list) and `parent` (the key of the row it hangs under, or null). Then the dependencies between the tasks drawn
+ * (each with its derived `state`, never stored), and the `unscheduled` tray.
+ *
+ * A project is visible as it is in the generic project list: of the viewer's organisation and school year. (There is no other kind of project.)
  *
  * WHAT IT NEVER DOES (each of these is a test):
  *   - show a task the viewer may not see: a deleted one, an ongoing responsibility (it has no date and never ends), a PRIVATE one that is not the viewer's, one that stands for a CRM record or
  *     a ticket and is not the viewer's to see (LinkedTaskService::visibleToSql);
- *   - show a Support Project the viewer may not see (ProjectVisibility), nor anything in it;
- *   - show a ticket's number or title to a person without the VIEW right on Support -> Tickets (the row says a ticket is there and what state it is in);
  *   - invent a project for a dependency whose two tasks share none, count one that points at a deleted task, or throw on either: those edges are skipped (the real data has both, SP-17);
- *   - turn a due-only task into a bar: it comes back with `start: null` and the front end draws a deadline marker (CONTRACT D8); a task with no due date goes to `unscheduled`;
+ *   - turn a due-only task into a bar: it comes back with `start: null` and the front end draws a deadline marker; a task with no due date goes to `unscheduled`;
  *   - write anything.
  *
  * A TASK IN TWO PROJECTS (legacy, the real tenant 6 has one) is ONE row, under the lowest project id in scope, with every project it is filed in listed in `project_ids` and the other
- * ones named in `also_in`. A TICKET'S TASK is not a task row: it is drawn on the ticket's row (`task`), when the ticket has a live task the viewer may see.
+ * ones named in `also_in`. A TASK THAT STANDS FOR A TICKET is a task row like any other (its `types` say `ticket`; its `source` names the ticket).
  *
  * THE UNIFIED TIMELINE (Docs/project-management-merge/CONTRACT.md 3.4). Project Management draws ONE Gantt for every project, so the feed reads more, when it is ASKED to (a call that asks for
- * none of it is answered exactly as it was before, row for row, key for key; that is a test). The additions, all optional:
- *   - `all_visible`: the scope is every project that is not archived and that the viewer may see (a third way to satisfy "a project, a person or a department");
+ * none of it is answered exactly as the plain feed answers (row for row, key for key; that is a test). The additions, all optional:
+ *   - `all_visible`: the scope is every project that is not archived (a third way to satisfy "a project, a person or a department");
  *   - `workstream_ids`: only these workstreams and the ones under them; the workstreams above them stay (they hold the tree together), the others are hidden;
  *   - `types` (the LENSES, OR-combined): `project` (a task filed in a project in scope), `personal` (filed in none; the assignee is its giver or its creator), `assigned` (the giver is not
- *     the assignee), `ticket` (the task stands for a ticket, or a ticket row), `event` (a calendar event row, or the task that stands for one), `milestone`. A task row carries `types`, every
- *     lens it has; filtering SELECTS and never duplicates: one task id is one row, however many lenses it has;
+ *     the assignee), `ticket` (the task stands for a ticket: a `task_links` row of source `ticket`), `event` (a calendar event row, or the task that stands for one), `milestone`. A task row
+ *     carries `types`, every lens it has; filtering SELECTS and never duplicates: one task id is one row, however many lenses it has;
  *   - `include` gains `unfiled` (tasks that are filed in NO project, under one `group` row per person (the assignee): `group:person:<id>`. WITHOUT `assignee_id[]` ONLY THE VIEWER'S OWN:
  *     assigned to her, given by her or made by her, for every viewer, the privileged tier included (the portfolio asks for this on its first screen; everybody's tasks would blow the cap
  *     of 3000 in a large organisation). WITH `assignee_id[]`, those people's tasks, limited to the people whose calendar the viewer may see (CalendarVisibilityService::visibleOwnerIdsFor:
  *     a privileged viewer: anybody). Never PRIVATE (the Gantt's rule: only its assignee), never an ongoing responsibility, and `LinkedTaskService::whereVisibleTo`) and
- *     `events` (the calendar events linked to a project in scope, directly or through a workstream, a task or a ticket; read by the Calendar's visibility rule; row `event`, dates only,
+ *     `events` (the calendar events linked to a project in scope, directly or through a workstream or a task; read by the Calendar's visibility rule; row `event`, dates only,
  *     locked `{reason: 'event'}`, never movable; an event whose own task is drawn is not drawn twice);
  *   - the WINDOW: with `all_visible` or `unfiled` and no `from`/`to`, 30 days back to 120 days ahead (undated tasks pass), and `meta.range` says so; the cap of 3000 tasks counts both kinds;
- *   - every filter (status, person, department, workstream, dates, lens) is applied to tickets, events and milestones as well WHERE IT HAS A MEANING for that kind of row: a ticket has a
- *     person and a status (its task's, else its own) but no workstream; an event has an owner, a status and dates, and a workstream only when it is linked to one; a milestone has a
- *     status, dates and perhaps a workstream, but no person. A row that cannot match an active filter is not drawn. Groups, workstreams and (when no project was named) projects that end
- *     up with nothing under them are not drawn;
+ *   - every filter (status, person, department, workstream, dates, lens) is applied to events and milestones as well WHERE IT HAS A MEANING for that kind of row: an event has an owner, a
+ *     status and dates, and a workstream only when it is linked to one; a milestone has a status, dates and perhaps a workstream, but no person. A row that cannot match an active filter
+ *     is not drawn. Groups, workstreams and (when no project was named) projects that end up with nothing under them are not drawn;
  *   - `meta` gains `scope` (`projects` | `all_visible`) and `capped` (false: over the cap the answer is the 422 "narrow it" sentence, never a cut list).
  * The status filter folds the three spellings of "in progress" exactly as WorkspaceController::index() does (the list behind the Analytics chart).
  *
- * Reads at most 12 queries whatever the number of rows (the existing budget is 8 for a project, 10 with linked tasks); the unified timeline adds the unfiled tasks, the events and, for a viewer
+ * Reads at most 12 queries whatever the number of rows (a project costs 6, 8 with linked tasks on); the unified timeline adds the unfiled tasks, the events and, for a viewer
  * who is not privileged, the people whose calendar they may see.
+ *
+ * An old client may still send `include=tickets` or `include_children=1`: both are accepted and ignored (there are no ticket rows and no child projects any more).
  */
 final class GanttFeedService
 {
@@ -59,17 +60,17 @@ final class GanttFeedService
     public const MAX_TASKS = 3000;
 
     /** What can be asked for with `include`. */
-    public const INCLUDES = ['tickets', 'milestones', 'dependencies', 'unfiled', 'events'];
+    public const INCLUDES = ['milestones', 'dependencies', 'unfiled', 'events'];
 
-    /** What a call that does not say gets: the three it always had. */
-    public const DEFAULT_INCLUDE = ['tickets', 'milestones', 'dependencies'];
+    /** What a call that does not say gets. (An old `tickets` in `include` is not in the list above: it is ignored.) */
+    public const DEFAULT_INCLUDE = ['milestones', 'dependencies'];
 
     /** The lenses of `types`. */
     public const TYPES = ['project', 'personal', 'assigned', 'ticket', 'event', 'milestone'];
 
     /**
      * @param  array{user_id:int, sub_institute_id:int, syear:string}  $context
-     * @param  array{project_ids?:list<int>, include_children?:bool, include_archived?:bool, assignee_ids?:list<int>, statuses?:list<string>, department_id?:?int, from?:?string, to?:?string, include?:list<string>}  $filters
+     * @param  array{project_ids?:list<int>, assignee_ids?:list<int>, statuses?:list<string>, department_id?:?int, from?:?string, to?:?string, include?:list<string>}  $filters
      * @return array{ok:bool, status:int, message:string, data?:array<string,mixed>}
      */
     public function build(array $context, array $filters): array
@@ -80,7 +81,7 @@ final class GanttFeedService
         $today = Carbon::today()->toDateString();
 
         $filters += [
-            'project_ids' => [], 'include_children' => false, 'include_archived' => false, 'assignee_ids' => [], 'statuses' => [], 'department_id' => null, 'from' => null, 'to' => null,
+            'project_ids' => [], 'assignee_ids' => [], 'statuses' => [], 'department_id' => null, 'from' => null, 'to' => null,
             'include' => self::DEFAULT_INCLUDE, 'all_visible' => false, 'workstream_ids' => [], 'types' => [],
         ];
         $include = array_values(array_intersect(self::INCLUDES, $filters['include']));
@@ -95,27 +96,12 @@ final class GanttFeedService
             $filters['to'] = Carbon::today()->addDays(120)->toDateString();
         }
 
-        // ── the viewer: one query for the person and the profile (role) ────────────────────────────────────────────────────────────────────
-        // The same query reads the two menu rows whose VIEW right this feed can need, so asking for the rights later is one query, not three.
+        // ── the viewer: one query for the person's profile (role) ──────────────────────────────────────────────────────────────────────────
         $viewerRow = DB::table('tbluser as u')->leftJoin('tbluserprofilemaster as pr', 'pr.id', '=', 'u.user_profile_id')
-            ->where('u.id', $viewerId)->first([
-                'u.user_profile_id', 'pr.role_key', 'pr.name',
-                DB::raw('(SELECT m.id FROM tblmenumaster_g2g m WHERE m.access_link = ' . DB::getPdo()->quote(SupportProjects::MENU_LINK) . ' AND m.deleted_at IS NULL ORDER BY m.id LIMIT 1) as projects_menu_id'),
-                DB::raw('(SELECT m.id FROM tblmenumaster_g2g m WHERE m.access_link = ' . DB::getPdo()->quote(SupportProjects::TICKETS_LINK) . ' AND m.deleted_at IS NULL ORDER BY m.id LIMIT 1) as tickets_menu_id'),
-            ]);
-        $profileId = $viewerRow && $viewerRow->user_profile_id ? (int) $viewerRow->user_profile_id : null;
+            ->where('u.id', $viewerId)->first(['pr.role_key', 'pr.name']);
         $roleKey = $viewerRow ? RoleKey::fromProfile((object) ['role_key' => $viewerRow->role_key, 'name' => $viewerRow->name]) : null;
-        $visibility = ProjectVisibility::withProfile($viewerId, $tenant, $profileId, $roleKey);
-        $privileged = $visibility->isPrivileged();
+        $privileged = SubjectAuthority::roleSatisfies($roleKey, SubjectAuthority::TASK_PRIVILEGED);
         $linksOn = LinkedTaskService::enabled();
-        // The two view rights this feed can need (Support Projects, to see every project; Tickets, to read a ticket's text), asked together, once, and only if one of them is needed.
-        $rights = null;
-        $projectsMenuId = $viewerRow && $viewerRow->projects_menu_id ? (int) $viewerRow->projects_menu_id : null;
-        $ticketsMenuId = $viewerRow && $viewerRow->tickets_menu_id ? (int) $viewerRow->tickets_menu_id : null;
-        $viewRights = function () use (&$rights, $profileId, $tenant, $projectsMenuId, $ticketsMenuId): array {
-            return $rights ??= SupportProjectTickets::viewRights($profileId, $tenant, $projectsMenuId, $ticketsMenuId, true);
-        };
-        $visibility->viewRightFrom(fn () => $viewRights()['projects']);
         // Whose calendar entries the viewer may see (CalendarVisibilityService): null = everybody's (a privileged viewer: asked of nobody), else the viewer, the people who report to them and the
         // calendars shared with them. Asked once, and only by the parts of the unified timeline that read what the Calendar reads (the unfiled tasks and the events).
         $ownersKnown = false;
@@ -130,7 +116,7 @@ final class GanttFeedService
         };
 
         // ── the projects in scope ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-        $scope = $this->projects($context, $visibility, $filters);
+        $scope = $this->projects($context, $filters);
         if (! $scope['ok']) {
             return $scope;
         }
@@ -166,7 +152,7 @@ final class GanttFeedService
         // ── tasks (one query: the link, the task, the person, the department, what the viewer may do with it) ───────────────────────────────
         $taskRows = [];   // one entry per task, with the projects it is filed in
         if ($projectIds !== []) {
-            $taskResult = $this->tasks($context, $visibility, $filters, $projectIds, $privileged, $linksOn, $extended, $workstreamScope);
+            $taskResult = $this->tasks($context, $filters, $projectIds, $privileged, $linksOn, $extended, $workstreamScope);
             if (! $taskResult['ok']) {
                 return $taskResult;
             }
@@ -174,7 +160,7 @@ final class GanttFeedService
         }
 
         // A person or a department was asked for, not a project: the projects that have nothing of theirs to show are not part of the answer (and are not asked about again below).
-        // (The unified timeline decides what a project holds further down, once it has read the tickets, the milestones and the events too.)
+        // (The unified timeline decides what a project holds further down, once it has read the milestones and the events too.)
         if ($filters['project_ids'] === [] && ! $extended) {
             $holding = [];
             foreach ($taskRows as $entry) {
@@ -207,14 +193,11 @@ final class GanttFeedService
 
         // ── what hangs beside the tasks ──────────────────────────────────────────────────────────────────────────────────────────────────
         $milestones = in_array('milestones', $include, true) && $projectIds !== [] ? $this->milestones($context, $projectIds, $filters) : [];
-        $tickets = in_array('tickets', $include, true) && $projectIds !== [] ? $this->tickets($context, $projectIds, $visibility, $privileged, $linksOn) : [];
-        $mayReadTickets = $tickets !== [] ? $viewRights()['tickets'] : true;
 
-        // ── the rest of the unified timeline: the tickets and milestones that pass the filters, the unfiled tasks, the events ─────────────────────────────────────────────────────────
+        // ── the rest of the unified timeline: the milestones that pass the filters, the unfiled tasks, the events ─────────────────────────────────────────────────────────
         $unfiled = [];
         $events = [];
         if ($extended) {
-            $tickets = $this->keepTickets($tickets, $filters, $workstreamScope);
             $milestones = $this->keepMilestones($milestones, $filters, $workstreamScope);
 
             if ($wantUnfiled) {
@@ -222,16 +205,7 @@ final class GanttFeedService
                 if (! $outcome['ok']) {
                     return $outcome;
                 }
-                // A ticket's own task is drawn on the ticket's row when the ticket is a row of this answer: one task id is one row.
-                $embedded = [];
-                foreach ($tickets as $list) {
-                    foreach ($list as $ticket) {
-                        if (isset($ticket->task_id) && $ticket->task_id !== null) {
-                            $embedded[(int) $ticket->task_id] = true;
-                        }
-                    }
-                }
-                $unfiled = array_diff_key($outcome['tasks'], $embedded);
+                $unfiled = $outcome['tasks'];
                 if ($filters['types'] !== []) {
                     $unfiled = array_filter($unfiled, fn ($entry) => array_intersect($entry['types'], $filters['types']) !== []);
                 }
@@ -244,23 +218,17 @@ final class GanttFeedService
                 $events = $this->events($context, $filters, $projectIds, $owners(), $linksOn, $workstreamScope, array_keys($taskRows + $unfiled));
             }
 
-            // A project that was not named is drawn only when something of it is: a task, a ticket, a milestone or an event that passed (and the main project above such a project).
+            // A project that was not named is drawn only when something of it is: a task, a milestone or an event that passed.
             if ($filters['project_ids'] === []) {
                 $holding = [];
                 foreach ($taskRows as $entry) {
                     $holding[(int) $entry['home']] = true;
                 }
-                foreach ([$tickets, $milestones, $events] as $beside) {
+                foreach ([$milestones, $events] as $beside) {
                     foreach ($beside as $projectId => $list) {
                         if ($list !== []) {
                             $holding[(int) $projectId] = true;
                         }
-                    }
-                }
-                foreach (array_keys($holding) as $projectId) {
-                    $parent = (int) ($projects[$projectId]->parent_project_id ?? 0);
-                    if ($parent > 0 && isset($projects[$parent])) {
-                        $holding[$parent] = true;
                     }
                 }
                 $projects = array_intersect_key($projects, $holding);
@@ -269,7 +237,7 @@ final class GanttFeedService
         }
 
         $sources = $linksOn && ($taskRows !== [] || $unfiled !== []) ? app(LinkedTaskService::class)->describeMany($tenant, array_merge(array_keys($taskRows), array_keys($unfiled))) : [];
-        $alsoIn = array_filter($taskRows, fn ($t) => (int) $t['row']->links_total > 1) !== [] ? $this->alsoIn($taskRows, $tenant, $syear, $visibility) : [];
+        $alsoIn = array_filter($taskRows, fn ($t) => (int) $t['row']->links_total > 1) !== [] ? $this->alsoIn($taskRows, $tenant, $syear) : [];
 
         // ── the rows, in display order ───────────────────────────────────────────────────────────────────────────────────────────────────
         $rows = [];
@@ -303,16 +271,16 @@ final class GanttFeedService
             }
         }
 
-        $roots = array_filter($projects, fn ($p) => ! ($p->parent_project_id && isset($projects[(int) $p->parent_project_id])));
+        $roots = $projects;
         uasort($roots, fn ($a, $b) => strcasecmp((string) $a->name, (string) $b->name) ?: ((int) $a->id <=> (int) $b->id));
 
         $filtering = $filters['assignee_ids'] !== [] || $filters['statuses'] !== [] || $filters['department_id'] !== null || $filters['from'] !== null || $filters['to'] !== null
             || $filters['workstream_ids'] !== [] || $filters['types'] !== [];
 
-        $emit = function (object $project, ?string $parentKey) use (&$emit, &$rows, &$unscheduled, &$drawnTasks, $projects, $workstreams, $tasksOf, $sources, $alsoIn, $milestones, $tickets, $mayReadTickets, $today, $viewerId, $privileged, $filtering, $extended, $directOn, $eventsOf) {
+        $emit = function (object $project, ?string $parentKey) use (&$rows, &$unscheduled, &$drawnTasks, $workstreams, $tasksOf, $sources, $alsoIn, $milestones, $today, $viewerId, $privileged, $filtering, $extended, $directOn, $eventsOf) {
             $key = 'project:' . $project->id;
             $own = $this->flatten($tasksOf[(int) $project->id] ?? []);
-            $rows[] = $this->projectRow($project, $parentKey, $own, $projects, $today, $viewerId, $privileged);
+            $rows[] = $this->projectRow($project, $parentKey, $own, $today, $viewerId);
 
             // Workstreams of this project, nested by parent_id, each followed by its tasks.
             $mine = $workstreams->where('project_id', (int) $project->id);
@@ -349,22 +317,12 @@ final class GanttFeedService
                 }
             }
 
-            foreach ($tickets[(int) $project->id] ?? [] as $ticket) {
-                $rows[] = $this->ticketRow($ticket, $key, $mayReadTickets, $today, $viewerId, $privileged) + ($extended ? ['types' => ['ticket']] : []);
-            }
             foreach ($milestones[(int) $project->id] ?? [] as $milestone) {
                 $rows[] = $this->milestoneRow($milestone, $key, $workstreams, $today, $privileged) + ($extended ? ['types' => ['milestone']] : []);
             }
             // The events linked to the project itself (the ones linked to a workstream are under it, above).
             foreach ($eventsOf[(int) $project->id][0] ?? [] as $event) {
                 $rows[] = $this->eventRow($event, $key, $today);
-            }
-
-            // The Support Projects that hang under this one, as a group beside its own work.
-            $children = array_filter($projects, fn ($p) => (int) ($p->parent_project_id ?? 0) === (int) $project->id);
-            uasort($children, fn ($a, $b) => strcasecmp((string) $a->name, (string) $b->name) ?: ((int) $a->id <=> (int) $b->id));
-            foreach ($children as $child) {
-                $emit($child, $key);
             }
         };
 
@@ -402,41 +360,28 @@ final class GanttFeedService
     // ── scope ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /**
-     * The projects drawn: those asked for (and, with include_children, the Support Projects under them), all of them visible to the viewer. An id that is not there, is of another
-     * organisation or school year, or is hidden from the viewer makes the whole request "not found" (404): a hidden project and a missing one answer alike.
+     * The projects drawn: those asked for, or (a person, a department, `all_visible`) every project of the organisation and school year that is not archived. A project is visible as it is
+     * in the generic project list: of the viewer's organisation and school year. An id that is not there, or is of another organisation or school year, makes the whole request "not found" (404).
      *
      * @return array{ok:bool, status:int, message:string, projects?:array<int,object>}
      */
-    private function projects(array $context, ProjectVisibility $visibility, array $filters): array
+    private function projects(array $context, array $filters): array
     {
-        $ready = SupportProjects::ready();
         $query = DB::table('task_management_projects as p')
             ->leftJoin('crm_organizations as o', 'o.id', '=', 'p.crm_organization_id')
             ->where('p.sub_institute_id', $context['sub_institute_id'])->where('p.syear', $context['syear']);
-        $visibility->whereVisible($query, 'p');
 
         $asked = array_values(array_unique(array_map('intval', $filters['project_ids'])));
         if ($asked !== []) {
-            $query->where(function ($q) use ($asked, $filters, $ready) {
-                $q->whereIn('p.id', $asked);
-                if ($filters['include_children'] && $ready) {
-                    $q->orWhere(function ($c) use ($asked, $filters) {
-                        $c->whereIn('p.parent_project_id', $asked)->where('p.project_kind', SupportProjects::KIND_SUPPORT);
-                        if (! $filters['include_archived']) {
-                            $c->whereNull('p.archived_at');
-                        }
-                    });
-                }
-            });
+            $query->whereIn('p.id', $asked);
         } else {
             // A person or a department: every project of the organisation that is still running; the tasks decide which of them have anything to show.
             $query->whereNull('p.archived_at');
         }
 
-        $rows = $query->orderBy('p.name')->orderBy('p.id')->get(array_merge(
-            ['p.id', 'p.code', 'p.name', 'p.status', 'p.start_date', 'p.due_date', 'p.created_by', 'p.manager_id', 'p.sponsor_id', 'p.archived_at', 'p.crm_organization_id', 'o.name as customer_name'],
-            $ready ? ['p.project_kind', 'p.parent_project_id'] : []
-        ));
+        $rows = $query->orderBy('p.name')->orderBy('p.id')->get(
+            ['p.id', 'p.code', 'p.name', 'p.status', 'p.start_date', 'p.due_date', 'p.created_by', 'p.manager_id', 'p.sponsor_id', 'p.archived_at', 'p.crm_organization_id', 'o.name as customer_name']
+        );
 
         $projects = [];
         foreach ($rows as $row) {
@@ -462,7 +407,7 @@ final class GanttFeedService
      * @param  list<int>|null  $workstreamScope  the workstreams (and the ones under them) a workstream filter keeps; null = no such filter
      * @return array{ok:bool, status:int, message:string, tasks?:array<int,array<string,mixed>>}
      */
-    private function tasks(array $context, ProjectVisibility $visibility, array $filters, array $projectIds, bool $privileged, bool $linksOn, bool $extended = false, ?array $workstreamScope = null): array
+    private function tasks(array $context, array $filters, array $projectIds, bool $privileged, bool $linksOn, bool $extended = false, ?array $workstreamScope = null): array
     {
         $viewer = (int) $context['user_id'];
 
@@ -613,7 +558,7 @@ final class GanttFeedService
 
     /**
      * Every lens a task has (CONTRACT 3.4): `project` when it is filed in a project in scope; `personal` when it is filed in none and its assignee is its giver or its creator; `assigned` when
-     * its giver is somebody else; `ticket` / `event` when it stands for one (the same lenses name the ticket and event rows).
+     * its giver is somebody else; `ticket` / `event` when it stands for one.
      *
      * @return list<string>
      */
@@ -643,7 +588,7 @@ final class GanttFeedService
 
     /**
      * Does a row that is not a filed task pass the filters the viewer set? Every active filter has to be satisfiable by the row: a status (in the vocabulary of tasks), a person, a department,
-     * a workstream, a window of dates. A row with no value for an active filter (a milestone has no person, a ticket no workstream) does not pass it.
+     * a workstream, a window of dates. A row with no value for an active filter (a milestone has no person) does not pass it.
      *
      * @param  array{status:string, person:?int, department:?int, workstream:?int, start:?string, due:?string}  $facts
      * @param  list<int>|null  $workstreamScope
@@ -672,41 +617,6 @@ final class GanttFeedService
         }
 
         return true;
-    }
-
-    /**
-     * The tickets (project id => rows) that pass the filters and the lens: a ticket's person and status are its task's when it has one the viewer may see, its own otherwise (a ticket
-     * status is read as the task status it stands for).
-     *
-     * @param  array<int,list<object>>  $tickets
-     * @param  list<int>|null  $workstreamScope
-     * @return array<int,list<object>>
-     */
-    private function keepTickets(array $tickets, array $filters, ?array $workstreamScope): array
-    {
-        if ($tickets === [] || ($filters['types'] !== [] && ! in_array('ticket', $filters['types'], true))) {
-            return [];
-        }
-
-        $out = [];
-        foreach ($tickets as $projectId => $list) {
-            foreach ($list as $t) {
-                $hasTask = isset($t->task_id) && $t->task_id !== null;
-                $passes = $this->passes($filters, $workstreamScope, [
-                    'status' => $hasTask ? ($t->task_status ?: 'PENDING') : LinkedTaskService::ticketToTaskStatus($t->status),
-                    'person' => $hasTask && $t->task_allocated_to ? (int) $t->task_allocated_to : ($t->assigned_to ? (int) $t->assigned_to : null),
-                    'department' => $hasTask && $t->task_allocated_to ? ($t->task_department_id ? (int) $t->task_department_id : null) : ($t->owner_department_id ? (int) $t->owner_department_id : null),
-                    'workstream' => null,
-                    'start' => $hasTask ? $t->planned_start_date : null,
-                    'due' => $hasTask ? $t->task_date : null,
-                ]);
-                if ($passes) {
-                    $out[(int) $projectId][] = $t;
-                }
-            }
-        }
-
-        return $out;
     }
 
     /**
@@ -807,8 +717,8 @@ final class GanttFeedService
 
     /**
      * The calendar events linked to a project in scope, read by the Calendar's rules (CalendarFeedService::events): not deleted, of this organisation and school year, inside the window,
-     * and (for a viewer who is not privileged) owned by a person whose calendar the viewer may see, and not PRIVATE unless the viewer owns it. A link to a workstream, a task or a ticket is
-     * followed to the project it is filed in (a task or ticket to a project OF THE SCOPE). An event whose own task (`task_links` source calendar_event) is drawn in this answer is left out:
+     * and (for a viewer who is not privileged) owned by a person whose calendar the viewer may see, and not PRIVATE unless the viewer owns it. A link to a workstream or a task is
+     * followed to the project it is filed in (a task to a project OF THE SCOPE). An event whose own task (`task_links` source calendar_event) is drawn in this answer is left out:
      * it is drawn once, as the task. One query. Grouped by project id.
      *
      * @param  list<int>  $projectIds
@@ -824,9 +734,6 @@ final class GanttFeedService
         $resolved = "CASE e.linked_type WHEN 'PROJECT' THEN e.linked_id"
             . " WHEN 'WORKSTREAM' THEN (SELECT ew.project_id FROM task_management_workstreams ew WHERE ew.id = e.linked_id)"
             . " WHEN 'TASK' THEN (SELECT MIN(ept.project_id) FROM task_management_project_tasks ept WHERE ept.task_id = e.linked_id AND ept.project_id IN ({$in}))"
-            . (SupportProjects::ticketsReady()
-                ? " WHEN 'TICKET' THEN (SELECT MIN(etk.project_id) FROM task_management_project_tickets etk WHERE etk.ticket_id = e.linked_id AND etk.sub_institute_id = e.sub_institute_id AND etk.project_id IN ({$in}))"
-                : '')
             . ' END';
 
         $query = DB::table('task_management_calendar_events as e')
@@ -834,7 +741,7 @@ final class GanttFeedService
             ->where('e.sub_institute_id', $context['sub_institute_id'])
             ->where('e.syear', $context['syear'])
             ->whereNull('e.deleted_at')
-            ->whereIn('e.linked_type', ['PROJECT', 'WORKSTREAM', 'TASK', 'TICKET'])
+            ->whereIn('e.linked_type', ['PROJECT', 'WORKSTREAM', 'TASK'])
             ->whereRaw("({$resolved}) IN ({$in})");
         if ($filters['from'] !== null) {
             $query->where('e.end_at', '>=', $filters['from'] . ' 00:00:00');
@@ -948,17 +855,16 @@ final class GanttFeedService
     }
 
     /**
-     * For the (rare) task filed in several projects: the projects it is filed in that this viewer may see, for the "also in ..." chip. One query, asked only when there is such a task.
+     * For the (rare) task filed in several projects: the projects it is filed in (of the organisation and school year), for the "also in ..." chip. One query, asked only when there is such a task.
      *
      * @param  array<int,array<string,mixed>>  $tasks
      * @return array<int,list<array{id:string,name:string}>> task id => projects (the home included: the row drops it)
      */
-    private function alsoIn(array $tasks, int $tenant, string $syear, ProjectVisibility $visibility): array
+    private function alsoIn(array $tasks, int $tenant, string $syear): array
     {
         $ids = array_keys(array_filter($tasks, fn ($t) => (int) $t['row']->links_total > 1));
         $query = DB::table('task_management_project_tasks as pt')->join('task_management_projects as p', 'p.id', '=', 'pt.project_id')
             ->whereIn('pt.task_id', $ids)->where('p.sub_institute_id', $tenant)->where('p.syear', $syear);
-        $visibility->whereVisible($query, 'p');
 
         $out = [];
         foreach ($query->orderBy('p.id')->get(['pt.task_id', 'p.id', 'p.name']) as $row) {
@@ -988,53 +894,6 @@ final class GanttFeedService
 
         $out = [];
         foreach ($query->orderBy('m.target_date')->orderBy('m.id')->get(['m.id', 'm.project_id', 'm.workstream_id', 'm.name', 'm.target_date', 'm.status']) as $row) {
-            $out[(int) $row->project_id][] = $row;
-        }
-
-        return $out;
-    }
-
-    /**
-     * The tickets linked to the projects, each with the task it has, if that task is alive and this viewer may see it (one query, the task joined on).
-     *
-     * @param  list<int>  $projectIds
-     * @return array<int,list<object>> project id => tickets
-     */
-    private function tickets(array $context, array $projectIds, ProjectVisibility $visibility, bool $privileged, bool $linksOn): array
-    {
-        if (! SupportProjects::ticketsReady()) {
-            return [];
-        }
-
-        $viewer = (int) $context['user_id'];
-        $query = DB::table('task_management_project_tickets as l')
-            ->join('crm_tickets as k', function ($join) {
-                $join->on('k.id', '=', 'l.ticket_id')->on('k.sub_institute_id', '=', 'l.sub_institute_id');
-            })
-            ->leftJoin('crm_organizations as o', 'o.id', '=', 'k.organization_id')
-            ->leftJoin('tbluser as owner', 'owner.id', '=', 'k.assigned_to')
-            ->where('l.sub_institute_id', $context['sub_institute_id'])
-            ->whereIn('l.project_id', $projectIds)
-            ->whereNull('k.deleted_at');
-
-        $select = ['l.project_id', 'k.id', 'k.ticket_no', 'k.title', 'k.status', 'k.priority', 'k.organization_id', 'o.name as organization_name', 'k.assigned_to',
-            DB::raw("TRIM(CONCAT_WS(' ', owner.first_name, owner.middle_name, owner.last_name)) as owner_name"), 'owner.department_id as owner_department_id'];
-
-        if ($linksOn) {
-            // The ticket's own task, when it has one that is alive and that this viewer may see (the visibility rule is the one every task reader uses, written into the join).
-            $query->leftJoin('task_links as tl', function ($join) {
-                $join->on('tl.source_id', '=', 'k.id')->on('tl.sub_institute_id', '=', 'k.sub_institute_id')->where('tl.source_type', '=', LinkedTaskService::TICKET);
-            })->leftJoin('task as t', function ($join) use ($viewer, $privileged) {
-                $join->on('t.id', '=', 'tl.task_id')->whereNull('t.deleted_at')->whereRaw(LinkedTaskService::visibleToSql('t', $viewer, $privileged));
-            })->leftJoin('tbluser as tu', 'tu.id', '=', 't.task_allocated_to');
-            $select = array_merge($select, [
-                't.id as task_id', 't.task_title', 't.status as task_status', 't.task_date', 't.planned_start_date', 't.time_start', 't.task_allocated', 't.task_allocated_to', 't.created_by as task_created_by',
-                DB::raw("TRIM(CONCAT_WS(' ', tu.first_name, tu.middle_name, tu.last_name)) as task_assignee_name"), 'tu.department_id as task_department_id',
-            ]);
-        }
-
-        $out = [];
-        foreach ($query->orderBy('l.id')->get($select) as $row) {
             $out[(int) $row->project_id][] = $row;
         }
 
@@ -1101,10 +960,9 @@ final class GanttFeedService
 
     /**
      * @param  list<array<string,mixed>>  $own  the task entries filed under this project
-     * @param  array<int,object>  $projects
      * @return array<string,mixed>
      */
-    private function projectRow(object $project, ?string $parentKey, array $own, array $projects, string $today, int $viewerId, bool $privileged): array
+    private function projectRow(object $project, ?string $parentKey, array $own, string $today, int $viewerId): array
     {
         [$done, $total] = $this->tally($own);
         $overdue = count(array_filter($own, fn ($e) => $this->isOverdue($e['row'], $today)));
@@ -1112,7 +970,6 @@ final class GanttFeedService
         return [
             'key' => 'project:' . $project->id, 'id' => (string) $project->id, 'order' => 'project', 'kind' => 'project', 'parent' => $parentKey,
             'title' => $project->name, 'name' => $project->name, 'code' => $project->code, 'status' => $project->status,
-            'project_kind' => SupportProjects::kindOf($project),
             'customer' => ($project->crm_organization_id ?? null) ? ['id' => (string) $project->crm_organization_id, 'name' => $project->customer_name] : null,
             'start' => $project->start_date, 'due' => $project->due_date, 'has_time' => false,
             'progress' => $total > 0 ? (int) round($done * 100 / $total) : 0,
@@ -1212,43 +1069,6 @@ final class GanttFeedService
     }
 
     /**
-     * A ticket is a ROW. If it has a task that is alive and that this viewer may see, the task's bar is drawn on the ticket's row (`task`), and the row takes its dates.
-     *
-     * @return array<string,mixed>
-     */
-    private function ticketRow(object $t, string $parentKey, bool $mayReadText, string $today, int $viewerId, bool $privileged): array
-    {
-        $hasTask = isset($t->task_id) && $t->task_id !== null;
-        $task = null;
-        if ($hasTask) {
-            $done = $this->isDone($t->task_status);
-            $authority = (int) $t->task_allocated_to === $viewerId || (int) $t->task_allocated === $viewerId || (int) $t->task_created_by === $viewerId || $privileged;
-            $task = [
-                'id' => (string) $t->task_id, 'title' => $mayReadText ? $t->task_title : null, 'status' => $t->task_status ?: 'PENDING',
-                'assignee' => $t->task_allocated_to ? ['id' => (string) $t->task_allocated_to, 'name' => $t->task_assignee_name ?: null] : null,
-                'start' => $t->planned_start_date, 'due' => $t->task_date, 'has_time' => $t->time_start !== null && $t->time_start !== '',
-                'progress' => $done ? 100 : 0, 'overdue' => $t->task_date !== null && $t->task_date < $today && ! $done,
-                'can' => ['move' => $authority && ! $done, 'edit' => $authority, 'link' => false],
-                'version' => ['planned_start_date' => $t->planned_start_date, 'due_date' => $t->task_date],
-            ];
-        }
-
-        return [
-            'key' => 'ticket:' . $t->id, 'id' => (string) $t->id, 'order' => 'ticket', 'kind' => 'ticket', 'parent' => $parentKey,
-            'title' => $mayReadText ? $t->title : null, 'ticket_no' => $mayReadText ? $t->ticket_no : null, 'redacted' => ! $mayReadText,
-            'status' => $t->status, 'priority' => $t->priority,
-            'organization' => $mayReadText && $t->organization_id ? ['id' => (string) $t->organization_id, 'name' => $t->organization_name] : null,
-            'assignee' => $t->assigned_to ? ['id' => (string) $t->assigned_to, 'name' => $t->owner_name ?: null] : null,
-            'has_task' => $hasTask, 'task' => $task,
-            'start' => $task['start'] ?? null, 'due' => $task['due'] ?? null, 'has_time' => $task['has_time'] ?? false,
-            'progress' => $task['progress'] ?? (strtoupper((string) $t->status) === 'CLOSED' ? 100 : 0),
-            'overdue' => $task['overdue'] ?? false,
-            'can' => ['move' => $task['can']['move'] ?? false, 'edit' => false, 'link' => false],
-            'lock' => null,
-        ];
-    }
-
-    /**
      * @param  \Illuminate\Support\Collection<int,object>  $workstreams
      * @return array<string,mixed>
      */
@@ -1262,7 +1082,7 @@ final class GanttFeedService
             'start' => $m->target_date, 'due' => $m->target_date, 'has_time' => false,
             'progress' => strtoupper((string) $m->status) === 'COMPLETED' ? 100 : 0,
             'overdue' => $m->target_date < $today && strtoupper((string) $m->status) !== 'COMPLETED',
-            // The route that moves a milestone asks for a privileged role (and, for a Support Project, the project's own authority inside): until that gate is widened, only a privileged viewer can.
+            // The route that moves a milestone asks for a privileged role (the project's own people are not enough): until that gate is widened, only a privileged viewer can.
             'can' => ['move' => $privileged, 'edit' => $privileged, 'link' => false],
             'lock' => null,
             'version' => ['target_date' => $m->target_date],

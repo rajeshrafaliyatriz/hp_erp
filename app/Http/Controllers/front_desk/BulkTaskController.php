@@ -161,7 +161,7 @@ class BulkTaskController extends Controller
 
                 $projectId = null;
                 if ($projectRef !== '') {
-                    $projectId = $this->resolveProjectId($sub_institute_id, $projectRef, $user_id);
+                    $projectId = $this->resolveProjectId($sub_institute_id, $projectRef);
                     if ($projectId === null) {
                         $skippedTasks[] = $this->buildSkippedTaskDetail($rowNum, 'Project code not found for this tenant', [
                             'task_title' => $taskTitle,
@@ -672,7 +672,7 @@ class BulkTaskController extends Controller
      * Match a CSV "project" cell against this tenant's projects — code first
      * (unique per tenant), name as a fallback for sheets filled in by hand.
      */
-    private function resolveProjectId($subInstituteId, string $projectRef, $userId = 0): ?int
+    private function resolveProjectId($subInstituteId, string $projectRef): ?int
     {
         $projectRef = strtolower(trim($projectRef));
 
@@ -686,11 +686,6 @@ class BulkTaskController extends Controller
                 ->where('sub_institute_id', $subInstituteId)
                 ->whereRaw('LOWER(name) = ?', [$projectRef])
                 ->first();
-        }
-
-        // A Support Project the importer may not see is "not found", like another organisation's (Docs/support-projects/CONTRACT.md D12).
-        if ($project && ! \App\Services\TaskManagement\ProjectVisibility::for((int) $userId, (int) $subInstituteId)->canSee($project)) {
-            return null;
         }
 
         return $project ? (int) $project->id : null;

@@ -111,16 +111,12 @@ class GanttWorkstreamFilterTest extends TestCase
         $milestoneB = $this->milestoneRow($this->project, 'M of B', $this->admin, '2026-12-31');
         DB::table('task_management_milestones')->where('id', $milestoneB)->update(['workstream_id' => $this->b]);
         $milestoneProject = $this->milestoneRow($this->project, 'M of the project', $this->admin, '2027-01-05');
-        $org = $this->org();
-        $ticket = $this->ticket(['organization_id' => $org]);
-        DB::table('task_management_project_tickets')->insert(['sub_institute_id' => $this->T, 'project_id' => $this->project, 'ticket_id' => $ticket, 'created_by' => $this->admin, 'created_at' => now(), 'updated_at' => now()]);
 
         $all = $this->keys($this->feed());
         $this->assertContains("milestone:{$milestoneProject}", $all);
-        $this->assertContains("ticket:{$ticket}", $all);
 
         $filtered = $this->feed(['workstream_id' => [$this->a1]]);
-        $this->assertSame(["project:{$this->project}", "workstream:{$this->a}", "workstream:{$this->a1}", "task:{$this->inA1}", "milestone:{$milestoneA1}"], $this->keys($filtered), 'the milestone of A1 stays; the others and the ticket have no place in A1');
+        $this->assertSame(["project:{$this->project}", "workstream:{$this->a}", "workstream:{$this->a1}", "task:{$this->inA1}", "milestone:{$milestoneA1}"], $this->keys($filtered), 'the milestone of A1 stays; the others have no place in A1');
         $this->assertSame("workstream:{$this->a1}", array_column($filtered['rows'], null, 'key')["milestone:{$milestoneA1}"]['parent']);
     }
 

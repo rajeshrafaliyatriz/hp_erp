@@ -14,11 +14,12 @@ use Tests\TestCase;
  * The fixture (linked tasks on), Ann looking at everything she may see:
  *   filedGiven    filed in the project, given by Dan                   project + assigned
  *   filedOwn      filed in the project, given and made by Ann          project
+ *   filedTicket   filed in the project, the task of a ticket (Dan's)   project + assigned + ticket
  *   freeOwn       filed in none, given and made by Ann                 personal
  *   freeGiven     filed in none, given and made by Dan                 assigned
  *   freeTicket    filed in none, the task of a ticket (made by Dan)    assigned + ticket
  *   freeEvent     filed in none, the task of a calendar event (Ann's)  personal + event
- * and a ticket row, a milestone row and an event row of the project.
+ * and a milestone row and an event row of the project. (There are no ticket rows: a ticket is drawn as the task that stands for it, through the `ticket` lens.)
  */
 class GanttTypesLensTest extends TestCase
 {
@@ -31,7 +32,7 @@ class GanttTypesLensTest extends TestCase
     private int $freeGiven;
     private int $freeTicket;
     private int $freeEvent;
-    private int $ticketRow;
+    private int $filedTicket;
     private int $milestone;
     private int $eventRow;
 
@@ -43,7 +44,7 @@ class GanttTypesLensTest extends TestCase
         LinkedTaskService::forgetTableCache();
 
         $org = $this->org();
-        $this->project = $this->project(['name' => 'Rollout', 'project_kind' => 'SUPPORT', 'crm_organization_id' => $this->org(), 'created_by' => $this->admin, 'manager_id' => $this->ann]);
+        $this->project = $this->project(['name' => 'Rollout', 'crm_organization_id' => $this->org(), 'created_by' => $this->admin, 'manager_id' => $this->ann]);
         $this->filedGiven = $this->task(['task_title' => 'Filed, given']);
         $this->fileTask($this->project, $this->filedGiven);
         $this->filedOwn = $this->task(['task_title' => 'Filed, own', 'task_allocated' => $this->ann, 'created_by' => $this->ann]);
@@ -60,8 +61,9 @@ class GanttTypesLensTest extends TestCase
         ]);
         $this->link($this->freeEvent, LinkedTaskService::EVENT, $looseEvent);
 
-        $this->ticketRow = $this->ticket(['organization_id' => $org]);
-        DB::table('task_management_project_tickets')->insert(['sub_institute_id' => $this->T, 'project_id' => $this->project, 'ticket_id' => $this->ticketRow, 'created_by' => $this->admin, 'created_at' => now(), 'updated_at' => now()]);
+        $this->filedTicket = $this->task(['task_title' => 'Filed, a ticket\'s']);
+        $this->fileTask($this->project, $this->filedTicket);
+        $this->link($this->filedTicket, LinkedTaskService::TICKET, $this->ticket(['organization_id' => $org]));
         $this->milestone = $this->milestoneRow($this->project, 'Go live', $this->admin);
         $this->eventRow = (int) DB::table('task_management_calendar_events')->insertGetId([
             'sub_institute_id' => $this->T, 'syear' => $this->YEAR, 'title' => 'Workshop', 'start_at' => '2026-12-19 10:00:00', 'end_at' => '2026-12-19 11:00:00', 'all_day' => 0,
@@ -77,7 +79,7 @@ class GanttTypesLensTest extends TestCase
 
     private function feed(array $query = []): array
     {
-        $response = $this->api('GET', 'task-management/gantt', $this->ann, $query + ['all_visible' => 1, 'include' => 'tickets,milestones,unfiled,events']);
+        $response = $this->api('GET', 'task-management/gantt', $this->ann, $query + ['all_visible' => 1, 'include' => 'milestones,unfiled,events']);
         $this->assertSame(200, $response->status(), $response->getContent());
 
         return $response->json('data');
@@ -95,12 +97,13 @@ class GanttTypesLensTest extends TestCase
         $types = fn (int $id) => $by["task:{$id}"]['types'];
 
         $this->assertEqualsCanonicalizing(['project', 'assigned'], $types($this->filedGiven));
+        $this->assertEqualsCanonicalizing(['project', 'assigned', 'ticket'], $types($this->filedTicket), 'a ticket\'s task that is filed in a project is a task row of that project with the ticket lens');
         $this->assertSame(['project'], $types($this->filedOwn));
         $this->assertSame(['personal'], $types($this->freeOwn));
         $this->assertSame(['assigned'], $types($this->freeGiven));
         $this->assertEqualsCanonicalizing(['assigned', 'ticket'], $types($this->freeTicket));
         $this->assertEqualsCanonicalizing(['personal', 'event'], $types($this->freeEvent));
-        $this->assertSame(['ticket'], $by["ticket:{$this->ticketRow}"]['types']);
+        $this->assertSame([], array_values(array_filter(array_keys($by), fn ($k) => str_starts_with($k, 'ticket:'))), 'no ticket rows');
         $this->assertSame(['milestone'], $by["milestone:{$this->milestone}"]['types']);
         $this->assertCount(1, array_filter(array_keys($by), fn ($k) => str_starts_with($k, 'event:')), 'the event of a task is the task; the workshop is the only event row');
         $this->assertSame(['event'], $by["event:{$this->eventRow}"]['types']);
@@ -110,14 +113,14 @@ class GanttTypesLensTest extends TestCase
     {
         $this->assertSame(["task:{$this->freeOwn}"], array_values(array_filter($this->content($this->feed(['types' => ['personal']])), fn ($k) => $k === "task:{$this->freeOwn}")));
         $this->assertEqualsCanonicalizing(["task:{$this->freeOwn}", "task:{$this->freeEvent}"], $this->content($this->feed(['types' => ['personal']])));
-        $this->assertEqualsCanonicalizing(["task:{$this->filedGiven}", "task:{$this->freeGiven}", "task:{$this->freeTicket}"], $this->content($this->feed(['types' => ['assigned']])));
-        $this->assertEqualsCanonicalizing(["task:{$this->filedGiven}", "task:{$this->filedOwn}"], $this->content($this->feed(['types' => ['project']])));
-        $this->assertEqualsCanonicalizing(["task:{$this->freeTicket}", "ticket:{$this->ticketRow}"], $this->content($this->feed(['types' => ['ticket']])));
+        $this->assertEqualsCanonicalizing(["task:{$this->filedGiven}", "task:{$this->freeGiven}", "task:{$this->freeTicket}", "task:{$this->filedTicket}"], $this->content($this->feed(['types' => ['assigned']])));
+        $this->assertEqualsCanonicalizing(["task:{$this->filedGiven}", "task:{$this->filedOwn}", "task:{$this->filedTicket}"], $this->content($this->feed(['types' => ['project']])));
+        $this->assertEqualsCanonicalizing(["task:{$this->freeTicket}", "task:{$this->filedTicket}"], $this->content($this->feed(['types' => ['ticket']])));
         $this->assertEqualsCanonicalizing(["task:{$this->freeEvent}", "event:{$this->eventRow}"], $this->content($this->feed(['types' => ['event']])));
         $this->assertSame(["milestone:{$this->milestone}"], $this->content($this->feed(['types' => ['milestone']])));
         // OR: the union of two lenses.
         $this->assertEqualsCanonicalizing(["milestone:{$this->milestone}", "task:{$this->freeOwn}", "task:{$this->freeEvent}"], $this->content($this->feed(['types' => ['milestone', 'personal']])));
-        $this->assertEqualsCanonicalizing(["task:{$this->filedGiven}", "task:{$this->filedOwn}", "task:{$this->freeGiven}", "task:{$this->freeTicket}"], $this->content($this->feed(['types' => 'project,assigned'])), 'a comma list is a list');
+        $this->assertEqualsCanonicalizing(["task:{$this->filedGiven}", "task:{$this->filedOwn}", "task:{$this->filedTicket}", "task:{$this->freeGiven}", "task:{$this->freeTicket}"], $this->content($this->feed(['types' => 'project,assigned'])), 'a comma list is a list');
     }
 
     public function test_one_task_is_one_row_however_many_lenses_it_has(): void
@@ -126,7 +129,7 @@ class GanttTypesLensTest extends TestCase
         $ids = array_column(array_filter($feed['rows'], fn ($r) => $r['kind'] === 'task'), 'id');
 
         $this->assertSame(array_unique($ids), $ids, 'no task id twice');
-        $this->assertCount(6, $ids);
+        $this->assertCount(7, $ids);
         $this->assertCount(1, array_filter($ids, fn ($id) => (int) $id === $this->filedGiven), 'a task with two lenses that were both asked for is one row');
     }
 

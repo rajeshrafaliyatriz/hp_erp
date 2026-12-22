@@ -421,12 +421,6 @@ class CalendarController extends Controller
 
         // `include=people` (S18): a company's schedule can also list the events linked to the live people of that company, each tagged with personId / personName.
         // The people are read in ONE query, tenant scoped (an id of another tenant's company finds none), so the number of queries does not depend on how many people there are.
-        // The events linked to a Support Project the viewer may not see are not listed: the answer is the one for a project that is not there (Docs/support-projects/CONTRACT.md D12;
-        // found by the probe of Track A2, 16 Dec 2026: this reader named a hidden project's events, with title, time and owner, to any colleague).
-        if ($this->linksToHiddenProject($context, $linkedType, $linkedId)) {
-            return $this->ok('Linked events retrieved successfully.', ['entries' => []]);
-        }
-
         $people = strtoupper($linkedType) === 'ORGANIZATION' && \App\Domain\Crm\Contacts\CompanyPeople::wanted($request)
             ? \App\Domain\Crm\Contacts\CompanyPeople::of((int) $context['sub_institute_id'], $linkedId)
             : null;
@@ -640,23 +634,6 @@ class CalendarController extends Controller
         return $attributes;
     }
 
-    /** Is this PROJECT or WORKSTREAM a Support Project that the viewer may not see? Any other kind of link, and a record that does not exist, is "no" (the old behaviour). */
-    private function linksToHiddenProject(array $context, string $linkedType, int $linkedId): bool
-    {
-        $type = strtoupper($linkedType);
-        if ($type !== 'PROJECT' && $type !== 'WORKSTREAM') {
-            return false;
-        }
-
-        $project = $type === 'PROJECT'
-            ? DB::table('task_management_projects')->where('id', $linkedId)->where('sub_institute_id', $context['sub_institute_id'])->first(['id', 'created_by', 'manager_id', 'sponsor_id'])
-            : DB::table('task_management_workstreams as w')->join('task_management_projects as p', 'p.id', '=', 'w.project_id')
-                ->where('w.id', $linkedId)->where('p.sub_institute_id', $context['sub_institute_id'])->first(['p.id', 'p.created_by', 'p.manager_id', 'p.sponsor_id']);
-
-        return $project !== null
-            && ! \App\Services\TaskManagement\ProjectVisibility::for((int) $context['user_id'], (int) $context['sub_institute_id'])->canSee($project);
-    }
-
     /**
      * The linked row must actually exist, in THIS tenant, or the pointer is
      * a lie nobody can click through. Mirrors DependencyController's own
@@ -675,14 +652,13 @@ class CalendarController extends Controller
                 ->where('id', $id)
                 ->where('sub_institute_id', $context['sub_institute_id'])
                 ->where('syear', $context['syear'])
-                ->exists()
-                && \App\Services\TaskManagement\ProjectVisibility::for((int) $context['user_id'], (int) $context['sub_institute_id'])->canSeeId($id, (string) $context['syear']),
-            'WORKSTREAM' => tap(DB::table('task_management_workstreams as w')
+                ->exists(),
+            'WORKSTREAM' => DB::table('task_management_workstreams as w')
                 ->join('task_management_projects as p', 'p.id', '=', 'w.project_id')
                 ->where('w.id', $id)
                 ->where('p.sub_institute_id', $context['sub_institute_id'])
-                ->where('p.syear', $context['syear']),
-                fn ($query) => \App\Services\TaskManagement\ProjectVisibility::for((int) $context['user_id'], (int) $context['sub_institute_id'])->whereVisible($query, 'p'))->exists(),
+                ->where('p.syear', $context['syear'])
+                ->exists(),
             'TASK' => DB::table('task')
                 ->where('id', $id)
                 ->where('sub_institute_id', $context['sub_institute_id'])

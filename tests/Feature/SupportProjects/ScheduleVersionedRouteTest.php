@@ -3,7 +3,6 @@
 namespace Tests\Feature\SupportProjects;
 
 use App\Services\TaskManagement\LinkedTaskService;
-use App\Services\TaskManagement\SupportProjects;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -254,7 +253,7 @@ class ScheduleVersionedRouteTest extends TestCase
         $this->assertSame('2026-12-22', $this->taskRow($held)->task_date);
 
         Schema::table('task_management_projects', fn ($table) => $table->dropColumn('archived_at'));
-        SupportProjects::forget();
+        \App\Services\TaskManagement\TaskEditAccess::forgetSchema();
 
         $this->move($held, $this->pm, $this->gantt(['due_date' => '2026-12-30']))->assertStatus(403);
         $this->assertSame('2026-12-22', $this->taskRow($held)->task_date, 'nothing moved');

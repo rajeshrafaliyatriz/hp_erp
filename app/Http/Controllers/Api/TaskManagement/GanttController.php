@@ -11,19 +11,17 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 /**
- * GET /task-management/gantt (Docs/support-projects/CONTRACT.md D7, section 5): the one read behind the reusable Gantt.
+ * GET /task-management/gantt: the one read behind the reusable Gantt.
  *
- *   project_id | project_ids[]      the projects to draw (a hidden or missing one makes the answer 404)
- *   include_children=1              a main project's Support Projects too, as a group beside its own work
- *   include_archived=1              ... including the archived ones
+ *   project_id | project_ids[]      the projects to draw (one that is missing, or of another organisation or school year, makes the answer 404)
  *   assignee_id | assignee_id[]     only these people's tasks
  *   status | status[]               only these statuses (PENDING, IN-PROGRESS, ON HOLD, COMPLETED, or the organisation's own)
  *   department_id                   only the tasks of people of that department (the assignee's department, as every other task reader means it)
  *   from, to                        a window (YYYY-MM-DD): tasks that touch it, and undated ones; milestones inside it
- *   include=tickets,milestones,dependencies   what comes with the tasks (these three when absent; `none` for none); `unfiled` and `events` are asked for by name (below)
+ *   include=milestones,dependencies   what comes with the tasks (these two when absent; `none` for none); `unfiled` and `events` are asked for by name (below)
  *
- * AND, FOR THE UNIFIED TIMELINE (Docs/project-management-merge/CONTRACT.md 3.4; every one optional: a call without them is answered exactly as it always was):
- *   all_visible=1                   a third way to say what to draw: every project that is not archived and that this viewer may see
+ * AND, FOR THE UNIFIED TIMELINE (Docs/project-management-merge/CONTRACT.md 3.4; every one optional: a call without them is answered as the plain feed answers):
+ *   all_visible=1                   a third way to say what to draw: every project of the organisation that is not archived
  *   workstream_id | workstream_id[] only these workstreams (and the ones under them); the workstreams above them stay so the tree holds together
  *   types | types[]                 the lenses to keep, OR-combined: project, personal, assigned, ticket, event, milestone. One task is one row however many lenses it has
  *   include=...,unfiled             tasks that are filed in no project, under one group row per person: the viewer's OWN (assigned to, given by or made by her) unless `assignee_id[]`
@@ -33,6 +31,8 @@ use Illuminate\Validation\Rule;
  *
  * At least one of a project, a person, a department and all_visible is needed: "everything the organisation has" is not a Gantt. The answer is {meta, rows, dependencies, unscheduled};
  * see GanttFeedService for what each row carries and for what it never shows.
+ *
+ * An old page may still send `include_children`, `include_archived` or `include=tickets`: they are accepted and ignored (there are no child projects and no ticket rows any more).
  */
 class GanttController extends Controller
 {
@@ -59,8 +59,6 @@ class GanttController extends Controller
             'project_id' => 'nullable|integer|min:1',
             'project_ids' => 'nullable|array|max:50',
             'project_ids.*' => 'integer|min:1',
-            'include_children' => 'nullable|boolean',
-            'include_archived' => 'nullable|boolean',
             'assignee_id' => 'nullable|array|max:100',
             'assignee_id.*' => 'integer|min:1',
             'status' => 'nullable|array|max:20',
@@ -93,8 +91,6 @@ class GanttController extends Controller
 
         $outcome = $this->feed->build($context, [
             'project_ids' => $projectIds,
-            'include_children' => $request->boolean('include_children'),
-            'include_archived' => $request->boolean('include_archived'),
             'assignee_ids' => $assignees,
             'statuses' => array_values(array_filter($input['status'], fn ($s) => trim((string) $s) !== '')),
             'department_id' => $departmentId,

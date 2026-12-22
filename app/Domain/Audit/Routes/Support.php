@@ -5,15 +5,14 @@
  * The events are the types of `../Catalogue/Support.php`. No controller is edited.
  *
  * Not declared on purpose, because the CRM controllers already write an event of their own for them (HasCrmAuditTrail / EventRecorder): PUT and DELETE of tickets, FAQs and service
- * contracts, and the support-queue claim. The Support Projects routes are the Task Management ProjectController under another prefix, so they are declared by "METHOD uri" with the
- * `support.*` types (the floor files them under module `support` by path, see config/audit.php floor.paths).
+ * contracts, and the support-queue claim. (The Support Projects routes are gone: the sub-module was removed on 22 Dec 2026. Their `support.project_*` event types stay in the catalogue so
+ * the events already stored still render.)
  */
 
 $ticket = ['table' => 'crm_tickets', 'tenant' => 'sub_institute_id', 'label' => ['title']];
 $faq = ['table' => 'crm_faqs', 'tenant' => 'sub_institute_id', 'label' => ['question']];
 $contract = ['table' => 'crm_service_contracts', 'tenant' => 'sub_institute_id', 'label' => ['subject']];
 $sla = ['table' => 'crm_sla_policies', 'tenant' => 'sub_institute_id', 'label' => ['priority']];
-$project = ['table' => 'task_management_projects', 'tenant' => 'sub_institute_id', 'label' => ['name'], 'confidential' => ['column' => 'project_kind', 'values' => ['SUPPORT']]];
 
 return [
     // ------------------------------------------------------------------ tickets
@@ -41,11 +40,4 @@ return [
     'POST api/crm/sla-policies' => $sla + ['type' => 'support.sla_policy_saved', 'create' => true],
     'PATCH api/crm/sla-policies/{id}/escalation' => $sla + ['type' => 'support.sla_policy_escalation_changed'],
     'DELETE api/crm/sla-policies/{id}' => $sla + ['type' => 'support.sla_policy_removed'],
-
-    // ----------------------------------------------------------- support projects
-    'POST api/support-projects' => $project + ['type' => 'support.project_created', 'create' => true],
-    'PUT api/support-projects/{id}' => $project + ['type' => 'support.project_updated'],
-    'POST api/support-projects/{id}/archive' => $project + ['type' => 'support.project_archived'],
-    'POST api/support-projects/{id}/tickets' => $project + ['type' => 'support.project_ticket_linked'],
-    'DELETE api/support-projects/{id}/tickets/{ticketId}' => $project + ['type' => 'support.project_ticket_unlinked'],
 ];

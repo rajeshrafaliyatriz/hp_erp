@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 /**
  * Project Management merge, Track A, 3.4 (fixes): the status filter of the Gantt folds the three spellings of "in progress" exactly as WorkspaceController::index() does (lines 129-131: the
- * list behind the Analytics chart), for every call; and, for the unified timeline, it applies to tickets, events and milestones in the task vocabulary where it has a meaning.
+ * list behind the Analytics chart), for every call; and, for the unified timeline, it applies to events and milestones in the task vocabulary where it has a meaning.
  */
 class GanttStatusFoldingTest extends TestCase
 {
@@ -80,37 +80,28 @@ class GanttStatusFoldingTest extends TestCase
         $this->assertEqualsCanonicalizing(["task:{$hyphen}", "task:{$space}"], array_values(array_filter(array_column($unified, 'key'), fn ($k) => str_starts_with($k, 'task:'))));
     }
 
-    public function test_the_unified_timeline_reads_the_status_of_a_ticket_a_milestone_and_an_event_in_the_vocabulary_of_tasks(): void
+    public function test_the_unified_timeline_reads_the_status_of_a_milestone_in_the_vocabulary_of_tasks(): void
     {
-        $org = $this->org();
-        $open = $this->ticket(['organization_id' => $org, 'status' => 'Open']);
-        $closed = $this->ticket(['organization_id' => $org, 'status' => 'Closed']);
-        foreach ([$open, $closed] as $ticket) {
-            DB::table('task_management_project_tickets')->insert(['sub_institute_id' => $this->T, 'project_id' => $this->project, 'ticket_id' => $ticket, 'created_by' => $this->admin, 'created_at' => now(), 'updated_at' => now()]);
-        }
         $upcoming = $this->milestoneRow($this->project, 'Upcoming', $this->admin);
         $reached = $this->milestoneRow($this->project, 'Reached', $this->admin);
         DB::table('task_management_milestones')->where('id', $reached)->update(['status' => 'COMPLETED']);
         $task = $this->filed('Task', 'PENDING');
 
-        $keys = fn (array $q) => array_column($this->api('GET', 'task-management/gantt', $this->admin, $q + ['project_id' => $this->project, 'include' => 'tickets,milestones,unfiled'])->json('data.rows'), 'key');
+        $keys = fn (array $q) => array_column($this->api('GET', 'task-management/gantt', $this->admin, $q + ['project_id' => $this->project, 'include' => 'milestones,unfiled'])->json('data.rows'), 'key');
 
-        $this->assertEqualsCanonicalizing(["project:{$this->project}", "task:{$task}", "ticket:{$open}", "milestone:{$upcoming}"], $keys(['status' => 'PENDING']));
-        $this->assertEqualsCanonicalizing(["project:{$this->project}", "ticket:{$closed}", "milestone:{$reached}"], $keys(['status' => 'COMPLETED']));
+        $this->assertEqualsCanonicalizing(["project:{$this->project}", "task:{$task}", "milestone:{$upcoming}"], $keys(['status' => 'PENDING']));
+        $this->assertEqualsCanonicalizing(["project:{$this->project}", "milestone:{$reached}"], $keys(['status' => 'COMPLETED']));
         $this->assertSame(["project:{$this->project}"], $keys(['status' => 'IN-PROGRESS']), 'nothing there is in progress; the named project is still drawn');
     }
 
-    public function test_a_call_that_asks_for_nothing_new_leaves_tickets_and_milestones_unfiltered_as_it_always_did(): void
+    public function test_a_call_that_asks_for_nothing_new_leaves_milestones_unfiltered_as_it_always_did(): void
     {
-        $org = $this->org();
-        $closed = $this->ticket(['organization_id' => $org, 'status' => 'Closed']);
-        DB::table('task_management_project_tickets')->insert(['sub_institute_id' => $this->T, 'project_id' => $this->project, 'ticket_id' => $closed, 'created_by' => $this->admin, 'created_at' => now(), 'updated_at' => now()]);
         $milestone = $this->milestoneRow($this->project, 'Upcoming', $this->admin);
         $task = $this->filed('Done', 'COMPLETED');
         $this->filed('Pending', 'PENDING');
 
         $keys = array_column($this->api('GET', 'task-management/gantt', $this->admin, ['project_id' => $this->project, 'status' => 'COMPLETED'])->json('data.rows'), 'key');
 
-        $this->assertEqualsCanonicalizing(["project:{$this->project}", "task:{$task}", "ticket:{$closed}", "milestone:{$milestone}"], $keys, 'only the tasks are filtered by the status, as before');
+        $this->assertEqualsCanonicalizing(["project:{$this->project}", "task:{$task}", "milestone:{$milestone}"], $keys, 'only the tasks are filtered by the status, as before');
     }
 }

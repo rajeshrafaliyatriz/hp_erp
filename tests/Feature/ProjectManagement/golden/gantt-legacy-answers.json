@@ -30,7 +30,6 @@
                     "name": "Main project",
                     "code": "PRJ-00001",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-02-28",
@@ -423,59 +422,6 @@
                     "position": 10
                 },
                 {
-                    "key": "ticket:3",
-                    "id": "3",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:1",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Wait For Response",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "3",
-                        "name": "Bob Colleague"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "16",
-                        "title": null,
-                        "status": "ON HOLD",
-                        "assignee": {
-                            "id": "3",
-                            "name": "Bob Colleague"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 11
-                },
-                {
                     "key": "milestone:1",
                     "id": "1",
                     "order": "milestone",
@@ -498,7 +444,7 @@
                     "version": {
                         "target_date": "2026-12-20"
                     },
-                    "position": 12
+                    "position": 11
                 },
                 {
                     "key": "milestone:2",
@@ -523,7 +469,7 @@
                     "version": {
                         "target_date": "2027-02-15"
                     },
-                    "position": 13
+                    "position": 12
                 }
             ],
             "dependencies": [
@@ -618,7 +564,7 @@
             ]
         }
     },
-    "main project with its children, admin": {
+    "main project, the old children flag, admin": {
         "status": 200,
         "data": {
             "meta": {
@@ -630,7 +576,7 @@
                 ],
                 "range": {
                     "from": "2026-12-01",
-                    "to": "2027-03-31"
+                    "to": "2027-02-28"
                 },
                 "viewer": {
                     "id": "1",
@@ -649,7 +595,6 @@
                     "name": "Main project",
                     "code": "PRJ-00001",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-02-28",
@@ -1042,59 +987,6 @@
                     "position": 10
                 },
                 {
-                    "key": "ticket:3",
-                    "id": "3",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:1",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Wait For Response",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "3",
-                        "name": "Bob Colleague"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "16",
-                        "title": null,
-                        "status": "ON HOLD",
-                        "assignee": {
-                            "id": "3",
-                            "name": "Bob Colleague"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 11
-                },
-                {
                     "key": "milestone:1",
                     "id": "1",
                     "order": "milestone",
@@ -1117,7 +1009,7 @@
                     "version": {
                         "target_date": "2026-12-20"
                     },
-                    "position": 12
+                    "position": 11
                 },
                 {
                     "key": "milestone:2",
@@ -1142,364 +1034,7 @@
                     "version": {
                         "target_date": "2027-02-15"
                     },
-                    "position": 13
-                },
-                {
-                    "key": "project:2",
-                    "id": "2",
-                    "order": "project",
-                    "kind": "project",
-                    "parent": "project:1",
-                    "title": "A rollout",
-                    "name": "A rollout",
-                    "code": "PRJ-00002",
-                    "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
-                    "customer": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "start": "2026-12-10",
-                    "due": "2027-03-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 2,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 2,
-                        "overdue": 1
-                    },
-                    "overdue": false,
-                    "archived": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 14
-                },
-                {
-                    "key": "workstream:4",
-                    "id": "4",
-                    "order": "workstream",
-                    "kind": "workstream",
-                    "parent": "project:2",
-                    "title": "Rollout steps",
-                    "name": "Rollout steps",
-                    "code": null,
-                    "status": "PLANNING",
-                    "workstream_kind": "DELIVERY",
-                    "start": "2026-12-15",
-                    "due": "2026-12-19",
-                    "summary": {
-                        "start": "2026-12-15",
-                        "due": "2026-12-19"
-                    },
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 1,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 1
-                    },
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 15
-                },
-                {
-                    "key": "task:9",
-                    "id": "9",
-                    "order": "task",
-                    "kind": "task",
-                    "parent": "workstream:4",
-                    "title": "Rollout step one",
-                    "status": "PENDING",
-                    "assignee": {
-                        "id": "8",
-                        "name": "Mia Member",
-                        "department": null,
-                        "department_id": null
-                    },
-                    "start": "2026-12-15",
-                    "due": "2026-12-19",
-                    "has_time": false,
-                    "inverted": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "source": null,
-                    "lock": null,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": true
-                    },
-                    "version": {
-                        "planned_start_date": "2026-12-15",
-                        "due_date": "2026-12-19"
-                    },
-                    "workstream_id": "4",
-                    "project_id": "2",
-                    "position": 16
-                },
-                {
-                    "key": "task:10",
-                    "id": "10",
-                    "order": "task",
-                    "kind": "task",
-                    "parent": "project:2",
-                    "title": "Rollout step two (late)",
-                    "status": "PENDING",
-                    "assignee": {
-                        "id": "8",
-                        "name": "Mia Member",
-                        "department": null,
-                        "department_id": null
-                    },
-                    "start": null,
-                    "due": "2026-12-05",
-                    "has_time": false,
-                    "inverted": false,
-                    "progress": 0,
-                    "overdue": true,
-                    "source": null,
-                    "lock": null,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": true
-                    },
-                    "version": {
-                        "planned_start_date": null,
-                        "due_date": "2026-12-05"
-                    },
-                    "workstream_id": null,
-                    "project_id": "2",
-                    "position": 17
-                },
-                {
-                    "key": "ticket:1",
-                    "id": "1",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Open",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "15",
-                        "title": null,
-                        "status": "PENDING",
-                        "assignee": {
-                            "id": "2",
-                            "name": "Ann Assignee"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 18
-                },
-                {
-                    "key": "ticket:2",
-                    "id": "2",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Closed",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": null,
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 100,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 19
-                },
-                {
-                    "key": "milestone:3",
-                    "id": "3",
-                    "order": "milestone",
-                    "kind": "milestone",
-                    "parent": "project:2",
-                    "title": "Go live",
-                    "name": "Go live",
-                    "status": "UPCOMING",
-                    "start": "2027-01-31",
-                    "due": "2027-01-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": false
-                    },
-                    "lock": null,
-                    "version": {
-                        "target_date": "2027-01-31"
-                    },
-                    "position": 20
-                },
-                {
-                    "key": "project:3",
-                    "id": "3",
-                    "order": "project",
-                    "kind": "project",
-                    "parent": "project:1",
-                    "title": "B rollout",
-                    "name": "B rollout",
-                    "code": "PRJ-00003",
-                    "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
-                    "customer": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "start": "2026-12-01",
-                    "due": "2027-03-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 1,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 1,
-                        "overdue": 0
-                    },
-                    "overdue": false,
-                    "archived": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 21
-                },
-                {
-                    "key": "workstream:5",
-                    "id": "5",
-                    "order": "workstream",
-                    "kind": "workstream",
-                    "parent": "project:3",
-                    "title": "Empty stream",
-                    "name": "Empty stream",
-                    "code": null,
-                    "status": "PLANNING",
-                    "workstream_kind": "DELIVERY",
-                    "start": null,
-                    "due": null,
-                    "summary": {
-                        "start": null,
-                        "due": null
-                    },
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 0,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 0
-                    },
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 22
-                },
-                {
-                    "key": "task:11",
-                    "id": "11",
-                    "order": "task",
-                    "kind": "task",
-                    "parent": "project:3",
-                    "title": "Other rollout work",
-                    "status": "PENDING",
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee",
-                        "department": "Dept One",
-                        "department_id": "1"
-                    },
-                    "start": null,
-                    "due": "2026-12-20",
-                    "has_time": false,
-                    "inverted": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "source": null,
-                    "lock": null,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": true
-                    },
-                    "version": {
-                        "planned_start_date": null,
-                        "due_date": "2026-12-20"
-                    },
-                    "workstream_id": null,
-                    "project_id": "3",
-                    "position": 23
+                    "position": 12
                 }
             ],
             "dependencies": [
@@ -1554,19 +1089,6 @@
                     "state": "incomplete",
                     "implied_date": null,
                     "blocking": true
-                },
-                {
-                    "id": "5",
-                    "type": "FS",
-                    "lag_days": 0,
-                    "predecessor": "9",
-                    "successor": "10",
-                    "predecessor_key": "task:9",
-                    "successor_key": "task:10",
-                    "project_id": "2",
-                    "state": "violated",
-                    "implied_date": "2026-12-20",
-                    "blocking": true
                 }
             ],
             "unscheduled": [
@@ -1607,7 +1129,7 @@
             ]
         }
     },
-    "main project with its children, bob": {
+    "main project, the old children flag, bob": {
         "status": 200,
         "data": {
             "meta": {
@@ -1638,7 +1160,6 @@
                     "name": "Main project",
                     "code": "PRJ-00001",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-02-28",
@@ -2018,6 +1539,16 @@
                     },
                     "workstream_id": null,
                     "project_id": "1",
+                    "project_ids": [
+                        "1",
+                        "2"
+                    ],
+                    "also_in": [
+                        {
+                            "id": "2",
+                            "name": "A rollout"
+                        }
+                    ],
                     "position": 10
                 },
                 {
@@ -2056,62 +1587,6 @@
                     "position": 11
                 },
                 {
-                    "key": "ticket:3",
-                    "id": "3",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:1",
-                    "title": "Ticket c",
-                    "ticket_no": "TKT-0003",
-                    "redacted": false,
-                    "status": "Wait For Response",
-                    "priority": "Normal",
-                    "organization": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "assignee": {
-                        "id": "3",
-                        "name": "Bob Colleague"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "16",
-                        "title": "Task of ticket c",
-                        "status": "ON HOLD",
-                        "assignee": {
-                            "id": "3",
-                            "name": "Bob Colleague"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 12
-                },
-                {
                     "key": "milestone:1",
                     "id": "1",
                     "order": "milestone",
@@ -2134,7 +1609,7 @@
                     "version": {
                         "target_date": "2026-12-20"
                     },
-                    "position": 13
+                    "position": 12
                 },
                 {
                     "key": "milestone:2",
@@ -2159,7 +1634,7 @@
                     "version": {
                         "target_date": "2027-02-15"
                     },
-                    "position": 14
+                    "position": 13
                 }
             ],
             "dependencies": [
@@ -2254,7 +1729,7 @@
             ]
         }
     },
-    "main project with its children, the manager of one": {
+    "main project, the old children flag, the manager of another": {
         "status": 200,
         "data": {
             "meta": {
@@ -2266,7 +1741,7 @@
                 ],
                 "range": {
                     "from": "2026-12-01",
-                    "to": "2027-03-31"
+                    "to": "2027-02-28"
                 },
                 "viewer": {
                     "id": "6",
@@ -2285,7 +1760,6 @@
                     "name": "Main project",
                     "code": "PRJ-00001",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-02-28",
@@ -2678,40 +2152,6 @@
                     "position": 10
                 },
                 {
-                    "key": "ticket:3",
-                    "id": "3",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:1",
-                    "title": "Ticket c",
-                    "ticket_no": "TKT-0003",
-                    "redacted": false,
-                    "status": "Wait For Response",
-                    "priority": "Normal",
-                    "organization": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "assignee": {
-                        "id": "3",
-                        "name": "Bob Colleague"
-                    },
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 11
-                },
-                {
                     "key": "milestone:1",
                     "id": "1",
                     "order": "milestone",
@@ -2734,7 +2174,7 @@
                     "version": {
                         "target_date": "2026-12-20"
                     },
-                    "position": 12
+                    "position": 11
                 },
                 {
                     "key": "milestone:2",
@@ -2759,240 +2199,7 @@
                     "version": {
                         "target_date": "2027-02-15"
                     },
-                    "position": 13
-                },
-                {
-                    "key": "project:2",
-                    "id": "2",
-                    "order": "project",
-                    "kind": "project",
-                    "parent": "project:1",
-                    "title": "A rollout",
-                    "name": "A rollout",
-                    "code": "PRJ-00002",
-                    "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
-                    "customer": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "start": "2026-12-10",
-                    "due": "2027-03-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 2,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 2,
-                        "overdue": 1
-                    },
-                    "overdue": false,
-                    "archived": false,
-                    "can": {
-                        "move": false,
-                        "edit": true,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 14
-                },
-                {
-                    "key": "workstream:4",
-                    "id": "4",
-                    "order": "workstream",
-                    "kind": "workstream",
-                    "parent": "project:2",
-                    "title": "Rollout steps",
-                    "name": "Rollout steps",
-                    "code": null,
-                    "status": "PLANNING",
-                    "workstream_kind": "DELIVERY",
-                    "start": "2026-12-15",
-                    "due": "2026-12-19",
-                    "summary": {
-                        "start": "2026-12-15",
-                        "due": "2026-12-19"
-                    },
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 1,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 1
-                    },
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 15
-                },
-                {
-                    "key": "task:9",
-                    "id": "9",
-                    "order": "task",
-                    "kind": "task",
-                    "parent": "workstream:4",
-                    "title": "Rollout step one",
-                    "status": "PENDING",
-                    "assignee": {
-                        "id": "8",
-                        "name": "Mia Member",
-                        "department": null,
-                        "department_id": null
-                    },
-                    "start": "2026-12-15",
-                    "due": "2026-12-19",
-                    "has_time": false,
-                    "inverted": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "source": null,
-                    "lock": null,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": false
-                    },
-                    "version": {
-                        "planned_start_date": "2026-12-15",
-                        "due_date": "2026-12-19"
-                    },
-                    "workstream_id": "4",
-                    "project_id": "2",
-                    "position": 16
-                },
-                {
-                    "key": "task:10",
-                    "id": "10",
-                    "order": "task",
-                    "kind": "task",
-                    "parent": "project:2",
-                    "title": "Rollout step two (late)",
-                    "status": "PENDING",
-                    "assignee": {
-                        "id": "8",
-                        "name": "Mia Member",
-                        "department": null,
-                        "department_id": null
-                    },
-                    "start": null,
-                    "due": "2026-12-05",
-                    "has_time": false,
-                    "inverted": false,
-                    "progress": 0,
-                    "overdue": true,
-                    "source": null,
-                    "lock": null,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": false
-                    },
-                    "version": {
-                        "planned_start_date": null,
-                        "due_date": "2026-12-05"
-                    },
-                    "workstream_id": null,
-                    "project_id": "2",
-                    "position": 17
-                },
-                {
-                    "key": "ticket:1",
-                    "id": "1",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": "Ticket a",
-                    "ticket_no": "TKT-0001",
-                    "redacted": false,
-                    "status": "Open",
-                    "priority": "Normal",
-                    "organization": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee"
-                    },
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 18
-                },
-                {
-                    "key": "ticket:2",
-                    "id": "2",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": "Ticket b",
-                    "ticket_no": "TKT-0002",
-                    "redacted": false,
-                    "status": "Closed",
-                    "priority": "Normal",
-                    "organization": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "assignee": null,
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 100,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 19
-                },
-                {
-                    "key": "milestone:3",
-                    "id": "3",
-                    "order": "milestone",
-                    "kind": "milestone",
-                    "parent": "project:2",
-                    "title": "Go live",
-                    "name": "Go live",
-                    "status": "UPCOMING",
-                    "start": "2027-01-31",
-                    "due": "2027-01-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "version": {
-                        "target_date": "2027-01-31"
-                    },
-                    "position": 20
+                    "position": 12
                 }
             ],
             "dependencies": [
@@ -3046,19 +2253,6 @@
                     "project_id": "1",
                     "state": "incomplete",
                     "implied_date": null,
-                    "blocking": true
-                },
-                {
-                    "id": "5",
-                    "type": "FS",
-                    "lag_days": 0,
-                    "predecessor": "9",
-                    "successor": "10",
-                    "predecessor_key": "task:9",
-                    "successor_key": "task:10",
-                    "project_id": "2",
-                    "state": "violated",
-                    "implied_date": "2026-12-20",
                     "blocking": true
                 }
             ],
@@ -3100,7 +2294,7 @@
             ]
         }
     },
-    "main project with its children and the archived, admin": {
+    "main project, the old children and archived flags, admin": {
         "status": 200,
         "data": {
             "meta": {
@@ -3112,7 +2306,7 @@
                 ],
                 "range": {
                     "from": "2026-12-01",
-                    "to": "2027-03-31"
+                    "to": "2027-02-28"
                 },
                 "viewer": {
                     "id": "1",
@@ -3131,7 +2325,6 @@
                     "name": "Main project",
                     "code": "PRJ-00001",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-02-28",
@@ -3524,59 +2717,6 @@
                     "position": 10
                 },
                 {
-                    "key": "ticket:3",
-                    "id": "3",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:1",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Wait For Response",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "3",
-                        "name": "Bob Colleague"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "16",
-                        "title": null,
-                        "status": "ON HOLD",
-                        "assignee": {
-                            "id": "3",
-                            "name": "Bob Colleague"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 11
-                },
-                {
                     "key": "milestone:1",
                     "id": "1",
                     "order": "milestone",
@@ -3599,7 +2739,7 @@
                     "version": {
                         "target_date": "2026-12-20"
                     },
-                    "position": 12
+                    "position": 11
                 },
                 {
                     "key": "milestone:2",
@@ -3624,402 +2764,7 @@
                     "version": {
                         "target_date": "2027-02-15"
                     },
-                    "position": 13
-                },
-                {
-                    "key": "project:2",
-                    "id": "2",
-                    "order": "project",
-                    "kind": "project",
-                    "parent": "project:1",
-                    "title": "A rollout",
-                    "name": "A rollout",
-                    "code": "PRJ-00002",
-                    "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
-                    "customer": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "start": "2026-12-10",
-                    "due": "2027-03-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 2,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 2,
-                        "overdue": 1
-                    },
-                    "overdue": false,
-                    "archived": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 14
-                },
-                {
-                    "key": "workstream:4",
-                    "id": "4",
-                    "order": "workstream",
-                    "kind": "workstream",
-                    "parent": "project:2",
-                    "title": "Rollout steps",
-                    "name": "Rollout steps",
-                    "code": null,
-                    "status": "PLANNING",
-                    "workstream_kind": "DELIVERY",
-                    "start": "2026-12-15",
-                    "due": "2026-12-19",
-                    "summary": {
-                        "start": "2026-12-15",
-                        "due": "2026-12-19"
-                    },
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 1,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 1
-                    },
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 15
-                },
-                {
-                    "key": "task:9",
-                    "id": "9",
-                    "order": "task",
-                    "kind": "task",
-                    "parent": "workstream:4",
-                    "title": "Rollout step one",
-                    "status": "PENDING",
-                    "assignee": {
-                        "id": "8",
-                        "name": "Mia Member",
-                        "department": null,
-                        "department_id": null
-                    },
-                    "start": "2026-12-15",
-                    "due": "2026-12-19",
-                    "has_time": false,
-                    "inverted": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "source": null,
-                    "lock": null,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": true
-                    },
-                    "version": {
-                        "planned_start_date": "2026-12-15",
-                        "due_date": "2026-12-19"
-                    },
-                    "workstream_id": "4",
-                    "project_id": "2",
-                    "position": 16
-                },
-                {
-                    "key": "task:10",
-                    "id": "10",
-                    "order": "task",
-                    "kind": "task",
-                    "parent": "project:2",
-                    "title": "Rollout step two (late)",
-                    "status": "PENDING",
-                    "assignee": {
-                        "id": "8",
-                        "name": "Mia Member",
-                        "department": null,
-                        "department_id": null
-                    },
-                    "start": null,
-                    "due": "2026-12-05",
-                    "has_time": false,
-                    "inverted": false,
-                    "progress": 0,
-                    "overdue": true,
-                    "source": null,
-                    "lock": null,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": true
-                    },
-                    "version": {
-                        "planned_start_date": null,
-                        "due_date": "2026-12-05"
-                    },
-                    "workstream_id": null,
-                    "project_id": "2",
-                    "position": 17
-                },
-                {
-                    "key": "ticket:1",
-                    "id": "1",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Open",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "15",
-                        "title": null,
-                        "status": "PENDING",
-                        "assignee": {
-                            "id": "2",
-                            "name": "Ann Assignee"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 18
-                },
-                {
-                    "key": "ticket:2",
-                    "id": "2",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Closed",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": null,
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 100,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 19
-                },
-                {
-                    "key": "milestone:3",
-                    "id": "3",
-                    "order": "milestone",
-                    "kind": "milestone",
-                    "parent": "project:2",
-                    "title": "Go live",
-                    "name": "Go live",
-                    "status": "UPCOMING",
-                    "start": "2027-01-31",
-                    "due": "2027-01-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": false
-                    },
-                    "lock": null,
-                    "version": {
-                        "target_date": "2027-01-31"
-                    },
-                    "position": 20
-                },
-                {
-                    "key": "project:3",
-                    "id": "3",
-                    "order": "project",
-                    "kind": "project",
-                    "parent": "project:1",
-                    "title": "B rollout",
-                    "name": "B rollout",
-                    "code": "PRJ-00003",
-                    "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
-                    "customer": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "start": "2026-12-01",
-                    "due": "2027-03-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 1,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 1,
-                        "overdue": 0
-                    },
-                    "overdue": false,
-                    "archived": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 21
-                },
-                {
-                    "key": "workstream:5",
-                    "id": "5",
-                    "order": "workstream",
-                    "kind": "workstream",
-                    "parent": "project:3",
-                    "title": "Empty stream",
-                    "name": "Empty stream",
-                    "code": null,
-                    "status": "PLANNING",
-                    "workstream_kind": "DELIVERY",
-                    "start": null,
-                    "due": null,
-                    "summary": {
-                        "start": null,
-                        "due": null
-                    },
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 0,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 0
-                    },
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 22
-                },
-                {
-                    "key": "task:11",
-                    "id": "11",
-                    "order": "task",
-                    "kind": "task",
-                    "parent": "project:3",
-                    "title": "Other rollout work",
-                    "status": "PENDING",
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee",
-                        "department": "Dept One",
-                        "department_id": "1"
-                    },
-                    "start": null,
-                    "due": "2026-12-20",
-                    "has_time": false,
-                    "inverted": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "source": null,
-                    "lock": null,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": true
-                    },
-                    "version": {
-                        "planned_start_date": null,
-                        "due_date": "2026-12-20"
-                    },
-                    "workstream_id": null,
-                    "project_id": "3",
-                    "position": 23
-                },
-                {
-                    "key": "project:4",
-                    "id": "4",
-                    "order": "project",
-                    "kind": "project",
-                    "parent": "project:1",
-                    "title": "C rollout (archived)",
-                    "name": "C rollout (archived)",
-                    "code": "PRJ-00004",
-                    "status": "ARCHIVED",
-                    "project_kind": "SUPPORT",
-                    "customer": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "start": "2026-12-01",
-                    "due": "2027-03-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 0,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 0,
-                        "overdue": 0
-                    },
-                    "overdue": false,
-                    "archived": true,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 24
+                    "position": 12
                 }
             ],
             "dependencies": [
@@ -4073,19 +2818,6 @@
                     "project_id": "1",
                     "state": "incomplete",
                     "implied_date": null,
-                    "blocking": true
-                },
-                {
-                    "id": "5",
-                    "type": "FS",
-                    "lag_days": 0,
-                    "predecessor": "9",
-                    "successor": "10",
-                    "predecessor_key": "task:9",
-                    "successor_key": "task:10",
-                    "project_id": "2",
-                    "state": "violated",
-                    "implied_date": "2026-12-20",
                     "blocking": true
                 }
             ],
@@ -4158,7 +2890,6 @@
                     "name": "A rollout",
                     "code": "PRJ-00002",
                     "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
                     "customer": {
                         "id": "1",
                         "name": "Acme Ltd"
@@ -4337,71 +3068,6 @@
                     "position": 4
                 },
                 {
-                    "key": "ticket:1",
-                    "id": "1",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": "Ticket a",
-                    "ticket_no": "TKT-0001",
-                    "redacted": false,
-                    "status": "Open",
-                    "priority": "Normal",
-                    "organization": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee"
-                    },
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 5
-                },
-                {
-                    "key": "ticket:2",
-                    "id": "2",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": "Ticket b",
-                    "ticket_no": "TKT-0002",
-                    "redacted": false,
-                    "status": "Closed",
-                    "priority": "Normal",
-                    "organization": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "assignee": null,
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 100,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 6
-                },
-                {
                     "key": "milestone:3",
                     "id": "3",
                     "order": "milestone",
@@ -4424,7 +3090,7 @@
                     "version": {
                         "target_date": "2027-01-31"
                     },
-                    "position": 7
+                    "position": 5
                 }
             ],
             "dependencies": [
@@ -4476,7 +3142,6 @@
                     "name": "A rollout",
                     "code": "PRJ-00002",
                     "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
                     "customer": {
                         "id": "1",
                         "name": "Acme Ltd"
@@ -4655,71 +3320,6 @@
                     "position": 4
                 },
                 {
-                    "key": "ticket:1",
-                    "id": "1",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": "Ticket a",
-                    "ticket_no": "TKT-0001",
-                    "redacted": false,
-                    "status": "Open",
-                    "priority": "Normal",
-                    "organization": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee"
-                    },
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 5
-                },
-                {
-                    "key": "ticket:2",
-                    "id": "2",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": "Ticket b",
-                    "ticket_no": "TKT-0002",
-                    "redacted": false,
-                    "status": "Closed",
-                    "priority": "Normal",
-                    "organization": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "assignee": null,
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 100,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 6
-                },
-                {
                     "key": "milestone:3",
                     "id": "3",
                     "order": "milestone",
@@ -4742,7 +3342,7 @@
                     "version": {
                         "target_date": "2027-01-31"
                     },
-                    "position": 7
+                    "position": 5
                 }
             ],
             "dependencies": [
@@ -4763,7 +3363,7 @@
             "unscheduled": []
         }
     },
-    "one rollout, rita (view right)": {
+    "one rollout, rita": {
         "status": 200,
         "data": {
             "meta": {
@@ -4794,7 +3394,6 @@
                     "name": "A rollout",
                     "code": "PRJ-00002",
                     "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
                     "customer": {
                         "id": "1",
                         "name": "Acme Ltd"
@@ -4973,65 +3572,6 @@
                     "position": 4
                 },
                 {
-                    "key": "ticket:1",
-                    "id": "1",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Open",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee"
-                    },
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 5
-                },
-                {
-                    "key": "ticket:2",
-                    "id": "2",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Closed",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": null,
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 100,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 6
-                },
-                {
                     "key": "milestone:3",
                     "id": "3",
                     "order": "milestone",
@@ -5054,7 +3594,7 @@
                     "version": {
                         "target_date": "2027-01-31"
                     },
-                    "position": 7
+                    "position": 5
                 }
             ],
             "dependencies": [
@@ -5106,7 +3646,6 @@
                     "name": "A rollout",
                     "code": "PRJ-00002",
                     "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
                     "customer": {
                         "id": "1",
                         "name": "Acme Ltd"
@@ -5285,87 +3824,6 @@
                     "position": 4
                 },
                 {
-                    "key": "ticket:1",
-                    "id": "1",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Open",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "15",
-                        "title": null,
-                        "status": "PENDING",
-                        "assignee": {
-                            "id": "2",
-                            "name": "Ann Assignee"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 5
-                },
-                {
-                    "key": "ticket:2",
-                    "id": "2",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Closed",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": null,
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 100,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 6
-                },
-                {
                     "key": "milestone:3",
                     "id": "3",
                     "order": "milestone",
@@ -5388,7 +3846,7 @@
                     "version": {
                         "target_date": "2027-01-31"
                     },
-                    "position": 7
+                    "position": 5
                 }
             ],
             "dependencies": [
@@ -5440,7 +3898,6 @@
                     "name": "A rollout",
                     "code": "PRJ-00002",
                     "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
                     "customer": {
                         "id": "1",
                         "name": "Acme Ltd"
@@ -5619,87 +4076,6 @@
                     "position": 4
                 },
                 {
-                    "key": "ticket:1",
-                    "id": "1",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Open",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "15",
-                        "title": null,
-                        "status": "PENDING",
-                        "assignee": {
-                            "id": "2",
-                            "name": "Ann Assignee"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 5
-                },
-                {
-                    "key": "ticket:2",
-                    "id": "2",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Closed",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": null,
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 100,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 6
-                },
-                {
                     "key": "milestone:3",
                     "id": "3",
                     "order": "milestone",
@@ -5722,7 +4098,7 @@
                     "version": {
                         "target_date": "2027-01-31"
                     },
-                    "position": 7
+                    "position": 5
                 },
                 {
                     "key": "project:5",
@@ -5734,7 +4110,6 @@
                     "name": "Another project",
                     "code": "PRJ-00005",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-03-31",
@@ -5757,7 +4132,7 @@
                         "link": false
                     },
                     "lock": null,
-                    "position": 8
+                    "position": 6
                 },
                 {
                     "key": "task:12",
@@ -5792,7 +4167,7 @@
                     },
                     "workstream_id": null,
                     "project_id": "5",
-                    "position": 9
+                    "position": 7
                 }
             ],
             "dependencies": [
@@ -5835,6 +4210,140 @@
             },
             "rows": [
                 {
+                    "key": "project:2",
+                    "id": "2",
+                    "order": "project",
+                    "kind": "project",
+                    "parent": null,
+                    "title": "A rollout",
+                    "name": "A rollout",
+                    "code": "PRJ-00002",
+                    "status": "IN PROGRESS",
+                    "customer": {
+                        "id": "1",
+                        "name": "Acme Ltd"
+                    },
+                    "start": "2026-12-10",
+                    "due": "2027-03-31",
+                    "has_time": false,
+                    "progress": 0,
+                    "progress_basis": {
+                        "done": 0,
+                        "total": 0,
+                        "source": "tasks"
+                    },
+                    "counts": {
+                        "tasks": 0,
+                        "overdue": 0
+                    },
+                    "overdue": false,
+                    "archived": false,
+                    "can": {
+                        "move": false,
+                        "edit": false,
+                        "link": false
+                    },
+                    "lock": null,
+                    "position": 0
+                },
+                {
+                    "key": "milestone:3",
+                    "id": "3",
+                    "order": "milestone",
+                    "kind": "milestone",
+                    "parent": "project:2",
+                    "title": "Go live",
+                    "name": "Go live",
+                    "status": "UPCOMING",
+                    "start": "2027-01-31",
+                    "due": "2027-01-31",
+                    "has_time": false,
+                    "progress": 0,
+                    "overdue": false,
+                    "can": {
+                        "move": true,
+                        "edit": true,
+                        "link": false
+                    },
+                    "lock": null,
+                    "version": {
+                        "target_date": "2027-01-31"
+                    },
+                    "position": 1
+                },
+                {
+                    "key": "project:3",
+                    "id": "3",
+                    "order": "project",
+                    "kind": "project",
+                    "parent": null,
+                    "title": "B rollout",
+                    "name": "B rollout",
+                    "code": "PRJ-00003",
+                    "status": "IN PROGRESS",
+                    "customer": {
+                        "id": "1",
+                        "name": "Acme Ltd"
+                    },
+                    "start": "2026-12-01",
+                    "due": "2027-03-31",
+                    "has_time": false,
+                    "progress": 0,
+                    "progress_basis": {
+                        "done": 0,
+                        "total": 1,
+                        "source": "tasks"
+                    },
+                    "counts": {
+                        "tasks": 1,
+                        "overdue": 0
+                    },
+                    "overdue": false,
+                    "archived": false,
+                    "can": {
+                        "move": false,
+                        "edit": false,
+                        "link": false
+                    },
+                    "lock": null,
+                    "position": 2
+                },
+                {
+                    "key": "task:11",
+                    "id": "11",
+                    "order": "task",
+                    "kind": "task",
+                    "parent": "project:3",
+                    "title": "Other rollout work",
+                    "status": "PENDING",
+                    "assignee": {
+                        "id": "2",
+                        "name": "Ann Assignee",
+                        "department": "Dept One",
+                        "department_id": "1"
+                    },
+                    "start": null,
+                    "due": "2026-12-20",
+                    "has_time": false,
+                    "inverted": false,
+                    "progress": 0,
+                    "overdue": false,
+                    "source": null,
+                    "lock": null,
+                    "can": {
+                        "move": true,
+                        "edit": true,
+                        "link": true
+                    },
+                    "version": {
+                        "planned_start_date": null,
+                        "due_date": "2026-12-20"
+                    },
+                    "workstream_id": null,
+                    "project_id": "3",
+                    "position": 3
+                },
+                {
                     "key": "project:1",
                     "id": "1",
                     "order": "project",
@@ -5844,7 +4353,6 @@
                     "name": "Main project",
                     "code": "PRJ-00001",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-02-28",
@@ -5867,7 +4375,7 @@
                         "link": false
                     },
                     "lock": null,
-                    "position": 0
+                    "position": 4
                 },
                 {
                     "key": "workstream:1",
@@ -5902,7 +4410,7 @@
                         "link": false
                     },
                     "lock": null,
-                    "position": 1
+                    "position": 5
                 },
                 {
                     "key": "task:1",
@@ -5937,7 +4445,7 @@
                     },
                     "workstream_id": "1",
                     "project_id": "1",
-                    "position": 2
+                    "position": 6
                 },
                 {
                     "key": "workstream:2",
@@ -5972,7 +4480,7 @@
                         "link": false
                     },
                     "lock": null,
-                    "position": 3
+                    "position": 7
                 },
                 {
                     "key": "task:2",
@@ -6007,7 +4515,7 @@
                     },
                     "workstream_id": "2",
                     "project_id": "1",
-                    "position": 4
+                    "position": 8
                 },
                 {
                     "key": "workstream:3",
@@ -6042,7 +4550,7 @@
                         "link": false
                     },
                     "lock": null,
-                    "position": 5
+                    "position": 9
                 },
                 {
                     "key": "task:3",
@@ -6079,7 +4587,7 @@
                     },
                     "workstream_id": "3",
                     "project_id": "1",
-                    "position": 6
+                    "position": 10
                 },
                 {
                     "key": "task:8",
@@ -6119,7 +4627,7 @@
                     },
                     "workstream_id": "3",
                     "project_id": "1",
-                    "position": 7
+                    "position": 11
                 },
                 {
                     "key": "task:4",
@@ -6154,7 +4662,7 @@
                     },
                     "workstream_id": null,
                     "project_id": "1",
-                    "position": 8
+                    "position": 12
                 },
                 {
                     "key": "task:7",
@@ -6199,7 +4707,7 @@
                             "name": "A rollout"
                         }
                     ],
-                    "position": 9
+                    "position": 13
                 },
                 {
                     "key": "task:6",
@@ -6234,60 +4742,7 @@
                     },
                     "workstream_id": null,
                     "project_id": "1",
-                    "position": 10
-                },
-                {
-                    "key": "ticket:3",
-                    "id": "3",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:1",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Wait For Response",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "3",
-                        "name": "Bob Colleague"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "16",
-                        "title": null,
-                        "status": "ON HOLD",
-                        "assignee": {
-                            "id": "3",
-                            "name": "Bob Colleague"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 11
+                    "position": 14
                 },
                 {
                     "key": "milestone:1",
@@ -6312,7 +4767,7 @@
                     "version": {
                         "target_date": "2026-12-20"
                     },
-                    "position": 12
+                    "position": 15
                 },
                 {
                     "key": "milestone:2",
@@ -6337,224 +4792,7 @@
                     "version": {
                         "target_date": "2027-02-15"
                     },
-                    "position": 13
-                },
-                {
-                    "key": "project:2",
-                    "id": "2",
-                    "order": "project",
-                    "kind": "project",
-                    "parent": "project:1",
-                    "title": "A rollout",
-                    "name": "A rollout",
-                    "code": "PRJ-00002",
-                    "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
-                    "customer": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "start": "2026-12-10",
-                    "due": "2027-03-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 0,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 0,
-                        "overdue": 0
-                    },
-                    "overdue": false,
-                    "archived": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 14
-                },
-                {
-                    "key": "ticket:1",
-                    "id": "1",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Open",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "15",
-                        "title": null,
-                        "status": "PENDING",
-                        "assignee": {
-                            "id": "2",
-                            "name": "Ann Assignee"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 15
-                },
-                {
-                    "key": "ticket:2",
-                    "id": "2",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Closed",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": null,
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 100,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
                     "position": 16
-                },
-                {
-                    "key": "milestone:3",
-                    "id": "3",
-                    "order": "milestone",
-                    "kind": "milestone",
-                    "parent": "project:2",
-                    "title": "Go live",
-                    "name": "Go live",
-                    "status": "UPCOMING",
-                    "start": "2027-01-31",
-                    "due": "2027-01-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": false
-                    },
-                    "lock": null,
-                    "version": {
-                        "target_date": "2027-01-31"
-                    },
-                    "position": 17
-                },
-                {
-                    "key": "project:3",
-                    "id": "3",
-                    "order": "project",
-                    "kind": "project",
-                    "parent": "project:1",
-                    "title": "B rollout",
-                    "name": "B rollout",
-                    "code": "PRJ-00003",
-                    "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
-                    "customer": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "start": "2026-12-01",
-                    "due": "2027-03-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 1,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 1,
-                        "overdue": 0
-                    },
-                    "overdue": false,
-                    "archived": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 18
-                },
-                {
-                    "key": "task:11",
-                    "id": "11",
-                    "order": "task",
-                    "kind": "task",
-                    "parent": "project:3",
-                    "title": "Other rollout work",
-                    "status": "PENDING",
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee",
-                        "department": "Dept One",
-                        "department_id": "1"
-                    },
-                    "start": null,
-                    "due": "2026-12-20",
-                    "has_time": false,
-                    "inverted": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "source": null,
-                    "lock": null,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": true
-                    },
-                    "version": {
-                        "planned_start_date": null,
-                        "due_date": "2026-12-20"
-                    },
-                    "workstream_id": null,
-                    "project_id": "3",
-                    "position": 19
                 }
             ],
             "dependencies": [
@@ -6680,7 +4918,6 @@
                     "name": "A rollout",
                     "code": "PRJ-00002",
                     "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
                     "customer": {
                         "id": "1",
                         "name": "Acme Ltd"
@@ -6814,87 +5051,6 @@
                     "position": 3
                 },
                 {
-                    "key": "ticket:1",
-                    "id": "1",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Open",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "15",
-                        "title": null,
-                        "status": "PENDING",
-                        "assignee": {
-                            "id": "2",
-                            "name": "Ann Assignee"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 4
-                },
-                {
-                    "key": "ticket:2",
-                    "id": "2",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Closed",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": null,
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 100,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 5
-                },
-                {
                     "key": "milestone:3",
                     "id": "3",
                     "order": "milestone",
@@ -6917,7 +5073,7 @@
                     "version": {
                         "target_date": "2027-01-31"
                     },
-                    "position": 6
+                    "position": 4
                 },
                 {
                     "key": "project:5",
@@ -6929,7 +5085,6 @@
                     "name": "Another project",
                     "code": "PRJ-00005",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-03-31",
@@ -6952,7 +5107,7 @@
                         "link": false
                     },
                     "lock": null,
-                    "position": 7
+                    "position": 5
                 },
                 {
                     "key": "task:12",
@@ -6987,7 +5142,7 @@
                     },
                     "workstream_id": null,
                     "project_id": "5",
-                    "position": 8
+                    "position": 6
                 }
             ],
             "dependencies": [
@@ -7030,6 +5185,140 @@
             },
             "rows": [
                 {
+                    "key": "project:2",
+                    "id": "2",
+                    "order": "project",
+                    "kind": "project",
+                    "parent": null,
+                    "title": "A rollout",
+                    "name": "A rollout",
+                    "code": "PRJ-00002",
+                    "status": "IN PROGRESS",
+                    "customer": {
+                        "id": "1",
+                        "name": "Acme Ltd"
+                    },
+                    "start": "2026-12-10",
+                    "due": "2027-03-31",
+                    "has_time": false,
+                    "progress": 0,
+                    "progress_basis": {
+                        "done": 0,
+                        "total": 0,
+                        "source": "tasks"
+                    },
+                    "counts": {
+                        "tasks": 0,
+                        "overdue": 0
+                    },
+                    "overdue": false,
+                    "archived": false,
+                    "can": {
+                        "move": false,
+                        "edit": false,
+                        "link": false
+                    },
+                    "lock": null,
+                    "position": 0
+                },
+                {
+                    "key": "milestone:3",
+                    "id": "3",
+                    "order": "milestone",
+                    "kind": "milestone",
+                    "parent": "project:2",
+                    "title": "Go live",
+                    "name": "Go live",
+                    "status": "UPCOMING",
+                    "start": "2027-01-31",
+                    "due": "2027-01-31",
+                    "has_time": false,
+                    "progress": 0,
+                    "overdue": false,
+                    "can": {
+                        "move": true,
+                        "edit": true,
+                        "link": false
+                    },
+                    "lock": null,
+                    "version": {
+                        "target_date": "2027-01-31"
+                    },
+                    "position": 1
+                },
+                {
+                    "key": "project:3",
+                    "id": "3",
+                    "order": "project",
+                    "kind": "project",
+                    "parent": null,
+                    "title": "B rollout",
+                    "name": "B rollout",
+                    "code": "PRJ-00003",
+                    "status": "IN PROGRESS",
+                    "customer": {
+                        "id": "1",
+                        "name": "Acme Ltd"
+                    },
+                    "start": "2026-12-01",
+                    "due": "2027-03-31",
+                    "has_time": false,
+                    "progress": 0,
+                    "progress_basis": {
+                        "done": 0,
+                        "total": 1,
+                        "source": "tasks"
+                    },
+                    "counts": {
+                        "tasks": 1,
+                        "overdue": 0
+                    },
+                    "overdue": false,
+                    "archived": false,
+                    "can": {
+                        "move": false,
+                        "edit": false,
+                        "link": false
+                    },
+                    "lock": null,
+                    "position": 2
+                },
+                {
+                    "key": "task:11",
+                    "id": "11",
+                    "order": "task",
+                    "kind": "task",
+                    "parent": "project:3",
+                    "title": "Other rollout work",
+                    "status": "PENDING",
+                    "assignee": {
+                        "id": "2",
+                        "name": "Ann Assignee",
+                        "department": "Dept One",
+                        "department_id": "1"
+                    },
+                    "start": null,
+                    "due": "2026-12-20",
+                    "has_time": false,
+                    "inverted": false,
+                    "progress": 0,
+                    "overdue": false,
+                    "source": null,
+                    "lock": null,
+                    "can": {
+                        "move": true,
+                        "edit": true,
+                        "link": true
+                    },
+                    "version": {
+                        "planned_start_date": null,
+                        "due_date": "2026-12-20"
+                    },
+                    "workstream_id": null,
+                    "project_id": "3",
+                    "position": 3
+                },
+                {
                     "key": "project:1",
                     "id": "1",
                     "order": "project",
@@ -7039,7 +5328,6 @@
                     "name": "Main project",
                     "code": "PRJ-00001",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-02-28",
@@ -7062,7 +5350,7 @@
                         "link": false
                     },
                     "lock": null,
-                    "position": 0
+                    "position": 4
                 },
                 {
                     "key": "workstream:1",
@@ -7097,7 +5385,7 @@
                         "link": false
                     },
                     "lock": null,
-                    "position": 1
+                    "position": 5
                 },
                 {
                     "key": "task:1",
@@ -7132,7 +5420,7 @@
                     },
                     "workstream_id": "1",
                     "project_id": "1",
-                    "position": 2
+                    "position": 6
                 },
                 {
                     "key": "workstream:2",
@@ -7167,7 +5455,7 @@
                         "link": false
                     },
                     "lock": null,
-                    "position": 3
+                    "position": 7
                 },
                 {
                     "key": "task:2",
@@ -7202,7 +5490,7 @@
                     },
                     "workstream_id": "2",
                     "project_id": "1",
-                    "position": 4
+                    "position": 8
                 },
                 {
                     "key": "workstream:3",
@@ -7237,7 +5525,7 @@
                         "link": false
                     },
                     "lock": null,
-                    "position": 5
+                    "position": 9
                 },
                 {
                     "key": "task:3",
@@ -7274,7 +5562,7 @@
                     },
                     "workstream_id": "3",
                     "project_id": "1",
-                    "position": 6
+                    "position": 10
                 },
                 {
                     "key": "task:8",
@@ -7314,7 +5602,7 @@
                     },
                     "workstream_id": "3",
                     "project_id": "1",
-                    "position": 7
+                    "position": 11
                 },
                 {
                     "key": "task:4",
@@ -7349,7 +5637,7 @@
                     },
                     "workstream_id": null,
                     "project_id": "1",
-                    "position": 8
+                    "position": 12
                 },
                 {
                     "key": "task:7",
@@ -7394,7 +5682,7 @@
                             "name": "A rollout"
                         }
                     ],
-                    "position": 9
+                    "position": 13
                 },
                 {
                     "key": "task:6",
@@ -7429,60 +5717,7 @@
                     },
                     "workstream_id": null,
                     "project_id": "1",
-                    "position": 10
-                },
-                {
-                    "key": "ticket:3",
-                    "id": "3",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:1",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Wait For Response",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "3",
-                        "name": "Bob Colleague"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "16",
-                        "title": null,
-                        "status": "ON HOLD",
-                        "assignee": {
-                            "id": "3",
-                            "name": "Bob Colleague"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 11
+                    "position": 14
                 },
                 {
                     "key": "milestone:1",
@@ -7507,7 +5742,7 @@
                     "version": {
                         "target_date": "2026-12-20"
                     },
-                    "position": 12
+                    "position": 15
                 },
                 {
                     "key": "milestone:2",
@@ -7532,224 +5767,7 @@
                     "version": {
                         "target_date": "2027-02-15"
                     },
-                    "position": 13
-                },
-                {
-                    "key": "project:2",
-                    "id": "2",
-                    "order": "project",
-                    "kind": "project",
-                    "parent": "project:1",
-                    "title": "A rollout",
-                    "name": "A rollout",
-                    "code": "PRJ-00002",
-                    "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
-                    "customer": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "start": "2026-12-10",
-                    "due": "2027-03-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 0,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 0,
-                        "overdue": 0
-                    },
-                    "overdue": false,
-                    "archived": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 14
-                },
-                {
-                    "key": "ticket:1",
-                    "id": "1",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Open",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "15",
-                        "title": null,
-                        "status": "PENDING",
-                        "assignee": {
-                            "id": "2",
-                            "name": "Ann Assignee"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 15
-                },
-                {
-                    "key": "ticket:2",
-                    "id": "2",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Closed",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": null,
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 100,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
                     "position": 16
-                },
-                {
-                    "key": "milestone:3",
-                    "id": "3",
-                    "order": "milestone",
-                    "kind": "milestone",
-                    "parent": "project:2",
-                    "title": "Go live",
-                    "name": "Go live",
-                    "status": "UPCOMING",
-                    "start": "2027-01-31",
-                    "due": "2027-01-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": false
-                    },
-                    "lock": null,
-                    "version": {
-                        "target_date": "2027-01-31"
-                    },
-                    "position": 17
-                },
-                {
-                    "key": "project:3",
-                    "id": "3",
-                    "order": "project",
-                    "kind": "project",
-                    "parent": "project:1",
-                    "title": "B rollout",
-                    "name": "B rollout",
-                    "code": "PRJ-00003",
-                    "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
-                    "customer": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "start": "2026-12-01",
-                    "due": "2027-03-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 1,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 1,
-                        "overdue": 0
-                    },
-                    "overdue": false,
-                    "archived": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 18
-                },
-                {
-                    "key": "task:11",
-                    "id": "11",
-                    "order": "task",
-                    "kind": "task",
-                    "parent": "project:3",
-                    "title": "Other rollout work",
-                    "status": "PENDING",
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee",
-                        "department": "Dept One",
-                        "department_id": "1"
-                    },
-                    "start": null,
-                    "due": "2026-12-20",
-                    "has_time": false,
-                    "inverted": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "source": null,
-                    "lock": null,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": true
-                    },
-                    "version": {
-                        "planned_start_date": null,
-                        "due_date": "2026-12-20"
-                    },
-                    "workstream_id": null,
-                    "project_id": "3",
-                    "position": 19
                 }
             ],
             "dependencies": [
@@ -7875,7 +5893,6 @@
                     "name": "Main project",
                     "code": "PRJ-00001",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-02-28",
@@ -7973,59 +5990,6 @@
                     "position": 2
                 },
                 {
-                    "key": "ticket:3",
-                    "id": "3",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:1",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Wait For Response",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "3",
-                        "name": "Bob Colleague"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "16",
-                        "title": null,
-                        "status": "ON HOLD",
-                        "assignee": {
-                            "id": "3",
-                            "name": "Bob Colleague"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 3
-                },
-                {
                     "key": "milestone:1",
                     "id": "1",
                     "order": "milestone",
@@ -8048,7 +6012,7 @@
                     "version": {
                         "target_date": "2026-12-20"
                     },
-                    "position": 4
+                    "position": 3
                 },
                 {
                     "key": "milestone:2",
@@ -8073,7 +6037,7 @@
                     "version": {
                         "target_date": "2027-02-15"
                     },
-                    "position": 5
+                    "position": 4
                 }
             ],
             "dependencies": [],
@@ -8102,6 +6066,140 @@
             },
             "rows": [
                 {
+                    "key": "project:2",
+                    "id": "2",
+                    "order": "project",
+                    "kind": "project",
+                    "parent": null,
+                    "title": "A rollout",
+                    "name": "A rollout",
+                    "code": "PRJ-00002",
+                    "status": "IN PROGRESS",
+                    "customer": {
+                        "id": "1",
+                        "name": "Acme Ltd"
+                    },
+                    "start": "2026-12-10",
+                    "due": "2027-03-31",
+                    "has_time": false,
+                    "progress": 0,
+                    "progress_basis": {
+                        "done": 0,
+                        "total": 0,
+                        "source": "tasks"
+                    },
+                    "counts": {
+                        "tasks": 0,
+                        "overdue": 0
+                    },
+                    "overdue": false,
+                    "archived": false,
+                    "can": {
+                        "move": false,
+                        "edit": false,
+                        "link": false
+                    },
+                    "lock": null,
+                    "position": 0
+                },
+                {
+                    "key": "milestone:3",
+                    "id": "3",
+                    "order": "milestone",
+                    "kind": "milestone",
+                    "parent": "project:2",
+                    "title": "Go live",
+                    "name": "Go live",
+                    "status": "UPCOMING",
+                    "start": "2027-01-31",
+                    "due": "2027-01-31",
+                    "has_time": false,
+                    "progress": 0,
+                    "overdue": false,
+                    "can": {
+                        "move": true,
+                        "edit": true,
+                        "link": false
+                    },
+                    "lock": null,
+                    "version": {
+                        "target_date": "2027-01-31"
+                    },
+                    "position": 1
+                },
+                {
+                    "key": "project:3",
+                    "id": "3",
+                    "order": "project",
+                    "kind": "project",
+                    "parent": null,
+                    "title": "B rollout",
+                    "name": "B rollout",
+                    "code": "PRJ-00003",
+                    "status": "IN PROGRESS",
+                    "customer": {
+                        "id": "1",
+                        "name": "Acme Ltd"
+                    },
+                    "start": "2026-12-01",
+                    "due": "2027-03-31",
+                    "has_time": false,
+                    "progress": 0,
+                    "progress_basis": {
+                        "done": 0,
+                        "total": 1,
+                        "source": "tasks"
+                    },
+                    "counts": {
+                        "tasks": 1,
+                        "overdue": 0
+                    },
+                    "overdue": false,
+                    "archived": false,
+                    "can": {
+                        "move": false,
+                        "edit": false,
+                        "link": false
+                    },
+                    "lock": null,
+                    "position": 2
+                },
+                {
+                    "key": "task:11",
+                    "id": "11",
+                    "order": "task",
+                    "kind": "task",
+                    "parent": "project:3",
+                    "title": "Other rollout work",
+                    "status": "PENDING",
+                    "assignee": {
+                        "id": "2",
+                        "name": "Ann Assignee",
+                        "department": "Dept One",
+                        "department_id": "1"
+                    },
+                    "start": null,
+                    "due": "2026-12-20",
+                    "has_time": false,
+                    "inverted": false,
+                    "progress": 0,
+                    "overdue": false,
+                    "source": null,
+                    "lock": null,
+                    "can": {
+                        "move": true,
+                        "edit": true,
+                        "link": true
+                    },
+                    "version": {
+                        "planned_start_date": null,
+                        "due_date": "2026-12-20"
+                    },
+                    "workstream_id": null,
+                    "project_id": "3",
+                    "position": 3
+                },
+                {
                     "key": "project:1",
                     "id": "1",
                     "order": "project",
@@ -8111,7 +6209,6 @@
                     "name": "Main project",
                     "code": "PRJ-00001",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-02-28",
@@ -8134,7 +6231,7 @@
                         "link": false
                     },
                     "lock": null,
-                    "position": 0
+                    "position": 4
                 },
                 {
                     "key": "workstream:1",
@@ -8169,7 +6266,7 @@
                         "link": false
                     },
                     "lock": null,
-                    "position": 1
+                    "position": 5
                 },
                 {
                     "key": "task:1",
@@ -8204,7 +6301,7 @@
                     },
                     "workstream_id": "1",
                     "project_id": "1",
-                    "position": 2
+                    "position": 6
                 },
                 {
                     "key": "workstream:3",
@@ -8239,7 +6336,7 @@
                         "link": false
                     },
                     "lock": null,
-                    "position": 3
+                    "position": 7
                 },
                 {
                     "key": "task:8",
@@ -8279,7 +6376,7 @@
                     },
                     "workstream_id": "3",
                     "project_id": "1",
-                    "position": 4
+                    "position": 8
                 },
                 {
                     "key": "task:4",
@@ -8314,7 +6411,7 @@
                     },
                     "workstream_id": null,
                     "project_id": "1",
-                    "position": 5
+                    "position": 9
                 },
                 {
                     "key": "task:7",
@@ -8359,7 +6456,7 @@
                             "name": "A rollout"
                         }
                     ],
-                    "position": 6
+                    "position": 10
                 },
                 {
                     "key": "task:6",
@@ -8394,60 +6491,7 @@
                     },
                     "workstream_id": null,
                     "project_id": "1",
-                    "position": 7
-                },
-                {
-                    "key": "ticket:3",
-                    "id": "3",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:1",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Wait For Response",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "3",
-                        "name": "Bob Colleague"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "16",
-                        "title": null,
-                        "status": "ON HOLD",
-                        "assignee": {
-                            "id": "3",
-                            "name": "Bob Colleague"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 8
+                    "position": 11
                 },
                 {
                     "key": "milestone:1",
@@ -8472,7 +6516,7 @@
                     "version": {
                         "target_date": "2026-12-20"
                     },
-                    "position": 9
+                    "position": 12
                 },
                 {
                     "key": "milestone:2",
@@ -8497,224 +6541,7 @@
                     "version": {
                         "target_date": "2027-02-15"
                     },
-                    "position": 10
-                },
-                {
-                    "key": "project:2",
-                    "id": "2",
-                    "order": "project",
-                    "kind": "project",
-                    "parent": "project:1",
-                    "title": "A rollout",
-                    "name": "A rollout",
-                    "code": "PRJ-00002",
-                    "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
-                    "customer": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "start": "2026-12-10",
-                    "due": "2027-03-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 0,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 0,
-                        "overdue": 0
-                    },
-                    "overdue": false,
-                    "archived": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 11
-                },
-                {
-                    "key": "ticket:1",
-                    "id": "1",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Open",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "15",
-                        "title": null,
-                        "status": "PENDING",
-                        "assignee": {
-                            "id": "2",
-                            "name": "Ann Assignee"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 12
-                },
-                {
-                    "key": "ticket:2",
-                    "id": "2",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Closed",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": null,
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 100,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
                     "position": 13
-                },
-                {
-                    "key": "milestone:3",
-                    "id": "3",
-                    "order": "milestone",
-                    "kind": "milestone",
-                    "parent": "project:2",
-                    "title": "Go live",
-                    "name": "Go live",
-                    "status": "UPCOMING",
-                    "start": "2027-01-31",
-                    "due": "2027-01-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": false
-                    },
-                    "lock": null,
-                    "version": {
-                        "target_date": "2027-01-31"
-                    },
-                    "position": 14
-                },
-                {
-                    "key": "project:3",
-                    "id": "3",
-                    "order": "project",
-                    "kind": "project",
-                    "parent": "project:1",
-                    "title": "B rollout",
-                    "name": "B rollout",
-                    "code": "PRJ-00003",
-                    "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
-                    "customer": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "start": "2026-12-01",
-                    "due": "2027-03-31",
-                    "has_time": false,
-                    "progress": 0,
-                    "progress_basis": {
-                        "done": 0,
-                        "total": 1,
-                        "source": "tasks"
-                    },
-                    "counts": {
-                        "tasks": 1,
-                        "overdue": 0
-                    },
-                    "overdue": false,
-                    "archived": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 15
-                },
-                {
-                    "key": "task:11",
-                    "id": "11",
-                    "order": "task",
-                    "kind": "task",
-                    "parent": "project:3",
-                    "title": "Other rollout work",
-                    "status": "PENDING",
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee",
-                        "department": "Dept One",
-                        "department_id": "1"
-                    },
-                    "start": null,
-                    "due": "2026-12-20",
-                    "has_time": false,
-                    "inverted": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "source": null,
-                    "lock": null,
-                    "can": {
-                        "move": true,
-                        "edit": true,
-                        "link": true
-                    },
-                    "version": {
-                        "planned_start_date": null,
-                        "due_date": "2026-12-20"
-                    },
-                    "workstream_id": null,
-                    "project_id": "3",
-                    "position": 16
                 }
             ],
             "dependencies": [
@@ -8801,7 +6628,6 @@
                     "name": "Main project",
                     "code": "PRJ-00001",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-02-28",
@@ -9122,59 +6948,6 @@
                     "position": 8
                 },
                 {
-                    "key": "ticket:3",
-                    "id": "3",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:1",
-                    "title": null,
-                    "ticket_no": null,
-                    "redacted": true,
-                    "status": "Wait For Response",
-                    "priority": "Normal",
-                    "organization": null,
-                    "assignee": {
-                        "id": "3",
-                        "name": "Bob Colleague"
-                    },
-                    "has_task": true,
-                    "task": {
-                        "id": "16",
-                        "title": null,
-                        "status": "ON HOLD",
-                        "assignee": {
-                            "id": "3",
-                            "name": "Bob Colleague"
-                        },
-                        "start": null,
-                        "due": "2026-12-22",
-                        "has_time": false,
-                        "progress": 0,
-                        "overdue": false,
-                        "can": {
-                            "move": true,
-                            "edit": true,
-                            "link": false
-                        },
-                        "version": {
-                            "planned_start_date": null,
-                            "due_date": "2026-12-22"
-                        }
-                    },
-                    "start": null,
-                    "due": "2026-12-22",
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": true,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 9
-                },
-                {
                     "key": "milestone:1",
                     "id": "1",
                     "order": "milestone",
@@ -9197,7 +6970,7 @@
                     "version": {
                         "target_date": "2026-12-20"
                     },
-                    "position": 10
+                    "position": 9
                 }
             ],
             "dependencies": [
@@ -9284,7 +7057,6 @@
                     "name": "Main project",
                     "code": "PRJ-00001",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-02-28",
@@ -9716,7 +7488,7 @@
             ]
         }
     },
-    "only the tickets": {
+    "only the old tickets include": {
         "status": 200,
         "data": {
             "meta": {
@@ -9747,7 +7519,6 @@
                     "name": "A rollout",
                     "code": "PRJ-00002",
                     "status": "IN PROGRESS",
-                    "project_kind": "SUPPORT",
                     "customer": {
                         "id": "1",
                         "name": "Acme Ltd"
@@ -9924,71 +7695,6 @@
                         }
                     ],
                     "position": 4
-                },
-                {
-                    "key": "ticket:1",
-                    "id": "1",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": "Ticket a",
-                    "ticket_no": "TKT-0001",
-                    "redacted": false,
-                    "status": "Open",
-                    "priority": "Normal",
-                    "organization": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "assignee": {
-                        "id": "2",
-                        "name": "Ann Assignee"
-                    },
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 0,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 5
-                },
-                {
-                    "key": "ticket:2",
-                    "id": "2",
-                    "order": "ticket",
-                    "kind": "ticket",
-                    "parent": "project:2",
-                    "title": "Ticket b",
-                    "ticket_no": "TKT-0002",
-                    "redacted": false,
-                    "status": "Closed",
-                    "priority": "Normal",
-                    "organization": {
-                        "id": "1",
-                        "name": "Acme Ltd"
-                    },
-                    "assignee": null,
-                    "has_task": false,
-                    "task": null,
-                    "start": null,
-                    "due": null,
-                    "has_time": false,
-                    "progress": 100,
-                    "overdue": false,
-                    "can": {
-                        "move": false,
-                        "edit": false,
-                        "link": false
-                    },
-                    "lock": null,
-                    "position": 6
                 }
             ],
             "dependencies": [],
@@ -10026,7 +7732,6 @@
                     "name": "Main project",
                     "code": "PRJ-00001",
                     "status": "IN PROGRESS",
-                    "project_kind": "STANDARD",
                     "customer": null,
                     "start": "2026-12-01",
                     "due": "2027-02-28",

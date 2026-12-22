@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Support (inside CRM): tickets, FAQs, SLA policies, service contracts, and the Support Projects that reuse the Task Management project controller.
+ * Support (inside CRM): tickets, FAQs, SLA policies, service contracts. (The `support.project_*` types below belong to the Support Projects sub-module, removed on 22 Dec 2026; no route writes
+ * them any more, they stay so the events already stored still render.)
  *
  * The types written by the coverage floor come from `../Routes/Support.php` (no controller was changed). The seven `crm.*` types at the bottom are written by the CRM controllers
  * themselves (HasCrmAuditTrail, SupportQueueController): they are listed here only so that they are filed under the Support section instead of the general CRM one, and read in words.

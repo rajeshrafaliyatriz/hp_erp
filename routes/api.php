@@ -2449,22 +2449,13 @@ Route::prefix('task-management')->middleware('task.sanitize')->group(function ()
     Route::delete('/calendar/shares/{id}', [CalendarShareController::class, 'destroy'])->whereNumber('id');
     Route::get('/calendar/feeds', [CalendarShareController::class, 'feeds']);
     Route::get('/projects/options', [ProjectController::class, 'options']);
-    // Customer implementations and linked tickets under Project Management (Docs/project-management-merge/CONTRACT.md 3.3). Static paths first. The picker needs the same tier as creating or
-    // changing a project (it lists the customers); the ticket routes read like the project (its visibility, 404 for another organisation) and write with project.manage (+ the Tickets view
-    // right to read ticket text). None of them asks for a right on the Support Projects row; `any_project_kind` lets them work on a project of either kind.
-    Route::get('/projects/implementation-options', [ProjectController::class, 'supportOptions'])->middleware('task.permission:project.create');
-    Route::get('/projects/ticket-options', [\App\Http\Controllers\Api\TaskManagement\SupportProjectTicketController::class, 'options'])->defaults('any_project_kind', true)
-        ->middleware(['task.permission:project.manage', 'platformright:/module/crm/support/tickets,view']);
-    Route::get('/projects/{id}/tickets', [\App\Http\Controllers\Api\TaskManagement\SupportProjectTicketController::class, 'index'])->defaults('any_project_kind', true)->whereNumber('id');
-    Route::post('/projects/{id}/tickets', [\App\Http\Controllers\Api\TaskManagement\SupportProjectTicketController::class, 'store'])->defaults('any_project_kind', true)
-        ->middleware(['task.permission:project.manage', 'platformright:/module/crm/support/tickets,view'])->whereNumber('id');
-    Route::delete('/projects/{id}/tickets/{ticketId}', [\App\Http\Controllers\Api\TaskManagement\SupportProjectTicketController::class, 'destroy'])->defaults('any_project_kind', true)
-        ->middleware('task.permission:project.manage')->whereNumber(['id', 'ticketId']);
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::post('/projects', [ProjectController::class, 'store'])->middleware('task.permission:project.create');
     Route::get('/projects/{id}', [ProjectController::class, 'show'])->whereNumber('id');
     Route::put('/projects/{id}', [ProjectController::class, 'update'])->middleware('task.permission:project.manage')->whereNumber('id');
     Route::patch('/projects/{id}/archive', [ProjectController::class, 'archive'])->middleware('task.permission:project.manage')->whereNumber('id');
+    // PERMANENT delete of a project and what belongs to it alone; its tasks stay (without a project). See ProjectController::destroy.
+    Route::delete('/projects/{id}', [ProjectController::class, 'destroy'])->middleware('task.permission:project.manage')->whereNumber('id');
     Route::put('/projects/{id}/members', [ProjectController::class, 'syncProjectMembers'])->middleware('task.permission:project.manage')->whereNumber('id');
     // Candidates for the Link task picker, with whether each is already on
     // another project. Read-only, so ungated like the other project reads.
@@ -4898,6 +4889,6 @@ Route::get('/group/visits', [\App\Http\Controllers\Api\Group\GroupController::cl
 // THE AUDIT LOG API (/api/audit/...): docs/platform-services/audit-log/CONTRACT.md. Its own file, so the routes of the audit log are read in one place.
 require __DIR__.'/audit.php';
 
-// SUPPORT PROJECTS AND THE GANTT (/api/support-projects/..., /api/task-management/gantt, /schedule/batch, /projects/{id}/implementations): Docs/support-projects/CONTRACT.md section 5.
-// Its own file, so the routes of this effort are read in one place. Required last: it declares its own prefixes, and the existing `/task-management/...` routes above it are untouched.
-require __DIR__.'/support_projects.php';
+// THE PROJECT TIMELINE (/api/task-management/gantt and /schedule/batch).
+// Its own file, so the routes of the Gantt are read in one place. Required last: it declares its own prefix, and the existing `/task-management/...` routes above it are untouched.
+require __DIR__.'/project_timeline.php';
