@@ -133,6 +133,9 @@ final class OrchestrationGraphService
             return ['knowledge_graph_used' => false, 'candidates' => [], 'error' => null];
         }
 
+        // With product isolation on, the graph is asked only for this product's agents (and `shared`); off, $product is untouched.
+        $product = \App\Domain\AI\Core\ProductContext::current()->listingProduct($product);
+
         try {
             $rows = $client->run(
                 'MATCH (a:AiAgent)

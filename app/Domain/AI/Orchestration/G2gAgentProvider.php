@@ -57,6 +57,7 @@ final class G2gAgentProvider implements AgentProvider
                 maxVerb: 'recommend',
                 mayExecuteActions: false,
                 allowedRoles: ['admin', 'administrator', 'executive'],
+                roleMatchIgnoresCase: true,
                 available: $unavailable === null,
                 unavailableReason: $unavailable,
                 metadata: ['inputs' => $class::inputs()],
@@ -83,6 +84,7 @@ final class G2gAgentProvider implements AgentProvider
             maxVerb: 'recommend',
             mayExecuteActions: false,
             allowedRoles: ['admin', 'administrator', 'staff', 'employee', 'executive'],
+                roleMatchIgnoresCase: true,
             available: class_exists(\App\Domain\AgentGateway\OrgAgentService::class),
         );
 
@@ -134,6 +136,7 @@ final class G2gAgentProvider implements AgentProvider
                 maxVerb: 'recommend',
                 mayExecuteActions: false,
                 allowedRoles: ['admin', 'administrator', 'staff', 'employee', 'executive'],
+                roleMatchIgnoresCase: true,
                 available: class_exists($cfg['class']),
             );
         }
@@ -158,6 +161,7 @@ final class G2gAgentProvider implements AgentProvider
             maxVerb: 'recommend',
             mayExecuteActions: true,
             allowedRoles: ['admin', 'administrator', 'hr'],
+                roleMatchIgnoresCase: true,
             available: class_exists(\App\Services\Lms\Content\G2gContentBatch::class),
             // G2G's own knowledge (KASBA), never K-12's.
             knowledgeSources: ['tables' => ['competency', 'competency_kasba_item', 'jobrole_competency_map', 's_user_jobrole', 'hrms_departments', 'course_competency_map']],
@@ -226,6 +230,7 @@ final class G2gAgentProvider implements AgentProvider
                         maxVerb: 'recommend',
                         mayExecuteActions: false,
                         allowedRoles: ['admin', 'administrator', 'staff', 'employee', 'executive'],
+                roleMatchIgnoresCase: true,
                         available: $active,
                         unavailableReason: $active ? null : "Agent status is '{$row->status}'.",
                         metadata: [

@@ -59,6 +59,7 @@ final class CentralAgentRegistry
             maxVerb: 'recommend',
             mayExecuteActions: false,
             allowedRoles: ['admin', 'administrator', 'staff', 'employee', 'executive'],
+            roleMatchIgnoresCase: true,
             available: true,
         );
 
