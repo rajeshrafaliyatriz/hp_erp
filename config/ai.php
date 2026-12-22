@@ -163,4 +163,20 @@ return [
     'chat_actions' => [
         'require_approval' => (bool) env('AI_CHAT_ACTION_APPROVALS', false),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Shared AI engine: which product this deployment serves
+    |--------------------------------------------------------------------------
+    | The same engine as LMS K-12 (see app/Domain/AI/Core). `product` is this deployment's product key; `packs` is the
+    | list of products the engine can serve (key => ProductPack class); `isolate_products` (default off) makes the
+    | registry and executor show and run only this product's agents. Off changes nothing that already works.
+    */
+    'orchestration' => [
+        'product' => env('AI_ORCHESTRATION_PRODUCT', 'people_competency'),
+        'isolate_products' => (bool) env('AI_ORCHESTRATION_ISOLATE_PRODUCTS', false),
+        'packs' => [
+            'people_competency' => \App\Services\Lms\Content\G2gProductPack::class,
+        ],
+    ],
 ];

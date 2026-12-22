@@ -309,6 +309,27 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
         });
 
         /*
+        | Centralized AI Orchestration (Master Agent, Central Registry, Neo4j, DAG execution).
+        */
+        Route::prefix('orchestration')->group(function () use ($aiCapabilityLinks) {
+            Route::middleware('platformright:' . $aiCapabilityLinks['agents'] . ',view')->group(function () {
+                Route::get('/agents', [\App\Http\Controllers\AI\OrchestrationController::class, 'agents']);
+                Route::get('/content/pending', [\App\Http\Controllers\AI\OrchestrationController::class, 'contentPending']);
+                Route::post('/plan', [\App\Http\Controllers\AI\OrchestrationController::class, 'plan']);
+                Route::get('/runs', [\App\Http\Controllers\AI\OrchestrationController::class, 'runs']);
+                Route::get('/runs/{runReference}', [\App\Http\Controllers\AI\OrchestrationController::class, 'show'])
+                    ->where('runReference', '[A-Za-z0-9_\-]+');
+            });
+
+            Route::middleware('platformright:' . $aiCapabilityLinks['agents'] . ',edit')->group(function () {
+                Route::post('/content/run', [\App\Http\Controllers\AI\OrchestrationController::class, 'contentRun']);
+                Route::post('/execute', [\App\Http\Controllers\AI\OrchestrationController::class, 'execute']);
+                Route::post('/stream', [\App\Http\Controllers\AI\OrchestrationController::class, 'stream']);
+                Route::post('/graph/sync', [\App\Http\Controllers\AI\OrchestrationController::class, 'syncGraph']);
+            });
+        });
+
+        /*
         | ════════════════════════════════════════════════════════════════
         | SET B — decentralised, per-module "AI Stack" screens.
         | ════════════════════════════════════════════════════════════════

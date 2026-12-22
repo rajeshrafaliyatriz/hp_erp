@@ -36,6 +36,17 @@ class AppServiceProvider extends ServiceProvider
         // Discovered data sources are worked out once per request: the module list, prefixes and
         // table specs are cached underneath, but the catalogue asks for its definitions many times.
         $this->app->scoped(\App\Domain\AI\Discovery\DiscoveredSources::class);
+
+        // Centralized AI Orchestration singletons.
+        $this->app->singleton(\App\Domain\AI\Orchestration\CentralAgentRegistry::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\OrchestrationGraphService::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\ConditionEvaluator::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\AgentSelector::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\TaskDecomposer::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\AgentHandoffBus::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\ExistingAgentExecutor::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\OrchestrationRunStore::class);
+        $this->app->singleton(\App\Domain\AI\Orchestration\WorkflowOrchestrator::class);
     }
 
     /**
