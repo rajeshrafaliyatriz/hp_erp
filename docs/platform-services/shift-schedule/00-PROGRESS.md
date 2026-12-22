@@ -30,13 +30,12 @@ R1 One unified Shift + Assignment/Schedule + Attendance system under HRIT Manage
 |---|---|---|
 | S0 Evidence | DONE (22 Dec): A schema+rows, B payroll baseline, C writer/reader catalogue, D statute text | `_evidence/stage0/` A-/B-/C-/D- |
 | S1 Design | DONE (22 Dec): decisions + contract in `01-CONTRACT.md` | |
-| S2 Build | RUNNING (22 Dec): Track A backend (writer, migrations, API, hire, readers), Track B frontend (unified tab shell, redirects, drawer), Track C tests + pure classes (`AttendanceDayStatus`, `ShiftCompliance`) + T1 harness | 3 agents, disjoint files; lead commits, nobody else |
 | S2 Build | DONE 22 Dec (all three tracks reported and re-verified by the lead) | |
 | S3 Small test set | MOSTLY DONE 22 Dec: T1 pay parity PASS (both hosts, run 1); T2 hire + T3 roles/tenants PASS (real MariaDB + real HTTP, dev); T4 compliance fixtures PASS (unit); T5 existing suites PASS (269 + Leave 16 + g2gv0 120). NOT DONE: T1 run 2 on db3 after the rollout was still in its recompute stage at the safe stop (inputs already PASS); the CI run was not read (nothing is pushed); the full-role browser walk of the new Requests inbox / drift buttons / department defaults / settings dialog | |
 | S4 db3 rollout | DONE 22 Dec: 4 migrations one at a time, before/after identical, structure identical to dev, service probe PASS | `_evidence/db3/` |
-| S5 Commit + report | g2gv0 COMMITTED `60522bef` (milan1, 50 files, not pushed). hp_erp commit made at the safe stop (see section 10). Gujarati report NOT WRITTEN. Nothing pushed or deployed | |
+| S5 Commit + report | DONE 22 Dec: hp_erp `Milan-2` `627a79466` + `19fa0b872`; g2gv0 `milan1` `60522bef` + `50dbecf7`; Gujarati report `01-REPORT-GUJARATI.md`. NOT pushed, NOT deployed (owner) | |
 
-**SAFE STOP 22 Dec 2026 (owner said "safe stop fast"): about 90% done.** Everything built, tested and rolled out; what is left is T1 run 2 on db3, the Gujarati report `01-REPORT-GUJARATI.md`, a memory note update, and the owner's push + deploy.
+**SAFE STOP 22 Dec 2026, resumed the same day: about 97% done.** Built, tested, rolled out on dev AND db3, committed, Gujarati report written. Left: the owner's push + deploy (backend first, then front end), his own click-through (`01-REPORT-GUJARATI.md` section 7), reading the CI run after the push, and his decisions on the items in section 8 of the report.
 
 ## 4a. Stage 0 evidence digest (22 Dec; full text in `_evidence/stage0/`)
 **A: schema + rows on both hosts [verified, read-only]** (`A-schema-both-hosts.md`)
@@ -105,7 +104,7 @@ hp_erp (from the session-start `git status`): `SchoolSetupController.php`, `Docu
 ## 8. Issues found
 - (Leads from the explorers: `PROMPT-V2-APPROVED.md` section 4; verdicts in `_evidence/stage0/C-leads-verified.md`.)
 - **I-1 [RESOLVED by Track A as A-1; test green] Midnight start does not round-trip** (Track C): `ShiftWeek::normalise('00:00:00')` = "no time", so a shift starting at 00:00 loses its start through the 21 columns. No such person exists in stage-0 data, but a 00:00-08:00 shift is plausible. **Decision (lead):** treat `00:00:00` as "no time" ONLY when the weekday flag is 0, or both in and out are `00:00:00`; a working day with `in='00:00:00'` and a real `out` is a midnight start. To be applied in `ShiftWeek::fromUserRow` by Track A; test `ShiftWeekTest::test_a_shift_starting_at_midnight_survives_a_trip_through_the_columns` must go green.
-- **I-2** `ShiftCompliance` has no worker-count input, so it cannot suppress Shops Act warnings for establishments under 20 workers. Handled on screen: the warnings panel carries the scope line "Shops Act hours rules apply to establishments with 20 or more workers; OSH precedence is not decided here".
+- **I-2** `ShiftCompliance` has no worker-count input, so it cannot suppress Shops Act warnings for establishments under 20 workers. **Fixed after the safe stop (g2gv0 `50dbecf7`, with test `lib/hrms/compliance-hints.test.tsx`):** the first version of this note said the screen already carried the scope line; it did NOT. The hints panel now shows "The Shops Act hours rules cover establishments with 20 or more workers. These are hints, not legal advice." whenever a Shops Act (`GJ-SEA`) hint is among the hints, and never says which law prevails.
 - **I-3** `GJ-SEA-SPREAD-12` is default-on, so a day over 12 h shows two spread warnings (10.5 and 12). Accepted (both are real thresholds); UI shows the most severe first.
 - **I-4** `forHire` returns null when the person already has a working day (sensible, not in contract; recorded here).
 - **I-5** Status function choices where the contract was silent (Track C): a holiday on a day off reads `weekend`; `unset` beats holiday, leave and a punch; today with no punch reads `upcoming`; `late_minutes` counts from shift start, not from the end of grace; a punch on a day off reads `present`; punch-out before punch-in gives `worked_minutes` null. Accepted.
