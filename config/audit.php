@@ -46,6 +46,7 @@ return [
         'support' => 'Support',
         'signals' => 'Market signals',
         'import' => 'Imports and exports',
+        'getting_started' => 'Getting started',
     ],
 
     /**
