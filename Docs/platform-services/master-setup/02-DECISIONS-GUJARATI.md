@@ -91,5 +91,16 @@
 - **Scale:** **fix 1 thi 5**; level na naam (Beginner...Expert) organisation badli shake, **sankhya nahi**. Ek j jagya e define: aaje bands be file ma (`AssessmentScoringService.php`, `EvidenceRules.php`) ane traN word set chhe.
 - **Aaje sthiti (22 Dec raate): slice 1 (aankda) BANI GAYU, dev par real browser ane real database thi tapasyu** (`00-PROGRESS.md` 9j-result): 4 score bands (90/75/60/40) ane "ochha ma ochha scored prashno" (2) organisation badli shake; ek j jagya e define. **Baaki (slice 2):** level na **shabdo** (Beginner...Expert) ek jagya e karva; aaje shabdo `s_proficiency_levels` (Frameworks and requirements > Levels) ma j chhe.
 
+### D19. Performance rating scale (Stage B, B5): tame 22 Dec 2026 (raate) jawab aapyo
+- **Darek cycle pote 3 thi 10 point pasand kare** (aaje cycle form je aape chhe te j sachu). Juna review potani j scale rakhe; junu data badlay nahi.
+- **Aaje sthiti:** `rating_scale_max` save thay chhe pan screens/average/reports fix words vapare chhe: pehlo kaam e reader sudharvo (decorative setting). **Banavvanu baaki.**
+
+### D20. Numbering series (B7): jawab
+- **Darek financial year ma ek krama-vadh (gap vagar) series**, udaharan `INV/2026-27/00042`; prefix organisation badli shake. Aaje 6 prakar na document ne random 8-akshar no code male chhe; navo counter navi table magshe, etle **db3 par migration (tamara go sathe, scratch table pehla)** joshe. **Banavvanu baaki.**
+
+### D21. Hiring stages (B8) ane CRM discount approval (B11): jawab
+- **Hiring:** **ek standard list** (Applied, Screened, Assessment, Interview, Offer, Hired, Rejected), meaning ane krama fix, **shabdo badli shakay**. Aaje 4 alag list chhe: junu data nu mapping joshe (mara pehla evidence). **Banavvanu baaki.**
+- **CRM discount approval:** **koi approval nahi (junu)**: aa mate kai banavvanu nathi (B11 no aa bhaag band). Baaki B11 (stage meaning, loss reason, quote terms) mate hajuu prashn puchish.
+
 ### D15. Kaam kyare "puru"?
 - Ek area tyare j "puru" jyare teno reader, screen, flip-test ane browser pass badha green. "Pachhi karishu" ne puru nathi ganatu. Aa report ma jo kai **NOT RUN / BLOCKED / NOT REACHED** hoy, to te spasht lakhyu chhe.
