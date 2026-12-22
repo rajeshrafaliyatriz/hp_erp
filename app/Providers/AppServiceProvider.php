@@ -44,6 +44,88 @@ class AppServiceProvider extends ServiceProvider
         // can't be faked this cleanly (its constructor always builds a real
         // client, with no seam to inject one).
         $this->app->bind(\App\Services\Graph\CypherRunner::class, \App\Services\Graph\Neo4jCypherRunner::class);
+
+        $this->bindGraphHealthGovernance();
+    }
+
+    /**
+     * Epic 6 (Knowledge Graph Health) container wiring.
+     *
+     * `GraphGovernanceRepositoryInterface` is a plain bind — one real
+     * implementation, no seam needed beyond what tests already get by
+     * constructing `GraphChangeGovernanceService` directly with a mock.
+     *
+     * `GraphRecommendationAiAdvisorInterface` is the one EB left unbound
+     * (dead code — its `GraphRecommendationEngine::$aiAdvisor` constructor
+     * parameter always resolved to its own `null` default, since nothing
+     * ever bound the interface). Bound here instead, conditional on
+     * whether AI is actually configured for this platform — reusing the
+     * SAME two checks `App\Domain\AI\Support\AiModelClient::complete()`
+     * itself performs before deciding whether to throw
+     * `AiNotConfiguredException` (`ProviderCatalog::isDriveable()` +
+     * `ResolvedAiConfiguration::hasKey()`), not a new "isConfigured()" check
+     * invented for this card. This is the same gateway
+     * `App\Http\Controllers\AI\EvidenceRagController` already calls for the
+     * Graph RAG epic.
+     *
+     * The configured-vs-not decision is made once, at bind time, from the
+     * platform/env-level credential (no institute named yet — deciding
+     * WHETHER to wire a completer at all does not need one). The
+     * institute actually used for the completion call itself is resolved
+     * LAZILY, inside the completer closure, from the current request's
+     * `AiRequestScope` (the same scope `AiContextHydrator` puts on every
+     * `/api/ai` request) — so the one-time "is anything configured"
+     * decision does not leak a stale institute into every later call.
+     * `LlmGraphRecommendationAdvisor::advise()` already wraps the
+     * completer call in try/catch(Throwable), so a missing scope (e.g. a
+     * console context) or a mid-flight provider failure falls back to the
+     * deterministic, `ai_enhanced: false` shape rather than crashing.
+     */
+    private function bindGraphHealthGovernance(): void
+    {
+        $this->app->bind(
+            \App\Domain\Graph\Health\GraphGovernanceRepositoryInterface::class,
+            \App\Domain\Graph\Health\EloquentGraphGovernanceRepository::class
+        );
+
+        $this->app->bind(\App\Domain\Graph\Health\GraphRecommendationAiAdvisorInterface::class, function ($app) {
+            $moduleKey = 'graph_health_recommendation_advisor';
+
+            try {
+                $configuration = $app->make(\App\Domain\AI\Configuration\AiConfigurationResolver::class);
+                $providers = $app->make(\App\Domain\AI\Configuration\ProviderCatalog::class);
+                $resolved = $configuration->resolve($moduleKey, null);
+                $configured = $providers->isDriveable($resolved->provider) && $resolved->hasKey();
+            } catch (\Throwable) {
+                $configured = false;
+            }
+
+            if (! $configured) {
+                return new \App\Domain\Graph\Health\LlmGraphRecommendationAdvisor(null);
+            }
+
+            $ai = $app->make(\App\Domain\AI\Support\AiModelClient::class);
+
+            $completer = function (string $prompt) use ($app, $ai, $moduleKey): string {
+                $institute = null;
+
+                if ($app->bound('request')) {
+                    $scope = $app->make('request')->attributes->get('ai_scope');
+                    $institute = $scope instanceof \App\Services\Ai\AiRequestScope ? $scope->selectedInstituteId : null;
+                }
+
+                $completion = $ai->complete(
+                    $moduleKey,
+                    [['role' => 'user', 'content' => $prompt]],
+                    ['json' => true, 'max_tokens' => 1200],
+                    $institute
+                );
+
+                return $completion->text;
+            };
+
+            return new \App\Domain\Graph\Health\LlmGraphRecommendationAdvisor($completer);
+        });
     }
 
     /**
