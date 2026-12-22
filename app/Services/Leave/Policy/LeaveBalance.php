@@ -11,6 +11,7 @@ use App\Domain\MasterSetup\TenantClock;
 use App\Domain\MasterSetup\Version;
 use App\Services\Leave\LeaveAnalyticsService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * THE BALANCE FACADE: what every screen and every rule asks when it wants to know "how many days of this leave does this person have". One answer for an organisation whose engine is on.
@@ -437,7 +438,70 @@ final class LeaveBalance
             }
         }
 
+        // Days cashed in are used days: the approved ones (the ledger's `encash` rows) and the requests still waiting (they reserve their days, like a pending leave request).
+        foreach ($this->encashedUsage($tenant, $ids, $asOf) as $userId => $types) {
+            foreach ($types as $typeId => $entries) {
+                foreach ($entries as $entry) {
+                    $out[$userId][$typeId][] = $entry;
+                }
+                usort($out[$userId][$typeId], static fn (array $a, array $b): int => strcmp($a['date'], $b['date']));
+            }
+        }
+
         return $out;
+    }
+
+    /**
+     * Cashed-in days as usage: `encash` ledger rows (written once, when a request is approved; negative in the ledger) dated on or before `$asOf`, and the `pending` requests (dated the day they
+     * were made). A rejected or cancelled request leaves nothing behind.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array<int, list<array{date: string, hundredths: int, status: string}>>>
+     */
+    private function encashedUsage(int $tenant, array $ids, string $asOf): array
+    {
+        $out = [];
+        foreach (array_chunk($ids, self::CHUNK) as $chunk) {
+            foreach ($this->ledger->encashedUpTo($tenant, $chunk, $asOf) as $row) {
+                $date = self::realDate($row['date']);
+                if ($date !== null) {
+                    $out[$row['user_id']][$row['leave_type_id']][] = ['date' => $date, 'hundredths' => $row['hundredths'], 'status' => 'approved'];
+                }
+            }
+
+            if (! self::tableExists('hrms_leave_encashment')) {
+                continue;
+            }
+            $pending = DB::table('hrms_leave_encashment')
+                ->where('sub_institute_id', $tenant)
+                ->whereIn('user_id', $chunk)
+                ->where('status', 'pending')
+                ->get(['user_id', 'leave_type_id', 'hundredths', 'created_at']);
+            foreach ($pending as $row) {
+                $date = self::realDate(substr((string) $row->created_at, 0, 10));
+                $days = (int) $row->hundredths;
+                if ($date !== null && $days > 0 && $date <= $asOf) {
+                    $out[(int) $row->user_id][(int) $row->leave_type_id][] = ['date' => $date, 'hundredths' => $days, 'status' => 'pending'];
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** information_schema directly (Schema::hasTable() throws on live's MariaDB 10.1); sqlite, the PHPUnit database, has none. Asked once per process. */
+    private static function tableExists(string $table): bool
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            return Schema::hasTable($table);   // a test creates and drops tables as it goes: not remembered
+        }
+
+        static $known = [];
+        if (! array_key_exists($table, $known)) {
+            $known[$table] = DB::select('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1', [$table]) !== [];
+        }
+
+        return $known[$table];
     }
 
     /** The days a request costs: what was stored when it was applied for, else what the old code works out from its dates. */

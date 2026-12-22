@@ -110,8 +110,14 @@ class MobilityJobController extends Controller
             ->limit($paging['per_page'])
             ->get();
 
-        // Top up with application counters
+        // Top up with application counters. An ordinary employee is told neither how many others applied nor who holds the job now (found 21 Dec 2026): both are the hiring side's.
+        $ordinary = $this->mobilityIsOrdinaryEmployee($context);
         foreach ($items as $item) {
+            if ($ordinary) {
+                $item->makeHidden(['current_incumbent']);
+                continue;
+            }
+
             $item->applications_count = DB::table('s_mobility_applications')
                 ->where('job_posting_id', $item->id)
                 ->whereNull('deleted_at')
@@ -262,6 +268,12 @@ class MobilityJobController extends Controller
 
         if (!$job) {
             return $this->mobilityError('Job posting not found', 404);
+        }
+
+        if ($this->mobilityIsOrdinaryEmployee($context)) {
+            $job->makeHidden(['current_incumbent']);
+
+            return $this->mobilityResponse($job);
         }
 
         $job->applications_count = DB::table('s_mobility_applications')

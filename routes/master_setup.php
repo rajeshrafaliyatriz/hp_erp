@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Leave\LeaveEncashmentApiController;
 use App\Http\Controllers\Api\MasterSetup\MasterSetupController;
 use App\Http\Middleware\AiAuth;
 use App\Http\Middleware\AiContextHydrator;
@@ -42,4 +43,23 @@ Route::prefix('api/platform/master-setup')
             Route::post('/areas/{key}/turn-on', [MasterSetupController::class, 'turnOn'])->where('key', '[a-z0-9._-]+');
             Route::post('/areas/{key}/turn-off', [MasterSetupController::class, 'turnOff'])->where('key', '[a-z0-9._-]+');
         });
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Cashing in leave days (Track 5B, 22 Dec 2026): /api/leave/encashments
+|--------------------------------------------------------------------------
+|
+| The same model as `/api/leave/requests` (routes/api.php, `Route::prefix('leave')`): the `api` group only, and the controller itself resolves the caller from the token, reads the
+| organisation from the token's owner and asks the leave roles' `approve_leave` right and scope. It lives here, in Master Setup's own route file, so no shared route file is touched.
+| The controller's existence is what turns the three encashment settings of the Leave policy on (`LeaveEncashment::wired()`).
+*/
+Route::prefix('api/leave/encashments')
+    ->middleware('api')
+    ->group(function () {
+        Route::get('/options', [LeaveEncashmentApiController::class, 'options']);
+        Route::get('/', [LeaveEncashmentApiController::class, 'index']);
+        Route::post('/', [LeaveEncashmentApiController::class, 'store']);
+        Route::post('/{id}/decision', [LeaveEncashmentApiController::class, 'decision'])->whereNumber('id');
+        Route::post('/{id}/cancel', [LeaveEncashmentApiController::class, 'cancel'])->whereNumber('id');
     });

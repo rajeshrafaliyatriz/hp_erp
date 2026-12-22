@@ -42,4 +42,27 @@ return [
         'summary' => '{actor} turned the {subject} off from {with:effective_from}; the module goes back to how it worked before',
         'changes' => false,
     ],
+
+    // Cashing in leave days (Track 5B). The subject is the PERSON whose days they are, so the event shows in their history and in the Leave views. The reason a person typed is never recorded
+    // (free text can hold health or family details); the days, the leave type and what was decided are.
+    'master_setup.encashment_requested' => [
+        'module' => 'leave', 'sub_module' => 'Leave encashment', 'tier' => 'business', 'label' => 'Leave days asked to be cashed in', 'subject' => 'employee', 'changes' => false,
+        'summary' => '{actor} asked to cash in {with:days|some days} of {with:leave_type|leave} for {subject}',
+    ],
+
+    'master_setup.encashment_decided' => [
+        'module' => 'leave', 'sub_module' => 'Leave encashment', 'tier' => 'business', 'label' => 'Request to cash in leave decided', 'subject' => 'employee',
+        'summary' => '{actor} decided the request of {subject} to cash in {with:days|some days} of {with:leave_type|leave}: {with:outcome|decided}',
+        'fields' => [
+            'status' => ['label' => 'Request status', 'type' => 'status', 'kind' => 'status', 'map' => ['pending' => 'Waiting', 'approved' => 'Approved', 'rejected' => 'Rejected']],
+        ],
+    ],
+
+    'master_setup.encashment_cancelled' => [
+        'module' => 'leave', 'sub_module' => 'Leave encashment', 'tier' => 'business', 'label' => 'Request to cash in leave withdrawn', 'subject' => 'employee',
+        'summary' => '{actor} withdrew the request to cash in {with:days|some days} of {with:leave_type|leave}',
+        'fields' => [
+            'status' => ['label' => 'Request status', 'type' => 'status', 'kind' => 'status', 'map' => ['pending' => 'Waiting', 'cancelled' => 'Withdrawn']],
+        ],
+    ],
 ];

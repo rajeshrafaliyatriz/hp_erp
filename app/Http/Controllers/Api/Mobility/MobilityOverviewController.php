@@ -220,6 +220,11 @@ class MobilityOverviewController extends Controller
             ->orderBy('first_name')
             ->get();
 
+        // The picker for Record Transfer / Promotion lists every person of the organisation. An ordinary employee has no use for it and no business reading it (found 21 Dec 2026).
+        if ($this->mobilityIsOrdinaryEmployee($context)) {
+            $employees = collect();
+        }
+
         $jobroles = DB::table('s_user_jobrole')
             ->where('sub_institute_id', $subInstituteId)
             ->whereNull('deleted_at')

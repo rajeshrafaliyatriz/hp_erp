@@ -9,6 +9,7 @@ use App\Domain\MasterSetup\Registry\SettingDef;
 use App\Domain\MasterSetup\Scope;
 use App\Services\Leave\Policy\LeaveAccrual;
 use App\Services\Leave\Policy\LeaveCycle;
+use App\Services\Leave\Policy\LeaveEncashment;
 use App\Services\Leave\Policy\LeaveEngineSwitch;
 use App\Services\Leave\Policy\LeaveEngineWiring;
 use App\Services\Leave\Policy\LeavePreview;
@@ -106,8 +107,9 @@ final class LeavePolicyArea extends Area
         $accrue = LeaveAccrual::class . '::compute';
         $rules = LeaveRules::class . '::checkApplication';
         $split = LeaveRules::class . '::splitForRequest';
+        $cash = LeaveEncashment::class . '::check';
 
-        return [
+        return array_merge([
             new SettingDef('cycle_start_month', 'Leave year starts in', 'month', [LeaveCycle::class . '::bounds'], null, 1, 12, 4),
             new SettingDef('paid', 'This leave is paid', 'flag', [$split], null, null, null, true),
             new SettingDef('arrives', 'Days arrive', 'choice', [$accrue], null, null, null, 'yearly', [
@@ -133,7 +135,11 @@ final class LeavePolicyArea extends Area
             new SettingDef('notice_days', 'Apply at least', 'whole', [$rules], 'days ahead', 0, 365, 0),
             new SettingDef('half_day', 'Half days allowed', 'flag', [$rules], null, null, null, true),
             new SettingDef('backdate_days', 'May be applied after the leave, up to', 'whole', [$rules], 'days', 0, 365, 0),
-        ];
+        ], LeaveEncashment::wired() ? [
+            new SettingDef('encash', 'Days can be cashed in', 'flag', [$cash], null, null, null, false),
+            new SettingDef('encash_keep_days', 'Days a person must keep', 'number', [$cash], 'days', 0, 366, 0),
+            new SettingDef('encash_max_days', 'Most days to cash in at a time', 'number', [$cash], 'days', 0.5, 366, null),
+        ] : []);
     }
 
     // ── cleaning and checking ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -196,7 +202,7 @@ final class LeavePolicyArea extends Area
         $e = [];
         $at = static fn (string $key): string => $prefix . $key;
 
-        foreach (array_diff(array_keys($in), self::RULE_KEYS) as $extra) {
+        foreach (array_diff(array_keys($in), LeaveEncashment::wired() ? array_merge(self::RULE_KEYS, LeaveEncashment::KEYS) : self::RULE_KEYS) as $extra) {
             $e[$at((string) $extra)] = 'This is not a setting of a leave type.';
         }
 
@@ -289,9 +295,28 @@ final class LeavePolicyArea extends Area
             $e[$at('backdate_days')] = 'Enter 0 to 365 days.';
         }
 
+        // Cashing in days (only when everything behind it exists). An unpaid leave type has no days to cash in; the keep and the most mean nothing when it is off.
+        $encash = LeaveEncashment::wired() && $paid && self::flag($in['encash'] ?? false);
+        $keepDays = 0.0;
+        $maxCash = null;
+        if ($encash) {
+            $keepDays = self::days($in['encash_keep_days'] ?? 0, 0.0, 366.0);
+            if ($keepDays === null) {
+                $e[$at('encash_keep_days')] = 'Enter how many days a person must keep, from 0 to 366.';
+            }
+            if (($in['encash_max_days'] ?? null) !== null && ($in['encash_max_days'] ?? '') !== '') {
+                $maxCash = self::days($in['encash_max_days'], 0.5, 366.0);
+                if ($maxCash === null) {
+                    $e[$at('encash_max_days')] = 'Enter at least half a day, or leave it empty for no limit.';
+                }
+            }
+        }
+
         if ($e !== []) {
             return ['rules' => [], 'errors' => $e];
         }
+
+        $encashRules = $encash ? ['encash' => true, 'encash_keep_days' => $keepDays, 'encash_max_days' => $maxCash] : [];
 
         return ['rules' => [
             'paid' => $paid,
@@ -310,7 +335,7 @@ final class LeavePolicyArea extends Area
             'notice_days' => $notice,
             'half_day' => self::flag($in['half_day'] ?? true),
             'backdate_days' => $backdate,
-        ], 'errors' => []];
+        ] + $encashRules, 'errors' => []];
     }
 
     // ── words ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -410,6 +435,15 @@ final class LeavePolicyArea extends Area
         $back = (int) ($r['backdate_days'] ?? 0);
         $rules[] = $back > 0 ? "may be applied for up to $back " . self::plural($back, 'day') . ' after the leave' : 'past dates cannot be applied for';
         $parts[] = ucfirst(implode('; ', $rules)) . '.';
+
+        if (! empty($r['encash'])) {
+            $keep = (float) ($r['encash_keep_days'] ?? 0);
+            $most = $r['encash_max_days'] ?? null;
+            $parts[] = 'Days can be cashed in'
+                . ($keep > 0 ? ': keep at least ' . self::say($keep) . ' ' . self::plural($keep, 'day') : '')
+                . ($most !== null ? ($keep > 0 ? ', ' : ': ') . 'at most ' . self::say((float) $most) . ' ' . self::plural((float) $most, 'day') . ' at a time' : '')
+                . '.';
+        }
 
         return $parts;
     }

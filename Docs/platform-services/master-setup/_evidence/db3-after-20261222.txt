@@ -1,0 +1,58 @@
+migrations recorded: [{"migration":"2027_01_22_100000_create_g2g_ms_policy_version_table","batch":554},{"migration":"2027_01_22_100100_add_master_setup_menu_row","batch":555},{"migration":"2027_01_22_100200_create_hrms_leave_ledger_table","batch":556},{"migration":"2027_01_22_100300_create_g2g_ms_leave_stamp_table","batch":557}]
+g2g_ms_policy_version   EXISTS rows=0
+CREATE TABLE `g2g_ms_policy_version` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `area_key` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `scope_type` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `scope_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `version_no` int(10) unsigned NOT NULL,
+  `effective_from` date NOT NULL,
+  `state` varchar(8) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'set',
+  `payload` longtext COLLATE utf8mb4_unicode_ci,
+  `schema_version` smallint(5) unsigned NOT NULL DEFAULT '1',
+  `change_note` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ms_policy_version` (`sub_institute_id`,`area_key`,`scope_type`,`scope_id`,`version_no`),
+  KEY `ix_ms_policy_lookup` (`sub_institute_id`,`area_key`,`scope_type`,`scope_id`,`effective_from`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+hrms_leave_ledger       EXISTS rows=0
+CREATE TABLE `hrms_leave_ledger` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `leave_type_id` bigint(20) unsigned NOT NULL,
+  `kind` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `effective_on` date NOT NULL,
+  `hundredths` int(11) NOT NULL,
+  `ref_key` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `policy_version_id` bigint(20) unsigned DEFAULT NULL,
+  `note` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_hrms_leave_ledger` (`sub_institute_id`,`user_id`,`leave_type_id`,`kind`,`ref_key`),
+  KEY `ix_hrms_leave_ledger_person` (`sub_institute_id`,`user_id`,`leave_type_id`,`effective_on`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+g2g_ms_leave_stamp      EXISTS rows=0
+CREATE TABLE `g2g_ms_leave_stamp` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `leave_id` bigint(20) unsigned NOT NULL,
+  `policy_version_id` bigint(20) unsigned DEFAULT NULL,
+  `paid_hundredths` int(11) NOT NULL,
+  `lop_hundredths` int(11) NOT NULL,
+  `created_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ms_leave_stamp` (`sub_institute_id`,`leave_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+menu row: {"id":521,"parent_id":1,"level":2,"status":0,"sub_institute_id":null}
+rights rows on it: 25   all four verbs set: yes
+those profiles: Admin | each rights row stamped with its own profile's organisation: yes
+totals now: menu rows 299, rights rows 7595
+engine keys in tenant_setting: 0

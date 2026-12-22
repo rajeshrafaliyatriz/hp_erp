@@ -164,6 +164,14 @@
             margin-bottom: 5px;
         }
 
+        /* The letter text of an organisation's template ($bodyHtml): only p, br, strong, em, h2, h3, ul, ol, li and hr ever reach it (OfferLetterMarkup::sanitize). */
+        .letter-body p { margin: 0 0 14px 0; }
+        .letter-body h2 { font-size: 20px; color: #1e293b; margin: 26px 0 10px 0; line-height: 1.3; }
+        .letter-body h3 { font-size: 15px; color: #1e293b; margin: 20px 0 8px 0; line-height: 1.3; }
+        .letter-body ul, .letter-body ol { margin: 0 0 14px 0; padding-left: 22px; }
+        .letter-body li { margin: 0 0 4px 0; }
+        .letter-body hr { border: 0; border-top: 1px solid #e2e8f0; margin: 22px 0; }
+
         /* Footer in Main Content */
         .page-footer {
             margin-top: 60px;
@@ -224,12 +232,18 @@
         <div class="top-bar">
             <div class="badge">Status: Offer Extended</div>
             <div class="offer-title">Job Offer</div>
-            <div style="color: #64748b; margin-top: 5px; font-size: 12px;">Reference: #OFF-2026-SHD</div>
+            @if(!empty($reference))
+                <div style="color: #64748b; margin-top: 5px; font-size: 12px;">Reference: #{{ $reference }}</div>
+            @endif
         </div>
 
+        @if(!empty($bodyHtml))
+        {{-- The organisation's own letter text. Built by OfferLetterRenderer from the stored template: sanitised to a fixed subset and merged with ESCAPED values, so it is safe to print raw. --}}
+        <div class="letter-body">{!! $bodyHtml !!}</div>
+        @else
         <p>Dear <strong>{{ $candidate_name ?? 'Adeline' }}</strong>,</p>
 
-        <p>We are thrilled to offer you the position of <strong style="color: #10b981;">{{ $position ?? 'Graphic Designer' }}</strong> at Studio Shodwe. Your expertise and vision are exactly what we need to drive our upcoming projects forward.</p>
+        <p>We are thrilled to offer you the position of <strong style="color: #10b981;">{{ $position ?? 'Graphic Designer' }}</strong> at {{ $company_name ?? 'our company' }}. Your expertise and vision are exactly what we need to drive our upcoming projects forward.</p>
 
         <div class="details-container">
             <table class="details-table">
@@ -263,11 +277,11 @@
              <div class="sig-img">{{ $signer_name ?? 'Signer' }}</div>
 
              <div style="font-weight: bold; color: #1e293b; font-size: 14px;">{{ $signer_name ?? 'Signer Name' }}</div>
-             <div style="color: #64748b; font-size: 12px;">Head of People & Culture</div>
          </div>
+        @endif
 
         <div class="page-footer">
-            &copy; {{ date('Y') }} {{ $company_name ?? 'Company Name' }} Inc. All rights reserved. | Private & Confidential
+            &copy; {{ date('Y') }} {{ $company_name ?? 'Company Name' }}. All rights reserved. | Private & Confidential
         </div>
 
     </div>

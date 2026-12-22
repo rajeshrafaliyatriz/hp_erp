@@ -1,0 +1,22 @@
+Encashment races, Org C (policy on, cashing in allowed: keep 5, most 10), dev MariaDB 10.11, two PHP processes with opcache, requests released together. `python ms_concurrency_encash.py ravi|karan`.
+
+FIRST RUN (person: Ravi, before the fix), as observed:
+  7. two approvals of ONE request at once: exactly one took effect, one ledger row, pay row = the request's amount                         PASS
+  8. two requests of one person approved at once: both answered 200 and BOTH ledger rows were written, but the pay row was 5,032 (3,019 + 2,013),
+     not the sum of all three requests 9,058: the 4-day request (4,026) was missing from the money                                        FAIL  <- a real lost update
+
+CAUSE (read in the code, then confirmed by the fix): `LeaveEncashmentEngine::decide()` began its transaction with a plain read of the request, and only then waited for the person's row lock. InnoDB
+(REPEATABLE READ) opens a transaction's read view at its first plain read, so after the wait the SUM that becomes the pay row (and every balance read) saw the world as it was BEFORE the other approval
+committed. sqlite cannot show this. The very same order was in my own earlier leave decision (`LeaveRequestApiController::applyDecision` and `engineApprovalRefusal`): it had not misbehaved in the earlier races only
+because a request that is pending and one that is approved cost the same days in the balance.
+
+FIX (committed with this file): the person to lock is named by a read OUTSIDE the transaction and locked as its FIRST statement (decide, cancel, the leave decision in a fixed user-id order); the sum
+of the approved requests is a locking read. `LeaveEncashmentLockOrderTest` pins the order in the source (3 mutations: a plain read before the lock in decide and in cancel, the sum without its lock: each turns it red).
+
+SECOND RUN (person: Karan, after the fix), as observed:
+  7. two approvals of one request: exactly one takes effect; one ledger row; pay row 3,774 (not 7,548)                                     PASS
+  8. two requests (4 and 2 days) approved at once: both 200; three ledger rows; pay row 11,322 = 3,774 + 5,032 + 2,516                      PASS
+  (BASIC 39,000, December has 31 days; each request is rounded half up on its own and the pay row is the sum of the requests)
+
+AND the earlier leave race again after the change to the leave decision (Org C, extra days unpaid, two pending requests approved at once, person Hari HR with 21 days):
+  paid 21.0 (12 + 9), approved as unpaid 3.0                                                                                              PASS

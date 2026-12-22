@@ -136,7 +136,7 @@ class MasterSetupMariaDb101SafetyTest extends TestCase
 
     public function test_the_scan_is_not_looking_at_nothing(): void
     {
-        $this->assertCount(4, $this->migrations(), 'the four Master Setup migrations (policy versions, menu row, leave ledger, leave stamps) are in scope');
+        $this->assertCount(6, $this->migrations(), 'the six Master Setup migrations (policy versions, menu row, leave ledger, leave stamps, encashment requests, encashment menu row) are in scope');
         $this->assertGreaterThan(30, count($this->phpFiles()), 'the Master Setup and leave engine PHP files are in scope');
     }
 
@@ -160,7 +160,7 @@ class MasterSetupMariaDb101SafetyTest extends TestCase
                 $this->assertLessThanOrEqual(3072, $key['total'], basename($path) . ': key ' . $key['key'] . ' of ' . $key['table'] . ' is ' . $key['total'] . ' bytes');
             }
         }
-        $this->assertSame(5, $seen, 'the three new tables carry five keys between them (a unique key and a lookup key on two, a unique key on the third), and the scan must have read all of them');
+        $this->assertSame(7, $seen, 'the four new tables carry seven keys between them (a unique key and a lookup key on two, a unique key on the third, two lookup keys on the fourth), and the scan must have read all of them');
     }
 
     public function test_no_application_code_of_master_setup_writes_sql_that_mariadb_101_cannot_run(): void

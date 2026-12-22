@@ -1,0 +1,33 @@
+engines: tblmenumaster_g2g=InnoDB  tblgroupwise_rights_g2g=InnoDB  tbluserprofilemaster=InnoDB  
+leftover probe tables before: []
+== zz_probe_ms_policy_version
+  created, one row inserted
+  duplicate refused: 1062 Duplicate entry (the unique key works)
+  key ix_ms_policy_lookup: sub_institute_id,area_key,scope_type,scope_id,effective_from
+  key PRIMARY (unique): id
+  key uq_ms_policy_version (unique): sub_institute_id,area_key,scope_type,scope_id,version_no
+  rows: 1   created_at is a DATETIME: datetime
+  created_at EXTRA: "" (an ON UPDATE would show here)
+  scratch table dropped
+== zz_probe_ms_leave_ledger
+  created, one row inserted
+  duplicate refused: 1062 Duplicate entry (the unique key works)
+  key ix_hrms_leave_ledger_person: sub_institute_id,user_id,leave_type_id,effective_on
+  key PRIMARY (unique): id
+  key uq_hrms_leave_ledger (unique): sub_institute_id,user_id,leave_type_id,kind,ref_key
+  rows: 1   created_at is a DATETIME: datetime
+  created_at EXTRA: "" (an ON UPDATE would show here)
+  scratch table dropped
+== zz_probe_ms_leave_stamp
+  created, one row inserted
+  duplicate refused: 1062 Duplicate entry (the unique key works)
+  key PRIMARY (unique): id
+  key uq_ms_leave_stamp (unique): sub_institute_id,leave_id
+  rows: 1   created_at is a DATETIME: datetime
+  created_at EXTRA: "" (an ON UPDATE would show here)
+  scratch table dropped
+leftover probe tables after: []
+== menu row rehearsal (rolled back)
+  inside the transaction: row {"id":520,"status":0,"parent_id":1,"level":2}, rights rows 25
+  after the rollback: menu rows 298 -> 298, rights rows 7570 -> 7570 (identical)
+REHEARSAL OK

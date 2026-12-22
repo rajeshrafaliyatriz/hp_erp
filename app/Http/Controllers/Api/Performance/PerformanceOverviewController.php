@@ -272,6 +272,13 @@ class PerformanceOverviewController extends Controller
             })
             ->all();
 
+        // The pickers for Create / Launch and the filter bar name every manager and every employee of the organisation (with their employee numbers). An ordinary employee's own
+        // screen never draws them, and the list is a directory of colleagues: they get the cycles and the enum options, not the people (found 21 Dec 2026).
+        if ($this->performanceIsOrdinaryEmployee($context)) {
+            $managers = [];
+            $employees = [];
+        }
+
         $jobroles = DB::table('s_performance_reviews')
             ->where('sub_institute_id', $tenant)
             ->whereNull('deleted_at')

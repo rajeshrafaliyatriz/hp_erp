@@ -19,6 +19,8 @@ import ms_concurrency as mc  # noqa: E402
 from ms_api import call, ms, short  # noqa: E402
 
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ''
+ORG = os.environ.get('MS_ORG', 'a')            # part 6 runs for this organisation ...
+PERSON = os.environ.get('MS_PERSON', 'karan')   # ... and this person (one person is used up per run)
 
 
 def types(who):
@@ -61,18 +63,18 @@ def part5b():
 
 
 def part6():
-    cas = types('a_admin')['Casual Leave']
+    cas = types(f'{ORG}_admin')['Casual Leave']
     ids = []
     for frm, to in (('2027-02-08', '2027-02-20'), ('2027-02-22', '2027-03-06')):
-        s, r = mc.apply('a_karan', cas, frm, to, mc.FIRST)
-        mc.check(f'6. set-up: Karan applied {frm} to {to}', mc.ok(s), short(r, 150))
+        s, r = mc.apply(f'{ORG}_{PERSON}', cas, frm, to, mc.FIRST)
+        mc.check(f'6. set-up: {PERSON} applied {frm} to {to}', mc.ok(s), short(r, 150))
         ids.append((r.get('data') or {}).get('id') or r.get('id'))
-    a, b = mc.race(decide('a_admin', ids[0]), decide('a_admin', ids[1]))
+    a, b = mc.race(decide(f'{ORG}_admin', ids[0]), decide(f'{ORG}_admin', ids[1]))
     mc.check('6. both approvals answered 200', a[0] == 200 and b[0] == 200, f'{a[0]} {short(a[1], 120)} | {b[0]} {short(b[1], 120)}')
-    mine = [x for x in requests_of('a_karan') if str(x['from_date']) >= '2027-02-01']
+    mine = [x for x in requests_of(f'{ORG}_{PERSON}') if str(x['from_date']) >= '2027-02-01']
     paid = sum(float(x['days']) for x in mine if x['status'] == 'approved')
     unpaid = sum(float(x['days']) for x in mine if x['status'] == 'approved_lwp')
-    print(f'     Karan (21 days): approved (paid) {paid}, approved as unpaid {unpaid}, rows {[(x["id"], x["status"], x["days"], x["from_date"]) for x in mine]}')
+    print(f'     {PERSON} (21 days): approved (paid) {paid}, approved as unpaid {unpaid}, rows {[(x["id"], x["status"], x["days"], x["from_date"]) for x in mine]}')
     mc.check('6. the paid days are exactly his 21 and some are unpaid', paid == 21.0 and unpaid > 0, f'paid {paid} unpaid {unpaid}')
 
 

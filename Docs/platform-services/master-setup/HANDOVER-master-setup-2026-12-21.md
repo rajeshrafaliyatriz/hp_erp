@@ -14,6 +14,8 @@ About **65% of the whole task**: Stage A (spine, leave engine, payroll counting 
 - **Processes:** my back end (:8080, :8081) and my front-end copy (:3080) are stopped; the copy `C:\Users\MILAN\Downloads\ms-web` is deleted (the junction was removed first; g2gv0's `node_modules` is intact). The shared :3000 dev server was stalled when I left it (not mine; I did not touch it).
 - **Tests at the stop:** PHP 591 tests / 318,427 assertions green (Master Setup + Leave + Payroll); front end 208 tests green; golden master 232 rows IDENTICAL; eslint clean on my files; dead-controls 0. See `_evidence/final-tests-20261221.txt`.
 
+## UPDATE 22 Dec 2026 (morning): item 1 below is DONE (db3: four migrations applied with the owner's go, see 00-PROGRESS.md section 8 item 1); the rest stands. About 70% of the whole task.
+
 ## What to do next, in this order
 
 1. **db3 with the owner's go** (he already said "dev and db3 together, with safeguards"; a live write still deserves a fresh "go" in the chat): for each migration in order, `zz_probe_ms_*` scratch table with the same DDL first (insert, duplicate refused, drop it), then `php artisan migrate --database=live --path=database/migrations/<file> --force` ONE FILE AT A TIME (never a plain `migrate`: the Workflows session holds two unrelated migrations unapplied there), SELECT-check, then fill "Applied on live" in DB-CHANGELOG rows MS-1..MS-4 (hunk commit with `_evidence/tools/ms_commit_hunks.py`). No organisation gets the engine on. Also produce the READ-ONLY dry-run of `php artisan payroll:leave-count-from` against db3 for the owner (the impact report he asked for); do not `--apply`.

@@ -15,6 +15,7 @@ $manifest = json_decode(file_get_contents(__DIR__ . '/ms_sentinel_manifest.json'
 $menus = DB::table('tblmenumaster_g2g')->whereIn('access_link', [
     '/module/hrit-solutions', // the module root (menu 5): the shell shows no screen of a module whose root the profile may not see
     '/module/hrit-solutions/leave-management', '/module/hrit-solutions/leave-management/leave-requests', '/module/hrit-solutions/leave-management/leave-dashboard',
+    '/module/hrit-solutions/leave-management/leave-encashment', // the page where a person asks to cash in days (Track 5C)
 ])->pluck('id')->all();
 $n = 0;
 foreach (['A', 'B', 'C', 'D'] as $letter) {
