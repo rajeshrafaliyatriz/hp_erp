@@ -193,6 +193,38 @@ final class LeaveLedger
     // ── internals ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /** @return array<string, mixed>|null */
+    /**
+     * The days cashed in (`encash` rows, written once when a request is approved, negative in the ledger) of these people dated on or before `$asOf`, as positive days, oldest first.
+     * The balance counts them as used days.
+     *
+     * @param  list<int>  $userIds
+     * @return list<array{user_id: int, leave_type_id: int, date: string, hundredths: int}>
+     */
+    public function encashedUpTo(int $tenant, array $userIds, string $asOf): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
+        $out = [];
+        $rows = DB::table(self::TABLE)
+            ->where('sub_institute_id', $tenant)
+            ->whereIn('user_id', $userIds)
+            ->where('kind', self::ENCASH)
+            ->where('effective_on', '<=', $asOf)
+            ->orderBy('effective_on')
+            ->orderBy('id')
+            ->get(['user_id', 'leave_type_id', 'effective_on', 'hundredths']);
+        foreach ($rows as $row) {
+            $days = abs((int) $row->hundredths);
+            if ($days > 0) {
+                $out[] = ['user_id' => (int) $row->user_id, 'leave_type_id' => (int) $row->leave_type_id, 'date' => substr((string) $row->effective_on, 0, 10), 'hundredths' => $days];
+            }
+        }
+
+        return $out;
+    }
+
     private function find(int $tenant, int $userId, int $leaveTypeId, string $kind, string $refKey): ?array
     {
         $row = DB::table(self::TABLE)

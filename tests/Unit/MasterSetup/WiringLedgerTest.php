@@ -7,6 +7,7 @@ use App\Domain\MasterSetup\Registry\SettingDef;
 use App\Services\Leave\Policy\AccrualPolicy;
 use App\Services\Leave\Policy\LeaveAccrual;
 use App\Services\Leave\Policy\LeaveCycle;
+use App\Services\Leave\Policy\LeaveEncashment;
 use App\Services\Leave\Policy\LeaveRules;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -34,6 +35,7 @@ class WiringLedgerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['master_setup.encashment_wired' => true]);   // the three encashment settings are part of the area once everything behind them exists
         $this->area = new LeavePolicyArea();
     }
 
@@ -49,6 +51,7 @@ class WiringLedgerTest extends TestCase
         $accrue = LeaveAccrual::class . '::compute';
         $split = LeaveRules::class . '::splitForRequest';
         $rules = LeaveRules::class . '::checkApplication';
+        $cash = LeaveEncashment::class . '::check';
 
         // the balance on 15 Sep 2026 of someone who joined on `$join`
         $balance = fn (string $join) => fn (array $clean) => LeaveAccrual::compute(AccrualPolicy::fromRules($clean), $join, null, [], self::AS_OF, self::FY)['balance'];
@@ -75,6 +78,10 @@ class WiringLedgerTest extends TestCase
             'notice_days' => [$rules, 0, 5, $apply('2026-09-16', '2026-09-16', 100)],
             'half_day' => [$rules, true, false, $apply('2026-10-01', '2026-10-01', 50, true)],
             'backdate_days' => [$rules, 0, 5, $apply('2026-09-12', '2026-09-12', 100)],
+            // a person with 10 days asks to cash in 2
+            'encash' => [$cash, true, false, fn (array $clean) => LeaveEncashment::check($clean, 1000, 200)],
+            'encash_keep_days' => [$cash, 0, 9, fn (array $clean) => LeaveEncashment::check($clean, 1000, 200)],
+            'encash_max_days' => [$cash, 5, 1, fn (array $clean) => LeaveEncashment::check($clean, 1000, 200)],
         ];
     }
 
@@ -95,6 +102,8 @@ class WiringLedgerTest extends TestCase
             'max_balance' => ['unused' => 'keep_adding'],
             'carry_expiry_months' => ['unused' => 'carry_cap', 'carry_cap' => 5],
             'negative_limit' => ['runs_out' => 'allow_negative'],
+            'encash_keep_days' => ['encash' => true],
+            'encash_max_days' => ['encash' => true],
             'runs_out' => ['negative_limit' => 0],
         ];
         $rules = array_merge($rules, $needs[$key] ?? []);
@@ -152,8 +161,9 @@ class WiringLedgerTest extends TestCase
     public static function settingKeys(): array
     {
         $out = [];
-        foreach ((new LeavePolicyArea())->settings() as $setting) {
-            $out[$setting->key] = [$setting->key];
+        // the provider runs before the application is booted, so the area lists only what exists without encashment; its three settings are added by name
+        foreach (array_merge(array_map(static fn (SettingDef $s): string => $s->key, (new LeavePolicyArea())->settings()), LeaveEncashment::KEYS) as $key) {
+            $out[$key] = [$key];
         }
 
         return $out;

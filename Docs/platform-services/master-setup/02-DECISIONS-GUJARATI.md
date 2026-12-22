@@ -65,10 +65,13 @@
 - Fakt active employee; chhodi gayela ne navi grant nahi (juni leave e j rahe); bhoot-kaali tarikh nahi; ganatri organisation na timezone ma.
 - **Divas nu balance te divas ni sanje (divas puro thaya pachhi) nu ganay.** Etle ek divas ni grant te j divase male, ane te divase leave leva ma te divas nu balance vaparay.
 
-### D14. Rajaa ni kimat (encashment)
-- **Aaje sthiti: BLOCKED / banavyu nathi.** Payroll ma "ek var no earning" jodvano rasto chhe (Payroll Deduction screen), pan teni ghani jaal chhe: head ne structure ma hovo j joiye, `day_count` '1' hovo joiye, Jan-Mar ma year+1, ane month-lock ne gane nahi.
-- **Tamara mate prashn (Gujarati ma):** (1) kai pay head ma jamaa thase? (2) dar kevi rite: "basic / 30" ke "mahina na divas"? (3) kitla divas rakhvi pade? (4) tax ni ganatri payroll kare?
-- **Whole-or-absent:** jyaa sudhi aa puru na thay tya sudhi encashment ni setting **screen par dekhati j nathi**.
+### D14. Rajaa ni kimat (encashment): tame 22 Dec 2026 e jawab aapya (je recommended hata te j)
+- **Pay head:** darek organisation ma **navo earning head "Leave encashment"** (payslip ma alag line; BASIC ne haath nahi).
+- **Ek divas ni kimat:** **BASIC / te payroll mahina na divas** (payroll no potano LOP dar je rite ganay chhe te j; payroll sathe mel khay).
+- **Kitla divas:** Leave policy ma **be setting, darek leave type mate**: *"Ochha ma ochha rakhva na divas"* ane *"Ek var ma vadhu ma vadhu divas"*; Leave policy ni jem date-wise version sathe (history khote nahi).
+- **Tax (TDS):** **payroll na junoj niyam**; Master Setup tax ganto nathi (kanoon rajya/varsh mujab badlay chhe).
+- **Aaje sthiti:** nirnay thai gayo, **banavvanu baaki** (Track 5; `briefs/track-5-encashment.md`). Whole-or-absent: jyaa sudhi reader + screen + test + browser pass badha puru na thay tya sudhi settings screen par dekhashe nahi.
+- **Payroll na jaal (hu dhyan rakhish):** head employee na salary structure ma hovo j joiye (nahi to payroll row ne chupchap avgane chhe); `day_count='1'` (nahi to divas par bhaag thay); Jan-Mar ma year+1; payroll month lock check; je vyakti e mahine kaam par na hoy (payable divas 0) tene e line zero thay chhe, e eka maryada chhe.
 
 ### D15. Kaam kyare "puru"?
 - Ek area tyare j "puru" jyare teno reader, screen, flip-test ane browser pass badha green. "Pachhi karishu" ne puru nathi ganatu. Aa report ma jo kai **NOT RUN / BLOCKED / NOT REACHED** hoy, to te spasht lakhyu chhe.
