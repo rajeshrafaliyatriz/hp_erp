@@ -27,7 +27,7 @@ final class SignalContactStore
     private static function hasColumn(string $column): bool
     {
         try {
-            return Schema::hasColumn(self::TABLE, $column);
+            return \App\Support\ColumnExists::has(self::TABLE, $column);
         } catch (\Throwable) {
             return false;
         }

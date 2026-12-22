@@ -125,11 +125,11 @@ final class OutcomeFeedback
     private function chain(int $tenant, object $message): array
     {
         $none = ['signal_contact' => null, 'company_id' => null, 'opportunity_id' => null, 'product_id' => null];
-        if (! Schema::hasTable('g2g_signal_contacts') || ! Schema::hasColumn('g2g_signal_contacts', 'gtm_contact_id')) {
+        if (! Schema::hasTable('g2g_signal_contacts') || ! \App\Support\ColumnExists::has('g2g_signal_contacts', 'gtm_contact_id')) {
             return $none;
         }
         $q = DB::table('g2g_signal_contacts')->where('sub_institute_id', $tenant)->where('gtm_contact_id', $message->contact_id);
-        if (Schema::hasColumn('g2g_signal_contacts', 'deleted_at')) {
+        if (\App\Support\ColumnExists::has('g2g_signal_contacts', 'deleted_at')) {
             $q->whereNull('deleted_at');
         }
         $people = $q->limit(2)->get();
@@ -142,7 +142,7 @@ final class OutcomeFeedback
         $oppProduct = null;
         if ($p->opportunity_id && Schema::hasTable('g2g_company_opportunities')) {
             $cols = ['id', 'company_id'];
-            if (Schema::hasColumn('g2g_company_opportunities', 'product_master_id')) {
+            if (\App\Support\ColumnExists::has('g2g_company_opportunities', 'product_master_id')) {
                 $cols[] = 'product_master_id';
             }
             $o = DB::table('g2g_company_opportunities')->where('sub_institute_id', $tenant)->where('id', $p->opportunity_id)->first($cols);
@@ -152,7 +152,7 @@ final class OutcomeFeedback
             }
         }
         $product = null;
-        $candidate = (Schema::hasColumn('gtm_outreach_messages', 'product_master_id') ? ($message->product_master_id ?? null) : null) ?: $oppProduct;
+        $candidate = (\App\Support\ColumnExists::has('gtm_outreach_messages', 'product_master_id') ? ($message->product_master_id ?? null) : null) ?: $oppProduct;
         if ($candidate && Schema::hasTable('g2g_product_master') && DB::table('g2g_product_master')->where('sub_institute_id', $tenant)->where('id', $candidate)->exists()) {
             $product = (int) $candidate;
         }
@@ -165,9 +165,9 @@ final class OutcomeFeedback
     {
         $p = $chain['signal_contact'];
         $touch = fn (array $set) => DB::table('g2g_signal_contacts')->where('sub_institute_id', $tenant)->where('id', $p->id)->update($set + ['updated_at' => now()]);
-        if ($outcome === 'bounce_hard' && Schema::hasColumn('g2g_signal_contacts', 'verification_status')) {
+        if ($outcome === 'bounce_hard' && \App\Support\ColumnExists::has('g2g_signal_contacts', 'verification_status')) {
             $touch(['verification_status' => 'bounced']);   // the email, its source urls and researched_at stay as provenance
-        } elseif (in_array($outcome, ['complaint', 'reply_optout'], true) && Schema::hasColumn('g2g_signal_contacts', 'email_opt_out')) {
+        } elseif (in_array($outcome, ['complaint', 'reply_optout'], true) && \App\Support\ColumnExists::has('g2g_signal_contacts', 'email_opt_out')) {
             $touch(['email_opt_out' => 1]);
         }
         if ($outcome === 'reply_optout') {
