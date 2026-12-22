@@ -17,6 +17,7 @@
 return [
     'areas' => [
         App\Domain\MasterSetup\Areas\LeavePolicyArea::class,
+        App\Domain\MasterSetup\Areas\ProbationNoticeArea::class,
     ],
 
     'rights' => [

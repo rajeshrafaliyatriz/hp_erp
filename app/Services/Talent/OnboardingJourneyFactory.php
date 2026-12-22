@@ -2,10 +2,14 @@
 
 namespace App\Services\Talent;
 
+use App\Domain\MasterSetup\TenantClock;
 use App\Http\Controllers\Api\Onboarding\Concerns\ResolvesOnboardingContext;
 use App\Models\Onboarding\OnboardingJourney;
 use App\Services\Events\EventRecorder;
+use App\Services\People\ProbationNoticePolicy;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -57,6 +61,9 @@ class OnboardingJourneyFactory
     {
         $seedStages = $attributes['seed_stages'] ?? true;
         unset($attributes['seed_stages']);
+
+        // Master Setup > Probation and notice: a journey with a joining date and no typed probation end is given the organisation's probation length (nothing when none is set).
+        $attributes = $this->withProbationDefault($tenant, $attributes);
 
         return DB::transaction(function () use ($tenant, $actorId, $attributes, $seedStages) {
             $journey = OnboardingJourney::create(array_merge($attributes, [
@@ -123,6 +130,67 @@ class OnboardingJourneyFactory
 
             return $journey;
         });
+    }
+
+    /**
+     * Master Setup > Probation and notice: the probation of a journey that has a joining date and NO probation end typed.
+     *
+     * The probation START is the joining date (unless one was typed) and the END comes from `ProbationNoticePolicy`, for the journey's person: `employee_id` (a tbluser id of this
+     * organisation) when the journey has one, otherwise the organisation's own version. The policy is read for TODAY (the organisation's day), the day the journey is made: a change
+     * that starts next month does not alter a journey made this month.
+     *
+     * Nothing is filled when the organisation has set no probation length (the default), when the joining date is missing or unreadable, or when HR typed an end: a typed date always
+     * wins, and this is then exactly what the journey did before. A start that HR typed without an end is kept, and the end counts from it.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    public function withProbationDefault(int $tenant, array $attributes): array
+    {
+        if (!empty($attributes['probation_end']) || empty($attributes['joining_date'])) {
+            return $attributes;
+        }
+
+        $joining = self::dayOf($attributes['joining_date']);
+        $start = empty($attributes['probation_start']) ? $joining : self::dayOf($attributes['probation_start']);
+        if ($joining === null || $start === null) {
+            return $attributes;
+        }
+
+        try {
+            $policy = app(ProbationNoticePolicy::class)->forPerson(
+                $tenant,
+                !empty($attributes['employee_id']) ? (int) $attributes['employee_id'] : null,
+                TenantClock::today($tenant)
+            );
+        } catch (QueryException $e) {
+            // A host whose Master Setup tables are not as expected must not stop a hire from being onboarded: the journey is made as it always was, and the problem is reported.
+            report($e);
+
+            return $attributes;
+        }
+
+        $end = ProbationNoticePolicy::probationEnd($start, $policy['probation_months']);
+        if ($end === null) {
+            return $attributes;
+        }
+
+        if (empty($attributes['probation_start'])) {
+            $attributes['probation_start'] = $start;
+        }
+        $attributes['probation_end'] = $end;
+
+        return $attributes;
+    }
+
+    /** A date a caller passed (text or a date object) as `Y-m-d`, or null when it is not a date. */
+    private static function dayOf(mixed $value): ?string
+    {
+        try {
+            return $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : CarbonImmutable::parse((string) $value)->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Leave\LeaveEncashmentApiController;
 use App\Http\Controllers\Api\MasterSetup\MasterSetupController;
+use App\Http\Controllers\Api\Offboarding\NoticeDefaultController;
 use App\Http\Middleware\AiAuth;
 use App\Http\Middleware\AiContextHydrator;
 use App\Http\Middleware\AiRateLimit;
@@ -62,4 +63,20 @@ Route::prefix('api/leave/encashments')
         Route::post('/', [LeaveEncashmentApiController::class, 'store']);
         Route::post('/{id}/decision', [LeaveEncashmentApiController::class, 'decision'])->whereNumber('id');
         Route::post('/{id}/cancel', [LeaveEncashmentApiController::class, 'cancel'])->whereNumber('id');
+    });
+
+/*
+|--------------------------------------------------------------------------
+| The notice period of one person (Track 6B, 22 Dec 2026): GET /api/offboarding/notice-default
+|--------------------------------------------------------------------------
+|
+| What Master Setup > Probation and notice says about one person who gives notice on one day: the days, the last working day and the level it came from. It is an Offboarding READ, so it
+| carries the gate of the other offboarding reads in routes/api.php (`subject:hr_elevated`); it is declared HERE, with the area it belongs to, so the shared route file is not touched.
+| The controller resolves the caller and the organisation from the token and answers "not found" for a person of another organisation. Its existence is what turns the area's
+| notice setting on (`NoticeDefaultController::show` is the reader the registry names).
+*/
+Route::prefix('api/offboarding')
+    ->middleware(['api', 'subject:hr_elevated'])
+    ->group(function () {
+        Route::get('/notice-default', [NoticeDefaultController::class, 'show'])->name('offboarding.notice-default');
     });
