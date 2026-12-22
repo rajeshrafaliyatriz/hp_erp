@@ -1,0 +1,41 @@
+{
+    "connection": "live",
+    "host": "128.199.17.97",
+    "version": "10.1.48-MariaDB",
+    "create_task_management_projects": "CREATE TABLE `task_management_projects` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `code` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `name` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `category` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `description` text COLLATE utf8mb4_unicode_ci,\n  `department_id` bigint(20) unsigned DEFAULT NULL,\n  `sponsor_id` bigint(20) unsigned DEFAULT NULL,\n  `manager_id` bigint(20) unsigned DEFAULT NULL,\n  `team_size` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `priority` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Medium',\n  `status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PLANNING',\n  `start_date` date DEFAULT NULL,\n  `due_date` date DEFAULT NULL,\n  `budget_estimate` decimal(15,2) DEFAULT NULL,\n  `client_name` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `crm_organization_id` bigint(20) unsigned DEFAULT NULL,\n  `crm_opportunity_id` bigint(20) unsigned DEFAULT NULL,\n  `regulatory_flags` text COLLATE utf8mb4_unicode_ci,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `syear` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `created_by` bigint(20) unsigned NOT NULL,\n  `updated_by` bigint(20) unsigned DEFAULT NULL,\n  `archived_at` timestamp NULL DEFAULT NULL,\n  `archived_by` bigint(20) unsigned DEFAULT NULL,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `tm_projects_tenant_code_unique` (`sub_institute_id`,`code`),\n  KEY `task_management_projects_department_id_index` (`department_id`),\n  KEY `task_management_projects_sponsor_id_index` (`sponsor_id`),\n  KEY `task_management_projects_manager_id_index` (`manager_id`),\n  KEY `task_management_projects_sub_institute_id_index` (`sub_institute_id`),\n  KEY `task_management_projects_syear_index` (`syear`),\n  KEY `task_management_projects_created_by_index` (`created_by`),\n  KEY `task_management_projects_updated_by_index` (`updated_by`),\n  KEY `task_management_projects_archived_at_index` (`archived_at`),\n  KEY `task_management_projects_archived_by_index` (`archived_by`),\n  KEY `task_management_projects_crm_organization_id_index` (`crm_organization_id`),\n  KEY `task_management_projects_crm_opportunity_id_index` (`crm_opportunity_id`),\n  CONSTRAINT `task_management_projects_crm_opportunity_id_foreign` FOREIGN KEY (`crm_opportunity_id`) REFERENCES `crm_opportunities` (`id`) ON DELETE SET NULL,\n  CONSTRAINT `task_management_projects_crm_organization_id_foreign` FOREIGN KEY (`crm_organization_id`) REFERENCES `crm_organizations` (`id`) ON DELETE SET NULL\n) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+    "create_task_management_project_tickets": "MISSING: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'hp_erp.task_management_project_tickets' doesn't exist (Connec",
+    "keys_wanted": {
+        "tm_projects_tenant_kind_idx": false,
+        "tm_projects_parent_idx": false
+    },
+    "columns_wanted": {
+        "project_kind": false,
+        "parent_project_id": false
+    },
+    "rows": {
+        "projects": 13,
+        "tickets_links": null
+    },
+    "migrations": [
+        {
+            "migration": "2027_01_23_100000_add_category_to_hrms_shifts",
+            "batch": 560
+        },
+        {
+            "migration": "2027_01_23_100100_create_hrms_shift_days",
+            "batch": 561
+        },
+        {
+            "migration": "2027_01_23_100200_create_hrms_shift_assignments",
+            "batch": 562
+        },
+        {
+            "migration": "2027_01_23_100300_create_hrms_department_shift_defaults",
+            "batch": 563
+        },
+        {
+            "migration": "2027_01_24_090000_drop_support_projects_objects",
+            "batch": 564
+        }
+    ]
+}

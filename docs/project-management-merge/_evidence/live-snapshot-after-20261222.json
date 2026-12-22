@@ -1,0 +1,110 @@
+{
+    "connection": "live",
+    "host": "128.199.17.97",
+    "taken_at": "2026-12-22T11:00:39+00:00",
+    "counts": {
+        "task_management_projects": 13,
+        "task_management_project_tasks": 259,
+        "task": 4509,
+        "task_management_workstreams": 17,
+        "task_management_dependencies": 23,
+        "task_management_calendar_events": 3,
+        "task_links": 10,
+        "crm_tickets": 5
+    },
+    "gone": {
+        "column project_kind": true,
+        "column parent_project_id": true,
+        "key tm_projects_tenant_kind_idx": true,
+        "key tm_projects_parent_idx": true,
+        "table task_management_project_tickets": true,
+        "menu row /module/crm/support/projects": true
+    },
+    "support_menu_rows": [
+        {
+            "id": 456,
+            "access_link": "/module/crm/support",
+            "status": 1,
+            "sub_institute_id": "6"
+        },
+        {
+            "id": 460,
+            "access_link": "/module/crm/support/assets",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 462,
+            "access_link": "/module/crm/support/contacts",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 470,
+            "access_link": "/module/crm/support/email-templates",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 458,
+            "access_link": "/module/crm/support/faq",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 463,
+            "access_link": "/module/crm/support/organizations",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 471,
+            "access_link": "/module/crm/support/reports",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 459,
+            "access_link": "/module/crm/support/service-contracts",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 461,
+            "access_link": "/module/crm/support/sms-notifier",
+            "status": 1,
+            "sub_institute_id": ""
+        },
+        {
+            "id": 457,
+            "access_link": "/module/crm/support/tickets",
+            "status": 1,
+            "sub_institute_id": ""
+        }
+    ],
+    "project_14": null,
+    "project_14_tasks": 0,
+    "scratch_tables": [],
+    "migrations_recent": [
+        {
+            "migration": "2027_01_23_100000_add_category_to_hrms_shifts",
+            "batch": 560
+        },
+        {
+            "migration": "2027_01_23_100100_create_hrms_shift_days",
+            "batch": 561
+        },
+        {
+            "migration": "2027_01_23_100200_create_hrms_shift_assignments",
+            "batch": 562
+        },
+        {
+            "migration": "2027_01_23_100300_create_hrms_department_shift_defaults",
+            "batch": 563
+        },
+        {
+            "migration": "2027_01_24_090000_drop_support_projects_objects",
+            "batch": 564
+        }
+    ]
+}
