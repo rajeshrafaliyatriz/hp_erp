@@ -1,0 +1,58 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\AI\Orchestration\AgentProvider;
+use App\Domain\AI\Orchestration\CentralAgentRegistry;
+use App\Domain\AI\Orchestration\ExistingAgentExecutor;
+use App\Domain\AI\Orchestration\G2gAgentRunner;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/**
+ * Pins which agents G2G lists after the agents moved into G2gAgentProvider, and that every listed source has a runner.
+ * In-memory sqlite only (phpunit.xml); refuses to run on anything else. No AI call, no write.
+ */
+class G2gAgentRegistrySnapshotTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertSame(':memory:', (string) DB::connection()->getDatabaseName(), 'Refusing to run: not the in-memory test database.');
+    }
+
+    public function test_registry_lists_exactly_the_g2g_agents(): void
+    {
+        $rows = array_map(
+            fn ($d) => $d->key . '|' . $d->product . '|' . $d->source,
+            app(CentralAgentRegistry::class)->all(1)
+        );
+
+        $this->assertSame([
+            'gtm-prospecting|people_competency|gtm_agent',
+            'gtm-outreach|people_competency|gtm_agent',
+            'gtm-deal-coach|people_competency|gtm_agent',
+            'gtm-revops|people_competency|gtm_agent',
+            'gtm-customer-success|people_competency|gtm_agent',
+            'gateway:organisation|people_competency|agent_gateway',
+            'crm:prospecting|people_competency|crm_agent',
+            'crm:outreach|people_competency|crm_agent',
+            'crm:deal_coach|people_competency|crm_agent',
+            'g2g:content_generation|people_competency|content_engine',
+            'ai_master_orchestrator|shared|coordinator',
+        ], $rows);
+    }
+
+    public function test_every_source_has_a_runner_and_a_provider_failure_does_not_break_listing(): void
+    {
+        $runners = config('ai.orchestration.agent_runners');
+        foreach (['gtm_agent', 'agent_gateway', 'crm_agent', 'content_engine', 'agentic_tool', 'agentic_catalogue'] as $source) {
+            $this->assertSame(G2gAgentRunner::class, $runners[$source] ?? null, $source);
+        }
+
+        config(['ai.orchestration.agent_providers' => ['No\\Such\\Provider']]);
+        $this->assertCount(11, app(CentralAgentRegistry::class)->all(1));
+        $this->assertTrue(is_subclass_of(\App\Domain\AI\Orchestration\G2gAgentProvider::class, AgentProvider::class));
+        $this->assertInstanceOf(ExistingAgentExecutor::class, app(ExistingAgentExecutor::class));
+    }
+}

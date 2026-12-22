@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 class CoreSharedFilesTest extends TestCase
 {
     private const HASHES = [
+        'Contracts/AgentRunner.php' => '91eeb9f6122b6028eaf383b2bc8d89d5',
         'Contracts/ContentSource.php' => '51c93e2ed28714a2bc13a54487be1d6f',
         'Contracts/ContentWriter.php' => 'ab3cfba20cf723948e2bd79a04032db1',
         'Contracts/ProductPack.php' => 'd0e64d5a729a9299ac606c620e312e1b',
