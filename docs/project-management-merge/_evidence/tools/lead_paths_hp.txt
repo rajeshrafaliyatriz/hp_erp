@@ -1,0 +1,11 @@
+app/Console/Commands/SupportProjectsRetireMenu.php
+app/Domain/Audit/Routes/TaskManagement.php
+app/Http/Controllers/Api/TaskManagement/GanttController.php
+app/Http/Controllers/Api/TaskManagement/ProjectController.php
+app/Http/Controllers/Api/TaskManagement/SupportProjectTicketController.php
+app/Services/TaskManagement/CalendarVisibilityService.php
+app/Services/TaskManagement/GanttFeedService.php
+app/Services/TaskManagement/SupportProjectPresenter.php
+tests/Feature/ProjectManagement
+tests/Feature/SupportProjects/SupportProjectApiTest.php
+docs/project-management-merge
