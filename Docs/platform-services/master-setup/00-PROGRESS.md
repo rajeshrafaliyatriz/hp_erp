@@ -153,6 +153,12 @@ MS-038..045 are in `01-REQUIREMENTS-CHECKLIST.md` section 11.2 (scheduler hold o
 - **Provisioner:** my hook is committed `fd0599ea0` as a hunk-only commit with `_evidence/tools/ms_commit_hunks.py` (builds the blob from the committed text + my replacement, so the Help Guide session's uncommitted line in the same file is untouched). Field settings had already committed the same pattern (`FieldsProvisionRights`). The same tool is for the g2gv0 shared files.
 - **Commits so far (Milan-2, none pushed):** `720eb5d8b` spine, `cf1888367` engine + docs, `4ac8cfb7e` payroll + side doors + ProvisionRights, `fab091941` engine core + sentinel scripts, `fd0599ea0` provisioner hunk, `4134a5a28` integration.
 
+## 9f. 22 Dec 2026: encashment and Stage B, the owner's answers and where each stands
+
+- **db3: DONE** (section 8 item 1). **Payroll impact report (read-only, db3):** 25 organisations, Oct-Dec 2026: pending 0, withdrawn 0.
+- **Encashment: ANSWERED** (D14 in `02-DECISIONS-GUJARATI.md`): head "Leave encashment", rate BASIC / the payroll month's days, keep + most as settings of each leave type, tax = payroll's own. **Track 5A DONE and committed** (`18d283fef`: `LeaveEncashment`, the three settings behind the `wired()` gate, table `hrms_leave_encashment` applied on DEV only (row MS-5), balance counts cashed-in days as used; 19 tests + 3 flip cases, each mutation caught). **Track 5B (back end: API, approval, pay line, menu-row migration) and 5C (front end: settings + page) are RUNNING as two agents**; contract `briefs/track-5-encashment.md`. When both are reviewed and green: run the menu-row migration on DEV, browser proof (Org C or a new sentinel: policy with encash on, request, approve, the pay row), then db3 (needs the owner's go again).
+- **Stage B first area (B1 + B6, probation and notice): ANSWERED** (D16): probation no default (the organisation writes it), notice 30 days, by employee category. Readers found: probation window typed per journey (`OnboardingJourneyController` validates `probation_start` / `probation_end`), notice 30 literal in `offboarding-center.tsx:81,346`. Files were clean in the working tree on 22 Dec morning (the Talent session works in Administration and offer letters). Design and brief to be written when 5B / 5C are done.
+
 ## 9e. Findings of the browser pass and the last proofs (21 Dec 2026, evening)
 
 | ID | Sev | Finding | State |

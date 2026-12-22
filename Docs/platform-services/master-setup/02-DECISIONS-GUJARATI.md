@@ -73,5 +73,12 @@
 - **Aaje sthiti:** nirnay thai gayo, **banavvanu baaki** (Track 5; `briefs/track-5-encashment.md`). Whole-or-absent: jyaa sudhi reader + screen + test + browser pass badha puru na thay tya sudhi settings screen par dekhashe nahi.
 - **Payroll na jaal (hu dhyan rakhish):** head employee na salary structure ma hovo j joiye (nahi to payroll row ne chupchap avgane chhe); `day_count='1'` (nahi to divas par bhaag thay); Jan-Mar ma year+1; payroll month lock check; je vyakti e mahine kaam par na hoy (payable divas 0) tene e line zero thay chhe, e eka maryada chhe.
 
+### D16. Probation ane notice period (Stage B pehlo area, B1 + B6): tame 22 Dec 2026 e jawab aapya
+- **Probation ni lambai:** **koi default nahi**; organisation pote lakhe. Jyaa sudhi lakhe nahi tya sudhi navo joiner ne probation ni tarikh automatic nahi bhrati (HR haath thi lakhe, junu j).
+- **Notice period:** default **30 divas** (aaje screen par je dekhay chhe te j); organisation badli shake.
+- **Alag alag:** **Employee category pramane** (Field Settings na "Employee category" dropdown: Permanent / Contract / Probation vagere). Navo column nahi.
+- **Udaharan:** organisation lakhe "Permanent: probation 6 mahina, notice 60 divas; Contract: probation nahi, notice 15 divas". Navo permanent joiner joining 1 Jan 2027 → probation 1 Jan thi 30 Jun 2027 aapoaap bhrai jay; rajinamu 1 Mar e aape to last working day 30 Apr (60 divas).
+- **Aaje sthiti:** nirnay thai gayo; area banavvano baaki (design: `briefs/track-6-probation-notice.md` pachhi likhish). Whole-or-absent.
+
 ### D15. Kaam kyare "puru"?
 - Ek area tyare j "puru" jyare teno reader, screen, flip-test ane browser pass badha green. "Pachhi karishu" ne puru nathi ganatu. Aa report ma jo kai **NOT RUN / BLOCKED / NOT REACHED** hoy, to te spasht lakhyu chhe.
