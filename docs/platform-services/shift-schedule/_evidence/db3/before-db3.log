@@ -1,0 +1,3 @@
+host=db3 database=hp_erp server=10.1.48-MariaDB mode=before
+saved before-db3.json
+tbluser n=591 crc=1258426012489 | attendances n=4368 crc=9425703838966 | shifts=8 | has category=false days=false assignments=false defaults=false | migrations recorded=0 | leftover zz_probe_ss=0

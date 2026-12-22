@@ -1801,52 +1801,29 @@ class HrmsController extends Controller
 
         $hrmsList = $hrmsList->where('day', $date_formatted)->whereNotNull('punchout_time')->get();
         // echo "<pre>";print_r($hrmsList);exit;
-        $hrmsList = $hrmsList->map(function ($e) use ($day) {
-            if ($day == 'Mon' && isset($e->getUser['monday'])  && $e->getUser['monday'] == 0) {
-                if ($e->getUser['monday_out_date'] &&  $e->getUser['monday_out_date'] >  date('H:i:s', strtotime($e->punchout_time))) {
+        /*
+         * Left before the end of the day. Two faults are fixed here (Shift / Attendance / Schedule merge):
+         *   - it was only ever evaluated on a day the person is NOT rostered to work (`flag == 0`), so nobody who was supposed to be at work could appear on it;
+         *   - on a Thursday it reported SATURDAY's end time as the expected one (the comparison used Thursday's, the number shown was Saturday's).
+         * Now a person rostered for the day (flag 1) who punched out before that weekday's end time is early, and the end time shown is that weekday's own. Compared to
+         * the minute, as every other attendance screen does.
+         */
+        $weekdayOf = ['Mon' => 'monday', 'Tue' => 'tuesday', 'Wed' => 'wednesday', 'Thu' => 'thursday', 'Fri' => 'friday', 'Sat' => 'saturday', 'Sun' => 'sunday'];
+        $hrmsList = $hrmsList->map(function ($e) use ($day, $weekdayOf) {
+            $weekday = $weekdayOf[$day] ?? null;
+            $user = $e->getUser;
+
+            if ($weekday !== null && $user && (int) ($user[$weekday] ?? 0) === 1) {
+                $expected = $user[$weekday . '_out_date'] ?? null;
+
+                if ($expected && substr((string) $expected, 0, 5) > date('H:i', strtotime($e->punchout_time))) {
                     $e['is_late'] = 1;
-                    $e['expected_time'] = $e->getUser['monday_out_date'];
+                    $e['expected_time'] = $expected;
                 }
             }
-            if ($day == 'Tue' && isset($e->getUser['tuesday']) && $e->getUser['tuesday'] == 0) {
-                if ($e->getUser['tuesday_out_date'] &&  $e->getUser['tuesday_out_date'] >  date('H:i:s', strtotime($e->punchout_time))) {
-                    $e['is_late'] = 1;
-                    $e['expected_time'] = $e->getUser['tuesday_out_date'];
-                }
-            }
-            if ($day == 'Wed' && isset($e->getUser['wednesday'])  && $e->getUser['wednesday'] == 0) {
-                if ($e->getUser['wednesday_out_date'] &&  $e->getUser['wednesday_out_date'] >  date('H:i:s', strtotime($e->punchout_time))) {
-                    $e['is_late'] = 1;
-                    $e['expected_time'] = $e->getUser['wednesday_out_date'];
-                }
-            }
-            if ($day == 'Thu' && isset($e->getUser['thursday']) && $e->getUser['thursday'] == 0) {
-                if ($e->getUser['thursday_out_date'] &&  $e->getUser['thursday_out_date'] >  date('H:i:s', strtotime($e->punchout_time))) {
-                    $e['is_late'] = 1;
-                    $e['expected_time'] = $e->getUser['saturday_out_date'];
-                }
-            }
-            if ($day == 'Fri' && isset($e->getUser['friday']) && $e->getUser['friday'] == 0) {
-                if ($e->getUser['friday_out_date'] &&  $e->getUser['friday_out_date'] >  date('H:i:s', strtotime($e->punchout_time))) {
-                    $e['is_late'] = 1;
-                    $e['expected_time'] = $e->getUser['friday_out_date'];
-                }
-            }
-            if ($day == 'Sat' && isset($e->getUser['saturday']) && $e->getUser['saturday'] == 0) {
-                if ($e->getUser['saturday_out_date'] &&  $e->getUser['saturday_out_date'] >  date('H:i:s', strtotime($e->punchout_time))) {
-                    $e['is_late'] = 1;
-                    $e['expected_time'] = $e->getUser['saturday_out_date'];
-                }
-            }
-            if ($day == 'Sun' && $e->getUser['sunday'] == 0) {
-                if ($e->getUser['sunday_out_date'] &&  $e->getUser['sunday_out_date'] >  date('H:i:s', strtotime($e->punchout_time))) {
-                    $e['is_late'] = 1;
-                    $e['expected_time'] = $e->getUser['sunday_out_date'];
-                }
-            }
+
             return $e;
         });
-
         $res['employees'] = $employeeDep;
         $res['date_formatted'] = $date_formatted;
         $res['hrmsList'] = $hrmsList;
@@ -2364,6 +2341,13 @@ class HrmsController extends Controller
 
         $newHrmsAtt = [];
         // echo "<pre>";print_r($hrmsAtt);exit;
+        // Lateness by the one rule: each punch against the week that person was on THAT day (Shift / Attendance / Schedule merge).
+        $lateTimeline = \App\Services\Attendance\RosterTimeline::load(
+            (int) $sub_institute_id,
+            array_values(array_unique(array_map(fn ($row) => (int) $row->empId, $hrmsAtt))),
+            $from_date_formatted,
+            $to_date_formatted
+        );
         foreach ($hrmsAtt as $key => $value) {
             $newHrmsAtt[$value->empId][$value->day] = $value;
 
@@ -2398,10 +2382,13 @@ class HrmsController extends Controller
             $user_day_out = $day_name . '_out_date';
             $newHrmsAtt[$value->empId][$value->day]->out_time = $value->$user_day_out;
 
-            $newHrmsAtt[$value->empId][$value->day]->is_late = 0;
-            if ($punchin_time > $user_day_in) {
-                $newHrmsAtt[$value->empId][$value->day]->is_late = 1;
-            }
+            // L-6: this compared the punch time with the COLUMN NAME ('monday_in_date'), a text comparison that was true only when the punch time was the literal 'null'.
+            $newHrmsAtt[$value->empId][$value->day]->is_late = $lateTimeline->evaluate(
+                (int) $value->empId,
+                (string) $value->day,
+                $value->punchin_time ? (string) $value->punchin_time : null,
+                $value->punchout_time ? (string) $value->punchout_time : null
+            )['is_late'] ? 1 : 0;
         }
         $empLeaves = $empHolidays = [];
         foreach ($get_hrms_emp_leaves as $value) {

@@ -1,0 +1,74 @@
+M1: in a COPY of B-inputs-roster-db3.csv, user 6 (tenant 3) saturday_in_date 09:00:00 -> 09:45:00
+
+====================================================================================================
+M1  flipped saturday_in_date in the frozen roster copy
+$ php ss_t1_parity.php db3 --skip-recompute --frozen-dir=<scratch>\m1 --out-dir=<scratch>\out
+----------------------------------------------------------------------------------------------------
+[FAIL] B-inputs-roster-db3.csv: manifest c5d89a7519318dbc02896af6a8e4231acdec89032c7600f20572d1182efa64e8 actual 24728244b3d59f08aa9bb78f9b8ea5c128caa80ff94289b6aa553e4122e2e462
+[FAIL] 16 frozen files checked against the manifest
+    frozen-window sha256 (all columns): live 0437a3ec7daa6489, frozen 0437a3ec7daa6489 -> MATCH
+    frozen-window sha256 (all columns): live 513e3f30e509289b, frozen 513e3f30e509289b -> MATCH
+    frozen-window sha256 (all columns): live 344ab2df6a6573f0, frozen 344ab2df6a6573f0 -> MATCH
+[FAIL] roster: live 375 rows, frozen 375 rows; exact sha256 MATCHES manifest; removed 0, changed 1 (payroll-read columns status/department_id/saturday_in_date; 0 other-column changes informational), added in the frozen window of a baseline tenant 0, added after freeze (new tenant, open month, new user: informational) 0
+    frozen-window sha256 (id,tenant,status,department,saturday_in_date): live 19e0544303581478, frozen 6b69bea56e2fc3e1 -> DIFFER
+    changed id 6: saturday_in_date
+    frozen-window sha256 (all columns): live e49f038276889dd9, frozen e49f038276889dd9 -> MATCH
+T1 RESULT: FAIL (see [FAIL] lines above)
+exit code: 1
+
+M2: in a COPY of B-inputs-attendance-db3.csv, attendance row 242 punchin_time 2025-12-13 09:30:44 -> 2025-12-13 08:55:44
+
+====================================================================================================
+M2  flipped one punch-in time in the frozen attendance copy
+$ php ss_t1_parity.php db3 --skip-recompute --frozen-dir=<scratch>\m2 --out-dir=<scratch>\out
+----------------------------------------------------------------------------------------------------
+[FAIL] B-inputs-attendance-db3.csv: manifest 3b7260de1c00f262b55dc9cad1d2b1c7fded084cbda9e4393eb669468411305e actual 27bb491e4aa650c047ffb368e2e2e01e2bc23f8b59ac1077c3126637932e1b3f
+[FAIL] 16 frozen files checked against the manifest
+[FAIL] attendance: live 4368 rows, frozen 4368 rows; exact sha256 MATCHES manifest; removed 0, changed 1, added in the frozen window of a baseline tenant 0, added after freeze (new tenant, open month, new user: informational) 0
+    frozen-window sha256 (all columns): live 0437a3ec7daa6489, frozen 979e2500e6e3769f -> DIFFER
+    changed id 242: punchin_time
+    frozen-window sha256 (all columns): live 513e3f30e509289b, frozen 513e3f30e509289b -> MATCH
+    frozen-window sha256 (all columns): live 344ab2df6a6573f0, frozen 344ab2df6a6573f0 -> MATCH
+    frozen-window sha256 (id,tenant,status,department,saturday_in_date): live 19e0544303581478, frozen 19e0544303581478 -> MATCH
+    frozen-window sha256 (all columns): live e49f038276889dd9, frozen e49f038276889dd9 -> MATCH
+T1 RESULT: FAIL (see [FAIL] lines above)
+exit code: 1
+
+M3: in a COPY of B-recompute-db3.csv, sat_late_count 1 -> 0 for tenant 3 user 6 in months ['2025-12', '2026-02'] (what compare-with-saturday_out_date would produce: 09:30:44 and 12:03:32 are both before 13:01)
+
+====================================================================================================
+M3  the recompute differs in sat_late_count on exactly the two rows (expected = the frozen baseline, actual = what the mutated payroll would write)
+$ php ss_t1_parity.php --diff C:\Users\MILAN\Downloads\hp_erp\Docs\platform-services\shift-schedule\_evidence\stage0\B-recompute-db3.csv <scratch>\m3\B-recompute-db3.csv
+----------------------------------------------------------------------------------------------------
+  rows expected 2165, actual 2165; header same; changed rows 2 (cells 2); missing 0 hard + 0 idle; extra 0 other + 0 idle-new-user + 0 new-tenant
+  CHANGED db3|3|2025-12|6: sat_late_count 1 -> 0
+  CHANGED db3|3|2026-02|6: sat_late_count 1 -> 0
+[FAIL] every baseline row reproduced exactly: NO
+[INFO] byte-identical files: no
+exit code: 1
+
+M4: in a COPY of B-inputs-roster-db3.csv, user 6 monday_out_date 18:00:00 -> 17:30:00 (a column payroll does NOT read)
+
+====================================================================================================
+M4  a column payroll does not read: check 1 still catches the file edit, check 3 ignores it by design
+$ php ss_t1_parity.php db3 --skip-recompute --frozen-dir=<scratch>\m4 --out-dir=<scratch>\out
+----------------------------------------------------------------------------------------------------
+[FAIL] B-inputs-roster-db3.csv: manifest c5d89a7519318dbc02896af6a8e4231acdec89032c7600f20572d1182efa64e8 actual 4f405b37674ac50a2902bcb9acf4bf1154dcc38657b4b5badaebda63683921a7
+[FAIL] 16 frozen files checked against the manifest
+    frozen-window sha256 (all columns): live 0437a3ec7daa6489, frozen 0437a3ec7daa6489 -> MATCH
+    frozen-window sha256 (all columns): live 513e3f30e509289b, frozen 513e3f30e509289b -> MATCH
+    frozen-window sha256 (all columns): live 344ab2df6a6573f0, frozen 344ab2df6a6573f0 -> MATCH
+[PASS] roster: live 375 rows, frozen 375 rows; exact sha256 MATCHES manifest; removed 0, changed 0 (payroll-read columns status/department_id/saturday_in_date; 1 other-column changes informational), added in the frozen window of a baseline tenant 0, added after freeze (new tenant, open month, new user: informational) 0
+    frozen-window sha256 (id,tenant,status,department,saturday_in_date): live 19e0544303581478, frozen 19e0544303581478 -> MATCH
+    frozen-window sha256 (all columns): live e49f038276889dd9, frozen e49f038276889dd9 -> MATCH
+T1 RESULT: FAIL (see [FAIL] lines above)
+exit code: 1
+
+====================================================================================================
+E1  the equivalent-mutant trap
+user 6 (tenant 3): monday_in_date=09:00:00 saturday_in_date=09:00:00 saturday_out_date=13:01:00
+=> flipping getSaturdayLateCount to monday_in_date would change NOTHING here (09:00:00 = 09:00:00): an EQUIVALENT mutant, useless as a proof.
+=> flipping it to saturday_out_date (13:01:00) changes exactly the two rows of M3. The proof uses that one.
+
+====================================================================================================
+summary (each mutation must make the harness exit 1; M4 is stopped by check 1 only, check 3 correctly ignores a column payroll does not read): M1 CAUGHT, M2 CAUGHT, M3 CAUGHT, M4 CAUGHT

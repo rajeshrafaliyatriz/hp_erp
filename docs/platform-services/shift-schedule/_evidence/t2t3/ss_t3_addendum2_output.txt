@@ -1,0 +1,34 @@
+##### office-hours request -> decision (the route that writes the roster on an employee's request)
+seed of the leave roles for 99904 (GET /api/leave/roles as admin): status 200
+viewer's week before: Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat - | Sun -
+PASS viewer POST office-hours-requests -> 201  [status 201 Your office hours request has been submitted. Nothing changes until HR approves it.]
+PASS nothing changed in the roster until HR approves
+PASS decision: no token -> 401
+PASS decision: another plain Employee -> 403  [status 403 Deciding office hours requests is limited to HR and Administrator roles.]
+PASS decision: the requester themself (Employee) -> 403  [status 403]
+FAIL decision: administrator of 99905 on a 99904 request -> 404, identical to a non-existent request  [{"status":0,"message":"You do not have approval rights configured.","role":"Administrator","permission":"approve_leave"} vs {"status":0,"message":"You do not have approval rights configured.","role":"Administrator","permission":"approve_leave"}]
+PASS decision: the foreign attempt left the request pending and the roster as it was
+decision by the 99904 administrator: status 200 Approved. The employee's office hours have been updated.
+viewer's week after: Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 10:00-19:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat - | Sun -
+PASS approval changed Wednesday only (10:00-19:00)  [Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 10:00-19:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat - | Sun -]
+provenance: [["wednesday","employee_request",2,1642]]
+PASS provenance: wednesday source employee_request, ref = the request, set_by = the approver  [[["wednesday","employee_request",2,1642]]]
+assignment history: [["baseline","2024-02-01","2026-12-21","baseline",null],["custom","2026-12-22",null,"employee_request","Approved office-hours request #2"]]
+PASS history: baseline (joined 2024-02-01 .. yesterday) then a custom row from today, source employee_request  [[["baseline","2024-02-01","2026-12-21","baseline",null],["custom","2026-12-22",null,"employee_request","Approved office-hours request #2"]]]
+PASS my-office-hours (the person) now shows Wednesday 10:00-19:00 and kind custom  [kind custom Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 10:00-19:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat - | Sun -]
+preview of putting the viewer on General: {"employees":1,"employees_touched":1,"total_would_change":0,"employees_left_alone":1,"employees_left_alone_list":[{"user_id":1644,"weekdays":["wednesday"]}]}
+PASS preview says the employee-set Wednesday would be left alone  [[{"user_id":1644,"weekdays":["wednesday"]}]]
+apply without override: {"updated":1,"unchanged":0,"left_alone":1} week Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 10:00-19:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -
+PASS apply without override: Wednesday stays 10:00-19:00, the other days follow General, left_alone=1  [Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 10:00-19:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun -]
+shift_id of the viewer after (A-4: not exactly the shift week, so the label is not kept): NULL
+PASS apply WITH override_employee_hours: Wednesday becomes 09:00-18:00 and the shift label is set  [Mon 09:00-18:00 | Tue 09:00-18:00 | Wed 09:00-18:00 | Thu 09:00-18:00 | Fri 09:00-18:00 | Sat 09:00-14:00 | Sun - updated=1]
+
+##### grace_from written literally as the first day of next month
+PUT grace_from=2027-01-01 -> status 422 The grace from field must not be greater than 7 characters.
+PASS grace_from='2027-01-01' (YYYY-MM-DD) is refused with 422: the contract's format is YYYY-MM
+FAIL and the settings are still off / no start month after the refusal  [{"compliance_pack":"gujarat_shops","grace_enabled":false,"grace_from":null}]
+PUT grace_enabled=true with NO grace_from -> status 200 {"compliance_pack":"gujarat_shops","grace_enabled":true,"grace_from":"2027-01"}
+PASS grace on without a start month starts NEXT month (2027-01)
+FAIL put back off
+
+T3 addendum 2: pass 15 fail 3

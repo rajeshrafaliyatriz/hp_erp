@@ -437,6 +437,16 @@ class LeaveEnginePatchesTest extends TestCase
             $t->string('punchin_time')->nullable();
             $t->string('punchout_time')->nullable();
         });
+        // The month is June 2027. The reports now say "upcoming" for a day that has not happened (they used to call it "absent"), so the clock is set after the month: the
+        // test is about how unpaid leave reads in a month that is over. Reset in tearDown by Laravel's TestCase via setTestNow().
+        \Illuminate\Support\Carbon::setTestNow('2027-07-05 10:00:00');
+        $this->beforeApplicationDestroyed(fn () => \Illuminate\Support\Carbon::setTestNow());
+
+        // A real person has a working week (the stage-0 data has no NULL flags). The attendance reports read a person with no week as "not set" - one rule for every
+        // screen - so the fixture gives NEEL Monday to Friday, which is what this test about unpaid leave always assumed.
+        \Illuminate\Support\Facades\DB::table('tbluser')->where('id', self::NEEL)->update([
+            'monday' => '1', 'tuesday' => '1', 'wednesday' => '1', 'thursday' => '1', 'friday' => '1', 'saturday' => '0', 'sunday' => '0',
+        ]);
         $this->leave(self::T, self::NEEL, self::CASUAL, '2027-06-14', '2027-06-14', 1.0, 'approved');
         $this->leave(self::T, self::NEEL, self::CASUAL, '2027-06-16', '2027-06-16', 1.0, 'approved_lwp');
         $report = function (): array {

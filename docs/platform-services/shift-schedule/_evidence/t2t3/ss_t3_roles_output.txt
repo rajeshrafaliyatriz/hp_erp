@@ -1,0 +1,242 @@
+##### SET-UP (right admin A, real HTTP): three spare shifts for PUT / DELETE / assign
+PASS three spare shifts created  [ids 30 31 32]
+est3 1647 labelled General with their own Mon-Fri hours (drift) by a direct update, as a legacy writer would leave it
+snapshot of 99904 taken (9 parts)
+
+##### PHASE 1: no token / Employee of 99904 / administrator of 99905, all aimed at 99904's ids
+--- principal N
+PASS GET /api/shifts                              as N -> 401  [got 401 Token not provided]
+PASS POST /api/shifts                             as N -> 401  [got 401 Token not provided]
+PASS PUT /api/shifts/{id}                         as N -> 401  (99904 shift id)  [got 401 Token not provided]
+PASS DELETE /api/shifts/{id}                      as N -> 401  (99904 shift id)  [got 401 Token not provided]
+PASS POST /api/shifts/assign (99904 shift)        as N -> 401  [got 401 Token not provided]
+PASS POST /api/shifts/check                       as N -> 401  [got 401 Token not provided]
+PASS GET .../schedule-overview                    as N -> 401  [got 401 Token not provided]
+PASS GET .../schedule-history?user_id=            as N -> 401  (99904 user id)  [got 401 Token not provided]
+PASS POST .../schedule-drift/resolve              as N -> 401  (99904 user id (drifted))  [got 401 Token not provided]
+PASS GET .../department-defaults                  as N -> 401  [got 401 Token not provided]
+PASS PUT .../department-defaults (99904 dept)     as N -> 401  (99904 dept + shift)  [got 401 Token not provided]
+PASS GET .../schedule-settings                    as N -> 401  [got 401 Token not provided]
+PASS PUT .../schedule-settings                    as N -> 401  [got 401 Token not provided]
+PASS GET .../employees-management/reference-data  as N -> 401  [got 401 Token not provided]
+PASS GET .../employees-management/{id}            as N -> 401  (99904 colleague id)  [got 401 Token not provided]
+PASS POST .../employees-management                as N -> 401  [got 401 Token not provided]
+PASS PUT .../employees-management/{id}            as N -> 401  (99904 user id)  [got 401 Token not provided]
+PASS GET .../my-office-hours                      as N -> 401  [got 401 Token not provided]
+PASS GET .../admin/grid?month=2026-12             as N -> 401  [got 401 Token not provided]
+PASS GET employee-attendance-monthly-report       as N -> 401  (asks for a 99904 person)  [got 401 Token not provided]
+PASS GET .../admin/schedules                      as N -> 401  [got 401 Token not provided]
+PASS POST .../admin/schedules/preview (99904 dept) as N -> 401  [got 401 Token not provided]
+PASS POST .../admin/schedules/apply (99904 dept)  as N -> 401  [got 401 Token not provided]
+--- principal E
+PASS GET /api/shifts                              as E -> 200  [got 200 Success]
+PASS E  GET /api/shifts shows the employee their own organisation's shifts (ids 27,28 present)
+PASS POST /api/shifts                             as E -> 403  [got 403 You do not have permission to perform this action.]
+PASS PUT /api/shifts/{id}                         as E -> 403  (99904 shift id)  [got 403 You do not have permission to perform this action.]
+PASS DELETE /api/shifts/{id}                      as E -> 403  (99904 shift id)  [got 403 You do not have permission to perform this action.]
+PASS POST /api/shifts/assign (99904 shift)        as E -> 403  [got 403 You do not have permission to perform this action.]
+PASS POST /api/shifts/check                       as E -> 403  [got 403 You do not have permission to perform this action.]
+PASS GET .../schedule-overview                    as E -> 403  [got 403 You do not have permission to perform this action.]
+PASS GET .../schedule-history?user_id=            as E -> 403  (99904 user id)  [got 403 You do not have permission to perform this action.]
+PASS POST .../schedule-drift/resolve              as E -> 403  (99904 user id (drifted))  [got 403 You do not have permission to perform this action.]
+PASS GET .../department-defaults                  as E -> 403  [got 403 You do not have permission to perform this action.]
+PASS PUT .../department-defaults (99904 dept)     as E -> 403  (99904 dept + shift)  [got 403 You do not have permission to perform this action.]
+PASS GET .../schedule-settings                    as E -> 403  [got 403 You do not have permission to perform this action.]
+PASS PUT .../schedule-settings                    as E -> 403  [got 403 You do not have permission to perform this action.]
+PASS GET .../employees-management/reference-data  as E -> 200  [got 200 Success]
+PASS GET .../employees-management/{id}            as E -> 200  (99904 colleague id)  [got 200 Success]
+PASS POST .../employees-management                as E -> 403  [got 403 You do not have permission to perform this action.]
+PASS PUT .../employees-management/{id}            as E -> 403  (99904 user id)  [got 403 You do not have permission to perform this action.]
+PASS GET .../my-office-hours                      as E -> 200  [got 200 ]
+PASS GET .../admin/grid?month=2026-12             as E -> 403  [got 403 You do not have permission to perform this action.]
+PASS GET employee-attendance-monthly-report       as E -> 403  (asks for a 99904 person)  [got 403 You may only view your own attendance.]
+PASS GET .../admin/schedules                      as E -> 403  [got 403 You do not have permission to perform this action.]
+PASS POST .../admin/schedules/preview (99904 dept) as E -> 403  [got 403 You do not have permission to perform this action.]
+PASS POST .../admin/schedules/apply (99904 dept)  as E -> 403  [got 403 You do not have permission to perform this action.]
+--- principal F
+PASS GET /api/shifts                              as F -> 200  [got 200 Success]
+PASS F  GET /api/shifts lists ONLY 99905 shifts (own shift present, none of 99904's ids/names)  [["ss5 Foreign Shift"]]
+PASS POST /api/shifts                             as F -> 201  [got 201 Shift created.]
+PASS F  POST /api/shifts created the shift in 99905, not 99904
+PASS PUT /api/shifts/{id}                         as F -> 404  (99904 shift id)  [got 404 Shift not found]
+PASS DELETE /api/shifts/{id}                      as F -> 404  (99904 shift id)  [got 404 Shift not found]
+PASS POST /api/shifts/assign (99904 shift)        as F -> 404  [got 404 Shift not found]
+PASS POST /api/shifts/assign (own shift, 99904 people) as F -> 200  (foreign shift, mixed ids)  [got 200 Put 1 employee on ss5 Foreign Shift. 2 could not be found.]
+   response: {"message":"Put 1 employee on ss5 Foreign Shift. 2 could not be found.","updated":1,"unchanged":0,"left_alone":0,"not_found":2}
+PASS F  assign with own shift: 99904 people are not found (updated at most 1 = their own e1), not_found >= 2  [{"updated":1,"not_found":2}]
+PASS POST /api/shifts/check                       as F -> 200  [got 200 ]
+PASS GET .../schedule-overview                    as F -> 200  [got 200 ]
+PASS F  overview lists only 99905 people (own people present, none of 99904's)  [user_ids [1649,1650]]
+PASS GET .../schedule-overview?department_id=<99904 D1> as F -> 200  (filter by a foreign department)  [got 200 ]
+PASS F  overview filtered by 99904's department -> 0 people  [total 0]
+PASS GET .../schedule-overview?shift_id=<99904 shift> as F -> 200  (filter by a foreign shift)  [got 200 ]
+PASS F  overview filtered by 99904's shift -> 0 people  [total 0]
+PASS GET .../schedule-history?user_id=            as F -> 404  (99904 user id)  [got 404 Employee not found]
+PASS POST .../schedule-drift/resolve              as F -> 404  (99904 user id (drifted))  [got 404 Employee not found]
+PASS GET .../department-defaults                  as F -> 200  [got 200 ]
+PASS F  department-defaults lists only 99905 departments  [[2545]]
+PASS PUT .../department-defaults (99904 dept)     as F -> 404  (99904 dept + shift)  [got 404 That department is not in your organisation.]
+PASS PUT .../department-defaults (own dept, 99904 shift) as F -> 404  (foreign shift into own dept)  [got 404 Shift not found]
+PASS F  no department default row exists for F1 (99905)
+PASS GET .../schedule-settings                    as F -> 200  [got 200 ]
+PASS PUT .../schedule-settings                    as F -> 200  (writes 99905's own setting)  [got 200 Settings saved. Nobody's hours were changed.]
+PASS GET .../employees-management/reference-data  as F -> 200  [got 200 Success]
+PASS F  reference-data: only 99905 departments/shifts/profiles/managers; department_default_shifts empty  [{"depts":[2545],"dds":[]}]
+PASS GET .../employees-management/{id}            as F -> 404  (99904 colleague id)  [got 404 Employee not found]
+PASS POST .../employees-management                as F -> 201  [got 201 Employee created. Email is not set up for your organisation, so copy the link below and se]
+   created in 99905: id 1655 invite=link schedule_saved=true
+PASS F  the new person is in 99905 and the invite was NOT emailed
+PASS POST .../employees-management (department_id of 99904) as F -> 422  (a 99904 department)  [got 422 Department does not belong to this organisation.]
+PASS POST .../employees-management (shift_id of 99904) as F -> 422  (a 99904 shift)  [got 422 Shift does not belong to this organisation.]
+PASS POST .../employees-management (user_profile_id of 99904) as F -> 422  (a 99904 profile)  [got 422 User profile does not belong to this organisation.]
+PASS POST .../employees-management (reporting_manager_id of 99904) as F -> 422  (a 99904 manager)  [got 422 Reporting manager does not belong to this organisation.]
+PASS F  none of those four attempts created a person
+PASS PUT .../employees-management/{id}            as F -> 404  (99904 user id)  [got 404 Employee not found]
+PASS PUT .../employees-management/{id} (foreign shift) as F -> 422  (own person, 99904 shift)  [got 422 Shift does not belong to this organisation.]
+PASS GET .../my-office-hours                      as F -> 200  [got 200 ]
+PASS GET .../admin/grid?month=2026-12             as F -> 200  [got 200 ]
+PASS F  HR grid lists only 99905 people  [[1649,1650,1655]]
+PASS GET employee-attendance-monthly-report       as F -> 404  (asks for a 99904 person)  [got 404 Employee not found]
+PASS GET .../admin/schedules                      as F -> 200  [got 200 ]
+PASS POST .../admin/schedules/preview (99904 dept) as F -> 404  [got 404 That department is not in your organisation.]
+PASS POST .../admin/schedules/apply (99904 dept)  as F -> 404  [got 404 That department is not in your organisation.]
+
+PASS PHASE 1 END: nothing in 99904 changed by no-token / Employee / foreign-admin calls (9 table groups compared byte for byte)  [changed parts: []]
+PASS PHASE 1 END: the foreign admin's responses mention nothing of 99904 (ids, names, tenant id)  [no leak]
+PASS F  PUT schedule-settings changed 99905 only (99905 pack off, 99904 pack gujarat_shops)  [{"99904":"gujarat_shops","99905":"off"}]
+
+##### PHASE 2: the right administrator (A) on the same ids, positive controls
+PASS GET /api/shifts                              as A -> 200  [got 200 Success]
+PASS POST /api/shifts                             as A -> 201  (same name as the foreign admin created: names are per organisation)  [got 201 Shift created.]
+PASS A  POST /api/shifts created the shift in 99904
+PASS PUT /api/shifts/{id}                         as A -> 200  [got 200 Shift updated.]
+PASS A  the PUT really renamed it
+PASS DELETE /api/shifts/{id}                      as A -> 200  [got 200 Shift deleted.]
+PASS A  the DELETE soft-deleted it
+PASS DELETE /api/shifts/{id} again                as A -> 404  (already gone)  [got 404 Shift not found]
+PASS DELETE /api/shifts/{id} (has people)         as A -> 409  (General has people)  [got 409 2 employees are on this shift. Move them to another shift first, or set this shift to Inac]
+PASS POST /api/shifts/assign (preview)            as A -> 200  (preview writes nothing)  [got 200 ]
+PASS A  preview wrote nothing to est2
+PASS POST /api/shifts/assign (99904 shift)        as A -> 200  [got 200 Put 1 employee on ss4 T3 Assign.]
+PASS A  assign put est2 on Mon-Fri 10:00-18:00 with the shift label  [Mon 10:00-18:00 | Tue 10:00-18:00 | Wed 10:00-18:00 | Thu 10:00-18:00 | Fri 10:00-18:00 | Sat - | Sun -]
+PASS POST /api/shifts/check                       as A -> 200  [got 200 ]
+PASS GET .../schedule-overview                    as A -> 200  [got 200 ]
+   overview counts: {"all":11,"unset":3,"drift":1,"custom":4,"pending":0}
+PASS A  overview flags est3 as drift  [{"drift":true}]
+PASS GET .../schedule-overview?department_id=D1   as A -> 200  [got 200 ]
+PASS GET .../schedule-history?user_id=            as A -> 200  (est2 has history now)  [got 200 ]
+   est2 history rows: 2 [["shift","2026-12-22",null,"shift_assign"],["baseline","2023-06-01","2026-12-21","baseline"]]
+PASS POST .../schedule-drift/resolve              as A -> 200  [got 200 Now on the shift's hours.]
+PASS A  est3 now on General's Saturday 09:00-14:00
+PASS GET .../department-defaults                  as A -> 200  [got 200 ]
+PASS PUT .../department-defaults (99904 dept)     as A -> 200  [got 200 ss4 Morning is now the default shift of ss4_D2_Sales. Nobody was changed.]
+PASS GET .../schedule-settings                    as A -> 200  [got 200 ]
+PASS PUT .../schedule-settings                    as A -> 200  [got 200 Settings saved. Nobody's hours were changed.]
+PASS PUT .../schedule-settings (back)             as A -> 200  (put back)  [got 200 Settings saved. Nobody's hours were changed.]
+PASS GET .../employees-management/reference-data  as A -> 200  [got 200 Success]
+PASS GET .../employees-management/{id}            as A -> 200  [got 200 Success]
+PASS POST .../employees-management                as A -> 201  (with a shift)  [got 201 Employee created. Email is not set up for your organisation, so copy the link below and se]
+PASS A  the new person got Morning through the writer (06:00-14:00 Mon-Fri, shift_id)  [Mon 06:00-14:00 | Tue 06:00-14:00 | Wed 06:00-14:00 | Thu 06:00-14:00 | Fri 06:00-14:00 | Sat - | Sun - invite=link]
+PASS PUT .../employees-management/{id}            as A -> 200  [got 200 Employee updated.]
+PASS A  a PUT without schedule/shift left est1's 21 columns exactly as they were (contract 3.5)
+PASS GET .../my-office-hours                      as A -> 200  [got 200 ]
+PASS GET .../admin/grid?month=2026-12             as A -> 200  [got 200 ]
+PASS GET employee-attendance-monthly-report       as A -> 200  [got 200 Success]
+PASS GET .../admin/schedules                      as A -> 200  [got 200 ]
+PASS POST .../admin/schedules/preview (99904 dept) as A -> 200/404/422  (depends on a saved template)  [got 422 No office hours are set for monday. Save the week first, then apply.]
+PASS POST .../admin/schedules/apply (99904 dept)  as A -> 200/404/422  (depends on a saved template)  [got 422 No office hours are set for monday. Save the week first, then apply.]
+PASS GET .../schedule-overview                    as H -> 200  (HR manager of 99904)  [got 200 ]
+PASS POST /api/shifts/assign (preview)            as H -> 200  (HR manager of 99904)  [got 200 ]
+
+##### PHASE 3: the right administrator (99904) using 99905's ids: every one must be refused and 99905 must not change
+PASS POST /api/shifts/assign (99905 shift)        as A -> 404  (a foreign shift cannot assign 99904 people)  [got 404 Shift not found]
+PASS A  est1/est2 not put on the foreign shift
+PASS POST /api/shifts/assign (99904 shift, 99905 people) as A -> 200  (own shift, foreign people)  [got 200 Nobody needed a change. 2 could not be found.]
+PASS A  99905 people untouched (not found, updated 0)
+PASS PUT .../department-defaults (99905 dept)     as A -> 404  (a foreign department cannot be saved as a default)  [got 404 That department is not in your organisation.]
+PASS PUT .../department-defaults (99905 shift)    as A -> 404  (a foreign shift cannot be a default)  [got 404 Shift not found]
+PASS A  no default row names a 99905 department or shift
+PASS PUT /api/shifts/{id} (99905 shift)           as A -> 404  [got 404 Shift not found]
+PASS DELETE /api/shifts/{id} (99905 shift)        as A -> 404  [got 404 Shift not found]
+PASS GET .../schedule-history (99905 user)        as A -> 404  [got 404 Employee not found]
+PASS POST .../schedule-drift/resolve (99905 user) as A -> 404  [got 404 Employee not found]
+PASS GET .../employees-management/{id} (99905 user) as A -> 404  [got 404 Employee not found]
+PASS PUT .../employees-management/{id} (99905 user) as A -> 404  [got 404 Employee not found]
+PASS POST .../employees-management (department_id of 99905) as A -> 422  (99904 admin using a 99905 id)  [got 422 Department does not belong to this organisation.]
+PASS POST .../employees-management (shift_id of 99905) as A -> 422  (99904 admin using a 99905 id)  [got 422 Shift does not belong to this organisation.]
+PASS POST .../employees-management (user_profile_id of 99905) as A -> 422  (99904 admin using a 99905 id)  [got 422 User profile does not belong to this organisation.]
+PASS POST .../employees-management (reporting_manager_id of 99905) as A -> 422  (99904 admin using a 99905 id)  [got 422 Reporting manager does not belong to this organisation.]
+PASS POST .../admin/schedules/preview (99905 dept) as A -> 404  [got 404 That department is not in your organisation.]
+PASS GET employee-attendance-monthly-report (99905 user) as A -> 404  (asking for a 99905 person while naming 99905)  [got 404 Employee not found]
+PASS PHASE 3 END: 99905 unchanged byte for byte by the 99904 admin's attempts  [[]]
+PASS PHASE 3 END: 99904 changed only by the permitted (refused) calls: none (no part changed)  [[]]
+
+##### PHASE 4: GET /api/employees-management/{id} by an Employee about a COLLEAGUE (known pre-existing gap)
+status 200; the caller is the employee "viewer" (id 1644), the subject is a colleague (id 1645)
+top-level keys (62): id, first_name, middle_name, last_name, email, mobile, image, employee_no, employee_id, department_id, allocated_standards, jobtitle_id, user_profile_id, status, joined_date, city, state, supervisor_opt, reporting_manager_id, shift_id, location_id, location_name, full_name, shift_name, shift_start, shift_end, name_suffix, gender, birthdate, subject_ids, address, address_2, pincode, reporting_method, bank_name, branch_name, qualification, total_experience, last_login, monday, tuesday, wednesday, thursday, friday, saturday, sunday, monday_in_date, tuesday_in_date, wednesday_in_date, thursday_in_date, friday_in_date, saturday_in_date, sunday_in_date, monday_out_date, tuesday_out_date, wednesday_out_date, thursday_out_date, friday_out_date, saturday_out_date, sunday_out_date, image_url, schedule_summary
+schedule_summary keys: kind, shift_id, shift_name, color, category, week, drift, drift_detail, source, since, has_assignment
+schedule_summary (no week): {"kind":"custom","shift_id":null,"shift_name":null,"color":null,"category":null,"drift":false,"source":null,"since":null,"has_assignment":false}
+the 21 roster columns + shift_id in the response: 22 of 22 (already exposed before the merge by the same route)
+beyond the 21 columns schedule_summary adds: shift_name=NULL color=NULL category=NULL kind='custom' drift=false drift_detail=null source=NULL since=NULL has_assignment=false
+personal fields the same response already returns to ANY token of the organisation (pre-existing): birthdate, address, address_2, pincode, bank_name, branch_name, email, mobile, employee_no, gender, qualification, last_login, total_experience, reporting_manager_id, joined_date
+PASS E  can read a colleague (known gap, status 200)
+PASS schedule_summary.week carries no information beyond the 21 columns (same seven day hours)
+PASS E  asking for a 99905 person -> 404  [status 404]
+
+##### STATUS-CODE MATRIX (N no token, E employee, F foreign admin 99905 on 99904 ids, A right admin)
+route                                                   N     E     F     A     H
+GET /api/shifts                                         401   200   200   200   -
+POST /api/shifts                                        401   403   201   201   -
+PUT /api/shifts/{id}                                    401   403   404   200   -
+DELETE /api/shifts/{id}                                 401   403   404   200   -
+POST /api/shifts/assign (99904 shift)                   401   403   404   200   -
+POST /api/shifts/check                                  401   403   200   200   -
+GET .../schedule-overview                               401   403   200   200   200
+GET .../schedule-history?user_id=                       401   403   404   200   -
+POST .../schedule-drift/resolve                         401   403   404   200   -
+GET .../department-defaults                             401   403   200   200   -
+PUT .../department-defaults (99904 dept)                401   403   404   200   -
+GET .../schedule-settings                               401   403   200   200   -
+PUT .../schedule-settings                               401   403   200   200   -
+GET .../employees-management/reference-data             401   200   200   200   -
+GET .../employees-management/{id}                       401   200   404   200   -
+POST .../employees-management                           401   403   201   201   -
+PUT .../employees-management/{id}                       401   403   404   200   -
+GET .../my-office-hours                                 401   200   200   200   -
+GET .../admin/grid?month=2026-12                        401   403   200   200   -
+GET employee-attendance-monthly-report                  401   403   404   200   -
+GET .../admin/schedules                                 401   403   200   200   -
+POST .../admin/schedules/preview (99904 dept)           401   403   404   422   -
+POST .../admin/schedules/apply (99904 dept)             401   403   404   422   -
+POST /api/shifts/assign (own shift, 99904 people)       -     -     200   -     -
+GET .../schedule-overview?department_id=<99904 D1>      -     -     200   -     -
+GET .../schedule-overview?shift_id=<99904 shift>        -     -     200   -     -
+PUT .../department-defaults (own dept, 99904 shift)     -     -     404   -     -
+POST .../employees-management (department_id of 99904)  -     -     422   -     -
+POST .../employees-management (shift_id of 99904)       -     -     422   -     -
+POST .../employees-management (user_profile_id of 99904)-     -     422   -     -
+POST .../employees-management (reporting_manager_id of 99904)-     -     422   -     -
+PUT .../employees-management/{id} (foreign shift)       -     -     422   -     -
+DELETE /api/shifts/{id} again                           -     -     -     404   -
+DELETE /api/shifts/{id} (has people)                    -     -     -     409   -
+POST /api/shifts/assign (preview)                       -     -     -     200   200
+GET .../schedule-overview?department_id=D1              -     -     -     200   -
+PUT .../schedule-settings (back)                        -     -     -     200   -
+POST /api/shifts/assign (99905 shift)                   -     -     -     404   -
+POST /api/shifts/assign (99904 shift, 99905 people)     -     -     -     200   -
+PUT .../department-defaults (99905 dept)                -     -     -     404   -
+PUT .../department-defaults (99905 shift)               -     -     -     404   -
+PUT /api/shifts/{id} (99905 shift)                      -     -     -     404   -
+DELETE /api/shifts/{id} (99905 shift)                   -     -     -     404   -
+GET .../schedule-history (99905 user)                   -     -     -     404   -
+POST .../schedule-drift/resolve (99905 user)            -     -     -     404   -
+GET .../employees-management/{id} (99905 user)          -     -     -     404   -
+PUT .../employees-management/{id} (99905 user)          -     -     -     404   -
+POST .../employees-management (department_id of 99905)  -     -     -     422   -
+POST .../employees-management (shift_id of 99905)       -     -     -     422   -
+POST .../employees-management (user_profile_id of 99905)-     -     -     422   -
+POST .../employees-management (reporting_manager_id of 99905)-     -     -     422   -
+POST .../admin/schedules/preview (99905 dept)           -     -     -     404   -
+GET employee-attendance-monthly-report (99905 user)     -     -     -     404   -
+
+T3: pass 158 fail 0

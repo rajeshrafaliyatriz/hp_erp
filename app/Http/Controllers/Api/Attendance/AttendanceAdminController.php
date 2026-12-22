@@ -447,6 +447,12 @@ class AttendanceAdminController extends Controller
             ];
         }
 
+        // Shift / Attendance / Schedule merge: a day with no punch is scored by AttendanceDayStatus against the week the person was on THAT day, and is
+        // holiday- and leave-aware (the grid used to show a leave day or a holiday as `absent` for a rostered person).
+        $timeline = \App\Services\Attendance\RosterTimeline::load($tenantId, $userIds, $month->toDateString(), $monthEnd->toDateString());
+        $holidays = $this->holidaysOfMonth($tenantId, $month->toDateString(), $monthEnd->toDateString());
+        $leaveOn  = $this->leaveDaysOfMonth($tenantId, $userIds, $month->toDateString(), $monthEnd->toDateString());
+
         $employeesOut = [];
 
         foreach ($rows as $row) {
@@ -468,20 +474,36 @@ class AttendanceAdminController extends Controller
                 $key     = (int) $row->id . '|' . $day['date'];
                 $punch   = $attendance[$key] ?? null;
 
+                // One rule for the day. A day without a punch takes its status from it (unset | weekend | holiday | leave | upcoming | absent); a day with one keeps the
+                // grid's own present / incomplete / recorded, and the rule adds how late the arrival was.
+                $verdict = $timeline->evaluate(
+                    (int) $row->id,
+                    $day['date'],
+                    $punch && $punch->punchin_time ? (string) $punch->punchin_time : null,
+                    $punch && $punch->punchout_time ? (string) $punch->punchout_time : null,
+                    [
+                        'is_holiday' => $this->isHoliday($holidays, $row->department_id !== null ? (int) $row->department_id : null, $day['date']),
+                        'leave'      => isset($leaveOn[$key]) ? 'leave' : null,
+                    ]
+                );
+
                 if ($punch && $punch->punchin_time) {
                     $status = $punch->punchout_time ? 'present' : 'incomplete';
                 } elseif ($punch) {
                     // A row with neither time. Rare, and it is not an absence -
                     // something created the row.
                     $status = 'recorded';
-                } elseif ($day['is_future']) {
-                    $status = 'upcoming';
-                } elseif (!$hasRoster) {
-                    $status = 'unset';
-                } elseif (!$works) {
-                    $status = 'weekend';
                 } else {
-                    $status = 'absent';
+                    $status = $verdict['status'];
+
+                    // "Schedule not set" does not hide a holiday or an approved leave: those are facts of their own.
+                    if ($status === 'unset') {
+                        if ($this->isHoliday($holidays, $row->department_id !== null ? (int) $row->department_id : null, $day['date'])) {
+                            $status = 'holiday';
+                        } elseif (isset($leaveOn[$key])) {
+                            $status = 'leave';
+                        }
+                    }
                 }
 
                 $cells[$day['date']] = [
@@ -498,8 +520,12 @@ class AttendanceAdminController extends Controller
                     // is the day these genuinely differ, which is why it is
                     // read per weekday rather than from Monday - two existing
                     // endpoints read monday_in_date for every day of the week.
-                    'shift_in'  => $row->{$weekday . '_in_date'} ? substr((string) $row->{$weekday . '_in_date'}, 0, 5) : null,
-                    'shift_out' => $row->{$weekday . '_out_date'} ? substr((string) $row->{$weekday . '_out_date'}, 0, 5) : null,
+                    // From the week the person was on THAT day, and only on a working day.
+                    'shift_in'  => $verdict['expected_in'],
+                    'shift_out' => $verdict['expected_out'],
+                    // The same rule as every other screen: to the minute, that weekday's own start, the shift's grace only when switched on.
+                    'is_late'      => $verdict['is_late'],
+                    'late_minutes' => $verdict['late_minutes'],
                 ];
             }
 
@@ -537,6 +563,90 @@ class AttendanceAdminController extends Controller
                 ],
             ],
         ]);
+    }
+
+    /**
+     * The holidays that touch the month, with the departments each applies to (null = everybody): no department, '' and '0' mean the whole organisation,
+     * otherwise a comma list of department ids, the same reading the Attendance Tracking calendar uses.
+     *
+     * @return array<int, array{from:string,to:string,departments:?array<int,int>}>
+     */
+    private function holidaysOfMonth(int $tenantId, string $from, string $to): array
+    {
+        $out = [];
+
+        foreach (DB::table('hrms_holidays')
+            ->where('sub_institute_id', $tenantId)
+            ->whereNull('deleted_at')
+            ->where('from_date', '<=', $to)
+            ->where(fn ($q) => $q->where('to_date', '>=', $from)->orWhere(fn ($w) => $w->whereNull('to_date')->where('from_date', '>=', $from)))
+            ->get(['from_date', 'to_date', 'department']) as $holiday) {
+            if (empty($holiday->from_date)) {
+                continue;
+            }
+
+            $department = trim((string) $holiday->department);
+            $out[] = [
+                'from'        => Carbon::parse($holiday->from_date)->toDateString(),
+                'to'          => Carbon::parse($holiday->to_date ?: $holiday->from_date)->toDateString(),
+                'departments' => $department === '' || $department === '0'
+                    ? null
+                    : array_values(array_filter(array_map('intval', explode(',', $department)))),
+            ];
+        }
+
+        return $out;
+    }
+
+    /** @param array<int, array{from:string,to:string,departments:?array<int,int>}> $holidays */
+    private function isHoliday(array $holidays, ?int $departmentId, string $date): bool
+    {
+        foreach ($holidays as $holiday) {
+            if ($holiday['from'] <= $date && $date <= $holiday['to']
+                && ($holiday['departments'] === null || ($departmentId !== null && in_array($departmentId, $holiday['departments'], true)))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * 'userId|Y-m-d' => true for every approved leave day of these people in the month (unpaid leave as well when the organisation's leave engine is on, as the
+     * Monthly Attendance Report reads it).
+     *
+     * @param  int[] $userIds
+     * @return array<string,true>
+     */
+    private function leaveDaysOfMonth(int $tenantId, array $userIds, string $from, string $to): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
+        $statuses = \App\Services\Leave\Policy\LeaveEngineSwitch::isOn($tenantId) ? ['approved', 'approved_lwp'] : ['approved'];
+        $out = [];
+
+        foreach (DB::table('hrms_emp_leaves')
+            ->where('sub_institute_id', $tenantId)
+            ->whereIn('user_id', $userIds)
+            ->whereIn('status', $statuses)
+            ->whereNull('deleted_at')
+            ->where('from_date', '<=', $to)
+            ->where('to_date', '>=', $from)
+            ->get(['user_id', 'from_date', 'to_date']) as $leave) {
+            $start = Carbon::parse($leave->from_date)->startOfDay();
+            $end   = Carbon::parse($leave->to_date)->startOfDay();
+
+            for ($d = $start->copy(); $d->lte($end); $d->addDay()) {
+                $date = $d->toDateString();
+                if ($date >= $from && $date <= $to) {
+                    $out[(int) $leave->user_id . '|' . $date] = true;
+                }
+            }
+        }
+
+        return $out;
     }
 
     /**

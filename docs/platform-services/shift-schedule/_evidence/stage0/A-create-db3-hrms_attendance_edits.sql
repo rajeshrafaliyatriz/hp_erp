@@ -1,0 +1,25 @@
+-- host: db3, table: hrms_attendance_edits, captured 2026-12-22 (read-only SHOW CREATE TABLE) [verified]
+CREATE TABLE `hrms_attendance_edits` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `day` date NOT NULL,
+  `attendance_id` bigint(20) unsigned DEFAULT NULL,
+  `regularisation_id` bigint(20) unsigned DEFAULT NULL,
+  `before_in_time` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `before_out_time` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `before_duration` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `after_in_time` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `after_out_time` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `after_duration` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_row` tinyint(1) NOT NULL DEFAULT '0',
+  `reason` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'admin',
+  `created_by` bigint(20) unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `hae_tenant_user_day_idx` (`sub_institute_id`,`user_id`,`day`),
+  KEY `hae_tenant_created_idx` (`sub_institute_id`,`created_at`),
+  KEY `hae_regularisation_idx` (`regularisation_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=65 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

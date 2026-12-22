@@ -1,0 +1,26 @@
+-- host: dev, table: hrms_holidays, captured 2026-12-22 (read-only SHOW CREATE TABLE) [verified]
+CREATE TABLE `hrms_holidays` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned DEFAULT NULL,
+  `holiday_name` varchar(191) DEFAULT NULL,
+  `description` tinytext DEFAULT NULL,
+  `day_type` enum('full','half') DEFAULT NULL,
+  `department` varchar(191) DEFAULT NULL,
+  `from_date` date DEFAULT NULL,
+  `to_date` date DEFAULT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `deleted_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `hrms_holidays_sub_institute_id_index` (`sub_institute_id`),
+  KEY `hrms_holidays_created_by_index` (`created_by`),
+  KEY `hrms_holidays_updated_by_index` (`updated_by`),
+  KEY `hrms_holidays_deleted_by_index` (`deleted_by`),
+  CONSTRAINT `hrms_holidays_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `tbluser` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `hrms_holidays_deleted_by_foreign` FOREIGN KEY (`deleted_by`) REFERENCES `tbluser` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `hrms_holidays_sub_institute_id_foreign` FOREIGN KEY (`sub_institute_id`) REFERENCES `school_setup` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT `hrms_holidays_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `tbluser` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION
+) ENGINE=InnoDB AUTO_INCREMENT=89 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

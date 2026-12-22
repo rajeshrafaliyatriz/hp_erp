@@ -1,0 +1,3 @@
+host=db3 database=hp_erp server=10.1.48-MariaDB mode=after
+new objects: category=true shift_days=false assignments=false defaults=false recorded=["2027_01_23_100000_add_category_to_hrms_shifts"]
+AFTER == BEFORE for everything the merge must not move: PASS

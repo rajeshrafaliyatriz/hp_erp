@@ -1,0 +1,211 @@
+{
+  "width": 1440,
+  "steps": [
+    {
+      "name": "f1_attendance",
+      "ok": true,
+      "ms": 14143,
+      "detail": {
+        "tabs": [
+          "Attendance",
+          "Shifts",
+          "Schedules",
+          "History"
+        ]
+      }
+    },
+    {
+      "name": "f2_shifts_empty",
+      "ok": true,
+      "ms": 12075,
+      "detail": {
+        "emptyStateShown": true
+      }
+    },
+    {
+      "name": "f3_shift_editor",
+      "ok": true,
+      "ms": 4479,
+      "detail": {
+        "mondayWas": "14:00",
+        "hints": [
+          "Over 10 hours on Monday. Gujarat Shops and Establishments Act 2019 s.12 (as amended 2026).",
+          "Spread-over above 10.5 hours on Monday. Gujarat Shops and Establishments Act 2019 s.14.Sou",
+          "Spread-over above 12 hours on Monday. Gujarat Shops and Establishments Act 2019 s.14.Sourc"
+        ],
+        "summary": "Mon 06:00–21:30 · Tue–Fri 06:00–14:00 · Sat 06:00–10:00 · 45h 30m a week"
+      }
+    },
+    {
+      "name": "f4_shift_saved",
+      "ok": true,
+      "ms": 3243,
+      "detail": {
+        "rows": 1
+      }
+    },
+    {
+      "name": "f4b_second_shift",
+      "ok": true,
+      "ms": 4318,
+      "detail": {
+        "rows": 2
+      }
+    },
+    {
+      "name": "f5_schedules",
+      "ok": true,
+      "ms": 10128,
+      "detail": {
+        "chips": [
+          "People",
+          "Requests 0",
+          "Department defaults",
+          "Everyone 10",
+          "Not set 4",
+          "Hours differ 0",
+          "Own hours 6",
+          "Asked for a change 0"
+        ],
+        "rows": 10
+      }
+    },
+    {
+      "name": "f6_unset_filter",
+      "ok": true,
+      "ms": 1371,
+      "detail": {
+        "names": [
+          "Asha Admin",
+          "Hari HR",
+          "Newt NewJoin",
+          "Una Unset"
+        ]
+      }
+    },
+    {
+      "name": "f7_assign_preview",
+      "ok": true,
+      "ms": 5832,
+      "detail": {
+        "figures": "Put people on a shift 2 people: Una Unset, Newt NewJoin Shift ss_General · Mon–Fri 09:00–18:00 M T W T F S S Mon–Fri 09:00–18:00 Days The whole week Only some days 2 People 2 Will change 0 Already match 0 Keep own days Day by day The week decides who is late and who is absent. Pay is worked out from attendance as before. Cancel "
+      }
+    },
+    {
+      "name": "f8_assign_applied",
+      "ok": true,
+      "ms": 3952,
+      "detail": {
+        "notice": "Put 2 employees on ss_General. Dismiss"
+      }
+    },
+    {
+      "name": "f9_person_sheet",
+      "ok": true,
+      "ms": 3878,
+      "detail": {
+        "text": "Una Unset SS99903e1 · ss_Operations ss_General General Mon–Fri 09:00–18:00 Since 2026-12-22 M T W T F S S Change schedule History ss_General Mon–Fri 09:00–18:00 2026-12-22 to now · Put on a shift · Asha Admin Not set 2024-01-10 to 2026-12-21 · Before the change Close"
+      }
+    },
+    {
+      "name": "f10_defaults",
+      "ok": true,
+      "ms": 1743,
+      "detail": {
+        "rows": 2
+      }
+    },
+    {
+      "name": "f11_history",
+      "ok": true,
+      "ms": 11644,
+      "detail": {
+        "selected": "History"
+      }
+    },
+    {
+      "name": "f12_shift_master_redirect",
+      "ok": true,
+      "ms": 7810,
+      "detail": {
+        "url": "/module/hrit-solutions/attendance-management/manage-employee-attendance?tab=shifts"
+      }
+    },
+    {
+      "name": "f13_directory_attendance",
+      "ok": true,
+      "ms": 16338,
+      "detail": {
+        "sawSummary": true,
+        "header": "Employee profile for Una Unset UU Una Unset • ss_Operations ss_General · Mon–Fri 09:00–18:00 Transfer Personal Information Attendance Upload Document Jobrole Skill Jobrole Tasks Level of Responsibilit"
+      }
+    },
+    {
+      "name": "f14_directory_change",
+      "ok": true,
+      "ms": 1867,
+      "detail": {}
+    },
+    {
+      "name": "f15_my_office_hours",
+      "ok": true,
+      "ms": 12945,
+      "detail": {
+        "sawShift": true,
+        "sawBlankCopy": false
+      }
+    }
+  ],
+  "problems": {
+    "admin": {
+      "console": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "page": [],
+      "requests": [
+        "403 GET /api/attendance/office-hours-requests?token=***&sub_institute_id=99903&syear=2026&financial_year=2026&user_id=1622&organization_id=99903&org",
+        "403 GET /api/attendance/regularisations?token=***&sub_institute_id=99903&syear=2026&financial_year=2026&user_id=1622&organization_id=99903&org_type=",
+        "403 GET /api/attendance/regularisations?token=***&sub_institute_id=99903&syear=2026&financial_year=2026&user_id=1622&organization_id=99903&org_type=",
+        "403 GET /api/attendance/office-hours-requests?token=***&sub_institute_id=99903&syear=2026&financial_year=2026&user_id=1622&organization_id=99903&org",
+        "403 GET /api/attendance/office-hours-requests?token=***&sub_institute_id=99903&syear=2026&financial_year=2026&user_id=1622&organization_id=99903&org",
+        "403 GET /api/attendance/office-hours-requests?token=***&sub_institute_id=99903&syear=2026&financial_year=2026&user_id=1622&organization_id=99903&org",
+        "500 GET /user/add_user/1624/edit?token=***&sub_institute_id=99903&syear=2026&financial_year=2026&user_id=1622&organization_id=99903&org_type=&profil",
+        "500 GET /user/add_user/1624/edit?token=***&sub_institute_id=99903&syear=2026&financial_year=2026&user_id=1622&organization_id=99903&org_type=&profil"
+      ]
+    },
+    "employee": {
+      "console": [],
+      "page": [],
+      "requests": []
+    }
+  },
+  "measure": {
+    "smallCount": 14,
+    "small": [
+      "159x20 a \"Browse every module→\"",
+      "35x20 a \"Home\"",
+      "109x20 a \"User Management\"",
+      "20x20 input \"INPUT\"",
+      "20x20 input \"INPUT\"",
+      "20x20 input \"INPUT\"",
+      "20x20 input \"INPUT\"",
+      "20x20 input \"INPUT\"",
+      "20x20 input \"INPUT\"",
+      "20x20 input \"INPUT\"",
+      "20x20 input \"INPUT\"",
+      "20x20 input \"INPUT\"",
+      "20x20 input \"INPUT\"",
+      "20x20 input \"INPUT\""
+    ],
+    "horizontalScroll": false,
+    "scrollWidth": 1440,
+    "clientWidth": 1440
+  }
+}

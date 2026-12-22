@@ -1,0 +1,85 @@
+CREATE TABLE `hrms_shifts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `code` varchar(20) DEFAULT NULL,
+  `start_time` time NOT NULL,
+  `end_time` time NOT NULL,
+  `is_overnight` tinyint(1) NOT NULL DEFAULT 0,
+  `break_minutes` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `grace_minutes` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `color` varchar(20) DEFAULT NULL,
+  `category` varchar(16) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `status` tinyint(4) NOT NULL DEFAULT 1,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `hshift_tenant_status_idx` (`sub_institute_id`,`status`)
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `hrms_shift_days` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `shift_id` bigint(20) unsigned NOT NULL,
+  `weekday` varchar(9) NOT NULL,
+  `is_working` tinyint(1) NOT NULL DEFAULT 1,
+  `start_time` time DEFAULT NULL,
+  `end_time` time DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `hshiftday_shift_weekday_uq` (`shift_id`,`weekday`),
+  KEY `hshiftday_tenant_idx` (`sub_institute_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=57 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `hrms_shift_assignments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `shift_id` bigint(20) unsigned DEFAULT NULL,
+  `kind` varchar(10) NOT NULL,
+  `week` text NOT NULL,
+  `valid_from` date NOT NULL,
+  `valid_to` date DEFAULT NULL,
+  `source` varchar(24) NOT NULL,
+  `set_by` bigint(20) unsigned DEFAULT NULL,
+  `note` varchar(191) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `hshiftasg_tenant_user_to_idx` (`sub_institute_id`,`user_id`,`valid_to`),
+  KEY `hshiftasg_tenant_shift_idx` (`sub_institute_id`,`shift_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `hrms_department_shift_defaults` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `department_id` bigint(20) unsigned NOT NULL,
+  `shift_id` bigint(20) unsigned NOT NULL,
+  `updated_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `hdeptshift_tenant_dept_uq` (`sub_institute_id`,`department_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+{"shift_id":1,"d":"mon:1:09:00 tue:1:09:00 wed:1:09:00 thu:1:09:00 fri:1:09:00 sat:0:- sun:0:-"}
+{"shift_id":2,"d":"mon:1:06:00 tue:1:06:00 wed:1:06:00 thu:1:06:00 fri:1:06:00 sat:0:- sun:0:-"}
+{"shift_id":3,"d":"mon:1:14:00 tue:1:14:00 wed:1:14:00 thu:1:14:00 fri:1:14:00 sat:0:- sun:0:-"}
+{"shift_id":4,"d":"mon:1:22:00 tue:1:22:00 wed:1:22:00 thu:1:22:00 fri:1:22:00 sat:0:- sun:0:-"}
+{"shift_id":5,"d":"mon:1:08:00 tue:1:08:00 wed:1:08:00 thu:1:08:00 fri:1:08:00 sat:0:- sun:0:-"}
+{"shift_id":6,"d":"mon:1:11:00 tue:1:11:00 wed:1:11:00 thu:1:11:00 fri:1:11:00 sat:0:- sun:0:-"}
+{"shift_id":7,"d":"mon:1:09:00 tue:1:09:00 wed:1:09:00 thu:1:09:00 fri:1:09:00 sat:0:- sun:0:-"}
+{"shift_id":8,"d":"mon:1:10:00 tue:1:10:00 wed:1:10:00 thu:1:10:00 fri:1:10:00 sat:0:- sun:0:-"}
+{"id":1,"name":"General Shift","category":"general"}
+{"id":2,"name":"Morning Shift","category":"morning"}
+{"id":3,"name":"Afternoon Shift","category":"evening"}
+{"id":4,"name":"Night Shift","category":"night"}
+{"id":5,"name":"Early Shift","category":"morning"}
+{"id":6,"name":"Late Shift","category":"general"}
+{"id":7,"name":"Half Day (Morning)","category":"morning"}
+{"id":8,"name":"Flexible Shift","category":"general"}

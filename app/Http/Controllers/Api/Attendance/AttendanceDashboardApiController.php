@@ -64,7 +64,7 @@ class AttendanceDashboardApiController extends Controller
         }
 
         $attendance = $attendanceQuery
-            ->select('hrms_attendances.*', 'tbluser.first_name', 'tbluser.monday_in_date', 'tbluser.department_id')
+            ->select('hrms_attendances.*', 'tbluser.first_name', 'tbluser.department_id')
             ->orderBy('hrms_attendances.day', 'ASC')
             ->get();
 
@@ -141,6 +141,15 @@ class AttendanceDashboardApiController extends Controller
 
         $totalUsers = $userQuery->count();
 
+        // Lateness is scored per person per DAY against the week that person was on that day (Shift / Attendance / Schedule merge). It used to compare every
+        // punch of the week with `monday_in_date`, so a Saturday starting later than Monday read as late every time and a person with no Monday time was never late.
+        $timeline = \App\Services\Attendance\RosterTimeline::load(
+            (int) $subInstituteId,
+            $attendance->pluck('user_id')->unique()->all(),
+            $start->format('Y-m-d'),
+            $end->format('Y-m-d')
+        );
+
         foreach ($buckets as $bucket) {
             $dayName = $bucket['label'];
 
@@ -156,14 +165,12 @@ class AttendanceDashboardApiController extends Controller
                 ->unique()
                 ->count();
 
-            $lateCount = $dayRecords->filter(function ($rec) {
-                if ($rec->punchin_time && $rec->monday_in_date) {
-                    $punch = Carbon::parse($rec->punchin_time)->format('H:i:s');
-
-                    return $punch > $rec->monday_in_date;
+            $lateCount = $dayRecords->filter(function ($rec) use ($timeline) {
+                if (!$rec->punchin_time) {
+                    return false;
                 }
 
-                return false;
+                return $timeline->evaluate((int) $rec->user_id, substr((string) $rec->day, 0, 10), (string) $rec->punchin_time, $rec->punchout_time ? (string) $rec->punchout_time : null)['is_late'];
             })->pluck('user_id')->unique()->count();
 
             /*

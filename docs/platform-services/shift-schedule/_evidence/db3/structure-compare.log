@@ -1,0 +1,4 @@
+structure of the 3 new tables + category column: IDENTICAL on dev and db3
+foreign keys on the new tables: dev=0 db3=0 (expected 0)
+the 8 tenant-6 shifts: category + 7 seeded days each: IDENTICAL on dev and db3 (56 rows)
+db3 rows now: hrms_shift_assignments=0 hrms_department_shift_defaults=0 (nothing is created by the migrations: people get a row only when HR changes them)

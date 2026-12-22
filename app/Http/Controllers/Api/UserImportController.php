@@ -92,6 +92,11 @@ class UserImportController extends Controller
         $total = 0;
         $skipped = 0;
 
+        // Shift / Attendance / Schedule merge: a file that carries a roster column or a shift writes people's weeks here, outside RosterWriter, so each
+        // person it creates is reconciled afterwards (history + provenance; no column is written). The highest id before the insert marks "the new ones".
+        $writesRoster = array_intersect($header, array_merge(\App\Services\Attendance\ShiftWeek::columnNames(), ['shift_id'])) !== [];
+        $maxIdBefore = $writesRoster ? (int) DB::table('tbluser')->where('sub_institute_id', $subInstituteId)->max('id') : 0;
+
         while (($row = fgetcsv($file)) !== false) {
 
             // AU-018 (15 Dec 2026): on PHP 8 array_combine() THROWS when a row has a different number of cells than the header (a ragged CSV line), which made the whole
@@ -167,6 +172,20 @@ class UserImportController extends Controller
                 ->write();
 
             throw $e;
+        }
+
+        if ($writesRoster && $total > 0 && \App\Services\Attendance\ShiftSchema::ready()) {
+            try {
+                $writer = app(\App\Services\Attendance\RosterWriter::class);
+                $newIds = DB::table('tbluser')->where('sub_institute_id', $subInstituteId)->where('id', '>', $maxIdBefore)->pluck('id');
+
+                foreach ($newIds as $newId) {
+                    $writer->reconcileFromColumns((int) $subInstituteId, (int) $newId, \App\Services\Attendance\RosterProvenance::IMPORT, (int) $accessToken->tokenable->id);
+                }
+            } catch (\Throwable $caught) {
+                // The people are imported; only their history row is missing, and the next change through the writer records the baseline from the columns.
+                \Illuminate\Support\Facades\Log::warning('Could not reconcile the roster of imported people', ['error' => $caught->getMessage()]);
+            }
         }
 
         return response()->json([

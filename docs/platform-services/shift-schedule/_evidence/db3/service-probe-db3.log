@@ -1,0 +1,15 @@
+[PASS] connected to MariaDB 10.1 and the session is READ ONLY - 10.1.48-MariaDB
+[PASS] ShiftSchema::ready() on db3
+[PASS] tenant 6 has active people - 11 people
+[PASS] current() works for every active tenant-6 person on 10.1 - {"shift":11} drift=11
+[PASS] currentMany() agrees with current() on kind for every person
+[PASS] shiftsByIds() returns the 8 active tenant-6 shifts with 7 days each - 8 shifts
+[PASS] General Shift has a week and a category - {"id":1,"category":"general"}
+[PASS] preview() answers without writing (READ ONLY session would have thrown) - {"employees":11,"employees_touched":11,"total_would_change":56,"employees_left_alone":0}
+[PASS] ShiftCompliance::evaluate() runs on db3 data - 0 warning(s) for General Shift
+       Night Shift (22:00-06:00) warnings: ["GJ-SEA-NIGHT-WOMEN","GJ-SEA-NIGHT-WOMEN","GJ-SEA-NIGHT-WOMEN","GJ-SEA-NIGHT-WOMEN","GJ-SEA-NIGHT-WOMEN"]
+[PASS] weekFor() (effective-dated reader) falls back to the columns for a person with no assignment row
+[PASS] history() works on the empty assignments table
+[PASS] a write is refused in this session - READ ONLY transaction
+
+SERVICE PROBE ON db3 (10.1): PASS

@@ -1,0 +1,10 @@
+cleanup (apply) on host 202.47.117.220: sentinel people 0 (ids -), office-hours requests 0
+--- rows found (table.column => rows for 99904 + 99905):
+g2g_graph_outbox.sub_institute_id                   41
+personal_access_tokens 0; password_reset_tokens 0; hrms_employee_schedule_request_days 0; school_setup 0
+total rows before: 41
+delete pass 1: 1 tables tried, 0 deferred (foreign keys)
+
+--- AFTER: tables scanned 629, non-zero: NONE
+personal_access_tokens left 0; password_reset_tokens left 0; hrms_employee_schedule_request_days left 0; school_setup left 0; tbluser left 0
+RESULT: 0 rows left for 99904 and 99905.

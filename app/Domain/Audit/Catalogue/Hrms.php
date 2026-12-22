@@ -201,6 +201,7 @@ $types += $crud('attendance', 'Shifts', 'shift', 'attendance.shift', 'shift', 't
     'end_time' => ['label' => 'Ends at'],
     'break_minutes' => ['label' => 'Break (minutes)', 'type' => 'number'],
     'grace_minutes' => ['label' => 'Grace (minutes)', 'type' => 'number'],
+    'category' => ['label' => 'Category'],
     'status' => ['label' => 'Status', 'type' => 'status', 'kind' => 'status', 'map' => $on],
 ], 'created', 'changed', 'deleted');
 
@@ -232,6 +233,52 @@ $types += [
     'attendance.office_hours_request_withdrawn' => [
         'module' => 'attendance', 'sub_module' => 'Office hours', 'tier' => 'business', 'label' => 'Office-hours request withdrawn', 'changes' => false,
         'summary' => '{actor} withdrew a request to change their office hours',
+    ],
+    // Written through the event store (EmployeeScheduleRequestController); until now they had no entry and landed in a module no view shows.
+    'attendance.office_hours.requested' => [
+        'module' => 'attendance', 'sub_module' => 'Office hours', 'tier' => 'business', 'label' => 'Office-hours change requested', 'changes' => false,
+        'summary' => '{actor} asked to change their office hours',
+    ],
+    'attendance.office_hours.decided' => [
+        'module' => 'attendance', 'sub_module' => 'Office hours', 'tier' => 'business', 'label' => 'Office-hours request decided', 'changes' => false,
+        'summary' => '{actor} {with:decision|decided} an office-hours request',
+    ],
+
+    // ---- Shift / attendance / schedule merge: ONE writer of a person's week (RosterWriter) ------------------------------------------------------------------------------
+    // One event per person up to 200; above that ONE event with the count (`with.employees`), and `with.individual_events` says so. `before_week` and `after_week` carry all seven days.
+    'attendance.schedule_assigned' => [
+        'module' => 'attendance', 'sub_module' => 'Schedules', 'tier' => 'business', 'label' => 'Employee schedule changed', 'subject' => 'employee',
+        'summary' => '{actor} changed the schedule of {subject}: {with:week|new hours}',
+        'fields' => [
+            'shift' => ['label' => 'Shift', 'type' => 'text', 'kind' => 'assignment'],
+            'week' => ['label' => 'Weekly hours', 'type' => 'text'],
+        ],
+    ],
+    // "Use the shift's hours" or "keep these hours as custom": the explicit choice for somebody whose columns disagree with their shift.
+    'attendance.schedule_drift_resolved' => [
+        'module' => 'attendance', 'sub_module' => 'Schedules', 'tier' => 'business', 'label' => 'Schedule mismatch resolved', 'subject' => 'employee',
+        'summary' => '{actor} resolved the schedule of {subject}: {with:choice|a choice}',
+        'fields' => [
+            'shift' => ['label' => 'Shift', 'type' => 'text', 'kind' => 'assignment'],
+            'week' => ['label' => 'Weekly hours', 'type' => 'text'],
+        ],
+    ],
+    // Saving a department's default shift moves nobody: it is read at hire and by the Add Employee form.
+    'attendance.shift_defaults_saved' => [
+        'module' => 'attendance', 'sub_module' => 'Schedules', 'tier' => 'business', 'label' => 'Department default shift saved', 'subject' => 'department',
+        'summary' => '{actor} set the default shift of the department {subject}: {with:shift|none}',
+        'fields' => [
+            'shift' => ['label' => 'Default shift', 'type' => 'text', 'kind' => 'assignment'],
+        ],
+    ],
+    'attendance.schedule_settings_saved' => [
+        'module' => 'attendance', 'sub_module' => 'Schedules', 'tier' => 'business', 'label' => 'Schedule settings saved', 'subject' => 'organisation',
+        'summary' => '{actor} changed the schedule settings of the organisation',
+        'fields' => [
+            'compliance_pack' => ['label' => 'Working-hours rules', 'type' => 'text'],
+            'grace_enabled' => ['label' => 'Grace minutes', 'type' => 'status', 'kind' => 'status', 'map' => ['0' => 'Off', '1' => 'On']],
+            'grace_from' => ['label' => 'Grace starts', 'type' => 'text'],
+        ],
     ],
 ];
 
