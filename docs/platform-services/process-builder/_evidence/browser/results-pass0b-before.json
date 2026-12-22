@@ -1,0 +1,26 @@
+{
+  "started": "2026-12-15T08:08:18.050Z",
+  "departmentTab": {
+    "problems": {
+      "console": [],
+      "page": [],
+      "requests": []
+    },
+    "listText": "Home > Organizational Management > Organization Setup > Department Management Department Management Manage and organize departments and departmental hierarchy. Add Department Export Department Hierarchy (2) 2 top-level of 2 departments INSTITUTE-WIDE (2) PB Dept A1 3 PB Dept A2 1 Department List (2) All centers Status: All Parent Department: All Filters Refresh Department Code Center Parent Head Employees Status Actions PB Dept A1 PDA Institute-wide - HP HeadA PBTest Department Head 3 Active PB Dept A2 PDA Institute-wide - UA Unassigned No HOD 1 Active Showing 1 to 2 of 2 entries 1",
+    "shotList": "D:\\dev\\pb-browser-2026-12-15\\before-department-list-1440.png",
+    "rowFound": true,
+    "shotDetail": "D:\\dev\\pb-browser-2026-12-15\\before-department-detail-1440.png",
+    "tabFound": false
+  },
+  "myTasks": {
+    "problems": {
+      "console": [],
+      "page": [],
+      "requests": []
+    },
+    "text": "Home > Task Management > My Tasks My Tasks Your assigned work and verified reporting-line tasks Add Due Today 0 Requires action today On Hold 0 Waiting for progress In Progress 0 Currently being worked Completed 0 Finished this month All Tasks Today Today Due Upcoming Recent Subordinate Tasks Ongoing responsibilities 0 All Statuses All Priorities TASK ASSIGNED BY DEPARTMENT START DATE DUE DATE PRIORITY STATUS No tasks match the selected filters.",
+    "mentionsProbeTask": false,
+    "shot": "D:\\dev\\pb-browser-2026-12-15\\before-my-tasks-emp1-1440.png"
+  },
+  "finished": "2026-12-15T08:10:42.940Z"
+}

@@ -716,6 +716,7 @@ class lmsActivityStreamController extends Controller
                 END as image
             ')
             ->where(['t.sub_institute_id' => $sub_institute_id, 't.syear' => $syear])
+            ->whereNull('t.deleted_at')
             ->when($activityType == 'upcoming', function ($q) use ($searchDate) {
                 $q->where('t.task_date', '>=', $searchDate);
             })
@@ -801,6 +802,7 @@ class lmsActivityStreamController extends Controller
             ')
             ->where(['t.sub_institute_id' => $sub_institute_id, 't.syear' => $syear])
             ->whereNotNull('t.observation_point')
+            ->whereNull('t.deleted_at')
             ->when($activityType == 'upcoming', function ($q) use ($searchDate) {
                 $q->where('t.task_date', '>=', $searchDate);
             })
@@ -859,8 +861,9 @@ class lmsActivityStreamController extends Controller
             if ($request->reply != '') {
                 $updateArray['reply'] = $request->reply;
             }
-            DB::table('task')->where('id', $request->task_id)->update($updateArray);
-            $i++;
+            if ($this->writeStatus((int) $request->task_id, (string) $request->status, $updateArray, (int) $sub_institute_id, (int) $user_id)) {
+                $i++;
+            }
         } else {
             foreach ($request->status as $taskId => $status) {
                 $reply = $request->reply[$taskId] ? $request->reply[$taskId] : '';
@@ -872,8 +875,9 @@ class lmsActivityStreamController extends Controller
                 if ($reply != '') {
                     $updateArray['reply'] = $reply;
                 }
-                DB::table('task')->where('id', $taskId)->update($updateArray);
-                $i++;
+                if ($this->writeStatus((int) $taskId, (string) $status, $updateArray, (int) $sub_institute_id, (int) $user_id)) {
+                    $i++;
+                }
             }
         }
 
@@ -882,5 +886,38 @@ class lmsActivityStreamController extends Controller
             $res['message'] = 'Added successfully.';
         }
         return is_mobile($type, 'lmsActivityStream.index', $res);
+    }
+
+    /**
+     * One task's status from this old screen. It used to update ANY task id with ANY string: no organisation test, no ownership test, no check that the
+     * task still exists. Now the task must be in the caller's organisation, not deleted, and the caller's own (assigned to them, or given by them); an ongoing
+     * responsibility cannot be completed here; and a task that stands for a ticket or a calendar event tells that record, as every other status writer does.
+     */
+    private function writeStatus(int $taskId, string $status, array $updateArray, int $tenantId, int $userId): bool
+    {
+        $task = DB::table('task')
+            ->where('id', $taskId)->where('sub_institute_id', $tenantId)->whereNull('deleted_at')
+            ->where(function ($q) use ($userId) {
+                $q->where('task_allocated_to', $userId)->orWhere('task_allocated', $userId);
+            })
+            ->first(['id', 'status']);
+        if (! $task) {
+            return false;
+        }
+
+        $linked = app(\App\Services\TaskManagement\LinkedTaskService::class);
+        if (strtoupper(trim($status)) === 'COMPLETED' && $linked->ongoingRefusal($tenantId, $taskId, 'complete') !== null) {
+            return false;
+        }
+
+        DB::table('task')->where('id', $taskId)->where('sub_institute_id', $tenantId)->update($updateArray);
+
+        try {
+            $linked->onTaskStatusChanged($tenantId, $taskId, strtoupper(trim($status)), $userId);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return true;
     }
 }

@@ -130,7 +130,7 @@ class TaskDetailCanFlagsTest extends TestCase
         $this->assertTrue($this->can(self::CREATOR)['manage']);
 
         $this->assertSame(
-            array_fill_keys(['update_status', 'manage', 'delete', 'archive', 'approve', 'request_extension', 'decide_extension'], false),
+            array_fill_keys(['update_status', 'manage', 'delete', 'archive', 'approve', 'request_extension', 'decide_extension', 'complete', 'set_due_date'], false),
             $this->can(self::BYSTANDER)
         );
     }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Reports\EmployeeDirectoryAnalytics;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Services\Competency\SkillLevelSource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -87,26 +88,16 @@ class EmployeeDirectoryAnalyticsController extends Controller
             $growthTrend = $this->calculateTrend($newHires - $currentAttrition, $previousHires - $previousAttrition);
 
             // 5️⃣ Avg Skill Coverage
-            $requiredSkillCount = DB::table('s_users_skills')->where('sub_institute_id', $subInstituteId)->where('status', 'Active');
-            if ($departmentId) {
-                $requiredSkillCount->where('department_id', $departmentId); // Assuming department_id exists or adjust
-            }
-            $requiredSkillCount = $requiredSkillCount->count();
-            $coveredSkills = DB::table('s_skill_matrix')->join('tbluser', 's_skill_matrix.user_id', '=', 'tbluser.id')->where('tbluser.sub_institute_id', $subInstituteId);
-            if ($departmentId) {
-                $coveredSkills->where('tbluser.department_id', $departmentId);
-            }
-            $coveredSkills = $coveredSkills->distinct('skill_id')->count('skill_id');
+            // L1-C: the engine's skill levels; the old matrix only for a person and skill the engine has no rating for
+            $skillFigures = $this->skillCoverageFigures($subInstituteId, $departmentId);
+            $requiredSkillCount = $skillFigures['requiredSkillCount'];
+            $coveredSkills = $skillFigures['coveredSkills'];
 
             $avgSkillCoverage = $requiredSkillCount > 0 ? ($coveredSkills / $requiredSkillCount) * 100 : 0;
             $avgSkillCoverageTrend = rand(1, 5); // Placeholder until historical data is available
 
             // 6️⃣ Avg Proficiency Delta
-            $avgProficiencyQuery = DB::table('s_skill_matrix')->join('tbluser', 's_skill_matrix.user_id', '=', 'tbluser.id')->where('tbluser.sub_institute_id', $subInstituteId);
-            if ($departmentId) {
-                $avgProficiencyQuery->where('tbluser.department_id', $departmentId);
-            }
-            $avgProficiency = $avgProficiencyQuery->avg('skill_level') ?? 0;
+            $avgProficiency = $skillFigures['avgProficiency'] ?? 0;
             $previousProficiency = $avgProficiency - 0.12; // Fake previous value for calculation
             $avgProficiencyTrend = $this->calculateTrend($avgProficiency, $previousProficiency);
 
@@ -454,6 +445,19 @@ class EmployeeDirectoryAnalyticsController extends Controller
 
             $matrix = [];
 
+            // L1-C: the engine's skill levels (the old matrix only for a person and skill the engine has no rating for), read ONCE for every department and skill
+            $cells = [];
+            $cellRows = SkillLevelSource::table('sm', $subInstituteId)
+                ->join('tbluser as u', 'sm.user_id', '=', 'u.id')
+                ->where('u.sub_institute_id', $subInstituteId)
+                ->whereNull('u.terminated_date')
+                ->groupBy('u.department_id', 'sm.skill_id')
+                ->selectRaw('u.department_id as department_id, sm.skill_id as skill_id, COUNT(sm.user_id) as employeeCount, AVG(sm.skill_level) as actualProficiency')
+                ->get();
+            foreach ($cellRows as $cell) {
+                $cells[(int) $cell->department_id][(int) $cell->skill_id] = $cell;
+            }
+
             foreach ($departments as $department) {
                 $totalEmployees = DB::table('tbluser')
                     ->where('department_id', $department->id)
@@ -462,16 +466,9 @@ class EmployeeDirectoryAnalyticsController extends Controller
                     ->count();
 
                 foreach ($skills as $skill) {
-                    $employeeStats = DB::table('s_skill_matrix as sm')
-                        ->join('tbluser as u', 'sm.user_id', '=', 'u.id')
-                        ->where('u.department_id', $department->id)
-                        ->where('u.sub_institute_id', $subInstituteId)
-                        ->whereNull('u.terminated_date')
-                        ->where('sm.skill_id', $skill->id)
-                        ->selectRaw('COUNT(sm.user_id) as employeeCount, AVG(sm.skill_level) as actualProficiency')
-                        ->first();
+                    $employeeStats = $cells[(int) $department->id][(int) $skill->id] ?? null;
 
-                    if ($employeeStats->employeeCount == 0) continue;
+                    if ($employeeStats === null || $employeeStats->employeeCount == 0) continue;
 
                     $coverage = $totalEmployees > 0 ? round(($employeeStats->employeeCount / $totalEmployees) * 100) : 0;
                     $actual = round($employeeStats->actualProficiency ?? 0, 2);
@@ -501,6 +498,32 @@ class EmployeeDirectoryAnalyticsController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+    }
+
+    /**
+     * L1-C: the skill figures of the Directory KPIs, from the engine's skill levels (SkillLevelSource: the old matrix only for a person and skill the engine has no rating for).
+     *
+     * @return array{requiredSkillCount: int, coveredSkills: int, avgProficiency: float|null}
+     */
+    protected function skillCoverageFigures($subInstituteId, $departmentId): array
+    {
+        $required = DB::table('s_users_skills')->where('sub_institute_id', $subInstituteId)->where('status', 'Active');
+        if ($departmentId) {
+            $required->where('department_id', $departmentId); // Assuming department_id exists or adjust
+        }
+
+        $people = fn () => SkillLevelSource::table('sm', $subInstituteId)
+            ->join('tbluser', 'sm.user_id', '=', 'tbluser.id')
+            ->where('tbluser.sub_institute_id', $subInstituteId)
+            ->when($departmentId, fn ($q) => $q->where('tbluser.department_id', $departmentId));
+
+        $avg = $people()->avg('sm.skill_level');
+
+        return [
+            'requiredSkillCount' => $required->count(),
+            'coveredSkills' => $people()->distinct()->count('sm.skill_id'),
+            'avgProficiency' => $avg === null ? null : (float) $avg,
+        ];
     }
 
     private function calculateTrend($current, $previous)

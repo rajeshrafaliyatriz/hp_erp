@@ -1,0 +1,35 @@
+34 active menu rows
+ 439  199 Command Center                 /gtm/command-center
+ 466  446 Customer Success               /gtm/customers
+ 445  200 Outreach                       /gtm/outreach
+ 442  438 Playbooks                      /gtm/playbooks
+ 478  476 Ingestion Engine               /ingestion
+ 200  199 Marketing                      /module/crm/marketing
+ 486  200 Agent Run History              /module/crm/marketing/agent-runs
+ 437  200 Campaigns                      /module/crm/marketing/campaigns
+ 435  199 Contacts                       /module/crm/marketing/contacts
+ 201  200 Leads                          /module/crm/marketing/leads
+ 436  446 Organizations                  /module/crm/marketing/organizations
+ 474  446 Reports                        /module/crm/reports
+ 446  199 Sales                          /module/crm/sales
+ 455  446 Invoices                       /module/crm/sales/invoices
+ 447  446 Opportunities & Deals          /module/crm/sales/opportunities
+ 449  199 Products                       /module/crm/sales/products
+ 448  446 Quotes                         /module/crm/sales/quotes
+ 453  446 Sales Orders                   /module/crm/sales/sales-orders
+ 450  199 Services                       /module/crm/sales/services
+ 451  200 SMS Notifier                   /module/crm/sales/sms-notifier
+ 456    0 Support                        /module/crm/support
+ 460  456 Assets                         /module/crm/support/assets
+ 462  456 Contacts                       /module/crm/support/contacts
+ 470  456 Email Templates                /module/crm/support/email-templates
+ 458  456 FAQ                            /module/crm/support/faq
+ 463  456 Organizations                  /module/crm/support/organizations
+ 471  456 Reports                        /module/crm/support/reports
+ 459  456 Service Contracts              /module/crm/support/service-contracts
+ 461  456 SMS Notifier                   /module/crm/support/sms-notifier
+ 457  456 Tickets                        /module/crm/support/tickets
+ 479  476 Product Portfolio              /portfolio
+ 501  476 Sales Kit                      /portfolio/sales-kit
+ 476  438 Market Signals                 /signals
+ 477  476 Market Signals                 /signals

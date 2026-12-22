@@ -75,9 +75,13 @@ class LeadApiContractTest extends TestCase
             $this->assertNull($lead['organisation_account']);
             $this->assertNull($lead['source_signal_id']);
         }
-        // Slice 9 added `campaign` (the first-touch campaign) after slice 6's three; its own keys are pinned by LeadCampaignAttributionTest.
-        $this->assertSame(['product', 'organisation_account', 'source_signal_id', 'campaign'], array_slice(array_keys($item), count(self::LEGACY_KEYS)), 'the list adds exactly these four');
-        $this->assertSame(['source_signal', 'consent'], array_slice(array_keys($detail), count(self::LEGACY_KEYS) + 4), 'the detail adds exactly these two more');
+        // Slice 9 added `campaign` (the first-touch campaign) after slice 6's three; its own keys are pinned by LeadCampaignAttributionTest. `productMasterId` (the Product's id beside
+        // its `product` card) came with slice 6's follow-up and this assertion had not been told (it failed before the Region > State > City work: updated here, on purpose, with the two
+        // new keys). CHANGED ON PURPOSE (GEO-CONTRACT 2.3): `stateId` and `cityId` close the list, null while no place is recorded.
+        $this->assertSame(['productMasterId', 'product', 'organisation_account', 'source_signal_id', 'campaign', 'stateId', 'cityId'], array_slice(array_keys($item), count(self::LEGACY_KEYS)), 'the list adds exactly these seven');
+        $this->assertNull($item['stateId']);
+        $this->assertNull($item['cityId']);
+        $this->assertSame(['source_signal', 'consent'], array_slice(array_keys($detail), count(self::LEGACY_KEYS) + 7), 'the detail adds exactly these two more');
         $this->assertNull($detail['source_signal']);
     }
 

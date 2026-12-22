@@ -1,0 +1,27 @@
+created scratch table
+CREATE TABLE `zz_probe_menu_right_shadow_log` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `fingerprint` char(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `day` date NOT NULL,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `profile_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned DEFAULT NULL,
+  `rule` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `menu_id` bigint(20) unsigned DEFAULT NULL,
+  `method` varchar(8) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `route` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `action` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `mode` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `hits` int(10) unsigned NOT NULL DEFAULT '1',
+  `last_status` smallint(5) unsigned DEFAULT NULL,
+  `first_seen_at` timestamp NULL DEFAULT NULL,
+  `last_seen_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `zz_probe_menu_right_shadow_log_fingerprint_unique` (`fingerprint`),
+  KEY `zz_probe_menu_right_shadow_log_rule_day_idx` (`rule`,`day`),
+  KEY `zz_probe_menu_right_shadow_log_tenant_day_idx` (`sub_institute_id`,`day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+insertOrIgnore #1 affected: 1
+insertOrIgnore #2 affected (duplicate fingerprint): 0
+row after increment: {"hits":2,"first_seen_at":"2026-12-14 11:54:55","last_seen_at":"2026-12-14 11:54:55"}
+dropped scratch table; still there: false

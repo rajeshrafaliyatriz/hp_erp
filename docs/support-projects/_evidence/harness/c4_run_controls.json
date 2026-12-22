@@ -1,0 +1,50 @@
+{
+ "summary": {
+  "rows": 2,
+  "PASS": 0,
+  "FAIL": 2,
+  "SKIPPED": 0,
+  "controls_run": [
+   "CTL-01",
+   "CTL-02"
+  ],
+  "controls_failed_as_intended": [
+   "CTL-01",
+   "CTL-02"
+  ],
+  "skipped_reasons": {},
+  "base": "http://127.0.0.1:8072",
+  "spec": "matrix_spec.json",
+  "tokens_from": [
+   "c2_session.json"
+  ]
+ },
+ "rows": [
+  {
+   "case": "CTL-01",
+   "endpoint": "CONTROL: another tenant's project is expected to answer 200 (it answers 404)",
+   "persona": "d2_admin",
+   "outcome": "FAIL",
+   "expected": [
+    200
+   ],
+   "got": 404,
+   "why": "Project not found.",
+   "ms": 4314,
+   "strength": "contract"
+  },
+  {
+   "case": "CTL-02",
+   "endpoint": "CONTROL: a persona with no relation to the task is expected to read another tenant's schedule (it is 404)",
+   "persona": "d_pa",
+   "outcome": "FAIL",
+   "expected": [
+    200
+   ],
+   "got": 404,
+   "why": "Task not found.",
+   "ms": 2405,
+   "strength": "contract"
+  }
+ ]
+}

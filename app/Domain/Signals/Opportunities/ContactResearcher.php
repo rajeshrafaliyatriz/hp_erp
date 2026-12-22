@@ -19,8 +19,12 @@ namespace App\Domain\Signals\Opportunities;
  */
 final class ContactResearcher
 {
-    /** Titles that make someone a person worth contacting about a purchase. */
-    public const DECISION_ROLE = '/\b(principal|vice[\s\-]?principal|director|founder|co[\s\-]?founder|owner|ceo|chief|managing director|md|chairman|chairperson|chair|trustee|correspondent|president|vice[\s\-]?president|vp|head|headmaster|headmistress|administrator|secretary|commissioner|registrar|dean|cto|coo|cfo|general manager|gm|manager|officer)\b/i';
+    /**
+     * Titles that make someone a person worth contacting about a purchase. A bare "Manager", "Officer" or "Head" is NOT enough (a "Sales Manager", an "HR Officer" or a
+     * "Head of Marketing" does not decide on a school system); a head counts only as the head of the school or organisation or of a function that buys (administration,
+     * operations, IT, procurement), and a system or network administrator is not the school's administrator.
+     */
+    public const DECISION_ROLE = '/\b(principal|vice[\s\-]?principal|director|founder|co[\s\-]?founder|owner|ceo|chief|managing director|md|chairman|chairperson|chair|trustee|correspondent|president|vice[\s\-]?president|vp|head[\s\-]?master|head[\s\-]?mistress|head[\s\-]?teacher|head of (?:the )?(?:school|institution|institute|organi[sz]ation|company|college|campus|administration|operations|it|technology|procurement|purchasing|admissions|academics)|(?:establishment|institution|institute|school|college|campus|organi[sz]ation|company|office|unit|branch|centre|center) head|(?<!system\s)(?<!network\s)(?<!database\s)(?<!server\s)administrator|secretary|commissioner|registrar|dean|cto|coo|cfo|general manager|managing partner|executive officer|executive director)\b/i';
 
     /** Hosts that list many organisations or only carry a profile: never taken as the organisation's own website. */
     private const NOT_A_WEBSITE = '/(^|\.)(linkedin|facebook|instagram|youtube|twitter|x|wikipedia|justdial|indiamart|sulekha|glassdoor|naukri|ambitionbox|zaubacorp|tofler|crunchbase|yellowpages|schoolmykids|eduvidya|shiksha|careers360|collegedunia|google|bing|pinterest|quora|medium)\.[a-z.]+$/i';
@@ -90,6 +94,8 @@ final class ContactResearcher
         $location = trim((string) ($ctx['location'] ?? ''));
         $domain = self::domainOf($ctx['website'] ?? null);
         $website = $domain !== null ? ($ctx['website'] ?: 'https://' . $domain) : null;
+        // The organisation's own stored website is strong identity evidence; a domain found by search is only as strong as findWebsite says.
+        $association = $domain !== null ? ContactTrust::CONFIRMED : ContactTrust::UNKNOWN;
         $known = array_values(array_filter((array) ($ctx['known'] ?? []), 'is_array'));
         $threshold = (int) ($ctx['enough_contacts'] ?? 3);
         $minDm = max(1, (int) ($ctx['min_decision_makers'] ?? 2));
@@ -115,7 +121,7 @@ final class ContactResearcher
 
         // 1. The organisation's own website, when the signal did not carry one (source: get_company_website_info).
         if ($domain === null && ! $freeOnly) {
-            [$domain, $website] = $this->findWebsite($company, $location);
+            [$domain, $website, $association] = $this->findWebsite($company, $location);
         }
 
         // 1b. The organisation's own pages, read directly: no search credits.
@@ -130,14 +136,14 @@ final class ContactResearcher
             if ($assess()['enough']) {
                 $this->report['searches_skipped'] = 'The organisation\'s own pages gave enough contacts (a reachable decision-maker and its contact line), so no further search was made.';
 
-                return $this->finish($contacts, $domain);
+                return $this->finish($contacts, $domain, $association);
             }
         }
 
         if ($freeOnly) {
             $this->report['searches_skipped'] = self::AUTO_NOTE;
 
-            return $this->finish($contacts, $domain);
+            return $this->finish($contacts, $domain, $association);
         }
 
         // 2. The organisation's published contact line: phone and email printed on its own pages (source: find_phone_free / find_email_free). Only when it is still missing.
@@ -219,7 +225,7 @@ final class ContactResearcher
             $contacts[] = $p + ['website' => $website, 'location' => $location ?: null];
         }
 
-        return $this->finish($contacts, $domain);
+        return $this->finish($contacts, $domain, $association);
     }
 
     /**
@@ -228,7 +234,7 @@ final class ContactResearcher
      * @param  list<array<string, mixed>>  $contacts
      * @return list<array<string, mixed>>
      */
-    private function finish(array $contacts, ?string $domain): array
+    private function finish(array $contacts, ?string $domain, string $association = ContactTrust::UNKNOWN): array
     {
         $out = [];
         foreach ($contacts as $c) {
@@ -238,14 +244,16 @@ final class ContactResearcher
                 || (! empty($c['source_url']) && ! empty($c['website']) && str_starts_with((string) ($c['designation'] ?? ''), 'Company ')))) {
                 continue;
             }
-            $c['verification_status'] = ContactVerifier::forContact($c, $domain, $about);
+            $c['verification_status'] = ContactTrust::cap(ContactVerifier::forContact($c, $domain, $about), $association);
+            // Additive honest detail (provenance / domain association / syntax / mailbox / deliverability). Not a stored column: see ContactTrust.
+            $c['verification_detail'] = ContactTrust::detail($c, $domain, $association);
             $out[] = $c;
         }
 
         return $out;
     }
 
-    /** @return array{0: ?string, 1: ?string} the domain and website URL of the organisation's own site, only if a result clearly belongs to it */
+    /** @return array{0: ?string, 1: ?string, 2: string} domain, website URL and the association strength (confirmed only when the hit also agrees on the place; else weak) */
     private function findWebsite(string $company, string $location): array
     {
         foreach ($this->query(trim("{$company} official website {$location}"), []) as $r) {
@@ -254,11 +262,13 @@ final class ContactResearcher
                 continue;
             }
             if ($this->mentionsCompany($company, $r['title'] . ' ' . $host)) {
-                return [self::domainOf($r['url']), (string) preg_replace('~^(https?://[^/]+).*$~i', '$1', $r['url'])];
+                $assoc = ContactTrust::searchHitConfirms($location, $r['title'] . ' ' . $r['excerpt']) ? ContactTrust::CONFIRMED : ContactTrust::WEAK;
+
+                return [self::domainOf($r['url']), (string) preg_replace('~^(https?://[^/]+).*$~i', '$1', $r['url']), $assoc];
             }
         }
 
-        return [null, null];
+        return [null, null, ContactTrust::UNKNOWN];
     }
 
     /** @return ?array<string, mixed> */
@@ -425,17 +435,32 @@ final class ContactResearcher
         }
     }
 
-    /** True when the result text names this organisation: all (up to two) of its distinctive words appear. */
+    /**
+     * True when the result text names THIS organisation. Every distinctive word of the name (up to three) must appear as a whole word, so "Sun" is not
+     * "Sunrise" and "Sunrise" inside "Sunrisen" is not a match. A name with ONE distinctive word ("Sunrise Public School") is ambiguous on its own, because
+     * a bakery or a hotel can share it, so the text must also carry another word of the name (public / school ...) or the whole name as a phrase.
+     */
     private function mentionsCompany(string $company, string $text): bool
     {
-        $words = array_values(array_filter(preg_split('/[^a-z0-9]+/', strtolower($company)), fn ($w) => strlen($w) >= 3 && ! in_array($w, self::COMPANY_NOISE, true)));
+        $all = array_values(array_filter(preg_split('/[^a-z0-9]+/', strtolower($company)), fn ($w) => $w !== ''));
+        $words = array_values(array_filter($all, fn ($w) => strlen($w) >= 3 && ! in_array($w, self::COMPANY_NOISE, true)));
         if ($words === []) {
             return false;
         }
-        $hay = strtolower($text);
-        foreach (array_slice($words, 0, 2) as $w) {
-            if (! str_contains($hay, $w)) {
+        $hay = ' ' . trim((string) preg_replace('/[^a-z0-9]+/', ' ', strtolower($text))) . ' ';
+        $has = fn (string $w): bool => str_contains($hay, ' ' . $w . ' ');
+        foreach (array_slice($words, 0, 3) as $w) {
+            if (! $has($w)) {
                 return false;
+            }
+        }
+        if (count($words) === 1) {
+            $others = array_values(array_filter(array_unique($all), fn ($w) => $w !== $words[0] && strlen($w) >= 3));
+            if ($others !== []) {
+                $phrase = ' ' . implode(' ', $all) . ' ';
+                if (! str_contains($hay, $phrase) && array_filter($others, $has) === []) {
+                    return false;
+                }
             }
         }
 

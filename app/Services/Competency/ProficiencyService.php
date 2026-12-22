@@ -2,6 +2,7 @@
 
 namespace App\Services\Competency;
 
+use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -49,6 +50,8 @@ class ProficiencyService
                 $join->on('r.kasba_item_id', '=', 'i.id')
                     ->where('r.user_id', '=', $userId)
                     ->where('r.sub_institute_id', '=', $tenantId);
+                // X1: a rating marked as test data is not a rating. In the ON clause, so the item still comes back, unmeasured.
+                UsableRatings::scope($join, 'r');
             })
             ->where('i.sub_institute_id', $tenantId)
             ->whereIn('i.competency_id', $competencyIds)
@@ -147,7 +150,8 @@ class ProficiencyService
             ->whereIn('competency_id', $competencyIds)
             ->get(['id', 'competency_id', 'weight']);
 
-        $ratings = DB::table('competency_kasba_rating')
+        // X1: a rating marked as test data is not a rating (it stays on file; see UsableRatings).
+        $ratings = UsableRatings::scope(DB::table('competency_kasba_rating'))
             ->where('sub_institute_id', $tenantId)
             ->whereIn('user_id', $userIds)
             ->whereIn('kasba_item_id', $items->pluck('id'))

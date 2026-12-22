@@ -161,6 +161,66 @@ class OutreachFiltersApiTest extends TestCase
         $this->assertEqualsCanonicalizing($expected, $actual, $why);
     }
 
+    // ── the Country > State / Province > City place filter ───────────────────────
+
+    /** @param array<string, ?string> $place @return array<string, int> F Ahmedabad, G Surat, H Pune, I Texas, J India only: added to the five of the world */
+    private function placeWorld(): array
+    {
+        $scope = fn (array $place) => json_encode([$place]);
+        $extra = [];
+        $extra['F'] = $this->found('Ahmedabad Co', ['region_scope' => $scope(['country' => 'India', 'state' => 'Gujarat', 'city' => 'Ahmedabad'])]);
+        $extra['G'] = $this->found('Surat Co', ['region_scope' => $scope(['country' => 'India', 'state' => 'Gujarat', 'city' => 'Surat'])]);
+        $extra['H'] = $this->found('Pune Co', ['region_scope' => $scope(['country' => 'India', 'state' => 'Maharashtra', 'city' => 'Pune'])]);
+        $extra['I'] = $this->found('Texas Co', ['region_scope' => $scope(['country' => 'United States', 'state' => 'Texas', 'city' => 'Austin'])]);
+        $extra['J'] = $this->found('India Only Co', ['region_scope' => $scope(['country' => 'India', 'state' => null, 'city' => null])]);
+        $this->co += $extra;
+
+        return $extra;
+    }
+
+    private function place(string $country = '', string $state = '', string $city = ''): array
+    {
+        return $this->companyIds(($country !== '' ? '&region_country=' . urlencode($country) : '') . ($state !== '' ? '&region_state=' . urlencode($state) : '') . ($city !== '' ? '&region_city=' . urlencode($city) : ''));
+    }
+
+    public function test_the_place_filter_each_level_is_optional_and_the_deepest_chosen_level_decides(): void
+    {
+        $this->placeWorld();
+        $this->sameIds($this->of(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']), $this->place(), 'no place: no restriction');
+        $this->sameIds($this->of(['A', 'B', 'C', 'F', 'G', 'H', 'J']), $this->place('India'), '1. India only: every state and city, and the row with only the country');
+        $this->sameIds($this->of(['B', 'E', 'F', 'G']), $this->place('India', 'Gujarat'), '2. India > Gujarat: any city, no city, and a Gujarat row with no country recorded; never Maharashtra');
+        $this->sameIds($this->of(['E', 'G']), $this->place('India', 'Gujarat', 'Surat'), '3. India > Gujarat > Surat');
+        $this->sameIds($this->of(['F']), $this->place('India', 'Gujarat', 'Ahmedabad'), '4. India > Gujarat > Ahmedabad');
+        $this->sameIds($this->of(['A', 'H']), $this->place('India', 'Maharashtra'), 'Gujarat changed to Maharashtra: the old city is gone, so every Maharashtra row shows');
+        $this->sameIds($this->of(['I']), $this->place('United States'), 'another country');
+        $this->sameIds([], $this->place('United States', 'Gujarat'), 'a state of another country matches nothing');
+        $this->sameIds([], $this->place('India', 'Gujarat', 'Pune'), 'a city of another state matches nothing');
+        $this->sameIds([], $this->place('Atlantis'), 'a place nobody has is no error');
+    }
+
+    public function test_a_level_without_its_parent_is_ignored_and_the_old_region_filter_still_works(): void
+    {
+        $this->placeWorld();
+        $all = $this->of(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']);
+        $this->sameIds($all, $this->companyIds('&region_state=gujarat'), 'a state without a country');
+        $this->sameIds($all, $this->companyIds('&region_city=surat'), 'a city without a state or country');
+        $this->sameIds($this->of(['A', 'H', 'B', 'C', 'F', 'G', 'J']), $this->companyIds('&region_country=india&region_city=surat'), 'a city without a state: only the country counts');
+        $this->sameIds($this->of(['B', 'E', 'F', 'G']), $this->companyIds('&region=gujarat'), 'the old flat region filter is unchanged');
+        $this->sameIds($this->of(['E', 'G']), $this->companyIds('&region=surat&region_country=india&region_state=gujarat'), 'the old filter and the place filter are ANDed');
+        $this->sameIds([], $this->companyIds('&region=none&region_country=india'), 'Not recorded and a country');
+    }
+
+    public function test_the_place_filter_follows_the_other_filters_and_counts_and_the_people_and_messages_lists(): void
+    {
+        $this->placeWorld();
+        $r = $this->api(self::COMPANIES . '?per_page=100&region_country=India&region_state=Gujarat')->assertOk();
+        $this->assertSame(4, $r->json('meta.total') ?? count($r->json('data')));
+        $this->sameIds($this->of(['B']), $this->companyIds("&product={$this->scholar}&region_country=India&region_state=Gujarat"), 'ANDed with Product');
+        $people = $this->personIds('&region_country=India&region_state=Gujarat&region_city=Surat');
+        $this->sameIds($this->persons(['Asha']), $people, 'a person of the Surat, Gujarat company');
+        $this->api(self::MESSAGES . '?region_country=India&region_state=Gujarat')->assertOk();
+    }
+
     // ── companies: each filter alone ─────────────────────────────────────────────
 
     public function test_each_filter_alone_narrows_the_companies(): void

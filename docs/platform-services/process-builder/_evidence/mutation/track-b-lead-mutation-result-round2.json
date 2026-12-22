@@ -1,0 +1,62 @@
+{
+  "mutants": 4,
+  "caught": 4,
+  "errors": 0,
+  "files_restored_byte_for_byte": true,
+  "results": [
+    {
+      "mutant": "BASELINE (no mutation)",
+      "rc": 0,
+      "output": "OK (207 tests, 3677 assertions)",
+      "seconds": 67
+    },
+    {
+      "number": 15,
+      "mutant": "an unknown 'who may start it' value is stored (validation dropped)",
+      "file": "ProcessStore.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 47, Assertions: 527, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiDefinitionTest::test_who_may_start_it_takes_only_the_two_words_the_screen_offers_and_a_refused_save_changes_nothing"
+      ],
+      "seconds": 13
+    },
+    {
+      "number": 17,
+      "mutant": "a rollback removes the processes under a run somebody started from them after the migration (the guard never fires)",
+      "file": "LegacyMigrator.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 179, Assertions: 2497, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\LegacyMigrationTest::test_a_rollback_is_refused_once_a_run_was_started_from_a_migrated_process_and_nothing_at_all_is_removed"
+      ],
+      "seconds": 44
+    },
+    {
+      "number": 18,
+      "mutant": "an event about a process no longer says which process or what it was called (facts dropped from the definition events)",
+      "file": "ProcessStore.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 46, Assertions: 523, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiDefinitionTest::test_every_change_leaves_an_event_about_the_process_by_the_person_who_made_it"
+      ],
+      "seconds": 13
+    },
+    {
+      "number": 19,
+      "mutant": "an event about a migrated process no longer says which process or what it was called (facts dropped from the migration's events)",
+      "file": "LegacyMigrator.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 186, Assertions: 2542, Errors: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\LegacyMigrationTest::test_each_migrated_process_leaves_an_event_by_nobody_and_a_rollback_one_each_too"
+      ],
+      "seconds": 53
+    }
+  ]
+}

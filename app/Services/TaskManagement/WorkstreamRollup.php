@@ -166,6 +166,11 @@ class WorkstreamRollup
             ->where('p.syear', $context['syear'])
             ->whereIn('pt.project_id', $projectIds)
             ->whereNull('t.deleted_at')
+            // The SAME tasks the project card counts (ProjectController::projectQuery): the project's own organisation and school year, and never an ongoing responsibility.
+            // The task side used to carry no organisation or year, so the card and the percentage beside it could count different tasks.
+            ->whereColumn('t.sub_institute_id', 'p.sub_institute_id')
+            ->whereColumn('t.syear', 'p.syear')
+            ->whereRaw(LinkedTaskService::notOngoingSql('t'))
             ->get(['pt.project_id', 'pt.workstream_id', 't.status']);
 
         foreach ($tasks as $row) {
@@ -370,6 +375,9 @@ class WorkstreamRollup
             ->where('pt.project_id', $projectId)
             ->whereNotNull('pt.workstream_id')
             ->whereNull('t.deleted_at')
+            ->whereColumn('t.sub_institute_id', 'p.sub_institute_id')
+            ->whereColumn('t.syear', 'p.syear')
+            ->whereRaw(LinkedTaskService::notOngoingSql('t'))
             ->get(['pt.workstream_id', 't.id', 't.status', 't.task_date']);
 
         if ($rows->isEmpty()) {

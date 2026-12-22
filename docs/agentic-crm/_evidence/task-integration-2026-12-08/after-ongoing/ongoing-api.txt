@@ -1,0 +1,59 @@
+# ongoing responsibility on dev, 12:10:41 UTC, backend 8001, Admin 28 / Employees 35 and 63
+## 1 Admin sets the Owner of account 1 to Employee 35
+STATUS 200 (3404 ms) application/json
+{"status":1,"data":{"identity":{"id":1,"name":"Tapovan Vidya Vihar","domain":null,"lifecycle":"engaged","owner_user_id":35,"owner_name":"Sonika Pansuriya","links":{"crm":{"id":135,"basis":"existing_link"},"gtm":{"id":142,"basis":"existing_link"},"company":{"id":37,"basis":"exact_name"}},"created_at":"2026-11-03T09:15:00+00:00","updated_at":"2026-12-08T12:10:42+00:00"},"crm":{"id":135,"account_no":"ORG-T2GRDXJG","name
+{"sql":"SELECT l.id link, l.source_type, l.source_id, t.id task, t.task_title, t.task_allocated_to holder, t.task_date, t.status, t.SYEAR, l.source_completed_at FROM task_links l JOIN task t ON t.id=l.task_id WHERE l.source_type IN ('organization','org_account') AND l.source_id IN (1,135)","rows":[{"link":33,"source_type":"organization","source_id":135,"task":4636,"task_title":"Look after organization: Tapovan Vidya Vihar","holder":35,"task_date":null,"status":"PENDING","SYEAR":"2025","source_completed_at":null}]}
+## 2 Employee 35: My Tasks group=ongoing
+STATUS 200 (1521 ms) application/json
+{"status":1,"message":"Tasks retrieved successfully.","data":{"tasks":[{"id":"4636","title":"Look after organization: Tapovan Vidya Vihar","description":"Type: Customer\nIndustry: Education\nLifecycle: engaged\nOngoing responsibility: it stays with the owner of this organization and moves when the owner changes.","assignee":"Sonika Ashvinbhai Pansuriya","assignee_id":"35","owner":"Scholar Clone","owner_id":"28","depa
+
+task id: 4636
+## 2b group=today must not list it
+<anonymous_script>:1
+{"status":1,"message":"Tasks retrieved successfully.","data":{"tasks":[],"summary":{"due_today":0,"on_hold":0,"in_progress":3,"completed_this_month":0,"ongoing":1},"pagination":{"current_page":1,"last_page":1,"per_page":50,"total":0},"filters":{"statuses":["PENDING","IN-PROGRESS","ON HOLD","COMPLETED"],"priorities":["High","Medium","Low"],"status_options":[{"name":"PENDING","category":"PENDING","sort_order":10,"id":n
+
+SyntaxError: Unexpected token '
+', ...":10,"id":n
+" is not valid JSON
+    at JSON.parse (<anonymous>)
+    at Socket.<anonymous> ([eval]:1:93)
+    at Socket.emit (node:events:530:35)
+    at endReadableNT (node:internal/streams/readable:1698:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+
+Node.js v22.14.0
+## 3 Employee 35 tries to COMPLETE it (must be refused)
+STATUS 422 (1292 ms) application/json
+{"status":0,"message":"The remarks field is required.","errors":{"remarks":["The remarks field is required."]}}
+## 3b Employee 35 tries to give it a due date through the Edit modal route (must be refused)
+STATUS 422 (1223 ms) application/json
+{"status":0,"message":"This is an ongoing responsibility, so it has no due date."}
+## 3c Employee 35 asks for more time / deletes (must be refused)
+STATUS 422 (1401 ms) application/json
+{"status":0,"message":"This is an ongoing responsibility with no due date, so there is nothing to extend."}
+STATUS 422 (1081 ms) application/json
+{"status":0,"message":"This is an ongoing responsibility. Change the organization's owner instead."}
+## 4 the owner changes to Employee 63: the SAME task moves
+STATUS 200 (2540 ms) application/json
+{"status":1,"data":{"identity":{"id":1,"name":"Tapovan Vidya Vihar","domain":null,"lifecycle":"engaged","owner_user_id":63,"owner_name":"Milan Baldaniya","links":{"crm":{"id":135,"basis":"existing_link"},"gtm":{"id":142,"basis":"existing_link"},"company":{"id":37,"basis":"exact_name"}},"created_at":"2026-11-03T09:15:00+00:00","updated_at":"2026-12-08T12:11:01+00:00"},"crm":{"id":135,"account_no":"ORG-T2GRDXJG","name"
+{"sql":"SELECT l.id link, l.source_type, l.source_id, t.id task, t.task_title, t.task_allocated_to holder, t.task_date, t.status, t.SYEAR, l.source_completed_at FROM task_links l JOIN task t ON t.id=l.task_id WHERE l.source_type IN ('organization','org_account') AND l.source_id IN (1,135)","rows":[{"link":33,"source_type":"organization","source_id":135,"task":4636,"task_title":"Look after organization: Tapovan Vidya Vihar","holder":63,"task_date":null,"status":"PENDING","SYEAR":"2025","source_completed_at":null}]}
+## 5 the owner is cleared: the CRM Assigned-to (28) holds the same task
+STATUS 200 (1813 ms) application/json
+{"status":1,"data":{"identity":{"id":1,"name":"Tapovan Vidya Vihar","domain":null,"lifecycle":"engaged","owner_user_id":null,"owner_name":null,"links":{"crm":{"id":135,"basis":"existing_link"},"gtm":{"id":142,"basis":"existing_link"},"company":{"id":37,"basis":"exact_name"}},"created_at":"2026-11-03T09:15:00+00:00","updated_at":"2026-12-08T12:11:08+00:00"},"crm":{"id":135,"account_no":"ORG-T2GRDXJG","name":"Tapovan V
+{"sql":"SELECT l.id link, l.source_type, l.source_id, t.id task, t.task_title, t.task_allocated_to holder, t.task_date, t.status, t.SYEAR, l.source_completed_at FROM task_links l JOIN task t ON t.id=l.task_id WHERE l.source_type IN ('organization','org_account') AND l.source_id IN (1,135)","rows":[{"link":33,"source_type":"organization","source_id":135,"task":4636,"task_title":"Look after organization: Tapovan Vidya Vihar","holder":28,"task_date":null,"status":"PENDING","SYEAR":"2025","source_completed_at":null}]}
+## 6 drift report on dev (read only)
++--------------------+-------+------+
+|[32m check              [39m|[32m kind  [39m|[32m rows [39m|
++--------------------+-------+------+
+| legacy_link_type   | drift | 0    |
+| link_task_deleted  | info  | 0    |
+| record_gone        | drift | 0    |
+| closed_open_task   | drift | 0    |
+| reopened_done_task | drift | 0    |
+| assignee           | drift | 0    |
+| ongoing_dated      | drift | 0    |
+| ongoing_year       | drift | 0    |
+| ticket_status      | drift | 0    |
+| event_status       | drift | 0    |
++--------------------+-------+------+
+No drift: every linked task agrees with its record.

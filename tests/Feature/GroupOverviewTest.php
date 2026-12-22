@@ -49,7 +49,7 @@ class GroupOverviewTest extends TestCase
             {
             }
 
-            public function attendanceToday(int $sid, ?int $scopeUserId = null, ?int $departmentId = null): array
+            public function attendanceToday(int $sid, ?int $scopeUserId = null, ?int $departmentId = null, ?int $locationId = null): array
             {
                 [, $present, $active] = $this->data[$sid];
 

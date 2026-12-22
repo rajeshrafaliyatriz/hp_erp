@@ -219,7 +219,7 @@ final class MonitoringService
     /** @return array<string, mixed> */
     private function scheduler(): array
     {
-        $ledger = DB::table('g2g_platform_task_runs')->where('task_key', 'gtm.tick')->orderByDesc('id')->first(['started_at', 'status', 'exit_code', 'duration_ms', 'output_head']);
+        $ledger = DB::table('g2g_platform_task_runs')->whereIn('task_key', ['gtm:tick', 'gtm.tick'])->orderByDesc('id')->first(['started_at', 'status', 'exit_code', 'duration_ms', 'output_head']);
         $state = GtmState::get('last_tick_at');
         $latest = collect([$ledger?->started_at, $state])->filter()->map(fn ($t) => Carbon::parse($t))->max();
         $age = $latest ? (int) $latest->diffInMinutes(now()) : null;

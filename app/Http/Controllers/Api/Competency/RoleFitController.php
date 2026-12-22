@@ -5,7 +5,11 @@ namespace App\Http\Controllers\Api\Competency;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Services\Competency\ProficiencyService;
+use App\Services\Competency\RoleFitScores;
 use App\Services\DeepSeekService;
+use App\Support\Competency\GroupWeights;
+use App\Support\Competency\GroupWeightStore;
+use App\Support\Competency\UsableCompetencies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -85,11 +89,15 @@ class RoleFitController extends Controller
         $jobroleId = $request->integer('jobrole_id');
         $limit = $request->filled('limit') ? $request->integer('limit') : 20;
 
-        $required = DB::table('jobrole_competency_map as m')
-            ->join('competency as c', 'c.id', '=', 'm.competency_id')
-            ->where('m.sub_institute_id', $sid)
-            ->where('m.jobrole_id', $jobroleId)
-            ->get(['m.competency_id', 'm.required_proficiency', 'c.name', 'c.code']);
+        // FO11: an archived competency (or, with the approval gate ON, one that is not approved) is not part of the fit; nothing hidden = the query exactly as it was.
+        $required = UsableCompetencies::scope(
+            DB::table('jobrole_competency_map as m')
+                ->join('competency as c', 'c.id', '=', 'm.competency_id')
+                ->where('m.sub_institute_id', $sid)
+                ->where('m.jobrole_id', $jobroleId),
+            (int) $sid,
+            'm.competency_id'
+        )->get(['m.competency_id', 'm.required_proficiency', 'c.name', 'c.code']);
 
         if ($required->isEmpty()) {
             return response()->json([
@@ -112,33 +120,15 @@ class RoleFitController extends Controller
             ->limit(min($limit * 3, 300)) // headroom so a department with many unmeasured employees still fills $limit ranked slots
             ->get(['id', 'first_name', 'last_name']);
 
-        $ranked = [];
+        // FO8: while the organisation's switch is on AND the competency groups can be read, the overall fit is the weighted mean over the groups (GroupWeights). Switch off (the
+        // default everywhere) = null here = the plain mean, exactly as always.
+        $weighting = GroupWeightStore::weightingFor((int) $sid, array_map('intval', $competencyIds));
 
-        foreach ($candidates as $candidate) {
-            $levels = $this->proficiency->rollUp($sid, (int) $candidate->id, $competencyIds);
-
-            $ratios = [];
-            $measuredCount = 0;
-
-            foreach ($required as $req) {
-                $level = $levels[$req->competency_id]['level'] ?? null;
-
-                if ($level === null) {
-                    continue; // unmeasured - excluded from the average, not scored as 0
-                }
-
-                $measuredCount++;
-                $ratios[] = min($level / (float) $req->required_proficiency, 1.0);
-            }
-
-            $ranked[] = [
-                'user_id'         => (int) $candidate->id,
-                'name'            => trim(($candidate->first_name ?? '') . ' ' . ($candidate->last_name ?? '')),
-                'fit_score'       => $ratios !== [] ? round(array_sum($ratios) / count($ratios), 4) : null,
-                'measured_count'  => $measuredCount,
-                'required_count'  => $required->count(),
-            ];
-        }
+        // The loop that used to stand here - one fit per candidate - is RoleFitScores::score(), unchanged, so the weights preview reads the same numbers.
+        $scored = (new RoleFitScores($this->proficiency))->score($sid, $required, $candidates, ($weighting['applied'] ?? false) ? $weighting : null);
+        $ranked = $scored['rows'];
+        $noTargetSkipped = $scored['no_target'];
+        $switches = $scored['switches'];
 
         // Nulls (nothing measured) sort last - a candidate with no evidence
         // is not thereby the worst fit, it is simply not rankable yet.
@@ -159,7 +149,9 @@ class RoleFitController extends Controller
                 'required_proficiency' => (int) $r->required_proficiency,
             ])->all(),
             'ranked' => $ranked,
-        ];
+        ] + ($noTargetSkipped !== [] ? ['no_target_requirements' => count($noTargetSkipped)] : [])
+          + ($switches === null ? [] : ['engine' => $switches])
+          + ($weighting === null ? [] : ['role_fit_weights' => $this->weightingSummary($weighting)]);
 
         if ($request->boolean('narrate') && $ranked !== [] && $this->ai->isConfigured()) {
             try {
@@ -173,6 +165,29 @@ class RoleFitController extends Controller
         }
 
         return response()->json(['status' => 1, 'data' => $data]);
+    }
+
+    /**
+     * What the answer says about the weights, only while the organisation's switch is on. `applied` false = the groups could not be read, so the fit is the plain mean (the sentence says why).
+     *
+     * @param  array{applied: bool, reason?: string, shares?: array<int,float>, names?: array<int,string>}  $weighting
+     */
+    private function weightingSummary(array $weighting): array
+    {
+        if (!$weighting['applied']) {
+            return ['on' => true, 'applied' => false, 'reason' => $weighting['reason']];
+        }
+
+        $groups = [];
+        foreach ($weighting['shares'] as $bucket => $share) {
+            $groups[] = [
+                'group_id' => $bucket === GroupWeights::NOT_FILED ? null : (int) $bucket,
+                'group'    => $weighting['names'][$bucket] ?? GroupWeights::NOT_FILED_LABEL,
+                'weight'   => round((float) $share, 2),
+            ];
+        }
+
+        return ['on' => true, 'applied' => true, 'groups' => $groups];
     }
 
     private function narrativeSystemPrompt(): string

@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Api\Performance;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
+use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Models\Performance\PerformanceReview;
+use App\Services\Competency\GraphRagRetriever;
 use App\Services\DeepSeekService;
 use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
@@ -22,6 +25,12 @@ use Throwable;
 class PerformanceReviewController extends Controller
 {
     use ResolvesPerformanceContext;
+    // Phase 7.4 - the SAME required-vs-measured comparison and job-role
+    // resolver CompetencyGapController/SkillMatchingController/
+    // DevelopmentPlanController already use, reused here for explain()
+    // rather than reimplemented.
+    use ResolvesCompetencyGap;
+    use ResolvesEmployeeJobRole;
 
     private const SORTABLE = [
         'employee', 'department', 'manager', 'stage', 'overall_rating',
@@ -382,6 +391,198 @@ class PerformanceReviewController extends Controller
         } else {
             $lines[] = '';
             $lines[] = 'No goals are recorded against this review.';
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * GET /api/performance/reviews/{id}/explain
+     *
+     * Graph-grounded companion to narrative() above - Phase 7.4. narrative()
+     * is grounded ONLY in this review's own ratings/comments/goals
+     * (deliberately a single, consistent system, per its own docblock). This
+     * endpoint ADDS the competency-gap evidence behind the review: which of
+     * the employee's job-role requirements are not yet met, via
+     * competencyGapFor() (the SAME shared trait CompetencyGapController/
+     * SkillMatchingController/DevelopmentPlanController already use), plus
+     * GraphRagRetriever (Phase 7.4) for the KASBA-item/rated-item context
+     * behind those same requirements.
+     *
+     * THE REVIEW'S RATINGS ARE UNCHANGED AND NEVER RECOMPUTED. The graph/gap
+     * context only explains WHY, same discipline as every sibling
+     * explain()/narrative(). Same access control as show()/narrative(): this
+     * method grants nothing they do not already grant.
+     *
+     * jobrole_id/jobrole ON THE REVIEW ROW WINS, so the role explained is the
+     * one that was ACTUALLY under review, not a role the employee has since
+     * moved into; only when neither is stored does this fall back to their
+     * CURRENT role (ResolvesEmployeeJobRole), same fallback order
+     * DevelopmentPlanController::explain() uses for the same reason.
+     *
+     * No job role resolved -> 200 with explanation null (nothing to compare
+     * against, not an error). No AI configured -> 503. A graph outage
+     * degrades to gap-only grounding. The AI call itself failing -> 502.
+     * Never a fabricated rating or requirement.
+     */
+    public function explain(Request $request, $id, DeepSeekService $ai, GraphRagRetriever $graph)
+    {
+        $reviewResponse = $this->show($request, $id);
+        $reviewPayload = json_decode((string) $reviewResponse->getContent(), true) ?: [];
+
+        if (($reviewPayload['status'] ?? $reviewPayload['success'] ?? null) === false
+            || ($reviewPayload['data'] ?? null) === null) {
+            return $reviewResponse;
+        }
+
+        $review = $reviewPayload['data'];
+        $context = $this->performanceContext($request);
+        $tenant = $context['sub_institute_id'];
+
+        // Re-fetched in SQL rather than trusted from show()'s own HTTP
+        // envelope (presentRow() does not carry jobrole_id) - the same
+        // "never trust a value that crossed an HTTP boundary" discipline
+        // CompetencyGapController::narrative() applies before any Cypher runs.
+        $row = DB::table('s_performance_reviews')
+            ->where('id', $id)->where('sub_institute_id', $tenant)->whereNull('deleted_at')
+            ->first(['user_id', 'jobrole_id', 'jobrole']);
+
+        if (!$row) {
+            return $reviewResponse; // show() already found it; defensive only.
+        }
+
+        $jobroleId = $row->jobrole_id ?? $this->resolveJobroleIdByName($tenant, $row->jobrole);
+
+        if (!$jobroleId) {
+            $employee = DB::table('tbluser')->where('id', $row->user_id)
+                ->where('sub_institute_id', $tenant)
+                ->first(['id', 'jobtitle_id', 'allocated_standards']);
+            $jobroleId = $employee ? $this->resolveJobRoleId($employee) : null;
+        }
+
+        if (!$jobroleId) {
+            return $this->performanceResponse([
+                'review' => $review, 'jobrole_id' => null, 'gap' => null, 'explanation' => null,
+            ], 'No job role resolved for this review, so there is no competency evidence to explain.');
+        }
+
+        // THE DETERMINISTIC NUMBER - unchanged, reused from the one place this
+        // comparison lives.
+        $gap = $this->competencyGapFor((int) $tenant, (int) $row->user_id, (int) $jobroleId);
+
+        if ($gap['competencies'] === []) {
+            return $this->performanceResponse([
+                'review' => $review, 'jobrole_id' => (int) $jobroleId, 'gap' => $gap, 'explanation' => null,
+            ], 'This job role has no competency requirements defined yet.');
+        }
+
+        if (!$ai->isConfigured()) {
+            return $this->performanceError('No AI model is configured.', 503);
+        }
+
+        // Tenant ownership, re-checked in SQL before any Cypher runs - the
+        // graph has no sub_institute_id property to filter on (see
+        // GraphRagRetriever's own docblock). $row was already tenant-scoped
+        // above; the ids it carries are re-verified rather than trusted.
+        $userOwned = DB::table('tbluser')->where('id', $row->user_id)->where('sub_institute_id', $tenant)->exists();
+        $jobroleOwned = DB::table('s_user_jobrole')->where('id', $jobroleId)->where('sub_institute_id', $tenant)->whereNull('deleted_at')->exists();
+
+        $graphContext = null;
+        if ($userOwned && $jobroleOwned) {
+            try {
+                $graphContext = $graph->contextFor((int) $tenant, (int) $row->user_id, (int) $jobroleId);
+            } catch (Throwable $e) {
+                // A graph outage degrades to gap-only grounding, same as
+                // GraphRagRetriever's own "never fabricate" rule - it does not
+                // fail the whole endpoint.
+                $graphContext = null;
+            }
+        }
+
+        try {
+            $explanation = trim($ai->chat([
+                ['role' => 'system', 'content' => $this->reviewExplanationSystemPrompt()],
+                ['role' => 'user', 'content' => $this->reviewExplanationUserPrompt($review, $gap, $graphContext)],
+            ]));
+        } catch (Throwable $e) {
+            return $this->performanceError('The explanation could not be generated.', 502);
+        }
+
+        return $this->performanceResponse([
+            'review' => $review,
+            'jobrole_id' => (int) $jobroleId,
+            'gap' => $gap,
+            'explanation' => $explanation,
+        ]);
+    }
+
+    private function reviewExplanationSystemPrompt(): string
+    {
+        return 'You are explaining, to the people who will discuss this performance review, the competency '
+            . 'evidence behind it - which of the employee\'s job-role requirements are not yet met. Use only '
+            . 'the ratings and gap facts given in the message - never invent a competency name, rating, or '
+            . 'requirement not present in the input. Lead with mandatory requirements that are not met, since '
+            . 'those are the most consequential finding. A "Graph context" section, if present, is for '
+            . 'explaining WHY - e.g. which KASBA items sit under a short competency - never for a new rating or '
+            . 'a different verdict than the review\'s own ratings or the gap data above it. If every '
+            . 'requirement is met or unmeasured, say so plainly rather than inventing a shortfall. Keep the '
+            . 'answer to 3-5 sentences of plain language.';
+    }
+
+    /**
+     * @param array<string,mixed> $review
+     * @param array{competencies:array,mandatory_below_required:array,coverage:array} $gap
+     * @param array{required_competencies:array,person_ratings:array}|null $graphContext
+     */
+    private function reviewExplanationUserPrompt(array $review, array $gap, ?array $graphContext): string
+    {
+        $lines = [sprintf(
+            'Review for %s, cycle %s, overall rating %s.',
+            $review['employee']['name'] ?? 'this employee',
+            $review['cycle'] ?? 'unknown',
+            $review['overall_rating_label'] ?? ($review['overall_rating'] ?? 'not given')
+        )];
+
+        $lines[] = '';
+        $lines[] = 'Competency requirements:';
+        foreach ($gap['competencies'] as $c) {
+            $lines[] = sprintf(
+                '- %s (%s): required %d, %s%s',
+                $c['competency_name'],
+                $c['competency_code'] ?: 'no code',
+                $c['required_proficiency'],
+                $c['state'],
+                $c['measured_level'] !== null ? sprintf(', measured %.1f', $c['measured_level']) : ''
+            );
+        }
+
+        if ($gap['mandatory_below_required'] !== []) {
+            $lines[] = '';
+            $lines[] = 'Mandatory requirements not met:';
+            foreach ($gap['mandatory_below_required'] as $m) {
+                $lines[] = sprintf(
+                    '- %s / %s: rated %d, required %d',
+                    $m['competency_name'],
+                    $m['kasba_type'],
+                    $m['rating'],
+                    $m['required']
+                );
+            }
+        }
+
+        if ($graphContext !== null && $graphContext['required_competencies'] !== []) {
+            $lines[] = '';
+            $lines[] = 'Graph context (for grounding and explanation only, not for new numbers):';
+            foreach ($graphContext['required_competencies'] as $rc) {
+                $lines[] = sprintf(
+                    '- %s has %d KASBA item(s) behind it',
+                    $rc['name'] ?: ('competency #' . $rc['competency_id']),
+                    count($rc['kasba_items'])
+                );
+            }
+            if ($graphContext['person_ratings'] !== []) {
+                $lines[] = sprintf('This person has %d rated KASBA item(s) on record in the graph.', count($graphContext['person_ratings']));
+            }
         }
 
         return implode("\n", $lines);

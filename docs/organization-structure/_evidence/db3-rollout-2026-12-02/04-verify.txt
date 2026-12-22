@@ -1,0 +1,44 @@
+live host=128.199.17.97
+
+== schema
+PASS org_locations exists with 19 columns  -- 19 columns
+PASS hrms_departments.location_id present, NULL allowed, no default  -- bigint(20) unsigned
+PASS tbluser.location_id present, NULL allowed, no default  -- bigint(20) unsigned
+PASS s_mobility_transfers.from_location_id present, NULL allowed, no default  -- bigint(20) unsigned
+PASS s_mobility_transfers.to_location_id present, NULL allowed, no default  -- bigint(20) unsigned
+PASS s_mobility_transfers.from_location present, NULL allowed, no default  -- varchar(191)
+PASS s_mobility_transfers.to_location present, NULL allowed, no default  -- varchar(191)
+PASS index hrms_departments_location_idx on hrms_departments
+PASS index tbluser_location_idx on tbluser
+PASS index org_locations_tenant_status_idx on org_locations
+PASS index org_locations_tenant_name_idx on org_locations
+
+== data unchanged (before-image vs now)
+PASS hrms_departments rows and max id unchanged  -- before {"rows":1269,"max_id":2248} now {"rows":1269,"max_id":2248}
+PASS tbluser rows and max id unchanged  -- before {"rows":439,"max_id":608} now {"rows":439,"max_id":608}
+PASS s_mobility_transfers rows and max id unchanged  -- before {"rows":105,"max_id":105} now {"rows":105,"max_id":105}
+PASS school_setup rows and max id unchanged  -- before {"rows":18,"max_id":20} now {"rows":18,"max_id":20}
+PASS no existing row got a center: tbluser.location_id all NULL
+PASS no existing row got a center: hrms_departments.location_id all NULL
+PASS no existing history row got a center
+PASS org_locations is empty (no data was written)
+
+== migrations table
+PASS recorded: 2027_01_10_090000_create_org_locations_table
+PASS recorded: 2027_01_10_090100_add_location_id_to_hrms_departments
+PASS recorded: 2027_01_10_090200_add_location_id_to_tbluser
+PASS recorded: 2027_01_10_090300_add_location_columns_to_s_mobility_transfers
+PASS recorded: 2027_01_10_090400_add_centers_menu_row
+   migrations rows: before 676 now 681
+
+== menu
+PASS exactly one Centers menu row  -- {"id":501,"menu_name":"Centers","parent_id":7,"level":3,"page_type":"page","access_link":"\/module\/organizational-management\/organization-setup\/centers","icon":"mdi mdi-map-marker-outline","status":1,"sort_order":4,"sub_institute_id":null,"menu_type":"","deleted_at":null,"created_at":"2026-12-02 10:17:11","updated_at":"2026-12-02 10:17:11"}
+PASS it is a leaf under parent 7 at sort_order 4, status 1
+PASS 44 rights rows, all view/add/edit/delete, none for a non-admin/HR profile  -- 44 rows
+PASS the rights went only to administrator / hr_manager / hr_executive profiles  -- {"administrator":18,"hr_manager":18,"hr_executive":8}
+   siblings under Organization Setup now: 1:Suggestion for employee | 2:Organization Profile | 2:Department Management | 3:Shift Master | 4:Centers | 5:My Department Documents | 6:Admin and Configuration Module | 7:Group wise right management | 8:Individual right management | 9:Search Employees by Skills | 10:Task Assignment & Progress | 11:Suggestion to organization | 12:Suggestion to for department & Department head
+   duplicate sort_order values among those siblings: 1 (was the same before? the migration moves the later ones down by one)
+   menu rows: before 283 now 284 | rights rows: before 6579 now 6623
+   leftover zz_probe_* tables: 0
+
+VERIFY: ALL PASS

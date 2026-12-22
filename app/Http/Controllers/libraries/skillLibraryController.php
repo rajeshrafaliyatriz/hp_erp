@@ -16,6 +16,8 @@ use App\Models\libraries\userApplication;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Services\Competency\RoleSkillRequirementSource;
+use App\Services\Competency\SkillWrapperLevels;
 
 class skillLibraryController extends Controller
 {
@@ -586,9 +588,11 @@ class skillLibraryController extends Controller
             ->whereNull('deleted_at')
             ->value('title');
 
-        $res['userJobroleData'] = $this->getJobroleData($request, $skillName, 'usersJobrole');
+        // L1-C: "mapped roles" from the migrated role-skill reference, the old text only for what it does not stand for; the levels from the
+        // skill's own competency, the old text only for the levels it does not hold. Every row keeps its old keys and gains `source`.
+        $res['userJobroleData'] = $this->mappedRolesOfSkill($request, (int) $id, $skillName);
         // $res['proficiency_levels'] = $proficiency_level;
-        $res['userproficiency_levelData'] = $this->getProficiencyLevels($request, 'usersProficiencyLevel', $id);
+        $res['userproficiency_levelData'] = $this->proficiencyLevelRows($request, (int) $id);
         // echo "<pre>";print_r($res['userproficiency_levelData']);exit;
 
         if (empty($res['userproficiency_levelData'])) {
@@ -1103,6 +1107,64 @@ class skillLibraryController extends Controller
             $res['message'] = 'Failed to updated data';
         }
         return is_mobile($type, 'skill_library.index', $res, 'redirect');
+    }
+
+    /**
+     * L1-C: the roles that need a skill, for the drawer. The migrated reference answers first (found by KEY: skill id and role id, inside the organisation); an old role-skill row is added only when the
+     * migration did not turn it into a reference row (held back, or not migrated yet) and is labelled 'legacy'. Nothing shows twice.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function mappedRolesOfSkill(Request $request, int $skillId, ?string $skillName): array
+    {
+        $tenant = $request->sub_institute_id;
+        $fromReference = RoleSkillRequirementSource::rolesOfSkill($tenant, $skillId);
+        $covered = RoleSkillRequirementSource::legacyRowIdsOfReferences($tenant, array_column($fromReference, 'reference_id'));
+
+        $legacy = collect($this->getJobroleData($request, $skillName, 'usersJobrole'))
+            ->reject(fn ($row) => in_array((int) ($row['id'] ?? 0), $covered, true))
+            ->map(fn ($row) => $row + ['source' => 'legacy'])
+            ->values()
+            ->all();
+
+        return array_merge($fromReference, $legacy);
+    }
+
+    /**
+     * L1-C: the proficiency levels of a skill for the drawer. When the skill has its own one-item competency (SKILL-<id>) its level text is the engine's and wins for every level it holds; the old
+     * level rows fill the levels it does not (a level 6, a text too long to carry over, a skill that was never wrapped). Each row says where it came from in `source`.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function proficiencyLevelRows(Request $request, int $skillId): array
+    {
+        $legacy = collect($this->getProficiencyLevels($request, 'usersProficiencyLevel', $skillId))
+            ->map(fn ($row) => (array) $row + ['source' => 'legacy'])
+            ->all();
+
+        $engine = SkillWrapperLevels::forSkill($request->sub_institute_id, $skillId);
+        if ($engine === []) {
+            return $legacy;
+        }
+
+        $byLevel = [];
+        foreach ($legacy as $row) {
+            $byLevel[(string) ($row['proficiency_level'] ?? '')] = $row;
+        }
+        foreach ($engine as $row) {
+            $byLevel[(string) $row['level']] = [
+                'id' => $row['id'],
+                'skill_id' => $skillId,
+                'proficiency_level' => (string) $row['level'],
+                'proficiency_description' => $row['descriptor'],
+                'description' => $row['descriptor'],
+                'indicators' => $row['indicators'],
+                'source' => 'engine',
+            ];
+        }
+        ksort($byLevel, SORT_NATURAL);
+
+        return array_values($byLevel);
     }
 
     public function getProficiencyLevels(Request $request, $getType = '', $skillId = null)

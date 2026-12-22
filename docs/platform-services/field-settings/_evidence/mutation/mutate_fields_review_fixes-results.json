@@ -1,0 +1,14 @@
+{
+  "restored": true,
+  "results": [
+    {
+      "mutation": "S5 a failure that is not about an answer is turned into an answer refusal",
+      "verdict": "KILLED",
+      "failing": [
+        "does not dress up a failure that is not a refusal as one, even when its reply happens to name an answer",
+        "saveCustomFieldValues"
+      ],
+      "seconds": 10.5
+    }
+  ]
+}

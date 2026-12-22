@@ -1,0 +1,1080 @@
+[
+ {
+  "file": "ai-course.ts",
+  "line": 252,
+  "verb": "GET",
+  "raw": "/lms/ai/scope-options",
+  "path": "/lms/ai/scope-options"
+ },
+ {
+  "file": "ai-course.ts",
+  "line": 264,
+  "verb": "GET",
+  "raw": "/lms/ai/status",
+  "path": "/lms/ai/status"
+ },
+ {
+  "file": "ai-course.ts",
+  "line": 272,
+  "verb": "POST",
+  "raw": "/lms/ai/outline",
+  "path": "/lms/ai/outline"
+ },
+ {
+  "file": "ai-course.ts",
+  "line": 283,
+  "verb": "POST",
+  "raw": "/lms/ai/presentation",
+  "path": "/lms/ai/presentation"
+ },
+ {
+  "file": "ai-course.ts",
+  "line": 290,
+  "verb": "GET",
+  "raw": "/lms/ai/presentation/${generationId}",
+  "path": "/lms/ai/presentation/{p}"
+ },
+ {
+  "file": "ai-course.ts",
+  "line": 297,
+  "verb": "GET",
+  "raw": "/lms/ai/outlines",
+  "path": "/lms/ai/outlines"
+ },
+ {
+  "file": "ai-course.ts",
+  "line": 309,
+  "verb": "POST",
+  "raw": "/lms/ai/outlines/${outlineId}/publish",
+  "path": "/lms/ai/outlines/{p}/publish"
+ },
+ {
+  "file": "assignment.ts",
+  "line": 76,
+  "verb": "GET",
+  "raw": "/lmsAssignment",
+  "path": "/lmsAssignment"
+ },
+ {
+  "file": "assignment.ts",
+  "line": 85,
+  "verb": "GET",
+  "raw": "/lmsAssignment/stats",
+  "path": "/lmsAssignment/stats"
+ },
+ {
+  "file": "assignment.ts",
+  "line": 92,
+  "verb": "POST",
+  "raw": "/lmsAssignment",
+  "path": "/lmsAssignment"
+ },
+ {
+  "file": "assignment.ts",
+  "line": 99,
+  "verb": "POST",
+  "raw": "/lmsAssignment/updateStatus/${id}",
+  "path": "/lmsAssignment/updateStatus/{p}"
+ },
+ {
+  "file": "assignment.ts",
+  "line": 106,
+  "verb": "POST",
+  "raw": "/lmsAssignment/bulkUpdateStatus",
+  "path": "/lmsAssignment/bulkUpdateStatus"
+ },
+ {
+  "file": "assignment.ts",
+  "line": 137,
+  "verb": "GET",
+  "raw": "/lmsAssignment/learners",
+  "path": "/lmsAssignment/learners"
+ },
+ {
+  "file": "assignment.ts",
+  "line": 154,
+  "verb": "POST",
+  "raw": "/lmsAssignment/import",
+  "path": "/lmsAssignment/import"
+ },
+ {
+  "file": "assignment.ts",
+  "line": 195,
+  "verb": "GET",
+  "raw": "/lmsAssignment",
+  "path": "/lmsAssignment"
+ },
+ {
+  "file": "assignment.ts",
+  "line": 208,
+  "verb": "POST",
+  "raw": "/lmsAssignment/review/${id}",
+  "path": "/lmsAssignment/review/{p}"
+ },
+ {
+  "file": "assignment.ts",
+  "line": 221,
+  "verb": "POST",
+  "raw": "/lmsAssignment/bulkReview",
+  "path": "/lmsAssignment/bulkReview"
+ },
+ {
+  "file": "assignment.ts",
+  "line": 243,
+  "verb": "POST",
+  "raw": "/lmsAssignment/request",
+  "path": "/lmsAssignment/request"
+ },
+ {
+  "file": "assignment.ts",
+  "line": 251,
+  "verb": "GET",
+  "raw": "/lmsAssignment/enrollments",
+  "path": "/lmsAssignment/enrollments"
+ },
+ {
+  "file": "capability-gap.ts",
+  "line": 194,
+  "verb": "GET",
+  "raw": "<expr:BASE>",
+  "path": "/competency/course-requests"
+ },
+ {
+  "file": "capability-gap.ts",
+  "line": 209,
+  "verb": "GET",
+  "raw": "${BASE}/summary",
+  "path": "/competency/course-requests/summary"
+ },
+ {
+  "file": "capability-gap.ts",
+  "line": 216,
+  "verb": "GET",
+  "raw": "${BASE}/filter-options",
+  "path": "/competency/course-requests/filter-options"
+ },
+ {
+  "file": "capability-gap.ts",
+  "line": 223,
+  "verb": "GET",
+  "raw": "${BASE}/${id}",
+  "path": "/competency/course-requests/{p}"
+ },
+ {
+  "file": "capability-gap.ts",
+  "line": 230,
+  "verb": "POST",
+  "raw": "${BASE}/${id}/dismiss",
+  "path": "/competency/course-requests/{p}/dismiss"
+ },
+ {
+  "file": "capability-gap.ts",
+  "line": 237,
+  "verb": "POST",
+  "raw": "${BASE}/${id}/reopen",
+  "path": "/competency/course-requests/{p}/reopen"
+ },
+ {
+  "file": "capability-gap.ts",
+  "line": 243,
+  "verb": "GET",
+  "raw": "<expr:BASE>",
+  "path": "/competency/course-requests"
+ },
+ {
+  "file": "capability-gap.ts",
+  "line": 247,
+  "verb": "POST",
+  "raw": "${ALERTS}/${id}/dismiss",
+  "path": "/competency/course-requests/assessment-alerts/{p}/dismiss"
+ },
+ {
+  "file": "capability-gap.ts",
+  "line": 251,
+  "verb": "POST",
+  "raw": "${ALERTS}/${id}/reopen",
+  "path": "/competency/course-requests/assessment-alerts/{p}/reopen"
+ },
+ {
+  "file": "capability-gap.ts",
+  "line": 255,
+  "verb": "GET",
+  "raw": "${ALERTS}/${id}/papers",
+  "path": "/competency/course-requests/assessment-alerts/{p}/papers"
+ },
+ {
+  "file": "capability-gap.ts",
+  "line": 259,
+  "verb": "POST",
+  "raw": "${ALERTS}/${id}/link",
+  "path": "/competency/course-requests/assessment-alerts/{p}/link"
+ },
+ {
+  "file": "catalog.ts",
+  "line": 200,
+  "verb": "GET",
+  "raw": "/lms/courses",
+  "path": "/lms/courses"
+ },
+ {
+  "file": "catalog.ts",
+  "line": 204,
+  "verb": "GET",
+  "raw": "/lms/courses/kpis",
+  "path": "/lms/courses/kpis"
+ },
+ {
+  "file": "catalog.ts",
+  "line": 208,
+  "verb": "GET",
+  "raw": "/lms/courses/filters",
+  "path": "/lms/courses/filters"
+ },
+ {
+  "file": "catalog.ts",
+  "line": 215,
+  "verb": "GET",
+  "raw": "/lms/courses/${id}",
+  "path": "/lms/courses/{p}"
+ },
+ {
+  "file": "catalog.ts",
+  "line": 219,
+  "verb": "PUT",
+  "raw": "/lms/courses/${id}",
+  "path": "/lms/courses/{p}"
+ },
+ {
+  "file": "catalog.ts",
+  "line": 226,
+  "verb": "DELETE",
+  "raw": "/lms/courses/${id}",
+  "path": "/lms/courses/{p}"
+ },
+ {
+  "file": "catalog.ts",
+  "line": 230,
+  "verb": "POST",
+  "raw": "/lms/courses/bulk",
+  "path": "/lms/courses/bulk"
+ },
+ {
+  "file": "catalog.ts",
+  "line": 268,
+  "verb": "POST",
+  "raw": "/lms/courses",
+  "path": "/lms/courses"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 246,
+  "verb": "GET",
+  "raw": "/lms/courses/${courseId}",
+  "path": "/lms/courses/{p}"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 255,
+  "verb": "POST",
+  "raw": "/lms/courses",
+  "path": "/lms/courses"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 267,
+  "verb": "PUT",
+  "raw": "/lms/courses/${courseId}",
+  "path": "/lms/courses/{p}"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 300,
+  "verb": "POST",
+  "raw": "/lms/courses",
+  "path": "/lms/courses"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 307,
+  "verb": "GET",
+  "raw": "/lms/learning/courses/${courseId}",
+  "path": "/lms/learning/courses/{p}"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 318,
+  "verb": "POST",
+  "raw": "/lms/learning/chapters",
+  "path": "/lms/learning/chapters"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 330,
+  "verb": "PUT",
+  "raw": "/lms/learning/chapters/${moduleId}",
+  "path": "/lms/learning/chapters/{p}"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 336,
+  "verb": "DELETE",
+  "raw": "/lms/learning/chapters/${moduleId}",
+  "path": "/lms/learning/chapters/{p}"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 360,
+  "verb": "POST",
+  "raw": "/lms/learning/content",
+  "path": "/lms/learning/content"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 384,
+  "verb": "POST",
+  "raw": "/lms/learning/content/upload",
+  "path": "/lms/learning/content/upload"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 390,
+  "verb": "DELETE",
+  "raw": "/lms/learning/content/${contentId}",
+  "path": "/lms/learning/content/{p}"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 397,
+  "verb": "GET",
+  "raw": "/lms/assessments",
+  "path": "/lms/assessments"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 404,
+  "verb": "GET",
+  "raw": "/lms/assessments/questions",
+  "path": "/lms/assessments/questions"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 410,
+  "verb": "POST",
+  "raw": "/lms/assessments",
+  "path": "/lms/assessments"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 421,
+  "verb": "PUT",
+  "raw": "/lms/assessments/${id}",
+  "path": "/lms/assessments/{p}"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 427,
+  "verb": "DELETE",
+  "raw": "/lms/assessments/${id}",
+  "path": "/lms/assessments/{p}"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 448,
+  "verb": "GET",
+  "raw": "/lms/assessments/${paperId}/questions",
+  "path": "/lms/assessments/{p}/questions"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 467,
+  "verb": "POST",
+  "raw": "/lms/assessments/${paperId}/questions/generate",
+  "path": "/lms/assessments/{p}/questions/generate"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 486,
+  "verb": "POST",
+  "raw": "/lms/assessments/${paperId}/questions",
+  "path": "/lms/assessments/{p}/questions"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 498,
+  "verb": "PUT",
+  "raw": "/lms/assessments/${paperId}/questions/${questionId}",
+  "path": "/lms/assessments/{p}/questions/{p}"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 509,
+  "verb": "DELETE",
+  "raw": "/lms/assessments/${paperId}/questions/${questionId}",
+  "path": "/lms/assessments/{p}/questions/{p}"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 524,
+  "verb": "GET",
+  "raw": "/lms/courses/${courseId}/audience/preview",
+  "path": "/lms/courses/{p}/audience/preview"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 539,
+  "verb": "GET",
+  "raw": "/lms/courses/${courseId}/audience/suggested",
+  "path": "/lms/courses/{p}/audience/suggested"
+ },
+ {
+  "file": "course-builder.ts",
+  "line": 551,
+  "verb": "POST",
+  "raw": "/lms/courses/${courseId}/audience",
+  "path": "/lms/courses/{p}/audience"
+ },
+ {
+  "file": "dashboard.ts",
+  "line": 244,
+  "verb": "GET",
+  "raw": "/enrolled_courses",
+  "path": "/enrolled_courses"
+ },
+ {
+  "file": "dashboard.ts",
+  "line": 251,
+  "verb": "GET",
+  "raw": "/available_courses",
+  "path": "/available_courses"
+ },
+ {
+  "file": "dashboard.ts",
+  "line": 262,
+  "verb": "POST",
+  "raw": "/enroll",
+  "path": "/enroll"
+ },
+ {
+  "file": "dashboard.ts",
+  "line": 273,
+  "verb": "DELETE",
+  "raw": "/enroll/${courseId}",
+  "path": "/enroll/{p}"
+ },
+ {
+  "file": "dashboard.ts",
+  "line": 285,
+  "verb": "PUT",
+  "raw": "/enroll/${enrollmentId}",
+  "path": "/enroll/{p}"
+ },
+ {
+  "file": "dashboard.ts",
+  "line": 292,
+  "verb": "GET",
+  "raw": "/skill-development/progress",
+  "path": "/skill-development/progress"
+ },
+ {
+  "file": "dashboard.ts",
+  "line": 299,
+  "verb": "GET",
+  "raw": "/skill-development/calendar",
+  "path": "/skill-development/calendar"
+ },
+ {
+  "file": "dashboard.ts",
+  "line": 306,
+  "verb": "GET",
+  "raw": "/skill-development/achievements",
+  "path": "/skill-development/achievements"
+ },
+ {
+  "file": "dashboard.ts",
+  "line": 313,
+  "verb": "GET",
+  "raw": "/skill-development/streak",
+  "path": "/skill-development/streak"
+ },
+ {
+  "file": "dashboard.ts",
+  "line": 320,
+  "verb": "GET",
+  "raw": "/skill-development/weekly-goal",
+  "path": "/skill-development/weekly-goal"
+ },
+ {
+  "file": "dashboard.ts",
+  "line": 330,
+  "verb": "GET",
+  "raw": "/skill-development/peer-comparison",
+  "path": "/skill-development/peer-comparison"
+ },
+ {
+  "file": "dashboard.ts",
+  "line": 337,
+  "verb": "GET",
+  "raw": "/skill-development/recent-activity",
+  "path": "/skill-development/recent-activity"
+ },
+ {
+  "file": "dashboard.ts",
+  "line": 349,
+  "verb": "GET",
+  "raw": "/skill-development/explain",
+  "path": "/skill-development/explain"
+ },
+ {
+  "file": "governance.ts",
+  "line": 318,
+  "verb": "GET",
+  "raw": "${BASE}/kpis",
+  "path": "/lms/governance/kpis"
+ },
+ {
+  "file": "governance.ts",
+  "line": 321,
+  "verb": "GET",
+  "raw": "${BASE}/system-health",
+  "path": "/lms/governance/system-health"
+ },
+ {
+  "file": "governance.ts",
+  "line": 329,
+  "verb": "GET",
+  "raw": "${BASE}/users",
+  "path": "/lms/governance/users"
+ },
+ {
+  "file": "governance.ts",
+  "line": 348,
+  "verb": "POST",
+  "raw": "${BASE}/users",
+  "path": "/lms/governance/users"
+ },
+ {
+  "file": "governance.ts",
+  "line": 359,
+  "verb": "PUT",
+  "raw": "${BASE}/users/${id}",
+  "path": "/lms/governance/users/{p}"
+ },
+ {
+  "file": "governance.ts",
+  "line": 366,
+  "verb": "DELETE",
+  "raw": "${BASE}/users/${id}",
+  "path": "/lms/governance/users/{p}"
+ },
+ {
+  "file": "governance.ts",
+  "line": 385,
+  "verb": "POST",
+  "raw": "${BASE}/users/import",
+  "path": "/lms/governance/users/import"
+ },
+ {
+  "file": "governance.ts",
+  "line": 393,
+  "verb": "GET",
+  "raw": "${BASE}/roles",
+  "path": "/lms/governance/roles"
+ },
+ {
+  "file": "governance.ts",
+  "line": 396,
+  "verb": "POST",
+  "raw": "${BASE}/roles",
+  "path": "/lms/governance/roles"
+ },
+ {
+  "file": "governance.ts",
+  "line": 402,
+  "verb": "PUT",
+  "raw": "${BASE}/roles/${id}",
+  "path": "/lms/governance/roles/{p}"
+ },
+ {
+  "file": "governance.ts",
+  "line": 408,
+  "verb": "DELETE",
+  "raw": "${BASE}/roles/${id}",
+  "path": "/lms/governance/roles/{p}"
+ },
+ {
+  "file": "governance.ts",
+  "line": 413,
+  "verb": "GET",
+  "raw": "${BASE}/permissions",
+  "path": "/lms/governance/permissions"
+ },
+ {
+  "file": "governance.ts",
+  "line": 425,
+  "verb": "POST",
+  "raw": "${BASE}/permissions",
+  "path": "/lms/governance/permissions"
+ },
+ {
+  "file": "governance.ts",
+  "line": 445,
+  "verb": "GET",
+  "raw": "${BASE}/trainers",
+  "path": "/lms/governance/trainers"
+ },
+ {
+  "file": "governance.ts",
+  "line": 451,
+  "verb": "POST",
+  "raw": "${BASE}/trainers",
+  "path": "/lms/governance/trainers"
+ },
+ {
+  "file": "governance.ts",
+  "line": 462,
+  "verb": "PUT",
+  "raw": "${BASE}/trainers/${id}",
+  "path": "/lms/governance/trainers/{p}"
+ },
+ {
+  "file": "governance.ts",
+  "line": 468,
+  "verb": "DELETE",
+  "raw": "${BASE}/trainers/${id}",
+  "path": "/lms/governance/trainers/{p}"
+ },
+ {
+  "file": "governance.ts",
+  "line": 473,
+  "verb": "GET",
+  "raw": "${BASE}/vendors",
+  "path": "/lms/governance/vendors"
+ },
+ {
+  "file": "governance.ts",
+  "line": 479,
+  "verb": "POST",
+  "raw": "${BASE}/vendors",
+  "path": "/lms/governance/vendors"
+ },
+ {
+  "file": "governance.ts",
+  "line": 490,
+  "verb": "PUT",
+  "raw": "${BASE}/vendors/${id}",
+  "path": "/lms/governance/vendors/{p}"
+ },
+ {
+  "file": "governance.ts",
+  "line": 496,
+  "verb": "DELETE",
+  "raw": "${BASE}/vendors/${id}",
+  "path": "/lms/governance/vendors/{p}"
+ },
+ {
+  "file": "governance.ts",
+  "line": 501,
+  "verb": "GET",
+  "raw": "${BASE}/integrations",
+  "path": "/lms/governance/integrations"
+ },
+ {
+  "file": "governance.ts",
+  "line": 511,
+  "verb": "POST",
+  "raw": "${BASE}/integrations",
+  "path": "/lms/governance/integrations"
+ },
+ {
+  "file": "governance.ts",
+  "line": 522,
+  "verb": "PUT",
+  "raw": "${BASE}/integrations/${id}",
+  "path": "/lms/governance/integrations/{p}"
+ },
+ {
+  "file": "governance.ts",
+  "line": 528,
+  "verb": "DELETE",
+  "raw": "${BASE}/integrations/${id}",
+  "path": "/lms/governance/integrations/{p}"
+ },
+ {
+  "file": "governance.ts",
+  "line": 536,
+  "verb": "GET",
+  "raw": "${BASE}/audit-logs",
+  "path": "/lms/governance/audit-logs"
+ },
+ {
+  "file": "learning.ts",
+  "line": 279,
+  "verb": "GET",
+  "raw": "/lms/learning/courses",
+  "path": "/lms/learning/courses"
+ },
+ {
+  "file": "learning.ts",
+  "line": 286,
+  "verb": "GET",
+  "raw": "/lms/learning/courses/${courseId}",
+  "path": "/lms/learning/courses/{p}"
+ },
+ {
+  "file": "learning.ts",
+  "line": 293,
+  "verb": "POST",
+  "raw": "/lms/learning/progress",
+  "path": "/lms/learning/progress"
+ },
+ {
+  "file": "learning.ts",
+  "line": 307,
+  "verb": "POST",
+  "raw": "/lms/learning/courses/${courseId}/complete",
+  "path": "/lms/learning/courses/{p}/complete"
+ },
+ {
+  "file": "learning.ts",
+  "line": 314,
+  "verb": "GET",
+  "raw": "/lms/learning/assessments",
+  "path": "/lms/learning/assessments"
+ },
+ {
+  "file": "learning.ts",
+  "line": 320,
+  "verb": "GET",
+  "raw": "/lms/learning/notes",
+  "path": "/lms/learning/notes"
+ },
+ {
+  "file": "learning.ts",
+  "line": 326,
+  "verb": "POST",
+  "raw": "/lms/learning/notes",
+  "path": "/lms/learning/notes"
+ },
+ {
+  "file": "learning.ts",
+  "line": 332,
+  "verb": "PUT",
+  "raw": "/lms/learning/notes/${id}",
+  "path": "/lms/learning/notes/{p}"
+ },
+ {
+  "file": "learning.ts",
+  "line": 339,
+  "verb": "DELETE",
+  "raw": "/lms/learning/notes/${id}",
+  "path": "/lms/learning/notes/{p}"
+ },
+ {
+  "file": "learning.ts",
+  "line": 347,
+  "verb": "POST",
+  "raw": "/lms/learning/chapters",
+  "path": "/lms/learning/chapters"
+ },
+ {
+  "file": "learning.ts",
+  "line": 353,
+  "verb": "PUT",
+  "raw": "/lms/learning/chapters/${id}",
+  "path": "/lms/learning/chapters/{p}"
+ },
+ {
+  "file": "learning.ts",
+  "line": 359,
+  "verb": "DELETE",
+  "raw": "/lms/learning/chapters/${id}",
+  "path": "/lms/learning/chapters/{p}"
+ },
+ {
+  "file": "learning.ts",
+  "line": 365,
+  "verb": "POST",
+  "raw": "/lms/learning/content",
+  "path": "/lms/learning/content"
+ },
+ {
+  "file": "learning.ts",
+  "line": 371,
+  "verb": "PUT",
+  "raw": "/lms/learning/content/${id}",
+  "path": "/lms/learning/content/{p}"
+ },
+ {
+  "file": "learning.ts",
+  "line": 377,
+  "verb": "DELETE",
+  "raw": "/lms/learning/content/${id}",
+  "path": "/lms/learning/content/{p}"
+ },
+ {
+  "file": "learning.ts",
+  "line": 508,
+  "verb": "GET",
+  "raw": "/lms/learning/certificates",
+  "path": "/lms/learning/certificates"
+ },
+ {
+  "file": "learning.ts",
+  "line": 520,
+  "verb": "POST",
+  "raw": "/lms/learning/certificates",
+  "path": "/lms/learning/certificates"
+ },
+ {
+  "file": "learning.ts",
+  "line": 543,
+  "verb": "GET",
+  "raw": "/lms/learning/certificates/verify/${encodeURIComponent(code)}",
+  "path": "/lms/learning/certificates/verify/{p}"
+ },
+ {
+  "file": "learning.ts",
+  "line": 561,
+  "verb": "POST",
+  "raw": "/lms/learning/certificates/${certificateId}/reissue",
+  "path": "/lms/learning/certificates/{p}/reissue"
+ },
+ {
+  "file": "learning.ts",
+  "line": 569,
+  "verb": "GET",
+  "raw": "/lms/learning/discussions",
+  "path": "/lms/learning/discussions"
+ },
+ {
+  "file": "learning.ts",
+  "line": 575,
+  "verb": "POST",
+  "raw": "/lms/learning/discussions",
+  "path": "/lms/learning/discussions"
+ },
+ {
+  "file": "learning.ts",
+  "line": 581,
+  "verb": "POST",
+  "raw": "/lms/learning/discussions/${discussionId}/replies",
+  "path": "/lms/learning/discussions/{p}/replies"
+ },
+ {
+  "file": "learning.ts",
+  "line": 587,
+  "verb": "DELETE",
+  "raw": "/lms/learning/discussions/${discussionId}",
+  "path": "/lms/learning/discussions/{p}"
+ },
+ {
+  "file": "quiz.ts",
+  "line": 151,
+  "verb": "GET",
+  "raw": "/lms/learning/courses/${courseId}/quiz",
+  "path": "/lms/learning/courses/{p}/quiz"
+ },
+ {
+  "file": "quiz.ts",
+  "line": 163,
+  "verb": "POST",
+  "raw": "/lms/learning/courses/${courseId}/quiz/start",
+  "path": "/lms/learning/courses/{p}/quiz/start"
+ },
+ {
+  "file": "quiz.ts",
+  "line": 170,
+  "verb": "POST",
+  "raw": "/lms/learning/quiz/${attemptId}/submit",
+  "path": "/lms/learning/quiz/{p}/submit"
+ },
+ {
+  "file": "quiz.ts",
+  "line": 177,
+  "verb": "GET",
+  "raw": "/lms/learning/quiz/${attemptId}",
+  "path": "/lms/learning/quiz/{p}"
+ },
+ {
+  "file": "reports.ts",
+  "line": 121,
+  "verb": "GET",
+  "raw": "/lms/reports/employee-analysis",
+  "path": "/lms/reports/employee-analysis"
+ },
+ {
+  "file": "reports.ts",
+  "line": 127,
+  "verb": "GET",
+  "raw": "/lms/reports/quiz-progress",
+  "path": "/lms/reports/quiz-progress"
+ },
+ {
+  "file": "reports.ts",
+  "line": 134,
+  "verb": "GET",
+  "raw": "/lms/reports/question-wise",
+  "path": "/lms/reports/question-wise"
+ },
+ {
+  "file": "sessions.ts",
+  "line": 146,
+  "verb": "GET",
+  "raw": "/lms/sessions",
+  "path": "/lms/sessions"
+ },
+ {
+  "file": "sessions.ts",
+  "line": 153,
+  "verb": "GET",
+  "raw": "/lms/sessions/stats",
+  "path": "/lms/sessions/stats"
+ },
+ {
+  "file": "sessions.ts",
+  "line": 157,
+  "verb": "GET",
+  "raw": "/lms/sessions/deadlines",
+  "path": "/lms/sessions/deadlines"
+ },
+ {
+  "file": "sessions.ts",
+  "line": 164,
+  "verb": "GET",
+  "raw": "/lms/sessions/${sessionId}/attendees",
+  "path": "/lms/sessions/{p}/attendees"
+ },
+ {
+  "file": "sessions.ts",
+  "line": 170,
+  "verb": "POST",
+  "raw": "/lms/sessions",
+  "path": "/lms/sessions"
+ },
+ {
+  "file": "sessions.ts",
+  "line": 176,
+  "verb": "PUT",
+  "raw": "/lms/sessions/${id}",
+  "path": "/lms/sessions/{p}"
+ },
+ {
+  "file": "sessions.ts",
+  "line": 182,
+  "verb": "DELETE",
+  "raw": "/lms/sessions/${id}",
+  "path": "/lms/sessions/{p}"
+ },
+ {
+  "file": "sessions.ts",
+  "line": 192,
+  "verb": "POST",
+  "raw": "/lms/sessions/${id}/register",
+  "path": "/lms/sessions/{p}/register"
+ },
+ {
+  "file": "sessions.ts",
+  "line": 204,
+  "verb": "DELETE",
+  "raw": "/lms/sessions/${id}/register",
+  "path": "/lms/sessions/{p}/register"
+ },
+ {
+  "file": "sessions.ts",
+  "line": 228,
+  "verb": "POST",
+  "raw": "/lms/sessions/${id}/attendance",
+  "path": "/lms/sessions/{p}/attendance"
+ },
+ {
+  "file": "simulations.ts",
+  "line": 234,
+  "verb": "POST",
+  "raw": "${BASE}/assets",
+  "path": "/lms/simulations/assets"
+ },
+ {
+  "file": "simulations.ts",
+  "line": 249,
+  "verb": "GET",
+  "raw": "${BASE}/limits",
+  "path": "/lms/simulations/limits"
+ },
+ {
+  "file": "simulations.ts",
+  "line": 261,
+  "verb": "GET",
+  "raw": "<expr:BASE>",
+  "path": "/lms/simulations"
+ },
+ {
+  "file": "simulations.ts",
+  "line": 265,
+  "verb": "GET",
+  "raw": "${BASE}/${id}",
+  "path": "/lms/simulations/{p}"
+ },
+ {
+  "file": "simulations.ts",
+  "line": 277,
+  "verb": "GET",
+  "raw": "${BASE}/${id}/versions",
+  "path": "/lms/simulations/{p}/versions"
+ },
+ {
+  "file": "simulations.ts",
+  "line": 280,
+  "verb": "GET",
+  "raw": "${BASE}/catalogue",
+  "path": "/lms/simulations/catalogue"
+ },
+ {
+  "file": "simulations.ts",
+  "line": 283,
+  "verb": "POST",
+  "raw": "<expr:BASE>",
+  "path": "/lms/simulations"
+ },
+ {
+  "file": "simulations.ts",
+  "line": 287,
+  "verb": "PUT",
+  "raw": "${BASE}/${id}",
+  "path": "/lms/simulations/{p}"
+ },
+ {
+  "file": "simulations.ts",
+  "line": 290,
+  "verb": "DELETE",
+  "raw": "${BASE}/${id}",
+  "path": "/lms/simulations/{p}"
+ },
+ {
+  "file": "simulations.ts",
+  "line": 293,
+  "verb": "POST",
+  "raw": "${BASE}/${id}/restore",
+  "path": "/lms/simulations/{p}/restore"
+ },
+ {
+  "file": "simulations.ts",
+  "line": 296,
+  "verb": "POST",
+  "raw": "${BASE}/${id}/enable",
+  "path": "/lms/simulations/{p}/enable"
+ },
+ {
+  "file": "simulations.ts",
+  "line": 299,
+  "verb": "POST",
+  "raw": "${BASE}/${id}/disable",
+  "path": "/lms/simulations/{p}/disable"
+ },
+ {
+  "file": "simulations.ts",
+  "line": 303,
+  "verb": "POST",
+  "raw": "${BASE}/${id}/progress",
+  "path": "/lms/simulations/{p}/progress"
+ }
+]

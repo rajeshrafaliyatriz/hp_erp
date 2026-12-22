@@ -1,0 +1,27 @@
+2026-12-09 16:47:42 (PC clock)
+lms:grant-team-learning - APPLY on connection live
+tenant 6  profile 16 "Admin" (administrator, 2 active user(s)): 2 new view-only row(s)
+    team screens: NEW view-only row on Team Progress (503), Team Learning (502) (organisation stamp '6')
+tenant 6  profile 18 "HR" (hr_manager, 0 active user(s)): 2 new view-only row(s)
+    team screens: NEW view-only row on Team Progress (503), Team Learning (502) (organisation stamp '6')
+tenant 6  profile 46 "Reporting Manager" (reporting_manager, 0 active user(s)): 9 new view-only row(s)
+    learner screens: NEW view-only row on Overview (80), Learn (74), LMS (4), My Learning (209), Learning Catalog (182), Sessions & Calendar (82), Certificates & Records (83) (organisation stamp '6')
+    team screens: NEW view-only row on Team Progress (503), Team Learning (502) (organisation stamp '6')
+tenant 6  profile 47 "Department Head" (department_head, 0 active user(s)): 9 new view-only row(s)
+    learner screens: NEW view-only row on Overview (80), Learn (74), LMS (4), My Learning (209), Learning Catalog (182), Sessions & Calendar (82), Certificates & Records (83) (organisation stamp '6')
+    team screens: NEW view-only row on Team Progress (503), Team Learning (502) (organisation stamp '6')
+tenant 6  profile 48 "HR Executive" (hr_executive, 0 active user(s)): 2 new view-only row(s)
+    team screens: NEW view-only row on Team Progress (503), Team Learning (502) (organisation stamp '6')
+tenant 6  profile 49 "Executive" (executive, 0 active user(s)): 9 new view-only row(s)
+    learner screens: NEW view-only row on Overview (80), Learn (74), LMS (4), My Learning (209), Learning Catalog (182), Sessions & Calendar (82), Certificates & Records (83) (organisation stamp '6')
+    team screens: NEW view-only row on Team Progress (503), Team Learning (502) (organisation stamp '6')
+tenant 6  administrator      1 profile(s), 2 active user(s): 2 new view-only row(s), 0 row(s) turned on, 0 already right, 0 group(s) NOT granted (would reveal something else or an individual deny)
+tenant 6  department_head    1 profile(s), 0 active user(s): 9 new view-only row(s), 0 row(s) turned on, 0 already right, 0 group(s) NOT granted (would reveal something else or an individual deny)
+tenant 6  executive          1 profile(s), 0 active user(s): 9 new view-only row(s), 0 row(s) turned on, 0 already right, 0 group(s) NOT granted (would reveal something else or an individual deny)
+tenant 6  hr_executive       1 profile(s), 0 active user(s): 2 new view-only row(s), 0 row(s) turned on, 0 already right, 0 group(s) NOT granted (would reveal something else or an individual deny)
+tenant 6  hr_manager         1 profile(s), 0 active user(s): 2 new view-only row(s), 0 row(s) turned on, 0 already right, 0 group(s) NOT granted (would reveal something else or an individual deny)
+tenant 6  reporting_manager  1 profile(s), 0 active user(s): 9 new view-only row(s), 0 row(s) turned on, 0 already right, 0 group(s) NOT granted (would reveal something else or an individual deny)
+  6 profile(s) in 1 organisation(s): 33 new view-only row(s), 0 row(s) turned on, 0 profile(s) already right, 0 group(s) NOT granted
+Before-image saved to Docs/lms-audit/_evidence/db3-final/grant-team-learning-20261209-111743-b8f0-before.json
+Summary saved to Docs/lms-audit/_evidence/db3-final/grant-team-learning-20261209-111743-b8f0-summary.json
+DONE: 0 row(s) updated, 33 row(s) inserted. Running it again changes nothing. To undo: --rollback=Docs/lms-audit/_evidence/db3-final/grant-team-learning-20261209-111743-b8f0-before.json --apply

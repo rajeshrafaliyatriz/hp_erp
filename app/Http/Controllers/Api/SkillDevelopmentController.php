@@ -4,12 +4,27 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
+use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
+use App\Services\Competency\CompetencyTaxonomy;
+use App\Services\Competency\GraphRagRetriever;
+use App\Support\Competency\UsableCompetencies;
+use App\Support\Competency\UsableRatings;
+use App\Services\DeepSeekService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class SkillDevelopmentController extends Controller
 {
     use ResolvesApiIdentity;
+    // Phase 7.4 - the SAME required-vs-measured comparison
+    // CompetencyGapController/SkillMatchingController/DevelopmentPlanController
+    // already use (via this trait), reused here rather than reimplemented, and
+    // the SAME job-role resolver (jobtitle_id, then allocated_standards) they
+    // all read through rather than a private copy of either.
+    use ResolvesCompetencyGap;
+    use ResolvesEmployeeJobRole;
 
     /** Resolved once per request; every endpoint here needs the same identity. */
     private ?array $identityCache = null;
@@ -103,41 +118,9 @@ class SkillDevelopmentController extends Controller
             // 'Task', 'jobrole', 'course' and 'sub' point at other entities
             // entirely and must be excluded, or a task id would be read as a
             // skill id.
-            $userSkills = DB::table('s_skill_matrix as sm')
-                ->join('s_users_skills as sus', 'sus.id', '=', 'sm.skill_id')
-                ->leftJoin('sub_std_map as ssm', function($join) {
-                    $join->on('ssm.subject_id', '=', 'sus.id')
-                         ->whereNotIn(DB::raw('LOWER(TRIM(ssm.subject_category))'), ['task', 'jobrole', 'course', 'sub'])
-                         ->whereNull('ssm.deleted_at');
-                })
-                ->leftJoin('lms_course_enroll as lce', function($join) use ($userId) {
-                    $join->on('lce.course_id', '=', 'ssm.id')
-                         ->where('lce.user_id', '=', DB::raw($userId))
-                         ->whereNull('lce.deleted_at');
-                })
-                ->where('sm.user_id', $userId)
-                ->whereNull('sm.deleted_at')
-                ->whereNull('sus.deleted_at')
-                ->whereNotNull('sus.category')
-                ->where('sus.category', '!=', '')
-                ->where(function($query) use ($subInstituteId) {
-                    if ($subInstituteId) {
-                        $query->where('sus.sub_institute_id', $subInstituteId);
-                    }
-                })
-                ->select([
-                    'sus.category as skill_category',
-                    'sus.sub_category as sub_category',
-                    DB::raw('COUNT(DISTINCT sus.id) as total_skills_in_category'),
-                    DB::raw('AVG(sm.skill_level) as avg_skill_level'),
-                    DB::raw('COUNT(CASE WHEN lce.status = "completed" THEN 1 END) as courses_completed'),
-                    DB::raw('COUNT(lce.id) as total_enrolled_courses'),
-                    DB::raw('MAX(sm.created_at) as created_at'),
-                    DB::raw('MAX(sm.updated_at) as updated_at'),
-                    DB::raw('MAX(sm.deleted_at) as deleted_at')
-                ])
-                ->groupBy(['sus.category', 'sus.sub_category'])
-                ->get();
+            // L1 (7 Dec 2026): a person who has ratings in the new model is read through them (the one-item competency of each skill: progressFromRatings()); the OLD matrix
+            // (progressFromMatrix(), the query this method always ran) answers only for a person who has no new rating at all. The shape of the answer is the same either way.
+            $userSkills = $this->progressFromRatings((int) $userId, $subInstituteId ? (int) $subInstituteId : null) ?? $this->progressFromMatrix($userId, $subInstituteId);
 
             $skillProgress = [];
             $totalProgress = 0;
@@ -228,6 +211,338 @@ class SkillDevelopmentController extends Controller
         }
     }
 
+    /**
+     * The widget's rows from the person's ratings in the NEW model, or null when they have none (the caller then reads the old matrix, as it always did).
+     *
+     * A rating counts when it sits on the skill item of a live competency of this organisation (the wrapper the legacy skill migration made, or any competency that holds the skill) that still
+     * counts (UsableCompetencies: not archived, and approved while the approval gate is on), and the skill is this organisation's, alive, with a category (a skill with none was never shown).
+     * One skill counts ONCE even when two competencies hold it: its LATEST rating wins. The numbers are the ones the old query produced: the average level per category and sub-category, the skills
+     * in it, and the course counts (this person's enrolments in the courses mapped to those skills).
+     *
+     * @return \Illuminate\Support\Collection<int, object>|null
+     */
+    private function progressFromRatings(int $userId, ?int $tenant): ?\Illuminate\Support\Collection
+    {
+        if (! $tenant
+            || ! CompetencyTaxonomy::hasColumns('competency_kasba_rating', ['sub_institute_id', 'user_id', 'kasba_item_id', 'rating', 'rated_at'])
+            || ! CompetencyTaxonomy::hasColumns('competency_kasba_item', ['id', 'sub_institute_id', 'competency_id', 'kasba_type', 'item_id'])
+            || ! CompetencyTaxonomy::hasColumns('competency', ['id', 'sub_institute_id', 'deleted_at'])) {
+            return null;
+        }
+
+        $query = DB::table('competency_kasba_rating as r')
+            ->join('competency_kasba_item as i', 'i.id', '=', 'r.kasba_item_id')
+            ->join('competency as c', 'c.id', '=', 'i.competency_id')
+            ->join('s_users_skills as sus', 'sus.id', '=', 'i.item_id')
+            ->where('r.user_id', $userId)
+            ->where('r.sub_institute_id', $tenant)
+            ->where('i.sub_institute_id', $tenant)
+            ->where('i.kasba_type', 'skill')
+            ->where('c.sub_institute_id', $tenant)
+            ->whereNull('c.deleted_at')
+            ->where('sus.sub_institute_id', $tenant)
+            ->whereNull('sus.deleted_at');
+        // a rating marked as test data (X1) does not count here either; the competency must still count (FO11)
+        $query = UsableRatings::scope($query, 'r');
+        $rated = UsableCompetencies::scope($query, $tenant, 'i.competency_id')->get(['sus.id as skill_id', 'sus.category', 'sus.sub_category', 'r.rating', 'r.rated_at', 'r.id as rating_id']);
+        if ($rated->isEmpty()) {
+            return null;   // no new rating: the old matrix answers
+        }
+
+        // one level per skill: the latest rating
+        $latest = [];
+        foreach ($rated as $row) {
+            $id = (int) $row->skill_id;
+            if (! isset($latest[$id]) || [(string) $row->rated_at, (int) $row->rating_id] > [(string) $latest[$id]->rated_at, (int) $latest[$id]->rating_id]) {
+                $latest[$id] = $row;
+            }
+        }
+        $latest = array_filter($latest, fn ($row) => $row->category !== null && $row->category !== '');
+        if ($latest === []) {
+            return collect();
+        }
+
+        $courses = DB::table('sub_std_map as ssm')
+            ->leftJoin('lms_course_enroll as lce', function ($join) use ($userId) {
+                $join->on('lce.course_id', '=', 'ssm.id')->where('lce.user_id', '=', $userId)->whereNull('lce.deleted_at');
+            })
+            ->whereIn('ssm.subject_id', array_keys($latest))
+            ->whereNotIn(DB::raw('LOWER(TRIM(ssm.subject_category))'), ['task', 'jobrole', 'course', 'sub'])
+            ->whereNull('ssm.deleted_at')
+            ->groupBy('ssm.subject_id')
+            ->get(['ssm.subject_id', DB::raw('COUNT(lce.id) as enrolled'), DB::raw("COUNT(CASE WHEN lce.status = 'completed' THEN 1 END) as completed")])
+            ->keyBy(fn ($row) => (int) $row->subject_id);
+
+        $groups = [];
+        foreach ($latest as $skillId => $row) {
+            $key = $row->category . "\0" . $row->sub_category;
+            $groups[$key] ??= ['skill_category' => $row->category, 'sub_category' => $row->sub_category, 'levels' => [], 'completed' => 0, 'enrolled' => 0];
+            $groups[$key]['levels'][] = (float) $row->rating;
+            $groups[$key]['completed'] += (int) ($courses[$skillId]->completed ?? 0);
+            $groups[$key]['enrolled'] += (int) ($courses[$skillId]->enrolled ?? 0);
+        }
+        uasort($groups, fn ($a, $b) => [strtolower((string) $a['skill_category']), strtolower((string) $a['sub_category'])] <=> [strtolower((string) $b['skill_category']), strtolower((string) $b['sub_category'])]);
+
+        return collect(array_values(array_map(fn ($g) => (object) [
+            'skill_category' => $g['skill_category'], 'sub_category' => $g['sub_category'], 'total_skills_in_category' => count($g['levels']),
+            'avg_skill_level' => array_sum($g['levels']) / count($g['levels']), 'courses_completed' => $g['completed'], 'total_enrolled_courses' => $g['enrolled'],
+        ], $groups)));
+    }
+
+    /**
+     * The widget's rows from the OLD matrix (`s_skill_matrix`): the query getSkillProgress ran before the legacy skill migration, unchanged. Used only for a person with no rating in the new model.
+     *
+     * @param  mixed  $userId
+     * @param  mixed  $subInstituteId
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function progressFromMatrix($userId, $subInstituteId)
+    {
+        return DB::table('s_skill_matrix as sm')
+            ->join('s_users_skills as sus', 'sus.id', '=', 'sm.skill_id')
+            ->leftJoin('sub_std_map as ssm', function($join) {
+                $join->on('ssm.subject_id', '=', 'sus.id')
+                     ->whereNotIn(DB::raw('LOWER(TRIM(ssm.subject_category))'), ['task', 'jobrole', 'course', 'sub'])
+                     ->whereNull('ssm.deleted_at');
+            })
+            ->leftJoin('lms_course_enroll as lce', function($join) use ($userId) {
+                $join->on('lce.course_id', '=', 'ssm.id')
+                     ->where('lce.user_id', '=', DB::raw($userId))
+                     ->whereNull('lce.deleted_at');
+            })
+            ->where('sm.user_id', $userId)
+            ->whereNull('sm.deleted_at')
+            ->whereNull('sus.deleted_at')
+            ->whereNotNull('sus.category')
+            ->where('sus.category', '!=', '')
+            ->where(function($query) use ($subInstituteId) {
+                if ($subInstituteId) {
+                    $query->where('sus.sub_institute_id', $subInstituteId);
+                }
+            })
+            ->select([
+                'sus.category as skill_category',
+                'sus.sub_category as sub_category',
+                DB::raw('COUNT(DISTINCT sus.id) as total_skills_in_category'),
+                DB::raw('AVG(sm.skill_level) as avg_skill_level'),
+                DB::raw('COUNT(CASE WHEN lce.status = "completed" THEN 1 END) as courses_completed'),
+                DB::raw('COUNT(lce.id) as total_enrolled_courses'),
+                DB::raw('MAX(sm.created_at) as created_at'),
+                DB::raw('MAX(sm.updated_at) as updated_at'),
+                DB::raw('MAX(sm.deleted_at) as deleted_at')
+            ])
+            ->groupBy(['sus.category', 'sus.sub_category'])
+            ->get();
+    }
+
+    /**
+     * GET /skill-development/explain
+     *
+     * "What development path is recommended?" - Phase 7.4. Grounded in TWO
+     * things this controller/module already computes, never a new number:
+     *
+     *   1. getSkillProgress()'s OWN per-category snapshot (progress percent,
+     *      proficiency level, courses completed) - called internally, exactly
+     *      as CompetencyGapController::narrative() calls show() for its own
+     *      figures, so this endpoint can never disagree with /progress about
+     *      what the learner's skill categories look like.
+     *   2. competencyGapFor() - the ONE shared required-vs-measured comparison
+     *      (ResolvesCompetencyGap), run against the employee's resolved job
+     *      role, so "what's recommended" can point at specific mandatory
+     *      shortfalls rather than a bare percentage.
+     *
+     * GraphRagRetriever (Phase 7.4) adds the KASBA-item/rated-item context
+     * behind those same requirements - exactly how CompetencyGapController and
+     * SkillMatchingController use it. A graph outage degrades to SQL-only
+     * grounding; it never fails the endpoint.
+     *
+     * No job role resolved -> 200 with explanation null (there is nothing to
+     * compare against, not an error, same discipline as every sibling
+     * explain()/narrative()). No AI configured -> 503. The AI call itself
+     * failing -> 502. Never a fabricated path.
+     */
+    public function explainDevelopmentPath(Request $request, DeepSeekService $ai, GraphRagRetriever $graph)
+    {
+        if ($tokenError = $this->guardApiToken($request)) {
+            return $tokenError;
+        }
+
+        $userId = $this->contextUserId($request);
+        $subInstituteId = $this->contextTenantId($request);
+
+        if (!$userId || !$subInstituteId) {
+            return response()->json([
+                'status' => false,
+                'message' => 'user_id is required'
+            ], 422);
+        }
+
+        // The employee's job role, through the ONE shared resolver - see
+        // CompetencyGapController::show()'s own docblock on why jobtitle_id
+        // alone resolves only a minority of employees.
+        $user = DB::table('tbluser')->where('id', $userId)
+            ->where('sub_institute_id', $subInstituteId)
+            ->first(['id', 'jobtitle_id', 'allocated_standards']);
+
+        $jobroleId = $request->filled('jobrole_id')
+            ? $request->integer('jobrole_id')
+            : (int) ($user ? ($this->resolveJobRoleId($user) ?? 0) : 0);
+
+        if (!$jobroleId) {
+            return response()->json([
+                'status' => true,
+                'data' => ['user_id' => $userId, 'jobrole_id' => null, 'gap_summary' => null, 'explanation' => null],
+                'message' => 'No job role found for this employee, so there is no development path to compare against.',
+            ], 200);
+        }
+
+        // THE DETERMINISTIC NUMBER - unchanged, reused from the one place this
+        // comparison lives.
+        $gap = $this->competencyGapFor($subInstituteId, $userId, $jobroleId);
+
+        if ($gap['competencies'] === []) {
+            return response()->json([
+                'status' => true,
+                'data' => ['user_id' => $userId, 'jobrole_id' => $jobroleId, 'gap_summary' => $gap, 'explanation' => null],
+                'message' => 'This job role has no competency requirements defined yet.',
+            ], 200);
+        }
+
+        if (!$ai->isConfigured()) {
+            return response()->json(['status' => false, 'message' => 'No AI model is configured.'], 503);
+        }
+
+        // This controller's OWN existing deterministic computation, called
+        // internally rather than re-derived, same as narrative() methods on
+        // the sibling controllers calling their own show()/index().
+        $progressResponse = $this->getSkillProgress($request);
+        $progressPayload = json_decode((string) $progressResponse->getContent(), true) ?: [];
+        $skillProgress = ($progressPayload['data']['skill_progress'] ?? []);
+
+        // Tenant ownership, re-checked in SQL before any Cypher runs - the
+        // graph has no sub_institute_id property to filter on (see
+        // GraphRagRetriever's own docblock).
+        $userOwned = DB::table('tbluser')->where('id', $userId)->where('sub_institute_id', $subInstituteId)->exists();
+        $jobroleOwned = DB::table('s_user_jobrole')->where('id', $jobroleId)->where('sub_institute_id', $subInstituteId)->whereNull('deleted_at')->exists();
+
+        $graphContext = null;
+        if ($userOwned && $jobroleOwned) {
+            try {
+                $graphContext = $graph->contextFor($subInstituteId, $userId, $jobroleId);
+            } catch (Throwable $e) {
+                // A graph outage degrades to SQL-only grounding, same as
+                // GraphRagRetriever's own "never fabricate" rule - it does not
+                // fail the whole endpoint.
+                $graphContext = null;
+            }
+        }
+
+        try {
+            $explanation = $ai->chat([
+                ['role' => 'system', 'content' => $this->developmentPathSystemPrompt()],
+                ['role' => 'user', 'content' => $this->developmentPathUserPrompt($skillProgress, $gap, $graphContext)],
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['status' => false, 'message' => 'The explanation could not be generated.'], 502);
+        }
+
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'user_id' => $userId,
+                'jobrole_id' => $jobroleId,
+                'skill_progress' => $skillProgress,
+                'gap_summary' => $gap,
+                'explanation' => trim($explanation),
+            ],
+        ], 200);
+    }
+
+    private function developmentPathSystemPrompt(): string
+    {
+        return 'You are recommending, to this employee, what development path to take next. Use only the '
+            . 'facts given in the message - never invent a skill category, competency name, rating or course '
+            . 'count that is not present in the input. Lead with mandatory competency requirements that are not '
+            . 'met, since those are the most consequential finding; use the per-category skill progress to say '
+            . 'where they already have momentum. A "Graph context" section, if present, is for explaining WHY - '
+            . 'e.g. which KASBA items sit under a short competency - never for a new number. If every '
+            . 'requirement is met or unmeasured, say so plainly rather than inventing a shortfall. Keep the '
+            . 'answer to 3-5 sentences of plain language, addressed to the employee.';
+    }
+
+    /**
+     * @param array<int,array<string,mixed>> $skillProgress
+     * @param array{competencies:array,mandatory_below_required:array,coverage:array} $gap
+     * @param array{required_competencies:array,person_ratings:array}|null $graphContext
+     */
+    private function developmentPathUserPrompt(array $skillProgress, array $gap, ?array $graphContext): string
+    {
+        $lines = [];
+
+        if ($skillProgress !== []) {
+            $lines[] = 'Current skill-category progress:';
+            foreach ($skillProgress as $s) {
+                $lines[] = sprintf(
+                    '- %s%s: %d%% progress, %s level, %d of %d courses completed',
+                    $s['skill_name'],
+                    $s['sub_category'] ? ' (' . $s['sub_category'] . ')' : '',
+                    $s['progress_percentage'],
+                    $s['proficiency_level'],
+                    $s['courses_completed'],
+                    $s['total_courses']
+                );
+            }
+            $lines[] = '';
+        }
+
+        $lines[] = 'Job-role competency requirements:';
+        foreach ($gap['competencies'] as $c) {
+            $lines[] = sprintf(
+                '- %s (%s): required %d, %s%s',
+                $c['competency_name'],
+                $c['competency_code'] ?: 'no code',
+                $c['required_proficiency'],
+                $c['state'],
+                $c['measured_level'] !== null ? sprintf(', measured %.1f', $c['measured_level']) : ''
+            );
+        }
+
+        if ($gap['mandatory_below_required'] !== []) {
+            $lines[] = '';
+            $lines[] = 'Mandatory requirements not met:';
+            foreach ($gap['mandatory_below_required'] as $m) {
+                $lines[] = sprintf(
+                    '- %s / %s: rated %d, required %d',
+                    $m['competency_name'],
+                    $m['kasba_type'],
+                    $m['rating'],
+                    $m['required']
+                );
+            }
+        }
+
+        if ($graphContext !== null && $graphContext['required_competencies'] !== []) {
+            $lines[] = '';
+            $lines[] = 'Graph context (for grounding and explanation only, not for new numbers):';
+            foreach ($graphContext['required_competencies'] as $rc) {
+                $itemNames = array_map(
+                    fn ($item) => sprintf('%s #%d', $item['kasba_type'], $item['item_id']),
+                    $rc['kasba_items']
+                );
+                $lines[] = sprintf(
+                    '- %s has %d KASBA item(s)%s',
+                    $rc['name'] ?: ('competency #' . $rc['competency_id']),
+                    count($rc['kasba_items']),
+                    $itemNames !== [] ? ': ' . implode(', ', $itemNames) : ''
+                );
+            }
+            if ($graphContext['person_ratings'] !== []) {
+                $lines[] = sprintf('This person has %d rated KASBA item(s) on record in the graph.', count($graphContext['person_ratings']));
+            }
+        }
+
+        return implode("\n", $lines);
+    }
 
     /**
      * Helper method to determine proficiency level based on skill level

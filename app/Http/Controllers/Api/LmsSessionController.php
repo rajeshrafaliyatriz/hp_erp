@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Concerns\ResolvesLmsIdentity;
+use App\Services\Events\EventRecorder;
+use App\Services\Lms\CourseLifecycle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -43,6 +45,65 @@ class LmsSessionController extends Controller
         // The profile now comes from the caller's tbluser row, not from
         // a `user_profile_name` they supplied themselves.
         return $this->guardLmsProfile($request, self::ADMIN_PROFILES, 'Your profile is not permitted to manage sessions.');
+    }
+
+    /**
+     * Admin/HR, or the trainer of THIS session (S5 item 4): the two session routes that are about running one session - the attendee list and marking attendance.
+     *
+     * "Trainer of this session" is checked in the database from the token's own user and organisation: the session must be a live one of the caller's organisation, its `trainer_id` must name
+     * a live, active `lms_trainers` row of the same organisation, and that row's `user_id` must be the caller. A trainer of another session, an employee, and a trainer of another
+     * organisation all get the same 403 an employee always got (the refusal does not say whether the session exists).
+     */
+    private function guardAdminOrSessionTrainer(Request $request, $sessionId)
+    {
+        $identity = $this->lmsIdentity($request);
+        if (! is_array($identity)) {
+            return $identity;
+        }
+        if ($this->lmsRoleMatches($identity['user'], self::ADMIN_PROFILES)) {
+            return null;
+        }
+        if ($this->isTrainerOfSession($sessionId, (int) $identity['sub_institute_id'], (int) $identity['user_id'])) {
+            return null;
+        }
+
+        return response()->json(['status' => false, 'message' => 'Your profile is not permitted to manage sessions.'], 403);
+    }
+
+    /**
+     * The ids of the live trainer records that are this person: `lms_trainers.user_id` is theirs, same organisation, not deleted, not switched off.
+     *
+     * @return list<int>
+     */
+    private function trainerIdsOf(int $userId, int $subInstituteId): array
+    {
+        if ($userId <= 0 || $subInstituteId <= 0) {
+            return [];
+        }
+
+        return DB::table('lms_trainers')
+            ->where('user_id', $userId)
+            ->where('sub_institute_id', $subInstituteId)
+            ->whereNull('deleted_at')
+            ->where('status', '<>', 0)
+            ->pluck('id')
+            ->map(fn ($v) => (int) $v)
+            ->all();
+    }
+
+    private function isTrainerOfSession($sessionId, int $subInstituteId, int $userId): bool
+    {
+        $trainerIds = $this->trainerIdsOf($userId, $subInstituteId);
+        if ($trainerIds === []) {
+            return false;
+        }
+
+        return DB::table('lms_virtual_classroom')
+            ->where('id', $sessionId)
+            ->where('sub_institute_id', $subInstituteId)
+            ->whereNull('deleted_at')
+            ->whereIn('trainer_id', $trainerIds)
+            ->exists();
     }
 
     private function tenantId(Request $request)
@@ -131,7 +192,15 @@ class LmsSessionController extends Controller
                  * nobody could reconcile with it. LEFT joined so sessions that
                  * only have the typed name keep working unchanged.
                  */
-                ->leftJoin('lms_trainers as t', 't.id', '=', 'v.trainer_id')
+                /*
+                 * ...but only a trainer of THIS organisation (LMS-042). The join was on the id alone, so a
+                 * session whose trainer_id named another organisation's trainer showed that trainer's name
+                 * and e-mail address to everybody who opened the calendar.
+                 */
+                ->leftJoin('lms_trainers as t', function ($join) use ($subInstituteId) {
+                    $join->on('t.id', '=', 'v.trainer_id')
+                         ->where('t.sub_institute_id', '=', $subInstituteId);
+                })
                 ->leftJoinSub($this->registrationCounts(), 'r', fn ($join) => $join->on('r.session_id', '=', 'v.id'))
                 ->leftJoin('lms_session_registrations as mine', function ($join) use ($userId) {
                     $join->on('mine.session_id', '=', 'v.id')
@@ -341,14 +410,103 @@ class LmsSessionController extends Controller
         }
     }
 
-    /** GET /api/lms/sessions/{id}/attendees - who is on this session. */
-    public function attendees(Request $request, $id)
+    /**
+     * GET /api/lms/sessions/teaching - "I'm teaching": the caller's own sessions (S5 item 4).
+     *
+     * A trainer is a person with a LIVE `lms_trainers` row of their own organisation whose `user_id` is theirs (an internal trainer; a row that is soft-deleted or switched off - status 0 -
+     * is not a trainer). Their sessions are the ones whose `trainer_id` names that row: the past 30 days and everything ahead, soonest first, each with how many people are still
+     * `registered`, `attended` and `no_show` (a cancelled seat counts nowhere). Anybody else gets 200 with `is_trainer: false` and no sessions, so the screen can simply hide the tab.
+     *
+     * Identity, organisation and the trainer link all come from the token and the database, never from the request.
+     */
+    public function teaching(Request $request)
     {
         if ($tokenError = $this->guardApiToken($request)) {
             return $tokenError;
         }
 
+        $subInstituteId = (int) $this->tenantId($request);
+        $userId = (int) $this->contextUserId($request);
+
+        $trainerIds = $this->trainerIdsOf($userId, $subInstituteId);
+        if ($trainerIds === []) {
+            return response()->json(['status' => true, 'data' => ['is_trainer' => false, 'sessions' => []]]);
+        }
+
+        $rows = DB::table('lms_virtual_classroom as v')
+            ->leftJoin('sub_std_map as c', function ($join) use ($subInstituteId) {
+                $join->on('c.id', '=', 'v.course_id')->where('c.sub_institute_id', '=', $subInstituteId);
+            })
+            ->where('v.sub_institute_id', $subInstituteId)
+            ->whereNull('v.deleted_at')
+            ->whereIn('v.trainer_id', $trainerIds)
+            ->where('v.event_date', '>=', now()->subDays(30)->toDateString())
+            ->orderBy('v.event_date')
+            ->orderBy('v.from_time')
+            ->orderBy('v.id')
+            ->get([
+                'v.id', 'v.room_name', 'v.course_id', 'c.display_name as course_title', 'v.event_date', 'v.from_time', 'v.to_time',
+                'v.session_type', 'v.venue', 'v.url', 'v.seats_total', 'v.status',
+            ]);
+
+        // one grouped read for every session's counts, never one per session
+        $counts = [];
+        if ($rows->isNotEmpty()) {
+            $grouped = DB::table('lms_session_registrations')
+                ->whereIn('session_id', $rows->pluck('id')->all())
+                ->where('sub_institute_id', $subInstituteId)
+                ->whereNull('deleted_at')
+                ->select('session_id', 'status', DB::raw('COUNT(*) as n'))
+                ->groupBy('session_id', 'status')
+                ->get();
+            foreach ($grouped as $g) {
+                $counts[(int) $g->session_id][(string) $g->status] = (int) $g->n;
+            }
+        }
+
+        $sessions = $rows->map(fn ($s) => [
+            'id' => (int) $s->id,
+            'title' => $s->room_name,
+            'course_id' => $s->course_id !== null ? (int) $s->course_id : null,
+            'course_title' => $s->course_title,
+            'event_date' => $s->event_date !== null ? substr((string) $s->event_date, 0, 10) : null,
+            'from_time' => $s->from_time,
+            'to_time' => $s->to_time,
+            'session_type' => $s->session_type,
+            'venue' => $s->venue,
+            'url' => $s->url,
+            'seats_total' => $s->seats_total !== null ? (int) $s->seats_total : null,
+            'registered' => $counts[(int) $s->id]['registered'] ?? 0,
+            'attended' => $counts[(int) $s->id]['attended'] ?? 0,
+            'no_show' => $counts[(int) $s->id]['no-show'] ?? 0,
+            'status' => $s->status,
+        ])->values();
+
+        return response()->json(['status' => true, 'data' => ['is_trainer' => true, 'sessions' => $sessions]]);
+    }
+
+    /**
+     * GET /api/lms/sessions/{id}/attendees - who is on this session.
+     *
+     * Admin/HR, or the trainer of THIS session (S5 item 4: they run it and need to see who is coming). Nobody else (LMS-041): the list carries every registrant's employee number
+     * and e-mail address. It needed only a token, and the screen hid the call from learners in the browser alone.
+     */
+    public function attendees(Request $request, $id)
+    {
+        if ($tokenError = $this->guardApiToken($request)) {
+            return $tokenError;
+        }
+        if ($roleError = $this->guardAdminOrSessionTrainer($request, $id)) {
+            return $roleError;
+        }
+
         $subInstituteId = $this->tenantId($request);
+
+        // The session has to be this organisation's (LMS-042): the registration filter below was the only
+        // tenant condition, and an id of another organisation answered 200 with an empty list.
+        if (! $this->sessionInTenant($id, $subInstituteId)) {
+            return response()->json(['status' => false, 'message' => 'Session not found'], 404);
+        }
 
         $attendees = DB::table('lms_session_registrations as r')
             ->join('tbluser as u', 'u.id', '=', 'r.user_id')
@@ -392,6 +550,10 @@ class LmsSessionController extends Controller
 
         if (!$this->courseIdIsValid($request, $subInstituteId)) {
             return response()->json(['status' => false, 'message' => 'Course not found'], 404);
+        }
+
+        if (!$this->trainerIdIsValid($request, $subInstituteId)) {
+            return $this->trainerRefusal();
         }
 
         try {
@@ -446,6 +608,10 @@ class LmsSessionController extends Controller
             return response()->json(['status' => false, 'message' => 'Course not found'], 404);
         }
 
+        if (!$this->trainerIdIsValid($request, $subInstituteId)) {
+            return $this->trainerRefusal();
+        }
+
         $session = DB::table('lms_virtual_classroom')
             ->where('id', $id)
             ->where('sub_institute_id', $subInstituteId)
@@ -482,7 +648,13 @@ class LmsSessionController extends Controller
         ]);
     }
 
-    /** DELETE /api/lms/sessions/{id} - soft delete, registrations go with it. */
+    /**
+     * DELETE /api/lms/sessions/{id} - soft delete, registrations go with it.
+     *
+     * A session that has recorded attendance is refused (LMS-044): the registrations went with it, so
+     * 'attended' rows disappeared, CourseCompletion stopped counting them and the learners' course
+     * progress and certificate eligibility went backwards after the fact.
+     */
     public function destroy(Request $request, $id)
     {
         if ($tokenError = $this->guardApiToken($request)) {
@@ -502,6 +674,19 @@ class LmsSessionController extends Controller
 
         if (!$session) {
             return response()->json(['status' => false, 'message' => 'Session not found'], 404);
+        }
+
+        $attended = DB::table('lms_session_registrations')
+            ->where('session_id', $id)
+            ->where('status', 'attended')
+            ->whereNull('deleted_at')
+            ->count();
+
+        if ($attended > 0) {
+            return response()->json([
+                'status' => false,
+                'message' => "This session has recorded attendance ({$attended} learner(s) attended), so it cannot be deleted.",
+            ], 409);
         }
 
         $now = now();
@@ -537,6 +722,10 @@ class LmsSessionController extends Controller
             return response()->json(['status' => false, 'message' => 'user_id is required'], 422);
         }
 
+        if (!is_scalar($targetId) || !ctype_digit((string) $targetId)) {
+            return response()->json(['status' => false, 'message' => 'learner_id must be a user id'], 422);
+        }
+
         // Registering someone else is an admin action.
         if ((string) $targetId !== (string) $callerId) {
             if ($roleError = $this->guardAdmin($request)) {
@@ -552,6 +741,26 @@ class LmsSessionController extends Controller
 
         if (!$session) {
             return response()->json(['status' => false, 'message' => 'Session not found'], 404);
+        }
+
+        /*
+         * The person being registered has to be one of this organisation's (LMS-042).
+         *
+         * `learner_id` was written as given, so an admin could put a user of ANOTHER organisation on a
+         * session by id - the registration row carried this organisation's tenant but the other
+         * organisation's person, and their name and e-mail then showed up in this one's attendee list.
+         * 404, as for any other id that is not ours.
+         */
+        if ((string) $targetId !== (string) $callerId) {
+            $learnerIsOurs = DB::table('tbluser')
+                ->where('id', $targetId)
+                ->where('sub_institute_id', $subInstituteId)
+                ->whereNull('deleted_at')
+                ->exists();
+
+            if (!$learnerIsOurs) {
+                return response()->json(['status' => false, 'message' => 'Learner not found'], 404);
+            }
         }
 
         if ($session->event_date !== null && $session->event_date < now()->toDateString()) {
@@ -612,6 +821,8 @@ class LmsSessionController extends Controller
             ]);
         }
 
+        $this->syncLearnerOnCourse($session->course_id, $targetId, $subInstituteId, $callerId);
+
         return response()->json([
             'status' => true,
             'message' => 'Registered for the session',
@@ -623,6 +834,11 @@ class LmsSessionController extends Controller
      * DELETE /api/lms/sessions/{id}/register
      *
      * Give up a seat. Learners cancel their own; admins can remove anyone.
+     *
+     * Only a seat that is still 'registered' can be given up (LMS-044). 'attended' and 'no-show' are
+     * records of what happened: cancelling over them erased the attendance, course progress and
+     * certificate eligibility went backwards, and a learner could do it to their own row. To undo a
+     * mistaken mark an admin sets the registration back to 'registered' first (the attendance call).
      */
     public function cancelRegistration(Request $request, $id)
     {
@@ -630,13 +846,24 @@ class LmsSessionController extends Controller
             return $tokenError;
         }
 
+        $subInstituteId = $this->tenantId($request);
         $callerId = $this->contextUserId($request);
         $targetId = $request->input('learner_id', $callerId);
+
+        if (!is_scalar($targetId) || !ctype_digit((string) $targetId)) {
+            return response()->json(['status' => false, 'message' => 'learner_id must be a user id'], 422);
+        }
 
         if ((string) $targetId !== (string) $callerId) {
             if ($roleError = $this->guardAdmin($request)) {
                 return $roleError;
             }
+        }
+
+        // The session has to be this organisation's (LMS-042). The lookup below had no tenant condition
+        // at all, so an admin of one organisation could cancel a seat on another organisation's session.
+        if (!$this->sessionInTenant($id, $subInstituteId)) {
+            return response()->json(['status' => false, 'message' => 'Session not found'], 404);
         }
 
         $registration = DB::table('lms_session_registrations')
@@ -650,6 +877,13 @@ class LmsSessionController extends Controller
             return response()->json(['status' => false, 'message' => 'Registration not found'], 404);
         }
 
+        if ($registration->status !== 'registered') {
+            return response()->json([
+                'status' => false,
+                'message' => "This registration is marked '{$registration->status}', which is a record of what happened, so it cannot be cancelled.",
+            ], 409);
+        }
+
         // Cancelled rather than deleted, so the seat frees up but the history
         // of who had signed up survives.
         DB::table('lms_session_registrations')->where('id', $registration->id)->update([
@@ -657,6 +891,8 @@ class LmsSessionController extends Controller
             'updated_by' => $callerId,
             'updated_at' => now(),
         ]);
+
+        $this->syncLearnerOnCourse(DB::table('lms_virtual_classroom')->where('id', $id)->value('course_id'), $targetId, $subInstituteId, $callerId);
 
         return response()->json([
             'status' => true,
@@ -668,7 +904,7 @@ class LmsSessionController extends Controller
     /**
      * POST /api/lms/sessions/{id}/attendance
      *
-     * Record who actually turned up (admin/HR).
+     * Record who actually turned up (admin/HR, or the trainer of THIS session - S5 item 4).
      *
      * The registrations table has carried 'attended' and 'no-show' in its
      * status enum since it was created, and nothing in the product could ever
@@ -688,7 +924,7 @@ class LmsSessionController extends Controller
         if ($tokenError = $this->guardApiToken($request)) {
             return $tokenError;
         }
-        if ($roleError = $this->guardAdmin($request)) {
+        if ($roleError = $this->guardAdminOrSessionTrainer($request, $id)) {
             return $roleError;
         }
 
@@ -761,6 +997,38 @@ class LmsSessionController extends Controller
             ]);
 
         $skipped = count($request->user_ids) - count($eligible);
+
+        /*
+         * Training-[:DEVELOPED]->Competency and Person-[:ATTENDED]->Training
+         * (Phase 9, item 7) - closing the loop with Development Plan's
+         * ASSIGNED_LEARNING (Phase 8, item 3). One event per learner actually
+         * updated, so a learner `$skipped` (never registered) never gets a
+         * graph fact asserting they attended something.
+         */
+        $markedBy = $this->contextUserId($request);
+        foreach ($eligible as $learnerId) {
+            // LMS-045: the attendance is already saved above, so a store that is down must not turn it into a 500 (and a second click then answering "already marked").
+            try {
+                app(EventRecorder::class)->record(
+                    'training_attendance.changed',
+                    $subInstituteId,
+                    'employee',
+                    (int) $learnerId,
+                    $markedBy !== null ? (int) $markedBy : null,
+                    [
+                        'session_id'       => (int) $id,
+                        'course_id'        => $session->course_id ? (int) $session->course_id : null,
+                        'status'           => $request->status,
+                        'sub_institute_id' => $subInstituteId,
+                    ]
+                );
+            } catch (\Throwable $e) {
+                report($e);
+            }
+
+            // Attended / no-show / back to registered changes what the learner has done on the course: recompute through the one completion door (LMS-045).
+            $this->syncLearnerOnCourse($session->course_id, $learnerId, $subInstituteId, $markedBy);
+        }
 
         return response()->json([
             'status' => true,
@@ -861,6 +1129,60 @@ class LmsSessionController extends Controller
         }
 
         return $payload;
+    }
+
+    /**
+     * A seat was taken, given up or marked attended, so the learner's state on the session's course changes: a registered session joins the completion figure, a cancelled one leaves
+     * it, an attended one counts. Recomputed through the one completion door, exactly as a lesson is (LMS-045; before this the enrolment, the assignment and the assessment gate stayed
+     * stale until the learner happened to save a lesson). Never fails the request - the seat change has already happened - and a session with no course changes nothing.
+     */
+    private function syncLearnerOnCourse($courseId, $userId, $subInstituteId, $actorId): void
+    {
+        if ((int) $courseId > 0 && (int) $userId > 0) {
+            app(CourseLifecycle::class)->syncLearnerQuietly((int) $subInstituteId, (int) $userId, (int) $courseId, $actorId !== null ? (int) $actorId : null);
+        }
+    }
+
+    /** Is this a live session of the caller's own organisation? (LMS-042) */
+    private function sessionInTenant($id, $subInstituteId): bool
+    {
+        return DB::table('lms_virtual_classroom')
+            ->where('id', $id)
+            ->where('sub_institute_id', $subInstituteId)
+            ->whereNull('deleted_at')
+            ->exists();
+    }
+
+    /**
+     * The trainer a session names, if one was named - refusing anything outside the caller's
+     * organisation (LMS-042).
+     *
+     * `trainer_id` was written as sent, so a session could point at another organisation's trainer record
+     * and the calendar's join would then show that trainer's name and e-mail. payload() reads an empty or
+     * zero id as "no trainer", so only a real id is checked here and a trainer can still be cleared.
+     */
+    private function trainerIdIsValid(Request $request, $subInstituteId): bool
+    {
+        $trainerId = $request->input('trainer_id');
+
+        if ($trainerId === null || $trainerId === '' || (int) $trainerId === 0) {
+            return true;
+        }
+
+        return DB::table('lms_trainers')
+            ->where('id', $trainerId)
+            ->where('sub_institute_id', $subInstituteId)
+            ->whereNull('deleted_at')
+            ->exists();
+    }
+
+    private function trainerRefusal()
+    {
+        return response()->json([
+            'status' => false,
+            'message' => 'Trainer not found',
+            'errors' => ['trainer_id' => ['That trainer is not one of your organisation\'s trainers.']],
+        ], 422);
     }
 
     /**

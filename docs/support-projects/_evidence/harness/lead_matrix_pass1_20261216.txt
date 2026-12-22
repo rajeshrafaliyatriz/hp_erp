@@ -1,0 +1,55 @@
+SKIPPED  SCH-Aw    a_admin      expected 200      got -     | a successful write is expected and tenant 99601 is not in --allow-writes-for-tenants
+SKIPPED  SCH-Aw    a_lead       expected 200      got -     | a successful write is expected and tenant 99601 is not in --allow-writes-for-tenants
+SKIPPED  SCH-Aw    a_agent1     expected 200      got -     | a successful write is expected and tenant 99601 is not in --allow-writes-for-tenants
+SKIPPED  SCH-D1w   d1_admin     expected 200      got -     | a successful write is expected and tenant 99605 is not in --allow-writes-for-tenants
+SKIPPED  SCH-D1w   d1_lead      expected 200      got -     | a successful write is expected and tenant 99605 is not in --allow-writes-for-tenants
+SKIPPED  SCH-D1w   d1_agent1    expected 200      got -     | a successful write is expected and tenant 99605 is not in --allow-writes-for-tenants
+SKIPPED  SCH-D1w   d_ga_in_b1   expected 200      got -     | a successful write is expected and tenant 99605 is not in --allow-writes-for-tenants
+SKIPPED  SCH-D2w   d2_admin     expected 200      got -     | a successful write is expected and tenant 99606 is not in --allow-writes-for-tenants
+SKIPPED  SCH-D2w   d2_lead      expected 200      got -     | a successful write is expected and tenant 99606 is not in --allow-writes-for-tenants
+SKIPPED  SCH-D2w   d2_agent     expected 200      got -     | a successful write is expected and tenant 99606 is not in --allow-writes-for-tenants
+SKIPPED  SCH-D2w   d_ga_in_b2   expected 200      got -     | a successful write is expected and tenant 99606 is not in --allow-writes-for-tenants
+SKIPPED  SCH-DPw   d_pa         expected 200      got -     | a successful write is expected and tenant 99604 is not in --allow-writes-for-tenants
+SKIPPED  SCH-DPw   d_ga         expected 200      got -     | a successful write is expected and tenant 99604 is not in --allow-writes-for-tenants
+SKIPPED  SCH-DPw   d_pe         expected 200      got -     | a successful write is expected and tenant 99604 is not in --allow-writes-for-tenants
+FAIL     CTL-01    d2_admin     expected 200      got 404   | Project not found.
+FAIL     CTL-02    d_pa         expected 200      got 404   | Task not found.
+SKIPPED  SP-06     d1_admin     expected 201      got -     | a successful write is expected and tenant 99605 is not in --allow-writes-for-tenants
+SKIPPED  SP-07     d1_admin     expected 200      got -     | needs new_sp (not in the manifest yet)
+SKIPPED  SP-07     d1_lead      expected 200      got -     | needs new_sp (not in the manifest yet)
+SKIPPED  SP-07     d1_agent1    expected 403      got -     | needs new_sp (not in the manifest yet)
+SKIPPED  SP-07     d1_agent2    expected 403      got -     | needs new_sp (not in the manifest yet)
+SKIPPED  SP-07     d1_impl      expected 403      got -     | needs new_sp (not in the manifest yet)
+SKIPPED  SP-07     d1_plain     expected 403      got -     | needs new_sp (not in the manifest yet)
+SKIPPED  SP-08     d1_admin     expected 200      got -     | needs new_sp (not in the manifest yet)
+SKIPPED  SP-08     d1_agent1    expected 403      got -     | needs new_sp (not in the manifest yet)
+SKIPPED  SP-08     d1_impl      expected 403      got -     | needs new_sp (not in the manifest yet)
+FAIL     VIS-03    d1_plain     expected 404      got 200   | Dependencies retrieved successfully.
+SKIPPED  SCH-SP    d1_lead      expected 200      got -     | a successful write is expected and tenant 99605 is not in --allow-writes-for-tenants
+SKIPPED  SCH-SP    d1_admin     expected 200      got -     | a successful write is expected and tenant 99605 is not in --allow-writes-for-tenants
+SKIPPED  SCH-SP    d1_agent1    expected 200      got -     | a successful write is expected and tenant 99605 is not in --allow-writes-for-tenants
+{
+ "rows": 815,
+ "PASS": 785,
+ "FAIL": 3,
+ "SKIPPED": 27,
+ "controls_run": [
+  "CTL-01",
+  "CTL-02"
+ ],
+ "controls_failed_as_intended": [
+  "CTL-01",
+  "CTL-02"
+ ],
+ "skipped_reasons": {
+  "a successful write is expected and tenant N is not in --allow-writes-for-tenants": 18,
+  "needs new_sp (not in the manifest yet)": 9
+ },
+ "base": "http://127.0.0.1:8070",
+ "spec": "matrix_spec.json",
+ "tokens_from": [
+  "c2_session.json",
+  "sp_session.json"
+ ]
+}
+exit=1

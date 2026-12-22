@@ -1,0 +1,6975 @@
+{
+ "summary": {
+  "rows": 535,
+  "PASS": 298,
+  "FAIL": 0,
+  "SKIPPED": 237,
+  "controls_run": [],
+  "controls_failed_as_intended": [],
+  "skipped_reasons": {
+   "no token for this persona in the session file(s) given": 237
+  },
+  "base": "http://127.0.0.1:8072",
+  "spec": "matrix_spec.json",
+  "tokens_from": [
+   "c2_session.json"
+  ]
+ },
+ "rows": [
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1355,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1431,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1088,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1664,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 975,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1450,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1072,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1431,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1277,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1068,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 997,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1048,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1521,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1832,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1945,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01",
+   "endpoint": "GET /api/task-management/projects",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1794,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01b",
+   "endpoint": "GET /api/task-management/projects (isolation, branch 1 and its delegate)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1363,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01b",
+   "endpoint": "GET /api/task-management/projects (isolation, branch 1 and its delegate)",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2350,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01b",
+   "endpoint": "GET /api/task-management/projects (isolation, branch 1 and its delegate)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1883,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01b",
+   "endpoint": "GET /api/task-management/projects (isolation, branch 1 and its delegate)",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1660,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01b",
+   "endpoint": "GET /api/task-management/projects (isolation, branch 1 and its delegate)",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1139,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01b",
+   "endpoint": "GET /api/task-management/projects (isolation, branch 1 and its delegate)",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1697,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01b",
+   "endpoint": "GET /api/task-management/projects (isolation, branch 1 and its delegate)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1920,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01c",
+   "endpoint": "GET /api/task-management/projects (isolation, branch 2 and its delegate)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2030,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01c",
+   "endpoint": "GET /api/task-management/projects (isolation, branch 2 and its delegate)",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1592,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01c",
+   "endpoint": "GET /api/task-management/projects (isolation, branch 2 and its delegate)",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1507,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01c",
+   "endpoint": "GET /api/task-management/projects (isolation, branch 2 and its delegate)",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1233,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01c",
+   "endpoint": "GET /api/task-management/projects (isolation, branch 2 and its delegate)",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1008,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01c",
+   "endpoint": "GET /api/task-management/projects (isolation, branch 2 and its delegate)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 868,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01d",
+   "endpoint": "GET /api/task-management/projects (isolation, the parent and its group admin's home token)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 958,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01d",
+   "endpoint": "GET /api/task-management/projects (isolation, the parent and its group admin's home token)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 900,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01d",
+   "endpoint": "GET /api/task-management/projects (isolation, the parent and its group admin's home token)",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1698,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01e",
+   "endpoint": "GET /api/task-management/projects (isolation, tenant A)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01e",
+   "endpoint": "GET /api/task-management/projects (isolation, tenant A)",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01e",
+   "endpoint": "GET /api/task-management/projects (isolation, tenant A)",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01e",
+   "endpoint": "GET /api/task-management/projects (isolation, tenant A)",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01e",
+   "endpoint": "GET /api/task-management/projects (isolation, tenant A)",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01e",
+   "endpoint": "GET /api/task-management/projects (isolation, tenant A)",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-01e",
+   "endpoint": "GET /api/task-management/projects (isolation, tenant A)",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1476,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1979,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1495,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1521,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1300,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1718,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1442,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2033,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1405,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1918,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1869,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1268,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1256,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2446,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2348,
+   "strength": "code"
+  },
+  {
+   "case": "EX-10",
+   "endpoint": "GET /api/task-management/projects/options",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2137,
+   "strength": "code"
+  },
+  {
+   "case": "EX-02",
+   "endpoint": "GET /api/task-management/projects/{d1_project}",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2261,
+   "strength": "code"
+  },
+  {
+   "case": "EX-02",
+   "endpoint": "GET /api/task-management/projects/{d1_project}",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1779,
+   "strength": "code"
+  },
+  {
+   "case": "EX-02",
+   "endpoint": "GET /api/task-management/projects/{d1_project}",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2255,
+   "strength": "code"
+  },
+  {
+   "case": "EX-02",
+   "endpoint": "GET /api/task-management/projects/{d1_project}",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 3045,
+   "strength": "code"
+  },
+  {
+   "case": "EX-02",
+   "endpoint": "GET /api/task-management/projects/{d1_project}",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 3189,
+   "strength": "code"
+  },
+  {
+   "case": "EX-02",
+   "endpoint": "GET /api/task-management/projects/{d1_project}",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2939,
+   "strength": "code"
+  },
+  {
+   "case": "EX-02",
+   "endpoint": "GET /api/task-management/projects/{d1_project}",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2086,
+   "strength": "code"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2130,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1644,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 3049,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 3883,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2294,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2435,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1270,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1451,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-02x",
+   "endpoint": "GET /api/task-management/projects/{d1_project} (another tenant's id)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1630,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03",
+   "endpoint": "GET /api/task-management/projects/{d2_project}",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1357,
+   "strength": "code"
+  },
+  {
+   "case": "EX-03",
+   "endpoint": "GET /api/task-management/projects/{d2_project}",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2714,
+   "strength": "code"
+  },
+  {
+   "case": "EX-03",
+   "endpoint": "GET /api/task-management/projects/{d2_project}",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 4139,
+   "strength": "code"
+  },
+  {
+   "case": "EX-03",
+   "endpoint": "GET /api/task-management/projects/{d2_project}",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1934,
+   "strength": "code"
+  },
+  {
+   "case": "EX-03",
+   "endpoint": "GET /api/task-management/projects/{d2_project}",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1671,
+   "strength": "code"
+  },
+  {
+   "case": "EX-03",
+   "endpoint": "GET /api/task-management/projects/{d2_project}",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2104,
+   "strength": "code"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1986,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1352,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1900,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1828,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1456,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1505,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1683,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1408,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1670,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-03x",
+   "endpoint": "GET /api/task-management/projects/{d2_project} (another tenant's id)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 3019,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04",
+   "endpoint": "GET /api/task-management/projects/{dp_project}",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1691,
+   "strength": "code"
+  },
+  {
+   "case": "EX-04",
+   "endpoint": "GET /api/task-management/projects/{dp_project}",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1401,
+   "strength": "code"
+  },
+  {
+   "case": "EX-04",
+   "endpoint": "GET /api/task-management/projects/{dp_project}",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1512,
+   "strength": "code"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1610,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2108,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2229,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1285,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1598,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1549,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1369,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1413,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1321,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2713,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 3533,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 7475,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-04x",
+   "endpoint": "GET /api/task-management/projects/{dp_project} (another tenant's id)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 4348,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05",
+   "endpoint": "GET /api/task-management/projects/{a_project}",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-05",
+   "endpoint": "GET /api/task-management/projects/{a_project}",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-05",
+   "endpoint": "GET /api/task-management/projects/{a_project}",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-05",
+   "endpoint": "GET /api/task-management/projects/{a_project}",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-05",
+   "endpoint": "GET /api/task-management/projects/{a_project}",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-05",
+   "endpoint": "GET /api/task-management/projects/{a_project}",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-05",
+   "endpoint": "GET /api/task-management/projects/{a_project}",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 3029,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1700,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2022,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1955,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2593,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1725,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1658,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1488,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 5290,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 3066,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2053,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1971,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1931,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1775,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1922,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-05x",
+   "endpoint": "GET /api/task-management/projects/{a_project} (another tenant's id)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1508,
+   "strength": "contract"
+  },
+  {
+   "case": "EX-06",
+   "endpoint": "GET /api/task-management/projects/999999999 (no such project)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1783,
+   "strength": "code"
+  },
+  {
+   "case": "EX-06",
+   "endpoint": "GET /api/task-management/projects/999999999 (no such project)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1616,
+   "strength": "code"
+  },
+  {
+   "case": "EX-06",
+   "endpoint": "GET /api/task-management/projects/999999999 (no such project)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1973,
+   "strength": "code"
+  },
+  {
+   "case": "EX-06",
+   "endpoint": "GET /api/task-management/projects/999999999 (no such project)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1590,
+   "strength": "code"
+  },
+  {
+   "case": "EX-06",
+   "endpoint": "GET /api/task-management/projects/999999999 (no such project)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "EX-06",
+   "endpoint": "GET /api/task-management/projects/999999999 (no such project)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Ar",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Ar",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Ar",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Ar",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Ar",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Ar",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Ar",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1725,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1531,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1664,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1654,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1968,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1535,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1854,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1772,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1669,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1461,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1679,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1325,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1279,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1332,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1649,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Arx",
+   "endpoint": "GET /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1923,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Awx",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Awx",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Awx",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1708,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Awx",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1374,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Awx",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1318,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Awx",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1990,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Awx",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1635,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-Awx",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (another tenant's task)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1546,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1r",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1808,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1r",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1294,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1r",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1421,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1r",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1508,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1r",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1936,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1r",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1556,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1r",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1549,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1752,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1433,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1768,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1632,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1350,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1208,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1425,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1415,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1rx",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1720,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2642,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1550,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2335,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1790,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 2255,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 2400,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 2098,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1wx",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1wx",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1wx",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1wx",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1772,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1wx",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2091,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1wx",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 3987,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D1wx",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (another tenant's task)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 6821,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2r",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2899,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2r",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 3381,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2r",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2011,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2r",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2378,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2r",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2370,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2r",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2000,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2720,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2419,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2869,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1812,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1891,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2077,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 3084,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2951,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2064,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2rx",
+   "endpoint": "GET /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2647,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2w",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (own tenant)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2491,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2w",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (own tenant)",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2710,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2w",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (own tenant)",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2637,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2w",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (own tenant)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2319,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2w",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (own tenant)",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 2131,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2w",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (own tenant)",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 2057,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2wx",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2wx",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2wx",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2wx",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2062,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2wx",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2891,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2wx",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2983,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-D2wx",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (another tenant's task)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2710,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPr",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1868,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-DPr",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2871,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-DPr",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1914,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2278,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2132,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2636,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2548,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1975,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1448,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2074,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2150,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2067,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2956,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 3284,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2256,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPrx",
+   "endpoint": "GET /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2659,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPw",
+   "endpoint": "PUT /api/task-management/workspace/{dp_task}/schedule (own tenant)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 3047,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-DPw",
+   "endpoint": "PUT /api/task-management/workspace/{dp_task}/schedule (own tenant)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 3528,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-DPw",
+   "endpoint": "PUT /api/task-management/workspace/{dp_task}/schedule (own tenant)",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 3256,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-DPwx",
+   "endpoint": "PUT /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPwx",
+   "endpoint": "PUT /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPwx",
+   "endpoint": "PUT /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPwx",
+   "endpoint": "PUT /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2567,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPwx",
+   "endpoint": "PUT /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2201,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPwx",
+   "endpoint": "PUT /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2530,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-DPwx",
+   "endpoint": "PUT /api/task-management/workspace/{dp_task}/schedule (another tenant's task)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2523,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-06",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (start after due)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 1799,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-06",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (start after due)",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 1857,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-06",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (start after due)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 2332,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-06",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (start after due)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 2031,
+   "strength": "contract"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2740,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2355,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1995,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2620,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 3237,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1913,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2504,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1993,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1922,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2225,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 3671,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 5023,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 18823,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 19508,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 12648,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-01",
+   "endpoint": "GET /api/task-management/dependencies",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 9067,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 8987,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 8713,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 9828,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 12322,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 17684,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 13341,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 13492,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 10000,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 8201,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 6994,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 4392,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 3443,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 6226,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 3996,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 3557,
+   "strength": "code"
+  },
+  {
+   "case": "DEP-02",
+   "endpoint": "POST /api/task-management/dependencies (empty body)",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 3642,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    422
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 3962,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 3946,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 3484,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 3163,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 3296,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 2439,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 2212,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    422
+   ],
+   "got": 422,
+   "why": "",
+   "ms": 2301,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    403
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 1975,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 2364,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 2135,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 1959,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 1708,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 2009,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 2019,
+   "strength": "code"
+  },
+  {
+   "case": "MS-01",
+   "endpoint": "POST /api/task-management/milestones (empty body)",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 2227,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    200
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2375,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1748,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2055,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2668,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2631,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2796,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 3451,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2473,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2227,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2177,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2268,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2203,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1560,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2716,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2342,
+   "strength": "code"
+  },
+  {
+   "case": "WS-01",
+   "endpoint": "GET /api/task-management/workspace",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2307,
+   "strength": "code"
+  },
+  {
+   "case": "WS-02",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2906,
+   "strength": "code"
+  },
+  {
+   "case": "WS-02",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2508,
+   "strength": "code"
+  },
+  {
+   "case": "WS-02",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2435,
+   "strength": "code"
+  },
+  {
+   "case": "WS-02",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2242,
+   "strength": "code"
+  },
+  {
+   "case": "WS-02",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 3284,
+   "strength": "code"
+  },
+  {
+   "case": "WS-02",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2516,
+   "strength": "code"
+  },
+  {
+   "case": "WS-02",
+   "endpoint": "GET /api/task-management/workspace/{d1_task}",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 2334,
+   "strength": "code"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "a_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "a_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "a_agent1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "a_agent2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "a_sales",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "a_dev",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "a_plain",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "b_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "b_lead",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "b_agent",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "b_eng",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "c_admin",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "c_emp1",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "c_emp2",
+   "outcome": "SKIPPED",
+   "expected": [
+    404
+   ],
+   "got": null,
+   "why": "no token for this persona in the session file(s) given",
+   "ms": null,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2079,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1838,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1614,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2044,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1799,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2440,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2326,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 1903,
+   "strength": "contract"
+  },
+  {
+   "case": "WS-02x",
+   "endpoint": "GET /api/task-management/workspace/{d1_task} (another tenant's task)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    404
+   ],
+   "got": 404,
+   "why": "",
+   "ms": 2310,
+   "strength": "contract"
+  }
+ ]
+}

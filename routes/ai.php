@@ -15,8 +15,14 @@ use App\Http\Controllers\AI\AiModuleRegistryController;
 use App\Http\Controllers\AI\AskController;
 use App\Http\Controllers\AI\CapabilityController;
 use App\Http\Controllers\AI\ChatArtifactsController;
+use App\Http\Controllers\AI\CompetencyRelationshipAnalyticsController;
 use App\Http\Controllers\AI\EvaluationController;
+use App\Http\Controllers\AI\EvidenceRagController;
+use App\Http\Controllers\AI\GraphBrowserController;
+use App\Http\Controllers\AI\GraphHealthController;
+use App\Http\Controllers\AI\ContextGraphController;
 use App\Http\Controllers\AI\RecommendationController;
+use App\Http\Controllers\AI\SharedContextController;
 use App\Http\Controllers\AI\UsageController;
 use App\Http\Controllers\AI\WorkspaceController;
 use App\Http\Middleware\AiAuth;
@@ -241,6 +247,21 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
         });
 
         /*
+        | Shared Evidence Contract — the evidence-backed "ask" endpoint.
+        |
+        | Retrieves over DocumentSearchService (+ GraphRagRetriever when
+        | job_role_id is given), wraps the result in the shared
+        | RagEvidenceItem contract, and answers only from what was actually
+        | retrieved, with citations validated against it. Gated on the same
+        | capability as the AI & Intelligence console's "Knowledge & RAG"
+        | row — this is that capability's feature surface, not its
+        | reporting view (CapabilityController::show('knowledge-rag')).
+        */
+        Route::middleware('platformright:' . $aiCapabilityLinks['knowledge-rag'] . ',view')->group(function () {
+            Route::post('/evidence/ask', [EvidenceRagController::class, 'ask']);
+        });
+
+        /*
         | Recommendation Engine — the approval gate.
         |
         | `pending` is the work queue; `show` returns the reasoning step and the
@@ -261,6 +282,122 @@ Route::prefix(config('ai.route_prefix', 'api/ai'))
                 ->where('recommendation', '[0-9a-fA-F\-]{36}');
             Route::post('/recommendations/{recommendation}/defer', [RecommendationController::class, 'defer'])
                 ->where('recommendation', '[0-9a-fA-F\-]{36}');
+        });
+
+        /*
+        | Knowledge Graph — real, synchronized Neo4j data, browsable by family
+        | (GraphSchema's 6-family taxonomy) and by individual label. Backs
+        | both the Centralized Explorer here (/ai/knowledge-graph) and the
+        | Decentralized Module Graphs under Platform Services — one engine,
+        | gated by the same existing capability link, no new menu row needed.
+        |
+        | `uid` route params allow a permissive shape (`g2g:<Label>:<tenant>:<pk>`,
+        | colons included) since GraphSchema::key() always returns 'uid'.
+        |
+        | A SECOND gate, for Enterprise Brain's 4 cross-reference labels only,
+        | is NOT expressed here as middleware — those labels are reachable via
+        | several of these same generic routes (/search, /labels/{label}/graph,
+        | /path, /nodes/{label}/{uid}), not a route of their own this prefix
+        | group could middleware-gate without affecting every other label too.
+        | See GraphBrowserController's class docblock: it checks
+        | `/ai/knowledge-graph/enterprise-brain,view` itself, per request, only
+        | when the resolved label(s) actually are one of the 4.
+        */
+        Route::middleware('platformright:' . $aiCapabilityLinks['knowledge-graph'] . ',view')
+            ->prefix('knowledge-graph')
+            ->group(function () {
+                Route::get('/health', [GraphBrowserController::class, 'health']);
+                Route::get('/inventory', [GraphBrowserController::class, 'inventory']);
+                Route::get('/modules', [GraphBrowserController::class, 'modules']);
+                Route::get('/modules/{family}/submodules', [GraphBrowserController::class, 'submodules'])->where('family', '[a-z_]+');
+                Route::get('/modules/{family}/graph', [GraphBrowserController::class, 'familyGraph'])->where('family', '[a-z_]+');
+                Route::get('/modules/{family}/sync-health', [GraphBrowserController::class, 'syncHealth'])->where('family', '[a-z_]+');
+                Route::get('/labels/{label}/graph', [GraphBrowserController::class, 'graph'])->where('label', '[A-Za-z]+');
+                Route::get('/labels-graph', [GraphBrowserController::class, 'labelsGraph']);
+                Route::get('/search', [GraphBrowserController::class, 'search']);
+                Route::get('/path', [GraphBrowserController::class, 'path']);
+                // Validates the resolved path is a legal organization-to-role-to-capability
+                // chain (GraphPathTemplates), not merely a path between two known labels —
+                // the literal "validate organization-to-role-to-capability paths" requirement
+                // the generic /path above does not enforce on its own.
+                Route::get('/path/organization-role-capability', [GraphBrowserController::class, 'templatedPath']);
+                Route::get('/nodes/{label}/{uid}', [GraphBrowserController::class, 'nodeDetail'])
+                    ->where('label', '[A-Za-z]+')
+                    ->where('uid', '[^/]+');
+
+                /*
+                | Epic 5 — Intelligent Relationship Discovery & Graph Analytics. Same
+                | capability gate as the rest of this group: analysing the graph is this
+                | console's own feature, not a separate right. Every underlying service
+                | returns an honest {available:false,...} shape on a Neo4j failure rather
+                | than throwing, so these routes need no special error handling of their own.
+                */
+                Route::get('/analytics/competency-relationships', [CompetencyRelationshipAnalyticsController::class, 'discover']);
+                Route::get('/analytics/competency-centrality', [CompetencyRelationshipAnalyticsController::class, 'centrality']);
+                Route::get('/analytics/capability-probe', [CompetencyRelationshipAnalyticsController::class, 'capabilities']);
+            });
+
+        /*
+        | Epic 6 — Knowledge Graph Health Monitoring & Self-Improvement.
+        |
+        | The dashboard is a read, gated the same as every other Knowledge Graph
+        | read above. Governance writes (propose/approve/reject/apply/rollback)
+        | are deliberately NOT behind that same `,view` right — approving a
+        | correction to the live graph is a materially bigger permission than
+        | being allowed to browse it, so it rides its own access_link
+        | (`/ai/knowledge-graph-health`, seeded by
+        | `2026_12_21_000004_add_knowledge_graph_health_menu_entries.php`) at the
+        | `add`/`edit` action tiers rather than borrowing `,view`'s link at a
+        | different action — a caller who only has `knowledge-graph,view` must
+        | NOT be able to approve/apply/rollback a correction just because they
+        | can browse the graph.
+        */
+        Route::middleware('platformright:' . $aiCapabilityLinks['knowledge-graph'] . ',view')
+            ->prefix('knowledge-graph/health')
+            ->group(function () {
+                Route::get('/dashboard', [GraphHealthController::class, 'dashboard']);
+            });
+
+        Route::prefix('knowledge-graph/health')->group(function () {
+            Route::middleware('platformright:/ai/knowledge-graph-health,add')->group(function () {
+                Route::post('/proposals', [GraphHealthController::class, 'propose']);
+            });
+
+            Route::middleware('platformright:/ai/knowledge-graph-health,edit')->group(function () {
+                Route::post('/proposals/{proposalId}/approve', [GraphHealthController::class, 'approve']);
+                Route::post('/proposals/{proposalId}/reject', [GraphHealthController::class, 'reject']);
+                Route::post('/proposals/{proposalId}/apply', [GraphHealthController::class, 'apply']);
+                Route::post('/proposals/{proposalId}/rollback', [GraphHealthController::class, 'rollback']);
+            });
+        });
+
+        /*
+        | Context Graph — decision/recommendation evidence provenance.
+        | Assembles RecommendationRepository::explain(), the real decision
+        | history already written by RecommendationController::decide(), and
+        | (when resolvable) a genuine Neo4j anchor — never a guess. Same
+        | capability gate as Knowledge Graph: this is its second facet, not a
+        | separate capability.
+        */
+        Route::middleware('platformright:' . $aiCapabilityLinks['knowledge-graph'] . ',view')->group(function () {
+            Route::get('/context-graph/{recommendation}', [ContextGraphController::class, 'show'])
+                ->where('recommendation', '[0-9a-fA-F\-]{36}');
+        });
+
+        /*
+        | Shared Context — the cross-product `ContextAssemblyContract`
+        | (next_lms_erp/docs/context-graph/CONTEXT_LAYER_DESIGN.md §5),
+        | assembled by `App\Domain\SharedContext\ContextAssembler`. Third
+        | facet of the same `knowledge-graph` capability: Knowledge Graph
+        | browses the graph itself, Context Graph shows one recommendation's
+        | evidence provenance, and this assembles the bounded Context Object
+        | for a named Person/Department (optionally narrowed by a task_id
+        | naming a recommendation) — same gate, same identity discipline.
+        */
+        Route::middleware('platformright:' . $aiCapabilityLinks['knowledge-graph'] . ',view')->group(function () {
+            Route::get('/shared-context/{entityType}/{entityId}', [SharedContextController::class, 'show'])
+                ->where('entityType', '[A-Za-z]+')
+                ->where('entityId', '[0-9]+');
         });
 
         /*

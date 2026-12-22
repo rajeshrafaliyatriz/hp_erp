@@ -64,6 +64,21 @@ class PlatformRegistry
         return (array) config('platform_services.escalation_actions', []);
     }
 
+    /**
+     * What the Approvals screen OFFERS a person for "when the time is up": the automatic approve and reject only while the switch behind them is on
+     * (`ApprovalEngine::autoDecisionsEnabled()`, off by default and switched on only by a deliberate environment line). Offering a choice that is then refused on save is a
+     * control that does not work (the owner, 15 Dec 2026: "nothing half-done"); the day the switch is on, they appear again. `escalationActions()` stays the FULL list: it is
+     * what validation compares against, so the refusal sentence for a chain saved with one of them does not change, and a chain that already carries one still loads.
+     *
+     * @return array<string, mixed>
+     */
+    public function offeredEscalationActions(): array
+    {
+        $all = $this->escalationActions();
+
+        return ApprovalEngine::autoDecisionsEnabled() ? $all : array_diff_key($all, array_flip(['auto_approve', 'auto_reject']));
+    }
+
     /** @return array<string, mixed> */
     public function scheduledTasks(): array
     {
@@ -264,7 +279,7 @@ class PlatformRegistry
             'components' => $components,
             'workflows' => $workflows,
             'approver_types' => $this->options($this->approverTypes()),
-            'escalation_actions' => $this->options($this->escalationActions()),
+            'escalation_actions' => $this->options($this->offeredEscalationActions()),
             'custom_field_tables' => $this->options($this->customFieldTables()),
         ];
     }

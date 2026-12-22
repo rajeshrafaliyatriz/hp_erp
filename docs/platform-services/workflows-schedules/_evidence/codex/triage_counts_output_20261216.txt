@@ -1,0 +1,14 @@
+== dev (mysql) 10.11.9-MariaDB-log | now 2026-12-16 12:05:48
+  WS-002 jobs: [{"total":8,"attempted":"0","oldest":"2026-10-06 14:12:28"}]
+  WS-002 failed_jobs: [{"total":2}]
+  WS-003 events: [{"total":7812,"without_delivery":"3308"}]
+  WS-003 last delivery: ERROR SQLSTATE[42S22]: Column not found: 1054 Unknown column 'created_at' in 'field list' (Connection: mysql, Host: 202.47.117.220, Port: 3306, Database: hp_erp, SQL:
+  WS-004 ledger by status: [{"status":null,"n":25,"last_start":"2026-12-16 03:50:17.676"},{"status":"failed","n":13,"last_start":"2026-12-09 05:15:00.475"},{"status":"ok","n":111,"last_start":"2026-12-15 08:17:03.832"},{"status":"skipped","n":93,"last_start":"
+  WS-004 left open > 1 day: [{"n":0}]
+== db3 (live) 10.1.48-MariaDB | now 2026-12-16 12:05:35
+  WS-002 jobs: [{"total":8,"attempted":"0","oldest":"2026-10-06 14:12:28"}]
+  WS-002 failed_jobs: [{"total":0}]
+  WS-003 events: [{"total":2810,"without_delivery":"0"}]
+  WS-003 last delivery: ERROR SQLSTATE[42S22]: Column not found: 1054 Unknown column 'created_at' in 'field list' (Connection: live, Host: 128.199.17.97, Port: 3306, Database: hp_erp, SQL: S
+  WS-004 ledger by status: [{"status":"ok","n":474,"last_start":"2026-12-16 06:30:11.274"},{"status":"skipped","n":20,"last_start":"2026-12-16 06:00:02.247"}]
+  WS-004 left open > 1 day: [{"n":0}]

@@ -1,0 +1,9 @@
+# What Employee 35 sees in My Tasks for the CRM-made tasks, with where each opens. 09:42:03 UTC
+4621 | Follow up with Key E2E-Reverify-Company (Tapovan Vidya Vihar)    | Contact                | /module/crm/marketing/contacts/20
+4622 | Manage account: Tapovan Vidya Vihar                              | Organization           | /module/crm/marketing/organizations/135
+4623 | Work opportunity: L. P. Savani Academy - ScholarClone ERP Suite  | Opportunity            | /module/crm/sales/opportunities/268
+4624 | Fulfil sales order SO-KESQQKTW: ScholarClone ERP Proposal - L. P | Sales order            | /module/crm/sales/sales-orders/40
+4625 | Run campaign: Gujarat K-12 Digital Transformation 2026           | Campaign               | /module/crm/marketing/campaigns/12
+4626 | Reach out to Rangarajan Seshadri (Neeyamo)                       | Outreach person        | /signals/outreach?view=people&person=4
+4627 | Work outreach company: NEC Corporation India Pvt. Ltd.           | Outreach company       | /signals/outreach/1
+4628 | Follow up quote QT-CJWI4VFF: ScholarClone ERP Proposal - L. P. S | Quote                  | /module/crm/sales/quotes/70

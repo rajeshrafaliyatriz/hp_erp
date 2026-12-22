@@ -1,0 +1,25 @@
+{
+    "deleted": {
+        "personal_access_tokens": 10,
+        "tblgroupwise_rights_g2g": 378,
+        "g2g_automation_run_step": 5,
+        "g2g_automation_run": 5,
+        "g2g_automation_version": 7,
+        "g2g_automation": 7,
+        "academic_year": 2,
+        "g2g_event_delivery": 9,
+        "g2g_event": 26,
+        "hrms_departments": 3,
+        "tbluser": 10,
+        "tbluserprofilemaster": 7,
+        "school_setup": 2,
+        "g2g_automation_heartbeat (this machine only)": 1
+    },
+    "left_behind": [],
+    "count_differences_vs_before_seeding": {
+        "g2g_event": {
+            "before": 7686,
+            "now": 7697
+        }
+    }
+}

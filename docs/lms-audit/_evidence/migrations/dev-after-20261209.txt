@@ -1,0 +1,47 @@
+===== mysql: web.triz.co.in / 10.11.9-MariaDB-log
+  recorded batch 521  2027_01_10_095000_add_sessions_count_to_lms_course_settings
+  recorded batch 522  2027_01_10_095100_add_completed_at_to_lms_course_enroll
+  recorded batch 523  2027_01_10_095200_create_lms_course_completion_history_table
+  recorded batch 524  2027_01_10_100000_add_content_version_to_sub_std_map
+  recorded batch 525  2027_01_10_100100_create_lms_course_versions_table
+  recorded batch 526  2027_01_10_100200_add_completed_version_to_lms_course_enroll
+  recorded batch 527  2027_01_10_100300_add_course_version_to_lms_certificates
+
+CREATE TABLE `lms_course_completion_history` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `course_id` bigint(20) unsigned NOT NULL,
+  `course_version` int(11) DEFAULT NULL,
+  `completed_at` datetime NOT NULL,
+  `source` varchar(20) NOT NULL,
+  `certificate_id` bigint(20) unsigned DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_lcch_user_course` (`sub_institute_id`,`user_id`,`course_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+CREATE TABLE `lms_course_versions` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `course_id` bigint(20) unsigned NOT NULL,
+  `version` int(10) unsigned NOT NULL,
+  `change_note` varchar(500) DEFAULT NULL,
+  `after_completion` varchar(10) NOT NULL DEFAULT 'none',
+  `lesson_count` int(11) NOT NULL DEFAULT 0,
+  `content_hash` char(40) NOT NULL,
+  `quiz_paper_id` bigint(20) unsigned DEFAULT NULL,
+  `published_by` bigint(20) unsigned DEFAULT NULL,
+  `published_at` datetime NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_lcv_course_version` (`sub_institute_id`,`course_id`,`version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+  lms_course_settings.sessions_count: tinyint(1) null=NO default='1' extra=''  values: 1x8
+  lms_course_enroll.completed_at: datetime null=YES default='NULL' extra=''  values: NULLx1496
+  lms_course_enroll.completed_version: int(10) unsigned null=YES default='NULL' extra=''  values: NULLx1496
+  sub_std_map.content_version: int(10) unsigned null=NO default='1' extra=''  values: 1x98
+  lms_certificates.course_version: int(10) unsigned null=YES default='NULL' extra=''  values: NULLx3
+
+  new tables rows: history=0 versions=0

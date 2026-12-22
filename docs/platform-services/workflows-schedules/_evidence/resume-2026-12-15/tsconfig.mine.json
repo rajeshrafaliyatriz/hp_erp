@@ -1,0 +1,30 @@
+{
+  "extends": "C:/Users/MILAN/Downloads/g2gv0/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "tsBuildInfoFile": null
+  },
+  "include": [
+    "C:/Users/MILAN/Downloads/g2gv0/components/domain/automation/**/*",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/automation/**/*",
+    "C:/Users/MILAN/Downloads/g2gv0/app/platform-services/workflow/engine/**/*",
+    "C:/Users/MILAN/Downloads/g2gv0/app/platform-services/scheduler/page.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/platform/automations.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/platform/automations.test.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/platform/scheduler.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/app/platform-services/workflow/page.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/app/platform-services/workflow/_components/WorkflowTabs.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/platform/workflow-tabs*.ts*",
+    "C:/Users/MILAN/Downloads/g2gv0/app/platform-services/my-workflows/**/*",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/platform/my-workflows-screen.test.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/app/platform-services/workflow/**/*",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/platform/approvals.ts",
+    "C:/Users/MILAN/Downloads/g2gv0/lib/platform/my-approvals-screen.test.tsx",
+    "C:/Users/MILAN/Downloads/g2gv0/app/platform-services/my-approvals/page.tsx"
+  ],
+  "exclude": [
+    "C:/Users/MILAN/Downloads/g2gv0/node_modules",
+    "C:/Users/MILAN/Downloads/g2gv0/.next"
+  ]
+}

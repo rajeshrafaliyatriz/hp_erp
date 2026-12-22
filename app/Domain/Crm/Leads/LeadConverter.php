@@ -3,6 +3,7 @@
 namespace App\Domain\Crm\Leads;
 
 use App\Domain\Crm\Contacts\ContactPrimary;
+use App\Domain\Crm\Geo\CrmPlace;
 use App\Domain\Crm\Sales\OpportunityStageHistory;
 use App\Domain\Gtm\GtmAudit;
 use App\Domain\Money\Currencies;
@@ -78,19 +79,22 @@ final class LeadConverter
                 // The caller chose a company of this organisation (LeadConversionOptions::problem checked it): nothing is made and no name is matched.
                 $organizationId = (int) $opts['existing_organization_id'];
             } elseif ($createOrganization && $organizationName) {
-                $made = ConversionRecords::organization($tenant, $actorId, $assignedTo, (string) $organizationName, [
+                // The lead's place travels with it (Region > State > City): the ids are COPIED from the lead's own row beside the words (the organisation's words are 50 characters
+                // wide, the lead's 191, and the live database cuts silently, so they are cut here).
+                $facts = [
                     'industry' => $opts['industry'] ?? $lead->industry,
                     'phone' => $lead->phone,
                     'fax' => $lead->fax,
                     'rating' => $lead->rating,
                     'website' => $lead->website,
-                    'billing_city' => $lead->city,
-                    'billing_state' => $lead->state,
-                    'billing_country' => $lead->country,
-                    'billing_code' => $lead->postal_code,
+                    'billing_city' => self::cut($lead->city, 50),
+                    'billing_state' => self::cut($lead->state, 50),
+                    'billing_country' => self::cut($lead->country, 50),
+                    'billing_code' => self::cut($lead->postal_code, 30),
                     'billing_street' => $lead->street,
                     'billing_po_box' => $lead->po_box,
-                ]);
+                ];
+                $made = ConversionRecords::organization($tenant, $actorId, $assignedTo, (string) $organizationName, $facts + CrmPlace::copy('lead', $lead, 'organization', $facts));
                 $organizationId = $made['id'];
                 $organizationFresh = $made['fresh'];
             }
@@ -102,7 +106,7 @@ final class LeadConverter
                     $contactSkipped = true;
                 } else {
                     $contactFresh = true;
-                    $contactId = ConversionRecords::contact($tenant, $actorId, $assignedTo, $organizationId ? (int) $organizationId : null, [
+                    $person = [
                         'salutation' => $lead->salutation,
                         'first_name' => $lead->first_name,
                         'last_name' => $lead->last_name,
@@ -114,14 +118,15 @@ final class LeadConverter
                         'fax' => $lead->fax,
                         'lead_source' => $lead->lead_source,
                         'email_opt_out' => $lead->email_opt_out,
-                        'mailing_city' => $lead->city,
-                        'mailing_state' => $lead->state,
-                        'mailing_country' => $lead->country,
-                        'mailing_code' => $lead->postal_code,
+                        'mailing_city' => self::cut($lead->city, 50),
+                        'mailing_state' => self::cut($lead->state, 50),
+                        'mailing_country' => self::cut($lead->country, 50),
+                        'mailing_code' => self::cut($lead->postal_code, 30),
                         'mailing_street' => $lead->street,
                         'mailing_po_box' => $lead->po_box,
                         'description' => $lead->description,
-                    ]);
+                    ];
+                    $contactId = ConversionRecords::contact($tenant, $actorId, $assignedTo, $organizationId ? (int) $organizationId : null, $person + CrmPlace::copy('lead', $lead, 'contact', $person));
                 }
             }
 
@@ -144,6 +149,7 @@ final class LeadConverter
                 $opportunityId = ConversionRecords::opportunity(
                     $tenant, $actorId, $assignedTo, $dealName, $organizationId ? (int) $organizationId : null, $lead->lead_source, $opts['opportunity'],
                     ['product_master_id' => $lead->product_master_id ?? null, 'campaign_id' => $lead->campaign_id ?? null], $contactId ? (int) $contactId : null,
+                    CrmPlace::copy('lead', $lead, 'opportunity'),
                 );
             }
 
@@ -188,6 +194,12 @@ final class LeadConverter
         }
 
         return $result;
+    }
+
+    /** A place word cut to the width of the column it is copied into (null stays null): the lead's words are 191 wide, the organisation's and the contact's 50 (30 for a postal code). */
+    private static function cut(mixed $value, int $width): ?string
+    {
+        return $value === null ? null : mb_substr((string) $value, 0, $width);
     }
 
     /**

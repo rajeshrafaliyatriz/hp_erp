@@ -1,0 +1,84 @@
+{
+  "mutants": 6,
+  "caught": 5,
+  "errors": 0,
+  "files_restored_byte_for_byte": true,
+  "results": [
+    {
+      "mutant": "BASELINE (no mutation)",
+      "rc": 0,
+      "output": "OK (106 tests, 1503 assertions)",
+      "seconds": 87
+    },
+    {
+      "number": 1,
+      "mutant": "a holder of the Department Management row alone is refused at the gate of the old definition routes (the second row is dropped from the gate)",
+      "file": "OldDoors.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 69, Assertions: 637, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\OldDoorsTest::test_every_definition_route_asks_for_the_right_of_its_own_verb_and_a_run_route_asks_for_none"
+      ],
+      "seconds": 69
+    },
+    {
+      "number": 2,
+      "mutant": "a person whose role may take a step still opens the run after it has finished or been cancelled",
+      "file": "OldDoors.php",
+      "caught": false,
+      "tree_clean_of_other_mutants": true,
+      "output": "OK (106 tests, 1503 assertions)",
+      "first_failing": [],
+      "seconds": 62
+    },
+    {
+      "number": 3,
+      "mutant": "the old run list shows every run that has ANY assigned step, not only the ones that are the person's",
+      "file": "OldDoors.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 19, Assertions: 169, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\CharacterizationFixedOnPurposeTest::test_a_run_a_person_has_no_part_in_is_not_found_by_every_action"
+      ],
+      "seconds": 12
+    },
+    {
+      "number": 4,
+      "mutant": "everybody is treated as a holder of Edit, so anybody who can see a run may complete a step for somebody else (with a reason)",
+      "file": "OldDoors.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 50, Assertions: 426, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\CharacterizationTest::test_a_step_assigned_to_somebody_else_cannot_be_completed_by_another_person"
+      ],
+      "seconds": 18
+    },
+    {
+      "number": 5,
+      "mutant": "an organisation-wide or module run can be reached through the old run routes (department_id > 0 dropped from findRun)",
+      "file": "DepartmentProcessRunController.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 17, Assertions: 129, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\CharacterizationFixedOnPurposeTest::test_a_process_that_belongs_to_no_department_is_not_reachable_through_the_department_routes"
+      ],
+      "seconds": 7
+    },
+    {
+      "number": 6,
+      "mutant": "a run can be started through the old route from an organisation-wide or module process (department_id > 0 dropped from start)",
+      "file": "DepartmentProcessRunController.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 17, Assertions: 125, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\CharacterizationFixedOnPurposeTest::test_a_process_that_belongs_to_no_department_is_not_reachable_through_the_department_routes"
+      ],
+      "seconds": 7
+    }
+  ]
+}

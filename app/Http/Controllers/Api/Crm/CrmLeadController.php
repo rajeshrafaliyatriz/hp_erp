@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Crm;
 
 use App\Domain\Campaigns\CampaignLinks;
 use App\Domain\Campaigns\CampaignNames;
+use App\Domain\Crm\Geo\CrmPlace;
 use App\Domain\Crm\Leads\LeadAssigner;
 use App\Domain\Crm\Leads\LeadActivity;
 use App\Domain\Crm\Leads\LeadConsentFilter;
@@ -16,6 +17,7 @@ use App\Domain\Crm\Leads\LeadLinks;
 use App\Domain\Crm\Leads\LeadScorer;
 use App\Domain\Crm\Leads\LeadSignalEvidence;
 use App\Domain\Facts\ConsentGate;
+use App\Domain\Geo\GeoFilter;
 use App\Domain\ProductMaster\ProductFacet;
 use App\Support\ColumnExists;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
@@ -125,6 +127,12 @@ class CrmLeadController extends Controller
             $consent === 'blocked' ? $query->whereIn('id', $blocked) : $query->whereNotIn('id', $blocked);
         }
 
+        // Region / State / City (GEO-CONTRACT 2.2): zone, state and city AND with the search and every filter above. The facets count the rows that pass all of THOSE and
+        // not the place itself, so an option never promises rows it does not give. Both are skipped on a host whose leads table has no place columns yet.
+        $geo = GeoFilter::fromInput($request);
+        $geoFacets = CrmPlace::facets($request, $geo, 'lead', $query, 'crm_leads.state_id', 'crm_leads.city_id');
+        CrmPlace::filter($geo, 'lead', $query, 'crm_leads.state_id', 'crm_leads.city_id');
+
         $sortableColumns = [
             'first_name', 'last_name', 'company', 'email', 'lead_status',
             'lead_source', 'rating', 'lead_score', 'created_at',
@@ -157,7 +165,7 @@ class CrmLeadController extends Controller
                     'total' => $total,
                 ],
             ],
-        ]);
+        ] + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : []));
     }
 
     public function show(Request $request, int $id): JsonResponse
@@ -209,8 +217,9 @@ class CrmLeadController extends Controller
         if ($request->has('productMasterId') && $request->input('productMasterId') === '') {
             $request->merge(['productMasterId' => null]);
         }
+        CrmPlace::normalise($request, 'lead');
 
-        $validator = Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), CrmPlace::rules('lead') + [
             'lastName' => 'required|string|max:191',
             'company' => 'nullable|string|max:191',
             'email' => 'nullable|email|max:191',
@@ -255,6 +264,12 @@ class CrmLeadController extends Controller
         }
 
         $data = $this->payload($request, $identity['sub_institute_id']);
+        // The place (GEO-CONTRACT 2.3): the picker's ids, or the typed words resolved to ids; a place that does not exist is refused, not ignored.
+        $place = CrmPlace::forWrite('lead', $request->all(), $data);
+        if ($place['problem'] !== null) {
+            return response()->json(CrmPlace::problemBody($place['problem']), 422);
+        }
+        $data = $place['attributes'] + $data;
         $data['assigned_to'] = $assignedTo;
         if ($campaign['id'] !== null) {
             $data['campaign_id'] = $campaign['id'];
@@ -298,8 +313,9 @@ class CrmLeadController extends Controller
         if ($request->has('productMasterId') && $request->input('productMasterId') === '') {
             $request->merge(['productMasterId' => null]);
         }
+        CrmPlace::normalise($request, 'lead');
 
-        $validator = Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), CrmPlace::rules('lead') + [
             'lastName' => 'sometimes|required|string|max:191',
             'email' => 'nullable|email|max:191',
             'secondaryEmail' => 'nullable|email|max:191',
@@ -323,6 +339,12 @@ class CrmLeadController extends Controller
         // `campaign_id` is deliberately NOT read here (slice 9): the campaign a lead first came from is set when the lead is made and is never replaced by a
         // later request. payload() maps a fixed list of fields and campaign_id is not one of them, so naming a campaign in an update changes nothing.
         $data = $this->payload($request, $identity['sub_institute_id'], forUpdate: true);
+        // The place (GEO-CONTRACT 2.3): a pick replaces; changed words are re-resolved (and clear ids they no longer match); nothing said leaves the place alone.
+        $place = CrmPlace::forWrite('lead', $request->all(), $data, $existing);
+        if ($place['problem'] !== null) {
+            return response()->json(CrmPlace::problemBody($place['problem']), 422);
+        }
+        $data = $place['attributes'] + $data;
         $data['updated_by'] = $identity['user_id'];
         $data['updated_at'] = now();
 
@@ -491,6 +513,7 @@ class CrmLeadController extends Controller
             $blocked = LeadConsentFilter::blockedIds($query->clone(), (int) $identity['sub_institute_id']);
             $consent === 'blocked' ? $query->whereIn('id', $blocked) : $query->whereNotIn('id', $blocked);
         }
+        CrmPlace::filter(GeoFilter::fromInput($request), 'lead', $query, 'crm_leads.state_id', 'crm_leads.city_id');
 
         return $this->exportCsv($query, self::EXPORT_COLUMNS, 'leads.csv');
     }
@@ -536,7 +559,9 @@ class CrmLeadController extends Controller
                 $rowRequest->merge(['assignedTo' => null]);
             }
 
-            $rowValidator = Validator::make($rowRequest->all(), [
+            CrmPlace::normalise($rowRequest, 'lead');
+
+            $rowValidator = Validator::make($rowRequest->all(), CrmPlace::rules('lead') + [
                 'lastName' => 'required|string|max:191',
                 'email' => 'nullable|email|max:191',
                 'assignedTo' => 'nullable|integer',
@@ -567,6 +592,13 @@ class CrmLeadController extends Controller
             }
 
             $data = $this->payload($rowRequest, $identity['sub_institute_id']);
+            // A row's own place (ids, or words that resolve) is stored with it; a row naming a place that does not exist is reported, like any other bad cell.
+            $place = CrmPlace::forWrite('lead', $rowRequest->all(), $data);
+            if ($place['problem'] !== null) {
+                $results[] = ['row' => $index + 1, 'ok' => false, 'reason' => $place['problem']['message']];
+                continue;
+            }
+            $data = $place['attributes'] + $data;
             $data['assigned_to'] = $assignedTo;
             if ($campaign['id'] !== null) {
                 $data['campaign_id'] = $campaign['id'];
@@ -935,6 +967,8 @@ class CrmLeadController extends Controller
             'source_signal_id' => ($row->source_company_opportunity_id ?? null) ? (int) $row->source_company_opportunity_id : null,
             // Slice 9: the campaign that first touched this lead, `{id, name}`. Null where there is none, or where it is not this organisation's live campaign to show.
             'campaign' => $campaigns->campaign($row->campaign_id ?? null),
+            // Region > State > City (GEO-CONTRACT 2.3): the ids behind the words above; null where no place is recorded (or this host has no place columns yet).
+            ...CrmPlace::ids('lead', $row),
         ];
     }
 }

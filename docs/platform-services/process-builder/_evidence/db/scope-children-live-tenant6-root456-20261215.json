@@ -1,0 +1,105 @@
+{
+    "connection": "live",
+    "tenant": 6,
+    "admin_profile_id": 16,
+    "root": {
+        "id": 456,
+        "menu_name": "Support",
+        "access_link": "\/module\/crm\/support",
+        "status": 1,
+        "level": 1,
+        "sub_institute_id": "6"
+    },
+    "children": [
+        {
+            "id": 457,
+            "menu_name": "Tickets",
+            "access_link": "\/module\/crm\/support\/tickets",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        },
+        {
+            "id": 458,
+            "menu_name": "FAQ",
+            "access_link": "\/module\/crm\/support\/faq",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        },
+        {
+            "id": 459,
+            "menu_name": "Service Contracts",
+            "access_link": "\/module\/crm\/support\/service-contracts",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        },
+        {
+            "id": 460,
+            "menu_name": "Assets",
+            "access_link": "\/module\/crm\/support\/assets",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        },
+        {
+            "id": 461,
+            "menu_name": "SMS Notifier",
+            "access_link": "\/module\/crm\/support\/sms-notifier",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        },
+        {
+            "id": 462,
+            "menu_name": "Contacts",
+            "access_link": "\/module\/crm\/support\/contacts",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        },
+        {
+            "id": 463,
+            "menu_name": "Organizations",
+            "access_link": "\/module\/crm\/support\/organizations",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        },
+        {
+            "id": 470,
+            "menu_name": "Email Templates",
+            "access_link": "\/module\/crm\/support\/email-templates",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        },
+        {
+            "id": 471,
+            "menu_name": "Reports",
+            "access_link": "\/module\/crm\/support\/reports",
+            "status": 1,
+            "level": 2,
+            "deleted_at": null,
+            "sub_institute_id": "",
+            "admin_can_view": 1
+        }
+    ]
+}

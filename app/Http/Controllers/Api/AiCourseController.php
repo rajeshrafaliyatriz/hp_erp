@@ -8,6 +8,7 @@ use App\Models\build_with_AI\AiCourseOutline;
 use App\Models\school_setup\sub_std_mapModel;
 use App\Services\DeepSeekService;
 use App\Services\GammaService;
+use App\Services\Lms\CourseAssessmentGate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -210,9 +211,10 @@ class AiCourseController extends Controller
             $library = ['competencies' => [], 'kasba_items' => []];
 
             if ($jobroleIds->isNotEmpty() && $competencies->isEmpty()) {
-                $library['competencies'] = DB::table('competency')
-                    ->where('sub_institute_id', $tenant)
-                    ->whereNull('deleted_at')
+                // QF2b: an archived competency is not offered for a new course.
+                $library['competencies'] = \App\Support\Competency\CompetencyArchive::scopeNotArchived(
+                    DB::table('competency')->where('sub_institute_id', $tenant)->whereNull('deleted_at')
+                )
                     ->orderBy('name')
                     ->limit(500)
                     ->get(['id', 'name', 'code', 'status'])
@@ -1178,6 +1180,10 @@ class AiCourseController extends Controller
 
             $chapters = DB::table('chapter_master')->where('subject_id', $courseId)->count();
             $lessons = DB::table('content_master')->where('subject_id', $courseId)->count();
+
+            // S1 (LMS-040 family): a published AI course has lessons and no assessment, so the administrator's "Needs an assessment" alert is raised now, not at the next daily sweep.
+            // After the commit and never able to fail the publish.
+            app(CourseAssessmentGate::class)->syncQuietly((int) $subInstituteId, (int) $courseId, $actor !== null ? (int) $actor : null);
 
             return response()->json([
                 'status' => true,

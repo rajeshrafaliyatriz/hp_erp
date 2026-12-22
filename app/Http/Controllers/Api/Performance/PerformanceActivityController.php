@@ -59,6 +59,7 @@ class PerformanceActivityController extends Controller
 
         $query = DB::table('s_performance_activity_log as l')
             ->where('l.sub_institute_id', $tenant);
+        $this->narrowFeedToCaller($query, $context, $tenant);
 
         if ($reviewId = $this->activePerfFilter($request->input('review_id'))) {
             $query->where('l.review_id', $reviewId);
@@ -123,6 +124,30 @@ class PerformanceActivityController extends Controller
     }
 
     /**
+     * AU-016 (15 Dec 2026). The feed and the audit trail were tenant-only: any signed-in employee could read every review, rating and compensation entry of
+     * every colleague. Those who may read people's records (administrator, HR, executive, auditor, and the two line-management roles that already comment on
+     * reviews) still see the whole organisation; anybody else sees what they did themselves and what happened on their own review (as the employee or as its
+     * manager). The empty answer for them is therefore honest, not an error, and the screen keeps working.
+     */
+    private function narrowFeedToCaller($query, array $context, $tenant): void
+    {
+        if ($this->performanceElevated($context, SubjectAuthority::RECORD_READERS)) {
+            return;
+        }
+
+        $me = (int) ($context['user_id'] ?? 0);
+
+        $query->where(function ($q) use ($me, $tenant) {
+            $q->where('l.user_id', $me)
+                ->orWhereIn('l.review_id', function ($reviews) use ($me, $tenant) {
+                    $reviews->select('id')->from('s_performance_reviews')
+                        ->where('sub_institute_id', $tenant)
+                        ->where(fn ($owner) => $owner->where('user_id', $me)->orWhere('manager_id', $me));
+                });
+        });
+    }
+
+    /**
      * GET /api/performance/activity/filters
      * Actor and module options for the feed's own filters.
      */
@@ -135,12 +160,14 @@ class PerformanceActivityController extends Controller
 
         $tenant = $context['sub_institute_id'];
 
-        $actors = DB::table('s_performance_activity_log')
-            ->where('sub_institute_id', $tenant)
-            ->whereNotNull('user_id')
-            ->select('user_id', 'actor_name')
+        $actorQuery = DB::table('s_performance_activity_log as l')->where('l.sub_institute_id', $tenant);
+        $this->narrowFeedToCaller($actorQuery, $context, $tenant);
+
+        $actors = $actorQuery
+            ->whereNotNull('l.user_id')
+            ->select('l.user_id', 'l.actor_name')
             ->distinct()
-            ->orderBy('actor_name')
+            ->orderBy('l.actor_name')
             ->get()
             ->map(fn ($row) => [
                 'value' => (string) $row->user_id,
@@ -151,11 +178,13 @@ class PerformanceActivityController extends Controller
             ->all();
 
         // Only modules that actually have entries, each mapped to ONE label.
-        $modules = DB::table('s_performance_activity_log')
-            ->where('sub_institute_id', $tenant)
-            ->whereNotNull('subject_type')
+        $moduleQuery = DB::table('s_performance_activity_log as l')->where('l.sub_institute_id', $tenant);
+        $this->narrowFeedToCaller($moduleQuery, $context, $tenant);
+
+        $modules = $moduleQuery
+            ->whereNotNull('l.subject_type')
             ->distinct()
-            ->pluck('subject_type')
+            ->pluck('l.subject_type')
             ->map(fn ($type) => [
                 'value' => $type,
                 'label' => self::SUBJECTS[$type] ?? ucwords(str_replace('_', ' ', (string) $type)),

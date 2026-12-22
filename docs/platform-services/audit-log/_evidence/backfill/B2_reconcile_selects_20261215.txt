@@ -1,0 +1,10 @@
+B2 reconciliation by SELECT on the dev database, 15 Dec 2026 (verified: I ran each query and saw this output; read-only)
+
+COUNT(*) of the sources:           competency 2548, performance 166, onboarding 7  (= 2721)
+COUNT(*) g2g_audit_legacy by source: competency 2548, performance 166, onboarding 7 (distinct source_id equal to count; 1 batch: bf-20261215-055529)
+Per organisation, source rows vs copied rows (all equal): 1:1991 2:5 3:167 4:2 5:2 6:277 7:265 8:2 9:2 10:2 13:2 14:2 15:2
+Source rows with no copy row (same organisation, same source id): 0
+Rows where the copied time, actor id or actor name differs from the source row: competency 0, performance 0, onboarding 0
+Sentences carrying the "stored only the first 50 characters" mark: 612 (= the 612 values of exactly 50 characters in s_competency_activity_log.changes)
+Sentences longer than 500: 0 (longest 291). Rows with an empty sentence: 0. Rows done by the system (actor_id NULL): 45.
+Second --apply (batch bf-20261215-055604): 0 imported, 2721 already there; COUNT(*) g2g_audit_legacy still 2721.

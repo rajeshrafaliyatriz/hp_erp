@@ -1,0 +1,2 @@
+{"cleaned":{"talent_onboarding_journey_stages":14,"talent_onboarding_tasks":30,"talent_onboarding_documents":0,"talent_onboarding_activity_log":2,"talent_onboarding_journeys":2,"talent_offer_acceptances":3,"talent_offers":3,"talent_job_applications":3,"talent_job_postings":2}}
+{"left_for_sentinels":{"talent_onboarding_journeys":0,"talent_onboarding_journey_stages":0,"talent_onboarding_tasks":0,"talent_onboarding_activity_log":0,"talent_offers":0,"talent_job_applications":0,"talent_offer_acceptances":0,"talent_job_postings":0}}

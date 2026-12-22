@@ -1,0 +1,286 @@
+{
+  "steps": [
+    {
+      "step": "edit form opened",
+      "fields": [
+        [
+          "Find a screen",
+          ""
+        ],
+        [
+          "Search tasks",
+          "ZZ-TI-E2"
+        ],
+        [
+          "Select all tasks on this page",
+          "on"
+        ],
+        [
+          "Select ZZ-TI-E2 no person chosen",
+          "on"
+        ],
+        [
+          "Describe the task to be done",
+          "ZZ-TI-E2 no person chosen"
+        ],
+        [
+          "Add Task Description..",
+          "probe description"
+        ],
+        [
+          "date",
+          "2026-12-09"
+        ],
+        [
+          "date",
+          "2026-12-08"
+        ]
+      ],
+      "combos": [
+        [
+          "Find a screen",
+          "",
+          "enabled"
+        ],
+        [
+          "Workspace scope",
+          "All Tasks Workspace",
+          "enabled"
+        ],
+        [
+          "Status filter",
+          "All Statuses",
+          "enabled"
+        ],
+        [
+          "Select...",
+          "Select...",
+          "enabled"
+        ],
+        [
+          "Select...",
+          "Select...",
+          "disabled"
+        ],
+        [
+          "Select a department first",
+          "Select a department first",
+          "disabled"
+        ],
+        [
+          "Sonika Ashvinbhai Pansuriya",
+          "Sonika Ashvinbhai Pansuriya",
+          "enabled"
+        ],
+        [
+          "10",
+          "10",
+          "enabled"
+        ],
+        [
+          "00",
+          "00",
+          "enabled"
+        ],
+        [
+          "11",
+          "11",
+          "enabled"
+        ],
+        [
+          "00",
+          "00",
+          "enabled"
+        ]
+      ]
+    },
+    {
+      "step": "department list open (nothing chosen yet)",
+      "fields": [
+        [
+          "Find a screen",
+          ""
+        ],
+        [
+          "Search tasks",
+          "ZZ-TI-E2"
+        ],
+        [
+          "Select all tasks on this page",
+          "on"
+        ],
+        [
+          "Select ZZ-TI-E2 no person chosen",
+          "on"
+        ],
+        [
+          "Describe the task to be done",
+          "ZZ-TI-E2 no person chosen"
+        ],
+        [
+          "Add Task Description..",
+          "probe description"
+        ],
+        [
+          "date",
+          "2026-12-09"
+        ],
+        [
+          "date",
+          "2026-12-08"
+        ]
+      ],
+      "combos": [
+        [
+          "Find a screen",
+          "",
+          "enabled"
+        ],
+        [
+          "Workspace scope",
+          "All Tasks Workspace",
+          "enabled"
+        ],
+        [
+          "Status filter",
+          "All Statuses",
+          "enabled"
+        ],
+        [
+          "Select...",
+          "Select...",
+          "enabled"
+        ],
+        [
+          "Select...",
+          "Select...",
+          "disabled"
+        ],
+        [
+          "Select a department first",
+          "Select a department first",
+          "disabled"
+        ],
+        [
+          "Sonika Ashvinbhai Pansuriya",
+          "Sonika Ashvinbhai Pansuriya",
+          "enabled"
+        ],
+        [
+          "10",
+          "10",
+          "enabled"
+        ],
+        [
+          "00",
+          "00",
+          "enabled"
+        ],
+        [
+          "11",
+          "11",
+          "enabled"
+        ],
+        [
+          "00",
+          "00",
+          "enabled"
+        ]
+      ]
+    },
+    {
+      "step": "after choosing department Development",
+      "fields": [
+        [
+          "Find a screen",
+          ""
+        ],
+        [
+          "Search tasks",
+          "ZZ-TI-E2"
+        ],
+        [
+          "Select all tasks on this page",
+          "on"
+        ],
+        [
+          "Select ZZ-TI-E2 no person chosen",
+          "on"
+        ],
+        [
+          "Describe the task to be done",
+          ""
+        ],
+        [
+          "Add Task Description..",
+          ""
+        ],
+        [
+          "date",
+          "2026-12-09"
+        ],
+        [
+          "date",
+          "2026-12-08"
+        ]
+      ],
+      "combos": [
+        [
+          "Find a screen",
+          "",
+          "enabled"
+        ],
+        [
+          "Workspace scope",
+          "All Tasks Workspace",
+          "enabled"
+        ],
+        [
+          "Status filter",
+          "All Statuses",
+          "enabled"
+        ],
+        [
+          "Development",
+          "Development",
+          "enabled"
+        ],
+        [
+          "Select...",
+          "Select...",
+          "enabled"
+        ],
+        [
+          "Select an employee",
+          "Select an employee",
+          "enabled"
+        ],
+        [
+          "Select Observer",
+          "Select Observer",
+          "enabled"
+        ],
+        [
+          "10",
+          "10",
+          "enabled"
+        ],
+        [
+          "00",
+          "00",
+          "enabled"
+        ],
+        [
+          "11",
+          "11",
+          "enabled"
+        ],
+        [
+          "00",
+          "00",
+          "enabled"
+        ]
+      ]
+    }
+  ]
+}

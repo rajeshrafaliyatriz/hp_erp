@@ -2,6 +2,8 @@
 
 namespace App\Domain\Signals\AiSignals;
 
+use App\Domain\Signals\Context\MarketContext;
+use App\Domain\Signals\Context\SignalSource;
 use App\Domain\Signals\Ingestion\DataConnector;
 use App\Domain\Signals\Market\MarketImporter;
 use App\Domain\Signals\Market\ScanLog;
@@ -89,6 +91,71 @@ final class AiDeliveryImporter
         }
     }
 
+    /**
+     * Imports the records, each with the Market Context the DELIVERY gives it, in one importer call per distinct context:
+     *   - the record's own `market_context`, else the delivery's `market_context` (the envelope's);
+     *   - valid  -> the signal is stored with that context;
+     *   - missing, incomplete or invalid -> the signal is stored UNASSIGNED (Needs Classification) and the reason is kept in the delivery history.
+     * Nothing is inferred: not from the provider, and not from the organisation, buyer type, place or wording of a signal.
+     *
+     * @param  array<string, mixed>  $parsed  AiSignalNormalizer::parse()
+     * @return array{0: array<string, mixed>, 1: array<int, array{status: string, problems: list<string>}>} the combined importer answer (indexes are the delivery's) and each record's context outcome
+     */
+    private function importByContext(int $tenant, array $parsed, string $provider, int $deliveryId, ?int $userId): array
+    {
+        $records = array_values($parsed['records']);
+        $deliveryContext = $parsed['meta']['market_context'] ?? null;
+        $contexts = [];
+        $groups = [];   // key => ['context' => MarketContext, 'indexes' => list<int>]
+        foreach ($records as $i => $record) {
+            $own = is_array($record) && is_array($record['market_context'] ?? null) ? $record['market_context'] : null;
+            $context = MarketContext::fromInput($tenant, $own ?? $deliveryContext);
+            $contexts[$i] = ['status' => $context->status, 'problems' => $context->problems];
+            if (is_array($record)) {
+                unset($records[$i]['market_context']);
+            }
+            $key = $context->valid() ? json_encode($context->scope()) : 'unassigned';
+            $groups[$key]['context'] = $context;
+            $groups[$key]['indexes'][] = $i;
+        }
+
+        $meta = ['source_label' => AiSignalProviders::sourceLabel($provider), 'origin' => 'ai-delivery', 'user_id' => $userId, 'strict_dates' => true]
+            + SignalSource::llm($provider, $deliveryId);
+        $total = ['scan_log_id' => null, 'received' => count($records), 'accepted' => 0, 'updated' => 0, 'duplicate' => 0, 'rejected' => 0, 'results' => []];
+        foreach ($groups as $group) {
+            $valid = $group['context']->valid();
+            $part = $this->importer->import($tenant, array_map(fn ($i) => $records[$i], $group['indexes']), $meta + ($valid ? ['scope' => $group['context']->scope()] : ['context_assigned' => false]));
+            $total['scan_log_id'] ??= $part['scan_log_id'];
+            foreach (['accepted', 'updated', 'duplicate', 'rejected'] as $k) {
+                $total[$k] += (int) ($part[$k] ?? 0);
+            }
+            foreach ((array) ($part['results'] ?? []) as $r) {
+                if (is_array($r) && isset($r['index'])) {
+                    $r['index'] = $group['indexes'][(int) $r['index']] ?? $r['index'];
+                }
+                $total['results'][] = $r;
+            }
+        }
+        usort($total['results'], fn ($a, $b) => ($a['index'] ?? 0) <=> ($b['index'] ?? 0));
+
+        return [$total, $contexts];
+    }
+
+    /**
+     * Imports ONE delivery now (a person confirmed a previewed file, or retried a stored failure), with exactly the code a sync uses for each delivery.
+     *
+     * @return array{records: int, accepted: int, updated: int, duplicate: int, rejected: int, failed: bool}
+     */
+    public function importOne(DataConnector $connector, AiDelivery $delivery, ?int $userId = null): array
+    {
+        $provider = AiSignalProviders::keyFromType($connector->type);
+        if ($provider === null || (int) $delivery->connector_id !== (int) $connector->id || (int) $delivery->sub_institute_id !== (int) $connector->sub_institute_id) {
+            return ['records' => 0, 'accepted' => 0, 'updated' => 0, 'duplicate' => 0, 'rejected' => 0, 'failed' => true];
+        }
+
+        return $this->import($connector, $delivery, $provider, $userId);
+    }
+
     /** @return array{records: int, accepted: int, updated: int, duplicate: int, rejected: int, failed: bool} */
     private function import(DataConnector $connector, AiDelivery $delivery, string $provider, ?int $userId): array
     {
@@ -103,10 +170,8 @@ final class AiDeliveryImporter
                 return $zero;
             }
             $tenant = (int) $connector->sub_institute_id;
-            $res = $this->importer->import($tenant, $parsed['records'], [
-                'source_label' => AiSignalProviders::sourceLabel($provider), 'origin' => 'ai-delivery', 'user_id' => $userId, 'strict_dates' => true,
-            ]);
-            $items = $this->items($tenant, $parsed['records'], $res);
+            [$res, $contexts] = $this->importByContext($tenant, $parsed, $provider, (int) $delivery->id, $userId);
+            $items = $this->items($tenant, $parsed['records'], $res, $contexts);
         } catch (\Throwable $e) {
             $delivery->forceFill(['status' => 'failed', 'error_message' => mb_substr(class_basename($e) . ': ' . $e->getMessage(), 0, 480)])->save();
 
@@ -201,7 +266,7 @@ final class AiDeliveryImporter
      * @param  array<string, mixed>  $res  the market importer's answer
      * @return list<array<string, mixed>>
      */
-    private function items(int $tenant, array $records, array $res): array
+    private function items(int $tenant, array $records, array $res, array $contexts = []): array
     {
         $notes = $res['scan_log_id'] ? (ScanLog::where('sub_institute_id', $tenant)->whereKey($res['scan_log_id'])->first()?->notes ?? []) : [];
         $suggest = [];
@@ -218,23 +283,28 @@ final class AiDeliveryImporter
             $i = (int) ($x['index'] ?? -1);
             $record = is_array($records[$i] ?? null) ? $records[$i] : null;
             $label = $record !== null && is_array($record['buyer'] ?? null) ? trim((string) ($record['buyer']['name'] ?? '')) : '';
+            $summary = $record !== null ? trim((string) ($record['trigger_summary'] ?? '')) : '';
             $outcome = (string) ($x['outcome'] ?? '');
 
-            // Classify what was stored: only from what the record itself said, only into empty columns. It never fails an import.
+            // The Market Context was given by the delivery (importByContext) or the signal is Unassigned: nothing is inferred here.
             if ($record !== null && in_array($outcome, ['accepted', 'updated', 'duplicate'], true) && ! empty($x['id'])) {
-                try {
-                    AiSignalScope::fillGaps($tenant, (int) $x['id'], AiSignalScope::forRecord($record, $tenant));
-                } catch (\Throwable $e) {
-                    Log::warning('signals.ai_scope_failed', ['tenant' => $tenant, 'error' => class_basename($e)]);
-                }
                 $this->saveContacts($tenant, (int) $x['id'], $record);
             }
 
             $item = [
                 'index' => $i, 'outcome' => $outcome, 'id' => $x['id'] ?? null, 'label' => $label !== '' ? mb_substr($label, 0, 120) : null,
+                'summary' => $summary !== '' ? mb_substr($summary, 0, 500) : null,
+                'event_date' => $record['event_date'] ?? null,
+                'source_url' => isset($record['source_url']) ? mb_substr((string) $record['source_url'], 0, 2048) : null,
                 'reason_code' => $x['reason_code'] ?? null, 'reason' => isset($x['reason']) ? mb_substr((string) $x['reason'], 0, 600) : null,
                 'hint' => $outcome === 'rejected' ? AiRejectionHints::for($x['reason_code'] ?? null) : null,
             ];
+            if (isset($contexts[$i])) {
+                $item['context_status'] = $contexts[$i]['status'] === 'valid' ? 'assigned' : 'unassigned';
+                if ($contexts[$i]['status'] === 'invalid') {
+                    $item['context_problems'] = array_slice($contexts[$i]['problems'], 0, 5);
+                }
+            }
             if (isset($suggest[$i])) {
                 $item['possible_duplicate'] = $suggest[$i];   // reported, never merged
             }

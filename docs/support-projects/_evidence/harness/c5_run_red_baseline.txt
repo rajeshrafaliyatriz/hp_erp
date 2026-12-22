@@ -1,0 +1,21 @@
+STOP FILE (create it to stop cleanly): D:\dev\sp-scratch\C2\mutate-state\mutants\STOP
+holding the lock D:/dev/sp-scratch/C2/mut-demo/test.lock
+baseline ScheduleRuleTest: KILLED  Tests: 6, Assertions: 12, Failures: 1.
+BASELINE IS NOT GREEN: nothing was mutated. Output tail:
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: D:\dev\sp-scratch\C2\mut-demo\phpunit.xml
+
+Time: 00:00.096, Memory: 32.00 MB
+
+There was 1 failure:
+
+1) ScheduleRuleTest::test_fs_a_negative_lag_is_a_lead
+Failed asserting that false is true.
+
+D:\dev\sp-scratch\C2\mut-demo\tests\ScheduleRuleTest.php:27
+
+FAILURES!
+Tests: 6, Assertions: 12, Failures: 1.
+

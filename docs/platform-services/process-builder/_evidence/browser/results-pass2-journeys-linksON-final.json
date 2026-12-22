@@ -1,0 +1,107 @@
+{
+  "started": "2026-12-15T11:52:38.418Z",
+  "name": "PB UI Onboarding 115238",
+  "group": "PB UI Group 115238",
+  "steps": [
+    {
+      "key": "J2 the New process sheet opens with four things to say",
+      "ok": true,
+      "detail": "New process Name it, say where it belongs, then write its steps. Name* Where it belongs Whole organisation One module One department Group No group Create a group Start from A blank process A template Paste a list A copy of one Cancel Create and edit steps Close"
+    },
+    {
+      "key": "J2 a module and a part of it are chosen from the menu's own list",
+      "ok": true,
+      "detail": "New process Name it, say where it belongs, then write its steps. Name* Where it belongs Whole organisation One module One department HRIT Management Any part of HRIT Management Group No group Create a group Start from A blank process A template Paste a list A copy of one Cancel Create and edit steps"
+    },
+    {
+      "key": "J2 a group can be made in place and is chosen at once",
+      "ok": false,
+      "detail": "PB UI Group 115238"
+    },
+    {
+      "key": "J2 a template is chosen and its steps are shown beside the list",
+      "ok": true,
+      "detail": "34 templates offered"
+    },
+    {
+      "key": "J2 the process is created and its steps open for editing",
+      "ok": true,
+      "detail": "process 23: G2G AP AdminA PBTest administrator PLATFORM SERVICES Workflows Schedules Integrations Communication AI Stack Process builder Field settings Knowledge Graph Platform Services Intelligence Browse every module → All processes SETUP AND CONFIGURATION Process builder PB UI Onboarding 115238 Draft · In HR"
+    },
+    {
+      "key": "J5 Publish with problems opens no dialog and lists what is wrong",
+      "ok": true,
+      "detail": "G2G AP AdminA PBTest administrator PLATFORM SERVICES Workflows Schedules Integrations Communication AI Stack Process builder Field settings Knowledge Graph Platform Services Intelligence Browse every module → All processes SETUP AND CONFIGURATION Process builder PB UI Onboarding 115238 Draft · In HRIT Management · Group: PB UI Group 115238 Save Publish Steps Map Runs History 4 things to fix before"
+    },
+    {
+      "key": "J4 a named person and a due time are set in the step drawer",
+      "ok": true,
+      "detail": "Step 1 Task Details of step 1 Title* Kind of step Task · Someone does a piece of work Approval · Someone says yes or no Decision · The process goes one way or another Milestone · A point worth marking Wait · Nothing happens for a while Notify · Someone is told Reference · Point to a policy or a writ"
+    },
+    {
+      "key": "J4 a step is moved by its up and down buttons",
+      "ok": true,
+      "detail": "4 steps in the list"
+    },
+    {
+      "key": "J4 Save is stored: the server holds the named person for that step",
+      "ok": true,
+      "detail": "[[\"An offer is accepted\",null,null],[\"Raise the IT equipment request\",\"specific_user\",\"813\"],[\"Approve the seating allocation\",null,null],[\"Confirm the signed contract is filed\",null,null],[\"Send the welcome email with the first-day schedule\",null,null],[\"The joiner has a laptop, a desk and a signed contract\",null,null]]"
+    },
+    {
+      "key": "J5 nothing is left to fix",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "key": "J5 Publish asks once and says what changes",
+      "ok": true,
+      "detail": "Publish this process New runs use the published steps. Runs already going keep the version they started on. Comparing with the last version… Cancel Publish Close"
+    },
+    {
+      "key": "J5 the process is published as version 1",
+      "ok": true,
+      "detail": "[\"active\",1]"
+    },
+    {
+      "key": "J6 the run opens and says whose turn it is",
+      "ok": true,
+      "detail": "G2G AP AdminA PBTest administrator PLATFORM SERVICES Workflows Schedules Integrations Communication AI Stack Process builder Field settings Knowledge Graph Platform Services Intelligence Browse every module → All processes SETUP AND CONFIGURATION Process builder PB UI Onboarding 115238 PB UI Onboarding 115238 For PB UI hire 115238 · PB UI Onboarding 115238, version 1 · Started by AdminA PBTest on "
+    },
+    {
+      "key": "J3 each line that could not be read is marked with its number and its words",
+      "ok": true,
+      "detail": "step lands as a task for a named person. In progress Where All processes Whole organisation 0 Modules Organizational Management 0 Sales & Marketing Intelligence 0 Capability Intelligence 0 Talent Management 0 LMS 0 HRIT Management 7 Task Management 0 Agentic AI 0 Departments PB Dept A1 6 PB Dept A2 0 All groups Status All Published Draft Archived New process Processes Name Where Group Steps Running Status Updated PB UI Onboarding 115238 HRIT Management PB UI Group 115238 4 1 Published Today PB U"
+    },
+    {
+      "key": "J3 nothing was stored by reading a list",
+      "ok": true,
+      "detail": "13 processes before, 13 after"
+    },
+    {
+      "key": "J9 a person who may only look is given no way to change anything",
+      "ok": true,
+      "detail": "G2G VP ViewerA PBTest employee PLATFORM SERVICES Workflows Schedules Integrations Communication AI Stack Process builder Field settings Knowledge Graph Platform Services Intelligence Browse every module → Platform services SETUP AND CONFIGURATION Process builder Write down how recurring work gets do"
+    },
+    {
+      "key": "J9 the same person opening a process finds no Save, Publish or Start",
+      "ok": true,
+      "detail": "G2G VP ViewerA PBTest employee PLATFORM SERVICES Workflows Schedules Integrations Communication AI Stack Process builder Field settings Knowledge Graph Platform Services Intelligence Browse every module → All processes SETUP AND CONFIGURATION Process builder PB UI Onboarding 115238 Published View on"
+    }
+  ],
+  "processId": 23,
+  "runId": 17,
+  "viewerProblems": {
+    "console": [],
+    "page": [],
+    "requests": []
+  },
+  "problems": {
+    "console": [],
+    "page": [],
+    "requests": []
+  },
+  "finished": "2026-12-15T11:55:31.173Z",
+  "ok": 16,
+  "failed": 1
+}

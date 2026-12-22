@@ -21,6 +21,10 @@ use Illuminate\Support\Facades\DB;
 class TaskPublisher
 {
     /**
+     * `$syear` is the school year the task must carry to be seen in My Tasks (a string such as "2025", or the int it is often held as). Left out, it falls back
+     * to the calendar year, which is WRONG for an organisation whose school year differs (tenant 6 runs on "2025"): a caller that has no request should ask
+     * `CrmMirror\TenantSyear::for($tenant)`.
+     *
      * Idempotent: a second call with the same $idempotencyKey returns the
      * same task id rather than raising a duplicate - the guard a retried
      * request (a timeout where the row was written and the response lost)
@@ -33,7 +37,7 @@ class TaskPublisher
         int $assigneeId,
         int $allocatedBy,
         int $subInstituteId,
-        ?int $syear = null,
+        int|string|null $syear = null,
         ?string $idempotencyKey = null,
         string $priority = 'Medium',
         ?string $kra = null,
@@ -54,7 +58,7 @@ class TaskPublisher
             }
 
             $taskId = DB::table('task')->insertGetId([
-                'task_title'        => mb_substr($title, 0, 255),
+                'task_title'        => mb_substr($title, 0, 191),   // the column is varchar(191): 255 failed on strict dev and was cut silently on live
                 'task_description'  => mb_substr($description, 0, 65535),
                 'task_date'         => $dueDate->format('Y-m-d'),
                 'task_type'         => $priority,

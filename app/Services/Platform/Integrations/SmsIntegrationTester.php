@@ -2,6 +2,8 @@
 
 namespace App\Services\Platform\Integrations;
 
+use App\Support\Net\OutboundTargetGuard;
+use DomainException;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -26,12 +28,20 @@ class SmsIntegrationTester implements IntegrationTester
 {
     private const TIMEOUT_SECONDS = 8;
 
+    public function __construct(private readonly ?OutboundTargetGuard $guard = null) {}
+
     public function test(array $config): array
     {
         $url = trim((string) ($config['url'] ?? ''));
 
         if ($url === '' || filter_var($url, FILTER_VALIDATE_URL) === false) {
             return ['ok' => false, 'message' => 'A valid gateway URL is required.'];
+        }
+
+        // BEFORE ANY REQUEST (COM-010): the gateway address is whatever the organisation typed. The address that is really requested when a test message is sent is
+        // checked again below, because it is the typed address with more text glued on after it.
+        if (($refusal = $this->refusal($url)) !== null) {
+            return ['ok' => false, 'message' => $refusal];
         }
 
         $testMobile = trim((string) ($config['test_mobile_number'] ?? ''));
@@ -51,13 +61,15 @@ class SmsIntegrationTester implements IntegrationTester
     {
         try {
             $response = Http::timeout(self::TIMEOUT_SECONDS)
-                ->withOptions(['verify' => false]) // matches sendSMS()'s own SSL leniency for these gateways
+                ->withOptions($this->options()) // verify off matches sendSMS()'s own SSL leniency for these gateways
                 ->get($url);
 
             return [
                 'ok' => true,
                 'message' => 'Reached the gateway (' . $response->status() . '). No test message was sent — fill in a test mobile number to send one.',
             ];
+        } catch (DomainException $refused) {
+            return ['ok' => false, 'message' => $refused->getMessage()];   // a redirect that led inside our own network
         } catch (Throwable $exception) {
             return ['ok' => false, 'message' => 'Could not reach the gateway: ' . $exception->getMessage()];
         }
@@ -74,9 +86,14 @@ class SmsIntegrationTester implements IntegrationTester
 
         $sendUrl = $url . $pram . $mobileVar . $mobile . $textVar . $text . $lastVar;
 
+        // The checked address was only the front of this one: a pram of "@127.0.0.1/send?" after a public-looking address is a request to 127.0.0.1.
+        if (($refusal = $this->refusal($sendUrl)) !== null) {
+            return ['ok' => false, 'message' => $refusal];
+        }
+
         try {
             $response = Http::timeout(self::TIMEOUT_SECONDS)
-                ->withOptions(['verify' => false])
+                ->withOptions($this->options())
                 ->get($sendUrl);
 
             if ($response->successful()) {
@@ -84,8 +101,33 @@ class SmsIntegrationTester implements IntegrationTester
             }
 
             return ['ok' => false, 'message' => 'The gateway responded with ' . $response->status() . '.'];
+        } catch (DomainException $refused) {
+            return ['ok' => false, 'message' => $refused->getMessage()];   // a redirect that led inside our own network
         } catch (Throwable $exception) {
             return ['ok' => false, 'message' => 'Could not send the test SMS: ' . $exception->getMessage()];
         }
+    }
+
+    /** The plain sentence saying why this address may not be called from here, or null when it may. */
+    private function refusal(string $url): ?string
+    {
+        try {
+            $this->guard()->assertPublicUrl($url);
+        } catch (DomainException $refused) {
+            return $refused->getMessage();
+        }
+
+        return null;
+    }
+
+    /** TLS verification stays off (as sendSMS() does for these gateways); a redirect is followed only while every hop is a public address. */
+    private function options(): array
+    {
+        return ['verify' => false, 'allow_redirects' => ['max' => 3, 'on_redirect' => $this->guard()->onRedirect()]];
+    }
+
+    private function guard(): OutboundTargetGuard
+    {
+        return $this->guard ?? app(OutboundTargetGuard::class);
     }
 }

@@ -1,0 +1,906 @@
+{
+    "connection": "live",
+    "host": "128.199.17.97",
+    "database": "hp_erp",
+    "label": "after-4-active-flag",
+    "measured_at_php": "2026-12-15T08:43:25+00:00",
+    "session_read_only": true,
+    "server": {
+        "version": "10.1.48-MariaDB",
+        "sql_mode": "NO_ENGINE_SUBSTITUTION",
+        "default_charset": "utf8mb4",
+        "default_collation": "utf8mb4_unicode_ci"
+    },
+    "tables": {
+        "tblcustom_fields": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Compact",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 3,
+            "old_columns_checksum": "9112984864",
+            "columns": [
+                {
+                    "name": "id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "table_name",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "crud_table",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "table_alias",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "tab_sort_order",
+                    "type": "int(11)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "field_name",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "column_header",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "field_label",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "user_type",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "status",
+                    "type": "int(11)",
+                    "nullable": "NO",
+                    "dflt": "1",
+                    "charset": null
+                },
+                {
+                    "name": "sort_order",
+                    "type": "int(11)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "field_type",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "field_message",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "file_size_max",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "min_value",
+                    "type": "varchar(32)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "max_value",
+                    "type": "varchar(32)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "validation_pattern",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "required",
+                    "type": "int(11)",
+                    "nullable": "NO",
+                    "dflt": "0",
+                    "charset": null
+                },
+                {
+                    "name": "is_deleted",
+                    "type": "char(1)",
+                    "nullable": "NO",
+                    "dflt": "N",
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "common_to_all",
+                    "type": "int(11)",
+                    "nullable": "NO",
+                    "dflt": "0",
+                    "charset": null
+                },
+                {
+                    "name": "sub_institute_id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "created_by",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "updated_by",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "deleted_by",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "deleted_at",
+                    "type": "timestamp",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "scope",
+                    "type": "varchar(12)",
+                    "nullable": "NO",
+                    "dflt": "org",
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "help_text",
+                    "type": "varchar(255)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "live_key",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                }
+            ],
+            "indexes": {
+                "PRIMARY": {
+                    "unique": true,
+                    "columns": [
+                        "id"
+                    ]
+                },
+                "tblcustom_fields_created_by_index": {
+                    "unique": false,
+                    "columns": [
+                        "created_by"
+                    ]
+                },
+                "tblcustom_fields_deleted_by_index": {
+                    "unique": false,
+                    "columns": [
+                        "deleted_by"
+                    ]
+                },
+                "tblcustom_fields_sub_institute_id_index": {
+                    "unique": false,
+                    "columns": [
+                        "sub_institute_id"
+                    ]
+                },
+                "tblcustom_fields_updated_by_index": {
+                    "unique": false,
+                    "columns": [
+                        "updated_by"
+                    ]
+                },
+                "uq_custom_fields_live_key": {
+                    "unique": true,
+                    "columns": [
+                        "live_key"
+                    ]
+                }
+            }
+        },
+        "tblfields_data": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Compact",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 4,
+            "old_columns_checksum": "10751148771",
+            "columns": [
+                {
+                    "name": "id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "field_id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "display_text",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "display_value",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "created_on",
+                    "type": "timestamp",
+                    "nullable": "NO",
+                    "dflt": "CURRENT_TIMESTAMP",
+                    "charset": null
+                },
+                {
+                    "name": "is_active",
+                    "type": "tinyint(1)",
+                    "nullable": "NO",
+                    "dflt": "1",
+                    "charset": null
+                }
+            ],
+            "indexes": {
+                "PRIMARY": {
+                    "unique": true,
+                    "columns": [
+                        "id"
+                    ]
+                },
+                "tblfields_data_field_id_index": {
+                    "unique": false,
+                    "columns": [
+                        "field_id"
+                    ]
+                }
+            }
+        },
+        "g2g_custom_field_values": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Compact",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 21,
+            "old_columns_checksum": "46693938643",
+            "columns": [
+                {
+                    "name": "id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "sub_institute_id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "field_id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "record_table",
+                    "type": "varchar(64)",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "record_id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "value",
+                    "type": "text",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "updated_by",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                }
+            ],
+            "indexes": {
+                "g2g_cfv_record_field_unique": {
+                    "unique": true,
+                    "columns": [
+                        "record_table",
+                        "record_id",
+                        "field_id"
+                    ]
+                },
+                "g2g_cfv_record_idx": {
+                    "unique": false,
+                    "columns": [
+                        "record_table",
+                        "record_id"
+                    ]
+                },
+                "g2g_cfv_tenant_field_idx": {
+                    "unique": false,
+                    "columns": [
+                        "sub_institute_id",
+                        "field_id"
+                    ]
+                },
+                "PRIMARY": {
+                    "unique": true,
+                    "columns": [
+                        "id"
+                    ]
+                }
+            }
+        },
+        "g2g_field_meta": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Dynamic",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 0,
+            "old_columns_checksum": 0,
+            "columns": [
+                {
+                    "name": "field_id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "view_roles",
+                    "type": "text",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "edit_roles",
+                    "type": "text",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "sensitive",
+                    "type": "tinyint(1)",
+                    "nullable": "NO",
+                    "dflt": "0",
+                    "charset": null
+                },
+                {
+                    "name": "section_key",
+                    "type": "varchar(64)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "origin_sub_institute_id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                }
+            ],
+            "indexes": {
+                "PRIMARY": {
+                    "unique": true,
+                    "columns": [
+                        "field_id"
+                    ]
+                }
+            }
+        },
+        "g2g_field_org_state": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Dynamic",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 0,
+            "old_columns_checksum": 0,
+            "columns": [
+                {
+                    "name": "id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "field_id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "sub_institute_id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "enabled",
+                    "type": "tinyint(1)",
+                    "nullable": "NO",
+                    "dflt": "1",
+                    "charset": null
+                },
+                {
+                    "name": "updated_by",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                }
+            ],
+            "indexes": {
+                "idx_field_org_state_field": {
+                    "unique": false,
+                    "columns": [
+                        "field_id"
+                    ]
+                },
+                "PRIMARY": {
+                    "unique": true,
+                    "columns": [
+                        "id"
+                    ]
+                },
+                "uq_field_org_state": {
+                    "unique": true,
+                    "columns": [
+                        "sub_institute_id",
+                        "field_id"
+                    ]
+                }
+            }
+        },
+        "tblmenumaster_g2g": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Compact",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 291,
+            "old_columns_checksum": "610350780729",
+            "columns": [
+                {
+                    "name": "id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "menu_name",
+                    "type": "varchar(191)",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "parent_id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "YES",
+                    "dflt": "0",
+                    "charset": null
+                },
+                {
+                    "name": "level",
+                    "type": "int(11)",
+                    "nullable": "YES",
+                    "dflt": "1",
+                    "charset": null
+                },
+                {
+                    "name": "page_type",
+                    "type": "enum('blade','page','link')",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "access_link",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "icon",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "status",
+                    "type": "tinyint(1)",
+                    "nullable": "NO",
+                    "dflt": "1",
+                    "charset": null
+                },
+                {
+                    "name": "sort_order",
+                    "type": "int(11)",
+                    "nullable": "NO",
+                    "dflt": "1",
+                    "charset": null
+                },
+                {
+                    "name": "sub_institute_id",
+                    "type": "text",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "menu_type",
+                    "type": "varchar(191)",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "deleted_at",
+                    "type": "timestamp",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                }
+            ],
+            "indexes": {
+                "PRIMARY": {
+                    "unique": true,
+                    "columns": [
+                        "id"
+                    ]
+                },
+                "tblmenumaster_access_link_index": {
+                    "unique": false,
+                    "columns": [
+                        "access_link"
+                    ]
+                },
+                "tblmenumaster_menu_type_index": {
+                    "unique": false,
+                    "columns": [
+                        "menu_type"
+                    ]
+                },
+                "tblmenumaster_parent_id_index": {
+                    "unique": false,
+                    "columns": [
+                        "parent_id"
+                    ]
+                },
+                "tblmenumaster_status_index": {
+                    "unique": false,
+                    "columns": [
+                        "status"
+                    ]
+                }
+            }
+        },
+        "tblgroupwise_rights_g2g": {
+            "exists": true,
+            "engine": "InnoDB",
+            "row_format": "Compact",
+            "collation": "utf8mb4_unicode_ci",
+            "rows": 7366,
+            "old_columns_checksum": "15878044016279",
+            "columns": [
+                {
+                    "name": "id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "menu_id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "profile_id",
+                    "type": "bigint(20) unsigned",
+                    "nullable": "NO",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "can_view",
+                    "type": "tinyint(1)",
+                    "nullable": "NO",
+                    "dflt": "0",
+                    "charset": null
+                },
+                {
+                    "name": "can_add",
+                    "type": "tinyint(1)",
+                    "nullable": "NO",
+                    "dflt": "0",
+                    "charset": null
+                },
+                {
+                    "name": "can_edit",
+                    "type": "tinyint(1)",
+                    "nullable": "NO",
+                    "dflt": "0",
+                    "charset": null
+                },
+                {
+                    "name": "can_delete",
+                    "type": "tinyint(1)",
+                    "nullable": "NO",
+                    "dflt": "0",
+                    "charset": null
+                },
+                {
+                    "name": "dashboard_right",
+                    "type": "tinyint(1)",
+                    "nullable": "NO",
+                    "dflt": "0",
+                    "charset": null
+                },
+                {
+                    "name": "is_mobile",
+                    "type": "tinyint(1)",
+                    "nullable": "NO",
+                    "dflt": "0",
+                    "charset": null
+                },
+                {
+                    "name": "sub_institute_id",
+                    "type": "text",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": null
+                },
+                {
+                    "name": "right_view",
+                    "type": "enum('allow','deny')",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "right_add",
+                    "type": "enum('allow','deny')",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "right_edit",
+                    "type": "enum('allow','deny')",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "right_delete",
+                    "type": "enum('allow','deny')",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                },
+                {
+                    "name": "right_dashboard",
+                    "type": "enum('allow','deny')",
+                    "nullable": "YES",
+                    "dflt": null,
+                    "charset": "utf8mb4"
+                }
+            ],
+            "indexes": {
+                "PRIMARY": {
+                    "unique": true,
+                    "columns": [
+                        "id"
+                    ]
+                },
+                "tblgroupwise_rights_g2g_menu_id_index": {
+                    "unique": false,
+                    "columns": [
+                        "menu_id"
+                    ]
+                },
+                "tblgroupwise_rights_g2g_profile_id_index": {
+                    "unique": false,
+                    "columns": [
+                        "profile_id"
+                    ]
+                }
+            }
+        }
+    },
+    "menu_row": {
+        "access_link": "/platform-services/fields-configuration",
+        "rows": [],
+        "menu_rows_total": 291,
+        "menu_max_id": 508,
+        "grants_total": 7366,
+        "grants_max_id": 14716,
+        "grants_on_this_row": 0,
+        "administrator_profiles": 25,
+        "profiles_by_role_key": {
+            "administrator": 25,
+            "hr_manager": 25,
+            "employee": 25,
+            "reporting_manager": 15,
+            "department_head": 15,
+            "hr_executive": 15,
+            "executive": 15,
+            "auditor": 15,
+            "recruiter": 15
+        }
+    },
+    "migrations_recorded": [
+        "2027_01_16_090000_add_scope_and_help_to_tblcustom_fields",
+        "2027_01_16_091000_create_g2g_field_meta",
+        "2027_01_16_092000_create_g2g_field_org_state",
+        "2027_01_16_093000_add_active_flag_to_tblfields_data"
+    ]
+}

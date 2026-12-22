@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
+use App\Support\TaskManagement\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -446,7 +447,8 @@ class BacklogController extends Controller
             'task_id'         => $row->task_id ? (string) $row->task_id : null,
             'task_title'      => $row->task_title,
             'task_status'     => $row->task_status,
-            'created_at'      => $row->created_at,
+            // ISO with an offset, so no browser has to guess the zone of the stored wall clock (Bug 1.2.1).
+            'created_at'      => ApiTime::iso($row->created_at),
         ];
     }
 }

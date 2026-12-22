@@ -45,6 +45,15 @@ use Illuminate\Support\Facades\Log;
  *
  *   The channel is BUILT, not stubbed: the send path below is complete and the
  *   templates are seeded. What is withheld is the trigger, not the capability.
+ *
+ * THE PROCESS-WIDE VALVE (S1 / SCH, 7 Dec 2026). The per-organisation switch above was the only
+ *   brake, so a scheduler switched on for the first time could mail a backlog, and a person who
+ *   had been disabled was still e-mailed (the address lookup ignored `status` and `deleted_at`).
+ *   config/notify.php adds a mode (`off` by default, `allowlist`, `on`), asked by emailPlan()
+ *   BEFORE the claim row is written and before any mail connection is built; a refusal leaves no
+ *   trace, so opening e-mail later on purpose is not blocked by a claim from a run that refused.
+ *   In-app delivery never consults it. `preview()` answers the same questions without writing,
+ *   for `events:react --dry-run`.
  */
 class NotificationSender
 {
@@ -148,21 +157,81 @@ class NotificationSender
         return $written > 0;
     }
 
-    private function sendEmail(object $event, array $recipient, int $tenant): bool
+    /**
+     * What the e-mail step may do for ONE recipient of ONE event, decided WITHOUT writing anything. The real send and the dry-run preview both ask this, so they cannot disagree.
+     *
+     * THE ORDER IS THE POINT. The cheapest and most protective refusal comes first: while the process-wide mode (config/notify.php) is `off`, no address is even read. Then the person
+     * must be an ACTIVE, not-deleted member of the event's organisation (a disabled person used to be e-mailed: the lookup ignored `status` and `deleted_at`), then the valve
+     * (organisation switch plus, in `allowlist` mode, the address list), then a template. Nothing here claims a row or builds a mail connection.
+     *
+     * @return array{refusal: ?string, address: ?string, message: ?array}
+     */
+    private function emailPlan(object $event, array $recipient, int $tenant, ?string $runMode = null): array
     {
+        if (MailGate::notificationEmailMode($runMode) === 'off') {
+            return ['refusal' => 'mode_off', 'address' => null, 'message' => null];
+        }
+
         $address = DB::table('tbluser')
             ->where('id', $recipient['user_id'])
             ->where('sub_institute_id', $tenant)
+            ->where('status', 1)
+            ->whereNull('deleted_at')
             ->value('email');
 
-        if (!$address) {
-            return false;
+        if (! $address) {
+            return ['refusal' => 'no_address', 'address' => null, 'message' => null];
+        }
+
+        $refusal = MailGate::notificationEmailRefusal($tenant, (string) $address, $runMode);
+        if ($refusal !== null) {
+            return ['refusal' => $refusal, 'address' => null, 'message' => null];
         }
 
         $msg = $this->composer->compose($event, 'email', $tenant);
         if ($msg === null) {
+            return ['refusal' => 'no_template', 'address' => null, 'message' => null];
+        }
+
+        return ['refusal' => null, 'address' => (string) $address, 'message' => $msg];
+    }
+
+    /**
+     * What WOULD be delivered to this recipient, for `events:react --dry-run`: two booleans and, for an e-mail that would not go, a short code. Writes nothing, builds no mail
+     * connection, and returns no address, so a report built from it cannot leak one.
+     *
+     * @return array{inapp: bool, email: bool, email_refusal: ?string}
+     */
+    public function preview(object $event, array $recipient, int $tenant): array
+    {
+        $inapp = $this->composer->compose($event, 'inapp', $tenant) !== null;
+
+        // the same two checks send() makes before it asks the e-mail step
+        if (! MailGate::allowedForTenant($tenant)) {
+            return ['inapp' => $inapp, 'email' => false, 'email_refusal' => 'organisation_closed'];
+        }
+
+        if (! $this->preferences->wantsEmail((int) $recipient['user_id'], $event->type)) {
+            return ['inapp' => $inapp, 'email' => false, 'email_refusal' => 'opted_out'];
+        }
+
+        $plan = $this->emailPlan($event, $recipient, $tenant);
+
+        return ['inapp' => $inapp, 'email' => $plan['refusal'] === null, 'email_refusal' => $plan['refusal']];
+    }
+
+    private function sendEmail(object $event, array $recipient, int $tenant): bool
+    {
+        // THE VALVE, BEFORE THE CLAIM ROW: a refused e-mail must leave no trace, because a claim row is read as "someone already sent this" and would stop the e-mail ever
+        // being sent after the valve is opened on purpose.
+        $plan = $this->emailPlan($event, $recipient, $tenant);
+
+        if ($plan['refusal'] !== null) {
             return false;
         }
+
+        $address = $plan['address'];
+        $msg = $plan['message'];
 
         // Idempotency for an IRREVERSIBLE channel has to be claimed BEFORE the
         // send, not recorded after it. If the row inserts we own the send; if it

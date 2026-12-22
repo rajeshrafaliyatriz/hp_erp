@@ -6,8 +6,10 @@ use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Services\Competency\AssessmentScoringService;
+use App\Services\Competency\AssessmentOptionNormalizer;
 use App\Services\DeepSeekService;
 use App\Services\Talent\RecruitmentAssessmentGenerator;
+use App\Support\Competency\UsableCompetencies;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -127,35 +129,11 @@ class AiAssessmentController extends Controller
         $competencyId = $request->filled('competency_id') ? $request->integer('competency_id') : null;
         $kasbaItemId  = $request->filled('kasba_item_id') ? $request->integer('kasba_item_id') : null;
 
-        // THE GUARD, APPLIED BEFORE THE LLM IS TOLD ANYTHING.
-        // Narrowed by scope, but ALWAYS still inside the role's own mapping -
-        // narrowing must not become a way to assess someone on a competency
-        // their role does not require.
-        $items = DB::table('jobrole_competency_map as m')
-            ->join('competency_kasba_item as k', 'k.competency_id', '=', 'm.competency_id')
-            ->leftJoin('competency as c', 'c.id', '=', 'm.competency_id')
-            ->where('m.sub_institute_id', $sid)->where('k.sub_institute_id', $sid)
-            ->where('m.jobrole_id', $jobroleId)
-            ->when($scopeType === 'competency', fn ($q) => $q->where('m.competency_id', $competencyId))
-            ->when($scopeType === 'kasba_item', fn ($q) => $q->where('k.id', $kasbaItemId))
-            ->get(['k.id', 'k.kasba_type', 'k.item_label', 'k.competency_id', 'c.name as competency_name', 'm.required_proficiency']);
+        // THE GUARD, APPLIED BEFORE THE LLM IS TOLD ANYTHING (see scopedItems()).
+        $items = $this->scopedItems($sid, $jobroleId, $scopeType, $competencyId, $kasbaItemId);
 
         if ($items->isEmpty()) {
-            // The reason differs by scope, because "nothing to assess" has a
-            // different fix in each case and a single message would send people
-            // to the wrong screen.
-            $why = match ($scopeType) {
-                'competency' => 'That competency is not mapped to this job role, so there is nothing to assess. Map it in Role Requirements first.',
-                'kasba_item' => 'That KASBA item does not belong to a competency mapped to this job role, so there is nothing to assess.',
-                default      => 'This job role has no competencies mapped to it, so there is nothing to assess. Add them in Role Requirements first.',
-            };
-
-            return response()->json([
-                'status'  => 0,
-                'message' => $why,
-                'reason'  => 'no_items',
-                'empty_is_expected' => true,
-            ], 422);
+            return $this->noItemsResponse($scopeType);
         }
 
         try {
@@ -190,70 +168,7 @@ class AiAssessmentController extends Controller
             ], 422);
         }
 
-        $testId = null;
-        DB::transaction(function () use (&$testId, $sid, $jobroleId, $jobrole, $actor, $ai, $request, $rows,
-                                          $scopeType, $competencyId, $kasbaItemId, $items) {
-            /*
-             * A DEFAULT TITLE THAT SAYS WHAT THE TEST IS.
-             *
-             * Every generated test used to be called "Capability assessment —
-             * {role}", so a role with four tests had four identically named
-             * tests and nobody could tell which was which. The scope is the
-             * distinguishing fact, so the scope is in the name.
-             */
-            $scopeLabel = match ($scopeType) {
-                'competency' => $items->first()->competency_name ?? 'competency',
-                'kasba_item' => $items->first()->item_label ?? 'item',
-                default      => $jobrole->jobrole,
-            };
-
-            $testId = DB::table('competency_assessment_test')->insertGetId([
-                'sub_institute_id' => $sid,
-                'jobrole_id'       => $jobroleId,
-                'scope_type'       => $scopeType,
-                'competency_id'    => $scopeType === 'competency' ? $competencyId : null,
-                'kasba_item_id'    => $scopeType === 'kasba_item' ? $kasbaItemId : null,
-                'title'            => $request->input('title') ?: ('Capability assessment — ' . $scopeLabel),
-                'time_limit_minutes' => $request->filled('time_limit_minutes')
-                    ? $request->integer('time_limit_minutes') : null,
-                // NULL, not 50: a test with no threshold set reports a score and
-                // makes no pass/fail claim, rather than inventing one.
-                'pass_percent'     => $request->filled('pass_percent') ? $request->input('pass_percent') : null,
-                'is_open'          => $request->boolean('is_open') ? 1 : 0,
-                'model'            => $ai->model(),
-                'status'           => 'draft',
-                'generated_by'     => $actor,
-                'created_at'       => now(),
-                'updated_at'       => now(),
-            ]);
-
-            foreach ($rows as $i => $r) {
-                DB::table('competency_assessment_question')->insert([
-                    'sub_institute_id' => $sid,
-                    'test_id'          => $testId,
-                    'kasba_item_id'    => $r['kasba_item_id'],
-                    'cited_item_label'           => $r['cited_item_label'],
-                    'cited_kasba_type'           => $r['cited_kasba_type'],
-                    'cited_competency_id'        => $r['cited_competency_id'],
-                    'cited_competency_name'      => $r['cited_competency_name'],
-                    'cited_jobrole'              => $r['cited_jobrole'],
-                    'cited_required_proficiency' => $r['cited_required_proficiency'],
-                    'format'           => $r['format'],
-                    'question_text'    => $r['question_text'],
-                    'options'          => $r['options'] !== null ? json_encode($r['options']) : null,
-                    'correct_option'   => $r['correct_option'],
-                    'model_answer'     => $r['model_answer'],
-                    // The model's weighting, not a flat 1. A coding task and a
-                    // true/false are not worth the same mark, and a flat 1 made
-                    // every question equal in the attempt total and in the
-                    // per-item percent that proposes a rating.
-                    'max_score'        => $r['max_score'] ?? 1,
-                    'sort_order'       => $i,
-                    'created_at'       => now(),
-                    'updated_at'       => now(),
-                ]);
-            }
-        });
+        $testId = $this->storeDraft($sid, $jobroleId, (string) $jobrole->jobrole, $actor, $request, $rows, $scopeType, $competencyId, $kasbaItemId, $items, $ai->model());
 
         return response()->json([
             'status' => 1,
@@ -271,6 +186,193 @@ class AiAssessmentController extends Controller
             'questions_requested' => $items->count() * $perItem,
             'questions_dropped'   => max(0, ($items->count() * $perItem) - count($rows)),
             'message' => 'Test generated as a draft. Publish it to make it visible to employees in this job role.',
+        ], 201);
+    }
+
+    /**
+     * The model name stored on a test somebody wrote by hand. `model` is shown beside a test and tells a reviewer who wrote it: a model id for a
+     * generated test, this for a person's.
+     */
+    private const HUMAN_MODEL = 'human-authored';
+
+    /** Most options a hand-written multiple-choice question may offer. */
+    private const MAX_OPTIONS = 6;
+
+    /**
+     * POST /competency/ai-assessment/author
+     *
+     * Body: jobrole_id, title, questions[], [scope_type, competency_id, kasba_item_id], [time_limit_minutes], [pass_percent], [is_open]
+     * Each question: kasba_item_id, question_text, options[] (2 to 6), correct_option, [max_score]
+     *
+     * A COMPETENCY ASSESSMENT WRITTEN BY A PERSON, WITH NO AI CALL.
+     *
+     * Until this existed the only way to make a test was generate(), which needs a paid AI key. A tenant without it had no assessment path at all,
+     * so the loop gap -> course -> assessment -> verified level could not be finished (doc 17, 11 Dec 2026).
+     *
+     * ── IT STORES EXACTLY WHAT generate() STORES ────────────────────────────
+     * The same item guard (only items of competencies the role requires, archived ones left out), the same draft row, the same citation written beside each
+     * question, the same options shape. So Review, Publish, taking the test, scoring and the automatic rating all work on it unchanged.
+     *
+     * ── WHERE IT IS STRICTER, ON PURPOSE ────────────────────────────────────
+     * generate() drops a bad AI question and counts it. A person who wrote a question should be told which one is wrong, so each problem is refused,
+     * names the question by number, and NOTHING is saved.
+     *  - multiple choice only: a short answer or a coding task is marked by the AI, so it would be unmarkable without the key this path avoids;
+     *  - 2 to 6 options, none empty, none the same as another (ignoring case and spaces), none longer than the column the answer is compared in;
+     *  - the correct answer is one of the options;
+     *  - an item that is tested is tested by at least MIN_QUESTIONS_TO_PROPOSE questions: with fewer, the result can never become a rating, so the test
+     *    would look like an assessment and change nothing.
+     */
+    public function author(Request $request)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+
+        $validator = Validator::make($request->all(), [
+            'jobrole_id'         => 'required|integer',
+            'title'              => 'required|string|max:191',
+            'scope_type'         => 'nullable|string|in:jobrole,competency,kasba_item',
+            'competency_id'      => 'nullable|integer|required_if:scope_type,competency',
+            'kasba_item_id'      => 'nullable|integer|required_if:scope_type,kasba_item',
+            'time_limit_minutes' => 'nullable|integer|min:1|max:480',
+            'pass_percent'       => 'nullable|numeric|min:0|max:100',
+            'is_open'            => 'nullable|boolean',
+            'questions'          => 'required|array|min:1|max:200',
+            'questions.*'        => 'array',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $sid       = (int) $context['sub_institute_id'];
+        $actor     = (int) $context['user_id'];
+        $jobroleId = $request->integer('jobrole_id');
+
+        $jobrole = DB::table('s_user_jobrole')
+            ->where('id', $jobroleId)->where('sub_institute_id', $sid)
+            ->first(['id', 'jobrole']);
+
+        if (!$jobrole) {
+            return response()->json(['status' => 0, 'message' => 'Job role not found.'], 404);
+        }
+
+        $scopeType    = (string) ($request->input('scope_type') ?: 'jobrole');
+        $competencyId = $request->filled('competency_id') ? $request->integer('competency_id') : null;
+        $kasbaItemId  = $request->filled('kasba_item_id') ? $request->integer('kasba_item_id') : null;
+
+        $items = $this->scopedItems($sid, $jobroleId, $scopeType, $competencyId, $kasbaItemId);
+
+        if ($items->isEmpty()) {
+            return $this->noItemsResponse($scopeType);
+        }
+
+        $refuse = fn (string $message, string $reason, ?int $question = null) => response()->json(
+            ['status' => 0, 'message' => $message, 'reason' => $reason] + ($question !== null ? ['question' => $question] : []),
+            422
+        );
+
+        $byId = $items->keyBy(fn ($i) => (int) $i->id);
+        $clean = [];
+        $perItem = [];
+
+        foreach (array_values((array) $request->input('questions')) as $n => $q) {
+            $number = $n + 1;
+            $label  = 'Question ' . $number;
+
+            // A list or an object where text or a number belongs would raise "Array to string conversion" below; it is a refusal, not a crash.
+            $rawOptions = $q['options'] ?? [];
+            $plain = [$q['kasba_item_id'] ?? null, $q['question_text'] ?? null, $q['format'] ?? null, $q['correct_option'] ?? null, $q['max_score'] ?? null];
+            if (!is_array($rawOptions) || array_filter(array_merge($plain, $rawOptions), fn ($v) => $v !== null && !is_scalar($v)) !== []) {
+                return $refuse($label . ' is not in the expected shape: its text, answers and numbers must be plain values.', 'malformed_question', $number);
+            }
+
+            $itemId = (int) ($q['kasba_item_id'] ?? 0);
+            $text   = trim((string) ($q['question_text'] ?? ''));
+            $format = (string) ($q['format'] ?? 'mcq');
+
+            if ($format !== 'mcq') {
+                return $refuse($label . ': only multiple-choice questions can be written by hand, because they are marked automatically. Short answers and coding tasks need the AI marker.', 'format_not_supported', $number);
+            }
+
+            if (!$byId->has($itemId)) {
+                return $refuse($label . ' is for an item that is not one of this job role\'s requirements' . ($scopeType === 'jobrole' ? '' : ' in the scope you chose') . '.', 'unknown_item', $number);
+            }
+
+            if ($text === '') {
+                return $refuse($label . ' has no question text.', 'empty_question', $number);
+            }
+
+            if (mb_strlen($text) > 2000) {
+                return $refuse($label . ' is longer than 2000 characters.', 'question_too_long', $number);
+            }
+
+            $options = array_values(array_filter(
+                array_map(fn ($o) => trim((string) $o), is_array($q['options'] ?? null) ? $q['options'] : []),
+                fn ($o) => $o !== ''
+            ));
+
+            if (count($options) < 2 || count($options) > self::MAX_OPTIONS) {
+                return $refuse($label . ' needs between 2 and ' . self::MAX_OPTIONS . ' answer options.', 'option_count', $number);
+            }
+
+            if (count(array_unique(array_map(fn ($o) => mb_strtolower($o), $options))) !== count($options)) {
+                return $refuse($label . ' has two answer options that are the same.', 'duplicate_option', $number);
+            }
+
+            // The learner's answer is stored as the option's full text and compared exactly with the correct one, in a column of this length.
+            if (max(array_map('mb_strlen', $options)) > RecruitmentAssessmentGenerator::MAX_OPTION_CHARS) {
+                return $refuse($label . ' has an answer option longer than ' . RecruitmentAssessmentGenerator::MAX_OPTION_CHARS . ' characters, which could not be marked reliably. Shorten it.', 'option_too_long', $number);
+            }
+
+            $correct = trim((string) ($q['correct_option'] ?? ''));
+
+            if (!in_array($correct, $options, true)) {
+                return $refuse($label . ': the correct answer must be one of its answer options.', 'correct_not_an_option', $number);
+            }
+
+            $perItem[$itemId] = ($perItem[$itemId] ?? 0) + 1;
+            $clean[] = [
+                'kasba_item_id'  => $itemId,
+                'format'         => 'mcq',
+                'question_text'  => $text,
+                'options'        => $options,
+                'correct_option' => $correct,
+                'max_score'      => (int) ($q['max_score'] ?? 1),
+            ];
+        }
+
+        $minimum = AssessmentScoringService::MIN_QUESTIONS_TO_PROPOSE;
+        foreach ($perItem as $itemId => $count) {
+            if ($count < $minimum) {
+                return $refuse('"' . ($byId->get($itemId)->item_label ?? 'This item') . '" has only ' . $count . ' question. Write at least ' . $minimum . ' for each item you test, or none; with fewer, the result can never become a rating.', 'too_few_questions');
+            }
+        }
+
+        // The same row builder the generator uses, so the stored shape cannot drift. Everything it would drop has already been refused above.
+        $rows = $this->acceptable(['questions' => $clean], $items, ['mcq'], (string) $jobrole->jobrole);
+
+        if (count($rows) !== count($clean)) {
+            return $refuse('Some questions could not be stored. Nothing was saved.', 'not_storable');
+        }
+
+        $testId = $this->storeDraft($sid, $jobroleId, (string) $jobrole->jobrole, $actor, $request, $rows, $scopeType, $competencyId, $kasbaItemId, $items, self::HUMAN_MODEL);
+
+        return response()->json([
+            'status' => 1,
+            'data'   => [
+                'test_id'                 => $testId,
+                'jobrole_id'              => $jobroleId,
+                'model'                   => self::HUMAN_MODEL,
+                'items_available'         => $items->count(),
+                'questions_saved'         => count($rows),
+                // Items in scope that this test does not ask about. Their ratings are not touched by it.
+                'items_without_questions' => $items->filter(fn ($i) => !isset($perItem[(int) $i->id]))->pluck('item_label')->values()->all(),
+                'status_is'               => 'draft',
+            ],
+            'questions_requested' => count($clean),
+            'questions_dropped'   => 0,
+            'message' => 'Test saved as a draft. Review and publish it to make it visible to employees in this job role.',
         ], 201);
     }
 
@@ -329,14 +431,18 @@ class AiAssessmentController extends Controller
             return response()->json(['status' => 0, 'message' => 'Job role not found.'], 404);
         }
 
-        $rows = DB::table('jobrole_competency_map as m')
-            ->join('competency_kasba_item as k', 'k.competency_id', '=', 'm.competency_id')
-            ->leftJoin('competency as c', 'c.id', '=', 'm.competency_id')
-            ->where('m.sub_institute_id', $sid)->where('k.sub_institute_id', $sid)
-            ->where('m.jobrole_id', $jobroleId)
-            ->orderBy('c.name')->orderBy('k.kasba_type')->orderBy('k.id')
-            ->get(['k.id', 'k.kasba_type', 'k.item_label', 'k.competency_id',
-                   'c.name as competency_name', 'm.required_proficiency']);
+        // FO11: the same competencies generate() will assess, so the preview never lists one the generator would refuse
+        $rows = UsableCompetencies::scope(
+            DB::table('jobrole_competency_map as m')
+                ->join('competency_kasba_item as k', 'k.competency_id', '=', 'm.competency_id')
+                ->leftJoin('competency as c', 'c.id', '=', 'm.competency_id')
+                ->where('m.sub_institute_id', $sid)->where('k.sub_institute_id', $sid)
+                ->where('m.jobrole_id', $jobroleId)
+                ->orderBy('c.name')->orderBy('k.kasba_type')->orderBy('k.id'),
+            $sid,
+            'm.competency_id'
+        )->get(['k.id', 'k.kasba_type', 'k.item_label', 'k.competency_id',
+                'c.name as competency_name', 'm.required_proficiency']);
 
         $competencies = [];
         foreach ($rows as $row) {
@@ -382,9 +488,15 @@ class AiAssessmentController extends Controller
 
         $sid = (int) $context['sub_institute_id'];
 
+        // FO11: a role whose only requirements are archived (or, with the approval gate ON, not approved) has nothing to assess; the count and "assessable" follow the generator.
+        $hidden = UsableCompetencies::hiddenIds($sid);
+
         $roles = DB::table('s_user_jobrole as j')
-            ->leftJoin('jobrole_competency_map as m', function ($join) use ($sid) {
+            ->leftJoin('jobrole_competency_map as m', function ($join) use ($sid, $hidden) {
                 $join->on('m.jobrole_id', '=', 'j.id')->where('m.sub_institute_id', '=', $sid);
+                if ($hidden !== []) {
+                    $join->whereNotIn('m.competency_id', $hidden);
+                }
             })
             ->where('j.sub_institute_id', $sid)
             ->whereNull('j.deleted_at')
@@ -556,6 +668,18 @@ class AiAssessmentController extends Controller
             ]);
         }
 
+        $attempt = DB::table('competency_assessment_attempt')
+            ->where('sub_institute_id', $sid)
+            ->where('test_id', $test->id)
+            ->where('user_id', $me)
+            ->where('subject_type', 'employee')
+            ->first(['id', 'started_at', 'submitted_at', 'status']);
+
+        if ($attempt) {
+            $attempt->id = (int) $attempt->id;
+            $attempt->seconds_remaining = $this->secondsRemaining($attempt, $test);
+        }
+
         $questions = DB::table('competency_assessment_question as q')
             ->leftJoin('competency_assessment_response as r', function ($j) use ($me) {
                 $j->on('r.question_id', '=', 'q.id')->where('r.user_id', '=', $me);
@@ -573,14 +697,17 @@ class AiAssessmentController extends Controller
             'data'   => [
                 'test'      => $test,
                 'questions' => $questions->map(function ($q) {
-                    $q->options = $q->options ? json_decode($q->options, true) : null;
+                    $rawOptions = $q->options;
+                    $q->options = AssessmentOptionNormalizer::options($rawOptions);
+                    $q->selected_option = AssessmentOptionNormalizer::answerText($q->selected_option, $rawOptions);
                     return $q;
                 })->values(),
                 'total'      => $questions->count(),
                 'answered'   => $answered,
                 // UNANSWERED IS NOT ZERO. Reported as outstanding, never scored.
                 'unanswered' => $questions->count() - $answered,
-                'submitted'  => $questions->count() > 0 && $answered === $questions->count(),
+                'submitted'  => (bool) ($attempt && $attempt->submitted_at),
+                'attempt'    => $attempt,
             ],
             'empty_is_expected' => $questions->isEmpty(),
             'scope' => 'self',
@@ -604,6 +731,7 @@ class AiAssessmentController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
+            'test_id'                    => 'nullable|integer',
             'answers'                   => 'required|array|min:1',
             'answers.*.question_id'     => 'required|integer',
             /*
@@ -644,6 +772,41 @@ class AiAssessmentController extends Controller
 
         $ids = collect($request->input('answers'))->pluck('question_id')->map('intval')->all();
 
+        // Resolve the sitting from the questions before looking for expiry. A
+        // person's old attempt on another test must never block this test.
+        $questionTestIds = DB::table('competency_assessment_question')
+            ->where('sub_institute_id', $sid)
+            ->whereIn('id', $ids)
+            ->pluck('test_id')->map('intval')->unique()->values();
+        $requestedTestId = $request->filled('test_id') ? $request->integer('test_id') : null;
+        if ($questionTestIds->count() !== 1 || ($requestedTestId !== null && $requestedTestId !== (int) $questionTestIds->first())) {
+            return response()->json([
+                'status' => 0,
+                'reason' => 'test_mismatch',
+                'message' => 'These answers do not belong to one assessment. Please reopen the assessment and try again.',
+            ], 422);
+        }
+        $testId = (int) $questionTestIds->first();
+
+        $attempt = DB::table('competency_assessment_attempt')
+            ->where('sub_institute_id', $sid)->where('test_id', $testId)
+            ->where('user_id', $me)->where('subject_type', $subjectType)->first();
+        if (!$attempt || !$attempt->started_at) {
+            return response()->json([
+                'status' => 0,
+                'reason' => 'start_required',
+                'message' => 'Click Start assessment before saving or submitting answers.',
+            ], 422);
+        }
+        if ($attempt->submitted_at) {
+            return response()->json([
+                'status' => 0,
+                'reason' => 'already_submitted',
+                'message' => 'This assessment has already been submitted.',
+            ], 422);
+        }
+        $attemptId = (int) $attempt->id;
+
         /*
          * THE CLOCK HAS TO BITE, OR IT IS DECORATION.
          *
@@ -667,6 +830,7 @@ class AiAssessmentController extends Controller
         $lateAttempt = DB::table('competency_assessment_attempt as a')
             ->join('competency_assessment_test as t', 't.id', '=', 'a.test_id')
             ->where('a.sub_institute_id', $sid)->where('a.user_id', $me)
+            ->where('a.test_id', $testId)
             ->whereNull('a.submitted_at')
             ->whereNotNull('a.started_at')
             ->whereNotNull('t.time_limit_minutes')
@@ -690,11 +854,18 @@ class AiAssessmentController extends Controller
              * is moved to a server with yet another timezone, which SET
              * time_zone would not.
              */
-            ->whereRaw(
-                'DATE_ADD(a.started_at, INTERVAL (t.time_limit_minutes * 60) + 60 SECOND) < ?',
-                [now()]
-            )
-            ->first(['a.id', 'a.started_at', 't.title', 't.time_limit_minutes']);
+            ->get(['a.id', 'a.started_at', 't.title', 't.time_limit_minutes'])
+            ->first(function ($candidate) {
+                // Compare with the application clock in PHP. This keeps the
+                // decision identical to secondsRemaining(), avoids a database
+                // server timezone mismatch, and works on MariaDB 10.1 and the
+                // SQLite test database without DATE_ADD syntax.
+                return now()->greaterThan(
+                    Carbon::parse($candidate->started_at)
+                        ->addMinutes((int) $candidate->time_limit_minutes)
+                        ->addSeconds(60)
+                );
+            });
 
         if ($lateAttempt) {
             // Finalise what they DID answer in time, so a missed deadline still
@@ -783,7 +954,7 @@ class AiAssessmentController extends Controller
                     }
                 })
                 ->whereIn('q.id', $ids)
-                ->get(['q.id', 'q.test_id', 'q.format', 'q.correct_option', 'q.max_score'])
+                ->get(['q.id', 'q.test_id', 'q.format', 'q.options', 'q.correct_option', 'q.max_score'])
                 ->keyBy('id')
             : collect();
 
@@ -852,12 +1023,13 @@ class AiAssessmentController extends Controller
          * partial save that produced a result would show someone a mark for a
          * test they had not finished.
          */
-        $testId = $allowed->first()->test_id ?? null;
         $result = null;
 
-        if ($request->boolean('final') && $testId) {
-            $attemptId = $this->attemptFor((int) $testId, $me, $sid);
+        if ($request->boolean('final')) {
             $totals    = $marker->finalise($attemptId, $sid);
+            $automatic = $totals['awaiting'] > 0
+                ? ['applied' => 0, 'unchanged' => 0, 'exceptions' => 0, 'reason' => 'awaiting_review']
+                : $marker->autoApplyEligible($attemptId, $sid);
 
             /*
              * MARKING IS NOT DONE HERE, AND THAT IS DELIBERATE.
@@ -880,6 +1052,9 @@ class AiAssessmentController extends Controller
                 'percent'         => $totals['percent'],
                 'awaiting_review' => $totals['awaiting'],
                 'proposals'       => $totals['proposals'],
+                'auto_applied'    => $automatic['applied'],
+                'auto_unchanged'  => $automatic['unchanged'],
+                'exceptions'      => $automatic['exceptions'],
                 // The caller uses this to decide whether to ask for marking.
                 'marking_pending' => $totals['awaiting'] > 0,
             ];
@@ -895,9 +1070,13 @@ class AiAssessmentController extends Controller
                 'result'          => $result,
             ],
             // Stated so nobody reads a submission as a proficiency change.
-            'proficiency_unchanged' => true,
+            'proficiency_unchanged' => $result ? (($result['auto_applied'] ?? 0) === 0) : true,
             'message' => $result
-                ? 'Assessment submitted and scored. Any rating it suggests is a proposal until someone approves it - your proficiency is not changed by submitting.'
+                ? (($result['auto_applied'] ?? 0) > 0
+                    ? 'Assessment submitted and eligible capability updates were applied automatically from verified evidence.'
+                    : (($result['exceptions'] ?? 0) > 0
+                        ? 'Assessment submitted. A protected rating exception remains in the review queue.'
+                        : 'Assessment submitted and scored. No eligible capability update was required.'))
                 : 'Answers saved. Nothing is scored until you submit.',
         ]);
     }
@@ -932,7 +1111,33 @@ class AiAssessmentController extends Controller
             ], 403);
         }
 
+        $test = DB::table('competency_assessment_test')->find($testId);
+
         $attemptId = $this->attemptFor($testId, $me, $sid);
+
+        $attempt = DB::table('competency_assessment_attempt')->find($attemptId);
+        if ($attempt && $attempt->submitted_at) {
+            return response()->json([
+                'status' => 0,
+                'reason' => 'already_submitted',
+                'message' => 'This assessment has already been submitted.',
+            ], 422);
+        }
+
+        if ($attempt && $attempt->started_at && $this->secondsRemaining($attempt, $test) === 0) {
+            DB::transaction(function () use ($attemptId): void {
+                DB::table('competency_assessment_attempt')->where('id', $attemptId)->update([
+                    'status' => 'expired', 'updated_at' => now(),
+                ]);
+            });
+
+            return response()->json([
+                'status' => 0,
+                'reason' => 'time_expired',
+                'message' => 'Time has expired for this assessment. Your saved answers remain recorded; ask HR for a new attempt.',
+                'data' => ['attempt_id' => $attemptId],
+            ], 422);
+        }
 
         // Only the FIRST open starts the clock. Re-opening a part-finished test
         // must not hand back time that has already run.
@@ -994,6 +1199,18 @@ class AiAssessmentController extends Controller
             ]);
         }
 
+        // MariaDB returns DECIMAL columns as strings through PDO. Normalize
+        // numeric result fields at the API boundary so every client receives
+        // the documented numeric contract.
+        $attempt->id = (int) $attempt->id;
+        $attempt->test_id = (int) $attempt->test_id;
+        $attempt->total_score = $attempt->total_score === null ? null : (float) $attempt->total_score;
+        $attempt->max_score = $attempt->max_score === null ? null : (float) $attempt->max_score;
+        $attempt->percent = $attempt->percent === null ? null : (float) $attempt->percent;
+        $attempt->awaiting_review = (int) ($attempt->awaiting_review ?? 0);
+        $attempt->pass_percent = $attempt->pass_percent === null ? null : (float) $attempt->pass_percent;
+        $attempt->time_limit_minutes = $attempt->time_limit_minutes === null ? null : (int) $attempt->time_limit_minutes;
+
         $questions = DB::table('competency_assessment_question as q')
             ->leftJoin('competency_assessment_response as r', function ($j) use ($me) {
                 $j->on('r.question_id', '=', 'q.id')->where('r.user_id', '=', $me);
@@ -1002,13 +1219,26 @@ class AiAssessmentController extends Controller
             // correct_option and model_answer remain unselected.
             ->get(['q.id', 'q.question_text', 'q.format', 'q.max_score', 'q.cited_item_label',
                    'q.cited_kasba_type', 'q.cited_competency_name',
-                   'r.score', 'r.scored_by', 'r.answered_at']);
+                   'r.score', 'r.scored_by', 'r.answered_at'])
+            ->map(function ($question) {
+                $question->id = (int) $question->id;
+                $question->max_score = (float) $question->max_score;
+                $question->score = $question->score === null ? null : (float) $question->score;
+                return $question;
+            });
 
         $proposals = DB::table('competency_assessment_rating_proposal')
             ->where('attempt_id', $attempt->id)->where('sub_institute_id', $sid)
             ->orderByDesc('scored_percent')
             ->get(['item_label', 'kasba_type', 'questions', 'scored_percent',
-                   'proposed_rating', 'current_rating', 'status']);
+                   'proposed_rating', 'current_rating', 'status'])
+            ->map(function ($proposal) {
+                $proposal->questions = (int) $proposal->questions;
+                $proposal->scored_percent = $proposal->scored_percent === null ? null : (float) $proposal->scored_percent;
+                $proposal->proposed_rating = $proposal->proposed_rating === null ? null : (int) $proposal->proposed_rating;
+                $proposal->current_rating = $proposal->current_rating === null ? null : (int) $proposal->current_rating;
+                return $proposal;
+            });
 
         return response()->json([
             'status' => 1,
@@ -1070,6 +1300,9 @@ class AiAssessmentController extends Controller
 
         $marking = $marker->scoreShortAnswers($id, $sid);
         $totals  = $marker->finalise($id, $sid);
+        $automatic = $totals['awaiting'] > 0
+            ? ['applied' => 0, 'unchanged' => 0, 'exceptions' => 0, 'reason' => 'awaiting_review']
+            : $marker->autoApplyEligible($id, $sid);
 
         return response()->json([
             'status' => 1,
@@ -1082,11 +1315,16 @@ class AiAssessmentController extends Controller
                 'percent'         => $totals['percent'],
                 'awaiting_review' => $totals['awaiting'],
                 'proposals'       => $totals['proposals'],
+                'auto_applied'    => $automatic['applied'],
+                'auto_unchanged'  => $automatic['unchanged'],
+                'exceptions'      => $automatic['exceptions'],
             ],
             'message' => $marking['reason']
                 ? 'Your written answers could not be marked automatically, so they are waiting for a person to review them. Nothing was scored as zero.'
-                : sprintf('%d written answer(s) marked.', $marking['scored']),
-            'proficiency_unchanged' => true,
+                : (($automatic['applied'] ?? 0) > 0
+                    ? sprintf('%d written answer(s) marked; eligible capability updates were applied automatically.', $marking['scored'])
+                    : sprintf('%d written answer(s) marked.', $marking['scored'])),
+            'proficiency_unchanged' => ($automatic['applied'] ?? 0) === 0,
         ]);
     }
 
@@ -1120,7 +1358,7 @@ class AiAssessmentController extends Controller
             'test_id'          => $testId,
             'user_id'          => $userId,
             'subject_type'     => $subjectType,
-            'status'           => 'in_progress',
+            'status'           => 'assigned',
             'created_at'       => now(),
             'updated_at'       => now(),
         ]);
@@ -1202,6 +1440,119 @@ class AiAssessmentController extends Controller
 
         Return JSON: {"questions":[{"kasba_item_id":123,"format":"mcq","question_text":"...","options":["..."],"correct_option":"...","model_answer":null,"max_score":1}]}
         TXT;
+    }
+
+    /**
+     * THE ITEMS A TEST MAY ASK ABOUT, for a job role and a scope. One query, used by generate() and author(), so a hand-written test and a generated one
+     * are held to the same rule and cannot drift.
+     *
+     * Narrowed by scope, but ALWAYS still inside the role's own mapping - narrowing must not become a way to assess someone on a competency their role
+     * does not require.
+     * FO11: nobody is assessed on an archived competency (or, with the approval gate ON, one that is not approved); nothing hidden = the query exactly as it was.
+     */
+    private function scopedItems(int $sid, int $jobroleId, string $scopeType, ?int $competencyId, ?int $kasbaItemId)
+    {
+        return UsableCompetencies::scope(
+            DB::table('jobrole_competency_map as m')
+                ->join('competency_kasba_item as k', 'k.competency_id', '=', 'm.competency_id')
+                ->leftJoin('competency as c', 'c.id', '=', 'm.competency_id')
+                ->where('m.sub_institute_id', $sid)->where('k.sub_institute_id', $sid)
+                ->where('m.jobrole_id', $jobroleId)
+                ->when($scopeType === 'competency', fn ($q) => $q->where('m.competency_id', $competencyId))
+                ->when($scopeType === 'kasba_item', fn ($q) => $q->where('k.id', $kasbaItemId)),
+            $sid,
+            'm.competency_id'
+        )->get(['k.id', 'k.kasba_type', 'k.item_label', 'k.competency_id', 'c.name as competency_name', 'm.required_proficiency']);
+    }
+
+    /**
+     * Why a scope has nothing to assess. The reason differs by scope, because "nothing to assess" has a different fix in each case and a single
+     * message would send people to the wrong screen.
+     */
+    private function noItemsResponse(string $scopeType)
+    {
+        $why = match ($scopeType) {
+            'competency' => 'That competency is not mapped to this job role, so there is nothing to assess. Map it in Role Requirements first.',
+            'kasba_item' => 'That KASBA item does not belong to a competency mapped to this job role, so there is nothing to assess.',
+            default      => 'This job role has no competencies mapped to it, so there is nothing to assess. Add them in Role Requirements first.',
+        };
+
+        return response()->json([
+            'status'  => 0,
+            'message' => $why,
+            'reason'  => 'no_items',
+            'empty_is_expected' => true,
+        ], 422);
+    }
+
+    /**
+     * STORE A TEST AS A DRAFT, with its questions, in one transaction. Used by generate() (model = the AI model) and author() (model = human-authored).
+     *
+     * A DEFAULT TITLE THAT SAYS WHAT THE TEST IS. Every generated test used to be called "Capability assessment - {role}", so a role with four tests
+     * had four identically named tests and nobody could tell which was which. The scope is the distinguishing fact, so the scope is in the name.
+     *
+     * @param  array<int,array<string,mixed>>  $rows  the output of acceptable()
+     */
+    private function storeDraft(int $sid, int $jobroleId, string $jobroleName, int $actor, Request $request, array $rows, string $scopeType, ?int $competencyId, ?int $kasbaItemId, $items, string $model): int
+    {
+        $testId = 0;
+
+        DB::transaction(function () use (&$testId, $sid, $jobroleId, $jobroleName, $actor, $request, $rows, $scopeType, $competencyId, $kasbaItemId, $items, $model) {
+            $scopeLabel = match ($scopeType) {
+                'competency' => $items->first()->competency_name ?? 'competency',
+                'kasba_item' => $items->first()->item_label ?? 'item',
+                default      => $jobroleName,
+            };
+
+            $testId = (int) DB::table('competency_assessment_test')->insertGetId([
+                'sub_institute_id' => $sid,
+                'jobrole_id'       => $jobroleId,
+                'scope_type'       => $scopeType,
+                'competency_id'    => $scopeType === 'competency' ? $competencyId : null,
+                'kasba_item_id'    => $scopeType === 'kasba_item' ? $kasbaItemId : null,
+                'title'            => $request->input('title') ?: ('Capability assessment — ' . $scopeLabel),
+                'time_limit_minutes' => $request->filled('time_limit_minutes')
+                    ? $request->integer('time_limit_minutes') : null,
+                // NULL, not 50: a test with no threshold set reports a score and
+                // makes no pass/fail claim, rather than inventing one.
+                'pass_percent'     => $request->filled('pass_percent') ? $request->input('pass_percent') : null,
+                'is_open'          => $request->boolean('is_open') ? 1 : 0,
+                'model'            => $model,
+                'status'           => 'draft',
+                'generated_by'     => $actor,
+                'created_at'       => now(),
+                'updated_at'       => now(),
+            ]);
+
+            foreach ($rows as $i => $r) {
+                DB::table('competency_assessment_question')->insert([
+                    'sub_institute_id' => $sid,
+                    'test_id'          => $testId,
+                    'kasba_item_id'    => $r['kasba_item_id'],
+                    'cited_item_label'           => $r['cited_item_label'],
+                    'cited_kasba_type'           => $r['cited_kasba_type'],
+                    'cited_competency_id'        => $r['cited_competency_id'],
+                    'cited_competency_name'      => $r['cited_competency_name'],
+                    'cited_jobrole'              => $r['cited_jobrole'],
+                    'cited_required_proficiency' => $r['cited_required_proficiency'],
+                    'format'           => $r['format'],
+                    'question_text'    => $r['question_text'],
+                    'options'          => $r['options'] !== null ? json_encode($r['options']) : null,
+                    'correct_option'   => $r['correct_option'],
+                    'model_answer'     => $r['model_answer'],
+                    // The model's weighting, not a flat 1. A coding task and a
+                    // true/false are not worth the same mark, and a flat 1 made
+                    // every question equal in the attempt total and in the
+                    // per-item percent that proposes a rating.
+                    'max_score'        => $r['max_score'] ?? 1,
+                    'sort_order'       => $i,
+                    'created_at'       => now(),
+                    'updated_at'       => now(),
+                ]);
+            }
+        });
+
+        return $testId;
     }
 
     /**

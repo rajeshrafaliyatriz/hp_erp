@@ -1,0 +1,13 @@
+=== migrate file 1 (ledger) on live, 2026-12-15 11:14:39 PC clock ===
+
+   INFO  Running migrations.  
+
+  2027_01_14_100000_create_g2g_comm_ledger_tables ............................................................ 1s DONE
+
+
+=== migrate file 2 (config) on live, 2026-12-15 11:15:43 PC clock ===
+
+   INFO  Running migrations.  
+
+  2027_01_14_100100_create_g2g_comm_config_tables ...................................................... 351.08ms DONE
+

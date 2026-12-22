@@ -1,0 +1,166 @@
+{
+    "connection": "live",
+    "host": "128.199.17.97",
+    "database": "hp_erp",
+    "version": "10.1.48-MariaDB",
+    "started_at": "2026-12-15T08:42:01+00:00",
+    "steps": [
+        {
+            "migration": "1/def",
+            "step": "copy made: 3 rows, 27 columns",
+            "ok": true,
+            "ms": 0,
+            "detail": ""
+        },
+        {
+            "migration": "1/def",
+            "step": "up(): adds scope, help_text, live_key and the unique index",
+            "ok": true,
+            "ms": 959,
+            "detail": "scope varchar(12) NOT NULL default org; help_text varchar(255); live_key varchar(191); unique index present"
+        },
+        {
+            "migration": "1/def",
+            "step": "every existing row is unchanged over its OLD columns, and is scope = org",
+            "ok": true,
+            "ms": 215,
+            "detail": "3 rows, crc 9112984864"
+        },
+        {
+            "migration": "1/def",
+            "step": "up() a second time changes nothing",
+            "ok": true,
+            "ms": 477,
+            "detail": ""
+        },
+        {
+            "migration": "1/def",
+            "step": "down(): the copy is back to exactly what it was",
+            "ok": true,
+            "ms": 993,
+            "detail": "same columns, same checksum, index gone"
+        },
+        {
+            "migration": "1/def",
+            "step": "up() works again after down()",
+            "ok": true,
+            "ms": 686,
+            "detail": ""
+        },
+        {
+            "migration": "1/def",
+            "step": "two NULL live_keys are fine, a repeated value is refused",
+            "ok": true,
+            "ms": 321,
+            "detail": "duplicate refused (SQLSTATE 23000)"
+        },
+        {
+            "migration": "2/meta",
+            "step": "up(): creates the table, InnoDB, ROW_FORMAT=DYNAMIC, utf8mb4",
+            "ok": true,
+            "ms": 280,
+            "detail": "InnoDB / Dynamic / utf8mb4_unicode_ci"
+        },
+        {
+            "migration": "2/meta",
+            "step": "one row per field: a second row for the same field is refused",
+            "ok": true,
+            "ms": 160,
+            "detail": "duplicate refused"
+        },
+        {
+            "migration": "2/meta",
+            "step": "up() twice is a no-op; down() drops it; up() again recreates it",
+            "ok": true,
+            "ms": 537,
+            "detail": ""
+        },
+        {
+            "migration": "3/state",
+            "step": "up(): creates the table, InnoDB, ROW_FORMAT=DYNAMIC, utf8mb4",
+            "ok": true,
+            "ms": 611,
+            "detail": "InnoDB / Dynamic / utf8mb4_unicode_ci"
+        },
+        {
+            "migration": "3/state",
+            "step": "one switch per organisation and field; another organisation or field is allowed",
+            "ok": true,
+            "ms": 1177,
+            "detail": "default on; duplicate refused"
+        },
+        {
+            "migration": "3/state",
+            "step": "up() twice is a no-op; down() drops it",
+            "ok": true,
+            "ms": 312,
+            "detail": ""
+        },
+        {
+            "migration": "4/active",
+            "step": "copy made: 4 rows",
+            "ok": true,
+            "ms": 0,
+            "detail": ""
+        },
+        {
+            "migration": "4/active",
+            "step": "up(): adds is_active tinyint(1) NOT NULL DEFAULT 1; every row is active; old columns unchanged",
+            "ok": true,
+            "ms": 504,
+            "detail": "tinyint(1) NOT NULL default 1; 4 rows active; crc 10751148771"
+        },
+        {
+            "migration": "4/active",
+            "step": "up() twice is a no-op; down() restores the copy exactly; up() works again",
+            "ok": true,
+            "ms": 1335,
+            "detail": ""
+        },
+        {
+            "migration": "5/menu",
+            "step": "copies made: 291 menu rows, 7366 grants; 25 administrator profiles",
+            "ok": true,
+            "ms": 0,
+            "detail": ""
+        },
+        {
+            "migration": "5/menu",
+            "step": "up(): one hidden leaf under root 1 and one grant per administrator, nobody else",
+            "ok": true,
+            "ms": 4642,
+            "detail": "menu id 509 status 0 sort 24; 25 grants (view/add/edit/delete = 1) = the administrator profiles"
+        },
+        {
+            "migration": "5/menu",
+            "step": "every existing menu row and grant is unchanged (checksum over the old ids)",
+            "ok": true,
+            "ms": 368,
+            "detail": "menu crc and grants crc equal"
+        },
+        {
+            "migration": "5/menu",
+            "step": "up() twice adds nothing; a view-only grant that already exists is not overwritten",
+            "ok": true,
+            "ms": 6462,
+            "detail": ""
+        },
+        {
+            "migration": "5/menu",
+            "step": "down(): menu row and grants are gone and both copies are exactly as they were",
+            "ok": true,
+            "ms": 2078,
+            "detail": "counts and checksums equal the starting values"
+        },
+        {
+            "migration": "5/menu",
+            "step": "up() works again after down()",
+            "ok": true,
+            "ms": 5953,
+            "detail": ""
+        }
+    ],
+    "scratch_tables_left": [],
+    "all_ok": true,
+    "finished_at": "2026-12-15T08:42:32+00:00"
+}

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
+use App\Services\Events\EventRecorder;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -244,6 +245,23 @@ class MappingReviewController extends Controller
             'updated_at'  => now(),
         ]);
 
+        // Graph fact only (Phase 9, item 3), on the JobRole this mapping
+        // review belongs to - the subject here is a BUNDLE of changes to one
+        // role's mapping, not a single competency, so the fact lands on the
+        // JobRole rather than on a competency this review does not name
+        // individually. Skipped (not guessed) when the review has no
+        // resolved jobrole_id - `ResolvesJobRoleId` refuses to guess one.
+        if ($review->jobrole_id) {
+            app(EventRecorder::class)->record(
+                'role_mapping_review.changed',
+                $sid,
+                'jobrole',
+                (int) $review->jobrole_id,
+                $context['user_id'],
+                ['decision' => $status, 'reviewed_at' => now()->toIso8601String()]
+            );
+        }
+
         $this->logCompetencyActivity(
             $sid,
             $context['user_id'],
@@ -281,6 +299,12 @@ class MappingReviewController extends Controller
         // Capture the roles before the update so the audit entry can name them.
         $roles = (clone $query)->limit(20)->pluck('jobrole')->all();
 
+        // Captured before the update for the same reason: the graph fact
+        // needs each row's jobrole_id, and a bulk UPDATE does not hand that
+        // back.
+        $jobroleIds = (clone $query)->whereNotNull('jobrole_id')->pluck('jobrole_id')
+            ->map(fn ($v) => (int) $v)->unique()->values()->all();
+
         $affected = $query->update([
             'status'      => 'approved',
             'reviewer_id' => $context['user_id'],
@@ -288,6 +312,17 @@ class MappingReviewController extends Controller
             'updated_by'  => $context['user_id'],
             'updated_at'  => now(),
         ]);
+
+        foreach ($jobroleIds as $jobroleId) {
+            app(EventRecorder::class)->record(
+                'role_mapping_review.changed',
+                $sid,
+                'jobrole',
+                $jobroleId,
+                $context['user_id'],
+                ['decision' => 'approved', 'reviewed_at' => now()->toIso8601String()]
+            );
+        }
 
         if ($affected > 0) {
             $this->logCompetencyActivity(

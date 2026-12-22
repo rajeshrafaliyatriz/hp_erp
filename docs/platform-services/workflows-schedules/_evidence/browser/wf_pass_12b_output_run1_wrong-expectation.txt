@@ -1,0 +1,13 @@
+FIRST ATTEMPT of wf_pass_12b_builder_approval.cjs (15 Dec 2026). Kept on purpose: 3 of its 4 failures were MY wrong expectations, not product faults.
+
+PASS "Add a step" offers "Ask someone to approve" among the steps
+PASS choosing it draws its fields in plain words  (labels: Who decides*, What they are asked*, Details, Remind them after (hours), A reason is needed to reject)
+FAIL "Who decides" offers exactly the four words an approval accepts, in friendly names | offered: ["A specific person","Everyone with a role"]
+     -> my expectation was wrong: no start was chosen yet ("When it should start is not chosen yet"), so the run is about nobody and "Their manager" / "Their department head" are correctly withheld.
+FAIL the three kinds of control are drawn as what they are | {"details":"textarea:textarea","title":"input:text","hours":"input:number","reason":"no control for the label"}
+     -> my check looked for a `for` attribute; the on/off is a <label> that WRAPS <input role="switch" type="checkbox"> (valid, accessible). Probe: wf_pass_12c_probe_dom.cjs.
+PASS filling it: a role, a title, details, a reminder, the reason switch; the sentence says it in words | "When it should start is not chosen yet, ask an HR manager to approve."
+FAIL Save and switch on makes it, and the list shows it on | the drawer stayed open (no start chosen: the form refused, as it should)
+FAIL and what was saved ... | my read of the API list used the wrong keys (the answer is data.rows, searched with ?q=)
+RESULTS 3 pass, 4 fail
+PROBLEMS {"console":[],"page":[],"requests":[]}

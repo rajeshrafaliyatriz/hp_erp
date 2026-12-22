@@ -1,0 +1,11 @@
+default connection now: live
+created zz_probe_geo_zones
+created zz_probe_geo_states
+created zz_probe_geo_cities
+created zz_probe_geo_aliases
+zz_probe_geo_zones after drop: gone
+zz_probe_geo_states after drop: gone
+zz_probe_geo_cities after drop: gone
+zz_probe_geo_aliases after drop: gone
+ALTER probe ok
+zz_probe_geo_host after drop: gone

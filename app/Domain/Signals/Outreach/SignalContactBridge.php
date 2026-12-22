@@ -8,6 +8,7 @@ use App\Domain\Gtm\GtmContact;
 use App\Domain\Gtm\Outreach\OutreachDrafts;
 use App\Domain\Gtm\Outreach\Suppressions;
 use App\Domain\Gtm\OutreachMailer;
+use App\Domain\Geo\GeoWriter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -109,12 +110,15 @@ final class SignalContactBridge
         }
     }
 
-    /** The prospect account of the company: the one already linked to it, else one with its domain (adopted), else a new `target`. */
+    /**
+     * The prospect account of the company: the one already linked to it, else one with its domain (adopted), else a new `target`. The account carries the company's place (state,
+     * city, country): a new one is made with it, and an account that already exists gets its EMPTY place filled (never replaced), so the prospect is found by place on the send side too.
+     */
     private function accountFor(int $tenant, int $actor, object $company): GtmAccount
     {
         $a = GtmAccount::where('sub_institute_id', $tenant)->where('company_id', $company->id)->first();
         if ($a) {
-            return $a;
+            return $this->withPlace($a, $company);
         }
         if ($company->domain) {
             $a = GtmAccount::withTrashed()->where('sub_institute_id', $tenant)->where('domain', $company->domain)->first();
@@ -126,7 +130,7 @@ final class SignalContactBridge
                     $a->forceFill(['company_id' => $company->id])->save();
                 }
 
-                return $a;
+                return $this->withPlace($a, $company);
             }
         }
 
@@ -134,7 +138,33 @@ final class SignalContactBridge
             'sub_institute_id' => $tenant, 'company_id' => $company->id, 'name' => mb_substr((string) $company->name, 0, 191), 'domain' => $company->domain ?: null,
             'website' => $company->website ? mb_substr((string) $company->website, 0, 255) : null, 'industry' => $company->industry, 'location' => $company->location, 'stage' => 'target',
             'owner_user_id' => $company->assigned_to ?: null, 'source' => ($company->source ?? 'found') === 'manual' ? 'manual' : 'research', 'created_by' => $actor,
-        ]);
+        ] + $this->placeOf($company));
+    }
+
+    /**
+     * The company's place as the account's columns (GeoWriter: ids, country, how it was found), copied from the company's own ids and never worked out. Nothing on a host that has not
+     * run the database step for either table, or when the company names no place.
+     *
+     * @return array<string, mixed>
+     */
+    private function placeOf(object $company, array|object|null $current = null): array
+    {
+        if (! GeoWriter::ready('company') || ! GeoWriter::ready('gtm_account')) {
+            return [];
+        }
+
+        return GeoWriter::attributes('gtm_account', GeoWriter::placeOf('company', $company), $current);
+    }
+
+    /** An account that already exists gets the company's place into the columns it has empty (a place already recorded on it is never replaced). */
+    private function withPlace(GtmAccount $account, object $company): GtmAccount
+    {
+        $fill = $this->placeOf($company, $account->getAttributes());
+        if ($fill !== []) {
+            $account->forceFill($fill)->save();
+        }
+
+        return $account;
     }
 
     /** The prospect's GTM contact: the one already remembered, else one of the account with the same email, else a new one; kept in step with the person's current details. */

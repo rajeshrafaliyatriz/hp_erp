@@ -1,0 +1,55 @@
+{
+ "journeys": [
+  {
+   "id": 7,
+   "tenant": 99201,
+   "offer": 139,
+   "department": 2418,
+   "manager": 1173,
+   "employee": 1176,
+   "created_by": null,
+   "name": "Meera Joshi A1",
+   "stages": 7,
+   "tasks": 15
+  },
+  {
+   "id": 8,
+   "tenant": 99201,
+   "offer": 140,
+   "department": 2418,
+   "manager": 1173,
+   "employee": 1176,
+   "created_by": null,
+   "name": "Meera Joshi A2",
+   "stages": 7,
+   "tasks": 15
+  }
+ ],
+ "reactor_ledger": [
+  {
+   "event_id": 12848,
+   "status": "done",
+   "attempts": 1,
+   "last_error": "journey already existed (already_exists)"
+  },
+  {
+   "event_id": 12853,
+   "status": "done",
+   "attempts": 1,
+   "last_error": null
+  },
+  {
+   "event_id": 12856,
+   "status": "skipped",
+   "attempts": 1,
+   "last_error": "no offer_id on the hire (direct entry, not an offer acceptance)"
+  },
+  {
+   "event_id": 12858,
+   "status": "skipped",
+   "attempts": 1,
+   "last_error": "offer 141 not found in this tenant"
+  }
+ ],
+ "started_events": 2
+}

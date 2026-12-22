@@ -1,0 +1,157 @@
+{
+    "live": {
+        "assignment_status_vs_enrolment_status": [
+            {
+                "assignment_status": "In Progress",
+                "enrolment_status": "enrolled",
+                "n": 19
+            },
+            {
+                "assignment_status": "Not Started",
+                "enrolment_status": "enrolled",
+                "n": 17
+            },
+            {
+                "assignment_status": "Completed",
+                "enrolment_status": "enrolled",
+                "n": 16
+            },
+            {
+                "assignment_status": "Overdue",
+                "enrolment_status": "enrolled",
+                "n": 4
+            },
+            {
+                "assignment_status": "Completed",
+                "enrolment_status": "completed",
+                "n": 4
+            }
+        ],
+        "assignment_progress_buckets": [
+            {
+                "bucket": "0",
+                "n": 21
+            },
+            {
+                "bucket": "1-99",
+                "n": 19
+            },
+            {
+                "bucket": "100",
+                "n": 20
+            }
+        ],
+        "assignment_overdue_still_open": [
+            {
+                "n": 40
+            }
+        ],
+        "assignments_by_source": [
+            {
+                "source": null,
+                "assignment_type": "Mandatory",
+                "n": 3
+            },
+            {
+                "source": null,
+                "assignment_type": "Optional",
+                "n": 6
+            },
+            {
+                "source": "competency",
+                "assignment_type": "Mandatory",
+                "n": 33
+            },
+            {
+                "source": "competency",
+                "assignment_type": "Optional",
+                "n": 6
+            },
+            {
+                "source": "competency",
+                "assignment_type": "Recommended",
+                "n": 12
+            }
+        ]
+    },
+    "mysql": {
+        "assignment_status_vs_enrolment_status": [
+            {
+                "assignment_status": "In Progress",
+                "enrolment_status": "enrolled",
+                "n": 19
+            },
+            {
+                "assignment_status": "Not Started",
+                "enrolment_status": "enrolled",
+                "n": 17
+            },
+            {
+                "assignment_status": "Completed",
+                "enrolment_status": "enrolled",
+                "n": 16
+            },
+            {
+                "assignment_status": "Overdue",
+                "enrolment_status": "enrolled",
+                "n": 4
+            },
+            {
+                "assignment_status": "Completed",
+                "enrolment_status": "completed",
+                "n": 3
+            },
+            {
+                "assignment_status": "Completed",
+                "enrolment_status": "in-progress",
+                "n": 1
+            }
+        ],
+        "assignment_progress_buckets": [
+            {
+                "bucket": "0",
+                "n": 21
+            },
+            {
+                "bucket": "1-99",
+                "n": 19
+            },
+            {
+                "bucket": "100",
+                "n": 20
+            }
+        ],
+        "assignment_overdue_still_open": [
+            {
+                "n": 40
+            }
+        ],
+        "assignments_by_source": [
+            {
+                "source": null,
+                "assignment_type": "Mandatory",
+                "n": 3
+            },
+            {
+                "source": null,
+                "assignment_type": "Optional",
+                "n": 6
+            },
+            {
+                "source": "competency",
+                "assignment_type": "Mandatory",
+                "n": 33
+            },
+            {
+                "source": "competency",
+                "assignment_type": "Optional",
+                "n": 6
+            },
+            {
+                "source": "competency",
+                "assignment_type": "Recommended",
+                "n": 12
+            }
+        ]
+    }
+}

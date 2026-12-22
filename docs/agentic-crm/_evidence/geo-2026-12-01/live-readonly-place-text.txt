@@ -1,0 +1,10 @@
+g2g_companies      live rows(not deleted)  143 | no place text   60 | city+state   24 | state only   33 | text but NOT matched   26
+      unmatched x13  {"location":"India"}
+      unmatched x7  {"location":"Singapore"}
+      unmatched x4  {"location":"Identified from Source"}
+      unmatched x1  {"location":"Tuas, Singapore"}
+      unmatched x1  {"location":"Ahmednagar and Pune"}
+crm_leads          live rows(not deleted)   95 | no place text    8 | city+state   77 | state only   10 | text but NOT matched    0
+crm_organizations  live rows(not deleted)   23 | no place text    0 | city+state   19 | state only    3 | text but NOT matched    1
+      unmatched x1  {"country":"Nepal","state":"Bagmati Province","city":"Kathmandu"}
+crm_contacts       live rows(not deleted)  105 | no place text    9 | city+state   81 | state only   15 | text but NOT matched    0

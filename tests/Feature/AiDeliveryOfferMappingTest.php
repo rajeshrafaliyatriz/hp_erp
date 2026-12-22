@@ -158,18 +158,19 @@ class AiDeliveryOfferMappingTest extends TestCase
     public function test_a_stated_offer_of_the_resolved_product_is_stored_with_that_product(): void
     {
         $this->offer('SCH-FEE', 'Scholar K-12');
-        $this->importSignals([$this->signal(['business_fit' => 'scholar', 'offer_id' => 'SCH-FEE'])]);
+        $this->importSignals([$this->signal(['business_fit' => 'scholar', 'market_context' => ['product' => 'scholarclone', 'offer_id' => 'SCH-FEE', 'customer_model' => 'b2b']])]);
         $row = CompanyOpportunity::sole();
         $this->assertSame('SCH-FEE', $row->offer_id);
-        $this->assertNotNull($row->product_key);
+        $this->assertSame('scholarclone', $row->product_key);
     }
 
     public function test_an_offer_of_another_product_is_never_assigned(): void
     {
         $this->offer('G2G-X', 'G2G');
-        $this->importSignals([$this->signal(['business_fit' => 'scholar', 'offer_id' => 'G2G-X'])]);
+        $this->importSignals([$this->signal(['business_fit' => 'scholar', 'market_context' => ['product' => 'scholarclone', 'offer_id' => 'G2G-X', 'customer_model' => 'b2b']])]);
         $this->assertNull(CompanyOpportunity::sole()->offer_id);
-        $this->assertNotNull(CompanyOpportunity::sole()->product_key, 'the product itself is still resolved');
+        $this->assertNull(CompanyOpportunity::sole()->customer_model, 'an invalid context is not repaired: the signal is Unassigned');
+        $this->assertNull(CompanyOpportunity::sole()->product_key, 'and nothing of it is stamped');
     }
 
     public function test_no_stated_offer_leaves_offer_id_null_even_when_the_product_has_only_one_offer(): void
@@ -203,7 +204,7 @@ class AiDeliveryOfferMappingTest extends TestCase
     public function test_a_later_scoped_record_for_the_same_event_does_not_duplicate_an_ai_row(): void
     {
         $this->offer('SCH-FEE', 'Scholar K-12');
-        $this->importSignals([$this->signal(['business_fit' => 'scholar', 'offer_id' => 'SCH-FEE', 'buyer' => ['name' => 'Sunrise Public School', 'type' => 'school', 'country' => 'India']])]);
+        $this->importSignals([$this->signal(['business_fit' => 'scholar', 'market_context' => ['product' => 'scholarclone', 'offer_id' => 'SCH-FEE', 'customer_model' => 'b2b'], 'buyer' => ['name' => 'Sunrise Public School', 'type' => 'school', 'country' => 'India']])]);
         $row = CompanyOpportunity::sole();
         $this->assertSame('SCH-FEE', $row->offer_id);
 

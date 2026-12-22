@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Crm;
 
 use App\Domain\Crm\Support\TicketSlaCalculator;
+use App\Domain\Crm\Support\TicketStatusLedger;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmAuditTrail;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmBulkActions;
@@ -583,17 +584,7 @@ class CrmTicketController extends Controller
      */
     private function maybeWriteStatusHistory(int $ticketId, ?string $fromStatus, ?string $toStatus, int $userId): void
     {
-        if ((string) ($fromStatus ?? '') === (string) ($toStatus ?? '')) {
-            return;
-        }
-
-        DB::table('crm_ticket_status_history')->insert([
-            'ticket_id' => $ticketId,
-            'from_status' => $fromStatus,
-            'to_status' => $toStatus,
-            'changed_by' => $userId,
-            'created_at' => now(),
-        ]);
+        TicketStatusLedger::writeHistory($ticketId, $fromStatus, $toStatus, $userId);
     }
 
     /**
@@ -610,59 +601,9 @@ class CrmTicketController extends Controller
      */
     private function applyContractConsumption(?object $oldTicket, array $newData): void
     {
-        $oldContractId = $oldTicket->service_contract_id ?? null;
-        $oldStatus = $oldTicket->status ?? null;
-        $oldHours = $oldTicket->hours ?? null;
-        $oldDays = $oldTicket->days ?? null;
-
-        $newContractId = $newData['service_contract_id'] ?? null;
-        $newStatus = $newData['status'] ?? null;
-        $newHours = $newData['hours'] ?? null;
-        $newDays = $newData['days'] ?? null;
-
-        if ($oldStatus === 'Closed' && $oldContractId) {
-            $this->adjustContractUsedUnits((int) $oldContractId, -1, $oldHours, $oldDays);
-        }
-        if ($newStatus === 'Closed' && $newContractId) {
-            $this->adjustContractUsedUnits((int) $newContractId, 1, $newHours, $newDays);
-        }
-    }
-
-    /**
-     * $sign is +1 (consuming - a ticket just became/stayed Closed against
-     * this contract) or -1 (releasing - a ticket that used to count against
-     * this contract no longer does). Unit interpretation depends on the
-     * CONTRACT's own tracking_unit, never the ticket's: Incidents is a flat 1
-     * per closed ticket regardless of hours/days; Hours uses the ticket's own
-     * `hours`, falling back to `days*24` when hours is null; Days uses the
-     * ticket's own `days`, falling back to `hours/24` when days is null.
-     */
-    private function adjustContractUsedUnits(int $contractId, int $sign, $hours, $days): void
-    {
-        $contract = DB::table('crm_service_contracts')->where('id', $contractId)->whereNull('deleted_at')->first();
-        if (! $contract) {
-            return;
-        }
-
-        $amount = match ($contract->tracking_unit) {
-            'Incidents' => 1,
-            'Hours' => $hours !== null ? (float) $hours : ($days !== null ? (float) $days * 24 : 0),
-            'Days' => $days !== null ? (float) $days : ($hours !== null ? (float) $hours / 24 : 0),
-            default => 0,
-        };
-
-        $newUsed = max(0, (float) $contract->used_units + ($sign * $amount));
-        $progress = ($contract->total_units !== null && (float) $contract->total_units > 0)
-            ? round($newUsed * 100 / (float) $contract->total_units, 2) : 0;
-
-        $updates = ['used_units' => $newUsed, 'progress' => $progress, 'updated_at' => now()];
-
-        if ($contract->total_units !== null && $newUsed >= (float) $contract->total_units && $contract->contract_status !== 'Complete') {
-            $updates['contract_status'] = 'Complete';
-            $updates['end_date'] = $contract->end_date ?? now()->toDateString();
-        }
-
-        DB::table('crm_service_contracts')->where('id', $contractId)->update($updates);
+        // The rule lives in TicketStatusLedger so a task linked to a ticket
+        // closes it through the same code (history + contract hours).
+        TicketStatusLedger::applyContractConsumption($oldTicket, $newData);
     }
 
     private function rejectUnknownReference(Request $request, int $tenantId, string $field, string $table, string $label): ?JsonResponse

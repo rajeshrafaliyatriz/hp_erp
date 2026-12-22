@@ -183,6 +183,43 @@ class AiSignalConnectorsTest extends TestCase
         $this->assertArrayNotHasKey('fetch_level', $bare);
     }
 
+    public function test_fetch_level_producer_aliases_are_normalized_conservatively(): void
+    {
+        foreach ([
+            'web page' => 'page_text', 'full page' => 'page_text', 'webpage' => 'page_text', 'page content' => 'page_text',
+            'search result' => 'search_snippet', 'search preview' => 'search_snippet', 'snippet' => 'search_snippet',
+            'inaccessible' => 'blocked', 'unavailable' => 'blocked',
+        ] as $input => $expected) {
+            $normal = AiSignalNormalizer::normaliseRecord(['fetch_level' => $input]);
+            $this->assertSame($expected, $normal['fetch_level'], $input);
+        }
+        $this->assertSame('full_document', AiSignalNormalizer::normaliseRecord(['fetch_level' => 'Full Document'])['fetch_level']);
+        $this->assertSame('unknown_method', AiSignalNormalizer::normaliseRecord(['fetch_level' => 'unknown method'])['fetch_level'], 'unknown labels remain rejected by the quality gate');
+    }
+
+    public function test_retry_reprocesses_stored_transient_delivery_but_not_quality_rejections(): void
+    {
+        Queue::fake();
+        [$connectorId] = $this->setUpSource('claude');
+        $payload = json_encode(['signals' => [$this->signal()]], JSON_UNESCAPED_SLASHES);
+        $delivery = AiDelivery::create([
+            'sub_institute_id' => self::T1, 'connector_id' => $connectorId, 'provider' => 'claude',
+            'idempotency_key' => hash('sha256', 'retry-test'), 'delivery_ref' => 'retry-test', 'via' => 'webhook',
+            'status' => 'failed', 'attempts' => AiDelivery::MAX_ATTEMPTS, 'payload' => $payload,
+            'error_message' => 'Temporary import error', 'received_at' => now(),
+        ]);
+
+        $res = $this->postJson("/api/signals/ingestion/ai-signals/claude/deliveries/{$delivery->id}/retry", [], $this->h())->assertStatus(202);
+        $this->assertSame('received', $delivery->refresh()->status);
+        $this->assertSame(0, (int) $delivery->attempts);
+        $this->assertSame($payload, $delivery->payload, 'retry uses the exact stored output');
+        Queue::assertPushed(SyncDataConnectorJob::class);
+
+        $delivery->forceFill(['status' => 'failed', 'records_rejected' => 1])->save();
+        $this->postJson("/api/signals/ingestion/ai-signals/claude/deliveries/{$delivery->id}/retry", [], $this->h())
+            ->assertStatus(409)->assertJsonPath('message', 'This delivery has a permanent payload or quality-check failure. Correct the output and send it again; it cannot be retried as stored.');
+    }
+
     // ── the door: authentication ─────────────────────────────────────────────
 
     public function test_a_wrong_missing_or_foreign_token_is_refused_the_same_way(): void
@@ -304,28 +341,32 @@ class AiSignalConnectorsTest extends TestCase
         $sameAgain = $this->signal();                                                       // the same event again in the same delivery
         $noDate = $this->signal(['buyer' => ['name' => 'Moonlight Academy'], 'source_url' => 'https://news.example.com/moonlight']);
         unset($noDate['event_date']);                                                       // fails the gate: no date
-        $aliased = ['company' => 'Riverdale School', 'event' => 'Hiring an ERP administrator', 'url' => 'https://jobs.example.com/riverdale', 'date' => '2026-11-26', 'claim_level' => 'Hypothesis', 'fetch_level' => 'Search Snippet', 'trigger_type' => 'hiring'];
+        $aliased = ['company' => 'Riverdale School', 'event' => 'Hiring an ERP administrator', 'url' => 'https://jobs.example.com/riverdale', 'date' => '2026-11-26', 'claim_level' => 'Hypothesis', 'fetch_level' => 'Web Page', 'trigger_type' => 'hiring'];
+        $badFetch = $this->signal(['buyer' => ['name' => 'Unsupported Evidence School'], 'source_url' => 'https://news.example.com/unsupported-evidence', 'fetch_level' => 'web_search']);
 
-        $this->deliver($secret, ['delivery_id' => 'd1', 'signals' => [$good, $sameAgain, $noDate, $aliased]])->assertStatus(202);
+        $this->deliver($secret, ['delivery_id' => 'd1', 'signals' => [$good, $sameAgain, $noDate, $aliased, $badFetch]])->assertStatus(202);
         $sync = $this->runSync($id);
 
         $this->assertSame('partial', $sync->status);
         $d = AiDelivery::first();
         $this->assertSame('partial', $d->status);
-        $this->assertSame([4, 2, 0, 1, 1], [$d->records_total, $d->records_accepted, $d->records_updated, $d->records_duplicate, $d->records_rejected]);
+        $this->assertSame([5, 2, 0, 1, 2], [$d->records_total, $d->records_accepted, $d->records_updated, $d->records_duplicate, $d->records_rejected]);
         $this->assertNotNull($d->scan_log_id);
-        $this->assertSame(['accepted', 'duplicate', 'rejected', 'accepted'], array_column(json_decode($d->results, true), 'outcome'));
+        $this->assertSame(['accepted', 'duplicate', 'rejected', 'accepted', 'rejected'], array_column(json_decode($d->results, true), 'outcome'));
         $this->assertSame('missing_date', json_decode($d->results, true)[2]['reason_code'], 'the existing gate gave the reason; nothing was defaulted');
+        $this->assertSame('invalid_fetch_level', json_decode($d->results, true)[4]['reason_code']);
+        $this->assertStringContainsString('"web_search"', json_decode($d->results, true)[4]['reason'], 'unsupported provider vocabulary is now visible for correction');
 
         $this->assertSame(2, CompanyOpportunity::count());
+        $this->assertSame('page_text', CompanyOpportunity::where('company_id', DB::table('g2g_companies')->where('name', 'Riverdale School')->value('id'))->value('fetch_level'), 'a Claude-style Web Page label imports as page_text, never full_document');
         $this->assertSame(['ai:claude'], CompanyOpportunity::pluck('import_source')->unique()->values()->all());
         $this->assertSame(self::T1, (int) CompanyOpportunity::first()->sub_institute_id);
-        $this->assertSame([2, 2, 1, 1], [(int) $sync->records_created, (int) $sync->records_processed, (int) $sync->records_duplicate, (int) $sync->records_failed]);
-        $this->assertSame(4, (int) $sync->records_fetched);
+        $this->assertSame([2, 2, 1, 2], [(int) $sync->records_created, (int) $sync->records_processed, (int) $sync->records_duplicate, (int) $sync->records_failed]);
+        $this->assertSame(5, (int) $sync->records_fetched);
 
         // the connector's own numbers (what the card shows)
         $slot = collect($this->getJson('/api/signals/ingestion/ai-signals', $this->h())->assertOk()->json('data'))->firstWhere('provider', 'claude');
-        $this->assertSame(['deliveries' => 1, 'imported' => 2, 'updated' => 0, 'duplicate' => 1, 'failed' => 1, 'failed_deliveries' => 0, 'waiting' => 0], $slot['totals']);
+        $this->assertSame(['deliveries' => 1, 'imported' => 2, 'updated' => 0, 'duplicate' => 1, 'failed' => 2, 'failed_deliveries' => 0, 'waiting' => 0], $slot['totals']);
         $this->assertNotNull($slot['last_received_at']);
         $this->assertNotNull($slot['last_sync_at']);
         $this->assertSame('partial', $slot['last_sync_status']);

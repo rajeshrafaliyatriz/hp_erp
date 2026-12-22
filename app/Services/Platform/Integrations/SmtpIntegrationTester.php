@@ -2,6 +2,9 @@
 
 namespace App\Services\Platform\Integrations;
 
+use App\Support\Net\OutboundTargetGuard;
+use Closure;
+use DomainException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Throwable;
@@ -19,6 +22,25 @@ use Throwable;
  */
 class SmtpIntegrationTester implements IntegrationTester
 {
+    /** @var (Closure(string, int, bool): EsmtpTransport)|null builds the transport; null builds the real one */
+    private ?Closure $transportFactory = null;
+
+    public function __construct(private readonly ?OutboundTargetGuard $guard = null) {}
+
+    /**
+     * A copy that builds its transport with $factory instead of `new EsmtpTransport(...)`. For tests: a refused host can then be shown to build NO transport at
+     * all, so no socket could have been opened, without any test opening one.
+     *
+     * @param  Closure(string, int, bool): EsmtpTransport  $factory  host, port, whether the socket opens as TLS from the first byte
+     */
+    public function usingTransport(Closure $factory): static
+    {
+        $copy = clone $this;
+        $copy->transportFactory = $factory;
+
+        return $copy;
+    }
+
     public function test(array $config): array
     {
         $host = trim((string) ($config['host'] ?? ''));
@@ -26,6 +48,14 @@ class SmtpIntegrationTester implements IntegrationTester
 
         if ($host === '' || $port <= 0) {
             return ['ok' => false, 'message' => 'A host and a port are required.'];
+        }
+
+        // BEFORE ANY SOCKET: the host is whatever the organisation typed, and this handshake would otherwise be a way to knock on 127.0.0.1, 10.x, 192.168.x or the
+        // cloud metadata address from inside our own network (COM-010). Refusing is an ordinary failed test, not an error.
+        try {
+            ($this->guard ?? app(OutboundTargetGuard::class))->assertPublicHost($host);
+        } catch (DomainException $refused) {
+            return ['ok' => false, 'message' => $refused->getMessage()];
         }
 
         $encryption = (string) ($config['encryption'] ?? 'none');
@@ -48,7 +78,9 @@ class SmtpIntegrationTester implements IntegrationTester
          * handshake shows the server offers it, which is exactly what port 587
          * needs and what re-testing against a real STARTTLS server confirmed.
          */
-        $transport = new EsmtpTransport($host, $port, $encryption === 'ssl');
+        $transport = $this->transportFactory !== null
+            ? ($this->transportFactory)($host, $port, $encryption === 'ssl')
+            : new EsmtpTransport($host, $port, $encryption === 'ssl');
 
         if ($encryption === 'none') {
             // Asked for explicitly, not merely absent — autoTls's opportunistic

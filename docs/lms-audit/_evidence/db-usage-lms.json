@@ -1,0 +1,170 @@
+{
+    "live": {
+        "overall": [
+            {
+                "event_type": "page_visit",
+                "n": 9734,
+                "users": 30,
+                "first_at": "2026-03-06 11:43:34",
+                "last_at": "2026-11-03 11:22:03"
+            },
+            {
+                "event_type": "tour_step_view",
+                "n": 792,
+                "users": 6,
+                "first_at": "2026-03-06 11:43:30",
+                "last_at": "2026-08-14 13:14:56"
+            },
+            {
+                "event_type": "tour_step_complete",
+                "n": 19,
+                "users": 2,
+                "first_at": "2026-03-24 08:58:23",
+                "last_at": "2026-04-14 13:27:01"
+            },
+            {
+                "event_type": "tour_skipped",
+                "n": 34,
+                "users": 4,
+                "first_at": "2026-03-06 11:43:47",
+                "last_at": "2026-05-14 09:02:35"
+            }
+        ],
+        "lms_by_screen": [],
+        "lms_by_role": [],
+        "all_modules_page_visits_top": [
+            {
+                "module": "No access link for menu 8",
+                "visits": 861
+            },
+            {
+                "module": "No access link for menu 7",
+                "visits": 815
+            },
+            {
+                "module": "No access link for menu 3",
+                "visits": 736
+            },
+            {
+                "module": "organization-dashboard",
+                "visits": 713
+            },
+            {
+                "module": "No access link for menu 34",
+                "visits": 651
+            },
+            {
+                "module": "Telent-management",
+                "visits": 480
+            },
+            {
+                "module": "Compentency-Dashboard",
+                "visits": 457
+            },
+            {
+                "module": "No access link for menu 93",
+                "visits": 449
+            },
+            {
+                "module": "No access link for menu 4",
+                "visits": 449
+            },
+            {
+                "module": "task",
+                "visits": 444
+            },
+            {
+                "module": "user",
+                "visits": 416
+            },
+            {
+                "module": "Libraries",
+                "visits": 350
+            }
+        ]
+    },
+    "mysql": {
+        "overall": [
+            {
+                "event_type": "page_visit",
+                "n": 9734,
+                "users": 30,
+                "first_at": "2026-03-06 11:43:34",
+                "last_at": "2026-11-03 11:22:03"
+            },
+            {
+                "event_type": "tour_step_view",
+                "n": 792,
+                "users": 6,
+                "first_at": "2026-03-06 11:43:30",
+                "last_at": "2026-08-14 13:14:56"
+            },
+            {
+                "event_type": "tour_step_complete",
+                "n": 19,
+                "users": 2,
+                "first_at": "2026-03-24 08:58:23",
+                "last_at": "2026-04-14 13:27:01"
+            },
+            {
+                "event_type": "tour_skipped",
+                "n": 34,
+                "users": 4,
+                "first_at": "2026-03-06 11:43:47",
+                "last_at": "2026-05-14 09:02:35"
+            }
+        ],
+        "lms_by_screen": [],
+        "lms_by_role": [],
+        "all_modules_page_visits_top": [
+            {
+                "module": "No access link for menu 8",
+                "visits": 861
+            },
+            {
+                "module": "No access link for menu 7",
+                "visits": 815
+            },
+            {
+                "module": "No access link for menu 3",
+                "visits": 736
+            },
+            {
+                "module": "organization-dashboard",
+                "visits": 713
+            },
+            {
+                "module": "No access link for menu 34",
+                "visits": 651
+            },
+            {
+                "module": "Telent-management",
+                "visits": 480
+            },
+            {
+                "module": "Compentency-Dashboard",
+                "visits": 457
+            },
+            {
+                "module": "No access link for menu 93",
+                "visits": 449
+            },
+            {
+                "module": "No access link for menu 4",
+                "visits": 449
+            },
+            {
+                "module": "task",
+                "visits": 444
+            },
+            {
+                "module": "user",
+                "visits": 416
+            },
+            {
+                "module": "Libraries",
+                "visits": 350
+            }
+        ]
+    }
+}

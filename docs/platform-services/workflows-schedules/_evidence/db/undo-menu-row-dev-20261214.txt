@@ -1,0 +1,10 @@
+
+   INFO  Rolling back migrations.  
+
+  2027_01_12_150000_add_my_workflows_menu_row .......................................................... 171.40ms DONE
+
+
+   INFO  Running migrations.  
+
+  2027_01_12_150000_add_my_workflows_menu_row ................................................................ 2s DONE
+

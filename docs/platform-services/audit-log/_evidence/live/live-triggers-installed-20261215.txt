@@ -1,0 +1,10 @@
+triggers on db3: 6
+  BEFORE DELETE on g2g_audit_change  (trg_g2g_audit_change_no_delete)
+  BEFORE UPDATE on g2g_audit_change  (trg_g2g_audit_change_no_update)
+  BEFORE DELETE on g2g_audit_seal  (trg_g2g_audit_seal_no_delete)
+  BEFORE UPDATE on g2g_audit_seal  (trg_g2g_audit_seal_no_update)
+  BEFORE DELETE on g2g_event  (trg_g2g_event_no_delete)
+  BEFORE UPDATE on g2g_event  (trg_g2g_event_no_update)
+UPDATE probe: refused -> g2g_event is append-only
+DELETE probe on an empty match: ok (no row matched, no trigger fired)
+g2g_event rows before/after the probes: 2614 / 2614

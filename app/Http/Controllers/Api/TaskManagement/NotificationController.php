@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Support\TaskManagement\ApiTime;
 
 /**
  * The user's task notifications. Rows are written by the task write paths
@@ -35,7 +36,7 @@ class NotificationController extends Controller
                 'body' => $row->body,
                 'task_id' => $row->task_id ? (string) $row->task_id : null,
                 'read' => $row->read_at !== null,
-                'created_at' => $row->created_at,
+                'created_at' => ApiTime::iso($row->created_at),
             ]);
 
         return $this->ok('Notifications retrieved successfully.', [

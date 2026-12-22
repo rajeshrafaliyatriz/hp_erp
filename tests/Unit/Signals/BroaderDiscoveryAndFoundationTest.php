@@ -65,6 +65,7 @@ class BroaderDiscoveryAndFoundationTest extends TestCase
 
     protected function tearDown(): void
     {
+        Carbon::setTestNow();
         RunBudget::disarm();
         Facade::clearResolvedInstances();
         Facade::setFacadeApplication(null);
@@ -130,6 +131,8 @@ class BroaderDiscoveryAndFoundationTest extends TestCase
 
     public function test_discovery_gathers_and_enriches_domains_outside_configured_registry(): void
     {
+        // The fixture page is dated 2026-10-25 and the search window is 30 days: pin the clock to when it was written so the test does not age out.
+        Carbon::setTestNow('2026-10-29 12:00:00');
         $externalUrl = 'https://unknown-district-school-board.org.in/announcements';
         $fakeSearch = new class($externalUrl) implements WebSearchProvider {
             public function __construct(private string $url) {}

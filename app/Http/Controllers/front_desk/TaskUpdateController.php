@@ -52,6 +52,21 @@ class TaskUpdateController extends Controller
             return response()->json(['status_code' => 0, 'message' => 'Task not found'], 404);
         }
 
+        // This route is not reachable today (its token call above does not exist), but the day it is repaired it must not be a way to rewrite ANY task of ANY
+        // organisation by id: the task has to be in the caller's organisation and be theirs (assigned to them or given by them), and an ongoing responsibility is
+        // never completed by a person.
+        $sameTenant = (int) $task->sub_institute_id === (int) ($user->sub_institute_id ?? 0);
+        $isTheirs = (int) $task->task_allocated_to === (int) $user_id || (int) $task->task_allocated === (int) $user_id;
+        if (!$sameTenant || !$isTheirs) {
+            return response()->json(['status_code' => 0, 'message' => 'Task not found'], 404);
+        }
+        if (strtoupper(trim((string) $request->input('row.data.status'))) === 'COMPLETED') {
+            $refusal = app(\App\Services\TaskManagement\LinkedTaskService::class)->ongoingRefusal((int) $task->sub_institute_id, (int) $id, 'complete');
+            if ($refusal !== null) {
+                return response()->json(['status_code' => 0, 'message' => $refusal], 422);
+            }
+        }
+
         if (!$this->statusTransitions->allows($task->status, $request->input('row.data.status'))) {
             return response()->json([
                 'status_code' => 0,

@@ -1,0 +1,5 @@
+
+   INFO  Running migrations.  
+
+  2027_01_10_094100_add_source_completed_at_to_task_links .............................................. 215.25ms DONE
+

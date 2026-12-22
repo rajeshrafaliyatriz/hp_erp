@@ -1,0 +1,20 @@
+[
+  {
+    "id": "schedule.ts: the 409 current is a record",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 46
+  },
+  {
+    "id": "schedule.ts: the 409 code is the schedule one",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 46
+  },
+  {
+    "id": "schedule.ts: the 409 dates are read",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 46
+  }
+]

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dashboard for a manager: my direct reports</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 880px; box-sizing: border-box; background: hsl(210 40% 98%); color: hsl(222 47% 11%); font-family: 'Geist', system-ui, sans-serif; font-size: 14px; padding: 28px 40px; display: flex; flex-direction: column; gap: 20px">
+
+  <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 12px; color: hsl(215 20% 45%)">Capability Intelligence</span>
+      <h1 style="margin: 0; font-size: 24px; font-weight: 600">Dashboard</h1>
+    </div>
+    <div style="display: flex; padding: 3px; border-radius: 10px; background: hsl(210 20% 96%); gap: 2px">
+      <span style="padding: 6px 14px; border-radius: 8px; font-size: 13px; color: hsl(215 20% 45%)">Everyone</span>
+      <span style="padding: 6px 14px; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.06)">My direct reports</span>
+    </div>
+  </div>
+
+  <div style="padding: 10px 14px; border-radius: 8px; background: hsl(221 83% 94%); color: hsl(221 83% 30%); font-size: 13px">
+    This shows the people who report to you. It is a convenience filter, not a security limit: it does not change what you are allowed to see or do.
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+    <div style="background: #fff; border: 1px solid hsl(214 32% 91%); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 30px rgba(0,0,0,0.06)"><span style="font-size: 32px; font-weight: 600">4</span><span style="font-size: 13px; color: hsl(215 20% 45%)">Direct reports</span></div>
+    <div style="background: #fff; border: 1px solid hsl(214 32% 91%); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 30px rgba(0,0,0,0.06)"><span style="font-size: 32px; font-weight: 600">2</span><span style="font-size: 13px; color: hsl(215 20% 45%)">Below a required level</span></div>
+    <div style="background: #fff; border: 1px solid hsl(214 32% 91%); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 30px rgba(0,0,0,0.06)"><span style="font-size: 32px; font-weight: 600">1</span><span style="font-size: 13px; color: hsl(215 20% 45%)">Rating older than 180 days</span></div>
+    <div style="background: #fff; border: 1px solid hsl(214 32% 91%); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 30px rgba(0,0,0,0.06)"><span style="font-size: 32px; font-weight: 600">1</span><span style="font-size: 13px; color: hsl(215 20% 45%)">Development plan overdue</span></div>
+  </div>
+
+  <div style="background: #fff; border: 1px solid hsl(214 32% 91%); border-radius: 12px; padding: 20px 24px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 30px rgba(0,0,0,0.06)">
+    <h2 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">My direct reports</h2>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 120px minmax(0, 2fr) 130px 130px; gap: 10px; font-size: 12px; color: hsl(215 20% 45%); padding-bottom: 6px; border-bottom: 1px solid hsl(214 32% 91%)">
+      <span>Person</span><span>Role</span><span>Requirements met</span><span>Biggest gap</span><span>Last rated</span><span>Plan</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 120px minmax(0, 2fr) 130px 130px; gap: 10px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid hsl(214 32% 91%)">
+      <span style="font-weight: 500">[Team member 1]</span><span>Full Stack Developer</span><span>2 of 3</span><span>Secure Software Engineering, 0.73 short</span><span>12 days ago</span><span>No plan yet</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 120px minmax(0, 2fr) 130px 130px; gap: 10px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid hsl(214 32% 91%)">
+      <span style="font-weight: 500">[Team member 2]</span><span>Full Stack Developer</span><span>3 of 3</span><span style="color: hsl(215 20% 45%)">None</span><span>40 days ago</span><span>In progress</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 120px minmax(0, 2fr) 130px 130px; gap: 10px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid hsl(214 32% 91%)">
+      <span style="font-weight: 500">[Team member 3]</span><span>Support Engineer</span><span>1 of 3</span><span>Systems and Network Monitoring, 1.2 short</span>
+      <span style="display: flex; align-items: center; gap: 6px"><span>210 days ago</span><span style="padding: 1px 8px; border-radius: 999px; background: hsl(38 92% 50%); color: hsl(38 45% 6%); font-size: 11px; font-weight: 600">Stale</span></span>
+      <span style="display: flex; align-items: center; gap: 6px"><span>Overdue</span><span style="padding: 1px 8px; border-radius: 999px; background: hsl(0 84% 50%); color: #fff; font-size: 11px; font-weight: 600">!</span></span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 120px minmax(0, 2fr) 130px 130px; gap: 10px; align-items: center">
+      <span style="font-weight: 500">[Team member 4]</span><span>Project Coordinator</span><span style="color: hsl(215 20% 45%)">Not assessable</span><span style="color: hsl(215 20% 45%)">This role has no requirement levels yet</span><span>Never</span><span>No plan yet</span>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":880}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

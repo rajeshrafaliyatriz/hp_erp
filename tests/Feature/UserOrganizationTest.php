@@ -155,7 +155,7 @@ class UserOrganizationTest extends TestCase
 
     private function signIn(int $userId)
     {
-        return $this->getJson('/login?' . http_build_query(['email' => "user{$userId}@example.test", 'password' => 'secret-pass', 'type' => 'API']));
+        return $this->postJson('/login', ['email' => "user{$userId}@example.test", 'password' => 'secret-pass', 'type' => 'API']);
     }
 
     // ---- 1: a user with a valid organisation signs in ----

@@ -1,0 +1,46 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (528 tests, 2091 assertions)",
+    "seconds": 34.7,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 2,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-15",
+      "what": "a role is said with the wrong article again (\"a employee\", \"a HR manager\")",
+      "file": "app/Domain/Automation/Definition/Summary.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Unit\\Automation\\SummaryWordsTest::test_a_role_is_said_the_way_a_person_says_it"
+      ],
+      "tests_run": [
+        "tests/Unit/Automation/SummaryWordsTest.php"
+      ],
+      "seconds": 0.4,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-16",
+      "what": "HR is written in lower case again (\"an hr manager\")",
+      "file": "app/Domain/Automation/Definition/Summary.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Unit\\Automation\\SummaryWordsTest::test_a_role_is_said_the_way_a_person_says_it"
+      ],
+      "tests_run": [
+        "tests/Unit/Automation/SummaryWordsTest.php"
+      ],
+      "seconds": 0.4,
+      "restored_identical": true
+    }
+  ]
+}

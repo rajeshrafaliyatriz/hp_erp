@@ -5,14 +5,16 @@ namespace App\Http\Controllers\user;
 use App\Http\Controllers\Controller;
 use App\Models\tblmenumaster_g2gModel;
 use App\Models\user\tblgroupwise_rights_g2gModel;
-use App\Models\user\tbluserModel;
-use App\Models\user\tbluserprofilemasterModel;
+use App\Services\Rbac\RoleRightsService;
+use App\Services\Rbac\StaleRightsException;
 use App\Support\MenuRight;
+use App\Support\RoleKey;
+use App\Support\RolePolicy;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
-use Laravel\Sanctum\PersonalAccessToken;
 
 class tblmenumasterG2gController extends Controller
 {
@@ -36,6 +38,27 @@ class tblmenumasterG2gController extends Controller
     use ResolvesApiIdentity;
 
     /**
+     * RP-002. WHOSE MENU THE SIDEBAR SHOWS: the caller's own profile, read from their token.
+     *
+     * `profile_id` used to be taken from the request and trusted, so any signed-in person could ask for any profile's menu tree, another organisation's included, and
+     * a stale profile id in the browser kept showing the OLD role's menu after an administrator had changed the person's role. The request's value is now used only
+     * when it names a live profile of the caller's own organisation AND the caller is an administrator (previewing a role); in every other case it is ignored, as
+     * a different `sub_institute_id` in the request already is (see ResolvesApiIdentity).
+     */
+    private function sidebarProfileId(Request $request, array $identity): int
+    {
+        $own = (int) ($identity['user']->user_profile_id ?? 0);
+        $asked = (int) $request->input('profile_id');
+
+        if ($asked > 0 && $asked !== $own && RolePolicy::isAdministratorUser($identity['user'])
+            && RolePolicy::liveProfile($asked, $identity['sub_institute_id'])) {
+            return $asked;
+        }
+
+        return $own;
+    }
+
+    /**
      * Returns the full Modules -> Menus -> Submenus (-> ... unlimited depth)
      * hierarchy from tblmenumaster_g2g as a nested tree, filtered to the
      * rows the given profile_id has can_view rights on
@@ -55,12 +78,12 @@ class tblmenumasterG2gController extends Controller
             return $identity;
         }
 
-        $profile_id = $request->input('profile_id');
+        $sub_institute_id = $identity['sub_institute_id'];
+
+        $profile_id = $this->sidebarProfileId($request, $identity);
         if (!$profile_id) {
             return response()->json(['status_code' => 0, 'message' => 'The profile id field is required.'], 400);
         }
-
-        $sub_institute_id = $identity['sub_institute_id'];
 
         $allMenus = tblmenumaster_g2gModel::where('status', 1)
             ->visibleToTenant($sub_institute_id)
@@ -132,6 +155,31 @@ class tblmenumasterG2gController extends Controller
     }
 
     /**
+     * RP-002. Who may open the Role & Permissions data at all: an administrator, or a profile the matrix gives View on the screen ("the matrix decides, admin always in" - the
+     * rule the capability writes already follow). These two reads used to need nothing but a token, so any signed-in employee could read every role of any organisation.
+     */
+    private function refusalToOpenRoleScreen(array $identity): ?\Illuminate\Http\JsonResponse
+    {
+        $user = $identity['user'];
+
+        if (RolePolicy::isAdministratorUser($user)) {
+            return null;
+        }
+
+        $menuId = MenuRight::idForAccessLink(RolePolicy::ROLE_PERMISSIONS_LINK);
+        $profileId = (int) ($user->user_profile_id ?? 0);
+
+        if ($menuId !== null && $profileId > 0 && MenuRight::can($profileId, (int) $menuId, $identity['sub_institute_id'], 'view')) {
+            return null;
+        }
+
+        return response()->json([
+            'status_code' => 0,
+            'message' => 'Your role does not have View on Role & Permissions. An administrator can grant it there.',
+        ], 403);
+    }
+
+    /**
      * Role & Permissions screen: the complete menu tree from
      * tblmenumaster_g2g for the tenant, with the target profile's rights
      * stamped on every node.
@@ -139,16 +187,36 @@ class tblmenumasterG2gController extends Controller
      * Unlike displaySidebarMenu this deliberately does NOT drop rows the
      * profile cannot view - an admin editing rights has to see the boxes
      * that are still unticked. `profile_id` here is the role being edited,
-     * not the caller's own.
+     * not the caller's own, and it must belong to the caller's organisation
+     * (404 otherwise: a 403 would confirm the id exists elsewhere).
+     *
+     * The answer also carries `revision` (the save refuses a stale one) and
+     * `can_manage` (false for a reader who cannot save, so the screen can say so).
      */
-    public function displayGroupwiseRightsG2g(Request $request)
+    public function displayGroupwiseRightsG2g(Request $request, RoleRightsService $service)
     {
-        if ($error = $this->guard($request, ['sub_institute_id' => 'required', 'profile_id' => 'required'])) {
-            return $error;
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
         }
 
-        $sub_institute_id = $this->apiTenantId($request);
-        $profile_id = $request->get('profile_id');
+        if ($refusal = $this->refusalToOpenRoleScreen($identity)) {
+            return $refusal;
+        }
+
+        $validator = Validator::make($request->all(), ['profile_id' => 'required|integer']);
+        if ($validator->fails()) {
+            return response()->json(['status_code' => 0, 'message' => $validator->errors()->first()], 400);
+        }
+
+        $sub_institute_id = $identity['sub_institute_id'];
+        $profile = RolePolicy::liveProfile((int) $request->get('profile_id'), $sub_institute_id);
+
+        if (! $profile) {
+            return response()->json(['status_code' => 0, 'message' => 'Profile not found'], 404);
+        }
+
+        $profile_id = (int) $profile->id;
 
         /*
          * PLATFORM SERVICES AND AI & INTELLIGENCE ROWS ARE status=0 (hidden
@@ -159,27 +227,12 @@ class tblmenumasterG2gController extends Controller
          * be able to see and edit their rights here or "dynamically
          * rights-managed" would be true for enforcement only, with nothing
          * able to ever change what got seeded. Admitted by access_link
-         * pattern rather than dropping the status filter outright, so other
-         * intentionally-hidden rows (e.g. Performance Reviews & Appraisals)
-         * do not resurface in this matrix as a side effect.
-         *
-         * The bare `/platform-services` (Platform Administration, no
-         * trailing slash) needs its OWN exact-match arm - the `LIKE
-         * '/platform-services/%'` clause requires at least one character
-         * after the slash and does not match it, the same class of bug the
-         * clause below was written to fix in the first place.
+         * pattern (RoleRightsService::editableMenus) rather than dropping the
+         * status filter outright, so other intentionally-hidden rows (e.g.
+         * Performance Reviews & Appraisals) do not resurface in this matrix
+         * as a side effect - and, since RP-003, are not touched by a save.
          */
-        $allMenus = tblmenumaster_g2gModel::where(function ($query) {
-                $query->where('status', 1)
-                    ->orWhere('access_link', 'like', '/platform-services/%')
-                    ->orWhere('access_link', '/platform-services')
-                    ->orWhere('access_link', '/settings?s=audit')
-                    ->orWhere('access_link', '/documents')
-                    ->orWhere('access_link', 'like', '/ai/%');
-            })
-            ->visibleToTenant($sub_institute_id)
-            ->orderBy('sort_order', 'ASC')
-            ->get();
+        $allMenus = $service->editableMenus($sub_institute_id);
 
         $menusByParent = $allMenus->groupBy('parent_id');
 
@@ -188,6 +241,7 @@ class tblmenumasterG2gController extends Controller
         // with what the sidebar will show, or they edit against a row that is
         // not the one in effect.
         $rightsByMenuId = tblgroupwise_rights_g2gModel::where('profile_id', $profile_id)
+            ->orderBy('id')
             ->get()
             ->reduce(function ($carry, $right) use ($sub_institute_id) {
                 $existing = $carry->get($right->menu_id);
@@ -212,31 +266,49 @@ class tblmenumasterG2gController extends Controller
             'status_code' => 1,
             'message' => 'Success',
             'data' => $data,
+            'revision' => $service->revisionOf($profile_id, $allMenus->pluck('id')),
+            'can_manage' => RolePolicy::isAdministratorUser($identity['user']),
+            'profile' => [
+                'id' => $profile_id,
+                'name' => $profile->name,
+                'protected' => RolePolicy::isProtected($profile),
+                'is_administrator' => RoleKey::fromProfile($profile) === 'administrator',
+            ],
         ]);
     }
 
     /**
-     * Replaces the whole rights set of one profile in
+     * Replaces the rights one profile holds on the menus the matrix LISTS, in
      * tblgroupwise_rights_g2g. Expects `rights` as a list of {menu_id,
      * can_view, can_add, can_edit, can_delete, dashboard_right, is_mobile}.
      * Rows with no flag set are simply not stored - absence of a row is
      * what "no rights" means to displaySidebarMenu. Delete + insert runs in
      * a transaction so a failed save cannot leave the profile with no menu
      * at all.
+     *
+     * RP-003/010/011/012/004: see App\Services\Rbac\RoleRightsService for what
+     * the save now keeps (unlisted rows), refuses (stripping the
+     * Administrator role of the screen, a stale revision) and records.
      */
-    public function storeGroupwiseRightsG2g(Request $request)
+    public function storeGroupwiseRightsG2g(Request $request, RoleRightsService $service)
     {
-        if ($error = $this->guard($request, [
-            'sub_institute_id' => 'required',
-            'profile_id' => 'required',
-            'rights' => 'array',
-        ])) {
-            return $error;
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
         }
 
-        $sub_institute_id = $this->apiTenantId($request);
-        $profile_id = $request->get('profile_id');
-        $rights = $request->input('rights', []);
+        $validator = Validator::make($request->all(), [
+            'profile_id' => 'required|integer',
+            // `present`, not `required`: an empty list is a deliberate "revoke everything" the administrator chose, but a request with NO `rights` at all must not wipe a role.
+            'rights' => 'present|array',
+            'revision' => 'nullable|string|max:64',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status_code' => 0, 'message' => $validator->errors()->first()], 400);
+        }
+
+        $sub_institute_id = $identity['sub_institute_id'];
 
         /*
          * ── THE PROFILE MUST BELONG TO THE CALLER'S ORGANISATION ────────────
@@ -253,96 +325,51 @@ class tblmenumasterG2gController extends Controller
          * stamping the survivor sub_institute_id=1.
          *
          * That is worse than a read leak: it is silent, destructive, and it
-         * locks the victim out of their own product. The delete below is scoped
-         * by profile_id alone, so this check is the only thing standing between
-         * a customer and another customer's access control.
-         *
-         * 404, not 403: a 403 would confirm that profile id exists in some other
-         * organisation. Same reasoning as everywhere else in this codebase.
+         * locks the victim out of their own product. This check is the only
+         * thing standing between a customer and another customer's access
+         * control. 404, not 403: a 403 would confirm that profile id exists in
+         * some other organisation.
          */
-        $ownsProfile = tbluserprofilemasterModel::where('id', $profile_id)
-            ->where('sub_institute_id', $sub_institute_id)
-            ->exists();
+        $profile = RolePolicy::liveProfile((int) $request->get('profile_id'), $sub_institute_id);
 
-        if (! $ownsProfile) {
+        if (! $profile) {
+            return response()->json(['status_code' => 0, 'message' => 'Profile not found'], 404);
+        }
+
+        $editable = $service->editableMenuIds($sub_institute_id);
+        $prepared = $service->prepareRows($request->input('rights', []), $editable);
+
+        if ($refusal = $service->refusalToStripAdministrator($profile, $prepared['rows'])) {
+            return response()->json(['status_code' => 0, 'code' => 'administrator_access', 'message' => $refusal], 422);
+        }
+
+        try {
+            $result = $service->replace(
+                $sub_institute_id,
+                $profile,
+                $prepared['rows'],
+                $editable,
+                $identity['user'],
+                $request->filled('revision') ? (string) $request->input('revision') : null,
+            );
+        } catch (StaleRightsException $e) {
             return response()->json([
                 'status_code' => 0,
-                'message' => 'Profile not found',
-            ], 404);
+                'code' => 'stale_revision',
+                'message' => 'Someone else changed this role\'s permissions after you opened it. Reload to see their changes, then make yours again.',
+                'revision' => $e->currentRevision,
+            ], 409);
         }
-
-        $validMenuIds = tblmenumaster_g2gModel::where(function ($query) {
-                $query->where('status', 1)
-                    ->orWhere('access_link', 'like', '/platform-services/%')
-                    ->orWhere('access_link', '/platform-services')
-                    ->orWhere('access_link', '/settings?s=audit')
-                    ->orWhere('access_link', '/documents')
-                    ->orWhere('access_link', 'like', '/ai/%');
-            })
-            ->visibleToTenant($sub_institute_id)
-            ->pluck('id')
-            ->flip();
-
-        $rows = [];
-        foreach ($rights as $right) {
-            $menuId = (int) ($right['menu_id'] ?? 0);
-            if (! $menuId || ! $validMenuIds->has($menuId)) {
-                continue;
-            }
-
-            $row = [
-                'menu_id' => $menuId,
-                'profile_id' => $profile_id,
-                'sub_institute_id' => $sub_institute_id,
-                'can_view' => $this->flag($right['can_view'] ?? 0),
-                'can_add' => $this->flag($right['can_add'] ?? 0),
-                'can_edit' => $this->flag($right['can_edit'] ?? 0),
-                'can_delete' => $this->flag($right['can_delete'] ?? 0),
-                'dashboard_right' => $this->flag($right['dashboard_right'] ?? 0),
-                'is_mobile' => $this->flag($right['is_mobile'] ?? 0),
-                'created_at' => now(),
-            ];
-
-            if ($row['can_view'] || $row['can_add'] || $row['can_edit'] || $row['can_delete'] || $row['dashboard_right'] || $row['is_mobile']) {
-                $rows[] = $row;
-            }
-        }
-
-        DB::transaction(function () use ($profile_id, $rows) {
-            /*
-             * ── DELETED BY PROFILE, AND THAT IS NOW CORRECT ─────────────────
-             *
-             * A row naming this profile IS this tenant's row: the check above
-             * has already established that the profile belongs to the caller's
-             * organisation, and that check is what makes the unscoped delete
-             * safe. Before it, this line was the destructive half of F-150.
-             *
-             * I tried scoping it by sub_institute_id as well, and that is WORSE
-             * here, because the column is `text NULL` and holds three shapes:
-             * the tenant id, NULL (4,238 rows on live), and a CSV string like
-             * '1,2,3,4,5,6,7,8,9,10,11' (44 rows on live). A scoped delete
-             * leaves the NULL and CSV rows behind, and the re-insert then adds a
-             * second row for the same menu - measured on dev tenant 6, where
-             * saving produced two rows for menu 300. displaySidebarMenu does
-             * keyBy('menu_id') on an unordered query, so which of the two wins
-             * is whatever order MySQL returns: a stale row can shadow the one
-             * the admin just saved.
-             *
-             * Deleting by profile therefore both preserves the save's meaning -
-             * this is the complete set of rights for this role - and clears the
-             * legacy rows for that profile as it goes.
-             */
-            tblgroupwise_rights_g2gModel::where('profile_id', $profile_id)->delete();
-
-            foreach (array_chunk($rows, 200) as $chunk) {
-                tblgroupwise_rights_g2gModel::insert($chunk);
-            }
-        });
 
         return response()->json([
             'status_code' => 1,
             'message' => 'Groupwise rights saved successfully',
-            'data' => ['saved' => count($rows)],
+            'data' => [
+                'saved' => $result['saved'],
+                'normalized' => $prepared['normalized'],
+                'kept_unlisted' => $result['kept_unlisted'],
+                'revision' => $result['revision'],
+            ],
         ]);
     }
 
@@ -363,6 +390,57 @@ class tblmenumasterG2gController extends Controller
      * helper above, so this agrees with real enforcement rather than the
      * sidebar's looser approximation.
      */
+    /**
+     * D10 (14 Dec 2026). WHICH SCREENS OF THE CONTENT MAP MUST THE SHELL REFUSE TO OPEN FOR THIS CALLER.
+     *
+     * The shell renders a screen from its ADDRESS through a static content map, whether or not the sidebar lists it, so a person who typed or followed the address of a screen
+     * their role does not hold used to get the screen mounted (and, depending on the screen, an API refusal behind it). Presence in the sidebar cannot decide this: the sidebar
+     * is built from status-1 rows only, and some screens are hidden rows reached from other pages. So the server answers, with the rule every other gate uses (MenuRight):
+     *
+     *   - only NORMAL screens are judged: status 1, visible to the caller's organisation, and a content-map address (`/module/...`). The dashboard, hidden rows and rows that
+     *     are their own Next.js pages are never in the list, so nobody is refused their landing page;
+     *   - the answer is the screens the role does NOT hold View on (the complement is cheaper than a call per screen, and an unknown address is allowed by default);
+     *   - an administrator is always in, like the capgate: a missing row cannot lock an administrator out of a screen.
+     *
+     * A front end that cannot read this answer treats every screen as allowed (it may be deployed before this one, and an outage must not lock anyone out).
+     */
+    public function displayScreenAccessG2g(Request $request)
+    {
+        $identity = $this->resolveApiIdentity($request);
+
+        if (!is_array($identity)) {
+            return $identity;
+        }
+
+        $user = $identity['user'];
+        $tenant = (int) $identity['sub_institute_id'];
+        $profileId = (int) ($user->user_profile_id ?? 0);
+
+        if (!$profileId) {
+            return response()->json(['status_code' => 0, 'message' => 'Unable to resolve profile'], 403);
+        }
+
+        if (RolePolicy::isAdministratorUser($user)) {
+            return response()->json(['status_code' => 1, 'message' => 'Success', 'data' => ['administrator' => true, 'denied_links' => []]]);
+        }
+
+        $screens = tblmenumaster_g2gModel::where('status', 1)
+            ->visibleToTenant($tenant)
+            ->where('access_link', 'like', '/module/%')
+            ->get(['id', 'access_link']);
+
+        $viewable = array_flip(MenuRight::viewable($profileId, $tenant, $screens->pluck('id')->all()));
+
+        return response()->json([
+            'status_code' => 1,
+            'message' => 'Success',
+            'data' => [
+                'administrator' => false,
+                'denied_links' => $screens->reject(fn ($screen) => isset($viewable[(int) $screen->id]))->pluck('access_link')->unique()->values()->all(),
+            ],
+        ]);
+    }
+
     public function displayPlatformServicesRightsG2g(Request $request)
     {
         $identity = $this->resolveApiIdentity($request);
@@ -392,6 +470,8 @@ class tblmenumasterG2gController extends Controller
                 'audit' => $this->linkGranted('/settings?s=audit', $profileId, $tenant),
                 'platform_administration' => $this->linkGranted('/platform-services', $profileId, $tenant),
                 'whats_coming' => $this->linkGranted('/platform-services/whats-coming', $profileId, $tenant),
+                // The Process builder's own row: a person who holds it and no module row would otherwise never be shown the tile that leads to it.
+                'process_builder' => $this->linkGranted('/platform-services/add-process', $profileId, $tenant),
                 'document_library' => $this->linkGranted('/documents', $profileId, $tenant),
                 'ai' => [
                     'providers' => $this->linkGranted('/ai/providers', $profileId, $tenant),
@@ -420,82 +500,300 @@ class tblmenumasterG2gController extends Controller
     }
 
     /**
-     * The roles shown in the Role & Permissions sidebar: every active
-     * profile of the tenant, with how many users currently sit on it.
+     * The roles shown in the Role & Permissions sidebar: every live, active
+     * profile of the tenant, with how many people sit on it and how many
+     * screens it grants. Behind the same gate as the matrix read (RP-002).
+     *
+     * `user_count` is the ACTIVE people on the role, which is what the Settings
+     * screen already means by it; `member_count` is everyone not deleted, and is
+     * what decides whether a role can be deleted.
      */
-    public function displayUserProfilesG2g(Request $request)
+    public function displayUserProfilesG2g(Request $request, RoleRightsService $service)
     {
-        if ($error = $this->guard($request, ['sub_institute_id' => 'required'])) {
-            return $error;
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
         }
 
-        $sub_institute_id = $this->apiTenantId($request);
+        if ($refusal = $this->refusalToOpenRoleScreen($identity)) {
+            return $refusal;
+        }
 
-        $profiles = tbluserprofilemasterModel::where([
-            'sub_institute_id' => $sub_institute_id,
-            'status' => '1',
-        ])->orderBy('sort_order')->get();
+        $sub_institute_id = $identity['sub_institute_id'];
 
-        $userCounts = tbluserModel::where('sub_institute_id', $sub_institute_id)
+        $profiles = DB::table('tbluserprofilemaster')
+            ->where('sub_institute_id', $sub_institute_id)
+            ->where('status', 1)
+            ->whereNull('deleted_at')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'name', 'description', 'sort_order', 'role_key', 'is_system']);
+
+        $members = DB::table('tbluser')
+            ->where('sub_institute_id', $sub_institute_id)
+            ->whereNull('deleted_at')
+            ->selectRaw('user_profile_id, COUNT(*) as total, SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as active')
             ->groupBy('user_profile_id')
-            ->select('user_profile_id', DB::raw('COUNT(*) as total'))
-            ->pluck('total', 'user_profile_id');
+            ->get()
+            ->keyBy('user_profile_id');
 
-        $data = $profiles->map(fn ($profile) => [
-            'id' => $profile->id,
-            'name' => $profile->name,
-            'description' => $profile->description,
-            'sort_order' => $profile->sort_order,
-            'user_count' => (int) ($userCounts[$profile->id] ?? 0),
-        ]);
+        $granted = $profiles->isEmpty() ? collect() : DB::table('tblgroupwise_rights_g2g')
+            ->whereIn('profile_id', $profiles->pluck('id')->all())
+            ->whereIn('menu_id', $service->editableMenuIds($sub_institute_id)->all())
+            ->where('can_view', 1)
+            ->selectRaw('profile_id, COUNT(DISTINCT menu_id) as n')
+            ->groupBy('profile_id')
+            ->pluck('n', 'profile_id');
+
+        $data = $profiles->map(function ($profile) use ($members, $granted) {
+            $held = $members->get($profile->id);
+
+            return [
+                'id' => (int) $profile->id,
+                'name' => $profile->name,
+                'description' => $profile->description,
+                'sort_order' => $profile->sort_order,
+                'user_count' => (int) ($held->active ?? 0),
+                'member_count' => (int) ($held->total ?? 0),
+                'granted_screens' => (int) ($granted->get($profile->id) ?? 0),
+                'protected' => RolePolicy::isProtected($profile),
+                'is_administrator' => RoleKey::fromProfile($profile) === 'administrator',
+            ];
+        })->values();
 
         return response()->json([
             'status_code' => 1,
             'message' => 'Success',
             'data' => $data,
+            'can_manage' => RolePolicy::isAdministratorUser($identity['user']),
         ]);
     }
 
     /**
-     * Creates a role from the Role & Permissions screen. The tenant comes
-     * from the validated request rather than the session, because the SPA
-     * authenticates with a token and has no Laravel session to read.
+     * A role name the way it is stored (trimmed, inner whitespace collapsed) and the reason it may not be used, if any.
+     * A reserved name (one the legacy-name fallback reads as administrator or HR) or one already taken by a live role of the organisation is a 422. A role that
+     * keeps its present name always passes.
      */
-    public function storeUserProfileG2g(Request $request)
+    private function refusalForRoleName(string $name, int $tenant, ?object $current = null): ?\Illuminate\Http\JsonResponse
     {
-        if ($error = $this->guard($request, [
-            'sub_institute_id' => 'required',
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string|max:1000',
-        ])) {
-            return $error;
+        $key = RolePolicy::nameKey($name);
+
+        if ($current && RolePolicy::nameKey((string) $current->name) === $key) {
+            return null;
         }
 
-        $sub_institute_id = $this->apiTenantId($request);
+        if (RolePolicy::isReservedName($name)) {
+            return response()->json([
+                'status_code' => 0,
+                'code' => 'reserved_name',
+                'message' => '"' . trim($name) . '" is a reserved role name: a role with that name would carry administrator or HR rights.',
+            ], 422);
+        }
 
-        $nextSortOrder = (int) tbluserprofilemasterModel::where('sub_institute_id', $sub_institute_id)->max('sort_order') + 1;
+        $taken = DB::table('tbluserprofilemaster')
+            ->where('sub_institute_id', $tenant)
+            ->whereNull('deleted_at')
+            ->when($current, fn ($q) => $q->where('id', '!=', $current->id))
+            ->pluck('name')
+            ->contains(fn ($existing) => RolePolicy::nameKey((string) $existing) === $key);
 
-        $profile = tbluserprofilemasterModel::create([
-            'parent_id' => null,
-            'name' => $request->get('name'),
-            'description' => $request->get('description'),
-            'sort_order' => $nextSortOrder,
-            'status' => '1',
-            'sub_institute_id' => $sub_institute_id,
-            'client_id' => $sub_institute_id,
+        if ($taken) {
+            return response()->json(['status_code' => 0, 'code' => 'duplicate_name', 'message' => 'A role with that name already exists.'], 422);
+        }
+
+        return null;
+    }
+
+    /**
+     * Creates a role from the Role & Permissions screen. The tenant comes
+     * from the caller's token, because the SPA authenticates with a token and
+     * has no Laravel session to read. Administrator only (the route), with a
+     * name that is neither reserved nor already taken (RP-006), and recorded.
+     */
+    public function storeUserProfileG2g(Request $request, RoleRightsService $service)
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
+        }
+
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:100',
+            'description' => 'nullable|string|max:191',
         ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status_code' => 0, 'message' => $validator->errors()->first()], 400);
+        }
+
+        $sub_institute_id = $identity['sub_institute_id'];
+        $name = trim((string) preg_replace('/\s+/u', ' ', (string) $request->input('name')));
+
+        if ($refusal = $this->refusalForRoleName($name, $sub_institute_id)) {
+            return $refusal;
+        }
+
+        $nextSortOrder = (int) DB::table('tbluserprofilemaster')->where('sub_institute_id', $sub_institute_id)->max('sort_order') + 1;
+
+        // The organisation's OWN client. This was `client_id = sub_institute_id`, which is true of every organisation today (20 of 20 on dev) only by convention, and is a
+        // foreign key to tblclient: an organisation whose id has no client of the same id could not create a role at all.
+        $clientId = Schema::hasTable('school_setup') ? DB::table('school_setup')->where('id', $sub_institute_id)->value('client_id') : null;
+
+        $id = (int) DB::table('tbluserprofilemaster')->insertGetId([
+            'parent_id' => null,
+            'name' => $name,
+            'description' => $request->filled('description') ? trim((string) $request->input('description')) : null,
+            'sort_order' => $nextSortOrder,
+            'status' => 1,
+            'sub_institute_id' => $sub_institute_id,
+            'client_id' => $clientId ?: null,
+            'role_key' => null,
+            'is_system' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $profile = RolePolicy::liveProfile($id, $sub_institute_id);
+        $service->recordRole($sub_institute_id, $profile, $identity['user'], 'role_created');
 
         return response()->json([
             'status_code' => 1,
             'message' => 'Role created successfully',
             'data' => [
-                'id' => $profile->id,
+                'id' => $id,
                 'name' => $profile->name,
                 'description' => $profile->description,
-                'sort_order' => $profile->sort_order,
+                'sort_order' => $nextSortOrder,
                 'user_count' => 0,
+                'member_count' => 0,
+                'granted_screens' => 0,
+                'protected' => false,
+                'is_administrator' => false,
             ],
         ]);
+    }
+
+    /**
+     * Renames a role or changes its description (RP-013). A built-in role (role_key, is_system, or a name the legacy fallback reads as privileged) keeps its name -
+     * renaming it would either break the gates that read it or, for the legacy-named ones, hand its authority to whatever it is renamed from or to - but its description
+     * may change. Administrator only (the route); another organisation's role is a 404.
+     */
+    public function updateUserProfileG2g(Request $request, RoleRightsService $service, $id)
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
+        }
+
+        $validator = Validator::make($request->all(), [
+            'name' => 'sometimes|required|string|max:100',
+            'description' => 'sometimes|nullable|string|max:191',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status_code' => 0, 'message' => $validator->errors()->first()], 400);
+        }
+
+        $sub_institute_id = $identity['sub_institute_id'];
+        $profile = RolePolicy::liveProfile((int) $id, $sub_institute_id);
+
+        if (! $profile) {
+            return response()->json(['status_code' => 0, 'message' => 'Profile not found'], 404);
+        }
+
+        $changes = [];
+        $extra = [];
+
+        if ($request->has('name')) {
+            $name = trim((string) preg_replace('/\s+/u', ' ', (string) $request->input('name')));
+
+            if ($name !== (string) $profile->name) {
+                // A change of capitals or spacing alone keeps the name's key, and so what the gates read it as: harmless, and allowed on a built-in role too.
+                $sameKey = RolePolicy::nameKey($name) === RolePolicy::nameKey((string) $profile->name);
+
+                if (!$sameKey) {
+                    if (RolePolicy::isProtected($profile)) {
+                        return response()->json([
+                            'status_code' => 0,
+                            'code' => 'protected_role',
+                            'message' => 'This is a built-in role, so its name cannot be changed. You can still change its description.',
+                        ], 409);
+                    }
+
+                    if ($refusal = $this->refusalForRoleName($name, $sub_institute_id, $profile)) {
+                        return $refusal;
+                    }
+                }
+
+                $changes['name'] = $name;
+                $extra['old_name'] = (string) $profile->name;
+                $extra['new_name'] = $name;
+            }
+        }
+
+        if ($request->has('description')) {
+            $changes['description'] = $request->filled('description') ? trim((string) $request->input('description')) : null;
+        }
+
+        if ($changes !== []) {
+            DB::table('tbluserprofilemaster')->where('id', $profile->id)->update($changes + ['updated_at' => now()]);
+            $service->recordRole($sub_institute_id, (object) array_merge((array) $profile, $changes), $identity['user'], 'role_updated', $extra);
+        }
+
+        $fresh = RolePolicy::liveProfile((int) $profile->id, $sub_institute_id);
+
+        return response()->json([
+            'status_code' => 1,
+            'message' => 'Role updated successfully',
+            'data' => [
+                'id' => (int) $fresh->id,
+                'name' => $fresh->name,
+                'description' => $fresh->description,
+                'protected' => RolePolicy::isProtected($fresh),
+            ],
+        ]);
+    }
+
+    /**
+     * Deletes a role (RP-013): never a built-in one, never one that people still hold (they would be left with no role and an empty menu), and it takes its own rights
+     * rows with it. Soft delete, as every reader of this table already expects (`deleted_at`). Administrator only (the route).
+     */
+    public function deleteUserProfileG2g(Request $request, RoleRightsService $service, $id)
+    {
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
+        }
+
+        $sub_institute_id = $identity['sub_institute_id'];
+        $profile = RolePolicy::liveProfile((int) $id, $sub_institute_id);
+
+        if (! $profile) {
+            return response()->json(['status_code' => 0, 'message' => 'Profile not found'], 404);
+        }
+
+        if (RolePolicy::isProtected($profile)) {
+            return response()->json(['status_code' => 0, 'code' => 'protected_role', 'message' => 'This is a built-in role and cannot be deleted.'], 409);
+        }
+
+        $members = (int) DB::table('tbluser')->where('user_profile_id', $profile->id)->whereNull('deleted_at')->count();
+
+        if ($members > 0) {
+            return response()->json([
+                'status_code' => 0,
+                'code' => 'role_in_use',
+                'member_count' => $members,
+                'message' => $members . ($members === 1 ? ' person still holds' : ' people still hold') . ' this role. Move them to another role first.',
+            ], 409);
+        }
+
+        DB::transaction(function () use ($profile, $sub_institute_id, $identity, $service) {
+            DB::table('tblgroupwise_rights_g2g')->where('profile_id', $profile->id)->delete();
+            DB::table('tbluserprofilemaster')->where('id', $profile->id)->update(['status' => 0, 'deleted_at' => now(), 'updated_at' => now()]);
+            $service->recordRole($sub_institute_id, $profile, $identity['user'], 'role_deleted');
+        });
+
+        return response()->json(['status_code' => 1, 'message' => 'Role deleted successfully']);
     }
 
     /**
@@ -543,37 +841,6 @@ class tblmenumasterG2gController extends Controller
         }
 
         return $nodes;
-    }
-
-    private function flag($value): int
-    {
-        return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) || (int) $value === 1 ? 1 : 0;
-    }
-
-    /**
-     * Validates the Sanctum bearer token and the given required fields.
-     * Returns a JSON error response if either check fails, or null to
-     * signal the caller can proceed.
-     */
-    private function guard(Request $request, array $rules)
-    {
-        $token = $request->input('token');
-
-        if (! $token) {
-            return response()->json(['message' => 'Token not provided'], 401);
-        }
-
-        if (! PersonalAccessToken::findToken($token)) {
-            return response()->json(['message' => 'Invalid token'], 401);
-        }
-
-        $validator = Validator::make($request->all(), $rules);
-
-        if ($validator->fails()) {
-            return response()->json(['status_code' => 0, 'message' => $validator->errors()->first()], 400);
-        }
-
-        return null;
     }
 
     private function canView($menuId, $rightsByMenuId): bool

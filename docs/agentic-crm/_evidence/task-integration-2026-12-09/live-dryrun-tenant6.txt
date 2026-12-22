@@ -1,0 +1,38 @@
+CRM assignment mirror: DRY RUN (nothing was written; add --apply to write)
+Window: none (--all: every assigned record)
+
+Organisation 6 (school year 2025)
++------------------+--------------+--------------+-----------+---------+----------+
+| Type             | Would create | Would update | Unchanged | Skipped | Examined |
++------------------+--------------+--------------+-----------+---------+----------+
+| lead             | 82           | 0            | 0         | 18      | 100      |
+| contact          | 104          | 0            | 0         | 0       | 104      |
+| organization     | 22           | 0            | 0         | 0       | 22       |
+| opportunity      | 16           | 0            | 0         | 3       | 19       |
+| quote            | 5            | 0            | 0         | 4       | 9        |
+| sales_order      | 5            | 0            | 0         | 0       | 5        |
+| invoice          | 0            | 0            | 0         | 5       | 5        |
+| campaign         | 3            | 0            | 0         | 0       | 3        |
+| ticket           | 1            | 0            | 0         | 0       | 1        |
+| service_contract | 1            | 0            | 0         | 0       | 1        |
+| signal_inbox     | 3            | 0            | 0         | 0       | 3        |
+| gtm_deal         | 4            | 0            | 0         | 0       | 4        |
+| calendar_event   | 2            | 0            | 0         | 0       | 2        |
++------------------+--------------+--------------+-----------+---------+----------+
+Skipped, and why:
+  lead: record is closed x18
+  opportunity: record is closed x3
+  quote: record is closed x4
+  invoice: record is closed x5
+
+Total: 248 would be created, 0 would be updated, 0 unchanged, 30 skipped.
+Ongoing responsibilities: 22 would be created, 0 would be moved to a new owner, 0 would be ended (nobody owns the organization), 0 would be reopened, 0 old org_account link(s) would be re-pointed.
+Records gone: 0 open task(s) would be ended because their record was deleted or the event cancelled (ended_record_gone).
+Events brought in by the next-7-days window: 0 (event_window).
+Skipped, no academic year for this organisation: 0 (skipped_no_academic_year).
+Tasks that would be created, per person (largest first):
+  user 28: 239
+  user 49: 6
+  user 63: 2
+  user 43: 1
+Largest single-person load: user 28, 239 task(s).

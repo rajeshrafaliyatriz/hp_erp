@@ -91,6 +91,10 @@ class PersonalAccessTokenResolver
                 return null;
             }
 
+            if (! self::ownerIsUsable($accessToken->tokenable)) {
+                return null;
+            }
+
             return $accessToken;
         } catch (\Throwable $e) {
             // Class only: a message can carry SQL, table names or a token fragment.
@@ -128,14 +132,20 @@ class PersonalAccessTokenResolver
         // A group DELEGATE is stored with status 0 on purpose (it cannot sign in, and status-filtered readers skip it) and is exempt BY ITS MARKER, not by
         // luck: the happy path above returns before this check, so today a status-0 token is accepted by accident. If that return is ever fixed, delegates
         // must keep working - tests/Security/GroupDelegateCurrentBehaviourTest and tests/Feature/GroupDelegateGatesTest pin both halves.
-        if (isset($owner->status) && (int) $owner->status !== 1 && empty($owner->group_home_user_id)) {
-            return null;
-        }
-        if (! empty($owner->deleted_at)) {
+        if (! self::ownerIsUsable($owner)) {
             return null;
         }
 
         return $accessToken;
+    }
+
+    private static function ownerIsUsable(object $owner): bool
+    {
+        if (isset($owner->status) && (int) $owner->status !== 1 && empty($owner->group_home_user_id)) {
+            return false;
+        }
+
+        return empty($owner->deleted_at);
     }
 
     /**

@@ -1,0 +1,10 @@
+
+== live g2g_event_delivery cols: id:bigint(20) unsigned, event_id:bigint(20) unsigned, consumer:varchar(96), status:enum('pending','done','failed','skipped'), attempts:int(11), last_error:text, completed_at:datetime
+{"n":1265,"completed_at":"2026-10-19 10:51:35"}
+by status: [{"status":"done","n":1256},{"status":"skipped","n":9}]
+newest events: [{"type":"account.signed_out","occurred_at":"2026-12-09 04:53:34.827"},{"type":"account.signed_out","occurred_at":"2026-12-08 13:09:13.320"},{"type":"attendance.corrected","occurred_at":"2026-12-08 12:32:07.040"},{"type":"attendance.corrected","occurred_at":"2026-12-08 12:31:40.244"},{"type":"attendance.corrected","occurred_at":"2026-12-08 12:31:15.467"}]
+
+== mysql g2g_event_delivery cols: id:bigint(20) unsigned, event_id:bigint(20) unsigned, consumer:varchar(96), status:enum('pending','done','failed','skipped'), attempts:int(11), last_error:text, completed_at:datetime
+{"n":5748,"completed_at":"2026-10-24 10:46:29"}
+by status: [{"status":"done","n":4345},{"status":"skipped","n":1403}]
+newest events: [{"type":"competency_kasba_rating.changed","occurred_at":"2026-12-07 12:18:49.227"},{"type":"competency_kasba_rating.changed","occurred_at":"2026-12-07 12:18:49.192"},{"type":"competency_kasba_rating.changed","occurred_at":"2026-12-07 12:18:49.162"},{"type":"competency_kasba_rating.changed","occurred_at":"2026-12-07 12:18:49.100"},{"type":"competency_kasba_rating.changed","occurred_at":"2026-12-07 12:18:49.068"}]

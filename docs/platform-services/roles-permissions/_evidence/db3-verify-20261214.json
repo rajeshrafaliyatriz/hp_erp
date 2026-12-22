@@ -1,0 +1,71 @@
+{
+    "connection": "db3",
+    "host": "128.199.17.97",
+    "at": "2026-12-14T10:53:40+00:00",
+    "inserted_rows": [
+        {
+            "id": 14361,
+            "profile_id": 37,
+            "menu_id": 23,
+            "can_view": 1,
+            "can_add": 0,
+            "can_edit": 0,
+            "can_delete": 0,
+            "sub_institute_id": "13"
+        },
+        {
+            "id": 14362,
+            "profile_id": 37,
+            "menu_id": 8,
+            "can_view": 1,
+            "can_add": 0,
+            "can_edit": 0,
+            "can_delete": 0,
+            "sub_institute_id": "13"
+        },
+        {
+            "id": 14363,
+            "profile_id": 40,
+            "menu_id": 23,
+            "can_view": 1,
+            "can_add": 0,
+            "can_edit": 0,
+            "can_delete": 0,
+            "sub_institute_id": "14"
+        },
+        {
+            "id": 14364,
+            "profile_id": 40,
+            "menu_id": 8,
+            "can_view": 1,
+            "can_add": 0,
+            "can_edit": 0,
+            "can_delete": 0,
+            "sub_institute_id": "14"
+        }
+    ],
+    "person_55": {
+        "id": 55,
+        "sub_institute_id": 9,
+        "user_profile_id": 25,
+        "status": 1
+    },
+    "administrator_profile_37": {
+        "tenant": 13,
+        "screens_it_holds_that_the_matrix_lists": 91,
+        "matrix_lists_the_screen_row": true,
+        "lock_out_rule_refuses_it_as_it_is_now": null
+    },
+    "administrator_profile_40": {
+        "tenant": 14,
+        "screens_it_holds_that_the_matrix_lists": 78,
+        "matrix_lists_the_screen_row": true,
+        "lock_out_rule_refuses_it_as_it_is_now": null
+    },
+    "measures": {
+        "administrator_profiles_without_view_on_the_screen": [],
+        "active_people_whose_profile_belongs_to_another_organisation": [],
+        "organisations_whose_only_administrator_profile_has_no_active_person": [],
+        "rights_rows_total": 7030
+    }
+}

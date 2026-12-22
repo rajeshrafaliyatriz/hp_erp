@@ -1,0 +1,377 @@
+{
+  "ran_at": "2026-12-15T12:54:24.576Z",
+  "seconds": 14,
+  "only": "synthetic",
+  "api": "http://127.0.0.1:8072",
+  "session_file": "c2_session.json",
+  "persona": "d1_agent1",
+  "summary": {
+    "checks": 13,
+    "failed": 0
+  },
+  "observations": {},
+  "results": [
+    {
+      "name": "axeSummary finds an image without alt, a nameless button, a missing lang and title (control: a clean page has none)",
+      "ok": true,
+      "ms": 665,
+      "detail": {
+        "bad": {
+          "total": 4,
+          "byImpact": {
+            "critical": 2,
+            "serious": 2,
+            "moderate": 0,
+            "minor": 0
+          },
+          "ids": [
+            "button-name",
+            "image-alt",
+            "document-title",
+            "html-has-lang"
+          ],
+          "first": {
+            "id": "button-name",
+            "impact": "critical",
+            "help": "Buttons must have discernible text",
+            "nodes": 1,
+            "firstTarget": "button",
+            "firstHtml": "<button></button>"
+          }
+        },
+        "good": {
+          "total": 0,
+          "passes": 8
+        }
+      }
+    },
+    {
+      "name": "targetSizes flags exactly C1, C2 and D (lone B and the inline link E are exempt, A is large)",
+      "ok": true,
+      "ms": 57,
+      "detail": {
+        "checked": 7,
+        "undersized": 5,
+        "flagged": [
+          "C1",
+          "C2",
+          "D"
+        ],
+        "exempt": [
+          "B",
+          "E"
+        ]
+      }
+    },
+    {
+      "name": "frameTimes: an idle page runs about 60 fps; a main thread blocked for 150 ms every 400 ms shows up as max >= 100 ms",
+      "ok": true,
+      "ms": 4080,
+      "detail": {
+        "idle": {
+          "frames": 91,
+          "p50": 16.7,
+          "p95": 16.8,
+          "max": 16.8,
+          "avg": 16.67,
+          "over33ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "longTasks": {
+            "count": 0,
+            "maxMs": 0
+          },
+          "windowMs": 1513.4
+        },
+        "jank": {
+          "frames": 110,
+          "p50": 16.7,
+          "p95": 17.1,
+          "max": 133.3,
+          "avg": 22.02,
+          "over33ms": 5,
+          "over50ms": 5,
+          "over100ms": 5,
+          "longTasks": {
+            "count": 5,
+            "maxMs": 150
+          },
+          "windowMs": 2547.9
+        }
+      }
+    },
+    {
+      "name": "keyboardMove: three keys move a widget 70 px and say so (control: a key it ignores moves nothing)",
+      "ok": true,
+      "ms": 1220,
+      "detail": {
+        "moved": {
+          "dx": 70,
+          "dy": 0
+        },
+        "aria": {
+          "aria-label": "Move task",
+          "aria-valuenow": "70",
+          "role": "slider",
+          "tabindex": "0"
+        },
+        "live": "moved to 70",
+        "ignoredKeys": {
+          "moved": {
+            "dx": 0,
+            "dy": 0
+          },
+          "keydown": {
+            "n": 2,
+            "prevented": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "dragBetween mouse: real, trusted pointerdown / pointermove / pointerup; the bar is dropped on the target",
+      "ok": true,
+      "ms": 1101,
+      "detail": {
+        "counts": {
+          "pointermove": 15,
+          "mousemove": 15,
+          "pointerdown": 1,
+          "mousedown": 1,
+          "gotpointercapture": 1,
+          "pointerup": 1,
+          "mouseup": 1,
+          "lostpointercapture": 1,
+          "click": 1
+        },
+        "untrusted": {},
+        "pointerIds": [
+          1
+        ],
+        "box": {
+          "state": "dropped",
+          "left": 672
+        },
+        "notes": [],
+        "ms": 950
+      }
+    },
+    {
+      "name": "dragBetween touch (DevTools protocol): real touch becomes trusted pointer events (pointerType touch); dropped on the target",
+      "ok": true,
+      "ms": 921,
+      "detail": {
+        "counts": {
+          "pointerdown": 1,
+          "touchstart": 1,
+          "gotpointercapture": 1,
+          "pointermove": 14,
+          "touchmove": 14,
+          "pointerup": 1,
+          "lostpointercapture": 1,
+          "touchend": 1
+        },
+        "untrusted": {},
+        "pointerIds": [
+          2
+        ],
+        "box": {
+          "state": "dropped",
+          "left": 672
+        },
+        "notes": [],
+        "ms": 776
+      }
+    },
+    {
+      "name": "pointercancel (touch): a REAL touchcancel gives a TRUSTED pointercancel; the page reverts and does not drop",
+      "ok": true,
+      "ms": 797,
+      "detail": {
+        "counts": {
+          "pointerdown": 1,
+          "touchstart": 1,
+          "gotpointercapture": 1,
+          "pointermove": 7,
+          "touchmove": 7,
+          "pointercancel": 1,
+          "lostpointercapture": 1,
+          "touchcancel": 1
+        },
+        "untrusted": {},
+        "pointerIds": [
+          2
+        ],
+        "box": {
+          "state": "cancelled",
+          "left": 40
+        },
+        "notes": [
+          "touchCancel sent (a real one: Chromium raises a trusted pointercancel)"
+        ],
+        "ms": 561
+      }
+    },
+    {
+      "name": "pointercancel (mouse): a synthetic pointercancel is delivered (reported as untrusted); the page reverts",
+      "ok": true,
+      "ms": 749,
+      "detail": {
+        "counts": {
+          "pointermove": 8,
+          "mousemove": 8,
+          "pointerdown": 1,
+          "mousedown": 1,
+          "gotpointercapture": 1,
+          "pointercancel": 1,
+          "pointerup": 1,
+          "mouseup": 1,
+          "lostpointercapture": 1,
+          "click": 1
+        },
+        "untrusted": {
+          "pointercancel": 1
+        },
+        "pointerIds": [
+          1
+        ],
+        "box": {
+          "state": "cancelled",
+          "left": 40
+        },
+        "notes": [
+          "synthetic pointercancel dispatched (untrusted); the mouse button is released afterwards so the page is not left in a held state"
+        ],
+        "ms": 602
+      }
+    },
+    {
+      "name": "second pointer (tap) during a touch drag: the page sees two pointer ids; a page that checks pointerId still drops on the target",
+      "ok": true,
+      "ms": 960,
+      "detail": {
+        "counts": {
+          "pointerdown": 2,
+          "touchstart": 1,
+          "gotpointercapture": 1,
+          "pointermove": 14,
+          "touchmove": 13,
+          "mousemove": 1,
+          "mousedown": 1,
+          "pointerup": 2,
+          "mouseup": 1,
+          "click": 1,
+          "lostpointercapture": 1,
+          "touchend": 1
+        },
+        "untrusted": {},
+        "pointerIds": [
+          2,
+          1
+        ],
+        "box": {
+          "state": "dropped",
+          "left": 672
+        },
+        "notes": [
+          "second pointer (a MOUSE click) at step 6: pointerdown and pointerup with its own pointerId while the touch drag is in progress"
+        ],
+        "ms": 825
+      }
+    },
+    {
+      "name": "CONTROL: the same second pointer breaks a page that does NOT check pointerId (the drop happens early, far from the target)",
+      "ok": true,
+      "ms": 1009,
+      "detail": {
+        "counts": {
+          "pointerdown": 2,
+          "touchstart": 1,
+          "gotpointercapture": 1,
+          "pointermove": 14,
+          "touchmove": 13,
+          "mousemove": 1,
+          "mousedown": 1,
+          "pointerup": 2,
+          "mouseup": 1,
+          "click": 1,
+          "lostpointercapture": 1,
+          "touchend": 1
+        },
+        "untrusted": {},
+        "pointerIds": [
+          2,
+          1
+        ],
+        "box": {
+          "state": "dropped",
+          "left": 351
+        },
+        "notes": [
+          "second pointer (a MOUSE click) at step 6: pointerdown and pointerup with its own pointerId while the touch drag is in progress"
+        ],
+        "ms": 816
+      }
+    },
+    {
+      "name": "Escape mid-drag: the page cancels (no drop)",
+      "ok": true,
+      "ms": 1010,
+      "detail": {
+        "counts": {
+          "pointermove": 15,
+          "mousemove": 15,
+          "pointerdown": 1,
+          "mousedown": 1,
+          "gotpointercapture": 1,
+          "keydown": 1,
+          "pointerup": 1,
+          "mouseup": 1,
+          "lostpointercapture": 1,
+          "click": 1
+        },
+        "untrusted": {},
+        "pointerIds": [
+          1
+        ],
+        "box": {
+          "state": "cancelled",
+          "left": 40
+        },
+        "notes": [
+          "Escape pressed mid-drag"
+        ],
+        "ms": 888
+      }
+    },
+    {
+      "name": "dragBetween refuses what cannot be done: a second pointer with a mouse, a missing element",
+      "ok": true,
+      "ms": 10,
+      "detail": "both refused"
+    },
+    {
+      "name": "networkLog records a write with method, path, status, ms and a redacted body (token never stored)",
+      "ok": true,
+      "ms": 55,
+      "detail": {
+        "entry": {
+          "method": "PUT",
+          "path": "/api/echo",
+          "status": 201,
+          "ms": null,
+          "body": "{\"due_date\":\"2026-12-22\",\"token\":\"***\"}"
+        },
+        "summary": {
+          "calls": 1,
+          "byMethodAndClass": {
+            "PUT 2xx": 1
+          },
+          "writes": 1,
+          "bytes": 0,
+          "slowest": []
+        }
+      }
+    }
+  ]
+}

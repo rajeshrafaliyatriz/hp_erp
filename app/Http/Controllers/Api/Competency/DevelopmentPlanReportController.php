@@ -48,6 +48,11 @@ class DevelopmentPlanReportController extends Controller
 
         $sid = (int) $context['sub_institute_id'];
 
+        // QF22: the development-plan report covers every plan of the organisation, so it is for the people who read them (no screen of an Employee calls it).
+        if (!$this->competencyReadsEveryone($context)) {
+            return response()->json(['status' => 0, 'message' => 'The development-plan report is for HR and managers.'], 403);
+        }
+
         $base = fn () => DB::table('s_competency_development_plans')
             // QUALIFIED. The plans list LEFT JOINs `competency`, which also has a
             // sub_institute_id, and an unqualified filter is ambiguous the moment

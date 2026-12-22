@@ -94,6 +94,17 @@ final class ReportModuleRegistry
     {
         $module = $this->get($moduleKey);
 
+        // The fields the organisation has on its screens (its own, its group's, an offered one it switched on) that a report can show to whoever opens it: see ReportFields. Null means
+        // "this table carries no governed fields, or this host has no field tables yet": the older rule below.
+        $governed = app(\App\Services\Fields\ReportFields::class)->for($module->table, $subInstituteId);
+
+        if ($governed !== null) {
+            return array_map(
+                fn ($definition) => ReportFieldDefinition::customField($definition->key, $definition->label !== '' ? $definition->label : $definition->key, $definition->id),
+                $governed,
+            );
+        }
+
         return DB::table('tblcustom_fields')
             ->where('table_name', $module->table)
             ->where('status', 1)

@@ -1,0 +1,100 @@
+{
+    "run_3": {
+        "run": {
+            "id": 3,
+            "status": "running",
+            "tenant": 99401,
+            "department_id": 2336
+        },
+        "steps": [
+            {
+                "run_step_id": 7,
+                "title": "Offer accepted",
+                "type": "start",
+                "step_status": "completed",
+                "task_id": null,
+                "assignee_user_id": null,
+                "task_status": null,
+                "task_syear": null,
+                "task_assignee": null,
+                "task_giver": null,
+                "task_tenant": null
+            },
+            {
+                "run_step_id": 8,
+                "title": "Prepare workstation & access",
+                "type": "task",
+                "step_status": "completed",
+                "task_id": 4872,
+                "assignee_user_id": 810,
+                "task_status": "PENDING",
+                "task_syear": "2026",
+                "task_assignee": 810,
+                "task_giver": 811,
+                "task_tenant": 99401
+            },
+            {
+                "run_step_id": 9,
+                "title": "Share onboarding SOP",
+                "type": "sop_reference",
+                "step_status": "completed",
+                "task_id": null,
+                "assignee_user_id": null,
+                "task_status": null,
+                "task_syear": null,
+                "task_assignee": null,
+                "task_giver": null,
+                "task_tenant": null
+            },
+            {
+                "run_step_id": 10,
+                "title": "Day-one orientation",
+                "type": "task",
+                "step_status": "in_progress",
+                "task_id": 4873,
+                "assignee_user_id": 810,
+                "task_status": "PENDING",
+                "task_syear": "2026",
+                "task_assignee": 810,
+                "task_giver": 810,
+                "task_tenant": 99401
+            }
+        ]
+    },
+    "run_4": {
+        "run": {
+            "id": 4,
+            "status": "running",
+            "tenant": 99401,
+            "department_id": 2336
+        },
+        "steps": [
+            {
+                "run_step_id": 11,
+                "title": "Offer accepted",
+                "type": "start",
+                "step_status": "completed",
+                "task_id": null,
+                "assignee_user_id": null,
+                "task_status": null,
+                "task_syear": null,
+                "task_assignee": null,
+                "task_giver": null,
+                "task_tenant": null
+            },
+            {
+                "run_step_id": 12,
+                "title": "Prepare workstation & access",
+                "type": "task",
+                "step_status": "in_progress",
+                "task_id": 4874,
+                "assignee_user_id": 810,
+                "task_status": "COMPLETED",
+                "task_syear": "2026",
+                "task_assignee": 810,
+                "task_giver": 811,
+                "task_tenant": 99401
+            }
+        ]
+    }
+}

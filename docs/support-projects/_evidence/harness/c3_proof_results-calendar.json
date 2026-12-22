@@ -1,0 +1,375 @@
+{
+  "ran_at": "2026-12-15T12:59:27.205Z",
+  "seconds": 302,
+  "only": "calendar",
+  "api": "http://127.0.0.1:8072",
+  "session_file": "c2_session.json",
+  "persona": "d1_agent1",
+  "summary": {
+    "checks": 11,
+    "failed": 0
+  },
+  "observations": {
+    "drag_frames": {
+      "frames": 80,
+      "p50": 16.7,
+      "p95": 16.9,
+      "max": 33.4,
+      "avg": 17.09,
+      "over33ms": 0,
+      "over50ms": 0,
+      "over100ms": 0,
+      "longTasks": {
+        "count": 0,
+        "maxMs": 0
+      },
+      "windowMs": 1462.7
+    },
+    "drag_events": {
+      "pointermove": 15,
+      "mousemove": 15,
+      "pointerdown": 1,
+      "mousedown": 1,
+      "pointerup": 1,
+      "mouseup": 1,
+      "click": 1
+    },
+    "screen_after_save": {
+      "database": "2026-12-22",
+      "screen": {
+        "right_after_drop": "2026-12-22",
+        "right_after_answer": "2026-12-22",
+        "three_s_later": "2026-12-22"
+      },
+      "put_ms": 1459,
+      "note": "PRODUCT observation about the existing Task Calendar, not a helper assertion: when the save is slow the event can sit on its OLD day on screen although the database holds the new one (SP-29)"
+    },
+    "axe": {
+      "total": 2,
+      "nodes": 5,
+      "byImpact": {
+        "critical": 3,
+        "serious": 2,
+        "moderate": 0,
+        "minor": 0
+      },
+      "ids": {
+        "button-name": "critical x3 @ .bg-transparent",
+        "color-contrast": "serious x2 @ .border-success\\/30"
+      }
+    },
+    "target_sizes": {
+      "checked": 79,
+      "undersized": 29,
+      "flagged": 0,
+      "first": []
+    },
+    "keyboard_calendar": {
+      "moved": {
+        "dx": 0,
+        "dy": 0
+      },
+      "focusAfter": {
+        "tag": "a",
+        "cls": "fc-event.fc-event-draggable",
+        "text": "SP HIER B1 due only"
+      },
+      "keydown": {
+        "n": 2,
+        "prevented": 0
+      }
+    },
+    "cancel_touch": {
+      "delivered": 2,
+      "writes": 0,
+      "db_after": {
+        "task_date": "2026-12-18",
+        "planned_start_date": "2026-12-16"
+      },
+      "screen": "2026-12-16"
+    },
+    "cancel_mouse": {
+      "delivered": 1,
+      "writes": 1,
+      "db_after": {
+        "task_date": "2026-12-17",
+        "planned_start_date": "2026-12-15"
+      },
+      "screen": "2026-12-16"
+    },
+    "drag2_frames": {
+      "frames": 68,
+      "p50": 16.7,
+      "p95": 16.8,
+      "max": 16.9,
+      "avg": 16.66,
+      "over33ms": 0,
+      "over50ms": 0,
+      "over100ms": 0,
+      "longTasks": {
+        "count": 0,
+        "maxMs": 0
+      },
+      "windowMs": 1189.1
+    },
+    "fast_refresh_events_in_main_context": 18,
+    "console_errors_main_context": 0,
+    "screen_after_save_Asia_Kolkata": "2026-12-22",
+    "screen_after_save_America_Los_Angeles": "2026-12-22"
+  },
+  "results": [
+    {
+      "name": "pollDb + dragBetween + networkLog + frameSampler: the due-only task dragged 18 -> 22 Dec is stored as 22 Dec (polled) and the PUT carries a date-only string; where the SCREEN puts the event is recorded",
+      "ok": true,
+      "ms": 16400,
+      "detail": {
+        "attempt": 1,
+        "contaminated_attempts": 0,
+        "put": {
+          "path": "/api/task-management/workspace/4917/schedule",
+          "status": 200,
+          "body": {
+            "due_date": "2026-12-22",
+            "sub_institute_id": "99605",
+            "syear": "2025"
+          },
+          "ms_to_answer": 1459
+        },
+        "db_reads": 1,
+        "db_ms": 1907,
+        "db_after": "2026-12-22",
+        "screen": {
+          "right_after_drop": "2026-12-22",
+          "right_after_answer": "2026-12-22",
+          "three_s_later": "2026-12-22"
+        },
+        "events_seen": {
+          "pointermove": 15,
+          "mousemove": 15,
+          "pointerdown": 1,
+          "mousedown": 1,
+          "pointerup": 1,
+          "mouseup": 1,
+          "click": 1
+        },
+        "frames": {
+          "frames": 80,
+          "p50": 16.7,
+          "p95": 16.9,
+          "max": 33.4,
+          "avg": 17.09,
+          "over33ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "longTasks": {
+            "count": 0,
+            "maxMs": 0
+          },
+          "windowMs": 1462.7
+        }
+      }
+    },
+    {
+      "name": "CONTROL pollDb: a predicate that cannot hold THROWS after the timeout (and says what it saw)",
+      "ok": true,
+      "ms": 9813,
+      "detail": {
+        "message": "pollDb: the predicate did not hold within 4000 ms (2 reads). Last state: {\"4917\":{\"task_date\":\"2026-12-22\",\"planned_start_date\":null,\"time_start\":null,\"status\":\"PENDING\",\"updated_at\":\"2026-12-15 12:55",
+        "reads": 2
+      }
+    },
+    {
+      "name": "axeSummary on the live Task Calendar (a finding, not a pass/fail: it must run and say where)",
+      "ok": true,
+      "ms": 946,
+      "detail": {
+        "total": 2,
+        "nodes": 5,
+        "byImpact": {
+          "critical": 3,
+          "serious": 2,
+          "moderate": 0,
+          "minor": 0
+        },
+        "ids": {
+          "button-name": "critical x3 @ .bg-transparent",
+          "color-contrast": "serious x2 @ .border-success\\/30"
+        }
+      }
+    },
+    {
+      "name": "targetSizes on the live Task Calendar (a finding): which controls are under 24 x 24 CSS px",
+      "ok": true,
+      "ms": 25,
+      "detail": {
+        "checked": 79,
+        "undersized": 29,
+        "flagged": 0,
+        "first": []
+      }
+    },
+    {
+      "name": "keyboardMove on the live Task Calendar: focus the event, press ArrowRight twice: nothing moves and nothing is written (the Calendar has no keyboard move)",
+      "ok": true,
+      "ms": 7936,
+      "detail": {
+        "before": "2026-12-22",
+        "moved": {
+          "dx": 0,
+          "dy": 0
+        },
+        "focusAfter": {
+          "tag": "a",
+          "cls": "fc-event.fc-event-draggable",
+          "text": "SP HIER B1 due only"
+        },
+        "keydown": {
+          "n": 2,
+          "prevented": 0
+        },
+        "writes": 0
+      }
+    },
+    {
+      "name": "pointercancel on the live Task Calendar (touch): the page really receives the cancel; what the Calendar then does is RECORDED, not assumed",
+      "ok": true,
+      "ms": 31011,
+      "detail": {
+        "attempt": 1,
+        "delivered": 2,
+        "events": {
+          "pointerdown": 1,
+          "touchstart": 1,
+          "gotpointercapture": 1,
+          "pointermove": 8,
+          "touchmove": 7,
+          "pointercancel": 1,
+          "lostpointercapture": 1,
+          "touchcancel": 1
+        },
+        "untrusted": {},
+        "notes": [
+          "touchCancel sent (a real one: Chromium raises a trusted pointercancel)"
+        ],
+        "writes": [],
+        "db_after": {
+          "task_date": "2026-12-18",
+          "planned_start_date": "2026-12-16"
+        },
+        "db_stable_5s": true,
+        "screen": "2026-12-16"
+      }
+    },
+    {
+      "name": "pointercancel on the live Task Calendar (mouse): the page really receives the cancel; what the Calendar then does is RECORDED, not assumed",
+      "ok": true,
+      "ms": 27936,
+      "detail": {
+        "attempt": 1,
+        "delivered": 1,
+        "events": {
+          "pointermove": 9,
+          "mousemove": 9,
+          "pointerdown": 1,
+          "mousedown": 1,
+          "pointercancel": 1,
+          "pointerup": 1,
+          "mouseup": 1,
+          "click": 1
+        },
+        "untrusted": {
+          "pointercancel": 1
+        },
+        "notes": [
+          "synthetic pointercancel dispatched (untrusted); the mouse button is released afterwards so the page is not left in a held state"
+        ],
+        "writes": [
+          {
+            "path": "/api/task-management/workspace/4918/schedule",
+            "status": 200,
+            "ms": 3137,
+            "body": "{\"planned_start_date\":\"2026-12-15\",\"due_date\":\"2026-12-17\",\"sub_institute_id\":\"99605\",\"syear\":\"2025\"}"
+          }
+        ],
+        "db_after": {
+          "task_date": "2026-12-17",
+          "planned_start_date": "2026-12-15"
+        },
+        "db_stable_5s": true,
+        "screen": "2026-12-16"
+      }
+    },
+    {
+      "name": "frameSampler around a second calendar drag (from a reset state to 24 Dec): frames, p50, p95, max are reported",
+      "ok": true,
+      "ms": 23146,
+      "detail": {
+        "attempt": 1,
+        "frames": 68,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.9,
+        "avg": 16.66,
+        "over33ms": 0,
+        "over50ms": 0,
+        "over100ms": 0,
+        "longTasks": {
+          "count": 0,
+          "maxMs": 0
+        },
+        "windowMs": 1189.1
+      }
+    },
+    {
+      "name": "inTimezone Asia/Kolkata: the page reports the zone (local midnight 18 Dec is 2026-12-17T18:30:00.000Z) and the drag stores 22 Dec, sent as a date-only string",
+      "ok": true,
+      "ms": 25723,
+      "detail": {
+        "probe": {
+          "zone": "Asia/Calcutta",
+          "offsetMinutes": -330,
+          "localMidnightIso": "2026-12-17T18:30:00.000Z",
+          "isoDateOfLocalMidnight": "2026-12-17"
+        },
+        "result": {
+          "attempt": 1,
+          "sent_due_date": "2026-12-22",
+          "stored": "2026-12-22",
+          "db_ms": 1170,
+          "put_ms": 981,
+          "screen_after": "2026-12-22"
+        }
+      }
+    },
+    {
+      "name": "inTimezone America/Los_Angeles: the page reports the zone (local midnight 18 Dec is 2026-12-18T08:00:00.000Z) and the drag stores 22 Dec, sent as a date-only string",
+      "ok": true,
+      "ms": 93538,
+      "detail": {
+        "probe": {
+          "zone": "America/Los_Angeles",
+          "offsetMinutes": 480,
+          "localMidnightIso": "2026-12-18T08:00:00.000Z",
+          "isoDateOfLocalMidnight": "2026-12-18"
+        },
+        "result": {
+          "attempt": 2,
+          "sent_due_date": "2026-12-22",
+          "stored": "2026-12-22",
+          "db_ms": 2239,
+          "put_ms": 2386,
+          "screen_after": "2026-12-22"
+        }
+      }
+    },
+    {
+      "name": "CONTROL inTimezone: the two zones really differ in what toISOString() would have sent (a date-only bug would show here)",
+      "ok": true,
+      "ms": 1,
+      "detail": {
+        "kolkata": "2026-12-17",
+        "los_angeles": "2026-12-18"
+      }
+    }
+  ]
+}

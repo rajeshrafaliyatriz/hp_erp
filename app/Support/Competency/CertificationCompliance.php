@@ -29,13 +29,14 @@ namespace App\Support\Competency;
 final class CertificationCompliance
 {
     /**
-     * How long before expiry a credential starts reading as "Expiring Soon".
+     * How long before expiry a credential starts reading as "Expiring Soon" - ON EVERY SCREEN (QF14, 5 Dec 2026; owner decision: 90 days).
      *
-     * Referenced by the list's compliance ladder, the Expiring Soon tab, the
-     * expiry_window filter options and the employee's own page - so changing it
-     * here changes all of them together, which is the point.
+     * Referenced by the list's compliance ladder, the Expiring Soon tab, the expiry_window filter options and the employee's own page, and, since QF14, by the capability
+     * Dashboard's work queue, the HR Dashboard's Action Center, the home widget and the LMS certificate list - which each used to carry their own number (60, 30, 30, 90, 90).
+     * Changing it here changes all of them together, which is the point. The reminder thresholds (30 and 7 days, or a requirement's own) are a separate matter: they decide
+     * when someone is TOLD, not what a screen calls "expiring".
      */
-    public const EXPIRING_WINDOW_DAYS = 60;
+    public const EXPIRING_WINDOW_DAYS = 90;
 
     public const STATUS_LABELS = [
         'valid'    => 'Active',

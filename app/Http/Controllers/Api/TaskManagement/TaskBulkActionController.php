@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
+use App\Services\TaskManagement\LinkedTaskService;
 use App\Services\TaskManagement\TaskAuditService;
 use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
@@ -64,6 +65,13 @@ class TaskBulkActionController extends Controller
                 continue;
             }
 
+            // A task that comes from a support ticket or a CRM record takes its assignee from that record (see LinkedTaskService).
+            $linkedRefusal = app(LinkedTaskService::class)->assigneeChangeRefusal($context['sub_institute_id'], $taskId, $assigneeId);
+            if ($linkedRefusal !== null) {
+                $results[] = ['task_id' => (string) $taskId, 'ok' => false, 'reason' => $linkedRefusal];
+                continue;
+            }
+
             DB::table('task')->where('id', $taskId)->update([
                 'task_allocated_to' => $assigneeId,
                 'updated_by' => $context['user_id'],
@@ -113,6 +121,13 @@ class TaskBulkActionController extends Controller
 
             if (!$task) {
                 $results[] = ['task_id' => (string) $taskId, 'ok' => false, 'reason' => 'Task not found.'];
+                continue;
+            }
+
+            // An ongoing responsibility is ended by the owner changing, never by "select all, delete".
+            $refusal = app(LinkedTaskService::class)->ongoingRefusal((int) $context['sub_institute_id'], $taskId, 'delete');
+            if ($refusal !== null) {
+                $results[] = ['task_id' => (string) $taskId, 'ok' => false, 'reason' => $refusal];
                 continue;
             }
 

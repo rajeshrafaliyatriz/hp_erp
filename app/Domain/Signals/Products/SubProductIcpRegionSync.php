@@ -245,7 +245,7 @@ final class SubProductIcpRegionSync
     {
         return array_map(
             fn (array $s) => array_filter(
-                array_intersect_key($s, array_flip(['country', 'country_code', 'state', 'state_code', 'city', 'city_id', 'verified', 'source'])),
+                array_intersect_key($s, array_flip(['country', 'country_code', 'state', 'state_code', 'city', 'city_id', 'verified', 'source', 'zone'])),
                 fn ($v) => $v !== null,
             ),
             $region->structured(),

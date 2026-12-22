@@ -1,0 +1,146 @@
+'use client'
+
+/* TEMPORARY - a browser fixture for the launcher panel. Deleted right after the layout check; never commit.
+ *
+ * This is the page that was served at /launcher-preview-tmp (g2gv0 app/launcher-preview-tmp/page.tsx) while launcher_check.cjs ran.
+ * Saved here as .txt so a cold session can rebuild it; it is not part of the app. To re-run the check: put this file back at that path,
+ * start `node node_modules/next/dist/bin/next dev -p 3000` in g2gv0, run launcher_check.cjs, then delete the page, stop the server and
+ * `git checkout -- next-env.d.ts` (next dev rewrites that tracked file).
+ *
+ * It renders the real PlatformLauncherPanel with the labels, icons and badges of the real registries, and the launcher's own wrapper classes.
+ * It does NOT exercise useMenuSections (who sees what) or the real navbar.
+ */
+
+import { useEffect, useRef, useState } from 'react'
+import { Grid3x3 } from 'lucide-react'
+import { AI_CAPABILITIES } from '@shared/ai-intelligence-core'
+import { PLATFORM_MENU_SECTION } from '@shared/platform-services-core'
+import { platformServiceIcon } from '@/lib/platform/icons'
+import { SIGNALS_TABS } from '@/lib/signals-nav'
+import {
+  MAX_ROWS_PER_COLUMN,
+  PlatformLauncherPanel,
+  splitIntoColumns,
+  type MenuItem,
+  type MenuLinkItem,
+  type MenuSection,
+} from '@/components/shell/platform-launcher-panel'
+
+const AGENTS = ['Agent Dashboard', 'Agentic Library', 'Create Agent', 'Run Log', 'Analytics', 'Multi-Agent', 'Reflection']
+
+function sections(): MenuSection[] {
+  const badge = (status: string) => (status === 'live' ? undefined : status === 'in-progress' ? 'WIP' : 'Soon')
+
+  // The launcher shows only what `isServiceVisible` lets through; these two have no case there.
+  const HIDDEN = new Set(['communication', 'ai-stack'])
+  const platformColumns = PLATFORM_MENU_SECTION.columns.map((column) => ({
+    label: column.label,
+    items: column.items.filter((service) => !HIDDEN.has(service.slug)).map((service) => ({
+      id: service.id,
+      label: service.name,
+      icon: platformServiceIcon(service.slug),
+      href: `/platform/${service.slug}`,
+      badge: badge(service.status),
+    })),
+  }))
+
+  const capabilityRows: MenuLinkItem[] = AI_CAPABILITIES.filter((c) => c.id !== 'ai.agents').flatMap((capability) =>
+    capability.id === 'ai.knowledge-graph'
+      ? [
+          { id: 'kg1', label: 'Knowledge Graph', icon: undefined, href: '/ai/knowledge-graph', badge: badge(capability.status) },
+          { id: 'kg2', label: 'Context Graph', icon: undefined, href: '/ai/context-graph', badge: undefined },
+        ]
+      : [{ id: capability.id, label: capability.name, icon: undefined, href: `/ai/${capability.id}`, badge: badge(capability.status) }],
+  )
+
+  const aiRows: MenuItem[] = [
+    {
+      id: 'agentic',
+      label: 'Agent Management',
+      icon: undefined,
+      items: AGENTS.map((label) => ({ id: label, label, icon: undefined, href: `/agentic/${label.toLowerCase().replace(/\W+/g, '-')}` })),
+    },
+    ...capabilityRows,
+  ]
+
+  const signalRows: MenuLinkItem[] = SIGNALS_TABS.filter((tab) => tab.key !== 'outreach').map((tab) => ({
+    id: tab.key,
+    label: tab.label,
+    icon: undefined,
+    href: tab.route as string,
+  }))
+
+  return [
+    { id: 'platform-services', label: 'Platform services', href: '/platform-services', columns: platformColumns },
+    {
+      id: 'ai-intelligence',
+      label: 'AI and insights',
+      href: '/ai',
+      columns: splitIntoColumns(aiRows, MAX_ROWS_PER_COLUMN).map((items) => ({ items })),
+    },
+    { id: 'signal-engine', label: 'Signal engine', href: '/signals', columns: [{ items: signalRows }] },
+  ]
+}
+
+export default function LauncherPreview() {
+  const [open, setOpen] = useState(true)
+  const [topOffset, setTopOffset] = useState(56)
+  const [visited, setVisited] = useState('')
+  const trigger = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    const rect = trigger.current?.getBoundingClientRect()
+    if (rect) setTopOffset(rect.bottom + 8)
+  }, [])
+
+  // The launcher's own Esc rule: leave the key alone if something already handled it.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="flex h-14 items-center justify-end border-b border-border px-4">
+        <button
+          ref={trigger}
+          type="button"
+          id="preview-trigger"
+          onClick={() => setOpen((v) => !v)}
+          aria-label="Platform services and AI"
+          className="flex size-10 items-center justify-center rounded-md text-muted-foreground"
+        >
+          <Grid3x3 className="size-5" />
+        </button>
+      </header>
+      <p id="visited" className="p-4 text-sm">{visited}</p>
+      <p className="p-4 text-sm">Page content behind the panel.</p>
+
+      {open && (
+        <div id="launcher-container" className="fixed right-0 z-50 flex items-start pr-4" style={{ top: topOffset }}>
+          <div
+            id="launcher-dialog"
+            role="dialog"
+            aria-modal="false"
+            aria-label="Platform services and AI and insights"
+            className="pointer-events-auto flex w-[min(calc(100vw-1.5rem),18rem)] flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-xl sm:w-auto"
+            style={{ maxHeight: `calc(100dvh - ${topOffset}px - 1rem)` }}
+          >
+            <div id="launcher-scroll" className="min-h-0 flex-1 overflow-y-auto p-3">
+              <PlatformLauncherPanel
+                sections={sections()}
+                onNavigate={(href) => {
+                  setVisited(href)
+                  setOpen(false)
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

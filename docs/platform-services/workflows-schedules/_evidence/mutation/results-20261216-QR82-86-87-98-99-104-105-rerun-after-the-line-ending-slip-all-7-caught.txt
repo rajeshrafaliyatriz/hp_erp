@@ -1,0 +1,20 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-16 11:34
+baseline (no mutation): OK (50 tests, 382 assertions)
+
+QR-82 CAUGHT               fromHire does not recognise "no offer number" and goes looking for offer 0
+        by: test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey
+QR-86 CAUGHT               fromHire makes the journey in the name of a person, not the system
+        by: test_a_hire_through_an_offer_gets_exactly_one_journey_from_the_step_and_the_run_says_so; test_a_journey_made_by_the_step_is_the_journey_the_reactor_makes
+QR-87 CAUGHT               the lookup of a hire's offer no longer filters on the organisation: another organisation's offer is used
+        by: test_an_offer_of_another_organisation_is_never_used_by_the_step; test_from_hire_says_which_of_four_things_happened_and_never_makes_a_second_journey; test_the_offer_for_a_hire_is_looked_up_in_the_hires_organisation_only_and_carries_the_hires_department
+QR-98 CAUGHT               the lock-free look is gone: every repeat caller queues for the lock
+        by: test_a_caller_who_finds_the_journey_already_there_never_waits_for_the_lock; test_the_check_is_made_again_inside_the_lock_so_a_caller_whose_first_look_was_stale_makes_no_second_journey
+QR-99 CAUGHT               the check is not made again inside the lock: a caller whose first look was stale makes a second journey
+        by: test_the_check_is_made_again_inside_the_lock_so_a_caller_whose_first_look_was_stale_makes_no_second_journey
+QR-104 CAUGHT               a deleted journey counts as the offer's journey, so a new one is never made
+        by: test_from_offer_does_not_count_a_deleted_journey_as_existing_and_the_new_one_does_not_reuse_its_code
+QR-105 CAUGHT               another organisation's journey of the same offer number counts as this one's
+        by: test_a_journey_of_another_organisation_with_the_same_offer_number_does_not_count_as_existing_and_codes_count_per_organisation
+
+TOTAL: CAUGHT 7, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

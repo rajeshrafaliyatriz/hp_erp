@@ -1,0 +1,44 @@
+{
+  "started": "2026-12-15T10:36:14.529Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "2a B does not see A's fields",
+      "ok": true
+    },
+    {
+      "name": "2b B's field is listed",
+      "ok": true
+    },
+    {
+      "name": "3a the Add employee sheet is open",
+      "ok": true
+    },
+    {
+      "name": "3b A's two fields are on the last step, under \"Additional details\"",
+      "ok": true
+    },
+    {
+      "name": "3c B's field is not there",
+      "ok": true
+    },
+    {
+      "name": "3d a bad phone number is refused with a sentence and the step stays",
+      "ok": true,
+      "detail": "G2G\nAgent\nHF\nHrA FSTest\nhr_manager\nORGANISATION\nWorkflows\nSchedules\nIntegrations\nCommunication\nAI Stack\nProcess builder\n"
+    },
+    {
+      "name": "3e Review lists the organisation's own answers",
+      "ok": false
+    }
+  ],
+  "steps": [
+    "2. administrator of B adds a field",
+    "3. HR person of A opens Add Employee"
+  ],
+  "problems": {},
+  "fatal": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /create employee/i })\u001b[22m\n",
+  "finished": "2026-12-15T10:38:38.178Z",
+  "passed": 6,
+  "failed": 1
+}

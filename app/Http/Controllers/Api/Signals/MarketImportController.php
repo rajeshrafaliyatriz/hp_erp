@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\Signals;
 
+use App\Domain\Signals\Context\MarketContext;
+use App\Domain\Signals\Context\SignalSource;
 use App\Domain\Signals\Market\ImportRejection;
 use App\Domain\Signals\Market\MarketFileReader;
 use App\Domain\Signals\Market\MarketImporter;
@@ -65,11 +67,21 @@ class MarketImportController extends Controller
             return $this->fail("At most {$max} records can be imported in one request.", 422);
         }
 
+        // The Market Context of the whole import (`market_context`: {product?, offer_id?, customer_model, regions?}), if one is supplied. None, or one that
+        // does not validate for THIS organisation, saves the signals Unassigned / Needs Classification (nothing is dropped, nothing is defaulted).
+        $given = $request->hasFile('file') ? $request->input('market_context') : ($body['market_context'] ?? $request->input('market_context'));
+        if (is_string($given) && trim($given) !== '') {
+            $given = json_decode($given, true);
+        }
+        $context = MarketContext::fromInput($identity['sub_institute_id'], $given);
+        $kind = $request->hasFile('file') && strtolower((string) $request->file('file')->getClientOriginalExtension()) === 'csv' ? 'csv' : 'api';
+
         $result = $this->importer->import($identity['sub_institute_id'], $records, [
             'source_label' => is_string($label) ? mb_substr($label, 0, 100) : null,
             'origin' => 'api', 'user_id' => $identity['user_id'], 'dry_run' => $request->boolean('dry_run'),
             'ingestion_source_id' => $request->filled('ingestion_source_id') ? (int) $request->input('ingestion_source_id') : null,
-        ]);
+        ] + ($context->valid() ? ['scope' => $context->scope()] : ['context_assigned' => false]) + SignalSource::import($kind));
+        $result['context'] = ['status' => $context->valid() ? 'assigned' : 'unassigned', 'validation' => $context->status, 'problems' => $context->problems];
 
         return response()->json(['status' => 1, 'message' => 'Import processed.', 'data' => $result]);
     }

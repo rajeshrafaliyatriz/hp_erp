@@ -1,0 +1,35 @@
+{
+  "mutants": 1,
+  "caught": 1,
+  "errors": 0,
+  "files_restored_byte_for_byte": true,
+  "results": [
+    {
+      "mutant": "BASELINE (the test files the mutants use, unmutated)",
+      "returncode": 0,
+      "pass": 315,
+      "fail": 0,
+      "hung": false,
+      "seconds": 60,
+      "first_failing": []
+    },
+    {
+      "number": 8,
+      "mutant": "F-04: a long step title is cut in the middle of a word again",
+      "file": "steps.ts",
+      "caught": true,
+      "tests": [
+        "lib/process/steps.test.ts"
+      ],
+      "returncode": 1,
+      "pass": 33,
+      "fail": 1,
+      "hung": false,
+      "seconds": 0,
+      "first_failing": [
+        "is cut at a whole word, never in the middle of one, and is put in curly quotes",
+        "a long title in a sentence"
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
+use App\Support\TaskManagement\ApiTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -195,7 +196,8 @@ class AuditLogController extends Controller
             'actor_id' => $row->actor_id ? (string) $row->actor_id : null,
             'actor' => $row->actor_name ?: null,
             'before' => $before,
-            'created_at' => $row->created_at,
+            // ISO with an offset, so no browser has to guess the zone of the stored wall clock (Bug 1.2.1). The CSV export carries the same value.
+            'created_at' => ApiTime::iso($row->created_at),
         ];
     }
 }

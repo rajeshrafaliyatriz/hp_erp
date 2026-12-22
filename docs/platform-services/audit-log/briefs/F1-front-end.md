@@ -1,0 +1,33 @@
+# F1: the Audit Log screens (front end, `C:\Users\MILAN\Downloads\g2gv0`, branch `milan1`)
+
+The owner is in a hurry: **work fast, test in minutes not hours** (see "Testing"). Read first: `docs/platform-services/audit-log/CONTRACT.md` (sections 4, 5, 6) and `docs/platform-services/audit-log/briefs/AGENT-RULES.md` (the database and git rules apply; the write rule is replaced by "Where you may write" below).
+
+## Where you may write
+
+NEW files only, in `g2gv0`: `app/platform-services/audit-log/**`, `components/domain/audit/**`, `services/audit/**`, `lib/audit/**`. And these existing files, with the smallest possible change each (re-run `git status` on the file first; if another session has it modified, STOP and report instead of editing): `components/settings/sections/audit-section.tsx`, `packages/platform-services-core/src/registry.ts`, `app/platform-services/event-bus/page.tsx`. Nothing else. Never edit `components/ui/*`. Never commit, stash or `git add`. Other sessions have uncommitted work in this repo (see `docs/platform-services/audit-log/00-PROGRESS.md` section 0): do not touch it. Write your report to `docs/platform-services/audit-log/_evidence/frontend/F1-REPORT.md` (hp_erp repo) and finish by writing `F1_DONE.txt` next to it.
+
+## Read before you write (skim, do not study)
+
+- `C:\Users\MILAN\.claude\skills\unslop\SKILL.md` and apply its checklist (4px spacing scale, one accent, no gradients or glow, no emoji, tabular numbers, no uppercase tracked labels, no "AI-looking" cards). Tokens: `docs/frontend/design-tokens.md`, `app/globals.css`. shadcn `base-nova` primitives in `components/ui/` (`data-table`, `sheet`, `dialog`, `select`, `status-badge`, `empty-state`, `error-state`, `skeleton`, `date-picker`; the repo has no date-range or pagination primitive: build a small one from two date pickers).
+- The OLD screen to replace: `components/settings/sections/audit-section.tsx` and its call `services/organization/settings.ts` (~line 153, `GET /organization/audit`): copy how it gets the API context and the token.
+- The event-bus console: `app/platform-services/event-bus/page.tsx` and `_components/`. The Pipeline tab must show it.
+- The launcher and registry: `packages/platform-services-core/src/registry.ts` entries `platform.audit` (line ~175) and `platform.event-bus` (line ~206), `components/shell/gtg-platform-services-launcher.tsx` (how entries are gated and listed), `hooks/use-platform-services-access.ts` (`access.audit`, `access.eventBus`). A sibling page for layout conventions: `app/platform-services/scheduler/page.tsx`.
+- Gotchas recorded by earlier sessions: call `getLaravelContext()` inside the effect or memoise it (a bare call used as an effect dependency makes a silent infinite fetch loop); in Next 16.2.6 text with `&apos;` right after a tag loses its leading space, write `{' '}`; open dev pages on `localhost`, never `127.0.0.1`.
+
+## Build
+
+1. `services/audit/index.ts` and `services/audit/types.ts`: typed client for `/audit/events`, `/audit/events/{id}`, `/audit/facets`, `/audit/history`, `/audit/mine`, `/audit/health`, and the export URL (CONTRACT section 4 has every parameter and shape).
+2. `lib/audit/format.ts`: pure helpers (group entries by local day in `Asia/Kolkata`, "today / yesterday / 12 Dec 2026", time `5:20 pm`, "changed, value hidden", kind labels, `data_quality` notes, active-filter chips from a filter object) + `lib/audit/format.test.ts` (node:test; `node --import tsx --test lib/audit/format.test.ts`).
+3. `components/domain/audit/`: `audit-filters.tsx`, `audit-list.tsx` (day groups, one row = time, who, the sentence, module, outcome; no raw ids; no JSON), `audit-detail.tsx` (a `Sheet`: sentence, who and for whom, exact time, module, outcome, then the before/after table, then a collapsed "Technical details" only when the API sent `technical`), `audit-timeline.tsx` (`<AuditTimeline subjectType subjectId />`, the same list and drawer over `/history`), `audit-health.tsx` (small status strip from `/health`).
+4. `app/platform-services/audit-log/page.tsx`: tabs **Audit log**, **My activity**, **Pipeline** (the Pipeline tab only when `access.eventBus`). Filters: date range, module, action, person (type to search, sets `person_id`), manual or automatic, outcome, search box; active-filter chips; Reset; "Show more" (cursor); Export (shown only when the API says the viewer is in the full tier: use `GET /audit/health` or a field on `/facets`; ask nothing, pick `facets.can_export`). Empty, loading and error states with plain sentences. Responsive: at 390 px the filters collapse behind a "Filters" button. Keyboard: every control reachable, visible focus, the drawer returns focus. Table semantics for the list.
+5. Move the event-bus console body into an exported component (for example `app/platform-services/event-bus/_components/event-bus-console.tsx`), keep `app/platform-services/event-bus/page.tsx` as a thin wrapper that renders it (the old route and every link to it must keep working), and render it in the Pipeline tab.
+6. `audit-section.tsx` (Settings > Audit): keep its gating, replace its body with one short card: "The audit log has moved to Platform Services → Audit Log" and a button that opens `/platform-services/audit-log`.
+7. `registry.ts`: `platform.audit` destination becomes `{ kind: 'own-route', href: '/platform-services/audit-log' }` (update its `todayInG2g` sentence to match). For `platform.event-bus` (the "Activity feed" tile): take the tile out of the launcher WITHOUT breaking the route or `access.eventBus` (look at how entries are listed; if there is no way to hide one, add an optional `listed?: boolean` to the entry type, honour it where entries are listed, and say exactly what you changed). Grep for other users of the slug first (`lib/intelligence-center/*` links to the route).
+
+## Testing (the owner's limit: a few minutes in total)
+
+Run only: your pure-helper tests (`node --import tsx --test lib/audit/format.test.ts`, under 30 seconds); eslint on YOUR files only with `node node_modules/eslint/bin/eslint.js <your files>` (in this repo `npx eslint` runs the wrong eslint); and ONE project type-check `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json`, started in the background with a 4-minute limit: if it has not finished, say so in the report and go on. No dev server, no browser, no full test suite. The back end is not ready yet, so you cannot call it: build to the contract and say that nothing was run against the real API.
+
+## Report (`F1-REPORT.md`, at most 400 words)
+
+Files created or changed (with one line each), what you ran and its result, what you did NOT run, anything in the contract you could not follow, and every judgement call. Tag claims verified / read in source / inferred.

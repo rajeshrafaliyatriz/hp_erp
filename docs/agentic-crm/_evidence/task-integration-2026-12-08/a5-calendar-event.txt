@@ -1,0 +1,16 @@
+# A5 CRM follow-up created from the Task Calendar route (owner = Employee 35, linked to lead 727). 09:43:07 UTC
+
+## Admin 28 creates a follow-up meeting for Employee 35 on lead 727
+STATUS 201 (4647 ms) application/json
+{"status":1,"message":"Event created successfully.","data":{"id":"4"}}
+
+## the event and the task made from it (SELECT)
+{"event":4,"event_status":"Planned","owner_id":35,"link":26,"task":4629,"task_title":"ZZ-TI follow-up call with lead","to_user":35,"task_date":"2026-12-10","time_start":"11:00:00","time_end":"11:30:00","status":"PENDING"}
+
+## the calendar feed Employee 35 sees for 10 Dec: the event must NOT be drawn beside its task
+feed entries containing the follow-up: 1
+workspace (task layer) items containing the follow-up: 1
+
+## feed entries for 10 Dec with their kind
+keys: entries
+{"kind":"TASK","id":"4629","title":"ZZ-TI follow-up call with lead"}

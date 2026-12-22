@@ -1,0 +1,29 @@
+{
+  "started": "2026-12-15T10:51:21.452Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "7a the editor says the field is hidden and what happens to the answers",
+      "ok": true
+    },
+    {
+      "name": "7b it is listed under Hidden",
+      "ok": true
+    },
+    {
+      "name": "7c the hidden field is not in Add Employee any more",
+      "ok": true
+    },
+    {
+      "name": "7d Show again brings it back",
+      "ok": true
+    }
+  ],
+  "steps": [
+    "7. Hide: the field leaves the wizard, its answers are kept, and Show again brings it back"
+  ],
+  "problems": {},
+  "finished": "2026-12-15T10:53:03.147Z",
+  "passed": 4,
+  "failed": 0
+}

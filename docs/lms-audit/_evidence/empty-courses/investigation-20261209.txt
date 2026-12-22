@@ -1,0 +1,60 @@
+READ-ONLY on lms.triz.co.in / 10.1.48-MariaDB
+
+live courses (status 1, not deleted): 95 | with no live lesson: 40 | of those Product Learning cards (kept by design): 2 | candidates: 38
+
+CARDS (excluded):
+  id 205  tenant 6   G2G Sales
+  id 206  tenant 6   ScholarClone Sales
+
+POINTERS from other tables to the 38 candidates (rows incl. soft-deleted):
+  chapter_master.subject_id                            2
+  course_competency_map.course_id                      10
+  course_jobrole_map.course_id                         34
+  g2g_agent_runs.subject_id                            3
+  gtm_analyses.subject_id                              3
+  lms_assignments.course_id                            9
+  lms_course_enroll.course_id                          906
+  s_competency_activity_log.subject_id                 22
+  suggested_course.course_id                           8
+
+CANDIDATES (tenant, id, name, category, created) and their learner-facing data:
+  t1  id 4    Quantitative Trader 1                      cat=Technical          2025-06-26 | learner: lms_course_enroll=3, lms_assignments=4 | other: course_competency_map=4, g2g_agent_runs=3, gtm_analyses=2
+  t3  id 83   Management of Stakeholders                 cat=Skill              2025-12-27 | learner: lms_course_enroll=1 | other: course_competency_map=1, course_jobrole_map=1, s_competency_activity_log=2
+  t3  id 84   General critical work function             cat=Task               2025-12-31 | learner: lms_course_enroll=1 | other: course_competency_map=1, course_jobrole_map=1, s_competency_activity_log=2
+  t3  id 85   Conduct sales and customer engagement acti cat=Task               2026-01-05 | learner: none | other: course_competency_map=1, course_jobrole_map=1, s_competency_activity_log=2
+  t3  id 86   Patient Empowerment on Self-care           cat=Skill              2026-01-06 | learner: lms_course_enroll=1 | other: course_competency_map=1, course_jobrole_map=1, s_competency_activity_log=2
+  t3  id 87   Provide pre-employment clinical training t cat=Task               2026-01-10 | learner: none | other: course_competency_map=1, course_jobrole_map=1, s_competency_activity_log=1
+  t3  id 88   Provide education and training             cat=Task               2026-01-10 | learner: lms_course_enroll=1 | other: course_competency_map=1, course_jobrole_map=1, s_competency_activity_log=1
+  t3  id 93   Negotiation                                cat=Skill              2026-01-11 | learner: lms_course_enroll=108 | other: course_jobrole_map=1, s_competency_activity_log=1
+  t3  id 94   Learning Needs Analysis                    cat=Skill              2026-01-13 | learner: lms_course_enroll=1 | other: course_jobrole_map=1, s_competency_activity_log=1
+  t3  id 95   Nursing Productivity and Innovation        cat=Skill              2026-01-27 | learner: none | other: course_jobrole_map=1
+  t3  id 96   Manage people and organisation             cat=Task               2026-01-28 | learner: lms_course_enroll=108 | other: course_jobrole_map=1
+  t3  id 97   Quality Improvement and Safe Practices     cat=Skill              2026-02-04 | learner: lms_course_enroll=1 | other: course_jobrole_map=1, suggested_course=1
+  t3  id 98   Writing                                    cat=Skill              2026-02-04 | learner: lms_course_enroll=110 | other: course_jobrole_map=1, s_competency_activity_log=1, suggested_course=2
+  t3  id 100  Time Management                            cat=Skill              2026-02-04 | learner: lms_course_enroll=108 | other: course_jobrole_map=1, s_competency_activity_log=1, suggested_course=1
+  t3  id 102  Nursing Manpower Planning                  cat=Skill              2026-02-04 | learner: lms_course_enroll=108 | other: course_jobrole_map=1, s_competency_activity_log=1, suggested_course=4
+  t3  id 104  Support departmnet administration and oper cat=Task               2026-02-07 | learner: lms_course_enroll=108 | other: course_jobrole_map=1, s_competency_activity_log=1
+  t3  id 114  Perform stakeholder engagement             cat=Task               2026-02-10 | learner: lms_course_enroll=1 | other: chapter_master=1, course_jobrole_map=1
+  t3  id 115  Manage clinic and department operations    cat=Task               2026-02-10 | learner: lms_course_enroll=1 | other: course_jobrole_map=1
+  t3  id 116  Drive ground engagement and empowerment    cat=Task               2026-02-10 | learner: lms_course_enroll=1 | other: course_jobrole_map=1, gtm_analyses=1
+  t3  id 117  Provide patient education                  cat=Task               2026-02-10 | learner: lms_course_enroll=1 | other: course_jobrole_map=1
+  t3  id 118  Support staff management and development   cat=Task               2026-02-10 | learner: lms_course_enroll=1 | other: course_jobrole_map=1
+  t3  id 119  Oversee nursing clinical care delivery     cat=Task               2026-02-10 | learner: lms_course_enroll=108 | other: course_jobrole_map=1
+  t3  id 120  Support pharmacy operations                cat=Task               2026-02-10 | learner: lms_course_enroll=108 | other: course_jobrole_map=1
+  t3  id 121  Provide clinical supervision               cat=Task               2026-02-10 | learner: lms_course_enroll=1 | other: course_jobrole_map=1
+  t3  id 122  Maintain organisational and operational ex cat=Task               2026-02-10 | learner: lms_course_enroll=2 | other: course_jobrole_map=1
+  t3  id 124  Provide patient education                  cat=Task               2026-02-11 | learner: lms_course_enroll=2 | other: course_jobrole_map=1
+  t3  id 125  Participate in quality and patient safety  cat=Task               2026-02-13 | learner: lms_course_enroll=1 | other: course_jobrole_map=1
+  t3  id 128  Drive compliance activities and operations cat=Task               2026-02-24 | learner: lms_course_enroll=1 | other: course_jobrole_map=1
+  t3  id 129  Perform stakeholder engagement             cat=Task               2026-02-24 | learner: lms_course_enroll=2 | other: course_jobrole_map=1
+  t3  id 130  Oversee nursing clinical care delivery     cat=Task               2026-02-24 | learner: lms_course_enroll=1 | other: course_jobrole_map=1
+  t3  id 131  Drive nursing quality and patient safety   cat=Task               2026-02-24 | learner: lms_course_enroll=1 | other: course_jobrole_map=1
+  t3  id 136  Conduct history taking and risk assessment cat=Task               2026-03-05 | learner: lms_course_enroll=1 | other: course_jobrole_map=1
+  t3  id 138  test by zeel                               cat=sub                2026-03-05 | learner: lms_course_enroll=2, lms_assignments=2 | other: course_jobrole_map=1
+  t3  id 170  Perform design intelligence for design pro cat=Task               2026-06-20 | learner: lms_course_enroll=4, lms_assignments=3 | other: chapter_master=1, course_jobrole_map=1
+  t13 id 172  Campus Course                              cat=Skill              2026-06-22 | learner: lms_course_enroll=3 | other: course_jobrole_map=1
+  t18 id 208  DEMO: Orientation course                   cat=-                   | learner: none | other: s_competency_activity_log=2
+  t19 id 209  DEMO: Orientation course                   cat=-                   | learner: lms_course_enroll=3 | other: s_competency_activity_log=2
+  t20 id 210  DEMO: Orientation course                   cat=-                   | learner: lms_course_enroll=2 | other: s_competency_activity_log=2
+
+candidates with at least one live learner row (enrolment / assignment / certificate / progress / history): 34 of 38

@@ -1,0 +1,23 @@
+mysql: 732 migrations recorded; 10.11.9-MariaDB-log
+live: 725 migrations recorded; 10.1.48-MariaDB
+
+files on this branch: 736
+
+recorded on DEV but NOT on db3 (7):
+  2026_12_09_000000_create_eb_crossref_sync_state
+  2026_12_09_000100_add_enterprise_brain_knowledge_graph_menu_entry
+  2026_12_28_110000_drop_g2g_partners_table
+  2027_01_16_100000_add_scope_columns_to_department_processes
+  2027_01_16_100100_add_scope_columns_to_department_process_runs
+  2027_01_16_100200_create_process_groups_table
+  2027_01_16_100300_add_process_builder_menu_row
+
+recorded on db3 but NOT on dev (2):
+  2026_12_11_120000_add_automatic_capability_plan_links
+  2026_12_11_130000_create_capability_score_snapshots
+
+recorded on NEITHER (4):
+  2026_12_04_000000_codify_g2g_graph_outbox_schema
+  2027_01_20_090000_add_support_project_columns_to_task_management_projects
+  2027_01_20_090100_create_task_management_project_tickets_table
+  2027_01_20_090200_add_support_projects_menu_row

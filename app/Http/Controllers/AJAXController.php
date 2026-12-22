@@ -854,6 +854,9 @@ class AJAXController extends Controller
                 ->join('tbluser as u', 'u.id', '=', 't.task_allocated_to')
                 ->join('tbluserprofilemaster as upm', 'upm.id', '=', 'u.user_profile_id')
                 ->where('t.task_allocated_to', $emp_id)
+                // The caller's own organisation, and not the archived: this list had neither condition.
+                ->where('t.sub_institute_id', $sub_institute_id)
+                ->whereNull('t.deleted_at')
                 ->select('t.id as task_id', 't.task_title', 't.status', 'u.first_name', 'u.last_name', 'upm.name as user_role')
                 ->get();
 

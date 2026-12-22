@@ -1,0 +1,6 @@
+== mysql 2026-12-15 10:08:24 UTC
+menu rows for the link: [{"id":518,"menu_name":"My approvals","parent_id":1,"level":2,"status":0,"sort_order":28,"sub_institute_id":null}]
+rights rows: 26, administrator profiles on the server: 26, rows held by a non-administrator: 0, duplicate profile pairs: 0
+every row holds view/add/edit/delete: true
+migrations table: [{"migration":"2027_01_16_110000_add_my_approvals_menu_row","batch":547}]
+total menu rows 295, total rights rows 9854

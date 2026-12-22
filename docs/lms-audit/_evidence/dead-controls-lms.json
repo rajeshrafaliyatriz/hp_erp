@@ -1,0 +1,47 @@
+{
+  "total": 6,
+  "findings": [
+    {
+      "file": "components/domain/lms/catalog/ai-course-sheet.tsx",
+      "line": 821,
+      "kind": "no-handler",
+      "control": "",
+      "evidence": "<Button variant=\"outline\" size=\"sm\" className=\"gap-2\">"
+    },
+    {
+      "file": "components/domain/lms/catalog/ai-course-sheet.tsx",
+      "line": 828,
+      "kind": "no-handler",
+      "control": "",
+      "evidence": "<Button variant=\"outline\" size=\"sm\" className=\"gap-2\">"
+    },
+    {
+      "file": "components/domain/lms/delivery/learning-delivery-workspace.tsx",
+      "line": 477,
+      "kind": "no-handler",
+      "control": "",
+      "evidence": "<Button variant=\"outline\" size=\"sm\" className=\"gap-2\">"
+    },
+    {
+      "file": "components/domain/lms/delivery/learning-delivery-workspace.tsx",
+      "line": 507,
+      "kind": "no-handler",
+      "control": "",
+      "evidence": "<Button variant=\"outline\" size=\"sm\" className=\"gap-2\">"
+    },
+    {
+      "file": "components/domain/lms/delivery/learning-delivery-workspace.tsx",
+      "line": 562,
+      "kind": "no-handler",
+      "control": "",
+      "evidence": "<Button className=\"gap-2\">"
+    },
+    {
+      "file": "components/domain/lms/sessions/sessions-calendar.tsx",
+      "line": 633,
+      "kind": "no-handler",
+      "control": "",
+      "evidence": "<Button variant=\"outline\" size=\"sm\" className=\"gap-2\">"
+    }
+  ]
+}

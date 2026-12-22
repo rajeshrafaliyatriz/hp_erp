@@ -118,6 +118,99 @@ final class MailGate
             ->all();
     }
 
+    // ── THE EVENT PATH'S OWN VALVE (config/notify.php) ──────────────────────────────────────────────────────────────────────────────
+    //
+    // Used ONLY by NotificationSender (events:react). Invitations, password mail and scheduled reports keep `allowedForTenant()` exactly as it was: a process-wide "off" for the
+    // scheduler must not stop a person from being invited or from resetting a password.
+
+    /** The three modes `config/notify.php` knows. Anything else is read as `off`. */
+    public const NOTIFICATION_EMAIL_MODES = ['off', 'allowlist', 'on'];
+
+    /**
+     * The mode in force: the per-run value (`events:react --email=`) when one is given, else `config('notify.email_mode')`.
+     *
+     * FAILS CLOSED: a per-run value that is not one of the three is `off`, it does not fall back to the configured mode (which may be `on`), and an unreadable configured value is `off`.
+     */
+    public static function notificationEmailMode(?string $runMode = null): string
+    {
+        $candidate = $runMode !== null ? $runMode : config('notify.email_mode', 'off');
+        $candidate = strtolower(trim((string) $candidate));
+
+        return in_array($candidate, self::NOTIFICATION_EMAIL_MODES, true) ? $candidate : 'off';
+    }
+
+    /**
+     * May an event notice go by e-mail to THIS address of THIS organisation? Asked by NotificationSender BEFORE it claims a delivery row, so a refusal leaves no trace.
+     *
+     * off        never.
+     * allowlist  only when the organisation is open for e-mail AND the address (or its domain) is on `notify.email_allowlist`.
+     * on         when the organisation is open for e-mail (today's behaviour; the organisation switch stays the second key).
+     */
+    public static function notificationEmailAllowed(int $tenantId, string $address, ?string $runMode = null): bool
+    {
+        return self::notificationEmailRefusal($tenantId, $address, $runMode) === null;
+    }
+
+    /** Why the event path may not e-mail this address, as a short code (`mode_off`, `organisation_closed`, `not_on_allowlist`), or null when it may. */
+    public static function notificationEmailRefusal(int $tenantId, string $address, ?string $runMode = null): ?string
+    {
+        $mode = self::notificationEmailMode($runMode);
+
+        if ($mode === 'off') {
+            return 'mode_off';
+        }
+
+        if (! self::allowedForTenant($tenantId)) {
+            return 'organisation_closed';
+        }
+
+        if ($mode === 'allowlist' && ! self::addressOnAllowlist($address, (array) config('notify.email_allowlist', []))) {
+            return 'not_on_allowlist';
+        }
+
+        return null;
+    }
+
+    /**
+     * An allowlist entry is a full address (`asha@example.com`) or a domain (`@example.com` or `example.com`). Case does not matter. A domain entry matches that exact domain only:
+     * `example.com` does not match `evil-example.com` or `example.com.evil.net`.
+     *
+     * @param  array<int, string>  $allowlist
+     */
+    public static function addressOnAllowlist(string $address, array $allowlist): bool
+    {
+        $address = strtolower(trim($address));
+        $at = strrpos($address, '@');
+
+        if ($at === false || $at === 0 || $at === strlen($address) - 1) {
+            return false;
+        }
+
+        $domain = substr($address, $at + 1);
+
+        foreach ($allowlist as $entry) {
+            $entry = strtolower(trim((string) $entry));
+
+            if ($entry === '') {
+                continue;
+            }
+
+            if (str_contains($entry, '@') && ! str_starts_with($entry, '@')) {
+                if ($entry === $address) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            if (ltrim($entry, '@') === $domain) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Why a send was refused for this organisation, or null when it was not. */
     public static function reasonForTenant(?int $tenantId): ?string
     {

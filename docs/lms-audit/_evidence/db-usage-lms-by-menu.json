@@ -1,0 +1,62 @@
+{
+    "menus": [
+        {
+            "menu_id": 4,
+            "menu_name": "LMS",
+            "visits": 450,
+            "users": 16,
+            "first_at": "2026-03-25 12:06:12",
+            "last_at": "2026-10-30 11:20:36"
+        },
+        {
+            "menu_id": 74,
+            "menu_name": "Learning",
+            "visits": 158,
+            "users": 10,
+            "first_at": "2026-03-25 12:06:13",
+            "last_at": "2026-09-17 06:28:25"
+        },
+        {
+            "menu_id": 77,
+            "menu_name": "Assesment library",
+            "visits": 111,
+            "users": 7,
+            "first_at": "2026-03-25 12:06:45",
+            "last_at": "2026-08-26 09:35:30"
+        },
+        {
+            "menu_id": 80,
+            "menu_name": "Learning Dashboard",
+            "visits": 85,
+            "users": 9,
+            "first_at": "2026-03-25 12:06:32",
+            "last_at": "2026-09-17 06:28:25"
+        },
+        {
+            "menu_id": 182,
+            "menu_name": "Learning Catalog",
+            "visits": 60,
+            "users": 6,
+            "first_at": "2026-03-25 12:06:14",
+            "last_at": "2026-08-02 11:15:10"
+        }
+    ],
+    "by_role": [
+        {
+            "role_key": "administrator",
+            "visits": 781,
+            "users": 7
+        },
+        {
+            "role_key": "employee",
+            "visits": 83,
+            "users": 9
+        }
+    ],
+    "all": [
+        {
+            "visits": 9734,
+            "users": 30
+        }
+    ]
+}

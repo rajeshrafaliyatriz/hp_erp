@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Controller;
+use App\Services\TaskManagement\LinkedTaskService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -41,17 +42,23 @@ class CapacityController extends Controller
         $ids = array_map('intval', $request->input('assignee_ids'));
 
         // One aggregate query for the lot, not one per assignee.
-        $counts = DB::table('task')
+        $open = DB::table('task')
             ->where('sub_institute_id', $context['sub_institute_id'])
             ->where('SYEAR', $context['syear'])
             ->whereNull('deleted_at')
             ->whereIn('task_allocated_to', $ids)
-            ->whereRaw("UPPER(COALESCE(status, 'PENDING')) <> 'COMPLETED'")
+            ->whereRaw("UPPER(COALESCE(status, 'PENDING')) <> 'COMPLETED'");
+        // A responsibility (the organization owner's) is never finished and would count against the limit of ten for ever: it is not load.
+        LinkedTaskService::whereNotOngoing($open, 'task');
+
+        $counts = $open
             ->selectRaw('task_allocated_to as assignee_id, COUNT(*) as open_tasks')
             ->groupBy('task_allocated_to')
             ->pluck('open_tasks', 'assignee_id');
 
+        // Tenant-scoped: a name is looked up for the caller's own people only, never for another organisation's user who happens to have that id.
         $names = DB::table('tbluser')
+            ->where('sub_institute_id', $context['sub_institute_id'])
             ->whereIn('id', $ids)
             ->selectRaw("id, TRIM(CONCAT_WS(' ', first_name, middle_name, last_name)) as name")
             ->pluck('name', 'id');

@@ -43,8 +43,15 @@ return Application::configure(basePath: dirname(__DIR__))
             // them.
             Route::group([], base_path('routes/platform.php'));
 
+            // Communication (Platform Services menu 2, 15 Dec 2026): its own prefixes (`api/platform/communication`, `api/account/communication`) and its own middleware stack,
+            // so it is registered bare like the platform routes directly above.
+            Route::group([], base_path('routes/communication.php'));
+
             // Product Master (agentic CRM slice 1). Declares its own prefix and middleware, so it is registered bare like the two above.
             Route::group([], base_path('routes/product_master.php'));
+
+            // Region > State > City pickers (geography, 1 Dec 2026). Same reasoning: own prefix and middleware, registered bare.
+            Route::group([], base_path('routes/geo.php'));
 
             // Organisation 360 (agentic CRM slice 3). Same reasoning: own prefix and middleware, registered bare.
             Route::group([], base_path('routes/org_accounts.php'));
@@ -113,6 +120,19 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', [\App\Http\Middleware\RequireTwoFactorEnrolment::class]);
         $middleware->appendToGroup('web', [\App\Http\Middleware\RequireTwoFactorEnrolment::class]);
 
+        // A CRM record given to a person becomes that person's task right after the write succeeds (terminable: runs after the response, never fails the request, inert while
+        // TASK_LINKS_ENABLED is off). Docs/task-integration/CONTRACT.md C3.
+        $middleware->appendToGroup('api', [\App\Http\Middleware\MirrorCrmAssignments::class]);
+
+        // D1 (14 Dec 2026): the Add / Edit / Delete menu rights on the write routes of the modules named in config/menu_rights_enforcement.php, in SHADOW (count what would be refused,
+        // refuse nothing: the default) or ENFORCE. GLOBAL rather than a group, for the reason given above (167 routes carry no group); it decides from the path, and a request no rule
+        // names costs a method test and a few pattern tests. MENU_RIGHTS_MODE=off switches it off entirely. App\Support\MenuRightsEnforcement says what it never judges.
+        $middleware->append(\App\Http\Middleware\EnforceMenuRights::class);
+
+        // AUDIT LOG, the coverage floor (15 Dec 2026): one `http.change` event for a successful change request that wrote no audit event of its own, after the response is sent.
+        // GLOBAL for the same reason. AUDIT_FLOOR=off switches it off. App\Domain\Audit\Floor\ChangeFloor says what it records and what it cannot.
+        $middleware->append(\App\Http\Middleware\AuditChangeFloor::class);
+
         $middleware->alias([
             'menu' => \App\Http\Middleware\MenuMiddleware::class,
             'session' => \App\Http\Middleware\SessionMiddleware::class,
@@ -152,6 +172,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // (`admin+hr`) OR a per-page right (`/access/link@add`), e.g.
             // 'anyaccess:admin+hr,/module/lms/administration/course-builder@view'.
             'anyaccess' => \App\Http\Middleware\RequireAnyAccess::class,
+            // The matrix lock on a capability write (QF20): an administrator, or a profile holding the named right on the named screen, e.g.
+            // 'capgate:/module/capability-intelligence/competency-framework@edit'. Names the screen in its refusal; has an emergency off-switch in config/competency.php.
+            'capgate' => \App\Http\Middleware\RequireMatrixGate::class,
             // Acting ABOVE the tenants - creating an organisation. No role_key
             // can authorise this: every role the platform defines is scoped to
             // one organisation. Membership is a row in `platform_owners`.

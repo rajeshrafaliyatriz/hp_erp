@@ -1,0 +1,12 @@
+[1/9] KILLED    model.ts: a number in order is a sibling order  (2s)
+[2/9] KILLED    deps.ts: the exception counts the lag  (4s)
+[3/9] KILLED    deps.ts: the exception covers SS  (5s)
+[4/9] KILLED    deps.ts: the exception covers FS  (7s)
+[5/9] KILLED    deps.ts: the exception does not charge the day after  (9s)
+[6/9] KILLED    deps.ts: the exception is strictly before  (10s)
+[7/9] KILLED    deps.ts: no anchor is incomplete  (11s)
+[8/9] KILLED    deps.ts: the arithmetic is strictly before  (13s)
+[9/9] KILLED    deps.ts: the exception needs a due date  (15s)
+
+DONE: 9 mutations; killed 9; survived 0; invalid 0
+finished

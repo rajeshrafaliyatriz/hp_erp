@@ -1,0 +1,5 @@
+rights rows total: 6891  (before today's commands: 6858; the grant adds 33 -> expect 6891)
+rows on the two new Team rows: 12 | profiles: 16,18,46,47,48,49 | org stamps: 6 | any add/edit/delete: no
+the 24 cleaned rows now read can_view: 0 (rows found: 24)
+those 8 profiles are named: Employee
+Administrator-profile view rows on the admin screens still on: 24 (untouched by the cleanup)

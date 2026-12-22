@@ -3,6 +3,7 @@
 namespace App\Domain\AI\Examples\Sources;
 
 use App\Services\Ai\AiRequestScope;
+use App\Services\TaskManagement\LinkedTaskService;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -19,8 +20,14 @@ final class TaskSources extends SourceGroup
     /** SQL for a task's status as the module reads it: upper-case, with NULL meaning pending. */
     private const STATUS = "UPPER(COALESCE(t.status, 'PENDING'))";
 
-    /** SQL for "not finished and its date has passed". */
-    private const OVERDUE = "CASE WHEN UPPER(COALESCE(t.status, 'PENDING')) <> 'COMPLETED' AND t.task_date < CURDATE() THEN 1 ELSE 0 END";
+    /**
+     * SQL for "not finished and its date has passed". Today is the APPLICATION's date: the database server runs on India time and CURDATE() is a day ahead of every other screen
+     * between midnight and 05:30 there.
+     */
+    private function overdueSql(): string
+    {
+        return "CASE WHEN UPPER(COALESCE(t.status, 'PENDING')) <> 'COMPLETED' AND t.task_date < '" . now()->toDateString() . "' THEN 1 ELSE 0 END";
+    }
 
     public function definitions(): array
     {
@@ -45,6 +52,7 @@ final class TaskSources extends SourceGroup
                         ->leftJoin('hrms_departments as d', 'd.id', '=', 'u.department_id')
                         ->where('t.sub_institute_id', $tenant)
                         ->whereNull('t.deleted_at')
+                        ->whereRaw(LinkedTaskService::notOngoingSql('t'))
                         ->groupBy('u.id', 'u.first_name', 'u.last_name', 'd.department')
                         ->selectRaw("TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) as assignee")
                         ->addSelect('d.department')
@@ -52,7 +60,7 @@ final class TaskSources extends SourceGroup
                         ->selectRaw("SUM(CASE WHEN " . self::STATUS . " = 'PENDING' THEN 1 ELSE 0 END) as pending")
                         ->selectRaw("SUM(CASE WHEN " . self::STATUS . " = 'IN-PROGRESS' THEN 1 ELSE 0 END) as in_progress")
                         ->selectRaw("SUM(CASE WHEN " . self::STATUS . " = 'COMPLETED' THEN 1 ELSE 0 END) as completed")
-                        ->selectRaw('SUM(' . self::OVERDUE . ') as overdue')
+                        ->selectRaw('SUM(' . $this->overdueSql() . ') as overdue')
                         ->orderByDesc('total_tasks');
 
                     if (! $scope->isAdmin) {
@@ -75,10 +83,11 @@ final class TaskSources extends SourceGroup
                     $q = DB::table('task as t')
                         ->where('t.sub_institute_id', $scope->selectedInstituteId)
                         ->whereNull('t.deleted_at')
+                        ->whereRaw(LinkedTaskService::notOngoingSql('t'))
                         ->groupByRaw(self::STATUS)
                         ->selectRaw(self::STATUS . ' as status')
                         ->selectRaw('COUNT(*) as tasks')
-                        ->selectRaw('SUM(' . self::OVERDUE . ') as overdue')
+                        ->selectRaw('SUM(' . $this->overdueSql() . ') as overdue')
                         ->selectRaw('MIN(t.task_date) as earliest_date')
                         ->selectRaw('MAX(t.task_date) as latest_date')
                         ->orderByDesc('tasks');
@@ -100,11 +109,12 @@ final class TaskSources extends SourceGroup
                     $q = DB::table('task as t')
                         ->where('t.sub_institute_id', $scope->selectedInstituteId)
                         ->whereNull('t.deleted_at')
+                        ->whereRaw(LinkedTaskService::notOngoingSql('t'))
                         ->groupByRaw("COALESCE(t.task_type, 'Not set')")
                         ->selectRaw("COALESCE(t.task_type, 'Not set') as priority")
                         ->selectRaw('COUNT(*) as tasks')
                         ->selectRaw("SUM(CASE WHEN " . self::STATUS . " = 'COMPLETED' THEN 1 ELSE 0 END) as completed")
-                        ->selectRaw('SUM(' . self::OVERDUE . ') as overdue')
+                        ->selectRaw('SUM(' . $this->overdueSql() . ') as overdue')
                         ->orderByDesc('tasks');
 
                     if (! $scope->isAdmin) {
@@ -130,12 +140,13 @@ final class TaskSources extends SourceGroup
                     $q = DB::table('task as t')
                         ->where('t.sub_institute_id', $scope->selectedInstituteId)
                         ->whereNull('t.deleted_at')
+                        ->whereRaw(LinkedTaskService::notOngoingSql('t'))
                         ->whereBetween('t.task_date', [$from, $to])
                         ->groupBy('t.task_date')
                         ->select('t.task_date')
                         ->selectRaw('COUNT(*) as tasks')
                         ->selectRaw("SUM(CASE WHEN " . self::STATUS . " = 'COMPLETED' THEN 1 ELSE 0 END) as completed")
-                        ->selectRaw('SUM(' . self::OVERDUE . ') as overdue')
+                        ->selectRaw('SUM(' . $this->overdueSql() . ') as overdue')
                         ->orderBy('t.task_date');
 
                     if (! $scope->isAdmin) {

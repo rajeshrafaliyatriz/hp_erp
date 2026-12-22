@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Services\Ai\AiRequestScope;
+use App\Services\Platform\ApprovalEngine;
 use App\Services\Platform\PlatformRegistry;
+use App\Support\MenuRight;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +33,30 @@ use Throwable;
  * catalogue rather than against a `Rule::in([...])` written here. A list written here
  * would be a second copy of the registry, and the copy that drifts is always the one
  * doing the validating.
+ *
+ * ── WHO MAY WRITE A CHAIN (WS-025) ──────────────────────────────────────────
+ *
+ * `routes/platform.php` gates this group with `platformright:...?module={module},view`:
+ * "may you VIEW some Platform Services row?". That is a gate on the SCREEN, and it was
+ * the only one. A person who could view LMS, or who held every right on LMS, could post
+ * a chain for `hrms.leave.approval`: the route read the module they said they were in
+ * (`?module=`), nothing compared it with the module the point belongs to, and nothing
+ * asked for the right to WRITE.
+ *
+ * So `store`, `update` and `destroy` each ask two more questions, here, whatever the
+ * route says (see `refusedWrite()`):
+ *
+ *   1. is the module the person says they are working in the point's own? (blank is
+ *      the central hub and names none);
+ *   2. does their role hold the verb (`add`, `edit`, `delete`) on the Platform
+ *      Services row of THAT module? Same row, same rule (`MenuRight::can`) as the gate.
+ *
+ * The reads, the preview and another organisation's id (404, never 403) are untouched.
+ *
+ * ── OPTIONS THE PRODUCT DOES NOT ACT ON (WS-022, WS-023, decision D6) ───────
+ *
+ * Saving one is refused in a sentence that says what to do instead
+ * (`deadOptionProblem()`); a chain already stored with one still loads and still runs.
  */
 class WorkflowController extends PlatformController
 {
@@ -235,6 +262,12 @@ class WorkflowController extends PlatformController
 
             $point = $this->registry->workflowPoints()[$flowKey];
 
+            // WS-025: the route gate only asked "may you view some Platform Services row?".
+            // Whether this person may ADD a chain at THIS point is asked here.
+            if (($refusal = $this->refusedWrite($request, $scope, $flowKey, 'add')) !== null) {
+                return $refusal;
+            }
+
             // No steps given means the point's own suggestion, so "add a chain here"
             // produces something usable rather than an empty ladder somebody has to
             // build before they can see what one looks like.
@@ -244,7 +277,8 @@ class WorkflowController extends PlatformController
 
             $status = (string) $request->input('status', 'draft');
 
-            $problem = $this->validateChain($steps, $status, $flowKey);
+            $problem = $this->validateChain($steps, $status, $flowKey)
+                ?? $this->deadOptionProblem($request, $steps, true);
 
             if ($problem !== null) {
                 return $this->failure($problem, 422, ['steps' => [$problem]]);
@@ -302,10 +336,21 @@ class WorkflowController extends PlatformController
                 return $this->failure('That workflow no longer exists.', 404);
             }
 
+            // WS-025. After the 404 above, so another organisation's id still reads as
+            // "not found" and never as "forbidden". The point comes from the STORED row,
+            // never from the request.
+            if (($refusal = $this->refusedWrite($request, $scope, $row->flow_key, 'edit')) !== null) {
+                return $refusal;
+            }
+
             $steps = $request->has('steps') ? $request->input('steps') : json_decode($row->steps, true);
             $status = (string) $request->input('status', $row->status);
 
-            $problem = $this->validateChain($steps, $status, $row->flow_key, $row->status === 'active');
+            // The steps are looked at for options the product does not act on only when
+            // the request CARRIES steps: a rename must not be blocked by what an older
+            // save left in the stored ladder (D6: old rows keep loading and running).
+            $problem = $this->validateChain($steps, $status, $row->flow_key, $row->status === 'active')
+                ?? $this->deadOptionProblem($request, $steps, $request->has('steps'));
 
             if ($problem !== null) {
                 return $this->failure($problem, 422, ['steps' => [$problem]]);
@@ -360,6 +405,21 @@ class WorkflowController extends PlatformController
     {
         try {
             $scope = $this->scope($request);
+
+            // Read first (it used to be a bare delete): WS-025 needs to know which point
+            // the chain is at before deciding whether this person may remove it.
+            $row = DB::table(self::TABLE)
+                ->where('sub_institute_id', $scope->selectedInstituteId)
+                ->where('id', $id)
+                ->first();
+
+            if ($row === null) {
+                return $this->failure('That workflow no longer exists.', 404);
+            }
+
+            if (($refusal = $this->refusedWrite($request, $scope, $row->flow_key, 'delete')) !== null) {
+                return $refusal;
+            }
 
             $deleted = DB::table(self::TABLE)
                 ->where('sub_institute_id', $scope->selectedInstituteId)
@@ -427,6 +487,99 @@ class WorkflowController extends PlatformController
         } catch (Throwable $exception) {
             return $this->handle($exception);
         }
+    }
+
+    /**
+     * WS-025. May this person write a chain at this point? A 403 with a sentence when not, null when so.
+     *
+     * Two questions, in this order (the class note says why):
+     *
+     *   - THE MODULE THEY SAY THEY ARE IN. `module` is read from the request exactly as
+     *     `RequirePlatformRight` reads it (query or body), so the two cannot disagree about
+     *     what was said. Blank is the central hub: it names no module, and the right is then
+     *     asked of the point's own. Anything else must BE the point's module; a name nobody
+     *     declared cannot be, and is refused rather than ignored.
+     *   - THE RIGHT FOR THE VERB. Platform Services keeps one row per module
+     *     (`/platform-services/workflow?module=<module>`); the verb is the Add, Edit or Delete
+     *     tick on the row of the POINT'S module, resolved by `MenuRight`, the class the gate
+     *     uses. A module with no row (nothing declares one today) cannot be written by anybody.
+     *
+     * An administrator is not exempt. The gate never exempted one (`MenuRight` has no such
+     * rule), the new engine's routes do not, and the module rows were seeded with View only,
+     * so an administrator whose row lacks the tick is told which tick to ask for.
+     */
+    private function refusedWrite(Request $request, AiRequestScope $scope, string $flowKey, string $verb): ?JsonResponse
+    {
+        $module = PlatformRegistry::moduleOf($flowKey);
+        $modules = $this->registry->modules();
+        $label = (string) ($modules[$module]['label'] ?? $module);
+
+        $actingIn = $request->input('module');
+        $actingIn = is_string($actingIn) ? trim($actingIn) : '';
+
+        if ($actingIn !== '' && $actingIn !== $module) {
+            $actingLabel = isset($modules[$actingIn]['label']) ? (string) $modules[$actingIn]['label'] : 'a different part of the product';
+
+            return $this->failure("You are working in {$actingLabel} here, but this approval belongs to {$label}. Open it from the {$label} screen.", 403);
+        }
+
+        $menuId = MenuRight::idForAccessLink('/platform-services/workflow?module=' . $module);
+
+        if ($scope->userProfileId !== null && $menuId !== null && MenuRight::can($scope->userProfileId, (int) $menuId, $scope->selectedInstituteId, $verb)) {
+            return null;
+        }
+
+        [$does, $right] = match ($verb) {
+            'add' => ['add', 'Add'],
+            'edit' => ['change', 'Edit'],
+            default => ['remove', 'Delete'],
+        };
+
+        return $this->failure("Your role may not {$does} approval chains for {$label}. An administrator can give it the {$right} right on Platform Services for {$label}.", 403);
+    }
+
+    /**
+     * WS-022 and WS-023 (decision D6). A sentence when this save sets an option the product does not act on, null otherwise.
+     *
+     *   - `on_breach` = `auto_approve` / `auto_reject`: the engine only decides by itself when `ApprovalEngine::autoDecisionsEnabled()` says so (nothing has ever switched it
+     *     on), so the step would just wait. Refused while that switch is off, and accepted again the moment it is on: the refusal asks the very question the engine asks.
+     *   - `on_reject`, `notify_requester` and the per-step `allow_delegate`: stored and never read by anything (pinned by `Ws022Ws023DeadOptionsTest`). The screen posts their
+     *     defaults on every save, and a default claims nothing the product does not already do, so only a DIFFERENT value is refused.
+     *
+     * `$stepsAreBeingSaved` is false when an update carries no `steps`: the stored ladder is then re-used, not chosen, and an old chain that already has these options must
+     * stay renameable and switch-off-able. A refused save writes nothing, so what is stored is never rewritten here.
+     */
+    private function deadOptionProblem(Request $request, mixed $steps, bool $stepsAreBeingSaved): ?string
+    {
+        if ($stepsAreBeingSaved && is_array($steps)) {
+            foreach (array_values($steps) as $index => $step) {
+                if (! is_array($step)) {
+                    continue;   // validateChain() has already said so
+                }
+
+                $position = $index + 1;
+                $breach = (string) ($step['on_breach'] ?? 'none');
+
+                if (($breach === 'auto_approve' || $breach === 'auto_reject') && ! ApprovalEngine::autoDecisionsEnabled()) {
+                    return "Step {$position}: " . ($breach === 'auto_approve' ? 'automatic approval' : 'automatic rejection')
+                        . ' is switched off for this system. Choose to escalate instead.';
+                }
+
+                if (! (bool) ($step['allow_delegate'] ?? true)) {
+                    return "Step {$position}: handing a step to somebody else is not available yet, so this cannot be switched off. Leave this option ticked.";
+                }
+            }
+        }
+
+        if ($request->has('on_reject') && $this->rejectMode($request) !== 'return_to_requester') {
+            return 'What happens to a rejected request is decided by the part of the product it came from, so a chain cannot change it. Leave this option as it is.';
+        }
+
+        if ($request->has('notify_requester') && ! (bool) $request->input('notify_requester')) {
+            return 'This option does not change anything yet: a chain neither sends nor holds back messages to the requester. Leave this option ticked.';
+        }
+
+        return null;
     }
 
     /**

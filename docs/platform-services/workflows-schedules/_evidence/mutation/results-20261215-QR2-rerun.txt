@@ -1,0 +1,8 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-15 11:33
+baseline (no mutation): OK (526 tests, 2078 assertions)
+
+QR-2  CAUGHT               the page of runs no longer names the zone of the organisation
+        by: test_the_runs_can_be_narrowed_to_one_module_and_the_page_names_the_organisations_zone
+
+TOTAL: CAUGHT 1, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

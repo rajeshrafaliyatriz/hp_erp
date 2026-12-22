@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Api\TaskManagement;
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
 use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesWorkstreamScope;
 use App\Http\Controllers\Controller;
+use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\ProjectVisibility;
 use App\Services\TaskManagement\WorkstreamHealth;
 use App\Services\TaskManagement\WorkstreamRollup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Support\TaskManagement\ApiTime;
 
 /**
  * A workstream as a plan, not a label.
@@ -34,7 +37,33 @@ use Illuminate\Validation\Rule;
 class WorkstreamController extends Controller
 {
     use ResolvesTaskContext;
-    use ResolvesWorkstreamScope;
+    use ResolvesWorkstreamScope {
+        projectScope as private tenantProjectScope;
+        workstreamScope as private tenantWorkstreamScope;
+    }
+
+    /**
+     * THE TENANT BOUNDARY AND THE VISIBILITY BOUNDARY ARE ONE ANSWER (CONTRACT D12). Every route of this controller resolves its project or workstream through these two, so a Support
+     * Project the viewer may not see is "not found" on the list, the detail, the editors and the links alike, exactly like a project of another organisation.
+     */
+    protected function projectScope(array $context, int $projectId): ?object
+    {
+        $project = $this->tenantProjectScope($context, $projectId);
+
+        return $project !== null && ProjectVisibility::for((int) $context['user_id'], (int) $context['sub_institute_id'])->canSee($project) ? $project : null;
+    }
+
+    protected function workstreamScope(array $context, int $workstreamId): ?object
+    {
+        $scope = $this->tenantWorkstreamScope($context, $workstreamId);
+        if ($scope === null) {
+            return null;
+        }
+
+        $project = (object) ['id' => $scope->project_id, 'created_by' => $scope->project_created_by, 'manager_id' => $scope->manager_id, 'sponsor_id' => $scope->sponsor_id];
+
+        return ProjectVisibility::for((int) $context['user_id'], (int) $context['sub_institute_id'])->canSee($project) ? $scope : null;
+    }
 
     /**
      * The lifecycle vocabularies, owned by the server.
@@ -203,7 +232,7 @@ class WorkstreamController extends Controller
                 'target_date'  => $c->target_date,
                 'status'       => $c->status,
                 'is_critical'  => (bool) $c->is_critical,
-                'completed_at' => $c->completed_at,
+                'completed_at' => ApiTime::iso($c->completed_at),
             ])->all();
 
         // ── 7 KPIs ─────────────────────────────────────────────────────────
@@ -285,22 +314,35 @@ class WorkstreamController extends Controller
                 'kind' => $row->kind,
             ])->values()->all();
 
-        $detail['tasks'] = DB::table('task_management_project_tasks as pt')
+        // The same tasks the project card counts: this organisation, this school year, not archived, and no ongoing responsibility (it belongs to the customer, never to a workstream).
+        $taskRows = DB::table('task_management_project_tasks as pt')
             ->join('task as t', 't.id', '=', 'pt.task_id')
-            ->leftJoin('tbluser as a', 'a.id', '=', 't.task_allocated_to')
+            ->leftJoin('tbluser as a', function ($join) {
+                $join->on('a.id', '=', 't.task_allocated_to')->on('a.sub_institute_id', '=', 't.sub_institute_id');
+            })
             ->where('pt.workstream_id', $wsId)
-            ->whereNull('t.deleted_at')
+            ->where('t.sub_institute_id', $context['sub_institute_id'])
+            ->where('t.syear', $context['syear'])
+            ->whereNull('t.deleted_at');
+        LinkedTaskService::whereNotOngoing($taskRows, 't');
+
+        $taskRows = $taskRows
             ->orderBy('t.task_date')
             ->limit(200)
             ->get(['t.id', 't.task_title as title', 't.status', 't.task_date as due_date',
-                   DB::raw("TRIM(CONCAT_WS(' ', a.first_name, a.middle_name, a.last_name)) as assignee")])
-            ->map(fn ($t) => [
-                'id'       => (string) $t->id,
-                'title'    => $t->title,
-                'status'   => $t->status,
-                'due_date' => $t->due_date,
-                'assignee' => $t->assignee ?: null,
-            ])->all();
+                   DB::raw("TRIM(CONCAT_WS(' ', a.first_name, a.middle_name, a.last_name)) as assignee")]);
+
+        $taskSources = app(LinkedTaskService::class)->describeMany((int) $context['sub_institute_id'], $taskRows->pluck('id')->map(fn ($v) => (int) $v)->all());
+
+        $detail['tasks'] = $taskRows->map(fn ($t) => [
+            'id'       => (string) $t->id,
+            'title'    => $t->title,
+            'status'   => $t->status,
+            'due_date' => $t->due_date,
+            'assignee' => $t->assignee ?: null,
+            // C10.1: where a linked task came from (null for a task made by hand).
+            'source'   => $taskSources[(int) $t->id] ?? null,
+        ])->all();
 
         $detail['project'] = [
             'id'   => (string) $scope->project_id,

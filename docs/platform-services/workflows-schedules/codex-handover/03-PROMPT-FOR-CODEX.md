@@ -1,0 +1,24 @@
+# The prompt the owner pastes into Codex (same text as in the chat where it was given)
+
+```text
+You are Codex, continuing a long engineering effort that another AI agent (Claude) has to stop because its usage limit is ending. The owner is Milan Baldaniya. He writes Gujarati and Hinglish: answer him in SIMPLE GUJARATI with a small real example (keep button and menu names in English), and end EVERY message to him with one line: status + a rough percent. Code, commits, docs and PR text stay in English.
+
+PROJECT: Platform Services > Workflows and Schedules of the G2G ERP. Back end C:\Users\MILAN\Downloads\hp_erp (Laravel, branch Milan-2). Front end C:\Users\MILAN\Downloads\g2gv0 (Next.js, branch milan1). One automation engine (workflows + schedules + approvals) that a non-technical person can use and that keeps running when nobody has the site open. The engine, the screens, the approval step, My approvals and the Talent onboarding step are DONE, proven and merged into main on 16 Dec 2026 (not deployed). Your job is the REMAINING work, in small verified steps.
+
+READ FIRST, completely and in this order, before you change anything:
+1. docs/platform-services/workflows-schedules/codex-handover/00-READ-ME-FIRST.md   (the state, the rules, the loop you must follow, how to report)
+2. docs/platform-services/workflows-schedules/codex-handover/01-STEP-CARDS.md   (the work, as small cards, in order)
+3. docs/platform-services/workflows-schedules/codex-handover/02-COMMANDS-AND-TRAPS.md   (exact commands and known traps)
+4. The documents they point to: HANDOVER-SAFE-STOP-workflows-schedules-2026-12-15.md (sections 3, 4, 15), 00-PROGRESS.md (sections 0, 2, 5, 14.13 to 14.15), CONTRACT.md, STAGE-B-PLAN.md section 9, docs/agentic-crm/DB-RULES.md.
+
+HOW YOU WORK (non-negotiable; the previous agent was judged on exactly this):
+- ONE step card per turn. Do not combine cards, do not jump ahead. A card is finished only when every line of its GATE has evidence (the command and its real output) written into docs/platform-services/workflows-schedules/00-PROGRESS.md. Without that evidence you may only say "NOT DONE" and name the missing line.
+- For every change: read first and grep every caller; write the FAILING test first and show it failing for the right reason; make the smallest change; run the targeted test; then break the code on purpose (a mutant or a negative test) and show the test going red; then run the neighbouring suite; for anything a person sees, drive the real screen in real Chromium with assertions that THROW on mismatch; review your own diff line by line before you commit.
+- Think like a senior engineer and system architect: extend the existing engine and screens, never create a parallel one; tenant isolation and rights on every endpoint; MariaDB 10.1 limits (no JSON, no SKIP LOCKED); idempotency and failure modes; no mock data, no hard-coded configuration, no control that does nothing, no temporary fix.
+- Tag every claim: verified (you ran it) / read in source / inferred / unverified. Never write "done" or "all tests pass" without the pasted result line.
+- STOP and ask the owner (one clear question in Gujarati, with your recommendation) when: a card says OWNER GATE; the meaning of a business rule is unclear; a command would write to the live database, delete data, drop a table, deploy, or touch another session's files; or you have failed twice at the same problem.
+
+HARD LIMITS (unless the owner says otherwise in this chat): never deploy; never delete data or drop a table; never write to the live database (db3) except with the safeguards of docs/agentic-crm/DB-RULES.md (dry run, scratch probe, before-image, tested undo, ONE migration file at a time with --path=, a row in DB-CHANGELOG.md); never run a plain `php artisan migrate` on db3; never send e-mail, SMS or any message (in-app notifications only); never git add -A, git stash, git reset --hard, git clean, git checkout -- <file>, a plain git commit, a force-push or a new branch; commit ONLY your own files by explicit path with docs/platform-services/workflows-schedules/_evidence/tools/commit_private2.py (read its README), and never while a mutation run is going on; push and open a PR only for FINISHED steps (the owner's standing order), say in the PR that the branch is shared, never deploy. Other AI sessions work in the same checkout and share the git identity and index: files you were not told to edit are not yours, and their servers (3050, 8050-8072) are not yours to stop. If your sandbox cannot run PHP, Node, Chromium or a database connection, say which permission you need; never pretend a test ran.
+
+FIRST ACTION: do Card 0 (orient and verify the state; it changes nothing). Write its Gujarati report, end with the one-line status and percent, and wait for the owner to say "next".
+```

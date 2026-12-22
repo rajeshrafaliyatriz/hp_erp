@@ -110,6 +110,8 @@ class IngestionService
         DataConnectorSync $sync,
         SocialConnectorContent $item,
         ?int $userId,
+        /** The scope of THIS sync (its own Market Context, or none); null = the connector's configured one. */
+        ?array $scope = null,
     ): ?IngestionSource {
         $maxChars = (int) config('signals.ingestion.max_chars', 300000);
         $truncated = mb_strlen($item->text) > $maxChars;
@@ -155,9 +157,10 @@ class IngestionService
             'external_content_id' => $externalId,
             'content_hash' => hash('sha256', $connector->type . ':' . $externalId),
             'product_key' => $connector->product_key,
-            'offer_id' => $connector->offer_id,
-            'customer_model' => $connector->customer_model ?: 'b2b',
-            'region_scope' => $connector->region_scope,
+            'offer_id' => $scope !== null ? $scope['offer_id'] : $connector->offer_id,
+            // The connector's stored context, or none: never a default (a source with no customer type is analysed, and its signals are Unassigned).
+            'customer_model' => $scope !== null ? $scope['customer_model'] : (in_array($connector->customer_model, ['b2b', 'b2c', 'b2g'], true) ? $connector->customer_model : null),
+            'region_scope' => $scope !== null ? $scope['region_scope'] : $connector->region_scope,
             'created_by' => $userId,
         ] + $this->segmentAttributes($segments, $truncated));
         $source->save();

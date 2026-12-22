@@ -57,6 +57,11 @@ class TaskAuditService
             'detail' => $before['detail'] ?? null,
         ];
 
+        // A schedule move that knows the old START as well records it (Support Projects, CONTRACT D11): only when the caller passes it, so every other event is byte for byte what it was.
+        if (array_key_exists('planned_start_date', $before)) {
+            $snapshot['planned_start_date'] = $before['planned_start_date'];
+        }
+
         /*
          * ── THE `after` HALF, WITHOUT WHICH TWO CONSUMERS CANNOT WORK ────────
          *
@@ -82,10 +87,22 @@ class TaskAuditService
             'task_date'      => $after['task_date'] ?? null,
         ];
 
+        // The START date the move leaves behind (CONTRACT D5, D11: the old payload had no new value at all, SP-27). Only when the caller names it, so a status change is unchanged.
+        if ($afterSnapshot !== null && array_key_exists('planned_start_date', $after)) {
+            $afterSnapshot['planned_start_date'] = $after['planned_start_date'];
+        }
+
         $payload = ['event' => $event, 'before' => $snapshot];
 
         if ($afterSnapshot !== null) {
             $payload['after'] = $afterSnapshot;
+        }
+
+        // Where a change came from (the Gantt, a batch of moves): top level, beside the event name, only when the caller says.
+        foreach (['via', 'batch_id'] as $key) {
+            if (array_key_exists($key, $after) && $after[$key] !== null && $after[$key] !== '') {
+                $payload[$key] = $after[$key];
+            }
         }
 
         // Read by the notification templates, which name them directly. Kept at
@@ -96,6 +113,14 @@ class TaskAuditService
             } elseif (array_key_exists($key, $before) && $before[$key] !== null && $before[$key] !== '') {
                 $payload[$key] = $before[$key];
             }
+        }
+
+        // ONE APPROVAL IS ONE EVENT (Track EV-C, 7 Dec 2026). `task.approved` is the verification a task's competency evidence stands on, and a double click on Approve used to record it
+        // twice (two notices, two replays). The key is the task and the second the approval was stamped, so a repeat inside the same second is the same approval and the store's unique
+        // idempotency index refuses the second; an approval after a reopen has a later stamp and is a new one. Every other event keeps no key, exactly as before.
+        $idempotencyKey = null;
+        if ($event === 'approved' && ! empty($after['approved_on'])) {
+            $idempotencyKey = 'task:' . $taskId . ':approved:' . preg_replace('/\D+/', '', (string) $after['approved_on']);
         }
 
         // AMENDMENT A1 (05-data-flow-contracts.md §1): this service used to
@@ -114,6 +139,7 @@ class TaskAuditService
                 entityId: $taskId,
                 actorId: $actorId,
                 payload: $payload,
+                idempotencyKey: $idempotencyKey,
             );
         } catch (\Throwable $exception) {
             Log::warning('task.audit_event_failed', ['task_id' => $taskId, 'error' => $exception->getMessage()]);

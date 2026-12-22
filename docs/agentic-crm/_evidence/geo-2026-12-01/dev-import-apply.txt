@@ -1,0 +1,5 @@
+APPLIED - data version v5.2.0-export.1-2026.11.03
+zones   new 6, same 0
+states  new 5327, changed 0, same 0, retired 0
+cities IN  new 4335, changed 0, same 0, retired 0, without a state 0
+aliases new 58, same 0, equal to the name 1

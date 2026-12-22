@@ -1,0 +1,90 @@
+{
+    "connection": "mysql",
+    "host": "202.47.117.220",
+    "version": "10.11.9-MariaDB-log",
+    "sql_mode": "STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+    "at_php": "2026-12-14T11:34:11+00:00",
+    "tables": {
+        "zz_probe_g2g_automation": {
+            "created": true,
+            "show_create": "CREATE TABLE `zz_probe_g2g_automation` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `name` varchar(160) NOT NULL,\n  `description` varchar(500) DEFAULT NULL,\n  `module` varchar(24) NOT NULL DEFAULT 'platform',\n  `scope_type` varchar(12) NOT NULL DEFAULT 'tenant',\n  `scope_ref` bigint(20) unsigned NOT NULL DEFAULT 0,\n  `owner_user_id` bigint(20) unsigned NOT NULL,\n  `status` varchar(10) NOT NULL DEFAULT 'draft',\n  `trigger_kind` varchar(10) NOT NULL,\n  `trigger_event` varchar(96) DEFAULT NULL,\n  `current_version_id` bigint(20) unsigned DEFAULT NULL,\n  `draft_definition` longtext DEFAULT NULL,\n  `activated_at` datetime(3) DEFAULT NULL,\n  `paused_reason` varchar(255) DEFAULT NULL,\n  `template_key` varchar(64) DEFAULT NULL,\n  `created_by` bigint(20) unsigned DEFAULT NULL,\n  `updated_by` bigint(20) unsigned DEFAULT NULL,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  `deleted_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ga_tenant_status` (`sub_institute_id`,`status`),\n  KEY `ga_tenant_module` (`sub_institute_id`,`module`),\n  KEY `ga_tenant_owner` (`sub_institute_id`,`owner_user_id`),\n  KEY `ga_trigger` (`trigger_kind`,`status`,`trigger_event`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        },
+        "zz_probe_g2g_automation_version": {
+            "created": true,
+            "show_create": "CREATE TABLE `zz_probe_g2g_automation_version` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `automation_id` bigint(20) unsigned NOT NULL,\n  `version_no` int(10) unsigned NOT NULL,\n  `definition` longtext NOT NULL,\n  `summary` varchar(500) DEFAULT NULL,\n  `published_by` bigint(20) unsigned DEFAULT NULL,\n  `published_at` datetime(3) DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `gav_tenant_automation_version` (`sub_institute_id`,`automation_id`,`version_no`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        },
+        "zz_probe_g2g_automation_schedule": {
+            "created": true,
+            "show_create": "CREATE TABLE `zz_probe_g2g_automation_schedule` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `automation_id` bigint(20) unsigned NOT NULL,\n  `rule` varchar(1000) NOT NULL,\n  `timezone` varchar(64) NOT NULL,\n  `next_fire_at` datetime DEFAULT NULL,\n  `last_fire_at` datetime DEFAULT NULL,\n  `end_at` datetime DEFAULT NULL,\n  `fired_count` int(10) unsigned NOT NULL DEFAULT 0,\n  `overlap_policy` varchar(10) NOT NULL DEFAULT 'skip',\n  `misfire_policy` varchar(10) NOT NULL DEFAULT 'fire_once',\n  `misfire_grace_min` int(10) unsigned NOT NULL DEFAULT 60,\n  `active` tinyint(1) NOT NULL DEFAULT 0,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `gas_tenant_automation` (`sub_institute_id`,`automation_id`),\n  KEY `gas_due` (`active`,`next_fire_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        },
+        "zz_probe_g2g_automation_run": {
+            "created": true,
+            "show_create": "CREATE TABLE `zz_probe_g2g_automation_run` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `automation_id` bigint(20) unsigned NOT NULL,\n  `version_id` bigint(20) unsigned NOT NULL,\n  `trigger_kind` varchar(10) NOT NULL,\n  `dedupe_key` varchar(120) NOT NULL,\n  `scheduled_for` datetime DEFAULT NULL,\n  `event_id` bigint(20) unsigned DEFAULT NULL,\n  `subject_user_id` bigint(20) unsigned DEFAULT NULL,\n  `requested_by` bigint(20) unsigned DEFAULT NULL,\n  `run_as_user_id` bigint(20) unsigned NOT NULL,\n  `status` varchar(12) NOT NULL DEFAULT 'queued',\n  `reason` varchar(255) DEFAULT NULL,\n  `attempt` int(10) unsigned NOT NULL DEFAULT 0,\n  `reaped` tinyint(3) unsigned NOT NULL DEFAULT 0,\n  `manual_retries` tinyint(3) unsigned NOT NULL DEFAULT 0,\n  `not_before` datetime DEFAULT NULL,\n  `wake_at` datetime DEFAULT NULL,\n  `claimed_by` varchar(120) DEFAULT NULL,\n  `claimed_at` datetime(3) DEFAULT NULL,\n  `lease_expires_at` datetime DEFAULT NULL,\n  `context` longtext DEFAULT NULL,\n  `summary` varchar(500) DEFAULT NULL,\n  `records_affected` int(10) unsigned NOT NULL DEFAULT 0,\n  `started_at` datetime(3) DEFAULT NULL,\n  `finished_at` datetime(3) DEFAULT NULL,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `gar_dedupe` (`sub_institute_id`,`automation_id`,`dedupe_key`),\n  KEY `gar_queue` (`status`,`not_before`),\n  KEY `gar_wake` (`status`,`wake_at`),\n  KEY `gar_lease` (`status`,`lease_expires_at`),\n  KEY `gar_automation` (`sub_institute_id`,`automation_id`,`created_at`),\n  KEY `gar_tenant_time` (`sub_institute_id`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        },
+        "zz_probe_g2g_automation_run_step": {
+            "created": true,
+            "show_create": "CREATE TABLE `zz_probe_g2g_automation_run_step` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `run_id` bigint(20) unsigned NOT NULL,\n  `step_key` varchar(40) NOT NULL,\n  `step_type` varchar(48) NOT NULL,\n  `position` smallint(5) unsigned NOT NULL DEFAULT 0,\n  `status` varchar(12) NOT NULL DEFAULT 'pending',\n  `attempt` int(10) unsigned NOT NULL DEFAULT 0,\n  `next_attempt_at` datetime DEFAULT NULL,\n  `idempotency_key` varchar(64) NOT NULL,\n  `records_affected` int(10) unsigned NOT NULL DEFAULT 0,\n  `result` varchar(1000) DEFAULT NULL,\n  `error` varchar(500) DEFAULT NULL,\n  `started_at` datetime(3) DEFAULT NULL,\n  `finished_at` datetime(3) DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `gars_run_step` (`run_id`,`step_key`),\n  KEY `gars_retry` (`status`,`next_attempt_at`),\n  KEY `gars_tenant_run` (`sub_institute_id`,`run_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        },
+        "zz_probe_g2g_automation_heartbeat": {
+            "created": true,
+            "show_create": "CREATE TABLE `zz_probe_g2g_automation_heartbeat` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `host` varchar(120) NOT NULL,\n  `last_tick_at` datetime(3) NOT NULL,\n  `last_ok_at` datetime(3) DEFAULT NULL,\n  `ticks` bigint(20) unsigned NOT NULL DEFAULT 0,\n  `last_duration_ms` int(10) unsigned NOT NULL DEFAULT 0,\n  `last_summary` varchar(500) DEFAULT NULL,\n  `last_error` varchar(500) DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `gah_host` (`host`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        }
+    },
+    "checks": {
+        "insert_ignore_same_key_first_then_second": [
+            1,
+            0
+        ],
+        "insert_ignore_other_tenant_same_key": 1,
+        "claim_compare_and_set_first_then_second": [
+            1,
+            0
+        ],
+        "timestamp_null_default_null_not_rewritten_by_an_update": true,
+        "datetime3_keeps_milliseconds": "2026-12-14 10:00:00.123",
+        "120_char_utf8mb4_key_fits_the_unique_index": true,
+        "step_unique_run_step_first_then_second": [
+            1,
+            0
+        ],
+        "heartbeat_unique_host_first_then_second": [
+            1,
+            0
+        ],
+        "observation_130_chars_into_varchar_120": "stored, cut to 120 characters"
+    },
+    "verdicts": {
+        "insert_ignore_same_key_first_then_second": "pass",
+        "insert_ignore_other_tenant_same_key": "pass",
+        "claim_compare_and_set_first_then_second": "pass",
+        "timestamp_null_default_null_not_rewritten_by_an_update": "pass",
+        "datetime3_keeps_milliseconds": "pass",
+        "120_char_utf8mb4_key_fits_the_unique_index": "pass",
+        "step_unique_run_step_first_then_second": "pass",
+        "heartbeat_unique_host_first_then_second": "pass"
+    },
+    "expected": {
+        "insert_ignore_same_key_first_then_second": [
+            1,
+            0
+        ],
+        "insert_ignore_other_tenant_same_key": 1,
+        "claim_compare_and_set_first_then_second": [
+            1,
+            0
+        ],
+        "timestamp_null_default_null_not_rewritten_by_an_update": true,
+        "datetime3_keeps_milliseconds": "2026-12-14 10:00:00.123",
+        "120_char_utf8mb4_key_fits_the_unique_index": true,
+        "step_unique_run_step_first_then_second": [
+            1,
+            0
+        ],
+        "heartbeat_unique_host_first_then_second": [
+            1,
+            0
+        ]
+    },
+    "all_pass": true,
+    "probe_tables_left_after_drop": []
+}

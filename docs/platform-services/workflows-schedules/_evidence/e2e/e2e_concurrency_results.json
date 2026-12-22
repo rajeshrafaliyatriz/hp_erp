@@ -1,0 +1,88 @@
+{
+  "runs": 40,
+  "processes": 8,
+  "rounds": 2,
+  "people": 4,
+  "claimed_by_each_process": [
+    4,
+    4,
+    4,
+    3,
+    5,
+    3,
+    3,
+    4,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    2,
+    1
+  ],
+  "checks": [
+    {
+      "check": "every run exists once",
+      "expected": 40,
+      "actual": 40,
+      "pass": true
+    },
+    {
+      "check": "every run succeeded, claimed exactly once, never reaped",
+      "expected": [
+        {
+          "status": "succeeded",
+          "attempt": 1,
+          "reaped": 0,
+          "n": 40
+        }
+      ],
+      "actual": [
+        {
+          "status": "succeeded",
+          "attempt": 1,
+          "reaped": 0,
+          "n": 40
+        }
+      ],
+      "pass": true
+    },
+    {
+      "check": "exactly one step row per run",
+      "expected": 40,
+      "actual": 40,
+      "pass": true
+    },
+    {
+      "check": "exactly runs x people notices",
+      "expected": 160,
+      "actual": 160,
+      "pass": true
+    },
+    {
+      "check": "no person was told twice by the same step",
+      "expected": 0,
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "check": "no process died, deadlocked or waited out a lock",
+      "expected": [],
+      "actual": [],
+      "pass": true
+    },
+    {
+      "check": "the runs the processes CLAIMED add up to the runs, no more: nothing was claimed twice",
+      "expected": 40,
+      "actual": 40,
+      "pass": true
+    },
+    {
+      "check": "the work was really shared: more than one process claimed something",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    }
+  ]
+}

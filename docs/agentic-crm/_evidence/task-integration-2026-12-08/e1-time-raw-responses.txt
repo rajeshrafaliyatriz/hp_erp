@@ -1,0 +1,42 @@
+# E1 raw responses - dev backend (php -S, webhook/mail/send switches off), user 35 (Employee, tenant 6, syear 2025)
+# client clock before: 2026-12-08 07:53:44 UTC / 2026-12-08 13:23:44 +0530 local
+
+## POST /api/task-management/my-tasks/quick
+STATUS 201 (753 ms) application/json
+{"status":1,"message":"Task created successfully.","data":{"id":"4594"}}
+
+## GET /api/task-management/my-tasks/4594?syear=2025   (client UTC now: 07:53:51)
+STATUS 200 (740 ms) application/json
+{"status":1,"message":"Task retrieved successfully.","data":{"id":"4594","title":"ZZ-TI-E1 timestamp probe","description":"","assignee":"Sonika Ashvinbhai Pansuriya","assignee_id":"35","owner":"Sonika Ashvinbhai Pansuriya","owner_id":"35","department":"Development","status":"PENDING","status_label":null,"approve_status":null,"approved_on":null,"approve_remarks":null,"priority":"Medium","task_type":"Medium","estimated_hours":null,"actual_hours":null,"remaining_hours":null,"acceptance_criteria":[],"planned_start_date":null,"due_date":"2026-12-08","delay_category":null,"delay_reason":null,"remarks":null,"recurrence_id":null,"visibility":"PUBLIC","created_at":"2026-12-08T07:53:45+00:00","updated_at":"2026-12-08T07:53:45+00:00","observation_point":null,"can":{"update_status":true,"manage":true,"delete":false,"archive":false,"approve":false,"request_extension":true,"decide_extension":true},"attachment":null}}
+
+## GET /api/task-management/workspace/4594?syear=2025   (client UTC now: 07:53:52)
+STATUS 200 (621 ms) application/json
+{"status":1,"message":"Workspace task retrieved successfully.","data":{"id":"4594","title":"ZZ-TI-E1 timestamp probe","description":"","project_id":null,"project":"","department_id":"117","department":"Development","assignee_id":"35","assignee":"Sonika Ashvinbhai Pansuriya","owner_id":"35","owner":"Sonika Ashvinbhai Pansuriya","status":"PENDING","status_label":null,"priority":"Medium","planned_start_date":null,"due_date":"2026-12-08","time_start":null,"time_end":null,"remarks":null,"recurrence_id":null,"approved":false,"approve_status":null,"approved_on":null,"approve_remarks":null,"approval":null,"created_at":"2026-12-08T07:53:45+00:00","updated_at":"2026-12-08T07:53:45+00:00","attachment":null,"kra":null,"kpa":null,"required_skills":null,"skill_id":null,"observation_point":null,"comments":[],"workstream_id":null}}
+
+## GET /api/task-management/workspace/4594/activity?syear=2025   (client UTC now: 07:53:53)
+STATUS 200 (591 ms) application/json
+{"status":1,"message":"Task activity retrieved successfully.","data":{"activity":[]}}
+
+## POST comment
+STATUS 422 (603 ms) application/json
+{"status":0,"message":"The content field is required.","errors":{"content":["The content field is required."]}}
+
+## GET workspace/4594 after comment (client UTC now: 07:53:54)
+STATUS 200 (563 ms) application/json
+{"status":1,"message":"Workspace task retrieved successfully.","data":{"id":"4594","title":"ZZ-TI-E1 timestamp probe","description":"","project_id":null,"project":"","department_id":"117","department":"Development","assignee_id":"35","assignee":"Sonika Ashvinbhai Pansuriya","owner_id":"35","owner":"Sonika Ashvinbhai Pansuriya","status":"PENDING","status_label":null,"priority":"Medium","planned_start_date":null,"due_date":"2026-12-08","time_start":null,"time_end":null,"remarks":null,"recurrence_id":null,"approved":false,"approve_status":null,"approved_on":null,"approve_remarks":null,"approval":null,"created_at":"2026-12-08T07:53:45+00:00","updated_at":"2026-12-08T07:53:45+00:00","attachment":null,"kra":null,"kpa":null,"required_skills":null,"skill_id":null,"observation_point":null,"comments":[],"workstream_id":null}}
+
+## GET activity after comment
+STATUS 200 (563 ms) application/json
+{"status":1,"message":"Task activity retrieved successfully.","data":{"activity":[]}}
+
+## POST comment (content) client UTC now: 07:54:08
+STATUS 201 (764 ms) application/json
+{"status":1,"message":"Comment added.","data":{"id":"1"}}
+
+## GET workspace/4594 (comments) client UTC now: 07:54:09
+STATUS 200 (661 ms) application/json
+{"status":1,"message":"Workspace task retrieved successfully.","data":{"id":"4594","title":"ZZ-TI-E1 timestamp probe","description":"","project_id":null,"project":"","department_id":"117","department":"Development","assignee_id":"35","assignee":"Sonika Ashvinbhai Pansuriya","owner_id":"35","owner":"Sonika Ashvinbhai Pansuriya","status":"PENDING","status_label":null,"priority":"Medium","planned_start_date":null,"due_date":"2026-12-08","time_start":null,"time_end":null,"remarks":null,"recurrence_id":null,"approved":false,"approve_status":null,"approved_on":null,"approve_remarks":null,"approval":null,"created_at":"2026-12-08T07:53:45+00:00","updated_at":"2026-12-08T07:53:45+00:00","attachment":null,"kra":null,"kpa":null,"required_skills":null,"skill_id":null,"observation_point":null,"comments":[{"id":"1","author":"Sonika Ashvinbhai Pansuriya","content":"ZZ-TI-E1 comment","created_at":"2026-12-08 07:54:08"}],"workstream_id":null}}
+
+## GET activity client UTC now: 07:54:09
+STATUS 200 (724 ms) application/json
+{"status":1,"message":"Task activity retrieved successfully.","data":{"activity":[{"id":"1","type":"comment","actor":"Sonika Ashvinbhai Pansuriya","content":"ZZ-TI-E1 comment","created_at":"2026-12-08 07:54:08"}]}}

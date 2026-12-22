@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Crm;
 
+use App\Domain\Crm\Geo\CrmPlace;
 use App\Domain\Crm\Leads\LeadFactory;
 use App\Domain\Crm\Leads\LeadLinks;
 use App\Domain\Crm\Sales\OpportunityEvents;
@@ -297,12 +298,14 @@ class CrmSignalInboxController extends Controller
             // The linked account is the organisation's own CRM organisation or it is nothing: a signal whose link points at another organisation's row
             // (the column is a bare id) must not put that organisation's name into this one's lead.
             $organisation = $row->linked_account_id
-                ? DB::table('crm_organizations')->where('id', $row->linked_account_id)->where('sub_institute_id', $tenantId)->whereNull('deleted_at')->first(['id', 'name'])
+                ? DB::table('crm_organizations')->where('id', $row->linked_account_id)->where('sub_institute_id', $tenantId)->whereNull('deleted_at')->first(array_merge(['id', 'name'], CrmPlace::columns('organization')))
                 : null;
+            // A social-listening signal names no place of its own; the lead or opportunity made from it is where the organisation it is linked to is (never a place copied from nowhere).
+            $place = $organisation ? CrmPlace::firstOf([['organization', $organisation]]) : \App\Domain\Geo\GeoPlace::none();
 
             if ($promotedTo === 'lead') {
                 // The same factory as every other way a lead is made: a number that cannot collide, a score, and the crm.lead.created event.
-                $promotedId = LeadFactory::create([
+                $lead = [
                     'last_name' => 'Signal Lead',
                     'company' => $organisation->name ?? 'Unknown',
                     'description' => $row->title . ($row->body ? "\n\n" . $row->body : ''),
@@ -312,9 +315,10 @@ class CrmSignalInboxController extends Controller
                     'assigned_to' => $userId,
                     'converted' => false,
                     'org_account_id' => $organisation ? LeadLinks::orgAccountForCrmOrganization($tenantId, (int) $organisation->id) : null,
-                ], $tenantId, $userId);
+                ];
+                $promotedId = LeadFactory::create($lead + CrmPlace::copyPlace($place, 'lead', $lead), $tenantId, $userId);
             } else {
-                $promotedId = (int) DB::table('crm_opportunities')->insertGetId([
+                $opportunity = [
                     'opportunity_no' => 'OPP-' . Str::upper(Str::random(8)),
                     'name' => mb_substr((string) $row->title, 0, 191),
                     'organization_id' => $organisation->id ?? null,
@@ -326,7 +330,8 @@ class CrmSignalInboxController extends Controller
                     'created_by' => $userId,
                     'created_at' => $now,
                     'updated_at' => $now,
-                ]);
+                ];
+                $promotedId = (int) DB::table('crm_opportunities')->insertGetId($opportunity + CrmPlace::copyPlace($place, 'opportunity'));
                 // The opportunity enters the pipeline at Prospecting, and the history says so (slice 11: this path wrote no row before). It is inside the
                 // transaction, so the opportunity, its first row and the signal's new status stand together.
                 OpportunityStageHistory::record($promotedId, null, 'Prospecting', null, null, null, $userId);

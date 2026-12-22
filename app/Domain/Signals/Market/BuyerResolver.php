@@ -3,6 +3,8 @@
 namespace App\Domain\Signals\Market;
 
 use App\Domain\Signals\Opportunities\Company;
+use App\Domain\Signals\Support\PlacePlaceholders;
+use App\Domain\Signals\Support\SignalPlace;
 use App\Domain\Signals\Support\StructuredAi;
 
 /**
@@ -54,6 +56,11 @@ class BuyerResolver
         $plain = StructuredAi::normalise($display);
         $strong = self::strongNormalise($display);
 
+        // "Identified from Source" and the like are no place: dropped before anything is stored, so a company never gets a placeholder as its location or state.
+        foreach (['location', 'state'] as $field) {
+            $buyer[$field] = PlacePlaceholders::clean($buyer[$field] ?? null);
+        }
+
         $company = Company::where('sub_institute_id', $tenantId)->where('normalized_name', $plain)->first()
             ?? $this->byAlias($tenantId, $strong);
 
@@ -64,16 +71,23 @@ class BuyerResolver
         if ($company === null) {
             $suggestion = $this->suggest($tenantId, $strong);
 
-            $company = Company::create([
+            $attributes = [
                 'sub_institute_id' => $tenantId, 'name' => $display, 'normalized_name' => $plain,
                 'website' => $buyer['website'], 'domain' => $domain ?: null, 'type' => $buyer['type'], 'state' => $buyer['state'],
                 'industry' => $buyer['industry'] ?? null, 'location' => $buyer['location'] ?? null,
                 'first_seen_at' => now(), 'last_verified_at' => now(),
-            ]);
+            ];
+            // The place the record names, as ids (state, city, country, PIN, address): only what the record states, and the words the producer typed are kept as typed.
+            foreach (SignalPlace::companyAttributes($buyer) as $column => $value) {
+                if (($attributes[$column] ?? null) === null || $attributes[$column] === '') {
+                    $attributes[$column] = $value;
+                }
+            }
+            $company = Company::create($attributes);
             $created = true;
         } else {
             // Fill gaps only: an import never overwrites what a person or an earlier run already set.
-            $company->forceFill([
+            $fill = [
                 'website' => $company->website ?: $buyer['website'],
                 'domain' => $company->domain ?: ($domain ?: null),
                 'type' => $company->type ?: $buyer['type'],
@@ -81,7 +95,14 @@ class BuyerResolver
                 'industry' => $company->industry ?: ($buyer['industry'] ?? null),
                 'location' => $company->location ?: ($buyer['location'] ?? null),
                 'last_verified_at' => now(),
-            ])->save();
+            ];
+            // The place: only the gaps of what the company has by now (its own words and ids are never replaced).
+            foreach (SignalPlace::companyAttributes($buyer, array_merge($company->getAttributes(), array_filter($fill, fn ($v) => $v !== null && $v !== ''))) as $column => $value) {
+                if (($fill[$column] ?? null) === null || $fill[$column] === '') {
+                    $fill[$column] = $value;
+                }
+            }
+            $company->forceFill($fill)->save();
         }
 
         $conflicts = $this->attachAliases($tenantId, $company, array_merge([$display], $buyer['aliases']));

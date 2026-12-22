@@ -4,8 +4,12 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
+use App\Services\Competency\EngineRules;
+use App\Services\Competency\EngineStates;
 use App\Services\Competency\ProficiencyService;
 use App\Services\DeepSeekService;
+use App\Support\Competency\UsableCompetencies;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -52,7 +56,8 @@ class CompetencyProfileController extends Controller
         $employee = DB::table('tbluser')->where('id', $subject)->where('sub_institute_id', $sid)
             ->first(['first_name', 'last_name', 'employee_no']);
 
-        $competencyIds = DB::table('competency_kasba_rating as r')
+        // X1: a competency whose only ratings are marked as test data is not "rated" (the ratings stay on file; see UsableRatings).
+        $competencyIds = UsableRatings::scope(DB::table('competency_kasba_rating as r'), 'r')
             ->join('competency_kasba_item as i', 'i.id', '=', 'r.kasba_item_id')
             ->where('r.sub_institute_id', $sid)
             ->where('r.user_id', $subject)
@@ -68,13 +73,27 @@ class CompetencyProfileController extends Controller
             ]);
         }
 
-        $names = DB::table('competency')
-            ->whereIn('id', $competencyIds)
-            ->where('sub_institute_id', $sid)
+        // FO11: a competency that is archived (or, with the approval gate ON, not approved) is not part of anyone's profile while it is so; the person's ratings on it are kept and the
+        // loop below skips what has no row here, exactly as it already does for a competency of another organisation. Nothing hidden = the query exactly as it was.
+        $names = UsableCompetencies::scope(
+            DB::table('competency')
+                ->whereIn('id', $competencyIds)
+                ->where('sub_institute_id', $sid),
+            (int) $sid,
+            'id'
+        )
             ->get(['id', 'name', 'code'])
             ->keyBy('id');
 
         $levels = $this->proficiency->rollUp($sid, $subject, $competencyIds);
+
+        // FO1d: null (every switch off) = the rows below exactly as they have always been. With a switch on, each level also says whether it can be trusted: this screen has no
+        // target to compare against, so the only things EngineRules can say about a level here are that it rests on the person's own ratings (`unverified`) or is older than the
+        // window (`stale`); every other rated level is `measured`.
+        $engineStates = app(EngineStates::class);
+        $switches = $engineStates->switchesIfOn((int) $sid);
+        $facts = $switches !== null ? ($engineStates->factsFor((int) $sid, [$subject], array_map('intval', $competencyIds))[$subject] ?? []) : [];
+        $today = EngineRules::today();
 
         $competencies = [];
         foreach ($competencyIds as $cid) {
@@ -83,13 +102,25 @@ class CompetencyProfileController extends Controller
                 continue; // competency row missing/different tenant - not this employee's to show
             }
             $roll = $levels[$cid] ?? null;
-            $competencies[] = [
+            $row = [
                 'competency_id' => (int) $cid,
                 'name'          => $name->name,
                 'code'          => $name->code,
                 'level'         => $roll['level'] ?? null,
                 'coverage'      => $roll['coverage'] ?? 0.0,
             ];
+
+            if ($switches !== null) {
+                $fact = $facts[(int) $cid] ?? null;
+                $selfOnly = $row['level'] !== null && (bool) ($fact['self_only'] ?? false);
+                $row['state'] = $row['level'] === null
+                    ? EngineRules::UNMEASURED
+                    : (EngineRules::unreliable($selfOnly, $fact['newest'] ?? null, $switches, $today) ?? 'measured');
+                $row['self_rated_only'] = $selfOnly;
+                $row['newest_rated_at'] = $fact['newest'] ?? null;
+            }
+
+            $competencies[] = $row;
         }
 
         // Highest level first; unmeasured (level null) last, same convention
@@ -101,12 +132,12 @@ class CompetencyProfileController extends Controller
             'name'         => $employee ? trim($employee->first_name . ' ' . $employee->last_name) : null,
             'employee_no'  => $employee->employee_no ?? null,
             'competencies' => $competencies,
-        ];
+        ] + ($switches === null ? [] : ['engine' => $switches]);
 
         if ($request->boolean('narrate', true) && $this->ai->isConfigured()) {
             try {
                 $data['narrative'] = trim($this->ai->chat([
-                    ['role' => 'system', 'content' => $this->systemPrompt()],
+                    ['role' => 'system', 'content' => $this->systemPrompt() . ($switches === null ? '' : $this->engineNote())],
                     ['role' => 'user', 'content' => $this->userPrompt($data)],
                 ]));
             } catch (Throwable $e) {
@@ -126,6 +157,13 @@ class CompetencyProfileController extends Controller
             . 'Keep the answer to 3-5 sentences of plain language.';
     }
 
+    /** Added to the system prompt ONLY while a switch is on: what `unverified` and `stale` mean, so the summary never presents them as proof. */
+    private function engineNote(): string
+    {
+        return ' Some levels are marked "unverified" (only the person themselves has rated them) or "stale" (the newest rating is old): '
+            . 'say so plainly, never present those as confirmed, and do not name them the strongest or weakest on that basis alone.';
+    }
+
     /** @param array{name:?string,competencies:array} $data */
     private function userPrompt(array $data): string
     {
@@ -140,7 +178,7 @@ class CompetencyProfileController extends Controller
                 $c['code'] ?: 'no code',
                 $c['level'] !== null ? number_format($c['level'], 1) : 'unmeasured',
                 $c['coverage'] * 100
-            );
+            ) . (in_array($c['state'] ?? null, [EngineRules::UNVERIFIED, EngineRules::STALE], true) ? ' [' . $c['state'] . ']' : '');
         }
 
         return implode("\n", $lines);

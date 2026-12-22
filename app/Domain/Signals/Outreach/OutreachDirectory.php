@@ -2,6 +2,10 @@
 
 namespace App\Domain\Signals\Outreach;
 
+use App\Domain\Geo\GeoCatalog;
+use App\Domain\Geo\GeoFacets;
+use App\Domain\Geo\GeoFilter;
+use App\Domain\Geo\GeoWriter;
 use App\Domain\Signals\Opportunities\SignalContactStore;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +47,7 @@ final class OutreachDirectory
         $rows = $this->companyRows($tenant, trim((string) ($f['search'] ?? '')));
         $built = $this->buildCompanies($tenant, $rows);
         [$built, $facets] = $this->faceted($tenant, $built, $f, fn (OutreachFacets $x, Collection $b) => $x->companySets($b), fn (array $c) => (int) $c['id']);
+        [$built, $geoFacets] = $this->placeStage($built, $f, fn (array $c) => $this->passes($c, $f, $userId));
         $summary = $this->summary($built, $userId);
 
         $list = $built->filter(fn (array $c) => $this->passes($c, $f, $userId))->values();
@@ -52,13 +57,13 @@ final class OutreachDirectory
             'last_contacted' => fn ($c) => (string) $c['last_contacted_at'], 'reach' => fn ($c) => self::rank($c['reach']),
         ]);
 
-        return $this->page($list, $f) + ['summary' => $summary] + ($facets !== null ? ['facets' => $facets] : []);
+        return $this->page($list, $f) + ['summary' => $summary] + ($facets !== null ? ['facets' => $facets] : []) + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : []);
     }
 
     /** @return ?array<string, mixed> the company with its signals, its people and where the contact search stands */
     public function company(int $tenant, int $id): ?array
     {
-        $row = DB::table('g2g_companies')->where('sub_institute_id', $tenant)->where('id', $id)->whereNull('deleted_at')->first(self::COMPANY_COLUMNS);
+        $row = DB::table('g2g_companies')->where('sub_institute_id', $tenant)->where('id', $id)->whereNull('deleted_at')->first(self::companyColumns());
         if (! $row) {
             return null;
         }
@@ -105,10 +110,11 @@ final class OutreachDirectory
             $q->where(fn ($w) => $w->where('p.full_name', 'like', $like)->orWhere('p.email', 'like', $like)->orWhere('p.phone', 'like', $like)->orWhere('p.mobile', 'like', $like)
                 ->orWhere('p.designation', 'like', $like)->orWhere('c.name', 'like', $like));
         }
-        $rows = $q->get(['p.*', 'c.name as company_name']);
+        $rows = $q->get(array_merge(['p.*', 'c.name as company_name'], self::companyPlaceSelect()));
 
         $built = $this->buildPeople($tenant, $rows);
         [$built, $facets] = $this->faceted($tenant, $built, $f, fn (OutreachFacets $x) => $x->personSets($rows), fn (array $p) => (int) $p['id']);
+        [$built, $geoFacets] = $this->placeStage($built, $f, fn (array $p) => $this->passes($p, $f, $userId));
         $summary = $this->summary($built, $userId);
         $list = $built->filter(fn (array $p) => $this->passes($p, $f, $userId))->values();
         $list = $this->sorted($list, (string) ($f['sort'] ?? 'name'), (string) ($f['dir'] ?? 'asc'), [
@@ -116,14 +122,14 @@ final class OutreachDirectory
             'last_contacted' => fn ($p) => (string) $p['last_contacted_at'], 'reach' => fn ($p) => self::rank($p['reach']),
         ]);
 
-        return $this->page($list, $f) + ['summary' => $summary] + ($facets !== null ? ['facets' => $facets] : []);
+        return $this->page($list, $f) + ['summary' => $summary] + ($facets !== null ? ['facets' => $facets] : []) + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : []);
     }
 
     /** @return ?array<string, mixed> */
     public function person(int $tenant, int $id): ?array
     {
         $row = DB::table('g2g_signal_contacts as p')->join('g2g_companies as c', 'c.id', '=', 'p.company_id')->where('p.sub_institute_id', $tenant)->where('p.id', $id)
-            ->whereNull('p.deleted_at')->whereNull('c.deleted_at')->first(['p.*', 'c.name as company_name']);
+            ->whereNull('p.deleted_at')->whereNull('c.deleted_at')->first(array_merge(['p.*', 'c.name as company_name'], self::companyPlaceSelect()));
 
         return $row ? $this->buildPeople($tenant, collect([$row]))->first() : null;
     }
@@ -160,7 +166,7 @@ final class OutreachDirectory
             });
         }
 
-        return $q->get(array_map(fn ($c) => "c.{$c}", self::COMPANY_COLUMNS));
+        return $q->get(array_map(fn ($c) => "c.{$c}", self::companyColumns()));
     }
 
     /** @param Collection<int, object> $rows @return Collection<int, array<string, mixed>> */
@@ -201,7 +207,7 @@ final class OutreachDirectory
                     'email' => OutreachReach::emailOf($best['row']), 'phone' => $best['row']->phone ?: $best['row']->mobile] : null,
                 'reach' => OutreachReach::forCompany($mine->pluck('reach')->all()), 'last_contacted_at' => $lastContact, 'first_seen_at' => $c->first_seen_at ?? $c->created_at,
                 'lead_id' => $c->lead_id ? (int) $c->lead_id : null, 'latest_signal' => $latest[$id] ?? null,
-            ];
+            ] + self::placeKeys($c->state_id ?? null, $c->city_id ?? null, $c->country_code ?? null);
         })->values();
     }
 
@@ -220,7 +226,7 @@ final class OutreachDirectory
             'do_not_call' => (bool) $p->do_not_call, 'suppressed_reason' => $p->suppressed_reason, 'assigned_to' => $p->assigned_to ? (int) $p->assigned_to : null,
             'assigned_to_name' => $names[(int) $p->assigned_to] ?? null, 'reach' => OutreachReach::forPerson($p), 'last_contacted_at' => $contacted[(int) $p->gtm_contact_id] ?? null,
             'researched_at' => $p->researched_at, 'created_at' => $p->created_at, 'lead_id' => $p->lead_id ? (int) $p->lead_id : null,
-        ])->values();
+        ] + self::personPlaceKeys($p))->values();
     }
 
     /** @return array<string, mixed> */
@@ -228,6 +234,89 @@ final class OutreachDirectory
     {
         return ['id' => (int) $s->id, 'title' => (string) $s->title, 'product_name' => $s->product_name, 'review_status' => (string) $s->review_status,
             'pipeline_status' => $s->pipeline_status, 'first_discovered_at' => $s->first_discovered_at];
+    }
+
+    // ── the place (Region > State > City) ────────────────────────────────────────
+
+    /** The company columns to read: the usual ones and, on a host that has run the database step, the place ids and country. @return list<string> */
+    private static function companyColumns(): array
+    {
+        return array_merge(self::COMPANY_COLUMNS, array_values(array_intersect_key(GeoWriter::columns('company'), array_flip(['state', 'city', 'country']))));
+    }
+
+    /** What a person's query adds so the company's place is there too (a person with no place of their own is at their company). @return list<string> */
+    private static function companyPlaceSelect(): array
+    {
+        $cols = GeoWriter::columns('company');
+
+        return isset($cols['state'], $cols['city']) ? ["c.{$cols['state']} as company_state_id", "c.{$cols['city']} as company_city_id"] : [];
+    }
+
+    /**
+     * The place keys of a row (GEO-CONTRACT 2.3): `state_id`, `city_id`, `country_code`, and the words `place` ("Ahmedabad, Gujarat", null when none), `place_state`, `place_city`. Only on a
+     * host that has run the database step: before it the row is exactly what it was.
+     *
+     * @return array<string, mixed>
+     */
+    private static function placeKeys(mixed $stateId, mixed $cityId, mixed $country): array
+    {
+        if (! GeoWriter::ready('company') || ! GeoCatalog::ready()) {
+            return [];
+        }
+        $stateId = $stateId !== null ? (int) $stateId : null;
+        $cityId = $cityId !== null ? (int) $cityId : null;
+        $catalog = GeoCatalog::shared();
+        $city = $cityId !== null ? $catalog->city($cityId) : null;
+        $state = $stateId !== null ? $catalog->state($stateId) : ($city !== null ? $catalog->state((int) $city->state_id) : null);
+
+        return [
+            'state_id' => $stateId, 'city_id' => $cityId, 'country_code' => $country !== null ? (string) $country : null,
+            'place' => implode(', ', array_filter([$city->name ?? null, $state->name ?? null])) ?: null, 'place_state' => $state->name ?? null, 'place_city' => $city->name ?? null,
+        ];
+    }
+
+    /** A person's place: their own state and city when they have one, else the company's. @return array<string, mixed> */
+    private static function personPlaceKeys(object $p): array
+    {
+        $own = ($p->state_id ?? null) !== null || ($p->city_id ?? null) !== null;
+
+        return $own
+            ? self::placeKeys($p->state_id ?? null, $p->city_id ?? null, $p->country_code ?? null)
+            : self::placeKeys($p->company_state_id ?? null, $p->company_city_id ?? null, $p->country_code ?? null);
+    }
+
+    /**
+     * Narrows the rows by the place the request asked for (`zone`, `state`, `city`; GeoFilter) and, with `geo_facets=1`, builds the Region / State / City options. The options are counted over
+     * the rows that pass EVERY other filter (the four facets above and the chip), the place choices above a level only, so choosing an option with its parents kept lists exactly the rows
+     * it promised. A host that has not run the database step ignores the place filter and answers `available: false`.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows  the rows after the four facets
+     * @param  array<string, mixed>  $f
+     * @param  callable(array<string, mixed>): bool  $chip  the rest of the filters of the list (the chip, owner, source)
+     * @return array{0: Collection<int, array<string, mixed>>, 1: ?array<string, mixed>}
+     */
+    private function placeStage(Collection $rows, array $f, callable $chip): array
+    {
+        $want = ! empty($f['geo_facets']);
+        $filter = GeoFilter::fromInput($f);
+        if (! GeoCatalog::ready() || ! GeoWriter::ready('company')) {
+            return [$rows, $want ? GeoFacets::unavailable() : null];
+        }
+        $facets = null;
+        if ($want) {
+            $groups = [];
+            foreach ($rows->filter($chip) as $r) {
+                $key = ($r['state_id'] ?? 'n') . '|' . ($r['city_id'] ?? 'n');
+                $groups[$key] ??= ['state_id' => $r['state_id'] ?? null, 'city_id' => $r['city_id'] ?? null, 'n' => 0];
+                $groups[$key]['n']++;
+            }
+            $facets = GeoFacets::compute(array_values($groups), $filter);
+        }
+        if ($filter->isActive()) {
+            $rows = $rows->filter(fn (array $r) => $filter->matches($r['state_id'] ?? null, $r['city_id'] ?? null))->values();
+        }
+
+        return [$rows, $facets];
     }
 
     // ── filters, counts, paging ──────────────────────────────────────────────────

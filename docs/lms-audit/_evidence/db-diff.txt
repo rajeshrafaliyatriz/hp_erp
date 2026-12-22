@@ -1,0 +1,11 @@
+== migrations only on mysql (dev, 202.47.117.220)
+2026_12_28_110000_drop_g2g_partners_table
+2026_12_15_000100_create_g2g_graph_outbox_tables
+2026_12_15_000200_create_g2g_graph_cdc_triggers
+2026_12_09_000000_create_eb_crossref_sync_state
+2026_12_09_000100_add_enterprise_brain_knowledge_graph_menu_entry
+
+== migrations only on live (db3, 128.199.17.97)
+
+
+== column differences in core tables (mysql vs live)

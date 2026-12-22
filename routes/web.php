@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
 use App\Http\Controllers\auth\authController;
 use App\Http\Controllers\api\NewLMS_ApiController;
 use App\Http\Controllers\api\NewLMS_StudentApiController;
@@ -64,7 +65,6 @@ use App\Http\Controllers\tourController;
 use App\Http\Controllers\used_storage_graphController;
 use App\Http\Controllers\UserFormbuilderController;
 use App\Models\general_dataModel;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Import\ImportController;
 use App\Http\Controllers\Import\questionExcelDownloadController;
 use App\Http\Controllers\leave\ApplyLeaveController;
@@ -106,7 +106,32 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::resource('login', authController::class);
+/*
+ * POST is the canonical login contract: credentials belong in a request body, never in a URL (browser history,
+ * access logs, proxy logs and Referer headers keep URLs). The deployed front end has signed in with POST since
+ * 11 Dec 2026, so the old GET client bridge is OFF by default (config auth.legacy_get_login, env
+ * AUTH_LEGACY_GET_LOGIN). Turning it on is an emergency switch for an old client; each use is logged
+ * (the e-mail address only, never the password) and the response is marked deprecated.
+ */
+Route::post('/login', [authController::class, 'index'])->name('login.store');
+Route::get('/login', function (Request $request) {
+    if (! config('auth.legacy_get_login') || ! $request->has(['email', 'password'])) {
+        return response()->json([
+            'status' => false,
+            'message' => 'Login requires POST /login with a request body.',
+        ], 405, ['Allow' => 'POST']);
+    }
+
+    \Illuminate\Support\Facades\Log::warning('Legacy GET /login used (credentials in a URL); move this client to POST /login.', [
+        'email' => (string) $request->query('email'),
+        'ip' => $request->ip(),
+    ]);
+
+    $response = app(authController::class)->index($request);
+    $response->headers->set('Deprecation', 'true');
+
+    return $response;
+})->name('login.legacy');
 
 /*
  * THE SIGN-OUT LINK THAT TWO VIEWS HAVE POINTED AT ALL ALONG.
@@ -214,7 +239,7 @@ Route::group(['prefix' => 'school_setup', 'middleware' => ['auth','session','men
 });
 Route::post('collectsct', [AJAXController::class, 'collectsct'])->name('collectsct');
 
-Route::get('table_data',[AJAXController::class, 'GetTableData'])->name('table_data');
+Route::get('table_data',[AJAXController::class, 'GetTableData'])->middleware(\App\Http\Middleware\LegacyRouteHitCounter::class . ':table_data')->name('table_data');
 
 // Was missing the login check every sibling group here has (see school_setup
 // above) — every endpoint in this group read the tenant straight from the
@@ -267,8 +292,8 @@ Route::group(['prefix' => 'custom-module', 'middleware' => ['auth','session','me
  * `api.token` requires a valid Sanctum token; the controllers now take the
  * tenant from that token and ignore any sub_institute_id in the request.
  */
-Route::post('/skill-matrix/store-bulk', [SkillMatrixController::class, 'storeBulk'])->middleware('api.token')->name('skill-matrix.store-bulk');
-Route::get('/get-kaba', [SkillMatrixController::class, 'getKaba'])->middleware('api.token');
+Route::post('/skill-matrix/store-bulk', [SkillMatrixController::class, 'storeBulk'])->middleware([\App\Http\Middleware\LegacyRouteHitCounter::class . ':store-bulk', 'api.token'])->name('skill-matrix.store-bulk');
+Route::get('/get-kaba', [SkillMatrixController::class, 'getKaba'])->middleware([\App\Http\Middleware\LegacyRouteHitCounter::class . ':get-kaba', 'api.token']);
 Route::get('studentLists', [AJAXController::class, 'studentLists'])->name('studentLists');
 
 Route::get('menuLevel2', [CustomModuleController::class, 'menuLevel2'])->name('menuLevel2.index');

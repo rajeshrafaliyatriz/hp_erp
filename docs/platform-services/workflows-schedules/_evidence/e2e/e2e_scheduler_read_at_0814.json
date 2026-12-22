@@ -1,0 +1,84 @@
+{
+    "now_utc": "2026-12-15 08:14:35",
+    "runs_of_the_workflow": [
+        {
+            "id": 136,
+            "trigger_kind": "schedule",
+            "dedupe_key": "s:20261215081400",
+            "status": "succeeded",
+            "scheduled_for": "2026-12-15 08:14:00",
+            "started_at": "2026-12-15 08:14:06.509",
+            "finished_at": "2026-12-15 08:14:07.112",
+            "created_at": "2026-12-15 08:14:06",
+            "steps": [
+                {
+                    "step_key": "tell",
+                    "status": "succeeded",
+                    "result": "Told 1 person: \"Scheduler proof reminder\".",
+                    "error": null,
+                    "records_affected": 1
+                }
+            ]
+        }
+    ],
+    "schedule_row": {
+        "next_fire_at": null,
+        "last_fire_at": "2026-12-15 08:14:00",
+        "fired_count": 1,
+        "active": 0
+    },
+    "notices_for_the_owner": [
+        {
+            "id": 1222,
+            "user_id": 822,
+            "sub_institute_id": 99201,
+            "subject": "Scheduler proof reminder",
+            "created_at": "2026-12-15 08:14:06"
+        }
+    ],
+    "clock_pulse": [
+        {
+            "id": 3,
+            "host": "LAPTOP-M6T4LHH9",
+            "last_tick_at": "2026-12-15 08:14:06.270",
+            "last_ok_at": "2026-12-15 08:14:06.270",
+            "ticks": 3,
+            "last_duration_ms": 970,
+            "last_summary": "{\"schedules\":{\"due\":1,\"fired\":1,\"missed\":0,\"skipped\":0},\"events\":{\"events\":0,\"matched\":0,\"runs\":0},\"runs\":{\"claimed\":1,\"succeeded\":1,\"failed\":0,\"waiting\":0,\"skipped\":0},\"reaped\":{\"requeued\":0,\"failed\":0},\"ms\":970}",
+            "last_error": null
+        }
+    ],
+    "task_ledger_automations_tick_since": [
+        {
+            "id": 243,
+            "task_key": "automations:tick",
+            "started_at": "2026-12-15 08:12:04.096",
+            "finished_at": "2026-12-15 08:12:06.092",
+            "status": "ok",
+            "exit_code": 0,
+            "duration_ms": 1910,
+            "host": "LAPTOP-M6T4LHH9"
+        },
+        {
+            "id": 244,
+            "task_key": "automations:tick",
+            "started_at": "2026-12-15 08:13:02.628",
+            "finished_at": "2026-12-15 08:13:04.512",
+            "status": "ok",
+            "exit_code": 0,
+            "duration_ms": 1800,
+            "host": "LAPTOP-M6T4LHH9"
+        },
+        {
+            "id": 245,
+            "task_key": "automations:tick",
+            "started_at": "2026-12-15 08:14:03.231",
+            "finished_at": "2026-12-15 08:14:07.490",
+            "status": "ok",
+            "exit_code": 0,
+            "duration_ms": 4150,
+            "host": "LAPTOP-M6T4LHH9"
+        }
+    ],
+    "server_side_cache_locks_of_scheduler": 3
+}

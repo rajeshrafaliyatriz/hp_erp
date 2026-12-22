@@ -85,6 +85,9 @@ trait HasCrmMerge
                     }
                 }
 
+                // The place is not a bag of fields: its ids and country move together, or not at all (CrmPlace::mergeFill).
+                $fill = \App\Domain\Crm\Geo\CrmPlace::mergeFill($table, $survivor, $duplicate, $fill);
+
                 if ($fill !== []) {
                     $fill['updated_by'] = $userId;
                     $fill['updated_at'] = now();

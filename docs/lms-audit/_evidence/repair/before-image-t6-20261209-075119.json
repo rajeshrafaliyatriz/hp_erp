@@ -1,0 +1,107 @@
+{
+    "format": "lms-repair-tenant-data\/1",
+    "connection": "mysql",
+    "tenant": 6,
+    "taken_at": "2026-12-09T07:51:19+00:00",
+    "plan": {
+        "R1_progress_on_deleted_lessons": [
+            {
+                "id": 41,
+                "user_id": 28,
+                "course_id": 201,
+                "content_id": 267,
+                "action": "soft-delete"
+            },
+            {
+                "id": 42,
+                "user_id": 28,
+                "course_id": 201,
+                "content_id": 268,
+                "action": "soft-delete"
+            },
+            {
+                "id": 43,
+                "user_id": 28,
+                "course_id": 201,
+                "content_id": 269,
+                "action": "soft-delete"
+            },
+            {
+                "id": 44,
+                "user_id": 28,
+                "course_id": 201,
+                "content_id": 270,
+                "action": "soft-delete"
+            },
+            {
+                "id": 45,
+                "user_id": 28,
+                "course_id": 201,
+                "content_id": 271,
+                "action": "soft-delete"
+            },
+            {
+                "id": 47,
+                "user_id": 28,
+                "course_id": 202,
+                "content_id": 272,
+                "action": "soft-delete"
+            },
+            {
+                "id": 48,
+                "user_id": 28,
+                "course_id": 203,
+                "content_id": 273,
+                "action": "soft-delete"
+            },
+            {
+                "id": 46,
+                "user_id": 28,
+                "course_id": 204,
+                "content_id": 274,
+                "action": "soft-delete"
+            }
+        ],
+        "R4_assignment_vs_enrolment": [
+            {
+                "id": 359,
+                "user_id": 28,
+                "course_id": 203,
+                "enrolment_status": "in-progress",
+                "status_before": "Completed",
+                "progress_before": 100,
+                "status_after": "In Progress",
+                "progress_after": 0
+            }
+        ],
+        "R5_duplicate_enrolments": [],
+        "R7_history_backfill": []
+    },
+    "reported": {
+        "R2_published_courses_without_a_lesson": [
+            {
+                "course_id": 201,
+                "name": "Back-End Design and Development",
+                "enrolments": 1
+            },
+            {
+                "course_id": 202,
+                "name": "ML Pipeline Engineering",
+                "enrolments": 1
+            },
+            {
+                "course_id": 203,
+                "name": "Model Development and Evaluation",
+                "enrolments": 1
+            },
+            {
+                "course_id": 204,
+                "name": "Software Testing and Quality",
+                "enrolments": 1
+            }
+        ],
+        "R3_completed_without_any_lesson_done": [],
+        "R6_stale_competency_map_rows": []
+    },
+    "history_rows_added": []
+}

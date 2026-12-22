@@ -1,0 +1,84 @@
+{
+    "connection": "mysql",
+    "host": "202.47.117.220",
+    "version": "10.11.9-MariaDB-log",
+    "sql_mode": "STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+    "at_php": "2026-12-15T05:35:04+00:00",
+    "tables": {
+        "zz_probe_g2g_comm_message": {
+            "created": true,
+            "show_create": "CREATE TABLE `zz_probe_g2g_comm_message` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `idempotency_key` char(40) NOT NULL,\n  `source` varchar(12) NOT NULL DEFAULT 'communicator',\n  `type_key` varchar(96) NOT NULL DEFAULT '',\n  `module` varchar(24) NOT NULL DEFAULT '',\n  `channel` varchar(12) NOT NULL,\n  `account_key` varchar(64) DEFAULT NULL,\n  `recipient_user_id` bigint(20) unsigned DEFAULT NULL,\n  `to_address` varchar(191) DEFAULT NULL,\n  `to_name` varchar(120) DEFAULT NULL,\n  `subject` varchar(255) DEFAULT NULL,\n  `body` longtext DEFAULT NULL,\n  `template_ref` varchar(40) DEFAULT NULL,\n  `variables` text DEFAULT NULL,\n  `state` varchar(12) NOT NULL,\n  `reason_code` varchar(40) DEFAULT NULL,\n  `reason` varchar(255) DEFAULT NULL,\n  `why` text DEFAULT NULL,\n  `provider_message_id` varchar(191) DEFAULT NULL,\n  `attempt` smallint(5) unsigned NOT NULL DEFAULT 0,\n  `not_before` datetime DEFAULT NULL,\n  `expires_at` datetime DEFAULT NULL,\n  `claimed_by` varchar(80) DEFAULT NULL,\n  `lease_expires_at` datetime DEFAULT NULL,\n  `requested_by` bigint(20) unsigned DEFAULT NULL,\n  `run_ref` varchar(60) DEFAULT NULL,\n  `sent_at` datetime DEFAULT NULL,\n  `delivered_at` datetime DEFAULT NULL,\n  `read_at` datetime DEFAULT NULL,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `g2g_comm_msg_idem` (`sub_institute_id`,`idempotency_key`),\n  KEY `g2g_comm_msg_due` (`sub_institute_id`,`state`,`not_before`),\n  KEY `g2g_comm_msg_created` (`sub_institute_id`,`created_at`),\n  KEY `g2g_comm_msg_module` (`sub_institute_id`,`module`,`created_at`),\n  KEY `g2g_comm_msg_person` (`sub_institute_id`,`recipient_user_id`,`created_at`),\n  KEY `g2g_comm_msg_lease` (`state`,`lease_expires_at`),\n  KEY `g2g_comm_msg_provider` (`provider_message_id`(64))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        },
+        "zz_probe_g2g_comm_event": {
+            "created": true,
+            "show_create": "CREATE TABLE `zz_probe_g2g_comm_event` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `message_id` bigint(20) unsigned NOT NULL,\n  `event_key` varchar(191) NOT NULL,\n  `state` varchar(12) NOT NULL,\n  `source` varchar(12) NOT NULL,\n  `detail` varchar(500) DEFAULT NULL,\n  `at` datetime(3) NOT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `g2g_comm_evt_once` (`message_id`,`event_key`),\n  KEY `g2g_comm_evt_msg_at` (`message_id`,`at`),\n  KEY `g2g_comm_evt_tenant` (`sub_institute_id`,`at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        },
+        "zz_probe_g2g_comm_heartbeat": {
+            "created": true,
+            "show_create": "CREATE TABLE `zz_probe_g2g_comm_heartbeat` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `host` varchar(120) NOT NULL,\n  `last_tick_at` datetime(3) DEFAULT NULL,\n  `last_ok_at` datetime(3) DEFAULT NULL,\n  `ticks` bigint(20) unsigned NOT NULL DEFAULT 0,\n  `last_duration_ms` int(10) unsigned NOT NULL DEFAULT 0,\n  `last_summary` varchar(500) DEFAULT NULL,\n  `last_error` varchar(500) DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `g2g_comm_hb_host` (`host`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        },
+        "zz_probe_g2g_comm_template": {
+            "created": true,
+            "show_create": "CREATE TABLE `zz_probe_g2g_comm_template` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `type_key` varchar(96) NOT NULL,\n  `channel` varchar(12) NOT NULL,\n  `locale` varchar(10) NOT NULL DEFAULT 'en',\n  `subject` varchar(255) DEFAULT NULL,\n  `body` longtext DEFAULT NULL,\n  `action_path` varchar(255) DEFAULT NULL,\n  `status` varchar(10) NOT NULL DEFAULT 'active',\n  `dlt_entity_id` varchar(40) DEFAULT NULL,\n  `dlt_header` varchar(20) DEFAULT NULL,\n  `dlt_template_id` varchar(40) DEFAULT NULL,\n  `wa_template_name` varchar(80) DEFAULT NULL,\n  `wa_category` varchar(16) DEFAULT NULL,\n  `wa_language` varchar(10) DEFAULT NULL,\n  `wa_approval` varchar(12) DEFAULT NULL,\n  `wa_params` varchar(500) DEFAULT NULL,\n  `version` int(10) unsigned NOT NULL DEFAULT 1,\n  `updated_by` bigint(20) unsigned DEFAULT NULL,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `g2g_comm_tpl_once` (`sub_institute_id`,`type_key`,`channel`,`locale`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        },
+        "zz_probe_g2g_comm_account": {
+            "created": true,
+            "show_create": "CREATE TABLE `zz_probe_g2g_comm_account` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `channel` varchar(12) NOT NULL,\n  `driver` varchar(24) NOT NULL,\n  `owner_kind` varchar(12) NOT NULL,\n  `owner_ref` varchar(40) NOT NULL DEFAULT '',\n  `label` varchar(120) NOT NULL,\n  `identity` varchar(191) NOT NULL DEFAULT '',\n  `credentials` longtext DEFAULT NULL,\n  `state` varchar(16) NOT NULL DEFAULT 'connected',\n  `created_by` bigint(20) unsigned DEFAULT NULL,\n  `updated_by` bigint(20) unsigned DEFAULT NULL,\n  `created_at` timestamp NULL DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  `deleted_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `g2g_comm_acc_owner` (`sub_institute_id`,`channel`,`owner_kind`,`owner_ref`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        },
+        "zz_probe_g2g_comm_account_health": {
+            "created": true,
+            "show_create": "CREATE TABLE `zz_probe_g2g_comm_account_health` (\n  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n  `sub_institute_id` bigint(20) unsigned NOT NULL,\n  `account_key` varchar(64) NOT NULL,\n  `last_ok_at` datetime DEFAULT NULL,\n  `last_error_at` datetime DEFAULT NULL,\n  `last_tested_at` datetime DEFAULT NULL,\n  `last_error` varchar(255) DEFAULT NULL,\n  `updated_at` timestamp NULL DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `g2g_comm_health_once` (`sub_institute_id`,`account_key`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        }
+    },
+    "checks": {
+        "first_insert": null,
+        "same_org_same_key_error_code": 1062,
+        "other_org_same_key_error_code": null,
+        "claim_compare_and_set_first_then_second": [
+            1,
+            0
+        ],
+        "timestamp_null_default_null_not_rewritten_by_an_update": true,
+        "event_duplicate_error_code": 1062,
+        "datetime3_keeps_milliseconds": "2026-12-15 10:00:00.123",
+        "191_char_utf8mb4_event_key_fits_the_unique_index": true,
+        "gujarati_longtext_round_trip": true,
+        "provider_id_prefix_index_lookup": 1,
+        "heartbeat_first_insert": null,
+        "heartbeat_second_insert_error_code": 1062,
+        "observation_30_chars_into_varchar_12": "refused, error 1406"
+    },
+    "verdicts": {
+        "first_insert": "pass",
+        "same_org_same_key_error_code": "pass",
+        "other_org_same_key_error_code": "pass",
+        "claim_compare_and_set_first_then_second": "pass",
+        "timestamp_null_default_null_not_rewritten_by_an_update": "pass",
+        "event_duplicate_error_code": "pass",
+        "datetime3_keeps_milliseconds": "pass",
+        "191_char_utf8mb4_event_key_fits_the_unique_index": "pass",
+        "gujarati_longtext_round_trip": "pass",
+        "provider_id_prefix_index_lookup": "pass",
+        "heartbeat_first_insert": "pass",
+        "heartbeat_second_insert_error_code": "pass"
+    },
+    "expected": {
+        "first_insert": null,
+        "same_org_same_key_error_code": 1062,
+        "other_org_same_key_error_code": null,
+        "claim_compare_and_set_first_then_second": [
+            1,
+            0
+        ],
+        "timestamp_null_default_null_not_rewritten_by_an_update": true,
+        "event_duplicate_error_code": 1062,
+        "datetime3_keeps_milliseconds": "2026-12-15 10:00:00.123",
+        "191_char_utf8mb4_event_key_fits_the_unique_index": true,
+        "gujarati_longtext_round_trip": true,
+        "provider_id_prefix_index_lookup": 1,
+        "heartbeat_first_insert": null,
+        "heartbeat_second_insert_error_code": 1062
+    },
+    "all_pass": true,
+    "probe_tables_left_after_drop": []
+}

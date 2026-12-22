@@ -1,0 +1,11 @@
+only on DEV (not recorded on live): 5
+  2026_12_09_000000_create_eb_crossref_sync_state
+  2026_12_09_000100_add_enterprise_brain_knowledge_graph_menu_entry
+  2026_12_15_000100_create_g2g_graph_outbox_tables
+  2026_12_15_000200_create_g2g_graph_cdc_triggers
+  2026_12_28_110000_drop_g2g_partners_table
+only on LIVE (not recorded on dev): 0
+
+SYEAR!=2025 tasks tenant 6 dev: [{"id":3686,"task_title":"Discovery call","SYEAR":"2026","task_date":"2026-10-08","created_at":"2026-10-05 13:06:05","created_by":28,"task_allocated_to":49},{"id":3568,"task_title":"Assign the first tasks to the team","SYEAR":"2026","task_date":"2026-10-05","created_at":"2026-09-28 10:30:08","created_by":28,"task_allocated_to":33},{"id":3567,"task_title":"Break the charter into the first set of tasks","SYEAR":"2026","task_date":"2026-10-05","created_at":"2026-09-28 10:30:08","created_by":28,"task_allocated_to":32},{"id":3566,"task_title":"Assign a project owner","SYEAR":"2026","task_date":"2026-10-05","created_at":"2026-09-28 10:30:08","created_by":28,"task_allocated_to":29},{"id":3565,"task_title":"Approve the project charter and budget","SYEAR":"2026","task_date":"2026-09-30","created_at":"2026-09-28 10:30:07","created_by":28,"task_allocated_to":28}]
+SYEAR!=2025 tasks tenant 6 live: [{"id":3686,"task_title":"Discovery call","SYEAR":"2026","task_date":"2026-10-08","created_at":"2026-10-05 13:06:05","created_by":28,"task_allocated_to":49},{"id":3568,"task_title":"Assign the first tasks to the team","SYEAR":"2026","task_date":"2026-10-05","created_at":"2026-09-28 10:30:08","created_by":28,"task_allocated_to":33},{"id":3567,"task_title":"Break the charter into the first set of tasks","SYEAR":"2026","task_date":"2026-10-05","created_at":"2026-09-28 10:30:08","created_by":28,"task_allocated_to":32},{"id":3566,"task_title":"Assign a project owner","SYEAR":"2026","task_date":"2026-10-05","created_at":"2026-09-28 10:30:08","created_by":28,"task_allocated_to":29},{"id":3565,"task_title":"Approve the project charter and budget","SYEAR":"2026","task_date":"2026-09-30","created_at":"2026-09-28 10:30:07","created_by":28,"task_allocated_to":28}]
+leads follow_up_due_date dev: [{"leads_with_follow_up_due":99,"n_set":0}]  live: [{"leads_with_follow_up_due":106,"n_set":0}]

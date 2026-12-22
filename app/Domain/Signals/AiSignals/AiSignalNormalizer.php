@@ -33,6 +33,14 @@ final class AiSignalNormalizer
         'fetch_level' => ['fetch', 'evidence_fetch_level'],
     ];
 
+    /** Explicit producer vocabulary mapped without upgrading evidence strength. Unknown values remain unknown and fail the existing quality gate. */
+    private const FETCH_LEVEL_ALIASES = [
+        'page' => 'page_text', 'web_page' => 'page_text', 'webpage' => 'page_text', 'full_page' => 'page_text',
+        'webpage_text' => 'page_text', 'page_content' => 'page_text', 'page_text_content' => 'page_text',
+        'snippet' => 'search_snippet', 'search_result' => 'search_snippet', 'search_results' => 'search_snippet', 'search_preview' => 'search_snippet',
+        'inaccessible' => 'blocked', 'unavailable' => 'blocked', 'not_accessible' => 'blocked',
+    ];
+
     private const BUYER_NAME = ['buyer_name', 'company', 'company_name', 'organisation', 'organization', 'organisation_name', 'organization_name', 'account', 'institution', 'school'];
 
     /** Fields whose value is one of a fixed list: compared lower-case with spaces and hyphens as underscores. */
@@ -43,7 +51,7 @@ final class AiSignalNormalizer
      */
     public static function parse(string $raw): array
     {
-        $empty = ['delivery_ref' => null, 'provider' => null, 'generated_at' => null, 'task' => null, 'schema' => null];
+        $empty = ['delivery_ref' => null, 'provider' => null, 'generated_at' => null, 'task' => null, 'schema' => null, 'market_context' => null];
         $data = self::decode($raw);
         if (! is_array($data)) {
             return ['ok' => false, 'error' => 'The delivery is not valid JSON.', 'meta' => $empty, 'records' => [], 'canonical_hash' => null];
@@ -66,6 +74,8 @@ final class AiSignalNormalizer
             'generated_at' => self::text($envelope['generated_at'] ?? ($envelope['run_at'] ?? null), 40),
             'task' => self::text($envelope['task'] ?? ($envelope['task_name'] ?? null), 191),
             'schema' => self::text($envelope['schema'] ?? null, 60),
+            // The Market Context the whole delivery was made for (a record may carry its own `market_context`). Only passed on, never read into or completed.
+            'market_context' => is_array($envelope['market_context'] ?? null) ? $envelope['market_context'] : null,
         ];
         // A "source" that is a URL or a sentence is not a provider name; only a short word we recognise is used as one.
         if ($meta['provider'] !== null && AiSignalProviders::normaliseName($meta['provider']) === null) {
@@ -129,6 +139,9 @@ final class AiSignalNormalizer
             if (isset($out[$f]) && is_string($out[$f])) {
                 $out[$f] = self::enumValue($out[$f]);
             }
+        }
+        if (is_string($out['fetch_level'] ?? null)) {
+            $out['fetch_level'] = self::FETCH_LEVEL_ALIASES[$out['fetch_level']] ?? $out['fetch_level'];
         }
         if (is_array($out['buyer'] ?? null) && isset($out['buyer']['type']) && is_string($out['buyer']['type'])) {
             $out['buyer']['type'] = self::enumValue($out['buyer']['type']);

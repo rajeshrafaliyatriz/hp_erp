@@ -43,8 +43,36 @@ class SyncDataConnectorJob implements ShouldQueue
         public readonly int $connectorId,
         public readonly int $syncId,
         public readonly ?int $userId,
+        /**
+         * The Market Context of THIS sync, when the person who started it gave one: ['assigned' => bool, 'scope' => {customer_model, offer_id, region_scope}|null].
+         * None (a scheduled sync, or a sync started without one) = the context the connector is configured with; a connector is never locked to one market.
+         */
+        public readonly ?array $context = null,
     ) {
         $this->onQueue((string) config('signals.queue', 'signals'));
+    }
+
+    /**
+     * The scope this sync's sources are stored with: its own context when it has one (an invalid or incomplete one means NO context: the signals are saved
+     * Unassigned), otherwise what the connector is configured with. A customer type that is not one of the three is no context: nothing is defaulted.
+     *
+     * @return array{customer_model: ?string, offer_id: ?string, region_scope: ?array}
+     */
+    private function sourceScope(DataConnector $connector): array
+    {
+        if ($this->context !== null) {
+            $scope = $this->context['assigned'] ?? false ? ($this->context['scope'] ?? null) : null;
+
+            return $scope === null
+                ? ['customer_model' => null, 'offer_id' => null, 'region_scope' => null]
+                : ['customer_model' => $scope['customer_model'] ?? null, 'offer_id' => $scope['offer_id'] ?? null,
+                    'region_scope' => isset($scope['region_scope']) && is_string($scope['region_scope']) ? json_decode($scope['region_scope'], true) : null];
+        }
+
+        return [
+            'customer_model' => in_array($connector->customer_model, ['b2b', 'b2c', 'b2g'], true) ? $connector->customer_model : null,
+            'offer_id' => $connector->offer_id, 'region_scope' => $connector->region_scope,
+        ];
     }
 
     public function backoff(): array
@@ -153,7 +181,7 @@ class SyncDataConnectorJob implements ShouldQueue
 
                         continue;
                     }
-                    $source = $ingestion->ingestSocialContent($connector, $sync, $item, $this->userId);
+                    $source = $ingestion->ingestSocialContent($connector, $sync, $item, $this->userId, $this->sourceScope($connector));
                     if ($source) {
                         $pending[] = $source;
                     } else {
@@ -200,9 +228,10 @@ class SyncDataConnectorJob implements ShouldQueue
                 $source->forceFill([
                     'content_hash' => $hash,
                     'product_key' => $product,
-                    'offer_id' => $connector->offer_id,
-                    'customer_model' => $connector->customer_model ?: 'b2b',
-                    'region_scope' => $connector->region_scope,
+                    'offer_id' => $this->sourceScope($connector)['offer_id'],
+                    'customer_model' => $this->sourceScope($connector)['customer_model'],
+                    'region_scope' => $this->sourceScope($connector)['region_scope'],
+                    'source_platform' => $connector->type,
                     'connector_id' => $connector->id,
                     'connector_sync_id' => $sync->id,
                 ])->save();

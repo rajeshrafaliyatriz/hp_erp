@@ -1,0 +1,10 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-15 13:01
+baseline (no mutation): OK (528 tests, 2091 assertions)
+
+QR-15 CAUGHT               a role is said with the wrong article again ("a employee", "a HR manager")
+        by: test_a_role_is_said_the_way_a_person_says_it
+QR-16 CAUGHT               HR is written in lower case again ("an hr manager")
+        by: test_a_role_is_said_the_way_a_person_says_it
+
+TOTAL: CAUGHT 2, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

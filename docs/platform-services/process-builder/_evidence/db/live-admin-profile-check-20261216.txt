@@ -1,0 +1,13 @@
+connection: live, version 10.1.48-MariaDB
+organisations (school_setup rows): 25
+organisations WITHOUT a profile the catalogue would take as the administrator: 0
+--- organisation 6
+  16 | Admin | 'administrator'  <-- found as the administrator
+  17 | Employee | 'employee'
+  18 | HR | 'hr_manager'
+  46 | Reporting Manager | 'reporting_manager'
+  47 | Department Head | 'department_head'
+  48 | HR Executive | 'hr_executive'
+  49 | Executive | 'executive'
+  50 | Auditor | 'auditor'
+  51 | Recruiter | 'recruiter'

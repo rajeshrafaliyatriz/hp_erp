@@ -4,6 +4,7 @@ namespace App\Services\TaskManagement;
 
 use App\Http\Controllers\Api\TaskManagement\NotificationController;
 use App\Support\SubjectAuthority;
+use App\Support\TaskManagement\ApiTime;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -93,6 +94,16 @@ class DeadlineExtensionService
 
         if (!$approving && ($remarks === null || $remarks === '')) {
             return ['ok' => false, 'code' => 422, 'message' => 'Say why the request is declined: the requester is owed a reason.'];
+        }
+
+        // A request filed before the task became linked, or on a date the record owns, would hand the task a date the next sweep takes back (or give an ongoing one a date).
+        if ($approving) {
+            $linked = app(LinkedTaskService::class);
+            $refusal = $linked->ongoingRefusal((int) $task->sub_institute_id, (int) $extension->task_id, 'extension')
+                ?? $linked->sourceOwnedRefusal((int) $task->sub_institute_id, (int) $extension->task_id, ['task_date' => $extension->requested_date]);
+            if ($refusal !== null) {
+                return ['ok' => false, 'code' => 422, 'message' => $refusal];
+            }
         }
 
         $applied = DB::transaction(function () use ($context, $extension, $task, $approving, $remarks) {
@@ -403,9 +414,10 @@ class DeadlineExtensionService
             'age_days' => $pending && $created ? (int) $created->diffInDays(now()) : null,
             'decided_by_id' => $row->decided_by ? (string) $row->decided_by : null,
             'decided_by' => $this->name($row->dc_first, $row->dc_middle, $row->dc_last),
-            'decided_on' => $row->decided_on,
+            // ISO with an offset, so no browser has to guess the zone of the stored wall clock (Bug 1.2.1). The CSV export carries the same values.
+            'decided_on' => ApiTime::iso($row->decided_on),
             'decision_remarks' => $row->decision_remarks,
-            'created_at' => $row->created_at,
+            'created_at' => ApiTime::iso($row->created_at),
             'can_decide' => $pending && ($privileged || (int) $row->task_allocated === $userId),
             'can_withdraw' => $pending && (int) $row->requested_by === $userId,
         ];

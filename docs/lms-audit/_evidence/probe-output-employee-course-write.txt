@@ -1,0 +1,33 @@
+PHPUnit 11.5.55 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\MILAN\Downloads\hp_erp\phpunit.xml
+
+
+[probe] employee, NO menu right: POST /lms/courses       -> HTTP 403  {"status":false,"message":"You do not have permission to perform this action."}
+.
+[probe] administrator: POST /lms/courses                 -> HTTP 201  {"status":true,"message":"Course created successfully","data":{"id":51,"subject_id":null,"standard_id":1,"allow_grades":"Yes","elective_subject":"No","proficiency":null,"display_name":"ZZ probe course","subject_code":null,"subject_type":null,"short_name":null,
+.
+[probe] employee, VIEW on Course Builder: POST /lms/courses -> HTTP 201  {"status":true,"message":"Course created successfully","data":{"id":51,"subject_id":null,"standard_id":1,"allow_grades":"Yes","elective_subject":"No","proficiency":null,"display_name":"ZZ probe course","subject_code":null,"subject_type":null,"short_name":null,
+[41;37mF[0m
+[probe] employee, VIEW on Course Builder: PUT /lms/courses/50 -> HTTP 200  {"status":true,"message":"Course updated successfully","data":{"id":50,"subject_id":null,"standard_id":1,"allow_grades":null,"elective_subject":null,"proficiency":null,"display_name":"ZZ probe course","subject_code":null,"subject_type":null,"short_name":null,"
+[41;37mF[0m                                                                4 / 4 (100%)
+
+Time: 00:01.055, Memory: 82.00 MB
+
+There were 2 failures:
+
+1) LmsAuditProbes\EmployeeCourseWriteProbeTest::test_employee_with_only_view_on_course_builder_cannot_create_a_course
+Secure behaviour is 403; any other status means the gate let an Employee reach course creation.
+Failed asserting that 201 is identical to 403.
+
+C:\Users\MILAN\Downloads\hp_erp\Docs\lms-audit\_evidence\probes\EmployeeCourseWriteProbeTest.php:163
+
+2) LmsAuditProbes\EmployeeCourseWriteProbeTest::test_employee_with_only_view_on_course_builder_cannot_edit_a_course
+Secure behaviour is 403; any other status means the gate let an Employee reach course editing.
+Failed asserting that 200 is identical to 403.
+
+C:\Users\MILAN\Downloads\hp_erp\Docs\lms-audit\_evidence\probes\EmployeeCourseWriteProbeTest.php:170
+
+[37;41mFAILURES![0m
+[37;41mTests: 4[0m[37;41m, Assertions: 5[0m[37;41m, Failures: 2[0m[37;41m.[0m

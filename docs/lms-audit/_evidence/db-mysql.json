@@ -1,0 +1,1789 @@
+{
+    "connection": "mysql",
+    "captured_at": "2026-12-09T05:35:45+00:00",
+    "server": {
+        "version": "10.11.9-MariaDB-log",
+        "db": "hp_erp",
+        "host": "web.triz.co.in"
+    },
+    "menu_roots": [
+        4
+    ],
+    "menu_lms_rows": [
+        {
+            "id": 4,
+            "menu_name": "LMS",
+            "parent_id": 0,
+            "level": 1,
+            "page_type": "",
+            "access_link": "/module/lms",
+            "icon": "mdi mdi-school-outline",
+            "status": 1,
+            "sort_order": 4,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 74,
+            "menu_name": "Learning",
+            "parent_id": 4,
+            "level": 2,
+            "page_type": "blade",
+            "access_link": "/module/lms/learning",
+            "icon": "",
+            "status": 1,
+            "sort_order": 1,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 75,
+            "menu_name": "Training & Records",
+            "parent_id": 4,
+            "level": 2,
+            "page_type": "",
+            "access_link": "/module/lms/training-and-records",
+            "icon": "",
+            "status": 1,
+            "sort_order": 2,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 76,
+            "menu_name": "Administration",
+            "parent_id": 4,
+            "level": 2,
+            "page_type": "",
+            "access_link": "/module/lms/administration",
+            "icon": "",
+            "status": 1,
+            "sort_order": 3,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 77,
+            "menu_name": "Assesment library",
+            "parent_id": 4,
+            "level": 2,
+            "page_type": "blade",
+            "access_link": "/module/lms/assesment-library",
+            "icon": "",
+            "status": 0,
+            "sort_order": 4,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 78,
+            "menu_name": "Skill Assessment",
+            "parent_id": 4,
+            "level": 2,
+            "page_type": "",
+            "access_link": "/module/lms/skill-assessment",
+            "icon": "",
+            "status": 0,
+            "sort_order": 5,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 79,
+            "menu_name": "Career Explorer",
+            "parent_id": 4,
+            "level": 2,
+            "page_type": "",
+            "access_link": "/module/lms/career-explorer",
+            "icon": "",
+            "status": 0,
+            "sort_order": 6,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 155,
+            "menu_name": "Assessments",
+            "parent_id": 4,
+            "level": 2,
+            "page_type": "page",
+            "access_link": "/module/lms/assessments",
+            "icon": null,
+            "status": 1,
+            "sort_order": 7,
+            "sub_institute_id": null,
+            "menu_type": null,
+            "deleted_at": null
+        },
+        {
+            "id": 327,
+            "menu_name": "Platform Services",
+            "parent_id": 4,
+            "level": 2,
+            "page_type": null,
+            "access_link": "/platform-services/workflow?module=lms",
+            "icon": "",
+            "status": 0,
+            "sort_order": 8,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 481,
+            "menu_name": "Simulation Learning",
+            "parent_id": 4,
+            "level": 2,
+            "page_type": "page",
+            "access_link": "/module/lms/simulation-learning",
+            "icon": "FlaskConical",
+            "status": 1,
+            "sort_order": 9,
+            "sub_institute_id": null,
+            "menu_type": null,
+            "deleted_at": null
+        },
+        {
+            "id": 125,
+            "menu_name": "LMS Report",
+            "parent_id": 6,
+            "level": 2,
+            "page_type": "",
+            "access_link": "/module/reports/lms-report",
+            "icon": "",
+            "status": 1,
+            "sort_order": 9,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 80,
+            "menu_name": "Learning Dashboard",
+            "parent_id": 74,
+            "level": 3,
+            "page_type": "page",
+            "access_link": "/module/lms/learning/learning-dashboard",
+            "icon": "mdi mdi-alpha-s-circle",
+            "status": 1,
+            "sort_order": 1,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 182,
+            "menu_name": "Learning Catalog",
+            "parent_id": 74,
+            "level": 3,
+            "page_type": "page",
+            "access_link": "/module/lms/learning/learning-catalog",
+            "icon": "mdi mdi-alpha-s-circle",
+            "status": 1,
+            "sort_order": 2,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 209,
+            "menu_name": "My Learning",
+            "parent_id": 74,
+            "level": 3,
+            "page_type": "page",
+            "access_link": "/module/lms/learning/my-learning",
+            "icon": "mdi mdi-alpha-s-circle",
+            "status": 1,
+            "sort_order": 3,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 301,
+            "menu_name": "My Assessment",
+            "parent_id": 74,
+            "level": 3,
+            "page_type": null,
+            "access_link": "/module/lms/learning/my-assessment",
+            "icon": "ClipboardCheck",
+            "status": 1,
+            "sort_order": 4,
+            "sub_institute_id": null,
+            "menu_type": null,
+            "deleted_at": null
+        },
+        {
+            "id": 81,
+            "menu_name": "Assignments",
+            "parent_id": 75,
+            "level": 3,
+            "page_type": "",
+            "access_link": "/module/lms/training-and-records/assignments",
+            "icon": "",
+            "status": 1,
+            "sort_order": 1,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 82,
+            "menu_name": "Sessions & Calendar",
+            "parent_id": 75,
+            "level": 3,
+            "page_type": "",
+            "access_link": "/module/lms/training-and-records/sessions-and-calendar",
+            "icon": "",
+            "status": 1,
+            "sort_order": 2,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 83,
+            "menu_name": "Certifications & Records",
+            "parent_id": 75,
+            "level": 3,
+            "page_type": "",
+            "access_link": "/module/lms/training-and-records/certifications-and-records",
+            "icon": "",
+            "status": 1,
+            "sort_order": 3,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 475,
+            "menu_name": "Capability Gap Inbox",
+            "parent_id": 75,
+            "level": 3,
+            "page_type": null,
+            "access_link": "/module/lms/training-and-records/capability-gap-inbox",
+            "icon": "",
+            "status": 1,
+            "sort_order": 3,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 84,
+            "menu_name": "Course Builder",
+            "parent_id": 76,
+            "level": 3,
+            "page_type": "",
+            "access_link": "/module/lms/administration/course-builder",
+            "icon": "",
+            "status": 1,
+            "sort_order": 1,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 85,
+            "menu_name": "Administration & Governance",
+            "parent_id": 76,
+            "level": 3,
+            "page_type": "blade",
+            "access_link": "/module/lms/administration/administration-and-governance",
+            "icon": "",
+            "status": 1,
+            "sort_order": 2,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 86,
+            "menu_name": "Assessment List",
+            "parent_id": 77,
+            "level": 3,
+            "page_type": "page",
+            "access_link": "/module/lms/assesment-library/assessment-list",
+            "icon": "",
+            "status": 1,
+            "sort_order": 1,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 87,
+            "menu_name": "Search skill",
+            "parent_id": 78,
+            "level": 3,
+            "page_type": "",
+            "access_link": "/module/lms/skill-assessment/search-skill",
+            "icon": "",
+            "status": 1,
+            "sort_order": 1,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 88,
+            "menu_name": "Self skill rating",
+            "parent_id": 78,
+            "level": 3,
+            "page_type": "",
+            "access_link": "/module/lms/skill-assessment/self-skill-rating",
+            "icon": "",
+            "status": 1,
+            "sort_order": 2,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 89,
+            "menu_name": "Career Awareness",
+            "parent_id": 79,
+            "level": 3,
+            "page_type": "",
+            "access_link": "/module/lms/career-explorer/career-awareness",
+            "icon": "",
+            "status": 1,
+            "sort_order": 1,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 90,
+            "menu_name": "Intrest Profiler",
+            "parent_id": 79,
+            "level": 3,
+            "page_type": "",
+            "access_link": "/module/lms/career-explorer/intrest-profiler",
+            "icon": "",
+            "status": 1,
+            "sort_order": 2,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 91,
+            "menu_name": "Knowing Yourself",
+            "parent_id": 79,
+            "level": 3,
+            "page_type": "",
+            "access_link": "/module/lms/career-explorer/knowing-yourself",
+            "icon": "",
+            "status": 1,
+            "sort_order": 3,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 92,
+            "menu_name": "Career Explorer",
+            "parent_id": 79,
+            "level": 3,
+            "page_type": "",
+            "access_link": "/module/lms/career-explorer/career-explorer",
+            "icon": "",
+            "status": 1,
+            "sort_order": 4,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 151,
+            "menu_name": "Employee Analysis Report",
+            "parent_id": 125,
+            "level": 3,
+            "page_type": "blade",
+            "access_link": "/module/reports/lms-report/employee-analysis-report",
+            "icon": "",
+            "status": 1,
+            "sort_order": 1,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 152,
+            "menu_name": "Quiz Progress Report",
+            "parent_id": 125,
+            "level": 3,
+            "page_type": "blade",
+            "access_link": "/module/reports/lms-report/quiz-progress-report",
+            "icon": "",
+            "status": 1,
+            "sort_order": 2,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        },
+        {
+            "id": 153,
+            "menu_name": "Question wise Report",
+            "parent_id": 125,
+            "level": 3,
+            "page_type": "blade",
+            "access_link": "/module/reports/lms-report/question-wise-report",
+            "icon": "",
+            "status": 1,
+            "sort_order": 3,
+            "sub_institute_id": null,
+            "menu_type": "",
+            "deleted_at": null
+        }
+    ],
+    "menu_total_rows": 284,
+    "rights_by_profile_name": [
+        {
+            "menu_id": 4,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 12,
+            "view_allow": "12",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 4,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 4,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 4,
+            "profile_name": "HR Executive",
+            "role_key": "hr_executive",
+            "profiles_with_row": 2,
+            "view_allow": "2",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 74,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 12,
+            "view_allow": "12",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 74,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 74,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 74,
+            "profile_name": "HR Executive",
+            "role_key": "hr_executive",
+            "profiles_with_row": 1,
+            "view_allow": "1",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 75,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 11,
+            "view_allow": "11",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 75,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 75,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 75,
+            "profile_name": "HR Executive",
+            "role_key": "hr_executive",
+            "profiles_with_row": 2,
+            "view_allow": "2",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 76,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 11,
+            "view_allow": "11",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 76,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 8,
+            "view_allow": "8",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 76,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 80,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 11,
+            "view_allow": "11",
+            "view_deny": null,
+            "can_add": "2",
+            "can_edit": "2",
+            "can_delete": "2"
+        },
+        {
+            "menu_id": 80,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 80,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 81,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 11,
+            "view_allow": "11",
+            "view_deny": null,
+            "can_add": "2",
+            "can_edit": "2",
+            "can_delete": "2"
+        },
+        {
+            "menu_id": 81,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 81,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 82,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 11,
+            "view_allow": "11",
+            "view_deny": null,
+            "can_add": "2",
+            "can_edit": "2",
+            "can_delete": "2"
+        },
+        {
+            "menu_id": 82,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 82,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 83,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 11,
+            "view_allow": "11",
+            "view_deny": null,
+            "can_add": "2",
+            "can_edit": "2",
+            "can_delete": "2"
+        },
+        {
+            "menu_id": 83,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 83,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 84,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 11,
+            "view_allow": "11",
+            "view_deny": null,
+            "can_add": "2",
+            "can_edit": "2",
+            "can_delete": "2"
+        },
+        {
+            "menu_id": 84,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 8,
+            "view_allow": "8",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 84,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 85,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 11,
+            "view_allow": "11",
+            "view_deny": null,
+            "can_add": "2",
+            "can_edit": "2",
+            "can_delete": "2"
+        },
+        {
+            "menu_id": 85,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 8,
+            "view_allow": "8",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 85,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 86,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 7,
+            "view_allow": "7",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 86,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 8,
+            "view_allow": "8",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 86,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 9,
+            "view_allow": "9",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 87,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 7,
+            "view_allow": "7",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 87,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 8,
+            "view_allow": "8",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 87,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 9,
+            "view_allow": "9",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 88,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 7,
+            "view_allow": "7",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 88,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 8,
+            "view_allow": "8",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 88,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 9,
+            "view_allow": "9",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 89,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 7,
+            "view_allow": "7",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 89,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 8,
+            "view_allow": "8",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 89,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 9,
+            "view_allow": "9",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 90,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 7,
+            "view_allow": "7",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 90,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 8,
+            "view_allow": "8",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 90,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 9,
+            "view_allow": "9",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 91,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 7,
+            "view_allow": "7",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 91,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 8,
+            "view_allow": "8",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 91,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 9,
+            "view_allow": "9",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 92,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 7,
+            "view_allow": "7",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 92,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 8,
+            "view_allow": "8",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 92,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 9,
+            "view_allow": "9",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 125,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 1,
+            "view_allow": "2",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 125,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 2,
+            "view_allow": "3",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 151,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 1,
+            "view_allow": "2",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 151,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 2,
+            "view_allow": "3",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 152,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 1,
+            "view_allow": "2",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 152,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 2,
+            "view_allow": "3",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 153,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 1,
+            "view_allow": "2",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 153,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 2,
+            "view_allow": "3",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 155,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 11,
+            "view_allow": "11",
+            "view_deny": null,
+            "can_add": "2",
+            "can_edit": "2",
+            "can_delete": "2"
+        },
+        {
+            "menu_id": 155,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 10,
+            "view_allow": "8",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 155,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "2",
+            "can_edit": "2",
+            "can_delete": "2"
+        },
+        {
+            "menu_id": 155,
+            "profile_name": "HR Executive",
+            "role_key": "hr_executive",
+            "profiles_with_row": 2,
+            "view_allow": "2",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 182,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 12,
+            "view_allow": "12",
+            "view_deny": null,
+            "can_add": "3",
+            "can_edit": "3",
+            "can_delete": "3"
+        },
+        {
+            "menu_id": 182,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 182,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 209,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 12,
+            "view_allow": "12",
+            "view_deny": null,
+            "can_add": "3",
+            "can_edit": "3",
+            "can_delete": "3"
+        },
+        {
+            "menu_id": 209,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 209,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 301,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 5,
+            "view_allow": "6",
+            "view_deny": null,
+            "can_add": "4",
+            "can_edit": "4",
+            "can_delete": "3"
+        },
+        {
+            "menu_id": 301,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 2,
+            "view_allow": "3",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 301,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 2,
+            "view_allow": "3",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 301,
+            "profile_name": "HR Executive",
+            "role_key": "hr_executive",
+            "profiles_with_row": 1,
+            "view_allow": "1",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 327,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 14,
+            "view_allow": "14",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 475,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 11,
+            "view_allow": "11",
+            "view_deny": null,
+            "can_add": "2",
+            "can_edit": "2",
+            "can_delete": "2"
+        },
+        {
+            "menu_id": 475,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 10,
+            "view_allow": "8",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 475,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 10,
+            "view_allow": "10",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 475,
+            "profile_name": "HR Executive",
+            "role_key": "hr_executive",
+            "profiles_with_row": 2,
+            "view_allow": "2",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 481,
+            "profile_name": "Admin",
+            "role_key": "administrator",
+            "profiles_with_row": 3,
+            "view_allow": "3",
+            "view_deny": null,
+            "can_add": "3",
+            "can_edit": "3",
+            "can_delete": "3"
+        },
+        {
+            "menu_id": 481,
+            "profile_name": "Employee",
+            "role_key": "employee",
+            "profiles_with_row": 2,
+            "view_allow": "2",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        },
+        {
+            "menu_id": 481,
+            "profile_name": "HR",
+            "role_key": "hr_manager",
+            "profiles_with_row": 2,
+            "view_allow": "2",
+            "view_deny": null,
+            "can_add": "0",
+            "can_edit": "0",
+            "can_delete": "0"
+        }
+    ],
+    "profiles_by_role_key": [
+        {
+            "role_key": "hr_manager",
+            "profiles": 18
+        },
+        {
+            "role_key": "administrator",
+            "profiles": 18
+        },
+        {
+            "role_key": "employee",
+            "profiles": 18
+        },
+        {
+            "role_key": "(NULL)",
+            "profiles": 9
+        },
+        {
+            "role_key": "department_head",
+            "profiles": 6
+        },
+        {
+            "role_key": "executive",
+            "profiles": 6
+        },
+        {
+            "role_key": "reporting_manager",
+            "profiles": 6
+        },
+        {
+            "role_key": "recruiter",
+            "profiles": 6
+        },
+        {
+            "role_key": "hr_executive",
+            "profiles": 6
+        },
+        {
+            "role_key": "auditor",
+            "profiles": 6
+        }
+    ],
+    "individual_rights_on_lms_menus": [],
+    "counts": {
+        "sub_std_map": {
+            "total": 98,
+            "not_deleted": 97
+        },
+        "chapter_master": {
+            "total": 187,
+            "not_deleted": 168
+        },
+        "content_master": {
+            "total": 198,
+            "not_deleted": 197
+        },
+        "lms_course_settings": {
+            "total": 8,
+            "not_deleted": 8
+        },
+        "lms_course_prerequisites": {
+            "total": 0,
+            "not_deleted": 0
+        },
+        "course_jobrole_map": {
+            "total": 71
+        },
+        "course_competency_map": {
+            "total": 77
+        },
+        "question_paper": {
+            "total": 87,
+            "not_deleted": 87
+        },
+        "lms_course_enroll": {
+            "total": 1496,
+            "not_deleted": 1496
+        },
+        "lms_assignments": {
+            "total": 61,
+            "not_deleted": 60
+        },
+        "lms_content_progress": {
+            "total": 22,
+            "not_deleted": 22
+        },
+        "lms_quiz_attempt": {
+            "total": 9,
+            "not_deleted": 9
+        },
+        "lms_quiz_response": {
+            "total": 60
+        },
+        "lms_certificates": {
+            "total": 3,
+            "not_deleted": 3
+        },
+        "lms_virtual_classroom": {
+            "total": 2,
+            "not_deleted": 2
+        },
+        "lms_session_registrations": {
+            "total": 4,
+            "not_deleted": 4
+        },
+        "lms_course_alerts": {
+            "total": 0,
+            "not_deleted": 0
+        },
+        "lms_course_competency_effectiveness": {
+            "total": 5
+        },
+        "lms_user_achievement": {
+            "total": 0
+        },
+        "lms_achievements": {
+            "total": 4
+        },
+        "lms_content_notes": {
+            "total": 4,
+            "not_deleted": 4
+        },
+        "lms_course_discussions": {
+            "total": 4,
+            "not_deleted": 3
+        },
+        "lms_course_discussion_replies": {
+            "total": 1,
+            "not_deleted": 1
+        },
+        "lms_trainers": {
+            "total": 1,
+            "not_deleted": 1
+        },
+        "lms_vendors": {
+            "total": 0,
+            "not_deleted": 0
+        },
+        "lms_integrations": {
+            "total": 0,
+            "not_deleted": 0
+        },
+        "ai_course_outlines": {
+            "total": 60,
+            "not_deleted": 60
+        },
+        "g2g_simulation": {
+            "total": 10,
+            "not_deleted": 5
+        },
+        "g2g_simulation_version": {
+            "total": 26
+        },
+        "g2g_simulation_tenant": {
+            "total": 0
+        },
+        "g2g_simulation_progress": {
+            "total": 9
+        },
+        "g2g_simulation_asset": {
+            "total": 88,
+            "not_deleted": 88
+        },
+        "capability_course_requests": {
+            "total": 0,
+            "not_deleted": 0
+        },
+        "capability_course_request_subjects": {
+            "total": 0
+        },
+        "suggested_course": {
+            "total": 12,
+            "not_deleted": 12
+        },
+        "g2g_event": {
+            "total": 7477
+        },
+        "g2g_event_delivery": {
+            "total": 5748
+        },
+        "s_competency_certifications": {
+            "total": 474,
+            "not_deleted": 468
+        },
+        "s_competency_certification_requirements": {
+            "total": 23,
+            "not_deleted": 23
+        },
+        "certification_competency_map": {
+            "total": 0
+        },
+        "certification_type": {
+            "total": 0,
+            "not_deleted": 0
+        }
+    },
+    "enroll_by_status": [
+        {
+            "status": "in-progress",
+            "n": 7
+        },
+        {
+            "status": "completed",
+            "n": 9
+        },
+        {
+            "status": "enrolled",
+            "n": 1480
+        }
+    ],
+    "enroll_by_tenant_top": [
+        {
+            "sub_institute_id": 3,
+            "n": 1342
+        },
+        {
+            "sub_institute_id": 7,
+            "n": 103
+        },
+        {
+            "sub_institute_id": 1,
+            "n": 33
+        },
+        {
+            "sub_institute_id": 6,
+            "n": 6
+        },
+        {
+            "sub_institute_id": 19,
+            "n": 4
+        },
+        {
+            "sub_institute_id": 13,
+            "n": 3
+        },
+        {
+            "sub_institute_id": 20,
+            "n": 3
+        },
+        {
+            "sub_institute_id": 21,
+            "n": 2
+        }
+    ],
+    "assignments_by_status": [
+        {
+            "status": "In Progress",
+            "approval_status": "approved",
+            "source": "competency",
+            "n": 17
+        },
+        {
+            "status": "Completed",
+            "approval_status": "approved",
+            "source": "competency",
+            "n": 16
+        },
+        {
+            "status": "Not Started",
+            "approval_status": "approved",
+            "source": "competency",
+            "n": 14
+        },
+        {
+            "status": "Overdue",
+            "approval_status": "approved",
+            "source": "competency",
+            "n": 4
+        },
+        {
+            "status": "Completed",
+            "approval_status": "approved",
+            "source": null,
+            "n": 4
+        },
+        {
+            "status": "Not Started",
+            "approval_status": "approved",
+            "source": null,
+            "n": 3
+        },
+        {
+            "status": "In Progress",
+            "approval_status": "approved",
+            "source": null,
+            "n": 2
+        }
+    ],
+    "quiz_attempts_by_status": [
+        {
+            "status": "in-progress",
+            "passed": null,
+            "n": 2
+        },
+        {
+            "status": "submitted",
+            "passed": 0,
+            "n": 4
+        },
+        {
+            "status": "submitted",
+            "passed": 1,
+            "n": 3
+        }
+    ],
+    "certificates_by_status": [
+        {
+            "status": "active",
+            "n": 3
+        }
+    ],
+    "sessions_registrations": [
+        {
+            "status": "registered",
+            "n": 2
+        },
+        {
+            "status": "attended",
+            "n": 1
+        },
+        {
+            "status": "cancelled",
+            "n": 1
+        }
+    ],
+    "course_status": [
+        {
+            "status": 0,
+            "n": 3
+        },
+        {
+            "status": 1,
+            "n": 94
+        }
+    ],
+    "invariants": {
+        "enrol_course_missing_or_deleted": {
+            "n": 1
+        },
+        "enrol_foreign_tenant": {
+            "n": 0
+        },
+        "enrol_duplicate_user_course": {
+            "n": 3
+        },
+        "enrol_user_missing": {
+            "n": 0
+        },
+        "assignment_without_enrolment": {
+            "n": 0
+        },
+        "assignment_course_missing_or_deleted": {
+            "n": 0
+        },
+        "completed_enrolment_without_any_progress_row": {
+            "n": 5
+        },
+        "progress_row_content_missing_or_deleted": {
+            "n": 8
+        },
+        "progress_row_course_mismatch": {
+            "n": 0
+        },
+        "certificate_without_completed_enrolment": {
+            "n": 0
+        },
+        "active_courses_with_zero_lessons": {
+            "n": 44
+        },
+        "active_courses_total": {
+            "n": 94
+        },
+        "course_deleted_but_enrolments_remain": {
+            "n": 1
+        },
+        "course_inactive_but_enrolments_remain": {
+            "n": 0
+        },
+        "settings_rows_vs_courses": {
+            "settings": 8,
+            "prerequisites": 0
+        },
+        "competency_map_course_deleted": {
+            "n": 21
+        },
+        "sessions_without_course": {
+            "n": 1
+        },
+        "completion_events_vs_completed_enrolments": {
+            "course_completed_events": 0,
+            "completed_enrolments": 9,
+            "certificates": 3
+        }
+    },
+    "events_by_type": [
+        {
+            "type": "learning_assignment.changed",
+            "n": 6,
+            "first_at": "2026-10-10 09:28:09.997",
+            "last_at": "2026-10-10 09:33:05.547"
+        },
+        {
+            "type": "certification.expiring",
+            "n": 5,
+            "first_at": "2026-08-11 11:46:55.075",
+            "last_at": "2026-10-10 09:33:04.167"
+        }
+    ],
+    "events_total": {
+        "n": 7477,
+        "first_at": "2026-08-11 11:46:55.075",
+        "last_at": "2026-12-09 05:35:34.014"
+    },
+    "migrations_total": 704
+}

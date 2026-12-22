@@ -1,0 +1,6 @@
+== mysql (202.47.117.220) mode=dry 2026-12-15 10:43:45 UTC
+menu row id: 518
+profiles that are HR managers, department heads or reporting managers: 36 {"hr_manager":20,"reporting_manager":8,"department_head":8}
+of which already hold a row on My approvals (left alone): 0
+rows to insert: 36 {"hr_manager":20,"reporting_manager":8,"department_head":8}
+table engine: InnoDB

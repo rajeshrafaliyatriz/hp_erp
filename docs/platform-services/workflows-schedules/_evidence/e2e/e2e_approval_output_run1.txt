@@ -1,0 +1,57 @@
+PASS preview of a workflow with an approval step has no problems                                          expected={} actual={}
+PASS preview says it in words                                                                             expected=True actual=True
+PASS the workflow is saved                                                                                expected=201 actual=201
+PASS it is switched on                                                                                    expected=200 actual=200
+PASS Run now answers 202                                                                                  expected=202 actual=202
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":0,"failed":0,"waiting":1,"skipped
+PASS the run is WAITING, not done                                                                         expected='waiting' actual='waiting'
+PASS its story says who it waits for, in words                                                            expected='Waiting for an HR manager to decide.' actual='Waiting for an HR manager to decide.'
+PASS and what happens next, without a clock time                                                          expected='It is waiting for a decision. It carries on as soon as someone answers.' actual='It is waiting for a decision. It carries on as soon as someone answers.'
+PASS the step after the question has not run                                                              expected='pending' actual='pending'
+PASS exactly one question was opened, filed as an automation step                                         expected=[('automation.approval', 'automation_step', 'pending', 'hr_manager')] actual=[('automation.approval', 'automation_step', 'pending', 'hr_manager')]
+PASS the HR manager was told in the app, once, with the link to the inbox                                 expected=[('Waiting for your decision: Approve the purchase', '/platform-services/my-approvals')] actual=[('Waiting for your decision: Approve the purchase', '/platform-services/my-approvals')]
+PASS an HR manager without the right to open My approvals gets 403                                        expected=403 actual=403
+      door granted to a_hr (profile 285)
+door granted to a_head (profile 286)
+PASS with the door open, the HR manager sees the question                                                 expected=(200, ['Approve the purchase']) actual=(200, ['Approve the purchase'])
+PASS and its details have the {{word}} filled in                                                          expected=True actual=True
+PASS a department head with the door open but not asked sees nothing                                      expected=(200, 0) actual=(200, 0)
+PASS an administrator sees every question of the organisation                                             expected=1 actual=1
+PASS an employee without the door gets 403                                                                expected=403 actual=403
+PASS another organisation's administrator sees none of it                                                 expected=0 actual=0
+PASS and cannot answer it: "not found"                                                                    expected=404 actual=404
+PASS a person who is not asked cannot answer it: "not found"                                              expected=404 actual=404
+PASS before the old sweep runs, nobody else's question is in the table (it sweeps every organisation)     expected='0' actual='0'
+     approvals:escalate --dry-run exit=0 [32mDry run - nothing will be written.[39m | +------+----------------------+--------+--------+------------+----+---------------------+ | |[32m step [39m|[32m subject              [39m|[32m tenant 
+PASS a dry run of the old sweep changes nothing                                                           expected=None actual=None
+     approvals:escalate exit=0 +------+----------------------+--------+--------+------------+----+---------------------+ | |[32m step [39m|[32m subject              [39m|[32m tenant [39m|[32m action [39m|[32m from       [39
+PASS the real old sweep stamped the reminder on the late question                                         expected=True actual=True
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":0,"failed":0,"waiting":1,"skipped
+PASS the workflow looked again, still waits, and sent ONE reminder notice                                 expected=('waiting', 1) actual=('waiting', 1)
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":0,"failed":0,"waiting":1,"skipped
+PASS looking again does not send it a second time                                                         expected=1 actual=1
+PASS the inbox says the person was reminded                                                               expected=True actual=True
+PASS a rejection without the reason that was asked for is refused                                         expected=(422, 'Say why, so the person who started this knows.') actual=(422, 'Say why, so the person who started this knows.')
+PASS a made-up answer is refused                                                                          expected=422 actual=422
+PASS an approval is recorded                                                                              expected=(200, 'Approved. The workflow carries on.') actual=(200, 'Approved. The workflow carries on.')
+PASS a second answer is a conflict                                                                        expected=409 actual=409
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":1,"failed":0,"waiting":0,"skipped
+PASS the workflow carried on and finished                                                                 expected='succeeded' actual='succeeded'
+PASS the step says who approved and why                                                                   expected='Approved by HrA WFTest: "Fine, go ahead."' actual='Approved by HrA WFTest: "Fine, go ahead."'
+PASS the step after it ran, exactly once                                                                  expected=1 actual=1
+PASS the inbox is empty again                                                                             expected=0 actual=0
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":0,"failed":0,"waiting":1,"skipped
+PASS a second run opens a second question                                                                 expected=1 actual=1
+PASS the rejection is recorded                                                                            expected=200 actual=200
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":1,"failed":0,"waiting":0,"skipped
+PASS a rejection ends the workflow there, as done (an answer, not an error)                               expected='succeeded' actual='succeeded'
+PASS and says who said no and why                                                                         expected=True actual=True
+PASS nothing after the rejected question ran                                                              expected=1 actual=1
+PASS the workflow is still switched on: a "no" is not a failure                                           expected='active' actual='active'
+     tick exit=0 tick: {"schedules":{"due":0,"fired":0,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":0,"failed":0,"waiting":1,"skipped
+PASS a third run waits                                                                                    expected='waiting' actual='waiting'
+PASS cancelling it works                                                                                  expected=200 actual=200
+PASS its question was withdrawn                                                                           expected=[] actual=[]
+PASS and it is gone from the inbox                                                                        expected=0 actual=0
+
+44 checks, 0 failed

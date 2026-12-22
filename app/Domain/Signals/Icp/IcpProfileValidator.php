@@ -476,7 +476,7 @@ final class IcpProfileValidator
 
                 continue;
             }
-            foreach (array_diff(array_keys($place), ['country', 'country_code', 'state', 'state_code', 'city', 'city_id', 'verified', 'source']) as $unknown) {
+            foreach (array_diff(array_keys($place), ['country', 'country_code', 'state', 'state_code', 'city', 'city_id', 'verified', 'source', 'zone']) as $unknown) {
                 $add("{$p}.{$unknown}", 'unknown setting (it would be ignored)');
             }
             foreach (['country', 'state', 'city'] as $level) {
@@ -490,6 +490,9 @@ final class IcpProfileValidator
             }
             if (isset($place['country_code']) && ! (is_string($place['country_code']) && preg_match('/^[A-Z]{2}$/', $place['country_code']))) {
                 $add("{$p}.country_code", 'a two-letter country code');
+            }
+            if (isset($place['zone']) && ! (is_string($place['zone']) && preg_match('/^[a-z_]{3,20}$/', $place['zone']))) {
+                $add("{$p}.zone", 'a zone code (north, central, east, west, south, north_east)');
             }
             if (isset($place['state_code']) && ! (is_string($place['state_code']) && preg_match('/^[A-Za-z0-9._-]{1,10}$/', $place['state_code']))) {
                 $add("{$p}.state_code", 'a state code');

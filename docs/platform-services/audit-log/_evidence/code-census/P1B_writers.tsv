@@ -1,0 +1,115 @@
+table	file	line	class	method	visibility	operation	via	in_txn_closure	swallow_try	catch_logs
+s_competency_activity_log	app/Console/Commands/CapabilityApproveExistingCommand.php	203	App\Console\Commands\CapabilityApproveExistingCommand	rollback	private	insert	query-builder	0	0	
+s_competency_activity_log	app/Console/Commands/CapabilityEngineRolloutCommand.php	309	App\Console\Commands\CapabilityEngineRolloutCommand	audit	private	insert	query-builder	0	0	
+department_process_run_events	app/Console/Commands/ScanDepartmentProcessDueSteps.php	105	App\Console\Commands\ScanDepartmentProcessDueSteps	flagDueSoon	private	insert	query-builder	0	0	
+g2g_opportunity_events	app/Console/Commands/SignalsDemoFixture.php	351	App\Console\Commands\SignalsDemoFixture	plan	private	insertGetId	query-builder	1	0	
+g2g_opportunity_events	app/Console/Commands/SignalsDemoFixture.php	391	App\Console\Commands\SignalsDemoFixture	rollback	private	delete	query-builder	1	0	
+g2g_opportunity_events	app/Console/Commands/SignalsMarketBatch.php	301	App\Console\Commands\SignalsMarketBatch	plan	private	insertGetId	query-builder	1	0	
+g2g_opportunity_events	app/Console/Commands/SignalsMarketBatch.php	341	App\Console\Commands\SignalsMarketBatch	rollback	private	delete	query-builder	1	0	
+ai_audit_logs	app/Domain/AI/Support/AiAuditLogger.php	81	App\Domain\AI\Support\AiAuditLogger	record	public	insertGetId	query-builder	0	1	SILENT
+ai_usage_events	app/Domain/AI/Support/AiUsageMeter.php	128	App\Domain\AI\Support\AiUsageMeter	record	public	insert	query-builder	0	1	logs
+g2g_agent_tool_calls	app/Domain/AgentGateway/AgentAudit.php	49	App\Domain\AgentGateway\AgentAudit	record	public	insertGetId	query-builder	0	0	
+task_management_calendar_events	app/Domain/Crm/Leads/LeadRelatedTransfer.php	51	App\Domain\Crm\Leads\LeadRelatedTransfer	move	public	update	query-builder	0	0	
+crm_inbound_events	app/Domain/Crm/Leads/LeadReplyAi.php	128	App\Domain\Crm\Leads\LeadReplyAi	record	private	update	query-builder	0	0	
+crm_inbound_events	app/Domain/Crm/Leads/LeadReplyProcessor.php	48	App\Domain\Crm\Leads\LeadReplyProcessor	process	public	insertGetId	query-builder	0	0	
+crm_inbound_events	app/Domain/Crm/Leads/LeadReplyProcessor.php	63	App\Domain\Crm\Leads\LeadReplyProcessor	process	public	update	query-builder	0	1	logs
+crm_inbound_events	app/Domain/Crm/Leads/LeadReplyProcessor.php	74	App\Domain\Crm\Leads\LeadReplyProcessor	process	public	update	query-builder	0	1	logs
+crm_inbound_events	app/Domain/Crm/Leads/LeadReplyProcessor.php	87	App\Domain\Crm\Leads\LeadReplyProcessor	process	public	update	query-builder	0	0	
+crm_opportunity_stage_history	app/Domain/Crm/Sales/OpportunityStageHistory.php	25	App\Domain\Crm\Sales\OpportunityStageHistory	record	public	insert	query-builder	0	0	
+crm_ticket_status_history	app/Domain/Crm/Support/TicketStatusLedger.php	75	App\Domain\Crm\Support\TicketStatusLedger	writeHistory	public	insert	query-builder	0	0	
+gtm_inbound_events	app/Domain/Gtm/Outreach/ReplyBounceProcessor.php	61	App\Domain\Gtm\Outreach\ReplyBounceProcessor	run	private	insertGetId	query-builder	0	0	
+gtm_inbound_events	app/Domain/Gtm/Outreach/ReplyBounceProcessor.php	76	App\Domain\Gtm\Outreach\ReplyBounceProcessor	run	private	update	query-builder	0	1	logs
+gtm_inbound_events	app/Domain/Gtm/Outreach/ReplyBounceProcessor.php	86	App\Domain\Gtm\Outreach\ReplyBounceProcessor	run	private	update	query-builder	0	1	logs
+gtm_inbound_events	app/Domain/Gtm/Outreach/ReplyBounceProcessor.php	97	App\Domain\Gtm\Outreach\ReplyBounceProcessor	run	private	update	query-builder	0	0	
+crm_opportunity_stage_history	app/Domain/Gtm/Workflows/WorkflowActions.php	459	App\Domain\Gtm\Workflows\WorkflowActions	setOpportunityStage	private	insert	query-builder	1	0	
+crm_quote_status_history	app/Domain/Gtm/Workflows/WorkflowActions.php	527	App\Domain\Gtm\Workflows\WorkflowActions	emailQuote	private	insert	query-builder	0	0	
+document_library_history	app/Domain/ProductMaster/Kit/ProductKit.php	241	App\Domain\ProductMaster\Kit\ProductKit	addFile	public	insert	query-builder	1	0	
+document_library_history	app/Domain/ProductMaster/Kit/ProductKit.php	336	App\Domain\ProductMaster\Kit\ProductKit	addFromLibrary	public	insert	query-builder	1	0	
+g2g_signal_scan_log	app/Domain/Signals/Market/MarketImporter.php	60	App\Domain\Signals\Market\MarketImporter	import	public	create	model ScanLog	0	0	
+g2g_opportunity_events	app/Domain/Signals/Market/MarketImporter.php	765	App\Domain\Signals\Market\MarketImporter	event	private	create	model OpportunityEvent	0	0	
+g2g_signal_scan_log	app/Domain/Signals/Opportunities/OpportunityResearcher.php	211	App\Domain\Signals\Opportunities\OpportunityResearcher	recordRejections	private	create	model ScanLog	0	1	logs
+g2g_opportunity_events	app/Domain/Signals/Opportunities/OpportunityResearcher.php	3049	App\Domain\Signals\Opportunities\OpportunityResearcher	linkAccounts	private	create	model OpportunityEvent	0	0	
+g2g_opportunity_events	app/Domain/Signals/Scholar/SignalDateCorrection.php	150	App\Domain\Signals\Scholar\SignalDateCorrection	apply	public	create	model OpportunityEvent	1	0	
+hrms_attendance_edits	app/Http/Controllers/Api/Attendance/AttendanceAdminController.php	174	App\Http\Controllers\Api\Attendance\AttendanceAdminController	correct	public	insertGetId	query-builder	1	0	
+hrms_attendance_edits	app/Http/Controllers/Api/Attendance/AttendanceRegularisationApiController.php	579	App\Http\Controllers\Api\Attendance\AttendanceRegularisationApiController	applyCorrection	private	insertGetId	query-builder	0	0	
+s_competency_activity_log	app/Http/Controllers/Api/Competency/Concerns/ResolvesCompetencyContext.php	265	App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext	logCompetencyActivity	protected	insert	query-builder	0	0	
+document_library_history	app/Http/Controllers/Api/Crm/Concerns/HasCrmDocuments.php	183	App\Http\Controllers\Api\Crm\Concerns\HasCrmDocuments	attachDocument	public	insert	query-builder	1	0	
+crm_invoice_status_history	app/Http/Controllers/Api/Crm/CrmInvoiceController.php	853	App\Http\Controllers\Api\Crm\CrmInvoiceController	writeStatusHistory	private	insert	query-builder	0	0	
+crm_purchase_order_status_history	app/Http/Controllers/Api/Crm/CrmPurchaseOrderController.php	325	App\Http\Controllers\Api\Crm\CrmPurchaseOrderController	changeStage	public	insert	query-builder	0	0	
+crm_quote_status_history	app/Http/Controllers/Api/Crm/CrmQuoteController.php	688	App\Http\Controllers\Api\Crm\CrmQuoteController	maybeWriteQuoteStatusHistory	private	insert	query-builder	0	0	
+crm_sales_order_status_history	app/Http/Controllers/Api/Crm/CrmSalesOrderController.php	674	App\Http\Controllers\Api\Crm\CrmSalesOrderController	maybeWriteStatusHistory	private	insert	query-builder	0	0	
+crm_sms_log	app/Http/Controllers/Api/Crm/CrmSmsController.php	323	App\Http\Controllers\Api\Crm\CrmSmsController	logAttempt	private	insertGetId	query-builder	0	0	
+crm_sms_log	app/Http/Controllers/Api/Crm/CrmWhatsappController.php	70	App\Http\Controllers\Api\Crm\CrmWhatsappController	send	public	insert	query-builder	0	1	SILENT
+crm_sms_log	app/Http/Controllers/Api/Crm/CrmWhatsappController.php	165	App\Http\Controllers\Api\Crm\CrmWhatsappController	bulkSend	public	insert	query-builder	0	1	SILENT
+gtm_deal_stage_history	app/Http/Controllers/Api/Gtm/DealController.php	197	App\Http\Controllers\Api\Gtm\DealController	store	public	insert	query-builder	1	0	
+gtm_deal_stage_history	app/Http/Controllers/Api/Gtm/DealController.php	284	App\Http\Controllers\Api\Gtm\DealController	stage	public	insert	query-builder	1	0	
+crm_opportunity_stage_history	app/Http/Controllers/Api/Gtm/DealController.php	412	App\Http\Controllers\Api\Gtm\DealController	convertToCrm	public	insert	query-builder	1	0	
+g2g_terminology	app/Http/Controllers/Api/Notifications/TerminologyController.php	94	App\Http\Controllers\Api\Notifications\TerminologyController	update	public	updateOrInsert	query-builder	0	0	
+talent_onboarding_activity_log	app/Http/Controllers/Api/Onboarding/Concerns/ResolvesOnboardingContext.php	228	App\Http\Controllers\Api\Onboarding\Concerns\ResolvesOnboardingContext	logOnboardingActivity	protected	insert	query-builder	0	0	
+talent_onboarding_journeys	app/Http/Controllers/Api/Onboarding/OnboardingJourneyController.php	703	App\Http\Controllers\Api\Onboarding\OnboardingJourneyController	createJourneyLegacy	private	create	model OnboardingJourney	1	0	
+talent_onboarding_journey_stages	app/Http/Controllers/Api/Onboarding/OnboardingJourneyController.php	772	App\Http\Controllers\Api\Onboarding\OnboardingJourneyController	seedStages	private	insert	query-builder	0	0	
+talent_onboarding_journey_stages	app/Http/Controllers/Api/Onboarding/OnboardingProbationController.php	383	App\Http\Controllers\Api\Onboarding\OnboardingProbationController	closeStages	private	update	query-builder	0	0	
+s_performance_activity_log	app/Http/Controllers/Api/Performance/Concerns/ResolvesPerformanceContext.php	270	App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext	logPerformanceActivity	protected	insert	query-builder	0	0	
+g2g_offer_readiness_log	app/Http/Controllers/Api/Portfolio/PortfolioController.php	237	App\Http\Controllers\Api\Portfolio\PortfolioController	confirmReadiness	public	insert	query-builder	1	0	
+document_library_history	app/Http/Controllers/Api/ProductMaster/ProductKitController.php	300	App\Http\Controllers\Api\ProductMaster\ProductKitController	recordDownload	private	insert	query-builder	0	1	logs
+document_library_history	app/Http/Controllers/Api/ProductMaster/ProductKitPublicController.php	89	App\Http\Controllers\Api\ProductMaster\ProductKitPublicController	recordDownload	private	insert	query-builder	0	1	logs
+g2g_connector_setting_audits	app/Http/Controllers/Api/Signals/ConnectorSettingsController.php	385	App\Http\Controllers\Api\Signals\ConnectorSettingsController	audit	private	insert	query-builder	0	0	
+g2g_opportunity_events	app/Http/Controllers/Api/Signals/OpportunityController.php	1435	App\Http\Controllers\Api\Signals\OpportunityController	classifyContext	public	create	model OpportunityEvent	1	0	
+tbl_user_journey_logs	app/Http/Controllers/Api/UserJourneyLogController.php	143	App\Http\Controllers\Api\UserJourneyLogController	storeBulk	public	insert	model TblUserJourneyLog	0	0	
+document_library_history	app/Http/Controllers/Documents/DocumentLibraryController.php	1025	App\Http\Controllers\Documents\DocumentLibraryController	writeNewVersion	private	insert	query-builder	0	0	
+document_library_history	app/Http/Controllers/Documents/DocumentLibraryController.php	1201	App\Http\Controllers\Documents\DocumentLibraryController	fileDocument	private	insert	query-builder	0	0	
+document_library_history	app/Http/Controllers/Documents/DocumentLibraryController.php	1320	App\Http\Controllers\Documents\DocumentLibraryController	recordAudit	private	insert	query-builder	0	1	logs
+department_process_run_events	app/Http/Controllers/HRMS/DepartmentProcessRunController.php	754	App\Http\Controllers\HRMS\DepartmentProcessRunController	emit	private	insert	query-builder	0	0	
+s_competency_activity_log	app/Http/Controllers/libraries/skillLibraryController.php	1780	App\Http\Controllers\libraries\skillLibraryController	logCompetencyLibraryActivity	private	insert	query-builder	0	0	
+document_library_history	app/Jobs/ProcessDocumentPipelineJob.php	135	App\Jobs\ProcessDocumentPipelineJob	audit	private	insert	query-builder	0	0	
+hrms_employee_roster_provenance	app/Services/Attendance/RosterProvenance.php	91	App\Services\Attendance\RosterProvenance	record	public	updateOrInsert	query-builder	0	0	
+s_competency_activity_log	app/Services/Competency/CompetencyTaxonomySeed.php	546	App\Services\Competency\CompetencyTaxonomySeed	audit	private	insert	query-builder	0	0	
+s_competency_activity_log	app/Services/Competency/LegacySkillMigrator.php	572	App\Services\Competency\LegacySkillMigrator	audit	public	insert	query-builder	0	0	
+competency_rating_history	app/Services/Competency/RatingWriter.php	428	App\Services\Competency\RatingWriter	clearItem	public	insert	query-builder	1	0	
+competency_rating_history	app/Services/Competency/RatingWriter.php	608	App\Services\Competency\RatingWriter	writeRow	private	insert	query-builder	1	0	
+s_competency_activity_log	app/Services/Competency/RoleSkillPromoter.php	206	App\Services\Competency\RoleSkillPromoter	audit	private	insert	query-builder	0	0	
+document_library_history	app/Services/Documents/DocumentDuplicator.php	80	App\Services\Documents\DocumentDuplicator	duplicateDocument	public	insert	query-builder	0	0	
+document_library_history	app/Services/Documents/DocumentFolderCascadeService.php	75	App\Services\Documents\DocumentFolderCascadeService	cascadeDelete	public	insert	query-builder	1	0	
+g2g_event_delivery	app/Services/Events/AchievementAwarder.php	200	App\Services\Events\AchievementAwarder	ledger	private	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/AuditLogProjector.php	63	App\Services\Events\AuditLogProjector	project	public	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/AuditLogProjector.php	100	App\Services\Events\AuditLogProjector	rebuild	public	delete	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/CapabilityEvidenceProjector.php	351	App\Services\Events\CapabilityEvidenceProjector	markDelivered	private	update	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/CapabilityEvidenceProjector.php	356	App\Services\Events\CapabilityEvidenceProjector	markDelivered	private	insert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/CapabilityGapResponder.php	568	App\Services\Events\CapabilityGapResponder	ledger	private	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/CertificateIssuer.php	179	App\Services\Events\CertificateIssuer	ledger	private	update	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/CertificateIssuer.php	184	App\Services\Events\CertificateIssuer	ledger	private	insert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/Concerns/DrivesFromEventStore.php	125	App\Services\Events\Concerns\DrivesFromEventStore	catchUp	public	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/GtmWorkflowRunner.php	58	App\Services\Events\GtmWorkflowRunner	catchUpForTenant	public	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/GtmWorkflowRunner.php	90	App\Services\Events\GtmWorkflowRunner	dispatch	public	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/LearningAssigner.php	449	App\Services\Events\LearningAssigner	ledger	private	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/Neo4jProjector.php	228	App\Services\Events\Neo4jProjector	project	public	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/Neo4jProjector.php	236	App\Services\Events\Neo4jProjector	project	public	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/Neo4jProjector.php	1187	App\Services\Events\Neo4jProjector	rebuild	public	delete	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/NotificationDispatcher.php	427	App\Services\Events\NotificationDispatcher	ledger	private	update	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/NotificationDispatcher.php	432	App\Services\Events\NotificationDispatcher	ledger	private	insert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/OfferLetterFiler.php	320	App\Services\Events\OfferLetterFiler	ledger	private	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/OnboardingLauncher.php	171	App\Services\Events\OnboardingLauncher	ledger	private	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/RemediationRecommender.php	358	App\Services\Events\RemediationRecommender	ledger	private	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/ReplayRunner.php	108	App\Services\Events\ReplayRunner	execute	public	delete	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/ResumeFiler.php	210	App\Services\Events\ResumeFiler	ledger	private	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	app/Services/Events/TaskStatusProjector.php	97	App\Services\Events\TaskStatusProjector	project	public	updateOrInsert	query-builder	0	0	
+group_switch_audit	app/Services/Group/GroupDelegates.php	121	App\Services\Group\GroupDelegates	audit	public	insert	query-builder	0	0	
+group_switch_audit	app/Services/Group/GroupDelegates.php	139	App\Services\Group\GroupDelegates	closeEntry	public	update	query-builder	0	0	
+group_switch_audit	app/Services/Group/GroupDelegates.php	185	App\Services\Group\GroupDelegates	closeEntriesOfDelegate	public	update	query-builder	0	1	logs
+group_switch_audit	app/Services/Group/GroupDelegates.php	282	App\Services\Group\GroupDelegates	deleteTokensOf	private	update	query-builder	0	0	
+document_history	app/Services/Idms/DocumentAuditService.php	14	App\Services\Idms\DocumentAuditService	log	public	create	model DocumentHistory	0	0	
+document_history	app/Services/Idms/DocumentAuditService.php	35	App\Services\Idms\DocumentAuditService	logVersion	public	create	model DocumentHistory	0	0	
+career_journey	app/Services/Org/JobRoleMergeService.php	924	App\Services\Org\JobRoleMergeService	cleanCareerJourney	private	delete	query-builder	0	0	
+career_journey	app/Services/Org/JobRoleMergeService.php	934	App\Services\Org\JobRoleMergeService	cleanCareerJourney	private	delete	query-builder	0	0	
+talent_onboarding_journeys	app/Services/Talent/OnboardingJourneyFactory.php	54	App\Services\Talent\OnboardingJourneyFactory	create	public	create	model OnboardingJourney	1	0	
+talent_onboarding_journey_stages	app/Services/Talent/OnboardingJourneyFactory.php	281	App\Services\Talent\OnboardingJourneyFactory	seedStages	private	insert	query-builder	0	0	
+task_management_calendar_events	app/Services/TaskManagement/CalendarEventWriter.php	38	App\Services\TaskManagement\CalendarEventWriter	create	public	insertGetId	query-builder	0	0	
+task_management_calendar_events	app/Services/TaskManagement/CalendarEventWriter.php	96	App\Services\TaskManagement\CalendarEventWriter	update	public	update	query-builder	0	0	
+task_management_calendar_events	app/Services/TaskManagement/CalendarIcsService.php	86	App\Services\TaskManagement\CalendarIcsService	import	public	insert	query-builder	0	0	
+task_management_calendar_events	app/Services/TaskManagement/CalendarRecurrenceService.php	294	App\Services\TaskManagement\CalendarRecurrenceService	cloneEntryOnto	private	insertGetId	query-builder	0	0	
+task_management_calendar_events	app/Services/TaskManagement/LinkedTaskService.php	715	App\Services\TaskManagement\LinkedTaskService	onTaskStatusChanged	public	update	query-builder	0	0	
+menu_right_shadow_log	app/Support/MenuRightsEnforcement.php	299	App\Support\MenuRightsEnforcement	bump	private	insertOrIgnore	query-builder	0	0	
+menu_right_shadow_log	app/Support/MenuRightsEnforcement.php	318	App\Support\MenuRightsEnforcement	bump	private	update	query-builder	0	0	
+g2g_terminology	database/migrations/2026_08_11_000100_create_g2g_notification_tables.php	131	(file)	seedTerminology	private	updateOrInsert	query-builder	0	0	
+g2g_event_delivery	database/migrations/2026_08_31_220000_suppress_fabricated_certification_event.php	91	(file)	up	public	insert	query-builder	0	0	
+g2g_event_delivery	database/migrations/2026_08_31_220000_suppress_fabricated_certification_event.php	111	(file)	down	public	delete	query-builder	0	0	

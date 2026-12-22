@@ -1,0 +1,25 @@
+{
+  "create": {
+    "http": 201,
+    "ok": true,
+    "message": "Process saved."
+  },
+  "publish": {
+    "http": 200,
+    "created": 2,
+    "problems": [],
+    "message": "Published."
+  },
+  "my_tasks_as_emp1_syear_2025": {
+    "http": 200,
+    "count": 0,
+    "titles": []
+  },
+  "my_tasks_as_emp1_syear_2026": {
+    "http": 200,
+    "count": 1,
+    "titles": [
+      "Raise the IT equipment request"
+    ]
+  }
+}

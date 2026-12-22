@@ -1,0 +1,110 @@
+{
+  "mutants": 8,
+  "caught": 7,
+  "files_restored_byte_for_byte": true,
+  "results": [
+    {
+      "mutant": "BASELINE (no mutation)",
+      "rc": 0,
+      "output": "OK (170 tests, 5740 assertions)"
+    },
+    {
+      "number": 1,
+      "mutant": "a step can be given to a person of ANOTHER organisation (tenant filter removed from 'is this an active member')",
+      "file": "AssigneeResolver.php",
+      "caught": true,
+      "output": "Tests: 170, Assertions: 5041, Errors: 1, Failures: 6",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\EngineEventsTest::test_a_line_about_a_step_names_its_person_by_id_and_only_when_it_has_one",
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_the_real_validator_stops_a_publish_the_fake_would_have_let_through",
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_more_steps_than_the_validator_allows_can_be_saved_but_not_published",
+        "Tests\\Feature\\ProcessBuilder\\EngineEventsTest::test_every_kind_of_line_says_what_the_process_the_run_and_the_step_were_called"
+      ]
+    },
+    {
+      "number": 2,
+      "mutant": "a DISABLED person counts as an active member (status test removed)",
+      "file": "AssigneeResolver.php",
+      "caught": true,
+      "output": "Tests: 170, Assertions: 5698, Failures: 5",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_the_real_validator_stops_a_publish_the_fake_would_have_let_through",
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_more_steps_than_the_validator_allows_can_be_saved_but_not_published",
+        "Tests\\Feature\\ProcessBuilder\\EngineTest::test_only_an_active_member_of_the_organisation_is_given_a_step",
+        "Tests\\Feature\\ProcessBuilder\\EngineTest::test_a_step_for_the_head_of_the_department_follows_the_department_and_nobody_else"
+      ]
+    },
+    {
+      "number": 3,
+      "mutant": "the giver of every step's task is the assignee instead of the person who started the run",
+      "file": "ProcessTasks.php",
+      "caught": true,
+      "output": "Tests: 170, Assertions: 5701, Failures: 10",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_a_process_made_published_started_and_walked_through_the_api_ends_with_every_step_done_and_every_task_closed",
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_the_real_validator_stops_a_publish_the_fake_would_have_let_through",
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_more_steps_than_the_validator_allows_can_be_saved_but_not_published",
+        "Tests\\Feature\\ProcessBuilder\\CharacterizationTest::test_a_task_step_raises_one_task_for_its_assignee_due_after_its_sla"
+      ]
+    },
+    {
+      "number": 4,
+      "mutant": "a step that is due in hours is due in days (and the other way round)",
+      "file": "ProcessTasks.php",
+      "caught": true,
+      "output": "Tests: 170, Assertions: 5047, Failures: 8",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_the_real_validator_stops_a_publish_the_fake_would_have_let_through",
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_more_steps_than_the_validator_allows_can_be_saved_but_not_published",
+        "Tests\\Feature\\ProcessBuilder\\CharacterizationTest::test_a_task_step_raises_one_task_for_its_assignee_due_after_its_sla",
+        "Tests\\Feature\\ProcessBuilder\\CharacterizationTest::test_a_task_without_an_sla_is_due_in_three_days_and_in_hours_when_the_sla_says_hours"
+      ]
+    },
+    {
+      "number": 5,
+      "mutant": "a run never finishes by itself",
+      "file": "ProcessRunEngine.php",
+      "caught": true,
+      "output": "Tests: 170, Assertions: 5113, Failures: 22",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_a_process_made_published_started_and_walked_through_the_api_ends_with_every_step_done_and_every_task_closed",
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_the_real_validator_stops_a_publish_the_fake_would_have_let_through",
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_more_steps_than_the_validator_allows_can_be_saved_but_not_published",
+        "Tests\\Feature\\ProcessBuilder\\CharacterizationTest::test_completing_the_last_step_records_who_and_how_and_closes_the_run_at_the_end"
+      ]
+    },
+    {
+      "number": 6,
+      "mutant": "a school year the request names is trusted even when it is not one of the organisation's own",
+      "file": "ProcessRunEngine.php",
+      "caught": true,
+      "output": "Tests: 170, Assertions: 5729, Failures: 3",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_the_real_validator_stops_a_publish_the_fake_would_have_let_through",
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_more_steps_than_the_validator_allows_can_be_saved_but_not_published",
+        "Tests\\Feature\\ProcessBuilder\\EngineTest::test_the_year_a_request_names_is_used_only_when_it_is_one_of_the_organisations_own"
+      ]
+    },
+    {
+      "number": 7,
+      "mutant": "a step that was already reached can be started a second time",
+      "file": "ProcessRunEngine.php",
+      "caught": false,
+      "output": "OK (170 tests, 5740 assertions)",
+      "first_failing": []
+    },
+    {
+      "number": 8,
+      "mutant": "cancelling a run leaves its open tasks open",
+      "file": "ProcessRunEngine.php",
+      "caught": true,
+      "output": "Tests: 170, Assertions: 5722, Failures: 4",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiEngineTest::test_cancelling_a_run_closes_it_and_its_open_tasks_and_hands_a_person_nothing_more",
+        "Tests\\Feature\\ProcessBuilder\\EngineTest::test_cancelling_closes_every_open_step_and_its_task_and_leaves_finished_work_alone",
+        "Tests\\Feature\\ProcessBuilder\\EngineTest::test_cancelling_with_linked_tasks_off_closes_the_task_and_has_no_link_to_mark",
+        "Tests\\Feature\\ProcessBuilder\\TaskSyncTest::test_a_person_finishing_the_step_in_the_run_view_still_meets_the_approval_chain_and_the_evidence_of_task_management_but_a_cancelled_run_does_not"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+ "checks": 38,
+ "failed": 0,
+ "results": [
+  {
+   "check": "T01 p_admin: GET /api/ok expects 200 -> PASS",
+   "ok": true,
+   "detail": "got PASS"
+  },
+  {
+   "check": "T01 p_emp: GET /api/ok expects 200 -> PASS",
+   "ok": true,
+   "detail": "got PASS"
+  },
+  {
+   "check": "T02 p_admin: GET /api/ok expects 403 -> FAIL",
+   "ok": true,
+   "detail": "got FAIL"
+  },
+  {
+   "check": "T03 p_emp: GET /api/forbidden expects 403 -> PASS",
+   "ok": true,
+   "detail": "got PASS"
+  },
+  {
+   "check": "T04 p_emp: GET /api/forbidden expects 404 -> FAIL",
+   "ok": true,
+   "detail": "got FAIL"
+  },
+  {
+   "check": "T05 p_other: GET /api/record/5 expects 404 -> PASS",
+   "ok": true,
+   "detail": "got PASS"
+  },
+  {
+   "check": "T06 p_other: GET /api/no-such-route expects 404 -> SKIPPED",
+   "ok": true,
+   "detail": "got SKIPPED"
+  },
+  {
+   "check": "T07 p_other: GET /api/html-404 expects 404 -> SKIPPED",
+   "ok": true,
+   "detail": "got SKIPPED"
+  },
+  {
+   "check": "T08 p_other: GET /api/model-missing/5 expects 404 -> PASS",
+   "ok": true,
+   "detail": "got PASS"
+  },
+  {
+   "check": "T09 p_admin: GET /api/boom expects 200 -> FAIL",
+   "ok": true,
+   "detail": "got FAIL"
+  },
+  {
+   "check": "T10 p_admin: GET /api/boom expects [200, 201, 403, 404, 422] -> FAIL",
+   "ok": true,
+   "detail": "got FAIL"
+  },
+  {
+   "check": "T11 p_admin: GET /api/whoami expects 200 -> PASS",
+   "ok": true,
+   "detail": "got PASS"
+  },
+  {
+   "check": "T11 p_emp: GET /api/whoami expects 200 -> PASS",
+   "ok": true,
+   "detail": "got PASS"
+  },
+  {
+   "check": "T12 p_admin: GET /api/leaky-list expects 200 -> FAIL",
+   "ok": true,
+   "detail": "got FAIL"
+  },
+  {
+   "check": "T13 p_admin: GET /api/clean-list expects 200 -> PASS",
+   "ok": true,
+   "detail": "got PASS"
+  },
+  {
+   "check": "T14 p_admin: GET /api/tickets expects 200 -> PASS",
+   "ok": true,
+   "detail": "got PASS"
+  },
+  {
+   "check": "T14 p_emp: GET /api/tickets expects 200 -> PASS",
+   "ok": true,
+   "detail": "got PASS"
+  },
+  {
+   "check": "T15 p_admin: GET /api/tickets expects 200 -> FAIL",
+   "ok": true,
+   "detail": "got FAIL"
+  },
+  {
+   "check": "T15 p_emp: GET /api/tickets expects 200 -> PASS",
+   "ok": true,
+   "detail": "got PASS"
+  },
+  {
+   "check": "T16 p_admin: PUT /api/write-ok expects 200 -> SKIPPED",
+   "ok": true,
+   "detail": "got SKIPPED"
+  },
+  {
+   "check": "T16 p_emp: PUT /api/write-ok expects 200 -> SKIPPED",
+   "ok": true,
+   "detail": "got SKIPPED"
+  },
+  {
+   "check": "T17 p_admin: PUT /api/write-ok expects 403 -> FAIL",
+   "ok": true,
+   "detail": "got FAIL"
+  },
+  {
+   "check": "T18 p_other: POST /api/make expects 201 -> SKIPPED",
+   "ok": true,
+   "detail": "got SKIPPED"
+  },
+  {
+   "check": "T19 p_ghost: GET /api/ok expects 200 -> SKIPPED",
+   "ok": true,
+   "detail": "got SKIPPED"
+  },
+  {
+   "check": "T20 p_admin: GET /api/made/{new_id} expects 200 -> SKIPPED",
+   "ok": true,
+   "detail": "got SKIPPED"
+  },
+  {
+   "check": "T21 a control does not run without --include-controls",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "the run exits 1 because some rows FAILed",
+   "ok": true,
+   "detail": "exit 1"
+  },
+  {
+   "check": "--allow-writes-for-tenants 1: T16 is sent for both tenant-1 personas and passes",
+   "ok": true,
+   "detail": "{('T16', 'p_admin'): 'PASS', ('T16', 'p_emp'): 'PASS', ('T18', 'p_other'): 'SKIPPED'}"
+  },
+  {
+   "check": "--allow-writes-for-tenants 1: T18 (p_other, tenant 2) stays SKIPPED",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "a captured id (K1 201 -> new_id 777) is used by the next case (K2 PASS)",
+   "ok": true,
+   "detail": "{('K1', 'p_admin'): 'PASS', ('K2', 'p_admin'): 'PASS'}"
+  },
+  {
+   "check": "a deliberately WRONG expectation (T23: 404 is the truth, 200 is expected) is reported FAIL and the run exits 1",
+   "ok": true,
+   "detail": "{('T23', 'p_emp'): 'FAIL'} exit 1"
+  },
+  {
+   "check": "a control that is not actually wrong is called out as RUNNER BROKEN (exit 1)",
+   "ok": true,
+   "detail": " [],\n \"skipped_reasons\": {},\n \"base\": \"http://127.0.0.1:65446\",\n \"spec\": \"spec.json\",\n \"tokens_from\": [\n  \"session.json\"\n ]\n}\nRUNNER BROKEN: a deliberately wrong expectation was reported as PASS: T22\n"
+  },
+  {
+   "check": "a back end that is not there is FAIL (never SKIPPED, never PASS), exit 1",
+   "ok": true,
+   "detail": "['FAIL', 'FAIL'] exit 1"
+  },
+  {
+   "check": "--lint rejects a cross-tenant case that expects 403 (never 403)",
+   "ok": true,
+   "detail": "SPEC PROBLEMS:\n  - L1: a cross-tenant case must expect 404 for everybody (CONTRACT section 6: never 403), but {'p_admin': 403}\n"
+  },
+  {
+   "check": "--lint rejects a persona the spec does not describe",
+   "ok": true,
+   "detail": "SPEC PROBLEMS:\n  - L2: persona 'nobody' is not described under 'personas'\n"
+  },
+  {
+   "check": "--lint rejects an expectation that passes a gate the persona table gives it no right for",
+   "ok": true,
+   "detail": "SPEC PROBLEMS:\n  - L3: p_emp is expected to pass the 'projects:add' gate ([201]) but the persona table gives it no such right\n"
+  },
+  {
+   "check": "--lint rejects a 403 for a persona who holds the right unless the case says why (deny_other)",
+   "ok": true,
+   "detail": "SPEC PROBLEMS:\n  - L4: p_emp holds 'projects:view' yet is expected 403, and the case does not list it under deny_other (denied for another reason)\n"
+  },
+  {
+   "check": "--lint accepts the same row once deny_other names the persona",
+   "ok": true,
+   "detail": "spec ok: 1 cases, 4 personas, 1 expectations\n"
+  }
+ ]
+}

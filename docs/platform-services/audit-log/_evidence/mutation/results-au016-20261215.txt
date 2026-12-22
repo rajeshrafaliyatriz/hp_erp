@@ -1,0 +1,13 @@
+G1 talent audit-logs reader open again
+   ->
+   KILLED by:
+   FAIL  ...and sees NOTHING that the administrator did or that is about someone else (11 row(s), the administrat
+G2 performance feed open again
+   ->
+   KILLED by:
+   FAIL  Performance feed: an ordinary employee gets 200 and does NOT see the administrator's entry   <-- 200 1
+G3 performance filter lists open again
+   ->
+   KILLED by:
+   FAIL  the filter lists do not name the administrator to an employee   <-- [{"value":"790","label":"Asha AUTest
+after restore, the oracle exit code: 0 (0 = all pass)

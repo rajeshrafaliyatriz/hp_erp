@@ -2,6 +2,10 @@
 
 namespace App\Domain\OrgAccounts;
 
+use App\Domain\Geo\GeoCatalog;
+use App\Domain\Geo\GeoFacets;
+use App\Domain\Geo\GeoFilter;
+use App\Domain\Geo\GeoWriter;
 use App\Domain\ProductMaster\ProductMaster;
 use App\Domain\Signals\Opportunities\DateStatus;
 use App\Support\ColumnExists;
@@ -46,12 +50,39 @@ final class OrgAccountPresenter
     // ---- the list ----
 
     /**
-     * One page of the list. $filters: q, lifecycle, has_crm / has_gtm / has_signals (true = has a row there, false = has none), sort, page, per_page.
+     * One page of the list. $filters: q, lifecycle, has_crm / has_gtm / has_signals (true = has a row there, false = has none), sort, page, per_page, and `geo` (a GeoFilter: zone / state /
+     * city, applied through placeQuery() when this host can).
      *
      * @param  array<string, mixed>  $filters
      * @return array{data: list<array<string, mixed>>, meta: array{page: int, per_page: int, total: int, last_page: int}}
      */
     public function page(array $filters): array
+    {
+        $query = $this->filtered($filters);
+
+        $geo = $filters['geo'] ?? null;
+        if ($geo instanceof GeoFilter && $geo->isActive() && ($place = $this->placeQuery()) !== null) {
+            $query->whereIn('id', $geo->apply($place, 'p.state_id', 'p.city_id')->select('p.identity_id'));
+        }
+
+        $perPage = max(1, min(self::MAX_PER_PAGE, (int) ($filters['per_page'] ?? 25)));
+        $page = max(1, (int) ($filters['page'] ?? 1));
+        $total = (int) (clone $query)->count();
+
+        // Sorted by name (A to Z) or by last change (newest first) unless `dir` says otherwise; the id keeps pages stable when two rows tie.
+        $column = ($filters['sort'] ?? 'name') === 'updated_at' ? 'updated_at' : 'name';
+        $direction = ($filters['dir'] ?? null) === 'asc' || (($filters['dir'] ?? null) === null && $column === 'name') ? 'asc' : 'desc';
+        $rows = $query->orderBy($column, $direction)->orderBy('id', $direction)->forPage($page, $perPage)
+            ->get(['id', 'name', 'domain', 'lifecycle', 'owner_user_id', 'crm_organization_id', 'gtm_account_id', 'g2g_company_id', 'updated_at']);
+
+        return [
+            'data' => $this->items($rows),
+            'meta' => ['page' => $page, 'per_page' => $perPage, 'total' => $total, 'last_page' => max(1, (int) ceil($total / $perPage))],
+        ];
+    }
+
+    /** The identities that pass every filter of the list EXCEPT the place (search, lifecycle, which sources it has). */
+    private function filtered(array $filters): \Illuminate\Database\Eloquent\Builder
     {
         $query = OrgAccount::query()->where('sub_institute_id', $this->tenant);
 
@@ -70,20 +101,51 @@ final class OrgAccountPresenter
             }
         }
 
-        $perPage = max(1, min(self::MAX_PER_PAGE, (int) ($filters['per_page'] ?? 25)));
-        $page = max(1, (int) ($filters['page'] ?? 1));
-        $total = (int) (clone $query)->count();
+        return $query;
+    }
 
-        // Sorted by name (A to Z) or by last change (newest first) unless `dir` says otherwise; the id keeps pages stable when two rows tie.
-        $column = ($filters['sort'] ?? 'name') === 'updated_at' ? 'updated_at' : 'name';
-        $direction = ($filters['dir'] ?? null) === 'asc' || (($filters['dir'] ?? null) === null && $column === 'name') ? 'asc' : 'desc';
-        $rows = $query->orderBy($column, $direction)->orderBy('id', $direction)->forPage($page, $perPage)
-            ->get(['id', 'name', 'domain', 'lifecycle', 'owner_user_id', 'crm_organization_id', 'gtm_account_id', 'g2g_company_id', 'updated_at']);
+    /**
+     * Where each identity of this organisation is, as one derived table `p` (identity_id, state_id, city_id): the CRM organisation's own billing place when it records one, otherwise
+     * the signal company's - a pair, never a state of one and a city of the other. Only this organisation's rows, live ones only. Null when this host cannot say (neither the
+     * organisation's nor the company's place columns exist yet): the list then ignores a place filter and answers `available: false`.
+     */
+    private function placeQuery(): ?\Illuminate\Database\Query\Builder
+    {
+        $org = GeoCatalog::ready() && GeoWriter::ready('organization');
+        $company = GeoCatalog::ready() && GeoWriter::ready('company');
+        if (! $org && ! $company) {
+            return null;
+        }
+        [$state, $city] = match (true) {
+            $org && $company => [
+                'CASE WHEN co.billing_state_id IS NOT NULL OR co.billing_city_id IS NOT NULL THEN co.billing_state_id ELSE gc.state_id END',
+                'CASE WHEN co.billing_state_id IS NOT NULL OR co.billing_city_id IS NOT NULL THEN co.billing_city_id ELSE gc.city_id END',
+            ],
+            $org => ['co.billing_state_id', 'co.billing_city_id'],
+            default => ['gc.state_id', 'gc.city_id'],
+        };
+        $inner = DB::table('g2g_org_accounts as a')->where('a.sub_institute_id', $this->tenant)->whereNull('a.deleted_at');
+        $inner->leftJoin('crm_organizations as co', fn ($j) => $j->on('co.id', '=', 'a.crm_organization_id')->on('co.sub_institute_id', '=', 'a.sub_institute_id')->whereNull('co.deleted_at'));
+        $inner->leftJoin('g2g_companies as gc', fn ($j) => $j->on('gc.id', '=', 'a.g2g_company_id')->on('gc.sub_institute_id', '=', 'a.sub_institute_id'));
+        $inner->selectRaw("a.id as identity_id, {$state} as state_id, {$city} as city_id");
 
-        return [
-            'data' => $this->items($rows),
-            'meta' => ['page' => $page, 'per_page' => $perPage, 'total' => $total, 'last_page' => max(1, (int) ceil($total / $perPage))],
-        ];
+        return DB::query()->fromSub($inner, 'p');
+    }
+
+    /**
+     * The Region / State / City options of this list (`geo_facets=1`), counted over the identities that pass every filter but the place, so an option never promises rows it lacks.
+     *
+     * @param  array<string, mixed>  $filters  the same filters page() takes
+     * @return array<string, mixed>
+     */
+    public function geoFacets(array $filters, GeoFilter $geo): array
+    {
+        $place = $this->placeQuery();
+        if ($place === null) {
+            return GeoFacets::unavailable();
+        }
+
+        return GeoFacets::compute(GeoFilter::groups($place->whereIn('p.identity_id', $this->filtered($filters)->toBase()->select('id')), 'p.state_id', 'p.city_id'), $geo);
     }
 
     /** Counts over every non-deleted identity of the organisation (the list's filters do not narrow them). @return array<string, int> */

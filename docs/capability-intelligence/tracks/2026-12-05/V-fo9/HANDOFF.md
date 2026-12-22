@@ -1,0 +1,61 @@
+# Track V - FO9: a framework is an approved model a role can adopt (7 Dec 2026)
+
+STATUS: **DONE** (back end + front end built and tested; the real checks are written for the lead and NOT run: rule 3). Nothing committed or pushed, no server / browser / token, no dev or live write (SELECT only). No migration needed.
+Names: the brief's `CompetencyStudioController` = `StudioController.php`; `CompetencyFrameworkController` = `FrameworkController.php` (routes alias them).
+
+## DECISION: the ONE membership source (read in source + SELECT on dev and live, 7 Dec)
+`competency.framework_id` IS membership (same organisation, not deleted, not archived). `s_competency_framework_items` only carries a member's OPTIONAL default level (1-5). A target row for a non-member is an orphan: reported, never a default. A member with no row / no level has NO default and is never given one (SHOW COLUMNS identical on dev and live for the three tables).
+Measured: dev t6 has 8 frameworks with members, 17 members, 0 of 11 target rows agree with the filing (so NO real framework offers an addable row on dev); live t6 has 10 frameworks / 30 members / 11 of 11 agree (only frameworks 348 and 349 carry defaults). Live t7: the 4 real standards (18 competencies) are tied to no role; 660 stub frameworks (165 roles) hold nothing. Dev t7: framework 354 holds 5 competencies of ANOTHER organisation (cross-organisation filing; the new code never counts them). Archived competencies: 0 on both.
+
+## RECONCILIATION - before (old source, SQL replica) and after (the real method, SELECT only, guard on the named connection) - `_evidence/2026-12-05/fo9/fo9_reconcile_counts.php`
+| org | not applied | no framework | contradicts | orphan |
+|---|---|---|---|---|
+| dev t1 | 0 -> 0 | 4 -> 7 | 0 -> 0 | 155 -> 155 |
+| dev t6 | 0 -> 17 (0 with a default) | 17 -> 5 (2 competency gone, 3 filed under another organisation's framework) | 0 -> 0 | 11 -> 11 |
+| dev t7 | 0 -> 1 | 2251 -> 258 (all competency gone: dev has 13 competencies for 2,251 requirements) | 0 -> 0 | 0 -> 0 |
+| dev t15 | 0 -> 0 | 26 -> 26 | 0 -> 0 | 0 -> 0 |
+| LIVE t6 | 6 -> 8 (6 with a default) | 17 -> 0 | 0 -> 0 | 0 -> 0 |
+| LIVE t7 | 0 -> 0 | 2251 -> 0 | 0 -> 0 | 0 -> 0 |
+| LIVE t1 / t15 | 0 -> 0 | 4 -> 7 / 26 -> 26 (now "not filed") | 0 -> 0 | 155 -> 155 / 0 |
+The lists changed because the source changed, with no data change. Archived frameworks, archived / deleted competencies, another organisation's competencies and a framework tied to a deleted role expect nothing and are left out of "not applied" / "contradicts". Live t6's 6 "not applied" rows are the Pre-Sales framework (349); 2 more members have no default.
+
+## FILES
+hp_erp: CHANGED `StudioController.php` (`reconciliation` + a `use`); `FrameworkController.php` (NEW `adoptPreview`, `adopt` + 4 private helpers at the end); `RoleCompetencyMapController.php` (NEW `appendMissing` only, `store` byte-identical: it is a SYNC that deletes rows absent from its payload, so it cannot "add the missing ones"; `appendMissing` has the same checks - role is the organisation's, competencies exist in it, level 1-5, ApprovalGate - skips a pair that exists, inserts non-mandatory rows, records the graph event with the COMPLETE list inside the same transaction). NEW `app/Support/Competency/FrameworkAdoption.php` (pure rules); NEW tests `tests/Feature/FrameworkAdoptionTest.php`, `ReconciliationCanonicalSourceTest.php`; NEW evidence `_evidence/2026-12-05/fo9/` (fo9_api_check.cjs, fo9_ledger_oracle.php, fo9_browser_check.cjs, fo9_reconcile_counts.php).
+g2gv0 (LF files kept LF, `services/competency/studio.ts` kept pure CRLF - counted with Python): CHANGED `components/domain/competency/cm-framework-mapping.tsx` (Structure detail button, host wiring, one Reconciliation prop; Weighting untouched), `cm-reconciliation-view.tsx` (the fix button and the wording; NOT in the brief's OWNED list but it IS the Reconciliation tab's component), `services/competency/studio.ts` (2 calls + optional types). NEW `framework-adopt-dialog.tsx`, `hooks/use-framework-adoption.ts`, `lib/competency/framework-adoption.ts`, 3 test files. `hooks/use-competency-studio.ts` not needed.
+
+## HOW IT BEHAVES
+Preview `GET /competency/frameworks/{id}/adopt-preview?jobrole_id=`: members the role does not require, each `ready` (default 1-5), `no_default` (shown, flagged, never written) or `blocked` (approval gate ON, not approved); `already_required` (left alone, flags an override); archived competencies skipped and counted; `people_in_role` (active, not deleted); a plain sentence for archived / no members / nothing addable. Apply `POST .../adopt {jobrole_id, competency_ids}`: all-or-nothing (422 for an id outside the framework, archived, or with no default); only missing rows, at the framework's own level, not mandatory; a repeat adds nothing, writes no audit row and no event; one `adopted_framework` audit row listing what was added. 404 order: lock 403, framework 404, role id 422, role 404. Both calls ask the matrix lock `competency-framework@add` THEMSELVES (admin always passes): the preview is a GET and `CapgateRoutesSanityTest::VERB_ACTIONS` has no GET entry, so a route `capgate` on it would fail that test.
+Front end: Framework Structure detail pane "Use for a role" (HR / admin only; ONE probe preview per page load on an existing framework + role; a 404 that is not the server's own "not found" sentence = older back end = action absent); dialog: role picker (the framework's own role first), table with checks (no-default and blocked rows disabled with the reason), people sentence, confirm step naming the count, result + "Open role requirements". Reconciliation "not applied" rows with a default get "Use framework"; wording follows `meta.source`, so an older back end keeps its (true there) old sentences.
+
+## TESTS (kind: PHP unit tests on the real controllers + real Sanctum tokens + the REAL RequireMatrixGate, in-memory sqlite; node rendered tests in the fake DOM; SELECT on dev and live for data)
+PHP: ReconciliationCanonicalSourceTest 6, FrameworkAdoptionTest 12 = 18 tests / 141 assertions OK; with the neighbours that touch the writer and the gate (ApprovalGateTest, CompetencyArchivePickersTest, RoleNeedsEndpointTest, RequireMatrixGateTest, CapgateRoutesSanityTest) 52 tests / 578 OK.
+Failing first: Reconciliation test against the old source "Tests: 6, Failures: 4" (not_applied listed `Analyst:Old model member`, `Analyst:Retired practice`); adoption test before the code "12 errors: Call to undefined method FrameworkController::adoptPreview()". Breakages, each restored and proved byte-identical (sha256 + cmp): (1) apply overwrites an existing requirement -> `test_a_second_apply_adds_nothing...` "201 identical to 200"; (2) apply writes a no-default row -> `test_one_bad_id_refuses...` "201 identical to 422"; (3) preview ignores the organisation -> 2 tests fail ("does not contain 'Other organisation competency'").
+Node: framework-adoption.test.ts 7, framework-adopt-dialog.test.tsx 10, reconciliation-fix-button.test.tsx 5 pass; the 12 older QF16 reconciliation tests pass UNCHANGED (17 in the two reconciliation files). The dialog test failed first run (4 of 10: ticks were empty because the initial selection was never set: a real bug, fixed). Breakages: row sendable when not ready -> 6 fail; action offered to everyone -> 1 fails; button on a row with no level -> 1 fails; restored byte-identical.
+tsc: 13 errors = the baseline, none in my files. eslint on my 9 g2gv0 files: no output (clean).
+
+## CHECK FOR THE LEAD (after the two route lines below; the dev back end and front end on the new code)
+1. `node Docs/capability-intelligence/_evidence/2026-12-05/fo9/fo9_api_check.cjs <outDir> <sessionDir>` expect "SUMMARY: ~30 passed, 0 failed", then `php Docs/capability-intelligence/_evidence/2026-12-05/fo9/fo9_ledger_oracle.php <outDir>/fo9-ledger.json` expect ALL PASS. It builds ONE throwaway framework (role 7077) + 3 competencies + 2 default levels (no real pair offers a row on dev), runs preview as 28 (63 refused 403), refused applies write nothing, apply, READ BACK (role-map: A 3, B 4), second apply adds nothing, archived refused, and deletes the two requirement rows BY ID in a `finally` (the oracle proves they are gone).
+2. `node .../fo9_browser_check.cjs <outDir> <sessionDir>`: as 28 to the CONFIRM step then Escape (the apply request is aborted if ever sent), the Reconciliation "Use framework" button; as 63 no action and no adoption call. Nothing adopted.
+3. `php .../fo9_reconcile_counts.php mysql` and `... live`: the table above (read-only).
+LEDGER (dev t6, all listed in each script header): 1 framework, 3 + 2 competencies, 2 + 2 target rows (soft-deleted); 2 requirement rows on role 7077 created and deleted by id; ONE `jobrole_competency_map.changed` event in g2g_event (append-only, cannot be undone; the requirement DELETE records none, so the graph may keep an edge from role 7077 to two soft-deleted competencies); audit rows stay. Browser pass writes no requirement and no event.
+
+## MIGRATION DRAFT: none (additive code only; the three tables' columns already hold everything).
+
+## OWNER NOTE
+A competency framework now means one thing: the competencies filed under it in the Competency Library are its members, and a default level, when someone has set one, is what a role gets. On Competency Framework > Framework Structure, HR has a new "Use for a role" button: pick a role, see what the framework would add and at which level, tick what you want, confirm, and only those are added to the role's requirements. Nothing the role already requires is ever changed. Example (live organisation 6): the Pre-Sales framework holds 6 competencies with default levels and the role "Pre Sale Education AI Solution Consultant" requires none of them; HR opens the framework, picks that role, sees 6 rows at the framework's levels and the people who hold the role, confirms, and the role's gap now includes them. The Reconciliation tab now counts what each framework really holds: on live organisation 6 "no framework" falls from 17 to 0 and "not applied" goes from 6 to 8; on organisation 7 "no framework" falls from 2,251 to 0. Rows with a "Use framework" button can be fixed in one click. What is next: 8 of organisation 6's 10 frameworks carry no default levels, so adopting them adds nothing until levels are set; no screen sets a default level yet (the endpoint exists), and a framework with no role yet (organisation 7's standards) can still be adopted for any role you pick.
+
+## DOC ROWS
+PROGRESS: FO9 | done 7 Dec (code; real checks pending) | one membership source (`competency.framework_id`); Reconciliation reads it (live t6 no-framework 17 -> 0, t7 2,251 -> 0); preview + apply + dialog + Reconciliation button; 18 PHP / 22 node tests; 3 + 3 breakages.
+07-TEST-LOG: FO9 PHP 18 / 141 + neighbours 52 / 578 OK; node 22 OK; breakages 6 caught; before/after Reconciliation table (SELECT, dev + live); real checks written, not run.
+
+## REQUESTS (the lead's files)
+routes/api.php, next to the other framework routes (the GET has no route gate: its controller asks the lock; see above):
+```
+Route::get('/competency/frameworks/{id}/adopt-preview', [CompetencyFrameworkController::class, 'adoptPreview'])->whereNumber('id');
+Route::post('/competency/frameworks/{id}/adopt', [CompetencyFrameworkController::class, 'adopt'])->whereNumber('id')->middleware('capgate:/module/capability-intelligence/competency-framework@add');
+```
+tests/Fixtures/competency-route-gates.json (`routes`): `'GET api/competency/frameworks/{id}/adopt-preview' => ''` and `'POST api/competency/frameworks/{id}/adopt' => 'capgate:/module/capability-intelligence/competency-framework@add'` (or refresh with UPDATE_GATE_FIXTURE=1). 04-DECISIONS: record "framework membership = competency.framework_id; target row = optional default level" under DEC3.
+
+## OPEN QUESTIONS (the owner's)
+1. A screen to set a default level per member on Framework Structure (the existing `POST /competency/frameworks/{id}/items` does it; no screen calls it) is the only way the 8 frameworks without defaults become adoptable. Wanted as the next step?
+2. A DRAFT framework can be adopted (the dialog says "still a draft"); DEC3 says "approved model". Should adoption require active?

@@ -1,0 +1,682 @@
+{
+ "summary": {
+  "rows": 51,
+  "PASS": 51,
+  "FAIL": 0,
+  "SKIPPED": 0,
+  "controls_run": [],
+  "controls_failed_as_intended": [],
+  "skipped_reasons": {},
+  "base": "http://127.0.0.1:8070",
+  "spec": "matrix_spec.json",
+  "tokens_from": [
+   "c2_session.json",
+   "sp_session.json"
+  ]
+ },
+ "rows": [
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1694,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1336,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_agent1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1989,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_agent2",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 1466,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_sales",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 1271,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_dev",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 1540,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-Aw",
+   "endpoint": "PUT /api/task-management/workspace/{a_task}/schedule (own tenant)",
+   "persona": "a_plain",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 1058,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1615,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1299,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1517,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d_ga_in_b1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1158,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 1221,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 819,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D1w",
+   "endpoint": "PUT /api/task-management/workspace/{d1_task}/schedule (own tenant)",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 916,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2w",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (own tenant)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1018,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2w",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (own tenant)",
+   "persona": "d2_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1558,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2w",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (own tenant)",
+   "persona": "d2_agent",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1446,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2w",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (own tenant)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1014,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2w",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (own tenant)",
+   "persona": "d2_rollout",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 1070,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-D2w",
+   "endpoint": "PUT /api/task-management/workspace/{d2_task}/schedule (own tenant)",
+   "persona": "d2_plain",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 959,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-DPw",
+   "endpoint": "PUT /api/task-management/workspace/{dp_task}/schedule (own tenant)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1633,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-DPw",
+   "endpoint": "PUT /api/task-management/workspace/{dp_task}/schedule (own tenant)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1062,
+   "strength": "code"
+  },
+  {
+   "case": "SCH-DPw",
+   "endpoint": "PUT /api/task-management/workspace/{dp_task}/schedule (own tenant)",
+   "persona": "d_pe",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1075,
+   "strength": "code"
+  },
+  {
+   "case": "GAP-01",
+   "endpoint": "PUT /api/task-management/projects/{d1_project} (another tenant's project, by a privileged stranger)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 709,
+   "strength": "code"
+  },
+  {
+   "case": "GAP-01",
+   "endpoint": "PUT /api/task-management/projects/{d1_project} (another tenant's project, by a privileged stranger)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 739,
+   "strength": "code"
+  },
+  {
+   "case": "GAP-01",
+   "endpoint": "PUT /api/task-management/projects/{d1_project} (another tenant's project, by a privileged stranger)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 692,
+   "strength": "code"
+  },
+  {
+   "case": "GAP-01",
+   "endpoint": "PUT /api/task-management/projects/{d1_project} (another tenant's project, by a privileged stranger)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 659,
+   "strength": "code"
+  },
+  {
+   "case": "GAP-01",
+   "endpoint": "PUT /api/task-management/projects/{d1_project} (another tenant's project, by a privileged stranger)",
+   "persona": "a_admin",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 1078,
+   "strength": "code"
+  },
+  {
+   "case": "GAP-01",
+   "endpoint": "PUT /api/task-management/projects/{d1_project} (another tenant's project, by a privileged stranger)",
+   "persona": "b_admin",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 1022,
+   "strength": "code"
+  },
+  {
+   "case": "GAP-02",
+   "endpoint": "PATCH /api/task-management/projects/{d1_project}/archive (another tenant's project, by a privileged stranger)",
+   "persona": "d2_admin",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 710,
+   "strength": "code"
+  },
+  {
+   "case": "GAP-02",
+   "endpoint": "PATCH /api/task-management/projects/{d1_project}/archive (another tenant's project, by a privileged stranger)",
+   "persona": "d_pa",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 1054,
+   "strength": "code"
+  },
+  {
+   "case": "GAP-02",
+   "endpoint": "PATCH /api/task-management/projects/{d1_project}/archive (another tenant's project, by a privileged stranger)",
+   "persona": "d_ga",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 894,
+   "strength": "code"
+  },
+  {
+   "case": "GAP-02",
+   "endpoint": "PATCH /api/task-management/projects/{d1_project}/archive (another tenant's project, by a privileged stranger)",
+   "persona": "d_ga_in_b2",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 742,
+   "strength": "code"
+  },
+  {
+   "case": "GAP-02",
+   "endpoint": "PATCH /api/task-management/projects/{d1_project}/archive (another tenant's project, by a privileged stranger)",
+   "persona": "a_admin",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 691,
+   "strength": "code"
+  },
+  {
+   "case": "GAP-02",
+   "endpoint": "PATCH /api/task-management/projects/{d1_project}/archive (another tenant's project, by a privileged stranger)",
+   "persona": "b_admin",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 800,
+   "strength": "code"
+  },
+  {
+   "case": "SP-06",
+   "endpoint": "POST /api/support-projects (a valid Support Project)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    201
+   ],
+   "got": 201,
+   "why": "",
+   "ms": 1583,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-07",
+   "endpoint": "PUT /api/support-projects/{new_sp}",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1290,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-07",
+   "endpoint": "PUT /api/support-projects/{new_sp}",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1322,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-07",
+   "endpoint": "PUT /api/support-projects/{new_sp}",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 649,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-07",
+   "endpoint": "PUT /api/support-projects/{new_sp}",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 644,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-07",
+   "endpoint": "PUT /api/support-projects/{new_sp}",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 615,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-07",
+   "endpoint": "PUT /api/support-projects/{new_sp}",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 558,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-08",
+   "endpoint": "POST /api/support-projects/{new_sp}/archive",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 894,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-08",
+   "endpoint": "POST /api/support-projects/{new_sp}/archive",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 556,
+   "strength": "contract"
+  },
+  {
+   "case": "SP-08",
+   "endpoint": "POST /api/support-projects/{new_sp}/archive",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 615,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-SP",
+   "endpoint": "PUT /api/task-management/workspace/{d1_sp_task}/schedule (a task filed in the Support Project)",
+   "persona": "d1_lead",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 943,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-SP",
+   "endpoint": "PUT /api/task-management/workspace/{d1_sp_task}/schedule (a task filed in the Support Project)",
+   "persona": "d1_admin",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 860,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-SP",
+   "endpoint": "PUT /api/task-management/workspace/{d1_sp_task}/schedule (a task filed in the Support Project)",
+   "persona": "d1_agent1",
+   "outcome": "PASS",
+   "expected": [
+    200
+   ],
+   "got": 200,
+   "why": "",
+   "ms": 1180,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-SP",
+   "endpoint": "PUT /api/task-management/workspace/{d1_sp_task}/schedule (a task filed in the Support Project)",
+   "persona": "d1_agent2",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 1079,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-SP",
+   "endpoint": "PUT /api/task-management/workspace/{d1_sp_task}/schedule (a task filed in the Support Project)",
+   "persona": "d1_impl",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 766,
+   "strength": "contract"
+  },
+  {
+   "case": "SCH-SP",
+   "endpoint": "PUT /api/task-management/workspace/{d1_sp_task}/schedule (a task filed in the Support Project)",
+   "persona": "d1_plain",
+   "outcome": "PASS",
+   "expected": [
+    403
+   ],
+   "got": 403,
+   "why": "",
+   "ms": 670,
+   "strength": "contract"
+  }
+ ]
+}

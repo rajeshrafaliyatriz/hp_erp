@@ -1,0 +1,379 @@
+{
+    "generated_at": "2026-12-15T06:27:55+00:00",
+    "seed": 20261214,
+    "seconds": 97.7,
+    "php": "8.2.12",
+    "repo_head": "969fc9f005937fd01206b3718373d9d12d98a45c",
+    "dirty_files_in_scope": [
+        "modified app/Http/Controllers/Api/Leave/LeaveAllocationApiController.php",
+        "modified app/Http/Controllers/Api/Leave/LeaveRequestApiController.php",
+        "modified app/Http/Controllers/Api/Leave/LeaveTypeApiController.php",
+        "modified app/Http/Controllers/Api/Leave/LeaveWorkflowApiController.php",
+        "modified app/Http/Controllers/Api/Organization/ModuleEnablementController.php",
+        "modified app/Http/Controllers/Api/Organization/RoleSettingsController.php",
+        "modified app/Http/Controllers/Api/Performance/PerformanceActivityController.php",
+        "modified app/Http/Controllers/Api/UserImportController.php",
+        "modified app/Http/Controllers/Api/signup_api/SchoolSetupController.php",
+        "modified app/Http/Controllers/Api/signup_api/UserSignupController.php",
+        "modified app/Http/Controllers/HRMS/DepartmentManagementController.php",
+        "modified app/Http/Controllers/HRMS/EmployeeDirectoryController.php",
+        "modified app/Http/Controllers/HRMS/EmployeeLedgerController.php",
+        "modified app/Http/Controllers/HRMS/ShiftController.php",
+        "modified app/Http/Controllers/Platform/SchedulerController.php",
+        "modified app/Http/Controllers/Platform/WorkflowController.php",
+        "modified app/Http/Controllers/auth/authController.php",
+        "modified bootstrap/app.php",
+        "modified routes/api.php",
+        "untracked routes/audit.php"
+    ],
+    "dev_database_use": {
+        "connection": "mysql",
+        "menu_rows": "291 rows read from tblmenumaster_g2g on the dev connection",
+        "statements": "SELECT on tblmenumaster_g2g, SHOW TABLES LIKE <audit table>"
+    },
+    "route_table": {
+        "all_routes": 3003,
+        "mutating_routes": 1486,
+        "get_only_routes": 1517,
+        "by_method": {
+            "DELETE": 283,
+            "GET": 3,
+            "PATCH": 132,
+            "POST": 868,
+            "PUT": 296
+        },
+        "action_kinds": {
+            "controller": 1485,
+            "closure": 1,
+            "vendor-controller": 0,
+            "other": 0
+        }
+    },
+    "patterns": {
+        "raw_db_terminals": [
+            "insert",
+            "insertOrIgnore",
+            "insertGetId",
+            "insertUsing",
+            "update",
+            "updateOrInsert",
+            "upsert",
+            "delete",
+            "truncate",
+            "increment",
+            "decrement",
+            "incrementEach",
+            "decrementEach",
+            "statement",
+            "unprepared"
+        ],
+        "raw_db_brief_list": [
+            "insert",
+            "update",
+            "delete",
+            "upsert",
+            "insertGetId",
+            "updateOrInsert",
+            "truncate",
+            "statement"
+        ],
+        "raw_db_static": [
+            "insert",
+            "update",
+            "delete",
+            "statement",
+            "unprepared"
+        ],
+        "ddl_static": [
+            "create",
+            "table",
+            "drop",
+            "dropIfExists",
+            "rename",
+            "dropColumns"
+        ],
+        "eloquent_brief_list": [
+            "save",
+            "create",
+            "update",
+            "delete",
+            "forceDelete",
+            "restore",
+            "sync",
+            "attach"
+        ],
+        "eloquent_added_by_this_track": [
+            "updateOrCreate",
+            "firstOrCreate",
+            "forceCreate",
+            "destroy",
+            "insert",
+            "insertGetId",
+            "insertOrIgnore",
+            "upsert",
+            "detach",
+            "syncWithoutDetaching",
+            "toggle",
+            "saveQuietly",
+            "updateQuietly",
+            "deleteQuietly",
+            "createMany",
+            "createQuietly",
+            "saveMany",
+            "increment",
+            "decrement",
+            "truncate",
+            "push",
+            "touch",
+            "updateExistingPivot",
+            "forceDeleteQuietly",
+            "restoreQuietly"
+        ],
+        "recorder_class_methods": {
+            "App\\Services\\Events\\EventRecorder": [
+                "*"
+            ],
+            "App\\Domain\\Gtm\\GtmAudit": [
+                "record"
+            ],
+            "App\\Services\\Lms\\LmsAudit": [
+                "record"
+            ],
+            "App\\Domain\\Automation\\Support\\Audit": [
+                "record"
+            ],
+            "App\\Services\\TaskManagement\\TaskAuditService": [
+                "taskCreated",
+                "taskChanged",
+                "configChanged"
+            ],
+            "App\\Services\\Rbac\\RoleRightsService": [
+                "replace",
+                "recordRole"
+            ],
+            "App\\Domain\\Audit\\Audit": [
+                "event"
+            ],
+            "App\\Domain\\Audit\\Adopt\\EmployeeChanges": [
+                "record"
+            ]
+        },
+        "recorder_this_methods": {
+            "recordCrmAudit": "event-store",
+            "logCompetencyActivity": "s_competency_activity_log",
+            "logPerformanceActivity": "s_performance_activity_log",
+            "logOnboardingActivity": "talent_onboarding_activity_log"
+        },
+        "audit_tables_counted_as_direct_recorders": [
+            "g2g_event",
+            "g2g_audit_log",
+            "s_competency_activity_log",
+            "s_performance_activity_log",
+            "talent_onboarding_activity_log",
+            "task_management_audit_logs",
+            "task_status_history",
+            "document_library_history",
+            "group_switch_audit",
+            "ai_audit_logs",
+            "tbl_user_journey_logs",
+            "g2g_connector_setting_audits",
+            "document_history"
+        ]
+    },
+    "totals": {
+        "depth1": {
+            "recorded": 391,
+            "delegated": 107,
+            "unrecorded-writes": 767,
+            "no-writes-found": 174,
+            "method-missing": 47
+        },
+        "strict_brief_recorder_list_only": {
+            "recorded": 366,
+            "delegated": 60,
+            "unrecorded-writes": 839,
+            "no-writes-found": 174,
+            "method-missing": 47
+        },
+        "depth3": {
+            "recorded": 391,
+            "delegated": 162,
+            "unrecorded-writes": 731,
+            "no-writes-found": 155,
+            "method-missing": 47
+        },
+        "transitions_depth1_to_depth3": {
+            "unrecorded-writes -> unrecorded-writes": 719,
+            "unrecorded-writes -> delegated": 48,
+            "delegated -> delegated": 107,
+            "no-writes-found -> no-writes-found": 155,
+            "recorded -> recorded": 391,
+            "no-writes-found -> unrecorded-writes": 12,
+            "method-missing -> method-missing": 47,
+            "no-writes-found -> delegated": 7
+        }
+    },
+    "recorded_by_sink": {
+        "event-store": 221,
+        "bespoke-helper": 171,
+        "direct-insert": 25,
+        "callee-only": 107
+    },
+    "by_gate": {
+        "none": {
+            "recorded": 62,
+            "delegated": 14,
+            "unrecorded-writes": 176,
+            "no-writes-found": 19,
+            "method-missing": 4,
+            "routes": 275
+        },
+        "token": {
+            "recorded": 74,
+            "delegated": 34,
+            "unrecorded-writes": 152,
+            "no-writes-found": 22,
+            "method-missing": 0,
+            "routes": 282
+        },
+        "role-gated": {
+            "recorded": 248,
+            "delegated": 58,
+            "unrecorded-writes": 300,
+            "no-writes-found": 34,
+            "method-missing": 7,
+            "routes": 647
+        },
+        "session": {
+            "recorded": 7,
+            "delegated": 1,
+            "unrecorded-writes": 139,
+            "no-writes-found": 99,
+            "method-missing": 36,
+            "routes": 282
+        }
+    },
+    "get_routes_with_writes": 45,
+    "mutating_routes_unreachable_because_a_later_route_owns_the_verb_and_path": [],
+    "parse_errors": [],
+    "load_errors": [],
+    "middleware_heads": {
+        "api": 2135,
+        "web": 854,
+        "auth": 813,
+        "session": 806,
+        "menu": 806,
+        "api.token": 566,
+        "profile": 502,
+        "platformright": 420,
+        "App\\Http\\Middleware\\AiAuth": 167,
+        "App\\Http\\Middleware\\AiRateLimit": 167,
+        "App\\Http\\Middleware\\AiContextHydrator": 167,
+        "task.sanitize": 158,
+        "subject": 114,
+        "hrit.role": 110,
+        "throttle": 108,
+        "task.permission": 87,
+        "capgate": 61,
+        "anyaccess": 37,
+        "menuright": 31,
+        "platform.owner": 8,
+        "App\\Http\\Middleware\\LegacyRouteHitCounter": 4,
+        "group.admin": 4,
+        "App\\Http\\Middleware\\IntelligenceIdentity": 3,
+        "signed": 2
+    },
+    "unresolved_top": {
+        "same-class-method-not-found | companyPeopleFor": 23,
+        "untyped-variable | $client->run": 8,
+        "container-string-or-variable | app": 5,
+        "same-class-method-not-found | mapsAsObjects": 4,
+        "callee-method-or-class-not-found | $search->isConfigured": 3,
+        "callee-method-or-class-not-found | $search->name": 3,
+        "untyped-variable | $builder->where": 2,
+        "callee-class-not-found | FormTable::find": 2,
+        "untyped-variable | $service->serialiseInsights": 2,
+        "callee-class-not-found | SignupOtp::updateOrCreate": 1,
+        "callee-class-not-found | SignupOtp::where": 1,
+        "callee-class-not-found | DataTables::of": 1,
+        "same-class-method-not-found | duty": 1,
+        "same-class-method-not-found | notifyAssignee": 1,
+        "same-class-method-not-found | fireWebhook": 1,
+        "callee-class-not-found | $resultAPIController->resultPersonalize": 1,
+        "callee-class-not-found | $resultAPIController->currentResult": 1,
+        "callee-class-not-found | timetableModel::select": 1,
+        "callee-class-not-found | lessonplanningModel::select": 1,
+        "callee-class-not-found | $openAIService->generateSportsData": 1,
+        "callee-class-not-found | mobile_homescreenModel::where": 1,
+        "callee-class-not-found | teacher_mobile_homescreenModel::where": 1,
+        "untyped-variable | $service->detectorSummaries": 1
+    },
+    "unresolved_distinct": 23,
+    "audit_tables_exist_on_dev": {
+        "g2g_event": true,
+        "g2g_audit_log": true,
+        "s_competency_activity_log": true,
+        "s_performance_activity_log": true,
+        "talent_onboarding_activity_log": true,
+        "task_management_audit_logs": true,
+        "task_status_history": true,
+        "document_library_history": true,
+        "group_switch_audit": true,
+        "ai_audit_logs": true,
+        "tbl_user_journey_logs": true,
+        "g2g_connector_setting_audits": true,
+        "document_history": true
+    },
+    "audit_table_candidates_seen_as_literal_write_targets": {
+        "crm_invoice_status_history": {
+            "write_sites": 3,
+            "in_AUDIT_TABLES": false
+        },
+        "crm_opportunity_stage_history": {
+            "write_sites": 1,
+            "in_AUDIT_TABLES": false
+        },
+        "crm_quote_status_history": {
+            "write_sites": 1,
+            "in_AUDIT_TABLES": false
+        },
+        "crm_sales_order_status_history": {
+            "write_sites": 2,
+            "in_AUDIT_TABLES": false
+        },
+        "crm_sms_log": {
+            "write_sites": 4,
+            "in_AUDIT_TABLES": false
+        },
+        "department_process_run_events": {
+            "write_sites": 5,
+            "in_AUDIT_TABLES": false
+        },
+        "document_library_history": {
+            "write_sites": 23,
+            "in_AUDIT_TABLES": true
+        },
+        "g2g_connector_setting_audits": {
+            "write_sites": 2,
+            "in_AUDIT_TABLES": true
+        },
+        "g2g_offer_readiness_log": {
+            "write_sites": 1,
+            "in_AUDIT_TABLES": false
+        },
+        "gtm_deal_stage_history": {
+            "write_sites": 2,
+            "in_AUDIT_TABLES": false
+        },
+        "s_competency_activity_log": {
+            "write_sites": 7,
+            "in_AUDIT_TABLES": true
+        },
+        "talent_onboarding_journey_stages": {
+            "write_sites": 3,
+            "in_AUDIT_TABLES": false
+        }
+    },
+    "literal_write_target_tables_distinct": 269,
+    "validation_pick_seed": 20261214
+}

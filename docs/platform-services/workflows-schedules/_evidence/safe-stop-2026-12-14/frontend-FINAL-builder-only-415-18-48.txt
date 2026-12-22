@@ -1,0 +1,2736 @@
+TAP version 13
+# Subtest: who it is for
+    # Subtest: offers the scopes the server lists, narrowest first, and says under the choice what it can reach
+    ok 1 - offers the scopes the server lists, narrowest first, and says under the choice what it can reach
+      ---
+      duration_ms: 1113.4815
+      ...
+    # Subtest: offers only what the host allows
+    ok 2 - offers only what the host allows
+      ---
+      duration_ms: 201.6751
+      ...
+    # Subtest: never offers a scope the server does not list
+    ok 3 - never offers a scope the server does not list
+      ---
+      duration_ms: 173.5348
+      ...
+    # Subtest: picks a department from the organisation's own list, and sends it with the question
+    ok 4 - picks a department from the organisation's own list, and sends it with the question
+      ---
+      duration_ms: 434.5348
+      ...
+    # Subtest: forgets the department when the scope becomes a role, and offers the organisation's roles
+    ok 5 - forgets the department when the scope becomes a role, and offers the organisation's roles
+      ---
+      duration_ms: 515.0898
+      ...
+    # Subtest: shows a team as the people who report to her, with nothing to choose
+    ok 6 - shows a team as the people who report to her, with nothing to choose
+      ---
+      duration_ms: 248.1038
+      ...
+    # Subtest: says which department or role is missing, next to the picker, before anything is sent
+    ok 7 - says which department or role is missing, next to the picker, before anything is sent
+      ---
+      duration_ms: 362.1611
+      ...
+    # Subtest: tries the list again when the departments could not be read
+    ok 8 - tries the list again when the departments could not be read
+      ---
+      duration_ms: 323.7485
+      ...
+    1..8
+ok 1 - who it is for
+  ---
+  duration_ms: 3374.0193
+  type: 'suite'
+  ...
+# Subtest: how it starts
+    # Subtest: has three ways, with a line each, and starts with none chosen
+    ok 1 - has three ways, with a line each, and starts with none chosen
+      ---
+      duration_ms: 191.3168
+      ...
+    # Subtest: sends what was chosen: by hand, an event, a schedule
+    ok 2 - sends what was chosen: by hand, an event, a schedule
+      ---
+      duration_ms: 564.3177
+      ...
+    # Subtest: lists the events by module with what each is, and an event that is not about a person is shown but cannot be chosen for a department
+    ok 3 - lists the events by module with what each is, and an event that is not about a person is shown but cannot be chosen for a department
+      ---
+      duration_ms: 457.5991
+      ...
+    # Subtest: can be chosen for a role or the whole organisation, and says it runs once each time it happens
+    ok 4 - can be chosen for a role or the whole organisation, and says it runs once each time it happens
+      ---
+      duration_ms: 595.9194
+      ...
+    # Subtest: says an event about a person runs once for each person it happens to
+    ok 5 - says an event about a person runs once for each person it happens to
+      ---
+      duration_ms: 424.7287
+      ...
+    # Subtest: leaves the event it was given when the scope no longer fits it, and lets the server say why
+    ok 6 - leaves the event it was given when the scope no longer fits it, and lets the server say why
+      ---
+      duration_ms: 562.0302
+      ...
+    # Subtest: does not offer "Something happens" when the server has no events to offer
+    ok 7 - does not offer "Something happens" when the server has no events to offer
+      ---
+      duration_ms: 156.2138
+      ...
+    1..7
+ok 2 - how it starts
+  ---
+  duration_ms: 2952.894
+  type: 'suite'
+  ...
+# Subtest: only if
+    # Subtest: is folded away behind "Add a condition" until she uses it
+    ok 1 - is folded away behind "Add a condition" until she uses it
+      ---
+      duration_ms: 518.7453
+      ...
+    # Subtest: names what an event carries in words, with the way to compare in words, and a box that matches the kind of fact
+    ok 2 - names what an event carries in words, with the way to compare in words, and a box that matches the kind of fact
+      ---
+      duration_ms: 908.5217
+      ...
+    # Subtest: ticks several values for "is one of", and sends them as a list
+    ok 3 - ticks several values for "is one of", and sends them as a list
+      ---
+      duration_ms: 857.0024
+      ...
+    # Subtest: asks for no value after "is empty", and sends none
+    ok 4 - asks for no value after "is empty", and sends none
+      ---
+      duration_ms: 645.2213
+      ...
+    # Subtest: gives a number a number box and sends a number, and words the ways to compare it
+    ok 5 - gives a number a number box and sends a number, and words the ways to compare it
+      ---
+      duration_ms: 743.9341
+      ...
+    # Subtest: says "after" and "before" for a date, with a date box
+    ok 6 - says "after" and "before" for a date, with a date box
+      ---
+      duration_ms: 595.5364
+      ...
+    # Subtest: gives a yes or no fact a yes or no choice
+    ok 7 - gives a yes or no fact a yes or no choice
+      ---
+      duration_ms: 667.5798
+      ...
+    # Subtest: takes a condition away, and keeps the others
+    ok 8 - takes a condition away, and keeps the others
+      ---
+      duration_ms: 792.3487
+      ...
+    # Subtest: puts what the server says about a value next to that value
+    ok 9 - puts what the server says about a value next to that value
+      ---
+      duration_ms: 678.3017
+      ...
+    # Subtest: puts a condition on one step alone, behind a button, and sends it with that step
+    ok 10 - puts a condition on one step alone, behind a button, and sends it with that step
+      ---
+      duration_ms: 980.1803
+      ...
+    1..10
+ok 3 - only if
+  ---
+  duration_ms: 7388.2727
+  type: 'suite'
+  ...
+# Subtest: more options
+    # Subtest: is folded away until she opens it, and then shows only the two that apply to a workflow started by hand
+    ok 1 - is folded away until she opens it, and then shows only the two that apply to a workflow started by hand
+      ---
+      duration_ms: 282.867
+      ...
+    # Subtest: has, for a schedule, what to do about a last run still going and a run the clock missed, each in words
+    ok 2 - has, for a schedule, what to do about a last run still going and a run the clock missed, each in words
+      ---
+      duration_ms: 499.7303
+      ...
+    # Subtest: says at once that catching up cannot be combined with skipping the new run, in the server's words
+    ok 3 - says at once that catching up cannot be combined with skipping the new run, in the server's words
+      ---
+      duration_ms: 670.3191
+      ...
+    # Subtest: opens itself and sends the keyboard there when what is wrong is inside it
+    ok 4 - opens itself and sends the keyboard there when what is wrong is inside it
+      ---
+      duration_ms: 778.7154
+      ...
+    # Subtest: sends the schedule settings only for a schedule
+    ok 5 - sends the schedule settings only for a schedule
+      ---
+      duration_ms: 357.1676
+      ...
+    1..5
+ok 4 - more options
+  ---
+  duration_ms: 2589.3862
+  type: 'suite'
+  ...
+# Subtest: the check at the bottom
+    # Subtest: lists what is still to do, in the order the form is read, as sentences that take her to the box
+    ok 1 - lists what is still to do, in the order the form is read, as sentences that take her to the box
+      ---
+      duration_ms: 279.8343
+      ...
+    # Subtest: says nothing is missing when nothing is
+    ok 2 - says nothing is missing when nothing is
+      ---
+      duration_ms: 186.6146
+      ...
+    # Subtest: says the whole workflow as the server wrote it, at the top, and dims it while a newer answer is on its way
+    ok 3 - says the whole workflow as the server wrote it, at the top, and dims it while a newer answer is on its way
+      ---
+      duration_ms: 708.9784
+      ...
+    # Subtest: says it could not check, once, with a way to ask again, and never stops her
+    ok 4 - says it could not check, once, with a way to ask again, and never stops her
+      ---
+      duration_ms: 434.0183
+      ...
+    1..4
+ok 5 - the check at the bottom
+  ---
+  duration_ms: 1609.9455
+  type: 'suite'
+  ...
+# Subtest: across the whole form
+    # Subtest: uses none of the words the screen must not use, shows no key, and never says "Error:"
+    ok 1 - uses none of the words the screen must not use, shows no key, and never says "Error:"
+      ---
+      duration_ms: 1886.7738
+      ...
+    # Subtest: has a name for every box, button and list that a screen reader can read
+    ok 2 - has a name for every box, button and list that a screen reader can read
+      ---
+      duration_ms: 2028.4878
+      ...
+    # Subtest: makes every box, list and button at least 40 pixels tall on a phone, and 16 pixels in size
+    ok 3 - makes every box, list and button at least 40 pixels tall on a phone, and 16 pixels in size
+      ---
+      duration_ms: 2122.0968
+      ...
+    # Subtest: marks a box as invalid only once a save has been tried, and ties its sentence to it
+    ok 4 - marks a box as invalid only once a save has been tried, and ties its sentence to it
+      ---
+      duration_ms: 829.4616
+      ...
+    # Subtest: shows, for a ready-made workflow of every kind, a form with no sentence left that the server would refuse
+    ok 5 - shows, for a ready-made workflow of every kind, a form with no sentence left that the server would refuse
+      ---
+      duration_ms: 2005.4401
+      ...
+    1..5
+ok 6 - across the whole form
+  ---
+  duration_ms: 8873.1902
+  type: 'suite'
+  ...
+# Subtest: Save and switch on
+    # Subtest: makes the workflow and then switches it on, in that order, and tells the screen it is on
+    ok 1 - makes the workflow and then switches it on, in that order, and tells the screen it is on
+      ---
+      duration_ms: 1110.2205
+      ...
+    # Subtest: sends the whole workflow as the server takes it
+    ok 2 - sends the whole workflow as the server takes it
+      ---
+      duration_ms: 371.525
+      ...
+    # Subtest: asks the server one last time whether it is complete before it makes anything
+    ok 3 - asks the server one last time whether it is complete before it makes anything
+      ---
+      duration_ms: 391.4137
+      ...
+    # Subtest: makes nothing while the server says something is missing, shows what, and sends the keyboard to the first
+    ok 4 - makes nothing while the server says something is missing, shows what, and sends the keyboard to the first
+      ---
+      duration_ms: 340.441
+      ...
+    # Subtest: keeps the draft it made when switching on is refused, says so, and changes that draft on the next try instead of making another
+    ok 5 - keeps the draft it made when switching on is refused, says so, and changes that draft on the next try instead of making another
+      ---
+      duration_ms: 404.4447
+      ...
+    # Subtest: says the server's own sentence for a 409, as written
+    ok 6 - says the server's own sentence for a 409, as written
+      ---
+      duration_ms: 346.6042
+      ...
+    1..6
+ok 7 - Save and switch on
+  ---
+  duration_ms: 2966.935
+  type: 'suite'
+  ...
+# Subtest: Save as draft
+    # Subtest: makes the workflow and does not switch it on
+    ok 1 - makes the workflow and does not switch it on
+      ---
+      duration_ms: 340.7148
+      ...
+    # Subtest: does not ask the server whether it is complete: an unfinished draft is allowed
+    ok 2 - does not ask the server whether it is complete: an unfinished draft is allowed
+      ---
+      duration_ms: 392.5932
+      ...
+    # Subtest: saves a draft with things still missing, says what is left, and stays open
+    ok 3 - saves a draft with things still missing, says what is left, and stays open
+      ---
+      duration_ms: 361.0089
+      ...
+    # Subtest: changes that draft on the next save instead of making another
+    ok 4 - changes that draft on the next save instead of making another
+      ---
+      duration_ms: 502.3486
+      ...
+    # Subtest: tells the screen that a draft exists when she closes after saving one, so its list is not stale
+    ok 5 - tells the screen that a draft exists when she closes after saving one, so its list is not stale
+      ---
+      duration_ms: 439.2565
+      ...
+    # Subtest: asks for a name before anything is sent, next to the name, in the server's words
+    ok 6 - asks for a name before anything is sent, next to the name, in the server's words
+      ---
+      duration_ms: 220.4997
+      ...
+    # Subtest: makes one workflow when the button is pressed twice
+    ok 7 - makes one workflow when the button is pressed twice
+      ---
+      duration_ms: 1775.2377
+      ...
+    1..7
+ok 8 - Save as draft
+  ---
+  duration_ms: 4033.1814
+  type: 'suite'
+  ...
+# Subtest: when the server says no
+    # Subtest: puts each sentence under its field, counts them at the top, and sends the keyboard to the first
+    ok 1 - puts each sentence under its field, counts them at the top, and sends the keyboard to the first
+      ---
+      duration_ms: 406.4389
+      ...
+    # Subtest: never wraps a sentence in "Error"
+    ok 2 - never wraps a sentence in "Error"
+      ---
+      duration_ms: 372.8894
+      ...
+    # Subtest: lets the summary take her to a field
+    ok 3 - lets the summary take her to a field
+      ---
+      duration_ms: 359.0268
+      ...
+    # Subtest: keeps everything she typed
+    ok 4 - keeps everything she typed
+      ---
+      duration_ms: 374.433
+      ...
+    # Subtest: shows the server's own sentence for a 403, as written, and no field errors
+    ok 5 - shows the server's own sentence for a 403, as written, and no field errors
+      ---
+      duration_ms: 263.8813
+      ...
+    # Subtest: says it could not reach the server when the call never got there
+    ok 6 - says it could not reach the server when the call never got there
+      ---
+      duration_ms: 248.3104
+      ...
+    # Subtest: takes the sentences away as soon as she changes something, and asks the server again
+    ok 7 - takes the sentences away as soon as she changes something, and asks the server again
+      ---
+      duration_ms: 391.3636
+      ...
+    1..7
+ok 9 - when the server says no
+  ---
+  duration_ms: 2417.0318
+  type: 'suite'
+  ...
+# Subtest: a workflow that is on
+    # Subtest: offers one button, "Save changes", and says what it does to runs already going
+    ok 1 - offers one button, "Save changes", and says what it does to runs already going
+      ---
+      duration_ms: 122.5865
+      ...
+    # Subtest: changes it, without its scope, and tells the screen it is still on
+    ok 2 - changes it, without its scope, and tells the screen it is still on
+      ---
+      duration_ms: 265.4917
+      ...
+    # Subtest: shows what the server refuses for a live change, under the field, and keeps it open
+    ok 3 - shows what the server refuses for a live change, under the field, and keeps it open
+      ---
+      duration_ms: 156.0994
+      ...
+    # Subtest: says a paused workflow stays paused and does not tell the screen it is on
+    ok 4 - says a paused workflow stays paused and does not tell the screen it is on
+      ---
+      duration_ms: 267.5609
+      ...
+    # Subtest: offers the two buttons of a new workflow for a draft that is being finished, and changes it, never making another
+    ok 5 - offers the two buttons of a new workflow for a draft that is being finished, and changes it, never making another
+      ---
+      duration_ms: 215.6505
+      ...
+    # Subtest: shows what is still missing from a draft the moment it opens
+    ok 6 - shows what is still missing from a draft the moment it opens
+      ---
+      duration_ms: 94.385
+      ...
+    1..6
+ok 10 - a workflow that is on
+  ---
+  duration_ms: 1122.2616
+  type: 'suite'
+  ...
+# Subtest: leaving
+    # Subtest: asks "Leave without saving?" when something was changed, keeps her here if she says no, and leaves if she says yes
+    ok 1 - asks "Leave without saving?" when something was changed, keeps her here if she says no, and leaves if she says yes
+      ---
+      duration_ms: 529.9932
+      ...
+    # Subtest: does not ask when nothing was changed
+    ok 2 - does not ask when nothing was changed
+      ---
+      duration_ms: 123.7076
+      ...
+    # Subtest: does not ask after a ready-made workflow is picked and left as it is, and asks once it is changed and changed back
+    ok 3 - does not ask after a ready-made workflow is picked and left as it is, and asks once it is changed and changed back
+      ---
+      duration_ms: 405.5271
+      ...
+    # Subtest: asks when the name of an existing workflow was changed
+    ok 4 - asks when the name of an existing workflow was changed
+      ---
+      duration_ms: 250.3276
+      ...
+    # Subtest: does not ask after a successful save of a draft that was changed again and saved
+    ok 5 - does not ask after a successful save of a draft that was changed again and saved
+      ---
+      duration_ms: 326.0703
+      ...
+    # Subtest: warns when the page itself is closed with unsaved work
+    ok 6 - warns when the page itself is closed with unsaved work
+      ---
+      duration_ms: 221.7676
+      ...
+    # Subtest: does not warn when there is nothing unsaved
+    ok 7 - does not warn when there is nothing unsaved
+      ---
+      duration_ms: 155.6312
+      ...
+    1..7
+ok 11 - leaving
+  ---
+  duration_ms: 2013.7966
+  type: 'suite'
+  ...
+# Subtest: the fields of each frequency
+    # Subtest: shows weekday buttons and no month-day field for a weekly schedule, and swaps them when it becomes monthly
+    ok 1 - shows weekday buttons and no month-day field for a weekly schedule, and swaps them when it becomes monthly
+      ---
+      duration_ms: 1178.1321
+      ...
+    # Subtest: gives "the first Monday" a position and a weekday instead of the days of the month
+    ok 2 - gives "the first Monday" a position and a weekday instead of the days of the month
+      ---
+      duration_ms: 571.5621
+      ...
+    # Subtest: gives a yearly schedule a month and a day, and nothing from the weekly or monthly parts
+    ok 3 - gives a yearly schedule a month and a day, and nothing from the weekly or monthly parts
+      ---
+      duration_ms: 423.7195
+      ...
+    # Subtest: gives "once" a date and a time and no "every", no end and no days
+    ok 4 - gives "once" a date and a time and no "every", no end and no days
+      ---
+      duration_ms: 390.5412
+      ...
+    # Subtest: gives every hour an "every" and calls the time its first run
+    ok 5 - gives every hour an "every" and calls the time its first run
+      ---
+      duration_ms: 407.8651
+      ...
+    # Subtest: sends only the fields of the chosen frequency, and remembers the days when she changes her mind and back
+    ok 6 - sends only the fields of the chosen frequency, and remembers the days when she changes her mind and back
+      ---
+      duration_ms: 718.9602
+      ...
+    # Subtest: ticks days of the month and the last day, in the order the server keeps them, and warns about a day some months do not have
+    ok 7 - ticks days of the month and the last day, in the order the server keeps them, and warns about a day some months do not have
+      ---
+      duration_ms: 765.2557
+      ...
+    # Subtest: says what "every 2" counts from, and sends the number
+    ok 8 - says what "every 2" counts from, and sends the number
+      ---
+      duration_ms: 603.9542
+      ...
+    # Subtest: has a 24-hour time of an hour and a minute, so a wrong time cannot be typed
+    ok 9 - has a 24-hour time of an hour and a minute, so a wrong time cannot be typed
+      ---
+      duration_ms: 438.6183
+      ...
+    # Subtest: has weekday buttons that are at least 40 pixels tall on a phone and say they are pressed
+    ok 10 - has weekday buttons that are at least 40 pixels tall on a phone and say they are pressed
+      ---
+      duration_ms: 297.928
+      ...
+    1..10
+ok 12 - the fields of each frequency
+  ---
+  duration_ms: 5799.6311
+  type: 'suite'
+  ...
+# Subtest: the end of a schedule
+    # Subtest: ends never until she says otherwise, then asks for a date or a number of runs
+    ok 1 - ends never until she says otherwise, then asks for a date or a number of runs
+      ---
+      duration_ms: 653.0865
+      ...
+    # Subtest: refuses, before sending anything, an end that was chosen and left empty
+    ok 2 - refuses, before sending anything, an end that was chosen and left empty
+      ---
+      duration_ms: 455.2682
+      ...
+    # Subtest: says a yearly day the month never has would never run, next to the day
+    ok 3 - says a yearly day the month never has would never run, next to the day
+      ---
+      duration_ms: 782.974
+      ...
+    1..3
+ok 13 - the end of a schedule
+  ---
+  duration_ms: 1891.7126
+  type: 'suite'
+  ...
+# Subtest: the time zone
+    # Subtest: lists the zones the server offers with their names, the organisation's own first and chosen
+    ok 1 - lists the zones the server offers with their names, the organisation's own first and chosen
+      ---
+      duration_ms: 362.1827
+      ...
+    1..1
+ok 14 - the time zone
+  ---
+  duration_ms: 362.3366
+  type: 'suite'
+  ...
+# Subtest: "This will run at:"
+    # Subtest: lists the next five times the server gave, in its words, under the schedule
+    ok 1 - lists the next five times the server gave, in its words, under the schedule
+      ---
+      duration_ms: 296.4309
+      ...
+    # Subtest: is not drawn for a workflow that is not on a schedule
+    ok 2 - is not drawn for a workflow that is not on a schedule
+      ---
+      duration_ms: 231.0133
+      ...
+    # Subtest: keeps the last answer on the page, dimmed, while a newer one is on its way, and then replaces it
+    ok 3 - keeps the last answer on the page, dimmed, while a newer one is on its way, and then replaces it
+      ---
+      duration_ms: 701.3959
+      ...
+    # Subtest: says so, instead of listing old times, when the schedule has something wrong with it
+    ok 4 - says so, instead of listing old times, when the schedule has something wrong with it
+      ---
+      duration_ms: 234.5942
+      ...
+    # Subtest: says when no time is left in the future
+    ok 5 - says when no time is left in the future
+      ---
+      duration_ms: 264.0648
+      ...
+    # Subtest: says once, plainly, that it could not be worked out, and lets her keep editing
+    ok 6 - says once, plainly, that it could not be worked out, and lets her keep editing
+      ---
+      duration_ms: 297.1557
+      ...
+    1..6
+ok 15 - "This will run at:"
+  ---
+  duration_ms: 2025.0473
+  type: 'suite'
+  ...
+# Subtest: what the server says about the schedule, where it says it
+    # Subtest: puts each sentence under the field it is about, quietly, before a save is tried
+    ok 1 - puts each sentence under the field it is about, quietly, before a save is tried
+      ---
+      duration_ms: 202.7551
+      ...
+    # Subtest: becomes an error, announced, with the box marked, once a save has been tried
+    ok 2 - becomes an error, announced, with the box marked, once a save has been tried
+      ---
+      duration_ms: 266.2172
+      ...
+    1..2
+ok 16 - what the server says about the schedule, where it says it
+  ---
+  duration_ms: 469.1644
+  type: 'suite'
+  ...
+# Subtest: asking the server
+    # Subtest: asks once, after a pause, for a burst of changes, and never with the name (the server does not take one)
+    ok 1 - asks once, after a pause, for a burst of changes, and never with the name (the server does not take one)
+      ---
+      duration_ms: 1011.4327
+      ...
+    # Subtest: does not ask for a department workflow until a department is chosen, and says why
+    ok 2 - does not ask for a department workflow until a department is chosen, and says why
+      ---
+      duration_ms: 393.4584
+      ...
+    # Subtest: uses the schedule of a ready-made workflow as it is
+    ok 3 - uses the schedule of a ready-made workflow as it is
+      ---
+      duration_ms: 107.2228
+      ...
+    1..3
+ok 17 - asking the server
+  ---
+  duration_ms: 1512.687
+  type: 'suite'
+  ...
+# Subtest: a new workflow: the starting choices
+    # Subtest: shows the ready-made workflows as cards, and "Start from scratch"
+    ok 1 - shows the ready-made workflows as cards, and "Start from scratch"
+      ---
+      duration_ms: 809.5725
+      ...
+    # Subtest: says on each card who it suits, what it does and whom it reaches
+    ok 2 - says on each card who it suits, what it does and whom it reaches
+      ---
+      duration_ms: 94.4437
+      ...
+    # Subtest: asks the server for the choices once, and makes and saves nothing
+    ok 3 - asks the server for the choices once, and makes and saves nothing
+      ---
+      duration_ms: 91.7212
+      ...
+    # Subtest: fills the whole form from a ready-made workflow when it is chosen, and still saves nothing
+    ok 4 - fills the whole form from a ready-made workflow when it is chosen, and still saves nothing
+      ---
+      duration_ms: 254.1697
+      ...
+    # Subtest: opens an empty form with the keyboard on the name when "Start from scratch" is chosen
+    ok 5 - opens an empty form with the keyboard on the name when "Start from scratch" is chosen
+      ---
+      duration_ms: 204.6376
+      ...
+    1..5
+ok 18 - a new workflow: the starting choices
+  ---
+  duration_ms: 1456.1978
+  type: 'suite'
+  ...
+# Subtest: a new workflow: what the host screen decided
+    # Subtest: offers only the ready-made workflows of the scopes it allows
+    ok 1 - offers only the ready-made workflows of the scopes it allows
+      ---
+      duration_ms: 88.9474
+      ...
+    # Subtest: offers only the ready-made workflows of the scope it fixed, and shows that scope as words and not as a choice
+    ok 2 - offers only the ready-made workflows of the scope it fixed, and shows that scope as words and not as a choice
+      ---
+      duration_ms: 312.3359
+      ...
+    # Subtest: goes straight to the form when no ready-made workflow fits
+    ok 3 - goes straight to the form when no ready-made workflow fits
+      ---
+      duration_ms: 108.9655
+      ...
+    # Subtest: starts from the ready-made workflow the host names, without asking
+    ok 4 - starts from the ready-made workflow the host names, without asking
+      ---
+      duration_ms: 156.9056
+      ...
+    # Subtest: names the module and the department it was given, on save
+    ok 5 - names the module and the department it was given, on save
+      ---
+      duration_ms: 232.8284
+      ...
+    1..5
+ok 19 - a new workflow: what the host screen decided
+  ---
+  duration_ms: 900.6964
+  type: 'suite'
+  ...
+# Subtest: waiting and failing
+    # Subtest: says it is loading, in words, while the choices come
+    ok 1 - says it is loading, in words, while the choices come
+      ---
+      duration_ms: 340.0204
+      ...
+    # Subtest: says what went wrong in the server's words and tries again when asked
+    ok 2 - says what went wrong in the server's words and tries again when asked
+      ---
+      duration_ms: 158.6228
+      ...
+    # Subtest: says a workflow that is not there is not available to her, and offers no retry
+    ok 3 - says a workflow that is not there is not available to her, and offers no retry
+      ---
+      duration_ms: 76.556
+      ...
+    1..3
+ok 20 - waiting and failing
+  ---
+  duration_ms: 575.5041
+  type: 'suite'
+  ...
+# Subtest: an existing workflow
+    # Subtest: loads it and shows it in the form, as an edit
+    ok 1 - loads it and shows it in the form, as an edit
+      ---
+      duration_ms: 143.4752
+      ...
+    # Subtest: shows the department of a department workflow in words, from the server's own label
+    ok 2 - shows the department of a department workflow in words, from the server's own label
+      ---
+      duration_ms: 171.0175
+      ...
+    # Subtest: shows what a person who may not change it can still read, and no way to save
+    ok 3 - shows what a person who may not change it can still read, and no way to save
+      ---
+      duration_ms: 139.3793
+      ...
+    # Subtest: draws nothing and asks nothing while it is closed, and starts afresh each time it is opened
+    ok 4 - draws nothing and asks nothing while it is closed, and starts afresh each time it is opened
+      ---
+      duration_ms: 46.2428
+      ...
+    1..4
+ok 21 - an existing workflow
+  ---
+  duration_ms: 500.4959
+  type: 'suite'
+  ...
+# Subtest: "Who" offers only the words the scope allows
+    # Subtest: walks from a personal workflow to the whole organisation, offering each scope its own words
+    ok 1 - walks from a personal workflow to the whole organisation, offering each scope its own words
+      ---
+      duration_ms: 1778.3111
+      ...
+    # Subtest: offers a personal workflow only the everyday steps, and never offers "Me" a department to reach
+    ok 2 - offers a personal workflow only the everyday steps, and never offers "Me" a department to reach
+      ---
+      duration_ms: 231.6946
+      ...
+    # Subtest: keeps a word that is already chosen and no longer fits, says so, and does not change it behind her back
+    ok 3 - keeps a word that is already chosen and no longer fits, says so, and does not change it behind her back
+      ---
+      duration_ms: 688.512
+      ...
+    1..3
+ok 22 - "Who" offers only the words the scope allows
+  ---
+  duration_ms: 2700.1736
+  type: 'suite'
+  ...
+# Subtest: adding steps by what the scope may do
+    # Subtest: hides a step that changes shared records unless the workflow is for a role or the whole organisation, and groups the rest by module
+    ok 1 - hides a step that changes shared records unless the workflow is for a role or the whole organisation, and groups the rest by module
+      ---
+      duration_ms: 527.719
+      ...
+    # Subtest: adds a step with the usual answers filled in and the keyboard on it
+    ok 2 - adds a step with the usual answers filled in and the keyboard on it
+      ---
+      duration_ms: 377.4044
+      ...
+    # Subtest: says at the limit that it is the limit and offers no more
+    ok 3 - says at the limit that it is the limit and offers no more
+      ---
+      duration_ms: 567.6408
+      ...
+    1..3
+ok 23 - adding steps by what the scope may do
+  ---
+  duration_ms: 1473.7255
+  type: 'suite'
+  ...
+# Subtest: moving and removing steps
+    # Subtest: moves a step up and down with buttons, with what was typed in it, and not off either end
+    ok 1 - moves a step up and down with buttons, with what was typed in it, and not off either end
+      ---
+      duration_ms: 908.4929
+      ...
+    # Subtest: removes a step, renumbers the rest, and sends the keyboard to the button that adds one
+    ok 2 - removes a step, renumbers the rest, and sends the keyboard to the button that adds one
+      ---
+      duration_ms: 518.2811
+      ...
+    # Subtest: never gives two steps one name, even after steps are removed and added
+    ok 3 - never gives two steps one name, even after steps are removed and added
+      ---
+      duration_ms: 953.1558
+      ...
+    # Subtest: moves the sentences filed under a step together with the step, so one never points at a step it is not about
+    ok 4 - moves the sentences filed under a step together with the step, so one never points at a step it is not about
+      ---
+      duration_ms: 628.0855
+      ...
+    # Subtest: moves a step with its own conditions, and takes them away when the step goes
+    ok 5 - moves a step with its own conditions, and takes them away when the step goes
+      ---
+      duration_ms: 580.2211
+      ...
+    1..5
+ok 24 - moving and removing steps
+  ---
+  duration_ms: 3589.2923
+  type: 'suite'
+  ...
+# Subtest: what a step asks, by the kind of thing
+    # Subtest: draws a number with its range, a choice, longer text, and a required title marked
+    ok 1 - draws a number with its range, a choice, longer text, and a required title marked
+      ---
+      duration_ms: 298.9794
+      ...
+    # Subtest: draws an address inside the product as a box that says what it takes, and sends it as typed
+    ok 2 - draws an address inside the product as a box that says what it takes, and sends it as typed
+      ---
+      duration_ms: 386.5126
+      ...
+    # Subtest: sends a number as a number, and leaves out a detail that is empty
+    ok 3 - sends a number as a number, and leaves out a detail that is empty
+      ---
+      duration_ms: 466.8944
+      ...
+    # Subtest: draws a switch for a yes or no detail and sends true or false
+    ok 4 - draws a switch for a yes or no detail and sends true or false
+      ---
+      duration_ms: 392.7892
+      ...
+    1..4
+ok 25 - what a step asks, by the kind of thing
+  ---
+  duration_ms: 1545.5458
+  type: 'suite'
+  ...
+# Subtest: Wait
+    # Subtest: is a number and a unit, with the 30 day limit counted in the unit chosen
+    ok 1 - is a number and a unit, with the 30 day limit counted in the unit chosen
+      ---
+      duration_ms: 542.9807
+      ...
+    # Subtest: is offered even when the registry does not list it
+    ok 2 - is offered even when the registry does not list it
+      ---
+      duration_ms: 280.7315
+      ...
+    1..2
+ok 26 - Wait
+  ---
+  duration_ms: 823.9021
+  type: 'suite'
+  ...
+# Subtest: the buttons that put a detail of the run into a text
+    # Subtest: offers the person, the owner and today for a personal workflow, and never shows how a detail is written
+    ok 1 - offers the person, the owner and today for a personal workflow, and never shows how a detail is written
+      ---
+      duration_ms: 364.0585
+      ...
+    # Subtest: puts the detail at the caret and leaves the caret after it
+    ok 2 - puts the detail at the caret and leaves the caret after it
+      ---
+      duration_ms: 539.2195
+      ...
+    # Subtest: offers the due time only on a schedule, and the person only when the run is about one
+    ok 3 - offers the due time only on a schedule, and the person only when the run is about one
+      ---
+      duration_ms: 514.947
+      ...
+    # Subtest: offers what the event carries, by name, for an event workflow
+    ok 4 - offers what the event carries, by name, for an event workflow
+      ---
+      duration_ms: 577.8815
+      ...
+    # Subtest: offers no buttons for a number or a choice
+    ok 5 - offers no buttons for a number or a choice
+      ---
+      duration_ms: 395.5819
+      ...
+    1..5
+ok 27 - the buttons that put a detail of the run into a text
+  ---
+  duration_ms: 2392.3585
+  type: 'suite'
+  ...
+# Subtest: "Who": a person, a role, and how many people it reaches
+    # Subtest: lists the organisation's people by name, narrows them as she types, and sends the person chosen
+    ok 1 - lists the organisation's people by name, narrows them as she types, and sends the person chosen
+      ---
+      duration_ms: 837.5301
+      ...
+    # Subtest: asks for the people only once, and only when one is needed
+    ok 2 - asks for the people only once, and only when one is needed
+      ---
+      duration_ms: 720.4252
+      ...
+    # Subtest: offers everyone with a role from the registry's roles, in words, and sends the role
+    ok 3 - offers everyone with a role from the registry's roles, in words, and sends the role
+      ---
+      duration_ms: 667.6569
+      ...
+    # Subtest: forgets the person when another word is chosen
+    ok 4 - forgets the person when another word is chosen
+      ---
+      duration_ms: 845.4795
+      ...
+    # Subtest: stops offering "a specific person" when the people could not be listed, and says so where it matters, and nothing else breaks
+    ok 5 - stops offering "a specific person" when the people could not be listed, and says so where it matters, and nothing else breaks
+      ---
+      duration_ms: 529.2984
+      ...
+    # Subtest: says "Reaches 12 people" from the server's count, in the right place, and the server's own note when it cannot count
+    ok 6 - says "Reaches 12 people" from the server's count, in the right place, and the server's own note when it cannot count
+      ---
+      duration_ms: 824.0287
+      ...
+    # Subtest: asks to pick a person under "Try it" for an event workflow, then asks the server about that person
+    ok 7 - asks to pick a person under "Try it" for an event workflow, then asks the server about that person
+      ---
+      duration_ms: 1172.7894
+      ...
+    1..7
+ok 28 - "Who": a person, a role, and how many people it reaches
+  ---
+  duration_ms: 5598.5282
+  type: 'suite'
+  ...
+# Subtest: a record chosen from a list
+    # Subtest: draws a course picker for a course, from the Learning catalogue, and sends the course's number
+    ok 1 - draws a course picker for a course, from the Learning catalogue, and sends the course's number
+      ---
+      duration_ms: 1323.0343
+      ...
+    # Subtest: shows the name of a course chosen earlier even when it is not on the page of matches
+    ok 2 - shows the name of a course chosen earlier even when it is not on the page of matches
+      ---
+      duration_ms: 468.5664
+      ...
+    # Subtest: shows a course that cannot be found by its number, so it is never shown as nothing chosen
+    ok 3 - shows a course that cannot be found by its number, so it is never shown as nothing chosen
+      ---
+      duration_ms: 484.6519
+      ...
+    # Subtest: says to pick the course on its own screen, and offers to try again, when the catalogue cannot be read
+    ok 4 - says to pick the course on its own screen, and offers to try again, when the catalogue cannot be read
+      ---
+      duration_ms: 798.5209
+      ...
+    # Subtest: draws a plain note, and no number box, for a kind of record this screen has no list for
+    ok 5 - draws a plain note, and no number box, for a kind of record this screen has no list for
+      ---
+      duration_ms: 670.6951
+      ...
+    1..5
+ok 29 - a record chosen from a list
+  ---
+  duration_ms: 3746.3019
+  type: 'suite'
+  ...
+# Subtest: the steps are only what the registry lists
+    # Subtest: shows a step that is no longer there by its name in words, and says the server's sentence about it
+    ok 1 - shows a step that is no longer there by its name in words, and says the server's sentence about it
+      ---
+      duration_ms: 189.0929
+      ...
+    # Subtest: keeps a step that no longer fits in the list, says why, and does not let it be chosen again
+    ok 2 - keeps a step that no longer fits in the list, says why, and does not let it be chosen again
+      ---
+      duration_ms: 963.5038
+      ...
+    1..2
+ok 30 - the steps are only what the registry lists
+  ---
+  duration_ms: 1153.1333
+  type: 'suite'
+  ...
+# Subtest: valueControl: the box drawn for a value
+    # Subtest: draws nothing for "is empty" and "is not empty"
+    ok 1 - draws nothing for "is empty" and "is not empty"
+      ---
+      duration_ms: 1.4518
+      ...
+    # Subtest: draws a yes or no choice for a yes/no fact, a choice for one of several fixed values, a number box for a number and a date box for a date
+    ok 2 - draws a yes or no choice for a yes/no fact, a choice for one of several fixed values, a number box for a number and a date box for a date
+      ---
+      duration_ms: 0.3312
+      ...
+    # Subtest: draws tick boxes for "is one of" on a fixed set of values and a comma list for the others
+    ok 3 - draws tick boxes for "is one of" on a fixed set of values and a comma list for the others
+      ---
+      duration_ms: 0.2441
+      ...
+    1..3
+ok 31 - valueControl: the box drawn for a value
+  ---
+  duration_ms: 3.9799
+  type: 'suite'
+  ...
+# Subtest: conditionToDoc: what the server is sent
+    # Subtest: sends a number as a number and leaves the field and operator as chosen
+    ok 1 - sends a number as a number and leaves the field and operator as chosen
+      ---
+      duration_ms: 1.9769
+      ...
+    # Subtest: sends text as text, trimmed, and yes or no as true or false
+    ok 2 - sends text as text, trimmed, and yes or no as true or false
+      ---
+      duration_ms: 0.3349
+      ...
+    # Subtest: sends no value for "is empty"
+    ok 3 - sends no value for "is empty"
+      ---
+      duration_ms: 0.2607
+      ...
+    # Subtest: sends a list for "is one of"
+    ok 4 - sends a list for "is one of"
+      ---
+      duration_ms: 0.6539
+      ...
+    # Subtest: sends a value that was left empty as empty, so the server says to enter it
+    ok 5 - sends a value that was left empty as empty, so the server says to enter it
+      ---
+      duration_ms: 0.5895
+      ...
+    # Subtest: sends a number that is not one as the text typed, so the server explains
+    ok 6 - sends a number that is not one as the text typed, so the server explains
+      ---
+      duration_ms: 0.4398
+      ...
+    1..6
+ok 32 - conditionToDoc: what the server is sent
+  ---
+  duration_ms: 6.0579
+  type: 'suite'
+  ...
+# Subtest: docToCondition: a stored condition as a row
+    # Subtest: reads a value, a number, a yes/no and a list
+    ok 1 - reads a value, a number, a yes/no and a list
+      ---
+      duration_ms: 0.7153
+      ...
+    # Subtest: reads a lone value under "is one of" as a list of one, and a list under another operator as its first value
+    ok 2 - reads a lone value under "is one of" as a list of one, and a list under another operator as its first value
+      ---
+      duration_ms: 0.2632
+      ...
+    # Subtest: reads a missing or unusable condition as an empty row instead of failing
+    ok 3 - reads a missing or unusable condition as an empty row instead of failing
+      ---
+      duration_ms: 0.1799
+      ...
+    # Subtest: gives every row its own name
+    ok 4 - gives every row its own name
+      ---
+      duration_ms: 0.2841
+      ...
+    1..4
+ok 33 - docToCondition: a stored condition as a row
+  ---
+  duration_ms: 2.5869
+  type: 'suite'
+  ...
+# Subtest: changing a row
+    # Subtest: starts a new row on the first fact with the first way to compare it
+    ok 1 - starts a new row on the first fact with the first way to compare it
+      ---
+      duration_ms: 0.3364
+      ...
+    # Subtest: keeps the way to compare when the new fact allows it, and clears what was typed
+    ok 2 - keeps the way to compare when the new fact allows it, and clears what was typed
+      ---
+      duration_ms: 0.2437
+      ...
+    # Subtest: falls back to the first way to compare when the new fact does not allow the old one
+    ok 3 - falls back to the first way to compare when the new fact does not allow the old one
+      ---
+      duration_ms: 0.1802
+      ...
+    # Subtest: carries a single value into a list when the way to compare becomes "is one of", and back
+    ok 4 - carries a single value into a list when the way to compare becomes "is one of", and back
+      ---
+      duration_ms: 0.251
+      ...
+    # Subtest: clears the value when the way to compare needs none
+    ok 5 - clears the value when the way to compare needs none
+      ---
+      duration_ms: 0.1431
+      ...
+    # Subtest: keeps the value between two ways that compare with one thing
+    ok 6 - keeps the value between two ways that compare with one thing
+      ---
+      duration_ms: 0.1105
+      ...
+    1..6
+ok 34 - changing a row
+  ---
+  duration_ms: 1.5988
+  type: 'suite'
+  ...
+# Subtest: lists
+    # Subtest: splits a comma list and drops the empties
+    ok 1 - splits a comma list and drops the empties
+      ---
+      duration_ms: 0.2487
+      ...
+    # Subtest: ticks a choice on and off in the order the choices are offered
+    ok 2 - ticks a choice on and off in the order the choices are offered
+      ---
+      duration_ms: 0.252
+      ...
+    # Subtest: keeps a stored value that is no longer one of the choices
+    ok 3 - keeps a stored value that is no longer one of the choices
+      ---
+      duration_ms: 0.2629
+      ...
+    1..3
+ok 35 - lists
+  ---
+  duration_ms: 0.9253
+  type: 'suite'
+  ...
+# Subtest: isDirty
+    # Subtest: is clean when nothing has been touched
+    ok 1 - is clean when nothing has been touched
+      ---
+      duration_ms: 19.9044
+      ...
+    # Subtest: is dirty after typing a name, a description, or changing the scope
+    ok 2 - is dirty after typing a name, a description, or changing the scope
+      ---
+      duration_ms: 1.5032
+      ...
+    # Subtest: is clean again when a change is changed back
+    ok 3 - is clean again when a change is changed back
+      ---
+      duration_ms: 0.8465
+      ...
+    # Subtest: ignores spaces round the name and the description
+    ok 4 - ignores spaces round the name and the description
+      ---
+      duration_ms: 0.8484
+      ...
+    # Subtest: is dirty after a step is added, a detail is typed, a step is moved or how it starts changes
+    ok 5 - is dirty after a step is added, a detail is typed, a step is moved or how it starts changes
+      ---
+      duration_ms: 1.5917
+      ...
+    # Subtest: is dirty after a condition is added, and clean after it is taken off again
+    ok 6 - is dirty after a condition is added, and clean after it is taken off again
+      ---
+      duration_ms: 0.8086
+      ...
+    # Subtest: is dirty after a step's own condition is added
+    ok 7 - is dirty after a step's own condition is added
+      ---
+      duration_ms: 0.4474
+      ...
+    # Subtest: is dirty after the schedule changes, and after a setting changes
+    ok 8 - is dirty after the schedule changes, and after a setting changes
+      ---
+      duration_ms: 0.5633
+      ...
+    # Subtest: ignores the parts of a schedule the chosen frequency does not have
+    ok 9 - ignores the parts of a schedule the chosen frequency does not have
+      ---
+      duration_ms: 0.5479
+      ...
+    # Subtest: ignores a schedule that is not the way it starts, and the schedule settings of a workflow that is not on a schedule
+    ok 10 - ignores a schedule that is not the way it starts, and the schedule settings of a workflow that is not on a schedule
+      ---
+      duration_ms: 0.6924
+      ...
+    # Subtest: ignores a step's name and a detail that is only spaces
+    ok 11 - ignores a step's name and a detail that is only spaces
+      ---
+      duration_ms: 0.4097
+      ...
+    # Subtest: does not depend on the order a step's details were typed in
+    ok 12 - does not depend on the order a step's details were typed in
+      ---
+      duration_ms: 0.4021
+      ...
+    1..12
+ok 36 - isDirty
+  ---
+  duration_ms: 32.1992
+  type: 'suite'
+  ...
+# Subtest: nextStepKey: step names never collide
+    # Subtest: starts at s1 and counts up from the highest in use
+    ok 1 - starts at s1 and counts up from the highest in use
+      ---
+      duration_ms: 1.3865
+      ...
+    # Subtest: never hands out the name of a step that was removed while a later one is still there
+    ok 2 - never hands out the name of a step that was removed while a later one is still there
+      ---
+      duration_ms: 0.3007
+      ...
+    # Subtest: ignores names that are not s plus a number
+    ok 3 - ignores names that are not s plus a number
+      ---
+      duration_ms: 0.2423
+      ...
+    1..3
+ok 37 - nextStepKey: step names never collide
+  ---
+  duration_ms: 3.4076
+  type: 'suite'
+  ...
+# Subtest: blankDraft
+    # Subtest: starts on the narrowest scope, with nothing chosen for how it starts and the server's defaults for the rest
+    ok 1 - starts on the narrowest scope, with nothing chosen for how it starts and the server's defaults for the rest
+      ---
+      duration_ms: 2.4185
+      ...
+    # Subtest: starts its schedule on a Monday at 09:00 in the organisation's zone, from today
+    ok 2 - starts its schedule on a Monday at 09:00 in the organisation's zone, from today
+      ---
+      duration_ms: 0.33
+      ...
+    # Subtest: takes what the host screen has decided: the scope, the department and the module
+    ok 3 - takes what the host screen has decided: the scope, the department and the module
+      ---
+      duration_ms: 0.4368
+      ...
+    # Subtest: starts on the first scope the host allows
+    ok 4 - starts on the first scope the host allows
+      ---
+      duration_ms: 0.3774
+      ...
+    1..4
+ok 38 - blankDraft
+  ---
+  duration_ms: 4.1593
+  type: 'suite'
+  ...
+# Subtest: draftFromTemplate: a template is a complete draft and nothing is saved
+    # Subtest: fills the whole form from a weekly reminder
+    ok 1 - fills the whole form from a weekly reminder
+      ---
+      duration_ms: 1.7325
+      ...
+    # Subtest: reads the numbers of a template as text and keeps its step names
+    ok 2 - reads the numbers of a template as text and keeps its step names
+      ---
+      duration_ms: 0.7006
+      ...
+    # Subtest: takes the server's defaults for the settings a template does not carry
+    ok 3 - takes the server's defaults for the settings a template does not carry
+      ---
+      duration_ms: 0.7464
+      ...
+    # Subtest: leaves the department empty for a department template, because a template cannot know it, unless the host fixed one
+    ok 4 - leaves the department empty for a department template, because a template cannot know it, unless the host fixed one
+      ---
+      duration_ms: 0.4795
+      ...
+    # Subtest: fills an event template with its event and its conditions
+    ok 5 - fills an event template with its event and its conditions
+      ---
+      duration_ms: 0.6055
+      ...
+    # Subtest: does not change the template it was made from
+    ok 6 - does not change the template it was made from
+      ---
+      duration_ms: 0.3974
+      ...
+    1..6
+ok 39 - draftFromTemplate: a template is a complete draft and nothing is saved
+  ---
+  duration_ms: 5.271
+  type: 'suite'
+  ...
+# Subtest: draftFromDetail: a stored workflow as a form
+    # Subtest: reads the name, the scope and the whole definition
+    ok 1 - reads the name, the scope and the whole definition
+      ---
+      duration_ms: 0.7023
+      ...
+    # Subtest: reads the department of a department workflow when the server says it, and leaves it unknown when it does not
+    ok 2 - reads the department of a department workflow when the server says it, and leaves it unknown when it does not
+      ---
+      duration_ms: 0.4813
+      ...
+    # Subtest: reads a draft that was never finished: no way to start, no steps, no settings
+    ok 3 - reads a draft that was never finished: no way to start, no steps, no settings
+      ---
+      duration_ms: 0.293
+      ...
+    # Subtest: gives a step a new name when the stored one is not allowed or is used twice
+    ok 4 - gives a step a new name when the stored one is not allowed or is used twice
+      ---
+      duration_ms: 0.32
+      ...
+    # Subtest: keeps a step's own conditions and its details of every kind as text
+    ok 5 - keeps a step's own conditions and its details of every kind as text
+      ---
+      duration_ms: 0.3231
+      ...
+    1..5
+ok 40 - draftFromDetail: a stored workflow as a form
+  ---
+  duration_ms: 2.4481
+  type: 'suite'
+  ...
+# Subtest: steps
+    # Subtest: starts a step with the server's usual answers filled in and nothing chosen for who
+    ok 1 - starts a step with the server's usual answers filled in and nothing chosen for who
+      ---
+      duration_ms: 0.4255
+      ...
+    # Subtest: adds steps with names that count up
+    ok 2 - adds steps with names that count up
+      ---
+      duration_ms: 0.5884
+      ...
+    # Subtest: adds no step past the limit
+    ok 3 - adds no step past the limit
+      ---
+      duration_ms: 0.2362
+      ...
+    # Subtest: gives a step added after one was removed a name nobody has
+    ok 4 - gives a step added after one was removed a name nobody has
+      ---
+      duration_ms: 0.3616
+      ...
+    # Subtest: takes a step out together with its own conditions, and leaves the others
+    ok 5 - takes a step out together with its own conditions, and leaves the others
+      ---
+      duration_ms: 0.5074
+      ...
+    # Subtest: moves a step one place and not off either end
+    ok 6 - moves a step one place and not off either end
+      ---
+      duration_ms: 0.3636
+      ...
+    # Subtest: moves a step together with what was typed into it
+    ok 7 - moves a step together with what was typed into it
+      ---
+      duration_ms: 0.2733
+      ...
+    # Subtest: carries what was typed into the details a new kind of step shares, and starts the rest fresh
+    ok 8 - carries what was typed into the details a new kind of step shares, and starts the rest fresh
+      ---
+      duration_ms: 0.4625
+      ...
+    # Subtest: starts a step fresh when it had no kind before
+    ok 9 - starts a step fresh when it had no kind before
+      ---
+      duration_ms: 0.2301
+      ...
+    1..9
+ok 41 - steps
+  ---
+  duration_ms: 3.8746
+  type: 'suite'
+  ...
+# Subtest: draftToDefinition: exactly what the server is sent
+    # Subtest: sends a schedule with its rule, its steps typed from the registry, and every setting
+    ok 1 - sends a schedule with its rule, its steps typed from the registry, and every setting
+      ---
+      duration_ms: 1.7275
+      ...
+    # Subtest: sends an event with its name and no schedule settings, and types a condition from the event's field
+    ok 2 - sends an event with its name and no schedule settings, and types a condition from the event's field
+      ---
+      duration_ms: 0.8446
+      ...
+    # Subtest: sends a press-Run workflow as just that, and nothing at all when how it starts is not chosen
+    ok 3 - sends a press-Run workflow as just that, and nothing at all when how it starts is not chosen
+      ---
+      duration_ms: 0.4131
+      ...
+    # Subtest: sends "about the owner alone" only for a personal workflow
+    ok 4 - sends "about the owner alone" only for a personal workflow
+      ---
+      duration_ms: 0.3826
+      ...
+    # Subtest: types each detail from the registry: a number, a course number, a yes or no, text
+    ok 5 - types each detail from the registry: a number, a course number, a yes or no, text
+      ---
+      duration_ms: 0.7756
+      ...
+    # Subtest: leaves a detail out when its box is empty, so the server fills in its usual answer or says it is needed
+    ok 6 - leaves a detail out when its box is empty, so the server fills in its usual answer or says it is needed
+      ---
+      duration_ms: 0.3874
+      ...
+    # Subtest: sends text as typed and a number that is not one as typed, so the server explains it
+    ok 7 - sends text as typed and a number that is not one as typed, so the server explains it
+      ---
+      duration_ms: 0.4147
+      ...
+    # Subtest: sends a detail the step does not take as typed, so the server says so beside the step
+    ok 8 - sends a detail the step does not take as typed, so the server says so beside the step
+      ---
+      duration_ms: 0.3322
+      ...
+    # Subtest: sends a wait as a number and a unit
+    ok 9 - sends a wait as a number and a unit
+      ---
+      duration_ms: 0.2519
+      ...
+    # Subtest: sends a step of a kind the registry no longer has, with its details as typed
+    ok 10 - sends a step of a kind the registry no longer has, with its details as typed
+      ---
+      duration_ms: 0.3097
+      ...
+    1..10
+ok 42 - draftToDefinition: exactly what the server is sent
+  ---
+  duration_ms: 6.3654
+  type: 'suite'
+  ...
+# Subtest: draftToCreate and draftToUpdate
+    # Subtest: makes a new workflow with its scope, its template and its host module, and no empty description
+    ok 1 - makes a new workflow with its scope, its template and its host module, and no empty description
+      ---
+      duration_ms: 0.7855
+      ...
+    # Subtest: names the department or role only for the scopes that have one
+    ok 2 - names the department or role only for the scopes that have one
+      ---
+      duration_ms: 0.5376
+      ...
+    # Subtest: leaves the template and the module out when there are none
+    ok 3 - leaves the template and the module out when there are none
+      ---
+      duration_ms: 0.3376
+      ...
+    # Subtest: changes a workflow with a name, a description and a definition, and never sends its scope
+    ok 4 - changes a workflow with a name, a description and a definition, and never sends its scope
+      ---
+      duration_ms: 0.6499
+      ...
+    1..4
+ok 43 - draftToCreate and draftToUpdate
+  ---
+  duration_ms: 2.6669
+  type: 'suite'
+  ...
+# Subtest: previewInputOf
+    # Subtest: cannot be asked for a department workflow before a department is chosen
+    ok 1 - cannot be asked for a department workflow before a department is chosen
+      ---
+      duration_ms: 0.5008
+      ...
+    # Subtest: names the department once it is chosen
+    ok 2 - names the department once it is chosen
+      ---
+      duration_ms: 0.3699
+      ...
+    # Subtest: asks for a personal workflow without a department
+    ok 3 - asks for a personal workflow without a department
+      ---
+      duration_ms: 0.3151
+      ...
+    # Subtest: sends a sample person only for an event workflow
+    ok 4 - sends a sample person only for an event workflow
+      ---
+      duration_ms: 0.5571
+      ...
+    1..4
+ok 44 - previewInputOf
+  ---
+  duration_ms: 2.0316
+  type: 'suite'
+  ...
+# Subtest: localProblems: the mistakes the form can name itself, in the server's words
+    # Subtest: asks for a name
+    ok 1 - asks for a name
+      ---
+      duration_ms: 0.727
+      ...
+    # Subtest: refuses a description over 500 characters
+    ok 2 - refuses a description over 500 characters
+      ---
+      duration_ms: 0.264
+      ...
+    # Subtest: asks for a department or a role
+    ok 3 - asks for a department or a role
+      ---
+      duration_ms: 0.5543
+      ...
+    # Subtest: flags the schedule mistakes the server cannot see, only for a schedule
+    ok 4 - flags the schedule mistakes the server cannot see, only for a schedule
+      ---
+      duration_ms: 0.4303
+      ...
+    # Subtest: flags a wait that is too long or empty, in the unit chosen
+    ok 5 - flags a wait that is too long or empty, in the unit chosen
+      ---
+      duration_ms: 0.3893
+      ...
+    # Subtest: flags catching up with "skip the new run" on a schedule
+    ok 6 - flags catching up with "skip the new run" on a schedule
+      ---
+      duration_ms: 0.236
+      ...
+    # Subtest: says nothing about a workflow that is fine
+    ok 7 - says nothing about a workflow that is fine
+      ---
+      duration_ms: 0.2277
+      ...
+    1..7
+ok 45 - localProblems: the mistakes the form can name itself, in the server's words
+  ---
+  duration_ms: 3.2177
+  type: 'suite'
+  ...
+# Subtest: changing the scope and how it starts
+    # Subtest: clears the department chosen for another scope, unless the host fixed one
+    ok 1 - clears the department chosen for another scope, unless the host fixed one
+      ---
+      duration_ms: 0.4003
+      ...
+    # Subtest: keeps every other choice when the scope changes
+    ok 2 - keeps every other choice when the scope changes
+      ---
+      duration_ms: 0.2891
+      ...
+    # Subtest: keeps the schedule, the event and the steps when how it starts changes, so a change of mind loses nothing
+    ok 3 - keeps the schedule, the event and the steps when how it starts changes, so a change of mind loses nothing
+      ---
+      duration_ms: 0.2028
+      ...
+    1..3
+ok 46 - changing the scope and how it starts
+  ---
+  duration_ms: 1.1309
+  type: 'suite'
+  ...
+# Subtest: paramRankOf
+    # Subtest: ranks a step's details in the order the registry draws them
+    ok 1 - ranks a step's details in the order the registry draws them
+      ---
+      duration_ms: 0.4356
+      ...
+    1..1
+ok 47 - paramRankOf
+  ---
+  duration_ms: 0.5458
+  type: 'suite'
+  ...
+# Subtest: what the fixtures stand for
+    # Subtest: has the events the lead listed, with and without a person
+    ok 1 - has the events the lead listed, with and without a person
+      ---
+      duration_ms: 0.2405
+      ...
+    1..1
+ok 48 - what the fixtures stand for
+  ---
+  duration_ms: 0.3367
+  type: 'suite'
+  ...
+# Subtest: locate: which section and control a sentence belongs to
+    # Subtest: files a step parameter under the step, with the step's own box as the fallback
+    ok 1 - files a step parameter under the step, with the step's own box as the fallback
+      ---
+      duration_ms: 3.4923
+      ...
+    # Subtest: files "who a step reaches" under that step's Who control
+    ok 2 - files "who a step reaches" under that step's Who control
+      ---
+      duration_ms: 0.5434
+      ...
+    # Subtest: files a schedule field under the schedule
+    ok 3 - files a schedule field under the schedule
+      ---
+      duration_ms: 0.2563
+      ...
+    # Subtest: knows the same rule field can be two controls: weekday buttons or the weekday of "the first Monday"
+    ok 4 - knows the same rule field can be two controls: weekday buttons or the weekday of "the first Monday"
+      ---
+      duration_ms: 0.3967
+      ...
+    # Subtest: files the plain fields and the choice of how it starts
+    ok 5 - files the plain fields and the choice of how it starts
+      ---
+      duration_ms: 0.2892
+      ...
+    # Subtest: files a condition and a step's own condition
+    ok 6 - files a condition and a step's own condition
+      ---
+      duration_ms: 0.6733
+      ...
+    # Subtest: files the steps as a whole on the button that adds one
+    ok 7 - files the steps as a whole on the button that adds one
+      ---
+      duration_ms: 0.473
+      ...
+    # Subtest: files a setting under More options
+    ok 8 - files a setting under More options
+      ---
+      duration_ms: 0.4277
+      ...
+    # Subtest: puts a key this screen has no place for in the general list, where it is still shown
+    ok 9 - puts a key this screen has no place for in the general list, where it is still shown
+      ---
+      duration_ms: 0.3999
+      ...
+    1..9
+ok 49 - locate: which section and control a sentence belongs to
+  ---
+  duration_ms: 9.2158
+  type: 'suite'
+  ...
+# Subtest: keyFor: the way back
+    # Subtest: rebuilds every key the server files from where it was put
+    ok 1 - rebuilds every key the server files from where it was put
+      ---
+      duration_ms: 0.8993
+      ...
+    # Subtest: builds the keys the controls read their sentence from, the way the server writes them
+    ok 2 - builds the keys the controls read their sentence from, the way the server writes them
+      ---
+      duration_ms: 0.597
+      ...
+    # Subtest: builds control ids that locate points at
+    ok 3 - builds control ids that locate points at
+      ---
+      duration_ms: 0.2485
+      ...
+    1..3
+ok 50 - keyFor: the way back
+  ---
+  duration_ms: 3.3927
+  type: 'suite'
+  ...
+# Subtest: sortKeys: the order the form is read in
+    # Subtest: puts the name before the scope, the scope before how it starts, then conditions, steps and options
+    ok 1 - puts the name before the scope, the scope before how it starts, then conditions, steps and options
+      ---
+      duration_ms: 0.6828
+      ...
+    # Subtest: orders schedule fields as the schedule draws them, not alphabetically
+    ok 2 - orders schedule fields as the schedule draws them, not alphabetically
+      ---
+      duration_ms: 0.3731
+      ...
+    # Subtest: orders steps by their place, a step's kind before its details, and its details in the order they are drawn
+    ok 3 - orders steps by their place, a step's kind before its details, and its details in the order they are drawn
+      ---
+      duration_ms: 0.2904
+      ...
+    # Subtest: puts a condition's field before its way to compare before its value
+    ok 4 - puts a condition's field before its way to compare before its value
+      ---
+      duration_ms: 0.3149
+      ...
+    # Subtest: puts the things this screen cannot place last
+    ok 5 - puts the things this screen cannot place last
+      ---
+      duration_ms: 0.181
+      ...
+    # Subtest: does not change the list it is given
+    ok 6 - does not change the list it is given
+      ---
+      duration_ms: 14.9679
+      ...
+    1..6
+ok 51 - sortKeys: the order the form is read in
+  ---
+  duration_ms: 17.1324
+  type: 'suite'
+  ...
+# Subtest: remapStepKeys: sentences follow their step
+    # Subtest: moves the sentences of the steps after a removed step up one, drops the removed step's own, and leaves the rest
+    ok 1 - moves the sentences of the steps after a removed step up one, drops the removed step's own, and leaves the rest
+      ---
+      duration_ms: 0.6522
+      ...
+    # Subtest: moves the sentences of two steps that swap places
+    ok 2 - moves the sentences of two steps that swap places
+      ---
+      duration_ms: 0.3046
+      ...
+    # Subtest: keeps a sentence about a step's own condition with the step
+    ok 3 - keeps a sentence about a step's own condition with the step
+      ---
+      duration_ms: 0.2083
+      ...
+    # Subtest: leaves everything alone when no step is moved
+    ok 4 - leaves everything alone when no step is moved
+      ---
+      duration_ms: 0.3671
+      ...
+    # Subtest: says where a step goes
+    ok 5 - says where a step goes
+      ---
+      duration_ms: 0.1844
+      ...
+    1..5
+ok 52 - remapStepKeys: sentences follow their step
+  ---
+  duration_ms: 2.0154
+  type: 'suite'
+  ...
+# Subtest: thingsToFix
+    # Subtest: counts in words
+    ok 1 - counts in words
+      ---
+      duration_ms: 0.1883
+      ...
+    1..1
+ok 53 - thingsToFix
+  ---
+  duration_ms: 0.3039
+  type: 'suite'
+  ...
+# Subtest: factChips: the buttons under a text box
+    # Subtest: offers the person, the event fields, the owner and today for an event about a person
+    ok 1 - offers the person, the event fields, the owner and today for an event about a person
+      ---
+      duration_ms: 2.7416
+      ...
+    # Subtest: leaves out the person for an event that is not about one, and says nothing about a due time
+    ok 2 - leaves out the person for an event that is not about one, and says nothing about a due time
+      ---
+      duration_ms: 0.4283
+      ...
+    # Subtest: offers the due time only for a scheduled start
+    ok 3 - offers the due time only for a scheduled start
+      ---
+      duration_ms: 0.4627
+      ...
+    # Subtest: offers the person for a personal schedule, where the owner is the person it is about
+    ok 4 - offers the person for a personal schedule, where the owner is the person it is about
+      ---
+      duration_ms: 0.2549
+      ...
+    # Subtest: labels every chip in words and never with the key
+    ok 5 - labels every chip in words and never with the key
+      ---
+      duration_ms: 0.2306
+      ...
+    # Subtest: offers only the general facts when the event has not been chosen yet
+    ok 6 - offers only the general facts when the event has not been chosen yet
+      ---
+      duration_ms: 0.236
+      ...
+    1..6
+ok 54 - factChips: the buttons under a text box
+  ---
+  duration_ms: 5.9967
+  type: 'suite'
+  ...
+# Subtest: availableFacts: what a condition can test
+    # Subtest: puts what the event carries first, typed, then the general facts
+    ok 1 - puts what the event carries first, typed, then the general facts
+      ---
+      duration_ms: 0.7182
+      ...
+    # Subtest: draws a type this screen does not know as text
+    ok 2 - draws a type this screen does not know as text
+      ---
+      duration_ms: 0.6982
+      ...
+    # Subtest: offers the due time for a schedule and only today and now for a manual start
+    ok 3 - offers the due time for a schedule and only today and now for a manual start
+      ---
+      duration_ms: 0.5023
+      ...
+    1..3
+ok 55 - availableFacts: what a condition can test
+  ---
+  duration_ms: 2.6855
+  type: 'suite'
+  ...
+# Subtest: insertFact: putting a fact into a text
+    # Subtest: puts it at the caret and moves the caret to just after it
+    ok 1 - puts it at the caret and moves the caret to just after it
+      ---
+      duration_ms: 0.6703
+      ...
+    # Subtest: replaces a selection
+    ok 2 - replaces a selection
+      ---
+      duration_ms: 0.2543
+      ...
+    # Subtest: puts it at the end when there is no caret, or one outside the text
+    ok 3 - puts it at the end when there is no caret, or one outside the text
+      ---
+      duration_ms: 0.4079
+      ...
+    # Subtest: works in an empty text, and at the very start
+    ok 4 - works in an empty text, and at the very start
+      ---
+      duration_ms: 0.5151
+      ...
+    # Subtest: ignores a selection that ends before it starts
+    ok 5 - ignores a selection that ends before it starts
+      ---
+      duration_ms: 0.181
+      ...
+    1..5
+ok 56 - insertFact: putting a fact into a text
+  ---
+  duration_ms: 2.3689
+  type: 'suite'
+  ...
+# Subtest: factKeysIn
+    # Subtest: lists the brace words a text uses, once each, in lower case
+    ok 1 - lists the brace words a text uses, once each, in lower case
+      ---
+      duration_ms: 0.4938
+      ...
+    1..1
+ok 57 - factKeysIn
+  ---
+  duration_ms: 0.634
+  type: 'suite'
+  ...
+# Subtest: the words for scopes
+    # Subtest: names every scope and says what each can reach, with none of the words the screen must not use
+    ok 1 - names every scope and says what each can reach, with none of the words the screen must not use
+      ---
+      duration_ms: 1.9508
+      ...
+    # Subtest: goes from the narrowest scope to the widest
+    ok 2 - goes from the narrowest scope to the widest
+      ---
+      duration_ms: 2.1306
+      ...
+    # Subtest: says only a personal workflow reaches only the owner, and only a role or the whole organisation may change shared records
+    ok 3 - says only a personal workflow reaches only the owner, and only a role or the whole organisation may change shared records
+      ---
+      duration_ms: 0.7375
+      ...
+    1..3
+ok 58 - the words for scopes
+  ---
+  duration_ms: 6.3328
+  type: 'suite'
+  ...
+# Subtest: counting words
+    # Subtest: counts people and things, singular and plural, with thousands separated
+    ok 1 - counts people and things, singular and plural, with thousands separated
+      ---
+      duration_ms: 29.3349
+      ...
+    # Subtest: joins a list the way a person says it
+    ok 2 - joins a list the way a person says it
+      ---
+      duration_ms: 0.3914
+      ...
+    1..2
+ok 59 - counting words
+  ---
+  duration_ms: 30.4447
+  type: 'suite'
+  ...
+# Subtest: humanize, modules and roles
+    # Subtest: turns a key into words
+    ok 1 - turns a key into words
+      ---
+      duration_ms: 0.5433
+      ...
+    # Subtest: names the modules the registry lists, and a module nobody has named by its key
+    ok 2 - names the modules the registry lists, and a module nobody has named by its key
+      ---
+      duration_ms: 0.4384
+      ...
+    # Subtest: names every role key the server can send, as a person says it
+    ok 3 - names every role key the server can send, as a person says it
+      ---
+      duration_ms: 0.2934
+      ...
+    1..3
+ok 60 - humanize, modules and roles
+  ---
+  duration_ms: 1.802
+  type: 'suite'
+  ...
+# Subtest: operators in words
+    # Subtest: offers the ways to compare that make sense for each kind of fact
+    ok 1 - offers the ways to compare that make sense for each kind of fact
+      ---
+      duration_ms: 0.4635
+      ...
+    # Subtest: says each one the way a person does
+    ok 2 - says each one the way a person does
+      ---
+      duration_ms: 1.1797
+      ...
+    # Subtest: says "after" and "before" for a date
+    ok 3 - says "after" and "before" for a date
+      ---
+      duration_ms: 0.3296
+      ...
+    # Subtest: knows which ones take no value and which take a list
+    ok 4 - knows which ones take no value and which take a list
+      ---
+      duration_ms: 0.208
+      ...
+    1..4
+ok 61 - operators in words
+  ---
+  duration_ms: 2.4942
+  type: 'suite'
+  ...
+# Subtest: time in words
+    # Subtest: says minutes as days, hours and minutes
+    ok 1 - says minutes as days, hours and minutes
+      ---
+      duration_ms: 2.0366
+      ...
+    # Subtest: shows a zone with its own name beside it, and never the word UTC
+    ok 2 - shows a zone with its own name beside it, and never the word UTC
+      ---
+      duration_ms: 0.3285
+      ...
+    # Subtest: works out today's date in a zone, so the first date of a schedule starts from the day the person is living
+    ok 3 - works out today's date in a zone, so the first date of a schedule starts from the day the person is living
+      ---
+      duration_ms: 5.6176
+      ...
+    1..3
+ok 62 - time in words
+  ---
+  duration_ms: 8.4431
+  type: 'suite'
+  ...
+# Subtest: lookupsFromReference
+    # Subtest: lists departments and roles by name and leaves out rows with no name
+    ok 1 - lists departments and roles by name and leaves out rows with no name
+      ---
+      duration_ms: 3.0498
+      ...
+    # Subtest: lists people by name, joins the two names tidily, and leaves out someone with no name at all
+    ok 2 - lists people by name, joins the two names tidily, and leaves out someone with no name at all
+      ---
+      duration_ms: 0.7145
+      ...
+    # Subtest: gives empty lists for an answer with nothing in it
+    ok 3 - gives empty lists for an answer with nothing in it
+      ---
+      duration_ms: 1.0461
+      ...
+    1..3
+ok 63 - lookupsFromReference
+  ---
+  duration_ms: 7.444
+  type: 'suite'
+  ...
+# Subtest: names
+    # Subtest: writes a person with their number when there is one
+    ok 1 - writes a person with their number when there is one
+      ---
+      duration_ms: 0.6101
+      ...
+    # Subtest: finds the name for a number, or says there is none
+    ok 2 - finds the name for a number, or says there is none
+      ---
+      duration_ms: 0.2869
+      ...
+    1..2
+ok 64 - names
+  ---
+  duration_ms: 1.1766
+  type: 'suite'
+  ...
+# Subtest: filterPeople
+    # Subtest: matches part of a name or of the number, whatever the case
+    ok 1 - matches part of a name or of the number, whatever the case
+      ---
+      duration_ms: 0.6411
+      ...
+    # Subtest: returns the first few and the whole count, so the picker can say there are more
+    ok 2 - returns the first few and the whole count, so the picker can say there are more
+      ---
+      duration_ms: 0.6012
+      ...
+    # Subtest: returns nothing for a word nobody matches
+    ok 3 - returns nothing for a word nobody matches
+      ---
+      duration_ms: 0.3889
+      ...
+    1..3
+ok 65 - filterPeople
+  ---
+  duration_ms: 2.2656
+  type: 'suite'
+  ...
+# Subtest: filterChoices and courses
+    # Subtest: filters a list of departments by a word of the name
+    ok 1 - filters a list of departments by a word of the name
+      ---
+      duration_ms: 1.1293
+      ...
+    # Subtest: reads a page of the catalogue as choices, naming a course with no name by its number
+    ok 2 - reads a page of the catalogue as choices, naming a course with no name by its number
+      ---
+      duration_ms: 1.362
+      ...
+    1..2
+ok 66 - filterChoices and courses
+  ---
+  duration_ms: 2.9525
+  type: 'suite'
+  ...
+# Subtest: offeredScopes
+    # Subtest: lists the scopes the registry offers, narrowest first
+    ok 1 - lists the scopes the registry offers, narrowest first
+      ---
+      duration_ms: 2.7512
+      ...
+    # Subtest: narrows to what the host screen allows and keeps the order
+    ok 2 - narrows to what the host screen allows and keeps the order
+      ---
+      duration_ms: 0.5322
+      ...
+    # Subtest: never offers a scope the registry does not list, even when the host allows it
+    ok 3 - never offers a scope the registry does not list, even when the host allows it
+      ---
+      duration_ms: 0.2926
+      ...
+    # Subtest: offers nothing when the host allows nothing the registry has
+    ok 4 - offers nothing when the host allows nothing the registry has
+      ---
+      duration_ms: 0.2488
+      ...
+    1..4
+ok 67 - offeredScopes
+  ---
+  duration_ms: 5.4814
+  type: 'suite'
+  ...
+# Subtest: usableTemplates
+    # Subtest: offers every template when every scope may be chosen
+    ok 1 - offers every template when every scope may be chosen
+      ---
+      duration_ms: 0.444
+      ...
+    # Subtest: offers only the templates whose scope the host allows
+    ok 2 - offers only the templates whose scope the host allows
+      ---
+      duration_ms: 0.4601
+      ...
+    # Subtest: offers only the templates of the scope the host fixed
+    ok 3 - offers only the templates of the scope the host fixed
+      ---
+      duration_ms: 0.5588
+      ...
+    # Subtest: offers nothing when the host allows no scope any template has
+    ok 4 - offers nothing when the host allows no scope any template has
+      ---
+      duration_ms: 0.5152
+      ...
+    1..4
+ok 68 - usableTemplates
+  ---
+  duration_ms: 2.4998
+  type: 'suite'
+  ...
+# Subtest: scopeWords
+    # Subtest: gives the words a scope allows, straight from the registry
+    ok 1 - gives the words a scope allows, straight from the registry
+      ---
+      duration_ms: 0.4655
+      ...
+    # Subtest: gives nothing for a scope the registry does not list
+    ok 2 - gives nothing for a scope the registry does not list
+      ---
+      duration_ms: 0.4424
+      ...
+    1..2
+ok 69 - scopeWords
+  ---
+  duration_ms: 1.1526
+  type: 'suite'
+  ...
+# Subtest: events
+    # Subtest: finds an event by its type, and says so when there is none
+    ok 1 - finds an event by its type, and says so when there is none
+      ---
+      duration_ms: 1.907
+      ...
+    # Subtest: offers an event about a person to every scope and one that is not about a person only to a role or the whole organisation
+    ok 2 - offers an event about a person to every scope and one that is not about a person only to a role or the whole organisation
+      ---
+      duration_ms: 0.2708
+      ...
+    # Subtest: says a personal workflow is always about a person, whatever starts it
+    ok 3 - says a personal workflow is always about a person, whatever starts it
+      ---
+      duration_ms: 0.1627
+      ...
+    # Subtest: says an event workflow is about a person only when the event names one
+    ok 4 - says an event workflow is about a person only when the event names one
+      ---
+      duration_ms: 0.1471
+      ...
+    # Subtest: says a schedule or a press of Run for a department, a role or the organisation is about nobody in particular
+    ok 5 - says a schedule or a press of Run for a department, a role or the organisation is about nobody in particular
+      ---
+      duration_ms: 0.1293
+      ...
+    1..5
+ok 70 - events
+  ---
+  duration_ms: 2.9008
+  type: 'suite'
+  ...
+# Subtest: steps
+    # Subtest: offers a personal workflow only the everyday steps
+    ok 1 - offers a personal workflow only the everyday steps
+      ---
+      duration_ms: 0.365
+      ...
+    # Subtest: keeps a step that changes shared records for a role or the whole organisation
+    ok 2 - keeps a step that changes shared records for a role or the whole organisation
+      ---
+      duration_ms: 0.3181
+      ...
+    # Subtest: adds the built-in Wait when the registry leaves it out, and does not add it twice when it is there
+    ok 3 - adds the built-in Wait when the registry leaves it out, and does not add it twice when it is there
+      ---
+      duration_ms: 0.2868
+      ...
+    # Subtest: explains why a step that is on the form no longer fits
+    ok 4 - explains why a step that is on the form no longer fits
+      ---
+      duration_ms: 0.1688
+      ...
+    1..4
+ok 71 - steps
+  ---
+  duration_ms: 1.4787
+  type: 'suite'
+  ...
+# Subtest: groupByModule
+    # Subtest: puts the everyday steps first and the other modules by their name on screen, keeping the registry order inside a group
+    ok 1 - puts the everyday steps first and the other modules by their name on screen, keeping the registry order inside a group
+      ---
+      duration_ms: 19.894
+      ...
+    # Subtest: groups events the same way
+    ok 2 - groups events the same way
+      ---
+      duration_ms: 2.0656
+      ...
+    # Subtest: names a module nobody has named after its key, so a new module shows up on its own
+    ok 3 - names a module nobody has named after its key, so a new module shows up on its own
+      ---
+      duration_ms: 0.9036
+      ...
+    # Subtest: gives nothing for nothing
+    ok 4 - gives nothing for nothing
+      ---
+      duration_ms: 0.2213
+      ...
+    1..4
+ok 72 - groupByModule
+  ---
+  duration_ms: 23.3664
+  type: 'suite'
+  ...
+# Subtest: wait limits: 30 days, counted in the unit that was chosen
+    # Subtest: allows 43,200 minutes, 720 hours or 30 days
+    ok 1 - allows 43,200 minutes, 720 hours or 30 days
+      ---
+      duration_ms: 0.3342
+      ...
+    # Subtest: accepts a wait that fits and says nothing
+    ok 2 - accepts a wait that fits and says nothing
+      ---
+      duration_ms: 0.2237
+      ...
+    # Subtest: says what the server says for a wait that is too long, however the unit is counted
+    ok 3 - says what the server says for a wait that is too long, however the unit is counted
+      ---
+      duration_ms: 0.214
+      ...
+    # Subtest: says what the server says for a wait that is empty, zero, fractional or not a number
+    ok 4 - says what the server says for a wait that is empty, zero, fractional or not a number
+      ---
+      duration_ms: 0.2806
+      ...
+    1..4
+ok 73 - wait limits: 30 days, counted in the unit that was chosen
+  ---
+  duration_ms: 1.3698
+  type: 'suite'
+  ...
+# Subtest: createPreviewQueue: a request goes out half a second after the last change
+    # Subtest: waits the delay before asking, and uses 500 milliseconds unless told otherwise
+    ok 1 - waits the delay before asking, and uses 500 milliseconds unless told otherwise
+      ---
+      duration_ms: 3.2627
+      ...
+    # Subtest: asks only the last of several quick changes
+    ok 2 - asks only the last of several quick changes
+      ---
+      duration_ms: 0.3905
+      ...
+    # Subtest: says the form is out of date as soon as it changes
+    ok 3 - says the form is out of date as soon as it changes
+      ---
+      duration_ms: 0.266
+      ...
+    1..3
+ok 74 - createPreviewQueue: a request goes out half a second after the last change
+  ---
+  duration_ms: 5.3978
+  type: 'suite'
+  ...
+# Subtest: createPreviewQueue: which answers reach the screen
+    # Subtest: delivers the answer as fresh when nothing newer is waiting
+    ok 1 - delivers the answer as fresh when nothing newer is waiting
+      ---
+      duration_ms: 10.89
+      ...
+    # Subtest: drops the answer to an older request once a newer one has been sent
+    ok 2 - drops the answer to an older request once a newer one has been sent
+      ---
+      duration_ms: 2.1703
+      ...
+    # Subtest: delivers an older answer as stale while a newer change is still waiting, so the screen keeps something on the page
+    ok 3 - delivers an older answer as stale while a newer change is still waiting, so the screen keeps something on the page
+      ---
+      duration_ms: 1.4543
+      ...
+    # Subtest: does not deliver an answer, and sends nothing, when the form cannot be tried
+    ok 4 - does not deliver an answer, and sends nothing, when the form cannot be tried
+      ---
+      duration_ms: 1.1917
+      ...
+    # Subtest: takes back a request that was waiting when the form can no longer be tried
+    ok 5 - takes back a request that was waiting when the form can no longer be tried
+      ---
+      duration_ms: 0.6218
+      ...
+    1..5
+ok 75 - createPreviewQueue: which answers reach the screen
+  ---
+  duration_ms: 17.2137
+  type: 'suite'
+  ...
+# Subtest: createPreviewQueue: failures
+    # Subtest: delivers the failure of the newest request
+    ok 1 - delivers the failure of the newest request
+      ---
+      duration_ms: 3.1892
+      ...
+    # Subtest: does not deliver the failure of a request that was overtaken
+    ok 2 - does not deliver the failure of a request that was overtaken
+      ---
+      duration_ms: 1.7077
+      ...
+    # Subtest: treats a request that throws before it is sent as a failure, not a crash
+    ok 3 - treats a request that throws before it is sent as a failure, not a crash
+      ---
+      duration_ms: 0.6147
+      ...
+    1..3
+ok 76 - createPreviewQueue: failures
+  ---
+  duration_ms: 5.9565
+  type: 'suite'
+  ...
+# Subtest: createPreviewQueue: flush and cancel
+    # Subtest: sends what is waiting at once and resolves when its answer has been delivered
+    ok 1 - sends what is waiting at once and resolves when its answer has been delivered
+      ---
+      duration_ms: 2.5128
+      ...
+    # Subtest: resolves at once when nothing is waiting or on the way
+    ok 2 - resolves at once when nothing is waiting or on the way
+      ---
+      duration_ms: 0.2878
+      ...
+    # Subtest: stops everything when the screen goes away
+    ok 3 - stops everything when the screen goes away
+      ---
+      duration_ms: 2.848
+      ...
+    1..3
+ok 77 - createPreviewQueue: flush and cancel
+  ---
+  duration_ms: 5.9976
+  type: 'suite'
+  ...
+# Subtest: mergeProblems: the first layer with a sentence for a field wins
+    # Subtest: prefers the sentence from a refused save, then what the form saw, then the preview
+    ok 1 - prefers the sentence from a refused save, then what the form saw, then the preview
+      ---
+      duration_ms: 0.5134
+      ...
+    # Subtest: skips layers that are missing and sentences that are empty
+    ok 2 - skips layers that are missing and sentences that are empty
+      ---
+      duration_ms: 0.3511
+      ...
+    # Subtest: gives nothing for nothing
+    ok 3 - gives nothing for nothing
+      ---
+      duration_ms: 0.1536
+      ...
+    1..3
+ok 78 - mergeProblems: the first layer with a sentence for a field wins
+  ---
+  duration_ms: 1.3384
+  type: 'suite'
+  ...
+# Subtest: fieldsFor: which parts of the form a frequency has
+    # Subtest: gives "once" nothing but the date, the time and the zone
+    ok 1 - gives "once" nothing but the date, the time and the zone
+      ---
+      duration_ms: 4.3075
+      ...
+    # Subtest: gives hourly and daily "every N" and an end
+    ok 2 - gives hourly and daily "every N" and an end
+      ---
+      duration_ms: 0.4368
+      ...
+    # Subtest: gives weekly the weekdays, monthly the days or the position, and yearly the month and the day
+    ok 3 - gives weekly the weekdays, monthly the days or the position, and yearly the month and the day
+      ---
+      duration_ms: 0.6785
+      ...
+    # Subtest: treats a frequency not chosen yet like "once": it shows no repeat fields
+    ok 4 - treats a frequency not chosen yet like "once": it shows no repeat fields
+      ---
+      duration_ms: 1.0452
+      ...
+    1..4
+ok 79 - fieldsFor: which parts of the form a frequency has
+  ---
+  duration_ms: 9.7192
+  type: 'suite'
+  ...
+# Subtest: blankRule: a rule that is already something the server accepts
+    # Subtest: starts a weekly rule on Monday, a monthly rule on the 1st and a yearly rule on 1 January
+    ok 1 - starts a weekly rule on Monday, a monthly rule on the 1st and a yearly rule on 1 January
+      ---
+      duration_ms: 0.7124
+      ...
+    # Subtest: takes the zone and today from the caller and starts at 09:00 with no end
+    ok 2 - takes the zone and today from the caller and starts at 09:00 with no end
+      ---
+      duration_ms: 0.5108
+      ...
+    # Subtest: seeds nothing for a frequency not chosen yet
+    ok 3 - seeds nothing for a frequency not chosen yet
+      ---
+      duration_ms: 0.4846
+      ...
+    1..3
+ok 80 - blankRule: a rule that is already something the server accepts
+  ---
+  duration_ms: 2.3242
+  type: 'suite'
+  ...
+# Subtest: ruleToDoc: only the fields of the chosen frequency are sent
+    # Subtest: sends a weekly rule with its weekdays and nothing from the monthly or yearly parts, however many the person set earlier
+    ok 1 - sends a weekly rule with its weekdays and nothing from the monthly or yearly parts, however many the person set earlier
+      ---
+      duration_ms: 1.6376
+      ...
+    # Subtest: sends a daily rule with no weekdays even when weekdays are still ticked in the form
+    ok 2 - sends a daily rule with no weekdays even when weekdays are still ticked in the form
+      ---
+      duration_ms: 0.6857
+      ...
+    # Subtest: sends "once" with every repeat field empty and an interval of 1, even after "every 5 days" was typed
+    ok 3 - sends "once" with every repeat field empty and an interval of 1, even after "every 5 days" was typed
+      ---
+      duration_ms: 0.5133
+      ...
+    # Subtest: sends monthly "on days" with the days and the last day at the end
+    ok 4 - sends monthly "on days" with the days and the last day at the end
+      ---
+      duration_ms: 0.293
+      ...
+    # Subtest: sends monthly "the first Monday" as a position and exactly one weekday, with no days of the month
+    ok 5 - sends monthly "the first Monday" as a position and exactly one weekday, with no days of the month
+      ---
+      duration_ms: 0.2841
+      ...
+    # Subtest: sends yearly as one month and one day of the month
+    ok 6 - sends yearly as one month and one day of the month
+      ---
+      duration_ms: 0.2121
+      ...
+    # Subtest: reads "every" left empty as 1, the way the server does
+    ok 7 - reads "every" left empty as 1, the way the server does
+      ---
+      duration_ms: 0.1591
+      ...
+    # Subtest: sends a number that is not whole as typed, so the server explains it
+    ok 8 - sends a number that is not whole as typed, so the server explains it
+      ---
+      duration_ms: 0.2808
+      ...
+    # Subtest: sends an end date or an end count only when that end was chosen
+    ok 9 - sends an end date or an end count only when that end was chosen
+      ---
+      duration_ms: 0.5223
+      ...
+    # Subtest: sends an empty frequency as an empty word, so the server says to choose one
+    ok 10 - sends an empty frequency as an empty word, so the server says to choose one
+      ---
+      duration_ms: 0.3368
+      ...
+    1..10
+ok 81 - ruleToDoc: only the fields of the chosen frequency are sent
+  ---
+  duration_ms: 5.751
+  type: 'suite'
+  ...
+# Subtest: changing the frequency keeps every choice and fills in what the new one needs
+    # Subtest: keeps weekly weekdays through a switch to monthly and back
+    ok 1 - keeps weekly weekdays through a switch to monthly and back
+      ---
+      duration_ms: 0.5723
+      ...
+    # Subtest: keeps the time, the zone, the first date and the end
+    ok 2 - keeps the time, the zone, the first date and the end
+      ---
+      duration_ms: 0.2006
+      ...
+    # Subtest: does not replace a choice the person already made
+    ok 3 - does not replace a choice the person already made
+      ---
+      duration_ms: 0.1807
+      ...
+    # Subtest: fills in a starting position and weekday when "the first Monday" is chosen
+    ok 4 - fills in a starting position and weekday when "the first Monday" is chosen
+      ---
+      duration_ms: 0.1459
+      ...
+    1..4
+ok 82 - changing the frequency keeps every choice and fills in what the new one needs
+  ---
+  duration_ms: 1.332
+  type: 'suite'
+  ...
+# Subtest: toggling
+    # Subtest: ticks a weekday on and off and keeps the order of the week
+    ok 1 - ticks a weekday on and off and keeps the order of the week
+      ---
+      duration_ms: 0.2947
+      ...
+    # Subtest: ticks a day of the month on and off, ascending, with the last day at the end
+    ok 2 - ticks a day of the month on and off, ascending, with the last day at the end
+      ---
+      duration_ms: 0.4707
+      ...
+    1..2
+ok 83 - toggling
+  ---
+  duration_ms: 1.0422
+  type: 'suite'
+  ...
+# Subtest: docToRule: a stored rule read back, whatever shape it is in
+    # Subtest: reads the weekly rule a template carries, which has no month-day, position, month, end or count fields
+    ok 1 - reads the weekly rule a template carries, which has no month-day, position, month, end or count fields
+      ---
+      duration_ms: 0.8957
+      ...
+    # Subtest: reads "the last Friday of the month" as the position way, with its one weekday
+    ok 2 - reads "the last Friday of the month" as the position way, with its one weekday
+      ---
+      duration_ms: 0.3336
+      ...
+    # Subtest: reads monthly days with the last day at the end
+    ok 3 - reads monthly days with the last day at the end
+      ---
+      duration_ms: 0.247
+      ...
+    # Subtest: reads a yearly rule as a month and a day
+    ok 4 - reads a yearly rule as a month and a day
+      ---
+      duration_ms: 0.1762
+      ...
+    # Subtest: reads an end date as "on a date" and an end count as "after a number of runs"
+    ok 5 - reads an end date as "on a date" and an end count as "after a number of runs"
+      ---
+      duration_ms: 0.1822
+      ...
+    # Subtest: turns a time or a date that cannot be shown into an empty choice and falls back to the organisation's zone
+    ok 6 - turns a time or a date that cannot be shown into an empty choice and falls back to the organisation's zone
+      ---
+      duration_ms: 0.146
+      ...
+    # Subtest: reads nothing at all as a rule with no frequency
+    ok 7 - reads nothing at all as a rule with no frequency
+      ---
+      duration_ms: 0.2583
+      ...
+    # Subtest: reads lower-case weekdays and drops the ones that are not weekdays
+    ok 8 - reads lower-case weekdays and drops the ones that are not weekdays
+      ---
+      duration_ms: 0.1915
+      ...
+    # Subtest: round-trips a normalised rule of every frequency unchanged
+    ok 9 - round-trips a normalised rule of every frequency unchanged
+      ---
+      duration_ms: 0.4748
+      ...
+    1..9
+ok 84 - docToRule: a stored rule read back, whatever shape it is in
+  ---
+  duration_ms: 3.3181
+  type: 'suite'
+  ...
+# Subtest: ruleProblems: mistakes the server would read as "nothing given"
+    # Subtest: flags "ends on a date" with no date, and "ends after a number of runs" with no number
+    ok 1 - flags "ends on a date" with no date, and "ends after a number of runs" with no number
+      ---
+      duration_ms: 22.6402
+      ...
+    # Subtest: does not flag an end that is not chosen, or an end on a frequency that has none
+    ok 2 - does not flag an end that is not chosen, or an end on a frequency that has none
+      ---
+      duration_ms: 0.1726
+      ...
+    # Subtest: says a yearly day the month never has would never run
+    ok 3 - says a yearly day the month never has would never run
+      ---
+      duration_ms: 0.2074
+      ...
+    # Subtest: accepts 29 February, the last day of any month, and every ordinary date
+    ok 4 - accepts 29 February, the last day of any month, and every ordinary date
+      ---
+      duration_ms: 0.2262
+      ...
+    1..4
+ok 85 - ruleProblems: mistakes the server would read as "nothing given"
+  ---
+  duration_ms: 23.4656
+  type: 'suite'
+  ...
+# Subtest: small words
+    # Subtest: says what a short month does to a late day
+    ok 1 - says what a short month does to a late day
+      ---
+      duration_ms: 0.3108
+      ...
+    # Subtest: says what "every" counts
+    ok 2 - says what "every" counts
+      ---
+      duration_ms: 0.464
+      ...
+    1..2
+ok 86 - small words
+  ---
+  duration_ms: 0.9339
+  type: 'suite'
+  ...
+# Subtest: settingsFromDoc
+    # Subtest: takes the server's defaults when nothing is stored, as a template carries nothing
+    ok 1 - takes the server's defaults when nothing is stored, as a template carries nothing
+      ---
+      duration_ms: 2.2606
+      ...
+    # Subtest: reads what is stored, including a zero, which is a choice and not a gap
+    ok 2 - reads what is stored, including a zero, which is a choice and not a gap
+      ---
+      duration_ms: 0.318
+      ...
+    1..2
+ok 87 - settingsFromDoc
+  ---
+  duration_ms: 3.9449
+  type: 'suite'
+  ...
+# Subtest: settingsToDoc
+    # Subtest: sends all five for a workflow on a schedule
+    ok 1 - sends all five for a workflow on a schedule
+      ---
+      duration_ms: 0.3509
+      ...
+    # Subtest: sends only the two that apply for a workflow started by hand or by an event, because the engine never reads the others there
+    ok 2 - sends only the two that apply for a workflow started by hand or by an event, because the engine never reads the others there
+      ---
+      duration_ms: 0.4654
+      ...
+    # Subtest: sends a box left empty as the default and a value that is not a number as typed, so the server explains
+    ok 3 - sends a box left empty as the default and a value that is not a number as typed, so the server explains
+      ---
+      duration_ms: 0.1807
+      ...
+    1..3
+ok 88 - settingsToDoc
+  ---
+  duration_ms: 1.2325
+  type: 'suite'
+  ...
+# Subtest: settingsProblems: the one combination the server refuses
+    # Subtest: says what the server says when "run every missed one" is chosen with "skip the new run"
+    ok 1 - says what the server says when "run every missed one" is chosen with "skip the new run"
+      ---
+      duration_ms: 0.2609
+      ...
+    # Subtest: accepts catching up when runs may overlap or wait
+    ok 2 - accepts catching up when runs may overlap or wait
+      ---
+      duration_ms: 0.2418
+      ...
+    # Subtest: says nothing for a workflow that is not on a schedule, where neither choice is drawn or sent
+    ok 3 - says nothing for a workflow that is not on a schedule, where neither choice is drawn or sent
+      ---
+      duration_ms: 0.1018
+      ...
+    # Subtest: accepts the defaults
+    ok 4 - accepts the defaults
+      ---
+      duration_ms: 0.0677
+      ...
+    1..4
+ok 89 - settingsProblems: the one combination the server refuses
+  ---
+  duration_ms: 1.1084
+  type: 'suite'
+  ...
+# Subtest: the sentences under the boxes
+    # Subtest: says how late a missed run may still start, in hours and minutes
+    ok 1 - says how late a missed run may still start, in hours and minutes
+      ---
+      duration_ms: 17.1569
+      ...
+    # Subtest: says nothing about a box that is empty or not a number
+    ok 2 - says nothing about a box that is empty or not a number
+      ---
+      duration_ms: 0.2623
+      ...
+    # Subtest: says when the workflow pauses itself, or that it never does
+    ok 3 - says when the workflow pauses itself, or that it never does
+      ---
+      duration_ms: 0.605
+      ...
+    1..3
+ok 90 - the sentences under the boxes
+  ---
+  duration_ms: 19.5834
+  type: 'suite'
+  ...
+# Subtest: targetChoices
+    # Subtest: offers a personal workflow only Me and the person it is about, and never My team
+    ok 1 - offers a personal workflow only Me and the person it is about, and never My team
+      ---
+      duration_ms: 3.3012
+      ...
+    # Subtest: offers a department workflow about people the whole ladder, with the department in place of the team
+    ok 2 - offers a department workflow about people the whole ladder, with the department in place of the team
+      ---
+      duration_ms: 0.4193
+      ...
+    # Subtest: offers the whole organisation a specific person and everyone with a role
+    ok 3 - offers the whole organisation a specific person and everyone with a role
+      ---
+      duration_ms: 0.2358
+      ...
+    # Subtest: takes away the words that need a person it is about when the run is about nobody, so a schedule never offers "their manager"
+    ok 4 - takes away the words that need a person it is about when the run is about nobody, so a schedule never offers "their manager"
+      ---
+      duration_ms: 0.2445
+      ...
+    # Subtest: takes away "a specific person" when the people could not be listed and "everyone with a role" when the roles could not
+    ok 5 - takes away "a specific person" when the people could not be listed and "everyone with a role" when the roles could not
+      ---
+      duration_ms: 0.2534
+      ...
+    # Subtest: ignores a word the server sends that this screen has no name for
+    ok 6 - ignores a word the server sends that this screen has no name for
+      ---
+      duration_ms: 0.1727
+      ...
+    # Subtest: gives every choice a sentence of help and uses no key in a label
+    ok 7 - gives every choice a sentence of help and uses no key in a label
+      ---
+      duration_ms: 0.4019
+      ...
+    # Subtest: offers nothing for a scope with no words
+    ok 8 - offers nothing for a scope with no words
+      ---
+      duration_ms: 0.4302
+      ...
+    1..8
+ok 91 - targetChoices
+  ---
+  duration_ms: 7.5859
+  type: 'suite'
+  ...
+# Subtest: targetChoicesWith: a value already chosen is never silently dropped
+    # Subtest: adds a chosen word the workflow can no longer use, marked as not available
+    ok 1 - adds a chosen word the workflow can no longer use, marked as not available
+      ---
+      duration_ms: 0.9076
+      ...
+    # Subtest: adds nothing when the chosen word is offered, or when nothing is chosen
+    ok 2 - adds nothing when the chosen word is offered, or when nothing is chosen
+      ---
+      duration_ms: 0.4513
+      ...
+    1..2
+ok 92 - targetChoicesWith: a value already chosen is never silently dropped
+  ---
+  duration_ms: 1.6919
+  type: 'suite'
+  ...
+# Subtest: the words for the server
+    # Subtest: reads a plain word, a person and a role
+    ok 1 - reads a plain word, a person and a role
+      ---
+      duration_ms: 0.5892
+      ...
+    # Subtest: reads an empty or unknown value as no word
+    ok 2 - reads an empty or unknown value as no word
+      ---
+      duration_ms: 0.1831
+      ...
+    # Subtest: writes a plain word as it is and a person or a role with its value
+    ok 3 - writes a plain word as it is and a person or a role with its value
+      ---
+      duration_ms: 0.1859
+      ...
+    # Subtest: keeps the person or role picked when the same word is chosen again, and clears it for another word
+    ok 4 - keeps the person or role picked when the same word is chosen again, and clears it for another word
+      ---
+      duration_ms: 0.2111
+      ...
+    # Subtest: reads the number out of a person and the key out of a role
+    ok 5 - reads the number out of a person and the key out of a role
+      ---
+      duration_ms: 0.3282
+      ...
+    # Subtest: describes a choice in words
+    ok 6 - describes a choice in words
+      ---
+      duration_ms: 0.3538
+      ...
+    1..6
+ok 93 - the words for the server
+  ---
+  duration_ms: 2.1704
+  type: 'suite'
+  ...
+1..93
+# tests 415
+# suites 93
+# pass 415
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29506.3015

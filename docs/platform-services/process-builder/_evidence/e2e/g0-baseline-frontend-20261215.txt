@@ -1,0 +1,73 @@
+G0 front-end baseline 13:04:48, g2gv0 HEAD 499cd81b, before any edit of mine
+=== tsc --noEmit ===
+.next/dev/types/routes.d.ts(286,37): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(287,53): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(288,33): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(289,44): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(290,35): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(291,36): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(292,33): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(293,36): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(294,32): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(295,28): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(296,32): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(297,15): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(298,25): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(298,38): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(299,29): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(299,37): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(300,13): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(301,23): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(301,36): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(302,13): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(303,37): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(303,52): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(304,26): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(304,37): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(305,14): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(306,35): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(307,28): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(308,11): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(309,23): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(309,34): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(310,19): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(311,13): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(312,22): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(313,27): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(313,35): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(314,23): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(315,38): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(315,51): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(316,20): error TS1005: ';' expected.
+.next/dev/types/routes.d.ts(317,1): error TS1128: Declaration or statement expected.
+tsc exit/finish 13:05:18
+=== node --test lib/platform ===
+    # Subtest: writes the module and the tab, and nothing else
+    ok 1 - writes the module and the tab, and nothing else
+      ---
+      duration_ms: 1.1011
+      ...
+    # Subtest: sends the two retired addresses to the Automations tab of Sales & Marketing
+    ok 2 - sends the two retired addresses to the Automations tab of Sales & Marketing
+      ---
+      duration_ms: 1.1718
+      ...
+    1..2
+ok 35 - the addresses of the page
+  ---
+  duration_ms: 2.889
+  type: 'suite'
+  ...
+1..35
+# tests 171
+# suites 35
+# pass 171
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35973.3855
+finished 13:05:54
+
+=== tsc --noEmit, errors NOT under .next/ (full list, re-run 13:07:30) ===
+real (non-.next) error lines: 0

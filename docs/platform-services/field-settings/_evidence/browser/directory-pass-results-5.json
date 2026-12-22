@@ -1,0 +1,41 @@
+{
+  "started": "2026-12-15T11:55:28.224Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "HR is told it may see everybody (can_view_all)",
+      "ok": true,
+      "detail": "[\"entity\",\"surface\",\"can_manage\",\"can_view_all\",\"fields\"]"
+    },
+    {
+      "name": "the filter row is there on a phone",
+      "ok": true
+    },
+    {
+      "name": "the page does not scroll sideways",
+      "ok": true,
+      "detail": "{\"smallTargets24\":[\"159x20 a \\\"Browse every module→\\\"\",\"35x20 a \\\"Home\\\"\",\"109x20 a \\\"User Management\\\"\",\"20x20 input \\\"INPUT\\\"\",\"20x20 input \\\"INPUT\\\"\",\"20x20 input \\\"INPUT\\\"\",\"20x20 input \\\"INPUT\\\"\""
+    },
+    {
+      "name": "the filter controls are at least 24 px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the filter row fits the screen",
+      "ok": true,
+      "detail": "{\"x\":41,\"y\":260.5,\"width\":307,\"height\":371}"
+    },
+    {
+      "name": "axe: nothing serious or critical inside the custom filter row",
+      "ok": true,
+      "detail": "[\"button-name:button[aria-controls=\\\"_r_a_\\\"]\",\"color-contrast:div[aria-label=\\\"AdminA FSTest (no photo)\\\"] > .leading-none.font-semibold.text-xs\",\"label:.w-12 > .relative.inline-flex > .peer.rounded.hover\\\\:scale-\\\\[1\\\\.05\\\\]\"]"
+    }
+  ],
+  "steps": [
+    "5. A phone-sized screen: the filter row wraps, nothing scrolls sideways, axe has nothing serious in the row"
+  ],
+  "problems": {},
+  "finished": "2026-12-15T11:56:12.296Z",
+  "failed": 0
+}

@@ -1,0 +1,842 @@
+[
+  {
+    "scenario": "A-1536x741-dpr1.25",
+    "closed": {
+      "truncated": [],
+      "viewport": [
+        1536,
+        741
+      ],
+      "dialog": {
+        "x": 282,
+        "y": 56,
+        "w": 1238,
+        "h": 394,
+        "right": 1520,
+        "bottom": 449
+      },
+      "scroll": {
+        "scrollHeight": 392,
+        "clientHeight": 392,
+        "scrollWidth": 1236,
+        "clientWidth": 1236
+      },
+      "pageScrollWidth": 1536,
+      "heads": [
+        {
+          "text": "Platform services",
+          "x": 299,
+          "y": 71
+        },
+        {
+          "text": "AI and insights",
+          "x": 791,
+          "y": 71
+        },
+        {
+          "text": "Signal engine",
+          "x": 1283,
+          "y": 71
+        }
+      ],
+      "sections": [
+        {
+          "w": 468,
+          "h": 368
+        },
+        {
+          "w": 468,
+          "h": 345
+        },
+        {
+          "w": 228,
+          "h": 169
+        }
+      ]
+    },
+    "open": {
+      "open": true,
+      "position": "fixed",
+      "rect": {
+        "x": 787,
+        "y": 154,
+        "w": 228,
+        "h": 274,
+        "bottom": 428
+      },
+      "toggle": {
+        "x": 787,
+        "y": 110,
+        "w": 228,
+        "bottom": 150
+      },
+      "insideViewport": true,
+      "belowDialogBottomBy": -21,
+      "allReachable": true,
+      "hits": [
+        {
+          "label": "Agent Dashboard",
+          "reachable": true,
+          "top": 159,
+          "bottom": 195
+        },
+        {
+          "label": "Agentic Library",
+          "reachable": true,
+          "top": 197,
+          "bottom": 233
+        },
+        {
+          "label": "Create Agent",
+          "reachable": true,
+          "top": 235,
+          "bottom": 271
+        },
+        {
+          "label": "Run Log",
+          "reachable": true,
+          "top": 273,
+          "bottom": 309
+        },
+        {
+          "label": "Analytics",
+          "reachable": true,
+          "top": 311,
+          "bottom": 347
+        },
+        {
+          "label": "Multi-Agent",
+          "reachable": true,
+          "top": 349,
+          "bottom": 385
+        },
+        {
+          "label": "Reflection",
+          "reachable": true,
+          "top": 387,
+          "bottom": 423
+        }
+      ],
+      "scrollAfter": {
+        "scrollHeight": 392,
+        "clientHeight": 392
+      }
+    },
+    "afterEsc1": {
+      "dropdownOpen": false,
+      "panelOpen": true
+    },
+    "afterEsc2": {
+      "panelOpen": false
+    },
+    "chose": {
+      "visited": "/agentic/run-log",
+      "panelOpen": false
+    },
+    "clickOutsideList": {
+      "dropdownOpen": false,
+      "panelOpen": true
+    },
+    "errors": []
+  },
+  {
+    "scenario": "B-1366x650",
+    "closed": {
+      "truncated": [],
+      "viewport": [
+        1366,
+        650
+      ],
+      "dialog": {
+        "x": 112,
+        "y": 56,
+        "w": 1238,
+        "h": 394,
+        "right": 1350,
+        "bottom": 450
+      },
+      "scroll": {
+        "scrollHeight": 392,
+        "clientHeight": 392,
+        "scrollWidth": 1236,
+        "clientWidth": 1236
+      },
+      "pageScrollWidth": 1366,
+      "heads": [
+        {
+          "text": "Platform services",
+          "x": 129,
+          "y": 71
+        },
+        {
+          "text": "AI and insights",
+          "x": 621,
+          "y": 71
+        },
+        {
+          "text": "Signal engine",
+          "x": 1113,
+          "y": 71
+        }
+      ],
+      "sections": [
+        {
+          "w": 468,
+          "h": 368
+        },
+        {
+          "w": 468,
+          "h": 345
+        },
+        {
+          "w": 228,
+          "h": 169
+        }
+      ]
+    },
+    "open": {
+      "open": true,
+      "position": "fixed",
+      "rect": {
+        "x": 617,
+        "y": 154,
+        "w": 228,
+        "h": 274,
+        "bottom": 428
+      },
+      "toggle": {
+        "x": 617,
+        "y": 110,
+        "w": 228,
+        "bottom": 150
+      },
+      "insideViewport": true,
+      "belowDialogBottomBy": -21,
+      "allReachable": true,
+      "hits": [
+        {
+          "label": "Agent Dashboard",
+          "reachable": true,
+          "top": 159,
+          "bottom": 195
+        },
+        {
+          "label": "Agentic Library",
+          "reachable": true,
+          "top": 197,
+          "bottom": 233
+        },
+        {
+          "label": "Create Agent",
+          "reachable": true,
+          "top": 235,
+          "bottom": 271
+        },
+        {
+          "label": "Run Log",
+          "reachable": true,
+          "top": 273,
+          "bottom": 309
+        },
+        {
+          "label": "Analytics",
+          "reachable": true,
+          "top": 311,
+          "bottom": 347
+        },
+        {
+          "label": "Multi-Agent",
+          "reachable": true,
+          "top": 349,
+          "bottom": 385
+        },
+        {
+          "label": "Reflection",
+          "reachable": true,
+          "top": 387,
+          "bottom": 423
+        }
+      ],
+      "scrollAfter": {
+        "scrollHeight": 392,
+        "clientHeight": 392
+      }
+    },
+    "afterEsc1": {
+      "dropdownOpen": false,
+      "panelOpen": true
+    },
+    "afterEsc2": {
+      "panelOpen": false
+    },
+    "chose": {
+      "visited": "/agentic/run-log",
+      "panelOpen": false
+    },
+    "clickOutsideList": {
+      "dropdownOpen": false,
+      "panelOpen": true
+    },
+    "errors": []
+  },
+  {
+    "scenario": "C-1280x600",
+    "closed": {
+      "truncated": [],
+      "viewport": [
+        1280,
+        600
+      ],
+      "dialog": {
+        "x": 26,
+        "y": 56,
+        "w": 1238,
+        "h": 394,
+        "right": 1264,
+        "bottom": 450
+      },
+      "scroll": {
+        "scrollHeight": 392,
+        "clientHeight": 392,
+        "scrollWidth": 1236,
+        "clientWidth": 1236
+      },
+      "pageScrollWidth": 1280,
+      "heads": [
+        {
+          "text": "Platform services",
+          "x": 43,
+          "y": 71
+        },
+        {
+          "text": "AI and insights",
+          "x": 535,
+          "y": 71
+        },
+        {
+          "text": "Signal engine",
+          "x": 1027,
+          "y": 71
+        }
+      ],
+      "sections": [
+        {
+          "w": 468,
+          "h": 368
+        },
+        {
+          "w": 468,
+          "h": 345
+        },
+        {
+          "w": 228,
+          "h": 169
+        }
+      ]
+    },
+    "open": {
+      "open": true,
+      "position": "fixed",
+      "rect": {
+        "x": 531,
+        "y": 154,
+        "w": 228,
+        "h": 274,
+        "bottom": 428
+      },
+      "toggle": {
+        "x": 531,
+        "y": 110,
+        "w": 228,
+        "bottom": 150
+      },
+      "insideViewport": true,
+      "belowDialogBottomBy": -21,
+      "allReachable": true,
+      "hits": [
+        {
+          "label": "Agent Dashboard",
+          "reachable": true,
+          "top": 159,
+          "bottom": 195
+        },
+        {
+          "label": "Agentic Library",
+          "reachable": true,
+          "top": 197,
+          "bottom": 233
+        },
+        {
+          "label": "Create Agent",
+          "reachable": true,
+          "top": 235,
+          "bottom": 271
+        },
+        {
+          "label": "Run Log",
+          "reachable": true,
+          "top": 273,
+          "bottom": 309
+        },
+        {
+          "label": "Analytics",
+          "reachable": true,
+          "top": 311,
+          "bottom": 347
+        },
+        {
+          "label": "Multi-Agent",
+          "reachable": true,
+          "top": 349,
+          "bottom": 385
+        },
+        {
+          "label": "Reflection",
+          "reachable": true,
+          "top": 387,
+          "bottom": 423
+        }
+      ],
+      "scrollAfter": {
+        "scrollHeight": 392,
+        "clientHeight": 392
+      }
+    },
+    "afterEsc1": {
+      "dropdownOpen": false,
+      "panelOpen": true
+    },
+    "afterEsc2": {
+      "panelOpen": false
+    },
+    "chose": {
+      "visited": "/agentic/run-log",
+      "panelOpen": false
+    },
+    "clickOutsideList": {
+      "dropdownOpen": false,
+      "panelOpen": true
+    },
+    "errors": []
+  },
+  {
+    "scenario": "D-1920x950",
+    "closed": {
+      "truncated": [],
+      "viewport": [
+        1920,
+        950
+      ],
+      "dialog": {
+        "x": 666,
+        "y": 56,
+        "w": 1238,
+        "h": 394,
+        "right": 1904,
+        "bottom": 450
+      },
+      "scroll": {
+        "scrollHeight": 392,
+        "clientHeight": 392,
+        "scrollWidth": 1236,
+        "clientWidth": 1236
+      },
+      "pageScrollWidth": 1920,
+      "heads": [
+        {
+          "text": "Platform services",
+          "x": 683,
+          "y": 71
+        },
+        {
+          "text": "AI and insights",
+          "x": 1175,
+          "y": 71
+        },
+        {
+          "text": "Signal engine",
+          "x": 1667,
+          "y": 71
+        }
+      ],
+      "sections": [
+        {
+          "w": 468,
+          "h": 368
+        },
+        {
+          "w": 468,
+          "h": 345
+        },
+        {
+          "w": 228,
+          "h": 169
+        }
+      ]
+    },
+    "open": {
+      "open": true,
+      "position": "fixed",
+      "rect": {
+        "x": 1171,
+        "y": 154,
+        "w": 228,
+        "h": 274,
+        "bottom": 428
+      },
+      "toggle": {
+        "x": 1171,
+        "y": 110,
+        "w": 228,
+        "bottom": 150
+      },
+      "insideViewport": true,
+      "belowDialogBottomBy": -21,
+      "allReachable": true,
+      "hits": [
+        {
+          "label": "Agent Dashboard",
+          "reachable": true,
+          "top": 159,
+          "bottom": 195
+        },
+        {
+          "label": "Agentic Library",
+          "reachable": true,
+          "top": 197,
+          "bottom": 233
+        },
+        {
+          "label": "Create Agent",
+          "reachable": true,
+          "top": 235,
+          "bottom": 271
+        },
+        {
+          "label": "Run Log",
+          "reachable": true,
+          "top": 273,
+          "bottom": 309
+        },
+        {
+          "label": "Analytics",
+          "reachable": true,
+          "top": 311,
+          "bottom": 347
+        },
+        {
+          "label": "Multi-Agent",
+          "reachable": true,
+          "top": 349,
+          "bottom": 385
+        },
+        {
+          "label": "Reflection",
+          "reachable": true,
+          "top": 387,
+          "bottom": 423
+        }
+      ],
+      "scrollAfter": {
+        "scrollHeight": 392,
+        "clientHeight": 392
+      }
+    },
+    "afterEsc1": {
+      "dropdownOpen": false,
+      "panelOpen": true
+    },
+    "afterEsc2": {
+      "panelOpen": false
+    },
+    "chose": {
+      "visited": "/agentic/run-log",
+      "panelOpen": false
+    },
+    "clickOutsideList": {
+      "dropdownOpen": false,
+      "panelOpen": true
+    },
+    "errors": []
+  },
+  {
+    "scenario": "E-1100x700",
+    "closed": {
+      "truncated": [],
+      "viewport": [
+        1100,
+        700
+      ],
+      "dialog": {
+        "x": 0,
+        "y": 56,
+        "w": 1084,
+        "h": 583,
+        "right": 1084,
+        "bottom": 639
+      },
+      "scroll": {
+        "scrollHeight": 581,
+        "clientHeight": 581,
+        "scrollWidth": 1082,
+        "clientWidth": 1082
+      },
+      "pageScrollWidth": 1100,
+      "heads": [
+        {
+          "text": "Platform services",
+          "x": 17,
+          "y": 71
+        },
+        {
+          "text": "AI and insights",
+          "x": 509,
+          "y": 71
+        },
+        {
+          "text": "Signal engine",
+          "x": 17,
+          "y": 459
+        }
+      ],
+      "sections": [
+        {
+          "w": 468,
+          "h": 368
+        },
+        {
+          "w": 468,
+          "h": 345
+        },
+        {
+          "w": 228,
+          "h": 169
+        }
+      ]
+    },
+    "open": {
+      "open": true,
+      "position": "fixed",
+      "rect": {
+        "x": 505,
+        "y": 154,
+        "w": 228,
+        "h": 274,
+        "bottom": 428
+      },
+      "toggle": {
+        "x": 505,
+        "y": 110,
+        "w": 228,
+        "bottom": 150
+      },
+      "insideViewport": true,
+      "belowDialogBottomBy": -210,
+      "allReachable": true,
+      "hits": [
+        {
+          "label": "Agent Dashboard",
+          "reachable": true,
+          "top": 159,
+          "bottom": 195
+        },
+        {
+          "label": "Agentic Library",
+          "reachable": true,
+          "top": 197,
+          "bottom": 233
+        },
+        {
+          "label": "Create Agent",
+          "reachable": true,
+          "top": 235,
+          "bottom": 271
+        },
+        {
+          "label": "Run Log",
+          "reachable": true,
+          "top": 273,
+          "bottom": 309
+        },
+        {
+          "label": "Analytics",
+          "reachable": true,
+          "top": 311,
+          "bottom": 347
+        },
+        {
+          "label": "Multi-Agent",
+          "reachable": true,
+          "top": 349,
+          "bottom": 385
+        },
+        {
+          "label": "Reflection",
+          "reachable": true,
+          "top": 387,
+          "bottom": 423
+        }
+      ],
+      "scrollAfter": {
+        "scrollHeight": 581,
+        "clientHeight": 581
+      }
+    },
+    "afterEsc1": {
+      "dropdownOpen": false,
+      "panelOpen": true
+    },
+    "afterEsc2": {
+      "panelOpen": false
+    },
+    "chose": {
+      "visited": "/agentic/run-log",
+      "panelOpen": false
+    },
+    "clickOutsideList": {
+      "dropdownOpen": false,
+      "panelOpen": true
+    },
+    "errors": []
+  },
+  {
+    "scenario": "F-390x844-phone",
+    "closed": {
+      "truncated": [],
+      "viewport": [
+        390,
+        844
+      ],
+      "dialog": {
+        "x": 86,
+        "y": 56,
+        "w": 288,
+        "h": 773,
+        "right": 374,
+        "bottom": 828
+      },
+      "scroll": {
+        "scrollHeight": 1530,
+        "clientHeight": 771,
+        "scrollWidth": 286,
+        "clientWidth": 286
+      },
+      "pageScrollWidth": 390,
+      "heads": [
+        {
+          "text": "Platform services",
+          "x": 103,
+          "y": 71
+        },
+        {
+          "text": "AI and insights",
+          "x": 103,
+          "y": 778
+        },
+        {
+          "text": "Signal engine",
+          "x": 103,
+          "y": 1407
+        }
+      ],
+      "sections": [
+        {
+          "w": 262,
+          "h": 688
+        },
+        {
+          "w": 262,
+          "h": 609
+        },
+        {
+          "w": 262,
+          "h": 169
+        }
+      ]
+    },
+    "open": {
+      "open": true,
+      "position": "static",
+      "rect": {
+        "x": 99,
+        "y": 305,
+        "w": 262,
+        "h": 274,
+        "bottom": 579
+      },
+      "toggle": {
+        "x": 99,
+        "y": 261,
+        "w": 262,
+        "bottom": 301
+      },
+      "insideViewport": true,
+      "belowDialogBottomBy": -249,
+      "allReachable": true,
+      "hits": [
+        {
+          "label": "Agent Dashboard",
+          "reachable": true,
+          "top": 310,
+          "bottom": 346
+        },
+        {
+          "label": "Agentic Library",
+          "reachable": true,
+          "top": 348,
+          "bottom": 384
+        },
+        {
+          "label": "Create Agent",
+          "reachable": true,
+          "top": 386,
+          "bottom": 422
+        },
+        {
+          "label": "Run Log",
+          "reachable": true,
+          "top": 424,
+          "bottom": 460
+        },
+        {
+          "label": "Analytics",
+          "reachable": true,
+          "top": 462,
+          "bottom": 498
+        },
+        {
+          "label": "Multi-Agent",
+          "reachable": true,
+          "top": 500,
+          "bottom": 536
+        },
+        {
+          "label": "Reflection",
+          "reachable": true,
+          "top": 538,
+          "bottom": 574
+        }
+      ],
+      "scrollAfter": {
+        "scrollHeight": 1808,
+        "clientHeight": 771
+      }
+    },
+    "afterEsc1": {
+      "dropdownOpen": false,
+      "panelOpen": true
+    },
+    "afterEsc2": {
+      "panelOpen": false
+    },
+    "chose": {
+      "visited": "/agentic/run-log",
+      "panelOpen": false
+    },
+    "clickOutsideList": {
+      "dropdownOpen": false,
+      "panelOpen": true
+    },
+    "errors": []
+  }
+]

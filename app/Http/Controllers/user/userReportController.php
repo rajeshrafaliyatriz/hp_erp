@@ -225,16 +225,17 @@ class userReportController extends Controller
             ->get()
             ->toArray();
 
+        // LEFT joins: the three people only supply names. A task whose giver or creator was disabled later used to vanish from the employee's own report.
         $taskData = DB::table("task as t")
-            ->join('tbluser as u', function ($join) use ($sub_institute_id) {
+            ->leftJoin('tbluser as u', function ($join) use ($sub_institute_id) {
                 $join->whereRaw("t.TASK_ALLOCATED = u.id AND u.sub_institute_id = ?", [$sub_institute_id])
                     ->where('u.status', 1);
             })
-            ->join('tbluser as u1', function ($join) use ($sub_institute_id) {
+            ->leftJoin('tbluser as u1', function ($join) use ($sub_institute_id) {
                 $join->whereRaw("t.CREATED_BY = u1.id AND u1.sub_institute_id = ?", [$sub_institute_id])
                     ->where('u1.status', 1);
             })
-            ->join('tbluser as u2', function ($join) use ($sub_institute_id) {
+            ->leftJoin('tbluser as u2', function ($join) use ($sub_institute_id) {
                 $join->whereRaw("t.TASK_ALLOCATED_TO = u2.id AND u2.sub_institute_id = ?", [$sub_institute_id])
                     ->where('u2.status', 1);
             })

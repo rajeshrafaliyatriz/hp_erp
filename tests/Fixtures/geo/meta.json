@@ -1,0 +1,10 @@
+{
+ "source": "test fixture (hand-made, tiny)",
+ "version": "fixture-1",
+ "licence": "n/a",
+ "counts": {
+  "countries": 3,
+  "states": 18,
+  "cities": 19
+ }
+}

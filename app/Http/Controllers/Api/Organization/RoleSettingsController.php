@@ -101,8 +101,15 @@ class RoleSettingsController extends Controller
          * `sub_institute_id` is inconsistently populated on older rows, so
          * filtering on it would silently under-count long-standing roles.
          */
+        /*
+         * COUNTED THE SAME WAY AS ROLE AND PERMISSIONS (RP-023, 14 Dec 2026). This used to count every row the role holds View on, hidden menus and rows with no place in the
+         * tree included, so the same role was "176 screens" here, "170" in the Role and Permissions list and "157 of 157" in its matrix. A screen is a menu row the matrix lists.
+         */
+        $listed = app(\App\Services\Rbac\RoleRightsService::class)->editableMenuIds($tenantId)->all();
+
         $rights = DB::table('tblgroupwise_rights_g2g')
             ->whereIn('profile_id', $profiles->pluck('id'))
+            ->whereIn('menu_id', $listed)
             ->where('can_view', 1)
             ->selectRaw('profile_id, COUNT(DISTINCT menu_id) as n')
             ->groupBy('profile_id')
@@ -181,9 +188,21 @@ class RoleSettingsController extends Controller
         ]);
 
         if (array_key_exists('data_scope', $data)) {
-            DB::table('tbluserprofilemaster')
-                ->where('id', $profile->id)
-                ->update(['data_scope' => $data['data_scope'], 'updated_at' => now()]);
+            // AUDIT LOG: who widened or narrowed what a role may see. The audit row is written in the SAME transaction as the change (rights changes fail closed:
+            // if it cannot be recorded, the change does not happen), so a rollback leaves neither.
+            DB::transaction(function () use ($profile, $data, $tenantId, $identity) {
+                DB::table('tbluserprofilemaster')
+                    ->where('id', $profile->id)
+                    ->update(['data_scope' => $data['data_scope'], 'updated_at' => now()]);
+
+                if ($data['data_scope'] !== $profile->data_scope) {
+                    \App\Domain\Audit\Audit::event('role.data_scope_changed')
+                        ->tenant($tenantId)->actor((int) $identity['user_id'])
+                        ->subject('role', (int) $profile->id)
+                        ->change(['data_scope' => $profile->data_scope], ['data_scope' => $data['data_scope']])
+                        ->write();
+                }
+            });
         }
 
         /*

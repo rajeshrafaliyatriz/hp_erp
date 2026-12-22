@@ -1,0 +1,31 @@
+FAIL J2 ran to its end without an exception  TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.
+Call log:
+[2m  - waiting for locator('text=Process builder') to be visible[22m
+
+FAIL J5a ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Publish', exact: true })[22m
+
+FAIL J4 ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: /^Edit step 1:/ })[22m
+
+OK   J5 nothing is left to fix  []
+FAIL J5b ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Publish', exact: true })[22m
+
+FAIL J6 ran to its end without an exception  TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Start a run' })[22m
+
+FAIL J3 ran to its end without an exception  TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.
+Call log:
+[2m  - waiting for locator('text=Process builder') to be visible[22m
+[2m    2 × waiting for "http://localhost:3050/platform-services/add-process" navigation to finish...[22m
+[2m      - navigated to "http://localhost:3050/p
+FAIL J9 ran to its end without an exception  TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.
+Call log:
+[2m  - waiting for locator('text=Process builder') to be visible[22m
+
+1 ok, 7 failed; console errors 17, page errors 0, failed requests 0

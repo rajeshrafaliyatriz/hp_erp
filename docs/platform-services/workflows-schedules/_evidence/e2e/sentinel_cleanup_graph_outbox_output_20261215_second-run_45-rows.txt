@@ -1,0 +1,7 @@
+{
+    "sentinel_rows_before": 45,
+    "deleted": 45,
+    "sentinel_rows_after": 0,
+    "other_organisations_rows_before": 2693,
+    "other_organisations_rows_after": 2693
+}

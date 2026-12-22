@@ -91,30 +91,25 @@ Rules, so nothing is made up here: a contact with **no http(s) `source_url`** (t
 
 `event_date` is **`YYYY-MM-DD`** (for example `2026-11-24`). `observed_at` may also carry a time (`2026-11-24T10:00:00+05:30`). `expires_at` / `closing_date` / `deadline` are `YYYY-MM-DD`. **Anything else is rejected with a reason**, never guessed: `last Tuesday`, `yesterday`, `24/11/2026`, `Nov 24`, `2026-13-45`. G2G would otherwise work a phrase like "last Tuesday" out from the day it **imports** the signal, which gives a wrong event date. (This strict rule applies to AI deliveries only; the other imports are unchanged.)
 
-### Where a delivered signal appears (ICP type, region, product)
+### Where a delivered signal appears: the Market Context
 
-The Signals screen has ICP-type, region and product selectors. G2G fills them **only from what the task explicitly sent**, using the product catalogue's own definitions, and only into fields that are still empty:
+A signal appears under a **Market Context**: a customer type (B2B Customer Acquisition, B2B Partner Acquisition or B2G), optionally a product, a sub-product (`offer_id`) and regions. **G2G never works the context out for you**: not from the AI provider, and not from the buyer's type, place or wording. The context comes only from what the delivery states:
 
-| You send | G2G stores |
-|---|---|
-| `buyer.type` = `government` or `public_sector` | ICP type **B2G** |
-| `buyer.type` = `enterprise`, `sme`, `school`, `school_group`, `college`, `university`, `institutional` | ICP type **B2B** (the catalogue lists School, College, University, Institution and Enterprise as B2B buyers). **A government-run school must be sent as `government` or `public_sector`.** |
-| any other `buyer.type` (`hospital`, `training_institute`, `other`) or none | **no ICP type** |
-| `buyer.state` (and optionally `buyer.country`) | a region, **only if the location catalogue verifies it**. A state alone resolves to its country only when exactly one country has a state of that name (`Maharashtra` → India; `Punjab` is ambiguous and gives no region). A state that is not in the stated country is dropped; the stated country is kept. |
-| `business_fit` | the product, when exactly one of your products has that business fit |
+```json
+{"delivery_id": "...", "provider": "claude",
+ "market_context": {"customer_model": "b2b", "product": "scholarclone", "offer_id": "SCH-FEE", "regions": [{"country": "India", "state": "Maharashtra"}]},
+ "signals": [ ... ]}
+```
 
-**Stating the ICP type outright:** add `"customer_model"` (or `"icp_type"`) to the record: `b2b` (B2B Customer Acquisition), `b2c` or `b2b_partner` (**B2B Partner Acquisition**: resellers, integrators, distributors, agencies and delivery partners who sell or deliver the product for their clients), or `b2g` (government). What a record states wins over what its `buyer.type` implies; a value that is none of these is ignored and the buyer type decides, as before. It is written only into an empty column, like the rest of the classification.
+* `market_context` on the delivery applies to every signal in it; a signal may carry its own `market_context`, which then wins for that signal.
+* `customer_model` is required for a context (`b2b`, `b2c` or `b2b_partner`, `b2g`; `icp_type` is accepted as the same field). `product` is optional (leave it out for **All Products**); `offer_id` needs its product; `regions` is optional (leave it out for **All Regions**).
+* It is checked against **your organisation's** products and sub-products. A product or sub-product that is not yours is **invalid**.
+* **No `market_context`, an incomplete one, or an invalid one: the signal is still imported** (it is never dropped for that), and is saved **Unassigned / Needs classification**. The delivery's history says which signals were unassigned and, for an invalid context, why. A person can assign a context later from the Signals screen.
+* `buyer.type`, `buyer.state`, `buyer.country` and `business_fit` describe the buyer and the product fit for the quality checks. They are **not** used to assign a context.
 
-A signal with **no ICP type or region is not guessed into any**. It matches no B2B / B2C / B2G or region selector. It is always found under **All ICP types** (with no region chosen), and its card says "ICP type not stated · see All ICP types".
+Every signal also keeps **where it came from**, separately from its context: source type `LLM`, the provider (Claude, ChatGPT, DeepSeek or Gemini) and the delivery reference.
 
-**Expected result for the two samples** (verified in tests):
-
-| View | Documentation school sample (`school`, Maharashtra) | Government sample (`government`, Delhi) |
-|---|---|---|
-| B2G + India (the view in your screenshot) | **not shown**: it is a B2B buyer | **shown** |
-| B2B + India | shown | not shown |
-| B2B + Maharashtra / B2G + Delhi | shown | shown |
-| All ICP types + India, or + All regions | shown | shown |
+**Contexts are part of a signal's identity.** The same event delivered once without a context and once with one is kept as two signals, and the second is marked "possible duplicate" of the first, so nothing is merged or rewritten across contexts and a person can decide.
 
 Government sample: `{"buyer":{"name":"Delhi Directorate of Education","type":"government","state":"Delhi"},"trigger_type":"tender","reference_no":"DoE/ERP/2026/41","trigger_summary":"The Directorate has floated a tender for a school management system.","source_url":"https://edudel.example.gov.in/tenders/erp-2026","event_date":"2026-11-24","expires_at":"2026-12-20","claim_level":"confirmed","fetch_level":"page_text","business_fit":"g2g"}`
 

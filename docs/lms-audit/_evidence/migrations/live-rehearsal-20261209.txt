@@ -1,0 +1,47 @@
+REHEARSAL on lms.triz.co.in / 10.1.48-MariaDB
+  [zz_probe_lms_course_settings] alter table `zz_probe_lms_course_settings` add `sessions_count` tinyint(1) not null default '1'
+     probe row format: default(Compact on this host) | result: `sessions_count` tinyint(1) NOT NULL DEFAULT '1',
+  [zz_probe_lms_course_enroll] alter table `zz_probe_lms_course_enroll` add `completed_at` datetime null
+     probe row format: default(Compact on this host) | result: `completed_at` datetime DEFAULT NULL,
+  [zz_probe_sub_std_map] alter table `zz_probe_sub_std_map` add `content_version` int unsigned not null default '1'
+     probe row format: default(Compact on this host) | result: `content_version` int(10) unsigned NOT NULL DEFAULT '1',
+  [zz_probe_lms_certificates] alter table `zz_probe_lms_certificates` add `course_version` int unsigned null
+     probe row format: default(Compact on this host) | result: `course_version` int(10) unsigned DEFAULT NULL,
+  [zz_probe_lms_course_enroll] alter table `zz_probe_lms_course_enroll` add `completed_version` int unsigned null
+     result: `completed_version` int(10) unsigned DEFAULT NULL,
+
+  [zz_probe_lms_course_completion_history] created OK on 10.1:
+CREATE TABLE `zz_probe_lms_course_completion_history` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `course_id` bigint(20) unsigned NOT NULL,
+  `course_version` int(11) DEFAULT NULL,
+  `completed_at` datetime NOT NULL,
+  `source` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `certificate_id` bigint(20) unsigned DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_lcch_user_course` (`sub_institute_id`,`user_id`,`course_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+  [zz_probe_lms_course_versions] created OK on 10.1:
+CREATE TABLE `zz_probe_lms_course_versions` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `course_id` bigint(20) unsigned NOT NULL,
+  `version` int(10) unsigned NOT NULL,
+  `change_note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `after_completion` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'none',
+  `lesson_count` int(11) NOT NULL DEFAULT '0',
+  `content_hash` char(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `quiz_paper_id` bigint(20) unsigned DEFAULT NULL,
+  `published_by` bigint(20) unsigned DEFAULT NULL,
+  `published_at` datetime NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_lcv_course_version` (`sub_institute_id`,`course_id`,`version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  duplicate (6,1,1) refused by the unique index: SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '6-1-1' fo
+
+scratch tables left on live: 0

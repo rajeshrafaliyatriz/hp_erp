@@ -1,0 +1,28 @@
+{
+  "title": "ZZ-TI-R1 reassign check 54731",
+  "ticketId": "50",
+  "taskId": "4635",
+  "backendPort": "8001",
+  "comboboxesBefore": [
+    "Development",
+    "Back End Developer",
+    "Sonika Ashvinbhai Pansuriya",
+    "Sonika Ashvinbhai Pansuriya",
+    "09"
+  ],
+  "optionsOffered": [
+    "Scholar Clone",
+    "Vivek Babubhai Gajera",
+    "Darshana sanjaybhai Hirani",
+    "Zeel Jayantibhai Tank",
+    "Sonika Ashvinbhai Pansuriya",
+    "Rajesh Rafaliya"
+  ],
+  "pickedAssignee": "Scholar Clone",
+  "saveStatus": 422,
+  "errorShown": [],
+  "dialogStillOpen": 1,
+  "writes": [
+    "PUT /api/task-management/legacy-tasks/4635 -> 422"
+  ]
+}

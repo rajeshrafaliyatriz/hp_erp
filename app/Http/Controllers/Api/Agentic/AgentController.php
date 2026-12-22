@@ -41,6 +41,11 @@ class AgentController extends Controller
         ['id' => 'data_viz',        'label' => 'Data Visualization',  'description' => 'Turn a result set into a chart configuration.'],
         ['id' => 'file_operations', 'label' => 'File Operations',     'description' => 'Upload, read and store files for the agent.'],
         ['id' => 'n8n',             'label' => 'n8n',                 'description' => 'Trigger an external n8n automation workflow.'],
+        // Phase 7.4 - the first tool that touches Neo4j. Unlike sql_query,
+        // there is no free-text query field anywhere on this tool's path
+        // (see ToolController::TOOLS and invoke()'s graph_context branch) -
+        // the shape itself is the guardrail, not a blocklist.
+        ['id' => 'graph_context',   'label' => 'Competency Graph Context', 'description' => 'Read-only competency/skill graph context for a named employee and job role, scoped to this organisation.'],
     ];
 
     private const STATUSES = ['draft', 'deployed', 'paused', 'archived'];

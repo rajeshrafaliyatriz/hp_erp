@@ -1,0 +1,470 @@
+{
+    "connection": "db3",
+    "host": "128.199.17.97",
+    "database": "hp_erp",
+    "at": "2026-12-14T10:49:51+00:00",
+    "columns:tblgroupwise_rights_g2g": [
+        "id bigint(20) unsigned PRI",
+        "menu_id bigint(20) unsigned MUL",
+        "profile_id bigint(20) unsigned MUL",
+        "can_view tinyint(1)",
+        "can_add tinyint(1)",
+        "can_edit tinyint(1)",
+        "can_delete tinyint(1)",
+        "dashboard_right tinyint(1)",
+        "is_mobile tinyint(1)",
+        "sub_institute_id text NULL",
+        "created_at timestamp NULL",
+        "right_view enum('allow','deny') NULL",
+        "right_add enum('allow','deny') NULL",
+        "right_edit enum('allow','deny') NULL",
+        "right_delete enum('allow','deny') NULL",
+        "right_dashboard enum('allow','deny') NULL"
+    ],
+    "columns:tbluserprofilemaster": [
+        "id bigint(20) unsigned PRI",
+        "parent_id bigint(20) NULL MUL",
+        "name varchar(191) NULL",
+        "description varchar(191) NULL",
+        "sort_order int(11) NULL",
+        "status int(11) NULL MUL",
+        "sub_institute_id bigint(20) unsigned NULL MUL",
+        "client_id bigint(20) unsigned NULL MUL",
+        "deleted_at timestamp NULL",
+        "created_at timestamp NULL",
+        "updated_at timestamp NULL",
+        "role_key varchar(50) NULL",
+        "data_scope enum('self','team','department','organization') NULL",
+        "is_system tinyint(1) NULL"
+    ],
+    "columns:tblmenumaster_g2g": [
+        "id bigint(20) unsigned PRI",
+        "menu_name varchar(191)",
+        "parent_id bigint(20) unsigned NULL MUL",
+        "level int(11) NULL",
+        "page_type enum('blade','page','link') NULL",
+        "access_link varchar(191) NULL MUL",
+        "icon varchar(191) NULL",
+        "status tinyint(1) MUL",
+        "sort_order int(11)",
+        "sub_institute_id text NULL",
+        "menu_type varchar(191) NULL MUL",
+        "deleted_at timestamp NULL",
+        "created_at timestamp NULL",
+        "updated_at timestamp NULL"
+    ],
+    "counts": {
+        "rights_rows": 7026,
+        "profiles_all": 147,
+        "profiles_active_not_deleted": 135,
+        "profiles_soft_deleted": 0,
+        "menus_all": 286,
+        "menus_status1": 197,
+        "menus_status0": 89,
+        "menus_soft_deleted": 0
+    },
+    "rights_tenant_stamp_shape": {
+        "null": 3565,
+        "empty": 0,
+        "csv": 38,
+        "single_id": 3423
+    },
+    "rights_duplicate_profile_menu_pairs": 11,
+    "rights_orphan_profile": 0,
+    "rights_profile_soft_deleted": 0,
+    "rights_orphan_menu": 432,
+    "rights_on_soft_deleted_menu": 0,
+    "rights_stamp_disagrees_with_profile_tenant": 0,
+    "profiles_per_tenant": [
+        {
+            "sub_institute_id": 1,
+            "n": 3,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 2,
+            "n": 3,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 3,
+            "n": 3,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 4,
+            "n": 3,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 5,
+            "n": 3,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 6,
+            "n": 9,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 7,
+            "n": 9,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 8,
+            "n": 3,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 9,
+            "n": 3,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 10,
+            "n": 3,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 13,
+            "n": 3,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 14,
+            "n": 3,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 15,
+            "n": 9,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 16,
+            "n": 9,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 17,
+            "n": 9,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 18,
+            "n": 9,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 19,
+            "n": 9,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 20,
+            "n": 9,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 21,
+            "n": 9,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 22,
+            "n": 9,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 23,
+            "n": 9,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 24,
+            "n": 9,
+            "no_role_key": "0"
+        },
+        {
+            "sub_institute_id": 25,
+            "n": 9,
+            "no_role_key": "0"
+        }
+    ],
+    "profiles_duplicate_names_in_a_tenant": [],
+    "profiles_named_like_legacy_admin_without_role_key": [],
+    "profiles_is_system_distribution": [
+        {
+            "is_system": null,
+            "n": 36
+        },
+        {
+            "is_system": 1,
+            "n": 111
+        }
+    ],
+    "active_profiles_with_zero_rights_rows": 42,
+    "active_profiles_with_zero_view_rights": 42,
+    "users_counts": {
+        "users_not_deleted": 334,
+        "users_active": 319,
+        "users_without_profile": 0
+    },
+    "users_pointing_at_a_missing_profile": 0,
+    "users_pointing_at_a_soft_deleted_profile": 0,
+    "users_whose_profile_belongs_to_another_tenant": 2,
+    "users_is_admin_flag_vs_admin_role": {
+        "flagged_admin": "15",
+        "flagged_but_profile_not_administrator": "1",
+        "administrator_profile_but_not_flagged": "46"
+    },
+    "tenants_without_an_active_administrator_by_role_key": [
+        {
+            "sub_institute_id": 9,
+            "admin_profiles": 1,
+            "active_admin_users": "0"
+        }
+    ],
+    "rights_action_without_view": 3,
+    "rights_child_view_without_parent_view": 1390,
+    "rights_on_menus_the_matrix_does_not_list": {
+        "rows_total": 387,
+        "profiles_affected": 40,
+        "hidden_menus_that_hold_rights": [
+            {
+                "id": 482,
+                "menu_name": "Outreach Approvals",
+                "status": 0,
+                "rows_with_rights": 28
+            },
+            {
+                "id": 49,
+                "menu_name": "Performance Reviews & Appraisals",
+                "status": 0,
+                "rows_with_rights": 28
+            },
+            {
+                "id": 484,
+                "menu_name": "Signal Inbox",
+                "status": 0,
+                "rows_with_rights": 27
+            },
+            {
+                "id": 50,
+                "menu_name": "Compensation",
+                "status": 0,
+                "rows_with_rights": 26
+            },
+            {
+                "id": 27,
+                "menu_name": "Send SMS to User",
+                "status": 0,
+                "rows_with_rights": 24
+            },
+            {
+                "id": 28,
+                "menu_name": "Send Notification User",
+                "status": 0,
+                "rows_with_rights": 24
+            },
+            {
+                "id": 29,
+                "menu_name": "Send Email User",
+                "status": 0,
+                "rows_with_rights": 24
+            },
+            {
+                "id": 30,
+                "menu_name": "Send Email Other User",
+                "status": 0,
+                "rows_with_rights": 24
+            },
+            {
+                "id": 31,
+                "menu_name": "Send WhatsApp User",
+                "status": 0,
+                "rows_with_rights": 24
+            },
+            {
+                "id": 32,
+                "menu_name": "Template Management",
+                "status": 0,
+                "rows_with_rights": 24
+            },
+            {
+                "id": 33,
+                "menu_name": "Complaint Mgmt",
+                "status": 0,
+                "rows_with_rights": 24
+            },
+            {
+                "id": 169,
+                "menu_name": "Employee Onboarding",
+                "status": 0,
+                "rows_with_rights": 24
+            },
+            {
+                "id": 465,
+                "menu_name": "Campaigns",
+                "status": 0,
+                "rows_with_rights": 15
+            },
+            {
+                "id": 467,
+                "menu_name": "Workflows",
+                "status": 0,
+                "rows_with_rights": 15
+            },
+            {
+                "id": 469,
+                "menu_name": "Monitoring",
+                "status": 0,
+                "rows_with_rights": 15
+            },
+            {
+                "id": 443,
+                "menu_name": "Agents",
+                "status": 0,
+                "rows_with_rights": 15
+            },
+            {
+                "id": 444,
+                "menu_name": "Deals",
+                "status": 0,
+                "rows_with_rights": 13
+            },
+            {
+                "id": 468,
+                "menu_name": "Products",
+                "status": 0,
+                "rows_with_rights": 13
+            }
+        ]
+    },
+    "rights_tristate_columns_in_use": {
+        "view_set": "0",
+        "add_set": "0",
+        "edit_set": "0",
+        "delete_set": "0"
+    },
+    "administrator_profiles_without_view_on_role_and_permissions": {
+        "menu_id": 23,
+        "rows": [
+            {
+                "profile_id": 37,
+                "sub_institute_id": 13
+            },
+            {
+                "profile_id": 40,
+                "sub_institute_id": 14
+            }
+        ]
+    },
+    "non_administrator_profiles_with_view_on_role_and_permissions": [
+        {
+            "profile_id": 67,
+            "sub_institute_id": 16,
+            "role_key": "employee"
+        }
+    ],
+    "users_on_a_profile_with_zero_view_rights": 4,
+    "users_whose_profile_belongs_to_another_tenant_ids": [
+        {
+            "user_id": 23,
+            "user_tenant": 1,
+            "user_profile_id": 16,
+            "profile_tenant": 6,
+            "role_key": "administrator",
+            "status": 0
+        },
+        {
+            "user_id": 55,
+            "user_tenant": 9,
+            "user_profile_id": 19,
+            "profile_tenant": 7,
+            "role_key": "administrator",
+            "status": 1
+        }
+    ],
+    "users_flagged_admin_but_profile_not_administrator_ids": [
+        {
+            "user_id": 3,
+            "tenant": 1,
+            "user_profile_id": 3,
+            "role_key": "employee",
+            "legacy_name_match": 0
+        }
+    ],
+    "rights_child_view_without_parent_view_breakdown": [
+        {
+            "why": "parent menu is hidden (status 0)",
+            "n": 1061,
+            "profiles": 26
+        },
+        {
+            "why": "parent menu is listed",
+            "n": 281,
+            "profiles": 58
+        },
+        {
+            "why": "parent row missing",
+            "n": 48,
+            "profiles": 24
+        }
+    ],
+    "role_creation_names_that_collide_with_the_legacy_admin_names": [
+        {
+            "sub_institute_id": 1,
+            "n": 2
+        },
+        {
+            "sub_institute_id": 2,
+            "n": 2
+        },
+        {
+            "sub_institute_id": 3,
+            "n": 2
+        },
+        {
+            "sub_institute_id": 4,
+            "n": 2
+        },
+        {
+            "sub_institute_id": 5,
+            "n": 2
+        },
+        {
+            "sub_institute_id": 6,
+            "n": 2
+        },
+        {
+            "sub_institute_id": 7,
+            "n": 2
+        },
+        {
+            "sub_institute_id": 8,
+            "n": 2
+        },
+        {
+            "sub_institute_id": 9,
+            "n": 2
+        },
+        {
+            "sub_institute_id": 10,
+            "n": 2
+        },
+        {
+            "sub_institute_id": 13,
+            "n": 2
+        },
+        {
+            "sub_institute_id": 14,
+            "n": 2
+        }
+    ],
+    "audit_rights_changed_events": {
+        "g2g_event": 0,
+        "g2g_audit_log": 0
+    }
+}

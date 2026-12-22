@@ -2,6 +2,7 @@
 
 namespace App\Domain\Signals\Outreach;
 
+use App\Domain\Crm\Geo\CrmPlace;
 use App\Domain\Crm\Leads\LeadFactory;
 use App\Domain\Crm\Leads\LeadLinks;
 use App\Domain\Crm\Leads\LeadSignalEvidence;
@@ -136,6 +137,9 @@ final class OutreachLeadConverter
         if ($person) {
             $attrs = self::personAttributes($company, $person) + $attrs;
         }
+        // Where the lead is (Region > State > City): the ids are COPIED, not guessed - the person's own place when it has one, else the company's, else the signal's - and written
+        // beside the words (gaps only). A company that records no place gives the lead none; and a host without the lead's place columns converts exactly as before.
+        $attrs += CrmPlace::copyPlace(CrmPlace::firstOf([['signal_contact', $person], ['company', $company], ['signal', $signal?->getAttributes()]]), 'lead', $attrs);
         $present = ColumnExists::all('crm_leads');
 
         return array_filter(array_intersect_key($attrs, array_flip($present)), fn ($v) => $v !== null);

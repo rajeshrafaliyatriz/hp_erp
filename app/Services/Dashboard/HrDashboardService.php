@@ -4,6 +4,7 @@ namespace App\Services\Dashboard;
 
 use App\Services\Competency\CommandCenterService;
 use Illuminate\Support\Facades\DB;
+use App\Support\Competency\CertificationCompliance;
 
 /**
  * THE HR/ADMIN HOME DASHBOARD — BATCH 1 (the /summary and /filters sections).
@@ -49,6 +50,16 @@ class HrDashboardService
             ->orderBy('department')
             ->get(['id', 'department']);
 
+        $centers = \App\Support\OrgLocations::ready()
+            ? DB::table('org_locations')
+                ->where('sub_institute_id', $sid)
+                ->where('status', 1)
+                ->whereNull('deleted_at')
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get(['id', 'name'])
+            : collect();
+
         $withoutTenant = (int) DB::table('hrms_departments')
             ->whereNull('sub_institute_id')
             ->whereNull('deleted_at')
@@ -74,6 +85,12 @@ class HrDashboardService
                    . ($withoutTenant > 0 ? ' ' . $withoutTenant . ' departments exist with no organisation set.' : ''))
                 : null,
 
+            // CENTERS (docs/organization-structure/PLAN.md): real places an employee is assigned to (tbluser.location_id). Deliberately a NEW key: the
+            // `locations` key above is free text from job roles and feeds the competency widgets - reusing it would change what they filter by.
+            'centers'                  => $centers->map(fn ($c) => ['value' => (string) $c->id, 'label' => (string) $c->name])->values()->all(),
+            'centers_available'        => $centers->isNotEmpty(),
+            'centers_reason'           => $centers->isNotEmpty() ? null : 'No centers are set up for this organisation yet. Add them under Organization Setup > Centers.',
+
             'locations'                => $this->vocabList($vocab, 'locations'),
             'locations_available'      => false,
             'locations_reason'         => 'Location is recorded on job roles, not on employees, so it cannot filter headcount, attendance or tasks.',
@@ -95,8 +112,13 @@ class HrDashboardService
             ? (int) $filters['department_id']
             : null;
 
-        $headcount  = $this->workforce->headcount($sid, $scopeUserId, $departmentId);
-        $attendance = $this->workforce->attendanceToday($sid, $scopeUserId, $departmentId);
+        // Center filter: ignored (not an error) on a database that has not been migrated, and filters() says so.
+        $locationId = \App\Support\OrgLocations::ready() && isset($filters['location_id']) && $filters['location_id'] !== null
+            ? (int) $filters['location_id']
+            : null;
+
+        $headcount  = $this->workforce->headcount($sid, $scopeUserId, $departmentId, $locationId);
+        $attendance = $this->workforce->attendanceToday($sid, $scopeUserId, $departmentId, $locationId);
         $overdue    = $this->workforce->overdueTasks($sid, $syear, $scopeUserId);
         $approvals  = $this->pendingApprovals($sid);
         $compliance = $this->complianceRate($sid);
@@ -112,7 +134,7 @@ class HrDashboardService
             ],
 
             'action_center' => $this->actionCenter($sid, $syear, $approvals),
-            'departments'   => $this->workforce->departmentDistribution($sid, 5, $departmentId),
+            'departments'   => $this->workforce->departmentDistribution($sid, 5, $departmentId, $locationId),
             'activity'      => $this->activity->feed($sid, $scopeUserId, 8),
 
             // Surfaced, not folded in: these rows are excluded from every count
@@ -122,6 +144,8 @@ class HrDashboardService
             'diagnostics' => [
                 'employees_without_tenant' => $headcount['employees_without_tenant'],
                 'tasks_without_tenant'     => $overdue['tasks_without_tenant'],
+                // People a center filter cannot see, so the page can say "12 people have no center". Null before the migration.
+                'employees_without_center' => $this->workforce->withoutCenter($sid),
             ],
         ];
     }
@@ -156,6 +180,8 @@ class HrDashboardService
         if ($syear !== null) {
             $tasks->where('SYEAR', $syear);
         }
+        // Total and Completed are work: a responsibility (the organization owner's) can never be completed and would hold the ratio down for ever.
+        \App\Services\TaskManagement\LinkedTaskService::whereNotOngoing($tasks, 'task');
         $totalTasks     = (int) (clone $tasks)->count();
         $completedTasks = (int) (clone $tasks)->whereRaw("UPPER(COALESCE(status,'')) = 'COMPLETED'")->count();
         $overdueTasks   = $syear === null ? null : $this->workforce->overdueTasks($sid, $syear)['value'];
@@ -508,7 +534,7 @@ class HrDashboardService
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
             ->whereNotNull('expiry_date')
-            ->whereBetween('expiry_date', [date('Y-m-d'), date('Y-m-d', strtotime('+30 days'))])
+            ->whereBetween('expiry_date', [date('Y-m-d'), date('Y-m-d', strtotime('+' . CertificationCompliance::EXPIRING_WINDOW_DAYS . ' days'))])   // QF14: the one shared window
             ->count();
 
         $rows[] = [

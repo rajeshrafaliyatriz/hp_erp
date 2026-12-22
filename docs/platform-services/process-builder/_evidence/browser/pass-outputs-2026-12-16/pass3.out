@@ -1,0 +1,16 @@
+FAIL K1 Tab reaches "New process" on the hub within 12 presses  20 presses; nextjs-portal "" > button "Expand sidebar" > button "Main Dashboard. Click to open Main Dashboard." > button "Organizational Management. Click to open Organizat" > button "Sales & Marketing Intelligence. Click to open Sale" > button "Capability Int
+OK   K1 Enter opens the New process sheet and the focus is inside it  {"what":"input \"For example, Onboard a new joiner\"","visible":true,"inDialog":true}
+OK   K2 the first field of the sheet takes typing at once  {"what":"input \"For example, Onboard a new joiner\"","visible":true,"inDialog":true}
+OK   K2 "Create and edit steps" is reachable by Tab inside the sheet  6 presses
+OK   K4 every control passed on the way shows a visible focus indicator  []
+OK   K4 the sheet keeps the focus inside it (no escape to the page behind)  []
+OK   A1 axe new-process-sheet at 1440: no serious or critical violation  none
+OK   K1 closing the sheet puts the focus back on the button that opened it  {"what":"button \"New process\"","visible":true,"inDialog":false}
+OK   A1 axe hub at 1440: no serious or critical violation  moderate landmark-banner-is-top-level x1 (header); moderate landmark-main-is-top-level x1 (main)
+FAIL K1-K4 ran to their end without an exception  TimeoutError: page.waitForSelector: Timeout 170000ms exceeded.
+Call log:
+[2m  - waiting for locator('text=Steps') to be visible[22m
+
+OK   A1 axe hub at 390: no serious or critical violation  moderate landmark-banner-is-top-level x1 (header); moderate landmark-main-is-top-level x1 (main)
+OK   A2 hub at 390 does not scroll sideways  scrollWidth 390 / 390
+10 ok, 2 failed

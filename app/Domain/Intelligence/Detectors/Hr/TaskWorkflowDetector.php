@@ -10,6 +10,7 @@ use App\Domain\Intelligence\Insight;
 use App\Domain\Intelligence\Support\DetectionClock;
 use App\Domain\Intelligence\Support\PeopleScope;
 use App\Domain\Intelligence\Taxonomy;
+use App\Services\TaskManagement\LinkedTaskService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 
@@ -76,9 +77,12 @@ final class TaskWorkflowDetector extends AbstractHrDetector
 
         $self = $caller->scope() === 'self';
         $today = $clock->today();
+        // WORK only: an ongoing responsibility (the organization owner's) is open for ever and has no due date, so it would dilute the overdue share and fill the "undated" evidence.
+        // '1 = 1' while linked tasks are off, so the detector reads exactly what it read before.
         $base = fn (): Builder => $this->db->table('task as t')
             ->where('t.sub_institute_id', $caller->tenantId)
             ->whereNull('t.deleted_at')
+            ->whereRaw(LinkedTaskService::notOngoingSql('t'))
             ->whereIn('t.task_allocated_to', PeopleScope::userIds($this->db, $caller));
 
         $total = (int) $base()->count();
@@ -198,6 +202,7 @@ final class TaskWorkflowDetector extends AbstractHrDetector
             ->where('h.sub_institute_id', $caller->tenantId)
             ->where('t.sub_institute_id', $caller->tenantId)
             ->whereNull('t.deleted_at')
+            ->whereRaw(LinkedTaskService::notOngoingSql('t'))
             ->where('h.is_reopen', 1)
             ->where('h.occurred_at', '>=', $since)
             ->whereIn('t.task_allocated_to', PeopleScope::userIds($this->db, $caller));

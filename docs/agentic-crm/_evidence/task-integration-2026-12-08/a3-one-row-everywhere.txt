@@ -1,0 +1,11 @@
+# A3: one edit, read back from every place the task appears. task 4620 (in project 7, owner/assignee user 35). 09:28:03 UTC
+
+## edit through the Dashboard's own save (PUT /workspace/4620): title, description, priority, due date
+STATUS 200 (1765 ms) application/json
+{"status":1,"message":"Task updated successfully.","data":{"id":"4620","title":"ZZ-TI-A3 EDITED title","description":"edited description","project_id":"7","project":"G2G","department_id":"117","depart
+
+## read back
+My Tasks detail   : {"title":"ZZ-TI-A3 EDITED title","description":"edited description","priority":"High","status":"IN-PROGRESS","due":"2026-12-15"}
+My Tasks list     : {"title":"ZZ-TI-A3 EDITED title","priority":"High","status":"IN-PROGRESS","due":"2026-12-15"}
+Project 7 Tasks   : {"title":"ZZ-TI-A3 EDITED title","status":"IN-PROGRESS","due":"2026-12-15"}
+Calendar (/workspace): {"title":"ZZ-TI-A3 EDITED title","priority":"High","status":"IN-PROGRESS","due":"2026-12-15"}

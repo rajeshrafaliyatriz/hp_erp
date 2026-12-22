@@ -1,0 +1,14 @@
+DRY RUN on hp_erp
+pivot rows (task_management_project_tasks)  5
+idempotency keys                            1
+task_links                                  15
+tasks                                       22
+comments                                    1
+calendar events                             1
+ticket status history                       3
+tickets                                     3
+leads                                       1
+g2g_event rows                              26
+access tokens                               3
+task ids: 4613,4614,4619,4621,4622,4623,4624,4625,4626,4627,4628,4629,4630,4631,4632,4594,4595,4596,4597,4615,4617,4620
+nothing deleted (add --apply)

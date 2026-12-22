@@ -3,7 +3,12 @@
 namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Controller;
+use App\Services\TaskManagement\LinkedTaskService;
 use App\Services\TaskManagement\ProjectProgress;
+use App\Services\TaskManagement\ProjectTaskLinker;
+use App\Services\TaskManagement\ProjectVisibility;
+use App\Services\TaskManagement\SupportProjectPresenter;
+use App\Services\TaskManagement\SupportProjects;
 use App\Services\TaskManagement\WorkstreamRollup;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -12,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use App\Support\PersonalAccessTokenResolver;
+use App\Support\TaskManagement\ApiTime;
 
 class ProjectController extends Controller
 {
@@ -31,17 +37,25 @@ class ProjectController extends Controller
             'page' => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:1|max:100',
             'include_archived' => 'nullable|boolean',
+            // The Support list's own filters: the customer, the main project and a department. The generic list ignores them.
+            'customer' => 'nullable|integer', 'parent' => 'nullable|integer', 'department' => 'nullable|integer',
         ]);
         if ($validator->fails()) return $this->validationError($validator);
+        if (($notReady = $this->supportNotReady($request)) !== null) return $notReady;
 
+        $visibility = ProjectVisibility::for($context['user_id'], $context['sub_institute_id']);
         $query = $this->projectQuery($context);
+        // A Support Project is listed only to the people who may see it (CONTRACT D12); the list and the detail answer by the same rule.
+        $visibility->whereVisible($query, 'p');
+        if ($this->isSupportRoute($request)) $this->applySupportFilters($query, $request);
         if (!$request->boolean('include_archived')) $query->whereNull('p.archived_at');
         if ($request->filled('search')) {
             $search = trim((string) $request->input('search'));
             $query->where(fn (Builder $q) => $q
                 ->where('p.name', 'like', "%{$search}%")
                 ->orWhere('p.code', 'like', "%{$search}%")
-                ->orWhereRaw("CONCAT_WS(' ', manager.first_name, manager.middle_name, manager.last_name) like ?", ["%{$search}%"]));
+                ->orWhereRaw("CONCAT_WS(' ', manager.first_name, manager.middle_name, manager.last_name) like ?", ["%{$search}%"])
+                ->when($this->isSupportRoute($request), fn (Builder $q2) => $q2->orWhere('crm_org.name', 'like', "%{$search}%")));
         }
         if ($request->filled('status')) $query->where('p.status', $request->input('status'));
 
@@ -50,10 +64,15 @@ class ProjectController extends Controller
         // One rollup for the whole page, not one per project — three queries
         // whatever the page size, so paginating cannot turn this into an N+1.
         $progress = $this->progressFor($context, $projects->getCollection()->pluck('id')->all());
-        $projects->getCollection()->transform(fn ($project) => $this->resource($project, $progress[(int) $project->id] ?? null));
+        if ($this->isSupportRoute($request)) {
+            $items = (new SupportProjectPresenter($visibility))->items($context, $projects->getCollection(), $progress);
+        } else {
+            $projects->getCollection()->transform(fn ($project) => $this->resource($project, $progress[(int) $project->id] ?? null));
+            $items = $projects->items();
+        }
 
         return response()->json(['status' => 1, 'message' => 'Projects retrieved successfully.', 'data' => [
-            'projects' => $projects->items(),
+            'projects' => $items,
             'pagination' => [
                 'current_page' => $projects->currentPage(), 'last_page' => $projects->lastPage(),
                 'per_page' => $projects->perPage(), 'total' => $projects->total(),
@@ -66,11 +85,13 @@ class ProjectController extends Controller
     {
         $context = $this->context($request);
         if (!is_array($context)) return $context;
+        if (($notReady = $this->supportNotReady($request)) !== null) return $notReady;
+        $this->normaliseDepartmentAlias($request);
         $validator = $this->projectValidator($request, $context);
         if ($validator->fails()) return $this->validationError($validator);
 
         $id = DB::transaction(function () use ($request, $context) {
-            $id = DB::table('task_management_projects')->insertGetId($this->projectPayload($request, $context) + [
+            $id = DB::table('task_management_projects')->insertGetId($this->projectPayload($request, $context) + $this->kindColumns($request) + [
                 'code' => $this->nextCode($context),
                 'created_by' => $context['user_id'],
                 'created_at' => now(),
@@ -84,29 +105,32 @@ class ProjectController extends Controller
             return $id;
         });
 
-        return response()->json(['status' => 1, 'message' => 'Project created successfully.', 'data' => $this->findProject($context, $id)], 201);
+        return $this->projectResponse($request, $context, $id, false, 'Project created successfully.', 201);
     }
 
     public function show(Request $request, int $id)
     {
         $context = $this->context($request);
         if (!is_array($context)) return $context;
-        $project = $this->findProject($context, $id, true);
-        if (!$project) return response()->json(['status' => 0, 'message' => 'Project not found.'], 404);
-        return response()->json(['status' => 1, 'message' => 'Project retrieved successfully.', 'data' => $project]);
+        // The detail answers by the same rule as the list: a Support Project the viewer may not see is "not found", like one of another organisation.
+        if (($gate = $this->projectGate($request, $context, $id)) !== null) return $gate;
+        return $this->projectResponse($request, $context, $id, true, 'Project retrieved successfully.');
     }
 
     public function update(Request $request, int $id)
     {
         $context = $this->context($request);
         if (!is_array($context)) return $context;
+        // On the Support routes a main project is not a Support Project and another organisation's id is not found: 404 before 403. The generic route keeps its old order.
+        if ($this->isSupportRoute($request) && ($gate = $this->projectGate($request, $context, $id)) !== null) return $gate;
         if (!$this->canManage($context, $id)) return response()->json(['status' => 0, 'message' => 'You cannot manage this project.'], 403);
-        $validator = $this->projectValidator($request, $context);
+        $this->normaliseDepartmentAlias($request);
+        $validator = $this->projectValidator($request, $context, $this->storedProject($context, $id));
         if ($validator->fails()) return $this->validationError($validator);
 
         DB::transaction(function () use ($request, $context, $id) {
             DB::table('task_management_projects')->where('id', $id)->update(
-                $this->projectPayload($request, $context) + ['updated_by' => $context['user_id'], 'updated_at' => now()]
+                $this->projectPayload($request, $context) + $this->parentColumn($request) + ['updated_by' => $context['user_id'], 'updated_at' => now()]
             );
             $members = array_values(array_unique(array_filter(array_merge(
                 $request->input('member_ids', []),
@@ -115,13 +139,14 @@ class ProjectController extends Controller
             $this->syncMembers($id, $members, $context['user_id']);
             $this->syncDepartments($id, $request, $context['user_id']);
         });
-        return response()->json(['status' => 1, 'message' => 'Project updated successfully.', 'data' => $this->findProject($context, $id, true)]);
+        return $this->projectResponse($request, $context, $id, true, 'Project updated successfully.');
     }
 
     public function archive(Request $request, int $id)
     {
         $context = $this->context($request);
         if (!is_array($context)) return $context;
+        if ($this->isSupportRoute($request) && ($gate = $this->projectGate($request, $context, $id)) !== null) return $gate;
         if (!$this->canManage($context, $id)) return response()->json(['status' => 0, 'message' => 'You cannot archive this project.'], 403);
         DB::table('task_management_projects')->where('id', $id)->update([
             'status' => 'ARCHIVED', 'archived_at' => now(), 'archived_by' => $context['user_id'],
@@ -143,6 +168,8 @@ class ProjectController extends Controller
             ->leftJoin('tbluser as assignee', 'assignee.id', '=', 't.task_allocated_to')
             ->where('t.sub_institute_id', $context['sub_institute_id'])
             ->where('t.syear', $context['syear'])->whereNull('t.deleted_at')
+            // A responsibility is not project work: it is never offered.
+            ->whereRaw(LinkedTaskService::notOngoingSql('t'))
             ->orderByDesc('t.id')->limit(200)
             ->select('t.id', 't.task_title as title', 't.status', 'assignee.department_id')->get();
         return response()->json(['status' => 1, 'message' => 'Project options retrieved successfully.', 'data' => [
@@ -238,6 +265,10 @@ class ProjectController extends Controller
             ->first(['id']);
 
         if (!$project) return response()->json(['status' => 0, 'message' => 'Project not found.'], 404);
+        // The candidates are the tenant's tasks, but the question is about a project the viewer may not be allowed to know about.
+        if (!ProjectVisibility::for($context['user_id'], $context['sub_institute_id'])->canSeeId($id, $context['syear'])) {
+            return response()->json(['status' => 0, 'message' => 'Project not found.'], 404);
+        }
 
         $search = trim((string) $request->input('search', ''));
 
@@ -249,6 +280,8 @@ class ProjectController extends Controller
             ->where('t.sub_institute_id', $context['sub_institute_id'])
             ->where('t.syear', $context['syear'])
             ->whereNull('t.deleted_at')
+            // A responsibility is not project work: it is never offered (and the link would be refused).
+            ->whereRaw(LinkedTaskService::notOngoingSql('t'))
             // Not already on THIS project — those are in the list above the picker.
             ->whereNotIn('t.id', function ($sub) use ($id) {
                 $sub->select('task_id')->from('task_management_project_tasks')->where('project_id', $id);
@@ -262,6 +295,9 @@ class ProjectController extends Controller
                 DB::raw("TRIM(CONCAT_WS(' ', assignee.first_name, assignee.middle_name, assignee.last_name)) as assignee"),
             ]);
 
+        // Where each task came from, in one query (CONTRACT C10.1): a lead's follow-up is not a hand-made task, and the picker should say so.
+        $sources = app(LinkedTaskService::class)->describeMany($context['sub_institute_id'], $rows->pluck('id')->map(fn ($i) => (int) $i)->all());
+
         return response()->json(['status' => 1, 'message' => 'Success', 'data' => [
             'tasks' => $rows->map(fn ($t) => [
                 'id' => (string) $t->id,
@@ -269,6 +305,7 @@ class ProjectController extends Controller
                 'status' => $t->status,
                 'due_date' => $t->due_date,
                 'assignee' => $t->assignee ?: null,
+                'source' => $sources[(int) $t->id] ?? null,
                 'already_linked_project_id' => $t->linked_project_id ? (string) $t->linked_project_id : null,
                 // The NAME, on its own. The code travels beside it rather than
                 // glued in front, so a screen can show "already in G2G" and keep
@@ -304,6 +341,14 @@ class ProjectController extends Controller
         if ($validator->fails()) return $this->validationError($validator);
         $valid = DB::table('task')->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])
             ->whereIn('id', $request->input('task_ids'))->pluck('id')->map(fn ($id) => (int) $id)->all();
+        // This REPLACES the whole list, so a refusal must come before its first act (the delete), never after.
+        foreach ($valid as $taskId) {
+            $refusal = app(LinkedTaskService::class)->ongoingRefusal($context['sub_institute_id'], $taskId, 'project');
+            if ($refusal !== null) return response()->json(['status' => 0, 'message' => $refusal], 422);
+            // A task has one home (CONTRACT D2): not into a Support Project when it is filed elsewhere, nor out of one into another project.
+            $home = app(ProjectTaskLinker::class)->homeRefusal($context['sub_institute_id'], $id, $taskId);
+            if ($home !== null) return response()->json(['status' => 0, 'message' => $home], 422);
+        }
         DB::transaction(function () use ($id, $valid, $context) {
             // This replaces the whole list, so a task's workstream would be
             // lost on every save. Carry the existing placements over instead.
@@ -346,6 +391,14 @@ class ProjectController extends Controller
             ->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])
             ->whereNull('deleted_at')->exists();
         if (!$taskExists) return response()->json(['status' => 0, 'message' => 'Task not found.'], 404);
+
+        // An ongoing responsibility belongs to the customer, not to a project (it would hold the project below 100% for ever). Before anything is written.
+        $refusal = app(LinkedTaskService::class)->ongoingRefusal($context['sub_institute_id'], $taskId, 'project');
+        if ($refusal !== null) return response()->json(['status' => 0, 'message' => $refusal], 422);
+
+        // A task has one home (CONTRACT D2): refused before anything is written.
+        $home = app(ProjectTaskLinker::class)->homeRefusal($context['sub_institute_id'], $id, $taskId);
+        if ($home !== null) return response()->json(['status' => 0, 'message' => $home], 422);
 
         // A workstream only means anything inside its own project.
         $workstreamId = $request->filled('workstream_id') ? $request->integer('workstream_id') : null;
@@ -422,6 +475,211 @@ class ProjectController extends Controller
         ]);
     }
 
+
+    // ── Support Projects (Docs/support-projects/CONTRACT.md D1, D4, D12, section 5) ──────────────────────────────────────────────────────────
+    //
+    // ONE CONTROLLER, TWO DOORS. The Support routes (routes/support_projects.php) reach the methods above with a route default `project_kind=SUPPORT`; the generic routes
+    // reach them with none. The rules (who may create, change or see a project; what a Support Project must name; where it may hang) are written once, above and below. The
+    // only thing the door changes is the SHAPE of the answer (SupportProjectPresenter) and the kind of project the door deals with.
+
+    /** SUPPORT when the ROUTE says so, STANDARD for every other route: a client cannot choose the kind with a field in the body. */
+    private function routeKind(Request $request): string
+    {
+        return strtoupper((string) $request->route('project_kind')) === SupportProjects::KIND_SUPPORT ? SupportProjects::KIND_SUPPORT : SupportProjects::KIND_STANDARD;
+    }
+
+    private function isSupportRoute(Request $request): bool
+    {
+        return $this->routeKind($request) === SupportProjects::KIND_SUPPORT;
+    }
+
+    /** A host that runs this code before its migration has run cannot serve the Support routes: say so, instead of failing on a missing column. */
+    private function supportNotReady(Request $request)
+    {
+        if ($this->isSupportRoute($request) && ! SupportProjects::ready()) {
+            return response()->json(['status' => 0, 'message' => 'Support Projects is not set up on this server yet.'], 503);
+        }
+
+        return null;
+    }
+
+    private function applySupportFilters(Builder $query, Request $request): void
+    {
+        $query->where('p.project_kind', SupportProjects::KIND_SUPPORT);
+        if ($request->filled('customer')) $query->where('p.crm_organization_id', $request->integer('customer'));
+        if ($request->filled('parent')) $query->where('p.parent_project_id', $request->integer('parent'));
+        if ($request->filled('department')) {
+            $department = $request->integer('department');
+            $query->where(fn (Builder $q) => $q->where('p.department_id', $department)->orWhereExists(
+                fn ($exists) => $exists->select(DB::raw(1))->from('task_management_project_departments as pdf')->whereColumn('pdf.project_id', 'p.id')->where('pdf.department_id', $department)
+            ));
+        }
+    }
+
+    /**
+     * "Not found" for a project the viewer must not know about: it does not exist here, it belongs to another organisation or school year, the viewer may not see it (CONTRACT D12), or the
+     * request came through a Support route and the project is a main project. Null = go on.
+     */
+    private function projectGate(Request $request, array $context, int $id)
+    {
+        $columns = ['id', 'created_by', 'manager_id', 'sponsor_id'];
+        if (SupportProjects::ready()) $columns[] = 'project_kind';
+
+        $row = DB::table('task_management_projects')->where('id', $id)
+            ->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])->first($columns);
+
+        $found = $row !== null
+            && (! $this->isSupportRoute($request) || SupportProjects::isSupport($row))
+            && ProjectVisibility::for($context['user_id'], $context['sub_institute_id'])->canSee($row);
+
+        return $found ? null : response()->json(['status' => 0, 'message' => 'Project not found.'], 404);
+    }
+
+    private function storedProject(array $context, int $id): ?object
+    {
+        return DB::table('task_management_projects')->where('id', $id)
+            ->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])->first() ?: null;
+    }
+
+    /** The project as the door that was used reads it. */
+    private function projectResponse(Request $request, array $context, int $id, bool $details, string $message, int $status = 200)
+    {
+        $project = $this->isSupportRoute($request) ? $this->supportProject($context, $id, $details) : $this->findProject($context, $id, $details);
+        if (!$project) return response()->json(['status' => 0, 'message' => 'Project not found.'], 404);
+
+        return response()->json(['status' => 1, 'message' => $message, 'data' => $project], $status);
+    }
+
+    /** @return array<string,mixed>|null */
+    private function supportProject(array $context, int $id, bool $details): ?array
+    {
+        $row = $this->projectQuery($context)->where('p.id', $id)->first();
+        if (!$row) return null;
+
+        $presenter = new SupportProjectPresenter(ProjectVisibility::for($context['user_id'], $context['sub_institute_id']));
+        $item = $presenter->items($context, [$row], $this->progressFor($context, [$id]))[0];
+        if ($details) {
+            $item['members'] = $this->members($id);
+            $item['workstreams'] = $this->projectWorkstreams($id);
+            $item['task_ids'] = DB::table('task_management_project_tasks')->where('project_id', $id)->pluck('task_id')->map(fn ($taskId) => (string) $taskId)->all();
+            $item['tasks'] = $this->linkedTasks($context, $id);
+        }
+
+        return $item;
+    }
+
+    private function projectWorkstreams(int $id)
+    {
+        return DB::table('task_management_workstreams as w')->leftJoin('tbluser as owner', 'owner.id', '=', 'w.owner_id')
+            ->where('w.project_id', $id)->orderBy('w.sort_order')->orderBy('w.id')
+            ->select('w.*', DB::raw("TRIM(CONCAT_WS(' ', owner.first_name, owner.middle_name, owner.last_name)) as owner_name"))->get();
+    }
+
+    /** The columns a NEW project gets for its kind and its place. Nothing while the migration has not run. @return array<string,mixed> */
+    private function kindColumns(Request $request): array
+    {
+        if (! SupportProjects::ready()) return [];
+
+        return [
+            'project_kind' => $this->routeKind($request),
+            'parent_project_id' => $request->filled('parent_project_id') ? (int) $request->input('parent_project_id') : null,
+        ];
+    }
+
+    /** An UPDATE moves the main project only when the request names it (the Edit Project modal never sends it, so it must not clear it). @return array<string,mixed> */
+    private function parentColumn(Request $request): array
+    {
+        if (! SupportProjects::ready() || ! $request->has('parent_project_id')) return [];
+
+        return ['parent_project_id' => $request->filled('parent_project_id') ? (int) $request->input('parent_project_id') : null];
+    }
+
+    /** The Support API calls the primary department `primary_department_id`; the project row has always called it `department_id`. One word for the code below. */
+    private function normaliseDepartmentAlias(Request $request): void
+    {
+        if ($request->filled('primary_department_id') && ! $request->filled('department_id')) {
+            $request->merge(['department_id' => $request->input('primary_department_id')]);
+        }
+    }
+
+    /**
+     * GET /support-projects/options: what the "New Support Project" panel offers (CONTRACT section 5). The customers can be searched (a tenant can have thousands), the main projects are
+     * the ones this viewer may see, the people are the organisation's active users with their department so "add everyone from <department>" needs no second request.
+     */
+    public function supportOptions(Request $request)
+    {
+        $context = $this->context($request);
+        if (!is_array($context)) return $context;
+        if (($notReady = $this->supportNotReady($request)) !== null) return $notReady;
+
+        $search = trim((string) $request->input('search', ''));
+        $customers = DB::table('crm_organizations')->where('sub_institute_id', $context['sub_institute_id'])->whereNull('deleted_at')
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', '%' . $search . '%'))
+            ->orderBy('name')->limit(51)->get(['id', 'name']);
+
+        $visibility = ProjectVisibility::for($context['user_id'], $context['sub_institute_id']);
+        $mainQuery = DB::table('task_management_projects as p')
+            ->where('p.sub_institute_id', $context['sub_institute_id'])->where('p.syear', $context['syear'])
+            ->whereNull('p.archived_at')->whereRaw("COALESCE(p.project_kind, 'STANDARD') = 'STANDARD'")
+            ->whereNull('p.parent_project_id');
+        $visibility->whereVisible($mainQuery, 'p');
+        $mainProjects = $mainQuery->orderBy('p.name')->get(['p.id', 'p.code', 'p.name', 'p.status', 'p.start_date', 'p.due_date']);
+
+        $departments = DB::table('hrms_departments')->where('sub_institute_id', $context['sub_institute_id'])->whereNull('deleted_at')
+            ->orderBy('department')->get(['id', 'department', 'parent_id']);
+        $users = DB::table('tbluser')->where('sub_institute_id', $context['sub_institute_id'])->where('status', 1)->whereNull('deleted_at')->orderBy('first_name')
+            ->select('id', 'department_id', DB::raw("TRIM(CONCAT_WS(' ', first_name, middle_name, last_name)) as name"))->get();
+
+        return response()->json(['status' => 1, 'message' => 'Support project options retrieved successfully.', 'data' => [
+            'customers' => $customers->take(50)->map(fn ($c) => ['id' => (string) $c->id, 'name' => $c->name])->values(),
+            // Said out loud rather than letting a capped list look complete.
+            'customers_capped' => $customers->count() > 50,
+            'main_projects' => $mainProjects->map(fn ($m) => [
+                'id' => (string) $m->id, 'code' => $m->code, 'name' => $m->name, 'status' => $m->status,
+                'start' => $m->start_date, 'due' => $m->due_date, 'start_date' => $m->start_date, 'due_date' => $m->due_date,
+            ])->values(),
+            'departments' => $departments->map(fn ($d) => ['id' => (string) $d->id, 'name' => $d->department, 'parent_id' => $d->parent_id ? (string) $d->parent_id : null])->values(),
+            'users' => $users->map(fn ($u) => ['id' => (string) $u->id, 'name' => $u->name, 'department_id' => $u->department_id ? (string) $u->department_id : null])->values(),
+            'statuses' => self::STATUSES, 'priorities' => self::PRIORITIES,
+        ]]);
+    }
+
+    /**
+     * GET /task-management/projects/{id}/implementations (CONTRACT D4): a main project's Support Projects, with counts and progress, read when asked and never stored. Its own percentage
+     * is not changed by them: they are shown BESIDE it ("3 active, 1 late"). Only the ones this viewer may see are counted.
+     */
+    public function implementations(Request $request, int $id)
+    {
+        $context = $this->context($request);
+        if (!is_array($context)) return $context;
+
+        $main = DB::table('task_management_projects')->where('id', $id)
+            ->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])
+            ->first(array_merge(['id', 'code', 'name', 'created_by', 'manager_id', 'sponsor_id'], SupportProjects::ready() ? ['project_kind'] : []));
+        $visibility = ProjectVisibility::for($context['user_id'], $context['sub_institute_id']);
+        if (!$main || !$visibility->canSee($main)) return response()->json(['status' => 0, 'message' => 'Project not found.'], 404);
+
+        $items = [];
+        if (SupportProjects::ready()) {
+            $query = $this->projectQuery($context)->where('p.parent_project_id', $id)->where('p.project_kind', SupportProjects::KIND_SUPPORT);
+            $visibility->whereVisible($query, 'p');
+            if (!$request->boolean('include_archived')) $query->whereNull('p.archived_at');
+            $rows = $query->orderBy('p.name')->limit(200)->get();
+            $items = (new SupportProjectPresenter($visibility))->items($context, $rows, $this->progressFor($context, $rows->pluck('id')->map(fn ($v) => (int) $v)->all()));
+        }
+
+        $today = Carbon::today()->toDateString();
+        $active = array_filter($items, fn ($item) => $item['archived_at'] === null && !in_array(strtoupper((string) $item['status']), ['COMPLETED', 'ARCHIVED'], true));
+        // Late: still running, and either past its own due date or holding work that is past ITS due date.
+        $late = array_filter($active, fn ($item) => ($item['due'] !== null && $item['due'] < $today) || $item['counts']['overdue'] > 0);
+
+        return response()->json(['status' => 1, 'message' => 'Implementations retrieved successfully.', 'data' => [
+            'project' => ['id' => (string) $main->id, 'code' => $main->code, 'name' => $main->name],
+            'summary' => ['total' => count($items), 'active' => count($active), 'late' => count($late)],
+            'implementations' => $items,
+        ]]);
+    }
+
     private function context(Request $request)
     {
         $token = trim((string) ($request->bearerToken() ?: $request->input('token')));
@@ -445,9 +703,15 @@ class ProjectController extends Controller
         return ['user_id' => (int) $user->id, 'sub_institute_id' => $subInstituteId, 'syear' => $syear];
     }
 
-    private function projectValidator(Request $request, array $context)
+    /**
+     * @param  object|null  $existing  the stored row of an UPDATE: its kind decides the rules (the kind of a project never changes), and a parent it already has is not asked about again
+     */
+    private function projectValidator(Request $request, array $context, ?object $existing = null)
     {
-        return Validator::make($request->all(), [
+        $kind = $existing !== null ? SupportProjects::kindOf($existing) : $this->routeKind($request);
+        $support = $kind === SupportProjects::KIND_SUPPORT;
+
+        $rules = [
             'name' => 'required|string|max:191', 'category' => ['nullable', Rule::in(self::CATEGORIES)],
             'description' => 'required|string', 'department_id' => 'nullable|integer',
             // department_id is THE PRIMARY department; department_ids is the
@@ -466,7 +730,19 @@ class ProjectController extends Controller
             // crm_organizations/crm_opportunities - tenant-checked in the
             // after() hook below, same pattern as department_ids.
             'crm_organization_id' => 'nullable|integer', 'crm_opportunity_id' => 'nullable|integer',
-        ])->after(function ($validator) use ($request, $context) {
+            // The main project a Support Project hangs under (CONTRACT D1); the rules about it are in parentProblem().
+            'parent_project_id' => 'nullable|integer', 'primary_department_id' => 'nullable|integer',
+        ];
+        if ($support) {
+            // A Support Project needs a name, a customer organisation and a manager (CONTRACT section 5): the rest can be filled in as the work gets known.
+            $rules['description'] = 'nullable|string';
+            $rules['priority'] = ['nullable', Rule::in(self::PRIORITIES)];
+            $rules['start_date'] = 'nullable|date';
+            $rules['due_date'] = 'nullable|date|after_or_equal:start_date';
+            $rules['crm_organization_id'] = $existing === null ? 'required|integer' : 'nullable|integer';
+        }
+
+        return Validator::make($request->all(), $rules)->after(function ($validator) use ($request, $context, $kind, $existing, $support) {
             // Every department named must belong to THIS tenant. Without this a
             // caller could attach a project to another organisation's
             // department and it would render under their name.
@@ -513,7 +789,59 @@ class ProjectController extends Controller
                     ->exists()) {
                 $validator->errors()->add('crm_opportunity_id', 'That opportunity does not belong to this tenant.');
             }
+
+            // A Support Project cannot lose its customer: a request that names the field and leaves it empty is refused (a request that does not name it leaves it as it is).
+            if ($support && $existing !== null && $request->has('crm_organization_id') && ! $request->filled('crm_organization_id')) {
+                $validator->errors()->add('crm_organization_id', 'A Support Project must belong to a customer organisation.');
+            }
+
+            if (($problem = $this->parentProblem($request, $context, $kind, $existing)) !== null) {
+                $validator->errors()->add('parent_project_id', $problem);
+            }
         });
+    }
+
+    /**
+     * WHERE MAY A PROJECT HANG (CONTRACT D1)? null = fine, otherwise the sentence to show. Nothing is asked unless the request names `parent_project_id` and changes it.
+     *
+     * Only a Support Project has a main project, and the main project is a STANDARD one of this organisation and school year, not archived, that is not itself under another project
+     * (depth one). A STANDARD project may only have Support Projects under it, so it never has a parent of its own. A child that runs outside the parent's dates is allowed: the real main
+     * project of the pilot ended months before its first Support Project started (SP-16), so the date check is a note on screen and never a refusal.
+     */
+    private function parentProblem(Request $request, array $context, string $kind, ?object $existing): ?string
+    {
+        if (! SupportProjects::ready() || ! $request->has('parent_project_id') || ! $request->filled('parent_project_id')) {
+            return null;
+        }
+
+        $parentId = (int) $request->input('parent_project_id');
+        if ($existing !== null && (int) ($existing->parent_project_id ?? 0) === $parentId) {
+            return null;
+        }
+        if ($kind !== SupportProjects::KIND_SUPPORT) {
+            return 'Only a Support Project can be placed under a main project.';
+        }
+        if ($existing !== null && (int) $existing->id === $parentId) {
+            return 'A project cannot be its own main project.';
+        }
+
+        $parent = DB::table('task_management_projects')->where('id', $parentId)
+            ->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])
+            ->first(['id', 'project_kind', 'parent_project_id', 'status', 'archived_at']);
+        if (! $parent) {
+            return 'That main project was not found.';
+        }
+        if (SupportProjects::kindOf($parent) !== SupportProjects::KIND_STANDARD) {
+            return 'A Support Project cannot be a main project.';
+        }
+        if (! empty($parent->parent_project_id)) {
+            return 'That project is itself under another project, so it cannot be a main project.';
+        }
+        if ($parent->archived_at !== null || strtoupper((string) $parent->status) === 'ARCHIVED') {
+            return 'That main project is archived.';
+        }
+
+        return null;
     }
 
     /**
@@ -605,9 +933,10 @@ class ProjectController extends Controller
     {
         $payload = [
             'name' => trim($request->input('name')), 'category' => $request->input('category'),
-            'description' => trim($request->input('description')), 'department_id' => $request->input('department_id'),
+            // A Support Project may be saved without a description or a priority; a main project still must have both (the validator), so for it nothing changes.
+            'description' => $request->input('description') === null ? null : trim($request->input('description')), 'department_id' => $request->input('department_id'),
             'sponsor_id' => $request->input('sponsor_id'), 'manager_id' => $request->input('manager_id'),
-            'team_size' => $request->input('team_size'), 'priority' => $request->input('priority'),
+            'team_size' => $request->input('team_size'), 'priority' => $request->input('priority') ?: 'Medium',
             'status' => $request->input('status', 'PLANNING'), 'start_date' => $this->dateOnly($request->input('start_date')),
             'due_date' => $this->dateOnly($request->input('due_date')), 'budget_estimate' => $request->input('budget_estimate'),
             'client_name' => $request->input('client_name'), 'regulatory_flags' => json_encode($request->input('regulatory_flags', [])),
@@ -642,7 +971,7 @@ class ProjectController extends Controller
 
     private function projectQuery(array $context): Builder
     {
-        return DB::table('task_management_projects as p')
+        $query = DB::table('task_management_projects as p')
             ->leftJoin('tbluser as manager', 'manager.id', '=', 'p.manager_id')
             ->leftJoin('tbluser as sponsor', 'sponsor.id', '=', 'p.sponsor_id')
             ->leftJoin('hrms_departments as department', 'department.id', '=', 'p.department_id')
@@ -675,8 +1004,17 @@ class ProjectController extends Controller
                  * rows, so numerator and denominator finally describe the same
                  * set of tasks.
                  */
-                DB::raw('(SELECT COUNT(*) FROM task_management_project_tasks pt JOIN task t ON t.id = pt.task_id WHERE pt.project_id = p.id AND t.deleted_at IS NULL AND t.sub_institute_id = p.sub_institute_id AND t.syear = p.syear) as tasks_total'),
-                DB::raw("(SELECT COUNT(*) FROM task_management_project_tasks pt JOIN task t ON t.id = pt.task_id WHERE pt.project_id = p.id AND t.deleted_at IS NULL AND t.sub_institute_id = p.sub_institute_id AND t.syear = p.syear AND UPPER(COALESCE(t.status, '')) = 'COMPLETED') as tasks_completed"));
+                DB::raw('(SELECT COUNT(*) FROM task_management_project_tasks pt JOIN task t ON t.id = pt.task_id WHERE pt.project_id = p.id AND t.deleted_at IS NULL AND t.sub_institute_id = p.sub_institute_id AND t.syear = p.syear AND ' . LinkedTaskService::notOngoingSql('t') . ') as tasks_total'),
+                DB::raw("(SELECT COUNT(*) FROM task_management_project_tasks pt JOIN task t ON t.id = pt.task_id WHERE pt.project_id = p.id AND t.deleted_at IS NULL AND t.sub_institute_id = p.sub_institute_id AND t.syear = p.syear AND UPPER(COALESCE(t.status, '')) = 'COMPLETED' AND " . LinkedTaskService::notOngoingSql('t') . ") as tasks_completed"));
+
+        // The main project a Support Project hangs under, by name and dates (so the screens can say "ends on ..." without a second request).
+        if (SupportProjects::ready()) {
+            $query->leftJoin('task_management_projects as parent_project', 'parent_project.id', '=', 'p.parent_project_id')
+                ->addSelect('parent_project.name as parent_project_name', 'parent_project.code as parent_project_code',
+                    'parent_project.start_date as parent_start_date', 'parent_project.due_date as parent_due_date');
+        }
+
+        return $query;
     }
 
     private function findProject(array $context, int $id, bool $details = false)
@@ -686,9 +1024,7 @@ class ProjectController extends Controller
         $resource = $this->resource($row, $this->progressFor($context, [$id])[$id] ?? null);
         if ($details) {
             $resource['members'] = $this->members($id);
-            $resource['workstreams'] = DB::table('task_management_workstreams as w')->leftJoin('tbluser as owner', 'owner.id', '=', 'w.owner_id')
-                ->where('w.project_id', $id)->orderBy('w.sort_order')->orderBy('w.id')
-                ->select('w.*', DB::raw("TRIM(CONCAT_WS(' ', owner.first_name, owner.middle_name, owner.last_name)) as owner_name"))->get();
+            $resource['workstreams'] = $this->projectWorkstreams($id);
             $resource['task_ids'] = DB::table('task_management_project_tasks')->where('project_id', $id)->pluck('task_id')->map(fn ($id) => (string) $id)->all();
             $resource['tasks'] = $this->linkedTasks($context, $id);
             $resource['departments'] = $this->departments($id);
@@ -718,7 +1054,7 @@ class ProjectController extends Controller
      */
     private function linkedTasks(array $context, int $projectId)
     {
-        return DB::table('task_management_project_tasks as pt')
+        $rows = DB::table('task_management_project_tasks as pt')
             ->join('task as t', 't.id', '=', 'pt.task_id')
             ->leftJoin('tbluser as assignee', 'assignee.id', '=', 't.task_allocated_to')
             ->leftJoin('task_management_workstreams as w', 'w.id', '=', 'pt.workstream_id')
@@ -726,19 +1062,26 @@ class ProjectController extends Controller
             ->where('t.sub_institute_id', $context['sub_institute_id'])
             ->where('t.syear', $context['syear'])
             ->whereNull('t.deleted_at')
+            // The list shows what the card counts: a responsibility linked by old data is neither.
+            ->whereRaw(LinkedTaskService::notOngoingSql('t'))
             ->orderBy('w.sort_order')->orderByDesc('t.id')
             ->select(
                 't.id', 't.task_title as title', 't.status', 't.task_date as due_date',
                 'pt.workstream_id', 'w.name as workstream_name',
                 DB::raw("TRIM(CONCAT_WS(' ', assignee.first_name, assignee.middle_name, assignee.last_name)) as assignee")
             )
-            ->get()
+            ->get();
+
+        $sources = app(LinkedTaskService::class)->describeMany($context['sub_institute_id'], $rows->pluck('id')->map(fn ($i) => (int) $i)->all());
+
+        return $rows
             ->map(fn ($row) => [
                 'id' => (string) $row->id,
                 'title' => $row->title,
                 'status' => $row->status,
                 'due_date' => $row->due_date,
                 'assignee' => $row->assignee ?: null,
+                'source' => $sources[(int) $row->id] ?? null,
                 'workstream_id' => $row->workstream_id ? (string) $row->workstream_id : null,
                 'workstream_name' => $row->workstream_name,
             ])
@@ -786,7 +1129,11 @@ class ProjectController extends Controller
             'tasks_completed' => $completed,
             'progress' => $progress['percent'] ?? ($total ? (int) round($completed * 100 / $total) : 0),
             'progress_basis' => $basis,
-            'archived_at' => $row->archived_at,
+            'archived_at' => ApiTime::iso($row->archived_at),
+            // Support Projects (CONTRACT D1): additive, so a main project reads exactly as it did.
+            'project_kind' => SupportProjects::kindOf($row),
+            'parent_project_id' => ($row->parent_project_id ?? null) ? (string) $row->parent_project_id : null,
+            'parent_project_name' => $row->parent_project_name ?? null,
         ];
     }
 

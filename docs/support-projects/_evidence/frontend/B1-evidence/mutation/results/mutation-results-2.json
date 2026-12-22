@@ -1,0 +1,308 @@
+[
+  {
+    "id": "model.ts: id zero",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 53
+  },
+  {
+    "id": "model.ts: break a parent loop",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 52
+  },
+  {
+    "id": "model.ts: completed in any case",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 95
+  },
+  {
+    "id": "model.ts: a permission must be exactly true",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 52
+  },
+  {
+    "id": "model.ts: a repeated group is dropped",
+    "result": "KILLED",
+    "failed": 4,
+    "passed": 50
+  },
+  {
+    "id": "model.ts: ambiguous parent",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 53
+  },
+  {
+    "id": "model.ts: unknown edge state",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 53
+  },
+  {
+    "id": "model.ts: deny by default",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 53
+  },
+  {
+    "id": "model.ts: progress upper bound",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 53
+  },
+  {
+    "id": "model.ts: finished task is not moved",
+    "result": "KILLED",
+    "failed": 3,
+    "passed": 163
+  },
+  {
+    "id": "model.ts: tray leaves out finished tasks",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 53
+  },
+  {
+    "id": "model.ts: ongoing is dropped",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 53
+  },
+  {
+    "id": "model.ts: source link",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 53
+  },
+  {
+    "id": "model.ts: date strictness",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 52
+  },
+  {
+    "id": "model.ts: a task filed twice keeps both rows",
+    "result": "KILLED",
+    "failed": 3,
+    "passed": 51
+  },
+  {
+    "id": "model.ts: order then feed position",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 54
+  },
+  {
+    "id": "model.ts: ISO weekday list",
+    "result": "KILLED",
+    "failed": 3,
+    "passed": 51
+  },
+  {
+    "id": "layout.ts: handles need 36 px",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: hit area at least 24",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: vertical centre of a marker",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 41
+  },
+  {
+    "id": "layout.ts: overdue is the last day before today",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: on hold is never late",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: outside the window start",
+    "result": "KILLED",
+    "failed": 3,
+    "passed": 40
+  },
+  {
+    "id": "layout.ts: tray leaves when dated",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: a folded group hides its rows",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 41
+  },
+  {
+    "id": "layout.ts: union of spans",
+    "result": "KILLED",
+    "failed": 4,
+    "passed": 39
+  },
+  {
+    "id": "layout.ts: also in skips its own project",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 41
+  },
+  {
+    "id": "layout.ts: days late",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: inverted test",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 43
+  },
+  {
+    "id": "layout.ts: row above the top",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: add-start only when movable",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: group window needs both ends",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: bar y centre",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: overlay recomputes overdue",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 42
+  },
+  {
+    "id": "layout.ts: extent is work only",
+    "result": "SURVIVED",
+    "failed": 0,
+    "passed": 43
+  },
+  {
+    "id": "keyboard.ts: a plain arrow moves",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 29
+  },
+  {
+    "id": "keyboard.ts: alt and shift resize the start",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 29
+  },
+  {
+    "id": "keyboard.ts: control belongs to the browser",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 30
+  },
+  {
+    "id": "keyboard.ts: left is earlier",
+    "result": "KILLED",
+    "failed": 5,
+    "passed": 26
+  },
+  {
+    "id": "keyboard.ts: Enter with a modifier",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 29
+  },
+  {
+    "id": "keyboard.ts: right opens a collapsed group",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 30
+  },
+  {
+    "id": "keyboard.ts: left closes an open group",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 30
+  },
+  {
+    "id": "keyboard.ts: control home keeps the column",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 30
+  },
+  {
+    "id": "keyboard.ts: a page stops at the last row",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 30
+  },
+  {
+    "id": "keyboard.ts: one stop in the tab order",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 29
+  },
+  {
+    "id": "keyboard.ts: could not save",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 29
+  },
+  {
+    "id": "keyboard.ts: stopped at one day",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 30
+  },
+  {
+    "id": "keyboard.ts: shift in the tree",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 30
+  },
+  {
+    "id": "keyboard.ts: no wrap at the last row",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 29
+  },
+  {
+    "id": "keyboard.ts: unchanged says nothing",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 29
+  },
+  {
+    "id": "model.ts: apiId is digits only",
+    "result": "KILLED",
+    "failed": 4,
+    "passed": 34
+  }
+]

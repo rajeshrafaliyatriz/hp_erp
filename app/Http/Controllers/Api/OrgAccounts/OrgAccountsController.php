@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\OrgAccounts;
 
+use App\Domain\Crm\Geo\CrmPlace;
+use App\Domain\Geo\GeoFilter;
 use App\Domain\OrgAccounts\OrgAccess;
 use App\Domain\OrgAccounts\OrgAccount;
 use App\Domain\OrgAccounts\OrgAccountPresenter;
@@ -74,14 +76,17 @@ class OrgAccountsController extends Controller
             }
         }
 
+        // Region / State / City (GEO-CONTRACT 2.2): through the organisation's own CRM billing place, else its signal company's (OrgAccountPresenter::placeQuery). The parameters are
+        // read from the query string, not validated into $filters: an unknown zone or id is dropped by GeoFilter, never an error.
+        $geo = GeoFilter::fromInput($request);
         $presenter = new OrgAccountPresenter($t);
-        $page = $presenter->page($filters);
+        $page = $presenter->page($filters + ['geo' => $geo]);
 
         return response()->json([
             'status' => 1, 'data' => $page['data'], 'meta' => $page['meta'],
             // The badge counts every suggestion; the Possible duplicates tab lists the first SUGGESTION_LIMIT of them.
             'summary' => $presenter->summary(count($this->suggestionList($t, PHP_INT_MAX))),
-        ]);
+        ] + ($request->boolean('geo_facets') ? ['geo_facets' => $presenter->geoFacets($filters, $geo)] : []));
     }
 
     /** GET /meta: what the screen's forms may offer and what the caller may do (the server still enforces it). */
@@ -359,18 +364,22 @@ class OrgAccountsController extends Controller
                 // The columns CrmOrganizationController::destroy wrote when it deleted the row.
                 $this->crmRows($t)->where('id', $crmId)->update(['deleted_at' => null, 'deleted_by' => null, 'updated_by' => $identity['user_id'], 'updated_at' => now()]);
             } else {
+                // The organisation is where the identity's discovered company is (Region > State > City ids COPIED from its Signals company, else its GTM account); an identity
+                // with neither, or a host without the place columns, makes the organisation exactly as before.
+                $new = [
+                    'account_no' => 'ORG-' . Str::upper(Str::random(8)),
+                    'name' => $account->name,
+                    'website' => $account->domain,
+                    'email_opt_out' => false,
+                    'assigned_to' => $account->owner_user_id ?? $identity['user_id'],
+                    'created_by' => $identity['user_id'],
+                    'sub_institute_id' => $t,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+                $place = $this->identityPlace($t, $account);
                 try {
-                    $crmId = (int) DB::table('crm_organizations')->insertGetId([
-                        'account_no' => 'ORG-' . Str::upper(Str::random(8)),
-                        'name' => $account->name,
-                        'website' => $account->domain,
-                        'email_opt_out' => false,
-                        'assigned_to' => $account->owner_user_id ?? $identity['user_id'],
-                        'created_by' => $identity['user_id'],
-                        'sub_institute_id' => $t,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
+                    $crmId = (int) DB::table('crm_organizations')->insertGetId($new + CrmPlace::copyPlace($place, 'organization', $new));
                 } catch (UniqueConstraintViolationException) {
                     // Someone made an organization with this name between the check and the insert.
                     return $this->invalid(['name' => ['An organization with that name already exists in the CRM. Link it instead of creating another.']]);
@@ -405,6 +414,20 @@ class OrgAccountsController extends Controller
     private function find(int $tenant, int $id): ?OrgAccount
     {
         return OrgAccount::query()->where('sub_institute_id', $tenant)->find($id);
+    }
+
+    /**
+     * Where an identity is, for the CRM organisation made from it: its Signals company's place ids, else its GTM account's (Region > State > City). Both are this organisation's own
+     * rows. Empty on a host without the geography or without those columns, or when neither row records a place: nothing is guessed.
+     */
+    private function identityPlace(int $tenant, OrgAccount $account): \App\Domain\Geo\GeoPlace
+    {
+        if (! \App\Domain\Geo\GeoCatalog::ready()) {
+            return \App\Domain\Geo\GeoPlace::none();
+        }
+        $row = fn (string $table, ?int $id) => $id !== null && Schema::hasTable($table) ? DB::table($table)->where('sub_institute_id', $tenant)->where('id', $id)->first() : null;
+
+        return CrmPlace::firstOf([['company', $row('g2g_companies', $account->g2g_company_id)], ['gtm_account', $row('gtm_accounts', $account->gtm_account_id)]]);
     }
 
     private function crmRows(int $tenant): \Illuminate\Database\Query\Builder

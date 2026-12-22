@@ -104,7 +104,7 @@ class WhatsappWebhook
             ? date('Y-m-d H:i:s', (int) $status['timestamp'])
             : now()->toDateTimeString();
 
-        return DB::table('ai_report_deliveries')
+        $updated = DB::table('ai_report_deliveries')
             ->where('sub_institute_id', $tenant)
             ->where('provider_message_id', $id)
             // A later "read" may follow "delivered", but a late "delivered" must not downgrade "read".
@@ -115,6 +115,11 @@ class WhatsappWebhook
                 'delivery_error' => $error,
                 'updated_at' => now(),
             ]);
+
+        // The Communication ledger carries the same message id: move that row too (forward only; never throws; does not change what this method returns).
+        \App\Domain\Communication\Seam\WebhookLedger::apply($tenant, $status);
+
+        return $updated;
     }
 
     private function signatureValid(string $rawBody, ?string $header, string $secret): bool

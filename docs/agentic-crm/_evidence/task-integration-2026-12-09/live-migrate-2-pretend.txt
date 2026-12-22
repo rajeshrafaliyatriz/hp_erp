@@ -1,0 +1,6 @@
+
+   INFO  Running migrations.  
+
+  2027_01_10_094100_add_source_completed_at_to_task_links ............................................................  
+  ⇂ select exists (select 1 from information_schema.tables where table_schema = schema() and table_name = 'task_links' and table_type in ('BASE TABLE', 'SYSTEM VERSIONED')) as `exists`  
+

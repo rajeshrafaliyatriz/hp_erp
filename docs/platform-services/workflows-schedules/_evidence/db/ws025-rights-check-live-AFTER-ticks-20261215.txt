@@ -1,0 +1,67 @@
+== live 128.199.17.97
+module rows: 7
+  menu 332  /platform-services/workflow?module=competency  status=0  sub_institute_id=NULL
+  menu 441  /platform-services/workflow?module=crm  status=0  sub_institute_id=NULL
+  menu 317  /platform-services/workflow?module=hrms  status=0  sub_institute_id=NULL
+  menu 327  /platform-services/workflow?module=lms  status=0  sub_institute_id=NULL
+  menu 312  /platform-services/workflow?module=organization  status=0  sub_institute_id=NULL
+  menu 322  /platform-services/workflow?module=talent  status=0  sub_institute_id=NULL
+  menu 337  /platform-services/workflow?module=task  status=0  sub_institute_id=NULL
+rights rows on those menu rows: 99
+  /platform-services/workflow?module=competency  {"rows":14,"can_view":14,"can_add":14,"can_edit":14,"can_delete":14}
+  /platform-services/workflow?module=crm  {"rows":14,"can_view":14,"can_add":14,"can_edit":14,"can_delete":14}
+  /platform-services/workflow?module=hrms  {"rows":15,"can_view":15,"can_add":15,"can_edit":15,"can_delete":15}
+  /platform-services/workflow?module=lms  {"rows":14,"can_view":14,"can_add":14,"can_edit":14,"can_delete":14}
+  /platform-services/workflow?module=organization  {"rows":14,"can_view":14,"can_add":14,"can_edit":14,"can_delete":14}
+  /platform-services/workflow?module=talent  {"rows":14,"can_view":14,"can_add":14,"can_edit":14,"can_delete":14}
+  /platform-services/workflow?module=task  {"rows":14,"can_view":14,"can_add":14,"can_edit":14,"can_delete":14}
+-- rows that hold ANY of add/edit/delete (these people can write chains today):
+  /platform-services/workflow?module=competency profile 1 'Admin' role_key='administrator' org=1 V1 A1 E1 D1
+  /platform-services/workflow?module=competency profile 4 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=competency profile 7 'Admin' role_key='administrator' org=3 V1 A1 E1 D1
+  /platform-services/workflow?module=competency profile 10 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=competency profile 13 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=competency profile 16 'Admin' role_key='administrator' org=6 V1 A1 E1 D1
+  /platform-services/workflow?module=competency profile 19 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=competency profile 22 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=competency profile 25 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=competency profile 28 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=competency profile 37 'Admin' role_key='administrator' org=13 V1 A1 E1 D1
+  /platform-services/workflow?module=competency profile 40 'Admin' role_key='administrator' org=14 V1 A1 E1 D1
+  /platform-services/workflow?module=competency profile 63 'Admin' role_key='administrator' org=15 V1 A1 E1 D1
+  /platform-services/workflow?module=competency profile 72 'Admin' role_key='administrator' org=16 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 1 'Admin' role_key='administrator' org=1 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 4 'Admin' role_key='administrator' org=2 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 7 'Admin' role_key='administrator' org=3 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 10 'Admin' role_key='administrator' org=4 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 13 'Admin' role_key='administrator' org=5 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 16 'Admin' role_key='administrator' org=6 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 19 'Admin' role_key='administrator' org=7 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 22 'Admin' role_key='administrator' org=8 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 25 'Admin' role_key='administrator' org=9 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 28 'Admin' role_key='administrator' org=10 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 37 'Admin' role_key='administrator' org=13 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 40 'Admin' role_key='administrator' org=14 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 63 'Admin' role_key='administrator' org=15 V1 A1 E1 D1
+  /platform-services/workflow?module=crm profile 72 'Admin' role_key='administrator' org=16 V1 A1 E1 D1
+  /platform-services/workflow?module=hrms profile 1 'Admin' role_key='administrator' org=1 V1 A1 E1 D1
+  /platform-services/workflow?module=hrms profile 4 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=hrms profile 7 'Admin' role_key='administrator' org=3 V1 A1 E1 D1
+  /platform-services/workflow?module=hrms profile 10 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=hrms profile 13 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=hrms profile 16 'Admin' role_key='administrator' org=6 V1 A1 E1 D1
+  /platform-services/workflow?module=hrms profile 19 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=hrms profile 22 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=hrms profile 25 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=hrms profile 28 'Admin' role_key='administrator' org= V1 A1 E1 D1
+  /platform-services/workflow?module=hrms profile 37 'Admin' role_key='administrator' org=13 V1 A1 E1 D1
+  /platform-services/workflow?module=hrms profile 40 'Admin' role_key='administrator' org=14 V1 A1 E1 D1
+writers total: 99
+-- the central row's (module blank) administrator picture: profiles named like admin that hold a view tick on any module row:
+  admin-like profiles with a row on a module row: 15
+  of which hold NO add/edit/delete tick on any module row: 0
+-- total administrator-like profiles on the server (any rights): 25
+-- live chains (g2g_platform_workflows): 3
+  chain 1 org=6 hrms.leave.approval [active] Standard Leave Approval
+  chain 2 org=6 hrms.leave.approval [active] Extended Leave Sign-off
+  chain 3 org=6 talent.recruitment.offer [draft] Offer Approval Chain

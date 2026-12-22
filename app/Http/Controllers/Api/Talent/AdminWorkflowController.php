@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\Talent;
 
+use App\Domain\Audit\AuditViewer;
+use App\Domain\Audit\Visibility;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Talent\Concerns\ResolvesTalentContext;
 use Illuminate\Http\Request;
@@ -181,15 +183,23 @@ class AdminWorkflowController extends Controller
      *
      * Unchanged from before this round — still the real, append-only event
      * store, not a second source that could disagree with what happened.
+     *
+     * AU-016 (15 Dec 2026): this used to hand every signed-in person of the
+     * organisation every event of the organisation, payload included (an employee
+     * could read who changed whose rights). It now applies the one scope the Audit
+     * Log itself uses: the administrator and the auditor see everything of their
+     * organisation, HR sees business events, anybody else sees only what they did
+     * and what was done about them.
      */
     public function auditLogs(Request $request)
     {
-        $context = $this->talentContext($request);
-        if (!is_array($context)) {
-            return $context;
+        $identity = $this->resolveApiIdentity($request);
+        if (!is_array($identity)) {
+            return $identity;
         }
 
-        $sid = (int) $context['sub_institute_id'];
+        $viewer = AuditViewer::fromIdentity($identity);
+        $sid = (int) $identity['sub_institute_id'];
         $perPage = min(100, max(5, (int) $request->input('per_page', 25)));
         $page = max(1, (int) $request->input('page', 1));
 
@@ -197,22 +207,21 @@ class AdminWorkflowController extends Controller
         $entityType = $this->activeTalentFilter($request->input('entity_type'));
         $search = trim((string) $request->input('search', ''));
 
-        $query = DB::table('g2g_event')
-            ->where('sub_institute_id', $sid)
-            ->when($type, fn ($q) => $q->where('type', $type))
-            ->when($entityType, fn ($q) => $q->where('entity_type', $entityType))
+        $query = Visibility::scope(DB::table('g2g_event as e'), $viewer, 'central')
+            ->when($type, fn ($q) => $q->where('e.type', $type))
+            ->when($entityType, fn ($q) => $q->where('e.entity_type', $entityType))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($w) use ($search) {
-                    $w->where('type', 'like', "%{$search}%")
-                      ->orWhere('entity_type', 'like', "%{$search}%");
+                    $w->where('e.type', 'like', "%{$search}%")
+                      ->orWhere('e.entity_type', 'like', "%{$search}%");
                 });
             });
 
         $total = (clone $query)->count();
 
-        $rows = $query->orderByDesc('occurred_at')->orderByDesc('id')
+        $rows = $query->orderByDesc('e.occurred_at')->orderByDesc('e.id')
             ->forPage($page, $perPage)
-            ->get(['id', 'type', 'entity_type', 'entity_id', 'actor_id', 'payload', 'occurred_at']);
+            ->get(['e.id', 'e.type', 'e.entity_type', 'e.entity_id', 'e.actor_id', 'e.payload', 'e.occurred_at']);
 
         $directory = $this->talentEmployeeDirectory($sid, $rows->pluck('actor_id')->filter()->all());
 
@@ -238,10 +247,10 @@ class AdminWorkflowController extends Controller
                 ],
                 // Offered as filter options so the client never invents a list of
                 // event types that this organisation has not actually produced.
-                'types' => DB::table('g2g_event')->where('sub_institute_id', $sid)
-                    ->distinct()->orderBy('type')->pluck('type'),
-                'entity_types' => DB::table('g2g_event')->where('sub_institute_id', $sid)
-                    ->whereNotNull('entity_type')->distinct()->orderBy('entity_type')->pluck('entity_type'),
+                'types' => Visibility::scope(DB::table('g2g_event as e'), $viewer, 'central')
+                    ->distinct()->orderBy('e.type')->pluck('e.type'),
+                'entity_types' => Visibility::scope(DB::table('g2g_event as e'), $viewer, 'central')
+                    ->whereNotNull('e.entity_type')->distinct()->orderBy('e.entity_type')->pluck('e.entity_type'),
             ]
         );
     }

@@ -1,0 +1,1200 @@
+{
+  "started": "2026-12-15T12:04:33.711Z",
+  "processId": 23,
+  "runId": 17,
+  "steps": [
+    {
+      "key": "K1 Tab reaches \"New process\" on the hub within 12 presses",
+      "ok": false,
+      "detail": "40 presses; nextjs-portal \"\" > button \"Expand sidebar\" > button \"Main Dashboard. Click to open Main Dashboard.\" > button \"Organizational Management. Click to open Organizat\" > button \"Sales & Marketing Intelligence. Click to open Sale\" > button \"Capability Intelligence. Click to open Capability \" > button \"Tale"
+    },
+    {
+      "key": "K1 Enter opens the New process sheet and the focus is inside it",
+      "ok": true,
+      "detail": "{\"what\":\"input \\\"For example, Onboard a new joiner\\\"\",\"visible\":true,\"inDialog\":true}"
+    },
+    {
+      "key": "K2 the first field of the sheet takes typing at once",
+      "ok": true,
+      "detail": "{\"what\":\"input \\\"For example, Onboard a new joiner\\\"\",\"visible\":true,\"inDialog\":true}"
+    },
+    {
+      "key": "K2 \"Create and edit steps\" is reachable by Tab inside the sheet",
+      "ok": true,
+      "detail": "6 presses"
+    },
+    {
+      "key": "K4 every control passed on the way shows a visible focus indicator",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "key": "K4 the sheet keeps the focus inside it (no escape to the page behind)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "key": "A1 axe new-process-sheet at 1440: no serious or critical violation",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "key": "K1 closing the sheet puts the focus back on the button that opened it",
+      "ok": false,
+      "detail": "{\"what\":\"nothing\",\"visible\":false,\"inDialog\":false}"
+    },
+    {
+      "key": "A1 axe hub at 1440: no serious or critical violation",
+      "ok": true,
+      "detail": "moderate landmark-banner-is-top-level x1 (header); moderate landmark-main-is-top-level x1 (main)"
+    },
+    {
+      "key": "A1 axe workspace-steps at 1440: no serious or critical violation",
+      "ok": true,
+      "detail": "moderate landmark-banner-is-top-level x1 (.md\\:px-6); moderate landmark-main-is-top-level x1 (main)"
+    },
+    {
+      "key": "K3 a step is reachable by Tab",
+      "ok": true,
+      "detail": "25 presses"
+    },
+    {
+      "key": "K3 Enter opens the step drawer and the focus is inside it",
+      "ok": true,
+      "detail": "{\"what\":\"input \\\"\\\"\",\"visible\":true,\"inDialog\":true}"
+    },
+    {
+      "key": "A1 axe step-drawer at 1440: no serious or critical violation",
+      "ok": true,
+      "detail": "moderate landmark-main-is-top-level x1 (main)"
+    },
+    {
+      "key": "K3 Escape closes the drawer and the focus returns to the step",
+      "ok": false,
+      "detail": "{\"what\":\"nothing\",\"visible\":false,\"inDialog\":false}"
+    },
+    {
+      "key": "K3 the move buttons are one or two Tabs from the step",
+      "ok": false,
+      "detail": "-1 presses"
+    },
+    {
+      "key": "A1 axe workspace-map at 1440: no serious or critical violation",
+      "ok": true,
+      "detail": "moderate landmark-banner-is-top-level x1 (.md\\:px-6); moderate landmark-main-is-top-level x1 (main)"
+    },
+    {
+      "key": "A1 axe workspace-runs at 1440: no serious or critical violation",
+      "ok": true,
+      "detail": "moderate landmark-banner-is-top-level x1 (.bg-card); moderate landmark-main-is-top-level x1 (main)"
+    },
+    {
+      "key": "A1 axe workspace-history at 1440: no serious or critical violation",
+      "ok": true,
+      "detail": "moderate landmark-banner-is-top-level x1 (.md\\:px-6); moderate landmark-main-is-top-level x1 (main)"
+    },
+    {
+      "key": "A1 axe publish-dialog at 1440: no serious or critical violation",
+      "ok": true,
+      "detail": "moderate landmark-main-is-top-level x1 (main)"
+    },
+    {
+      "key": "A1 axe run at 1440: no serious or critical violation",
+      "ok": true,
+      "detail": "moderate landmark-banner-is-top-level x1 (.md\\:px-6); moderate landmark-main-is-top-level x1 (main)"
+    },
+    {
+      "key": "K3 the run page puts \"Complete\" within reach of the keyboard",
+      "ok": true,
+      "detail": "22 presses"
+    },
+    {
+      "key": "A1 axe hub at 390: no serious or critical violation",
+      "ok": true,
+      "detail": "moderate landmark-banner-is-top-level x1 (header); moderate landmark-main-is-top-level x1 (main)"
+    },
+    {
+      "key": "A2 hub at 390 does not scroll sideways",
+      "ok": true,
+      "detail": "scrollWidth 390 / 390"
+    },
+    {
+      "key": "A1 axe workspace-steps at 390: no serious or critical violation",
+      "ok": true,
+      "detail": "moderate landmark-banner-is-top-level x1 (.md\\:px-6); moderate landmark-main-is-top-level x1 (main)"
+    },
+    {
+      "key": "A2 workspace-steps at 390 does not scroll sideways",
+      "ok": true,
+      "detail": "scrollWidth 390 / 390"
+    },
+    {
+      "key": "A1 axe run at 390: no serious or critical violation",
+      "ok": true,
+      "detail": "moderate landmark-banner-is-top-level x1 (.md\\:px-6); moderate landmark-main-is-top-level x1 (main)"
+    },
+    {
+      "key": "A2 run at 390 does not scroll sideways",
+      "ok": true,
+      "detail": "scrollWidth 390 / 390"
+    }
+  ],
+  "keyboard": {
+    "hubTabsToNewProcess": {
+      "presses": 40,
+      "path": [
+        {
+          "what": "nextjs-portal \"\"",
+          "visible": false,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Expand sidebar\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Main Dashboard. Click to open Main Dashboard.\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Organizational Management. Click to open Organizat\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Sales & Marketing Intelligence. Click to open Sale\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Capability Intelligence. Click to open Capability \"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Talent Management. Click to open Talent Management\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"LMS. Click to open LMS.\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"HRIT Management. Click to open HRIT Management.\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Task Management. Click to open Task Management.\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "input[combobox] \"Find a screen\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Toggle platform services\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Notifications\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"APAdminA PBTest, account menuAdminA PBTestadminist\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Platform services and AI\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "a \"Platform services\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"All processes\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Whole organisation0\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Show the parts of Organizational Management\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Organizational Management0\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Show the parts of Sales & Marketing Intelligence\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Sales & Marketing Intelligence0\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Show the parts of Capability Intelligence\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Capability Intelligence0\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Show the parts of Talent Management\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Talent Management0\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Show the parts of LMS\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"LMS0\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Show the parts of HRIT Management\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"HRIT Management7\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Show the parts of Task Management\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Task Management0\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Show the parts of Agentic AI\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Agentic AI0\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"PB Dept A16\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"PB Dept A20\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "input \"Search processes\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button[combobox] \"Filter by group\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "input \"hub-status\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"New process\"",
+          "visible": true,
+          "inDialog": false
+        }
+      ]
+    },
+    "sheetTabsToCreate": {
+      "presses": 6,
+      "path": [
+        {
+          "what": "input \"where-kind\"",
+          "visible": true,
+          "inDialog": true
+        },
+        {
+          "what": "button[combobox] \"Group\"",
+          "visible": true,
+          "inDialog": true
+        },
+        {
+          "what": "button \"Create a group\"",
+          "visible": true,
+          "inDialog": true
+        },
+        {
+          "what": "input \"start-from\"",
+          "visible": true,
+          "inDialog": true
+        },
+        {
+          "what": "button \"Cancel\"",
+          "visible": true,
+          "inDialog": true
+        },
+        {
+          "what": "button \"Create and edit steps\"",
+          "visible": true,
+          "inDialog": true
+        }
+      ]
+    },
+    "workspaceTabsToStep2": {
+      "presses": 25,
+      "path": [
+        {
+          "what": "nextjs-portal \"\"",
+          "visible": false,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Expand sidebar\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Main Dashboard. Click to open Main Dashboard.\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Organizational Management. Click to open Organizat\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Sales & Marketing Intelligence. Click to open Sale\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Capability Intelligence. Click to open Capability \"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Talent Management. Click to open Talent Management\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"LMS. Click to open LMS.\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"HRIT Management. Click to open HRIT Management.\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Task Management. Click to open Task Management.\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "input[combobox] \"Find a screen\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Toggle platform services\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Notifications\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"APAdminA PBTest, account menuAdminA PBTestadminist\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Platform services and AI\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "a \"All processes\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Publish\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Start a run\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"More actions\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button[tab] \"Steps\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "div[tabpanel] \"Starts here1Raise the IT equipment requestEmp1A PB\"",
+          "visible": false,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Edit step 1: Raise the IT equipment request\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Move step 1 down\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Add a step after step 1\"",
+          "visible": true,
+          "inDialog": false
+        },
+        {
+          "what": "button \"Edit step 2: Approve the seating allocation\"",
+          "visible": true,
+          "inDialog": false
+        }
+      ]
+    }
+  },
+  "axe": {
+    "new-process-sheet@1440": [],
+    "hub@1440": [
+      {
+        "id": "landmark-banner-is-top-level",
+        "impact": "moderate",
+        "help": "Banner landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": "header"
+      },
+      {
+        "id": "landmark-main-is-top-level",
+        "impact": "moderate",
+        "help": "Main landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": "main"
+      }
+    ],
+    "workspace-steps@1440": [
+      {
+        "id": "landmark-banner-is-top-level",
+        "impact": "moderate",
+        "help": "Banner landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": ".md\\:px-6"
+      },
+      {
+        "id": "landmark-main-is-top-level",
+        "impact": "moderate",
+        "help": "Main landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": "main"
+      }
+    ],
+    "step-drawer@1440": [
+      {
+        "id": "landmark-main-is-top-level",
+        "impact": "moderate",
+        "help": "Main landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": "main"
+      }
+    ],
+    "workspace-map@1440": [
+      {
+        "id": "landmark-banner-is-top-level",
+        "impact": "moderate",
+        "help": "Banner landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": ".md\\:px-6"
+      },
+      {
+        "id": "landmark-main-is-top-level",
+        "impact": "moderate",
+        "help": "Main landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": "main"
+      }
+    ],
+    "workspace-runs@1440": [
+      {
+        "id": "landmark-banner-is-top-level",
+        "impact": "moderate",
+        "help": "Banner landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": ".bg-card"
+      },
+      {
+        "id": "landmark-main-is-top-level",
+        "impact": "moderate",
+        "help": "Main landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": "main"
+      }
+    ],
+    "workspace-history@1440": [
+      {
+        "id": "landmark-banner-is-top-level",
+        "impact": "moderate",
+        "help": "Banner landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": ".md\\:px-6"
+      },
+      {
+        "id": "landmark-main-is-top-level",
+        "impact": "moderate",
+        "help": "Main landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": "main"
+      }
+    ],
+    "publish-dialog@1440": [
+      {
+        "id": "landmark-main-is-top-level",
+        "impact": "moderate",
+        "help": "Main landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": "main"
+      }
+    ],
+    "run@1440": [
+      {
+        "id": "landmark-banner-is-top-level",
+        "impact": "moderate",
+        "help": "Banner landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": ".md\\:px-6"
+      },
+      {
+        "id": "landmark-main-is-top-level",
+        "impact": "moderate",
+        "help": "Main landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": "main"
+      }
+    ],
+    "hub@390": [
+      {
+        "id": "landmark-banner-is-top-level",
+        "impact": "moderate",
+        "help": "Banner landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": "header"
+      },
+      {
+        "id": "landmark-main-is-top-level",
+        "impact": "moderate",
+        "help": "Main landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": "main"
+      }
+    ],
+    "workspace-steps@390": [
+      {
+        "id": "landmark-banner-is-top-level",
+        "impact": "moderate",
+        "help": "Banner landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": ".md\\:px-6"
+      },
+      {
+        "id": "landmark-main-is-top-level",
+        "impact": "moderate",
+        "help": "Main landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": "main"
+      }
+    ],
+    "run@390": [
+      {
+        "id": "landmark-banner-is-top-level",
+        "impact": "moderate",
+        "help": "Banner landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": ".md\\:px-6"
+      },
+      {
+        "id": "landmark-main-is-top-level",
+        "impact": "moderate",
+        "help": "Main landmark should not be contained in another landmark",
+        "nodes": 1,
+        "first": "main"
+      }
+    ]
+  },
+  "measure": {
+    "new-process-sheet@1440": {
+      "smallTargets": [
+        "36x36 button \"Expand sidebar\"",
+        "126x32 a \"Workflows\"",
+        "125x32 a \"Schedules\"",
+        "135x32 a \"Integrations\"",
+        "159x32 a \"Communication\"",
+        "111x32 a \"AI Stack\"",
+        "158x32 a \"Process builder\"",
+        "144x32 a \"Field settings\"",
+        "172x32 a \"Knowledge Graph\"",
+        "253x32 a \"Platform Services Intelligence\"",
+        "159x20 a \"Browse every module→\"",
+        "118x16 a \"Platform services\"",
+        "200x32 button \"All processes\"",
+        "200x32 button \"Whole organisation0\"",
+        "24x24 button \"Show the parts of Organizational Managem\"",
+        "200x32 button \"Organizational Management0\"",
+        "24x24 button \"Show the parts of Sales & Marketing Inte\"",
+        "200x32 button \"Sales & Marketing Intelligence0\"",
+        "24x24 button \"Show the parts of Capability Intelligenc\"",
+        "200x32 button \"Capability Intelligence0\"",
+        "24x24 button \"Show the parts of Talent Management\"",
+        "200x32 button \"Talent Management0\"",
+        "24x24 button \"Show the parts of LMS\"",
+        "200x32 button \"LMS0\"",
+        "24x24 button \"Show the parts of HRIT Management\"",
+        "200x32 button \"HRIT Management7\"",
+        "24x24 button \"Show the parts of Task Management\"",
+        "200x32 button \"Task Management0\"",
+        "24x24 button \"Show the parts of Agentic AI\"",
+        "200x32 button \"Agentic AI0\"",
+        "200x32 button \"PB Dept A16\"",
+        "200x32 button \"PB Dept A20\"",
+        "256x32 input \"Search processes\"",
+        "208x36 button \"Filter by group\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "133x32 button \"New process\"",
+        "165x20 a \"PB UI Onboarding 115238\"",
+        "162x20 a \"PB UI Onboarding 114815\"",
+        "101x20 a \"PB E2E HR only\"",
+        "195x20 a \"PB E2E Department handover\"",
+        "101x20 a \"PB E2E HR only\"",
+        "195x20 a \"PB E2E Department handover\"",
+        "128x20 a \"PB E2E Onboarding\"",
+        "101x20 a \"PB E2E HR only\"",
+        "195x20 a \"PB E2E Department handover\"",
+        "101x20 a \"PB E2E HR only\"",
+        "195x20 a \"PB E2E Department handover\"",
+        "195x20 a \"PB E2E Department handover\"",
+        "82x20 a \"PB-07 probe\"",
+        "527x32 input \"For example, Onboard a new joiner\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "527x36 button \"Group\"",
+        "131x28 button \"Create a group\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\""
+      ],
+      "smallCount": 65,
+      "horizontalScroll": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    "hub@1440": {
+      "smallTargets": [
+        "36x36 button \"Expand sidebar\"",
+        "126x32 a \"Workflows\"",
+        "125x32 a \"Schedules\"",
+        "135x32 a \"Integrations\"",
+        "159x32 a \"Communication\"",
+        "111x32 a \"AI Stack\"",
+        "158x32 a \"Process builder\"",
+        "144x32 a \"Field settings\"",
+        "172x32 a \"Knowledge Graph\"",
+        "253x32 a \"Platform Services Intelligence\"",
+        "159x20 a \"Browse every module→\"",
+        "118x16 a \"Platform services\"",
+        "200x32 button \"All processes\"",
+        "200x32 button \"Whole organisation0\"",
+        "24x24 button \"Show the parts of Organizational Managem\"",
+        "200x32 button \"Organizational Management0\"",
+        "24x24 button \"Show the parts of Sales & Marketing Inte\"",
+        "200x32 button \"Sales & Marketing Intelligence0\"",
+        "24x24 button \"Show the parts of Capability Intelligenc\"",
+        "200x32 button \"Capability Intelligence0\"",
+        "24x24 button \"Show the parts of Talent Management\"",
+        "200x32 button \"Talent Management0\"",
+        "24x24 button \"Show the parts of LMS\"",
+        "200x32 button \"LMS0\"",
+        "24x24 button \"Show the parts of HRIT Management\"",
+        "200x32 button \"HRIT Management7\"",
+        "24x24 button \"Show the parts of Task Management\"",
+        "200x32 button \"Task Management0\"",
+        "24x24 button \"Show the parts of Agentic AI\"",
+        "200x32 button \"Agentic AI0\"",
+        "200x32 button \"PB Dept A16\"",
+        "200x32 button \"PB Dept A20\"",
+        "256x32 input \"Search processes\"",
+        "208x36 button \"Filter by group\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "133x32 button \"New process\"",
+        "165x20 a \"PB UI Onboarding 115238\"",
+        "162x20 a \"PB UI Onboarding 114815\"",
+        "101x20 a \"PB E2E HR only\"",
+        "195x20 a \"PB E2E Department handover\"",
+        "101x20 a \"PB E2E HR only\"",
+        "195x20 a \"PB E2E Department handover\"",
+        "128x20 a \"PB E2E Onboarding\"",
+        "101x20 a \"PB E2E HR only\"",
+        "195x20 a \"PB E2E Department handover\"",
+        "101x20 a \"PB E2E HR only\"",
+        "195x20 a \"PB E2E Department handover\"",
+        "195x20 a \"PB E2E Department handover\"",
+        "82x20 a \"PB-07 probe\""
+      ],
+      "smallCount": 52,
+      "horizontalScroll": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    "workspace-steps@1440": {
+      "smallTargets": [
+        "36x36 button \"Expand sidebar\"",
+        "126x32 a \"Workflows\"",
+        "125x32 a \"Schedules\"",
+        "135x32 a \"Integrations\"",
+        "159x32 a \"Communication\"",
+        "111x32 a \"AI Stack\"",
+        "158x32 a \"Process builder\"",
+        "144x32 a \"Field settings\"",
+        "172x32 a \"Knowledge Graph\"",
+        "253x32 a \"Platform Services Intelligence\"",
+        "159x20 a \"Browse every module→\"",
+        "95x16 a \"All processes\"",
+        "82x32 button \"Save\"",
+        "74x32 button \"Publish\"",
+        "119x32 button \"Start a run\"",
+        "32x32 button \"More actions\"",
+        "62x38 button \"Steps\"",
+        "53x38 button \"Map\"",
+        "57x38 button \"Runs\"",
+        "71x38 button \"History\"",
+        "203x20 button \"Edit step 1: Raise the IT equipment requ\"",
+        "28x28 button \"Move step 1 up\"",
+        "28x28 button \"Move step 1 down\"",
+        "28x28 button \"Add a step after step 1\"",
+        "199x20 button \"Edit step 2: Approve the seating allocat\"",
+        "28x28 button \"Move step 2 up\"",
+        "28x28 button \"Move step 2 down\"",
+        "28x28 button \"Add a step after step 2\"",
+        "230x20 button \"Edit step 3: Confirm the signed contract\"",
+        "28x28 button \"Move step 3 up\"",
+        "28x28 button \"Move step 3 down\"",
+        "28x28 button \"Add a step after step 3\"",
+        "339x20 button \"Edit step 4: Send the welcome email with\"",
+        "28x28 button \"Move step 4 up\"",
+        "28x28 button \"Move step 4 down\"",
+        "28x28 button \"Add a step after step 4\"",
+        "120x32 button \"Add a step\""
+      ],
+      "smallCount": 37,
+      "horizontalScroll": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    "step-drawer@1440": {
+      "smallTargets": [
+        "36x36 button \"Expand sidebar\"",
+        "126x32 a \"Workflows\"",
+        "125x32 a \"Schedules\"",
+        "135x32 a \"Integrations\"",
+        "159x32 a \"Communication\"",
+        "111x32 a \"AI Stack\"",
+        "158x32 a \"Process builder\"",
+        "144x32 a \"Field settings\"",
+        "172x32 a \"Knowledge Graph\"",
+        "253x32 a \"Platform Services Intelligence\"",
+        "159x20 a \"Browse every module→\"",
+        "95x16 a \"All processes\"",
+        "82x32 button \"Save\"",
+        "74x32 button \"Publish\"",
+        "119x32 button \"Start a run\"",
+        "32x32 button \"More actions\"",
+        "62x38 button \"Steps\"",
+        "53x38 button \"Map\"",
+        "57x38 button \"Runs\"",
+        "71x38 button \"History\"",
+        "203x20 button \"Edit step 1: Raise the IT equipment requ\"",
+        "28x28 button \"Move step 1 up\"",
+        "28x28 button \"Move step 1 down\"",
+        "28x28 button \"Add a step after step 1\"",
+        "199x20 button \"Edit step 2: Approve the seating allocat\"",
+        "28x28 button \"Move step 2 up\"",
+        "28x28 button \"Move step 2 down\"",
+        "28x28 button \"Add a step after step 2\"",
+        "230x20 button \"Edit step 3: Confirm the signed contract\"",
+        "28x28 button \"Move step 3 up\"",
+        "28x28 button \"Move step 3 down\"",
+        "28x28 button \"Add a step after step 3\"",
+        "339x20 button \"Edit step 4: Send the welcome email with\"",
+        "28x28 button \"Move step 4 up\"",
+        "28x28 button \"Move step 4 down\"",
+        "28x28 button \"Add a step after step 4\"",
+        "120x32 button \"Add a step\"",
+        "527x32 input \"INPUT\"",
+        "527x32 select \"Task · Someone does a piece of workAppro\"",
+        "527x32 select \"Nobody yetA named personAnyone with a ro\"",
+        "112x32 input \"INPUT\"",
+        "112x32 select \"Unit of time\"",
+        "20x20 input \"INPUT\"",
+        "527x32 select \"The next step in the list (Step 3: Confi\"",
+        "132x28 button \"Name the ways out\"",
+        "250x28 button \"Also start another step at the same time\"",
+        "139x32 button \"Remove this step\"",
+        "58x32 button \"Done\"",
+        "16x16 button \"Close\""
+      ],
+      "smallCount": 49,
+      "horizontalScroll": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    "workspace-map@1440": {
+      "smallTargets": [
+        "36x36 button \"Expand sidebar\"",
+        "126x32 a \"Workflows\"",
+        "125x32 a \"Schedules\"",
+        "135x32 a \"Integrations\"",
+        "159x32 a \"Communication\"",
+        "111x32 a \"AI Stack\"",
+        "158x32 a \"Process builder\"",
+        "144x32 a \"Field settings\"",
+        "172x32 a \"Knowledge Graph\"",
+        "253x32 a \"Platform Services Intelligence\"",
+        "159x20 a \"Browse every module→\"",
+        "95x16 a \"All processes\"",
+        "82x32 button \"Save\"",
+        "74x32 button \"Publish\"",
+        "119x32 button \"Start a run\"",
+        "32x32 button \"More actions\"",
+        "62x38 button \"Steps\"",
+        "53x38 button \"Map\"",
+        "57x38 button \"Runs\"",
+        "71x38 button \"History\"",
+        "26x26 button \"Zoom in\"",
+        "26x26 button \"Zoom out\"",
+        "26x26 button \"Show the whole map\""
+      ],
+      "smallCount": 23,
+      "horizontalScroll": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    "workspace-runs@1440": {
+      "smallTargets": [
+        "36x36 button \"Expand sidebar\"",
+        "126x32 a \"Workflows\"",
+        "125x32 a \"Schedules\"",
+        "135x32 a \"Integrations\"",
+        "159x32 a \"Communication\"",
+        "111x32 a \"AI Stack\"",
+        "158x32 a \"Process builder\"",
+        "144x32 a \"Field settings\"",
+        "172x32 a \"Knowledge Graph\"",
+        "253x32 a \"Platform Services Intelligence\"",
+        "159x20 a \"Browse every module→\"",
+        "95x16 a \"All processes\"",
+        "82x32 button \"Save\"",
+        "74x32 button \"Publish\"",
+        "119x32 button \"Start a run\"",
+        "32x32 button \"More actions\"",
+        "62x38 button \"Steps\"",
+        "53x38 button \"Map\"",
+        "57x38 button \"Runs\"",
+        "71x38 button \"History\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "117x32 button \"Start a run\""
+      ],
+      "smallCount": 25,
+      "horizontalScroll": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    "workspace-history@1440": {
+      "smallTargets": [
+        "36x36 button \"Expand sidebar\"",
+        "126x32 a \"Workflows\"",
+        "125x32 a \"Schedules\"",
+        "135x32 a \"Integrations\"",
+        "159x32 a \"Communication\"",
+        "111x32 a \"AI Stack\"",
+        "158x32 a \"Process builder\"",
+        "144x32 a \"Field settings\"",
+        "172x32 a \"Knowledge Graph\"",
+        "253x32 a \"Platform Services Intelligence\"",
+        "159x20 a \"Browse every module→\"",
+        "95x16 a \"All processes\"",
+        "82x32 button \"Save\"",
+        "74x32 button \"Publish\"",
+        "119x32 button \"Start a run\"",
+        "32x32 button \"More actions\"",
+        "62x38 button \"Steps\"",
+        "53x38 button \"Map\"",
+        "57x38 button \"Runs\"",
+        "71x38 button \"History\""
+      ],
+      "smallCount": 20,
+      "horizontalScroll": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    "publish-dialog@1440": {
+      "smallTargets": [
+        "36x36 button \"Expand sidebar\"",
+        "126x32 a \"Workflows\"",
+        "125x32 a \"Schedules\"",
+        "135x32 a \"Integrations\"",
+        "159x32 a \"Communication\"",
+        "111x32 a \"AI Stack\"",
+        "158x32 a \"Process builder\"",
+        "144x32 a \"Field settings\"",
+        "172x32 a \"Knowledge Graph\"",
+        "253x32 a \"Platform Services Intelligence\"",
+        "159x20 a \"Browse every module→\"",
+        "95x16 a \"All processes\"",
+        "82x32 button \"Save\"",
+        "74x32 button \"Publish\"",
+        "119x32 button \"Start a run\"",
+        "32x32 button \"More actions\"",
+        "62x38 button \"Steps\"",
+        "53x38 button \"Map\"",
+        "57x38 button \"Runs\"",
+        "71x38 button \"History\"",
+        "203x20 button \"Edit step 1: Raise the IT equipment requ\"",
+        "28x28 button \"Move step 1 up\"",
+        "28x28 button \"Move step 1 down\"",
+        "28x28 button \"Add a step after step 1\"",
+        "199x20 button \"Edit step 2: Approve the seating allocat\"",
+        "28x28 button \"Move step 2 up\"",
+        "28x28 button \"Move step 2 down\"",
+        "28x28 button \"Add a step after step 2\"",
+        "230x20 button \"Edit step 3: Confirm the signed contract\"",
+        "28x28 button \"Move step 3 up\"",
+        "28x28 button \"Move step 3 down\"",
+        "28x28 button \"Add a step after step 3\"",
+        "339x20 button \"Edit step 4: Send the welcome email with\"",
+        "28x28 button \"Move step 4 up\"",
+        "28x28 button \"Move step 4 down\"",
+        "28x28 button \"Add a step after step 4\"",
+        "120x32 button \"Add a step\"",
+        "72x32 button \"Cancel\"",
+        "72x32 button \"Publish\"",
+        "16x16 button \"Close\""
+      ],
+      "smallCount": 40,
+      "horizontalScroll": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    "run@1440": {
+      "smallTargets": [
+        "36x36 button \"Expand sidebar\"",
+        "126x32 a \"Workflows\"",
+        "125x32 a \"Schedules\"",
+        "135x32 a \"Integrations\"",
+        "159x32 a \"Communication\"",
+        "111x32 a \"AI Stack\"",
+        "158x32 a \"Process builder\"",
+        "144x32 a \"Field settings\"",
+        "172x32 a \"Knowledge Graph\"",
+        "253x32 a \"Platform Services Intelligence\"",
+        "159x20 a \"Browse every module→\"",
+        "95x16 a \"All processes\"",
+        "184x20 a \"PB UI Onboarding 115238\"",
+        "122x32 button \"Cancel the run\"",
+        "106x28 a \"Open the task for step 1: Raise the IT e\"",
+        "106x28 a \"Open the task for step 2: Approve the se\"",
+        "106x28 a \"Open the task for step 3: Confirm the si\"",
+        "79x28 button \"Complete step 3: Confirm the signed cont\"",
+        "144x28 button \"Give step 3 to someone else: Confirm the\""
+      ],
+      "smallCount": 19,
+      "horizontalScroll": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    "hub@390": {
+      "smallTargets": [
+        "36x36 button \"Close navigation\"",
+        "126x32 a \"Workflows\"",
+        "125x32 a \"Schedules\"",
+        "135x32 a \"Integrations\"",
+        "159x32 a \"Communication\"",
+        "111x32 a \"AI Stack\"",
+        "158x32 a \"Process builder\"",
+        "144x32 a \"Field settings\"",
+        "172x32 a \"Knowledge Graph\"",
+        "253x32 a \"Platform Services Intelligence\"",
+        "159x20 a \"Browse every module→\"",
+        "118x16 a \"Platform services\"",
+        "342x32 select \"All processesWhole organisation (0)Organ\"",
+        "342x32 input \"Search processes\"",
+        "342x36 button \"Filter by group\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "1x1 input \"INPUT\"",
+        "133x32 button \"New process\"",
+        "136x20 a \"PB UI Onboarding 115238\"",
+        "136x20 a \"PB UI Onboarding 114815\"",
+        "101x20 a \"PB E2E HR only\"",
+        "136x20 a \"PB E2E Department handover\"",
+        "101x20 a \"PB E2E HR only\"",
+        "136x20 a \"PB E2E Department handover\"",
+        "128x20 a \"PB E2E Onboarding\"",
+        "101x20 a \"PB E2E HR only\"",
+        "136x20 a \"PB E2E Department handover\"",
+        "101x20 a \"PB E2E HR only\"",
+        "136x20 a \"PB E2E Department handover\"",
+        "136x20 a \"PB E2E Department handover\"",
+        "82x20 a \"PB-07 probe\""
+      ],
+      "smallCount": 33,
+      "horizontalScroll": false,
+      "scrollWidth": 390,
+      "clientWidth": 390
+    },
+    "workspace-steps@390": {
+      "smallTargets": [
+        "36x36 button \"Close navigation\"",
+        "126x32 a \"Workflows\"",
+        "125x32 a \"Schedules\"",
+        "135x32 a \"Integrations\"",
+        "159x32 a \"Communication\"",
+        "111x32 a \"AI Stack\"",
+        "158x32 a \"Process builder\"",
+        "144x32 a \"Field settings\"",
+        "172x32 a \"Knowledge Graph\"",
+        "253x32 a \"Platform Services Intelligence\"",
+        "159x20 a \"Browse every module→\"",
+        "95x16 a \"All processes\"",
+        "82x32 button \"Save\"",
+        "74x32 button \"Publish\"",
+        "119x32 button \"Start a run\"",
+        "32x32 button \"More actions\"",
+        "62x38 button \"Steps\"",
+        "53x38 button \"Map\"",
+        "57x38 button \"Runs\"",
+        "71x38 button \"History\"",
+        "28x28 button \"Move step 1 up\"",
+        "28x28 button \"Move step 1 down\"",
+        "28x28 button \"Add a step after step 1\"",
+        "28x28 button \"Move step 2 up\"",
+        "28x28 button \"Move step 2 down\"",
+        "28x28 button \"Add a step after step 2\"",
+        "28x28 button \"Move step 3 up\"",
+        "28x28 button \"Move step 3 down\"",
+        "28x28 button \"Add a step after step 3\"",
+        "28x28 button \"Move step 4 up\"",
+        "28x28 button \"Move step 4 down\"",
+        "28x28 button \"Add a step after step 4\"",
+        "120x32 button \"Add a step\""
+      ],
+      "smallCount": 33,
+      "horizontalScroll": false,
+      "scrollWidth": 390,
+      "clientWidth": 390
+    },
+    "run@390": {
+      "smallTargets": [
+        "36x36 button \"Close navigation\"",
+        "126x32 a \"Workflows\"",
+        "125x32 a \"Schedules\"",
+        "135x32 a \"Integrations\"",
+        "159x32 a \"Communication\"",
+        "111x32 a \"AI Stack\"",
+        "158x32 a \"Process builder\"",
+        "144x32 a \"Field settings\"",
+        "172x32 a \"Knowledge Graph\"",
+        "253x32 a \"Platform Services Intelligence\"",
+        "159x20 a \"Browse every module→\"",
+        "95x16 a \"All processes\"",
+        "184x20 a \"PB UI Onboarding 115238\"",
+        "122x32 button \"Cancel the run\"",
+        "106x28 a \"Open the task for step 1: Raise the IT e\"",
+        "106x28 a \"Open the task for step 2: Approve the se\"",
+        "106x28 a \"Open the task for step 3: Confirm the si\"",
+        "79x28 button \"Complete step 3: Confirm the signed cont\"",
+        "144x28 button \"Give step 3 to someone else: Confirm the\""
+      ],
+      "smallCount": 19,
+      "horizontalScroll": false,
+      "scrollWidth": 390,
+      "clientWidth": 390
+    }
+  },
+  "problems1440": {
+    "console": [],
+    "page": [],
+    "requests": []
+  },
+  "problems390": {
+    "console": [],
+    "page": [],
+    "requests": []
+  },
+  "finished": "2026-12-15T12:07:04.150Z",
+  "ok": 23,
+  "failed": 4
+}

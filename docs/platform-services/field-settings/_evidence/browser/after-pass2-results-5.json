@@ -1,0 +1,41 @@
+{
+  "started": "2026-12-15T10:45:52.000Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "5a the Additional Details tab is offered",
+      "ok": false
+    },
+    {
+      "name": "5b the saved answers are shown",
+      "ok": true,
+      "detail": "EMP-0042 / +91 98200 12345"
+    },
+    {
+      "name": "5c a bad phone number is refused beside the field",
+      "ok": true,
+      "detail": "G2G\nAgent\nHF\nHrA FSTest\nhr_manager\nORGANISATION\nWorkflows\nSchedules\nIntegrations\nCommunication\nAI St"
+    }
+  ],
+  "steps": [
+    "5. Edit Employee: the answers are there, a change is saved, a bad one is refused"
+  ],
+  "problems": {
+    "step5": {
+      "page": [],
+      "console": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "Failed to load resource: the server responded with a status of 422 (Unprocessable Content)",
+        "Failed to load resource: the server responded with a status of 422 (Unprocessable Content)"
+      ],
+      "requests": [
+        "422 PUT /api/employees-management/861?sub_institute_id=99501&type=api&token=***",
+        "422 PUT /api/employees-management/861?sub_institute_id=99501&type=api&token=***"
+      ]
+    }
+  },
+  "finished": "2026-12-15T10:46:24.273Z",
+  "passed": 2,
+  "failed": 1
+}

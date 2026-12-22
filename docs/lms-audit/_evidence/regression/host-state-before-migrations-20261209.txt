@@ -1,0 +1,40 @@
+
+===== mysql: web.triz.co.in / 10.11.9-MariaDB-log / db=hp_erp
+  not recorded     2027_01_10_095000_add_sessions_count_to_lms_course_settings
+  not recorded     2027_01_10_095100_add_completed_at_to_lms_course_enroll
+  not recorded     2027_01_10_095200_create_lms_course_completion_history_table
+  not recorded     2027_01_10_100000_add_content_version_to_sub_std_map
+  not recorded     2027_01_10_100100_create_lms_course_versions_table
+  not recorded     2027_01_10_100200_add_completed_version_to_lms_course_enroll
+  not recorded     2027_01_10_100300_add_course_version_to_lms_certificates
+  migrations table: 704 rows, max batch 520
+  lms_course_settings (8 rows): none of sessions_count yet
+  lms_course_enroll (1496 rows): none of completed_at,completed_version yet
+  sub_std_map (98 rows): none of content_version yet
+  lms_certificates (3 rows): none of course_version yet
+  table lms_course_completion_history: absent
+  table lms_course_versions: absent
+  lms_certificates: InnoDB Dynamic utf8mb4_unicode_ci
+  lms_course_enroll: InnoDB Dynamic latin1_swedish_ci
+  lms_course_settings: InnoDB Dynamic utf8mb4_unicode_ci
+  sub_std_map: InnoDB Dynamic utf8mb4_unicode_ci
+
+===== live: lms.triz.co.in / 10.1.48-MariaDB / db=hp_erp
+  not recorded     2027_01_10_095000_add_sessions_count_to_lms_course_settings
+  not recorded     2027_01_10_095100_add_completed_at_to_lms_course_enroll
+  not recorded     2027_01_10_095200_create_lms_course_completion_history_table
+  not recorded     2027_01_10_100000_add_content_version_to_sub_std_map
+  not recorded     2027_01_10_100100_create_lms_course_versions_table
+  not recorded     2027_01_10_100200_add_completed_version_to_lms_course_enroll
+  not recorded     2027_01_10_100300_add_course_version_to_lms_certificates
+  migrations table: 699 rows, max batch 516
+  lms_course_settings (7 rows): none of sessions_count yet
+  lms_course_enroll (1523 rows): none of completed_at,completed_version yet
+  sub_std_map (99 rows): none of content_version yet
+  lms_certificates (4 rows): none of course_version yet
+  table lms_course_completion_history: absent
+  table lms_course_versions: absent
+  lms_certificates: InnoDB Compact utf8mb4_unicode_ci
+  lms_course_enroll: InnoDB Compact latin1_swedish_ci
+  lms_course_settings: InnoDB Compact utf8mb4_unicode_ci
+  sub_std_map: InnoDB Compact utf8mb4_unicode_ci

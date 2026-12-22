@@ -1,0 +1,826 @@
+{
+    "connection": "mysql",
+    "host": "202.47.117.220",
+    "database": "hp_erp",
+    "measured_at_php": "2026-12-14T12:27:49+00:00",
+    "session_read_only": true,
+    "server": {
+        "version": "10.11.9-MariaDB-log",
+        "db_now": "2026-12-14 17:56:55",
+        "db_utc_now": "2026-12-14 12:26:55",
+        "session_tz": "SYSTEM",
+        "global_tz": "SYSTEM",
+        "system_tz": "IST",
+        "sql_mode": "STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION"
+    },
+    "host_config": {
+        "app_env": "local",
+        "app_url_host": "127.0.0.1",
+        "mail_default": "smtp",
+        "mail_smtp_host": "smtp.gmail.com",
+        "mail_smtp_port": "587",
+        "mail_from_set": true,
+        "queue_default": "database",
+        "queue_database_retry_after": 960,
+        "notify_config_keys": [
+            "email_mode",
+            "email_allowlist",
+            "max_event_age_days",
+            "max_email_per_run"
+        ],
+        "notify_email_mode": "off",
+        "notify_email_allowlist_entries": 0,
+        "mail_gate_global_allowed": false,
+        "mail_gate_reason_when_closed": "Outbound email is disabled for this environment (G2G_NOTIFY_EMAIL).",
+        "env_flags": {
+            "MAIL_MAILER": "smtp",
+            "G2G_NOTIFY_EMAIL": null,
+            "NOTIFY_EMAIL_MODE": null,
+            "CRM_EMAIL_SENDING_ENABLED": null,
+            "GTM_OUTREACH_SENDING_ENABLED": true
+        }
+    },
+    "tables_present": {
+        "smtp_details": true,
+        "g2g_integration_credentials": true,
+        "sms_api_details": true,
+        "whatapp_user_details": true,
+        "crm_emails": true,
+        "crm_email_links": true,
+        "crm_email_templates": true,
+        "crm_sms_log": true,
+        "crm_inbound_events": true,
+        "gtm_outreach_messages": true,
+        "gtm_outreach_attempts": true,
+        "ai_report_deliveries": true,
+        "report_schedules": true,
+        "g2g_notification": true,
+        "g2g_notification_template": true,
+        "task_management_notifications": true,
+        "user_preferences": true,
+        "tenant_setting": true,
+        "school_setup": true,
+        "signup_otp": true,
+        "password_reset_tokens": true,
+        "jobs": true,
+        "failed_jobs": true,
+        "g2g_event": true,
+        "g2g_event_delivery": true,
+        "g2g_platform_task_runs": true,
+        "tblmenumaster_g2g": true,
+        "tblgroupwise_rights_g2g": true,
+        "tbluserprofilemaster": true,
+        "g2g_automation": true,
+        "g2g_automation_run": true,
+        "g2g_automation_heartbeat": true,
+        "g2g_comm_message": true,
+        "g2g_comm_event": true,
+        "g2g_comm_heartbeat": true,
+        "g2g_comm_template": true,
+        "g2g_comm_account": true,
+        "g2g_comm_account_health": true
+    },
+    "tenants": {
+        "organisations": 24,
+        "distinct_clients": 21,
+        "organisations_with_a_parent": 3,
+        "outbound_email_column_present": true,
+        "organisations_open_for_email": [
+            6,
+            15
+        ],
+        "rows": [
+            {
+                "sub_institute_id": 1,
+                "client_id": 1,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 2,
+                "client_id": 2,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 3,
+                "client_id": 3,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 4,
+                "client_id": 4,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 5,
+                "client_id": 5,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 6,
+                "client_id": 6,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 1
+            },
+            {
+                "sub_institute_id": 7,
+                "client_id": 7,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 8,
+                "client_id": 8,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 9,
+                "client_id": 9,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 10,
+                "client_id": 10,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 13,
+                "client_id": 13,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 14,
+                "client_id": 14,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 15,
+                "client_id": 15,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 1
+            },
+            {
+                "sub_institute_id": 16,
+                "client_id": 16,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 17,
+                "client_id": 17,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 18,
+                "client_id": 18,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 19,
+                "client_id": 19,
+                "parent_sub_institute_id": 18,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 20,
+                "client_id": 20,
+                "parent_sub_institute_id": 18,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 21,
+                "client_id": 21,
+                "parent_sub_institute_id": 18,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 22,
+                "client_id": 22,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 99001,
+                "client_id": null,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 99002,
+                "client_id": null,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 99201,
+                "client_id": null,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            },
+            {
+                "sub_institute_id": 99202,
+                "client_id": null,
+                "parent_sub_institute_id": null,
+                "outbound_email_enabled": 0
+            }
+        ]
+    },
+    "smtp_details": {
+        "profiles": [
+            {
+                "sub_institute_id": 6,
+                "module_key": "default",
+                "server_address": "smtp.gmail.com",
+                "port": "587",
+                "has_password": 1,
+                "updated_on": "2026-11-19",
+                "deleted": 0
+            }
+        ],
+        "rows_with_a_gmail_login": 1,
+        "tenants_with_any_profile": 1
+    },
+    "integration_vault": [],
+    "sms_gateways": {
+        "rows": [
+            {
+                "id": 4,
+                "sub_institute_id": 1,
+                "gateway_host": "login.smsforyou.biz",
+                "url_is_https": true,
+                "pram_contains_apikey": true,
+                "pram_contains_a_credential_word": true,
+                "is_active": 1
+            },
+            {
+                "id": 1,
+                "sub_institute_id": 3,
+                "gateway_host": "alerts.prioritysms.com",
+                "url_is_https": true,
+                "pram_contains_apikey": false,
+                "pram_contains_a_credential_word": true,
+                "is_active": 1
+            },
+            {
+                "id": 3,
+                "sub_institute_id": 6,
+                "gateway_host": "login.smsforyou.biz",
+                "url_is_https": true,
+                "pram_contains_apikey": true,
+                "pram_contains_a_credential_word": true,
+                "is_active": 1
+            },
+            {
+                "id": 2,
+                "sub_institute_id": 15,
+                "gateway_host": "alerts.prioritysms.com",
+                "url_is_https": true,
+                "pram_contains_apikey": false,
+                "pram_contains_a_credential_word": true,
+                "is_active": 1
+            }
+        ],
+        "row_count": 4
+    },
+    "whatsapp_accounts": [
+        {
+            "id": 2,
+            "sub_institute_id": 1,
+            "has_token": 1,
+            "has_phone_number_id": 1,
+            "has_user_number": 1,
+            "is_active": 1
+        },
+        {
+            "id": 1,
+            "sub_institute_id": 6,
+            "has_token": 1,
+            "has_phone_number_id": 1,
+            "has_user_number": 1,
+            "is_active": 1
+        }
+    ],
+    "delivery_fallback_exposure": {
+        "tenants_total": 24,
+        "sms_tenants_without_own_row": 20,
+        "sms_borrowed_source": {
+            "row_id": 4,
+            "from_sub_institute_id": 1,
+            "gateway_host": "login.smsforyou.biz",
+            "pram_contains_apikey": true
+        },
+        "whatsapp_tenants_without_own_row": 22,
+        "whatsapp_borrowed_source": {
+            "row_id": 2,
+            "from_sub_institute_id": 1
+        }
+    },
+    "history_crm_emails": [
+        {
+            "sub_institute_id": 6,
+            "status": "Draft",
+            "n": 1,
+            "first_at": "2026-10-24 08:49:37",
+            "last_at": "2026-10-24 08:49:37"
+        },
+        {
+            "sub_institute_id": 6,
+            "status": "Queued",
+            "n": 1,
+            "first_at": "2026-10-22 09:11:51",
+            "last_at": "2026-10-22 09:11:51"
+        },
+        {
+            "sub_institute_id": 6,
+            "status": "Received",
+            "n": 3,
+            "first_at": "2026-10-22 09:33:11",
+            "last_at": "2026-10-24 07:14:01"
+        },
+        {
+            "sub_institute_id": 6,
+            "status": "Sent",
+            "n": 8,
+            "first_at": "2026-10-24 06:54:24",
+            "last_at": "2026-12-01 15:04:12"
+        }
+    ],
+    "history_crm_sms_log": [
+        {
+            "sub_institute_id": 6,
+            "status": "sent",
+            "n": 17,
+            "first_at": "2026-11-19 11:24:51",
+            "last_at": "2026-12-01 15:05:22"
+        },
+        {
+            "sub_institute_id": 6,
+            "status": "failed",
+            "n": 4,
+            "first_at": "2026-11-19 15:39:57",
+            "last_at": "2026-11-19 16:17:26"
+        }
+    ],
+    "history_gtm_outreach_messages": [
+        {
+            "sub_institute_id": 6,
+            "status": "pending_approval",
+            "n": 3,
+            "first_at": "2026-11-06 07:33:14",
+            "last_at": "2026-11-06 07:33:19"
+        },
+        {
+            "sub_institute_id": 6,
+            "status": "sent",
+            "n": 3,
+            "first_at": "2026-10-10 10:04:35",
+            "last_at": "2026-10-10 10:42:23"
+        }
+    ],
+    "history_ai_report_deliveries": [
+        {
+            "sub_institute_id": 6,
+            "status": "sent",
+            "n": 1,
+            "first_at": "2026-10-16 09:29:13",
+            "last_at": "2026-10-16 09:29:13"
+        }
+    ],
+    "history_gtm_outreach_attempts": [
+        {
+            "sub_institute_id": 6,
+            "status": "failed",
+            "n": 12,
+            "first_at": "2026-10-10 10:04:54",
+            "last_at": "2026-10-10 10:42:51"
+        },
+        {
+            "sub_institute_id": 6,
+            "status": "refused",
+            "n": 15,
+            "first_at": "2026-10-10 10:04:46",
+            "last_at": "2026-10-10 10:42:41"
+        },
+        {
+            "sub_institute_id": 6,
+            "status": "retry",
+            "n": 15,
+            "first_at": "2026-10-10 10:04:53",
+            "last_at": "2026-10-10 10:42:48"
+        },
+        {
+            "sub_institute_id": 6,
+            "status": "sent",
+            "n": 27,
+            "first_at": "2026-10-10 10:04:44",
+            "last_at": "2026-10-10 10:43:03"
+        }
+    ],
+    "history_crm_inbound_events": [
+        {
+            "sub_institute_id": 6,
+            "status": "processed",
+            "n": 3
+        }
+    ],
+    "history_g2g_notification_by_channel": [
+        {
+            "sub_institute_id": 1,
+            "status": "inapp",
+            "n": 5,
+            "first_at": "2026-10-10 09:29:54",
+            "last_at": "2026-10-10 09:33:04"
+        },
+        {
+            "sub_institute_id": 6,
+            "status": "email",
+            "n": 1,
+            "first_at": "2026-10-21 10:16:50",
+            "last_at": "2026-10-21 10:16:50"
+        },
+        {
+            "sub_institute_id": 6,
+            "status": "inapp",
+            "n": 1,
+            "first_at": "2026-10-21 10:16:50",
+            "last_at": "2026-10-21 10:16:50"
+        }
+    ],
+    "crm_sms_log_whatsapp_rows": [
+        {
+            "sub_institute_id": 6,
+            "whatsapp_marked_rows": 12
+        }
+    ],
+    "report_schedules": {
+        "rows": 0
+    },
+    "notification_templates": [
+        {
+            "channel": "email",
+            "is_active": 1,
+            "rows_n": 13,
+            "event_types": 13
+        },
+        {
+            "channel": "inapp",
+            "is_active": 1,
+            "rows_n": 24,
+            "event_types": 24
+        }
+    ],
+    "crm_email_templates": [],
+    "user_preferences_notify_keys": [],
+    "tenant_setting_rows": [],
+    "queue_jobs": [
+        {
+            "queue": "documents",
+            "waiting": 8,
+            "oldest_unix": 1791276148,
+            "max_attempts": 0,
+            "reserved": "0",
+            "oldest": "2026-10-06T08:42:28+00:00"
+        }
+    ],
+    "queue_failed_jobs": [
+        {
+            "queue": "signals",
+            "exception_class": "Illuminate\\Queue\\MaxAttemptsExceededException",
+            "n": 2,
+            "last_failed": "2026-10-10 12:12:55"
+        }
+    ],
+    "scheduler_ledger_recent": [
+        {
+            "total_rows": 235,
+            "last_started": "2026-12-09 11:19:40.821",
+            "runs_last_24h": "0"
+        }
+    ],
+    "automation_heartbeat": [],
+    "otp": {
+        "signup_otp_rows": [
+            {
+                "n": 0,
+                "last_created": null
+            }
+        ],
+        "tbluser_rows_holding_an_otp": 1,
+        "password_reset_tokens_rows": [
+            {
+                "n": 15,
+                "last_created": "2026-12-02 12:33:04"
+            }
+        ]
+    },
+    "platform_services_rights": {
+        "administrator_profiles_known": 24,
+        "menus": [
+            {
+                "id": 312,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=organization",
+                "status": 0,
+                "parent_id": 1,
+                "sub_institute_id": null,
+                "profiles_with_rights_row": 18,
+                "profiles_view": 18,
+                "profiles_add": 2,
+                "profiles_edit": 2,
+                "profiles_delete": 2,
+                "administrator_profiles_with_row": 18,
+                "administrator_profiles_view": 18,
+                "administrator_profiles_add": 2,
+                "administrator_profiles_edit": 2,
+                "administrator_profiles_delete": 2
+            },
+            {
+                "id": 317,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=hrms",
+                "status": 0,
+                "parent_id": 5,
+                "sub_institute_id": null,
+                "profiles_with_rights_row": 19,
+                "profiles_view": 19,
+                "profiles_add": 3,
+                "profiles_edit": 3,
+                "profiles_delete": 2,
+                "administrator_profiles_with_row": 18,
+                "administrator_profiles_view": 18,
+                "administrator_profiles_add": 2,
+                "administrator_profiles_edit": 2,
+                "administrator_profiles_delete": 2
+            },
+            {
+                "id": 322,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=talent",
+                "status": 0,
+                "parent_id": 3,
+                "sub_institute_id": null,
+                "profiles_with_rights_row": 18,
+                "profiles_view": 18,
+                "profiles_add": 2,
+                "profiles_edit": 2,
+                "profiles_delete": 2,
+                "administrator_profiles_with_row": 18,
+                "administrator_profiles_view": 18,
+                "administrator_profiles_add": 2,
+                "administrator_profiles_edit": 2,
+                "administrator_profiles_delete": 2
+            },
+            {
+                "id": 327,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=lms",
+                "status": 0,
+                "parent_id": 4,
+                "sub_institute_id": null,
+                "profiles_with_rights_row": 19,
+                "profiles_view": 19,
+                "profiles_add": 3,
+                "profiles_edit": 3,
+                "profiles_delete": 2,
+                "administrator_profiles_with_row": 18,
+                "administrator_profiles_view": 18,
+                "administrator_profiles_add": 2,
+                "administrator_profiles_edit": 2,
+                "administrator_profiles_delete": 2
+            },
+            {
+                "id": 332,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=competency",
+                "status": 0,
+                "parent_id": 2,
+                "sub_institute_id": null,
+                "profiles_with_rights_row": 19,
+                "profiles_view": 19,
+                "profiles_add": 3,
+                "profiles_edit": 3,
+                "profiles_delete": 2,
+                "administrator_profiles_with_row": 18,
+                "administrator_profiles_view": 18,
+                "administrator_profiles_add": 2,
+                "administrator_profiles_edit": 2,
+                "administrator_profiles_delete": 2
+            },
+            {
+                "id": 337,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=task",
+                "status": 0,
+                "parent_id": 204,
+                "sub_institute_id": null,
+                "profiles_with_rights_row": 18,
+                "profiles_view": 18,
+                "profiles_add": 2,
+                "profiles_edit": 2,
+                "profiles_delete": 2,
+                "administrator_profiles_with_row": 18,
+                "administrator_profiles_view": 18,
+                "administrator_profiles_add": 2,
+                "administrator_profiles_edit": 2,
+                "administrator_profiles_delete": 2
+            },
+            {
+                "id": 402,
+                "menu_name": "Event Bus",
+                "access_link": "/platform-services/event-bus",
+                "status": 0,
+                "parent_id": 1,
+                "sub_institute_id": null,
+                "profiles_with_rights_row": 18,
+                "profiles_view": 18,
+                "profiles_add": 0,
+                "profiles_edit": 0,
+                "profiles_delete": 0,
+                "administrator_profiles_with_row": 18,
+                "administrator_profiles_view": 18,
+                "administrator_profiles_add": 0,
+                "administrator_profiles_edit": 0,
+                "administrator_profiles_delete": 0
+            },
+            {
+                "id": 406,
+                "menu_name": "What's Coming",
+                "access_link": "/platform-services/whats-coming",
+                "status": 0,
+                "parent_id": 1,
+                "sub_institute_id": null,
+                "profiles_with_rights_row": 18,
+                "profiles_view": 18,
+                "profiles_add": 0,
+                "profiles_edit": 0,
+                "profiles_delete": 0,
+                "administrator_profiles_with_row": 18,
+                "administrator_profiles_view": 18,
+                "administrator_profiles_add": 0,
+                "administrator_profiles_edit": 0,
+                "administrator_profiles_delete": 0
+            },
+            {
+                "id": 441,
+                "menu_name": "Platform Services",
+                "access_link": "/platform-services/workflow?module=crm",
+                "status": 0,
+                "parent_id": 199,
+                "sub_institute_id": null,
+                "profiles_with_rights_row": 18,
+                "profiles_view": 18,
+                "profiles_add": 18,
+                "profiles_edit": 18,
+                "profiles_delete": 18,
+                "administrator_profiles_with_row": 18,
+                "administrator_profiles_view": 18,
+                "administrator_profiles_add": 18,
+                "administrator_profiles_edit": 18,
+                "administrator_profiles_delete": 18
+            },
+            {
+                "id": 511,
+                "menu_name": "My workflows",
+                "access_link": "/platform-services/my-workflows",
+                "status": 0,
+                "parent_id": 1,
+                "sub_institute_id": null,
+                "profiles_with_rights_row": 27,
+                "profiles_view": 27,
+                "profiles_add": 27,
+                "profiles_edit": 27,
+                "profiles_delete": 27,
+                "administrator_profiles_with_row": 24,
+                "administrator_profiles_view": 24,
+                "administrator_profiles_add": 24,
+                "administrator_profiles_edit": 24,
+                "administrator_profiles_delete": 24
+            }
+        ]
+    },
+    "communication_related_menu_rows": [
+        {
+            "id": 9,
+            "menu_name": "Communication Tools",
+            "access_link": "/module/organizational-management/communication-tools",
+            "status": 0,
+            "parent_id": 1
+        },
+        {
+            "id": 27,
+            "menu_name": "Send SMS to User",
+            "access_link": "/module/organizational-management/communication-tools/send-sms-to-user",
+            "status": 0,
+            "parent_id": 9
+        },
+        {
+            "id": 28,
+            "menu_name": "Send Notification User",
+            "access_link": "/module/organizational-management/communication-tools/send-notification-user",
+            "status": 0,
+            "parent_id": 9
+        },
+        {
+            "id": 29,
+            "menu_name": "Send Email User",
+            "access_link": "/module/organizational-management/communication-tools/send-email-user",
+            "status": 0,
+            "parent_id": 9
+        },
+        {
+            "id": 30,
+            "menu_name": "Send Email Other User",
+            "access_link": "/module/organizational-management/communication-tools/send-email-other-user",
+            "status": 0,
+            "parent_id": 9
+        },
+        {
+            "id": 31,
+            "menu_name": "Send WhatsApp User",
+            "access_link": "/module/organizational-management/communication-tools/send-whatsapp-user",
+            "status": 0,
+            "parent_id": 9
+        },
+        {
+            "id": 117,
+            "menu_name": "Communication Report",
+            "access_link": "/module/reports/communication-report",
+            "status": 0,
+            "parent_id": 6
+        },
+        {
+            "id": 126,
+            "menu_name": "Email Report",
+            "access_link": "/module/reports/communication-report/email-report",
+            "status": 1,
+            "parent_id": 117
+        },
+        {
+            "id": 127,
+            "menu_name": "Send SMS Report",
+            "access_link": "/module/reports/communication-report/send-sms-report",
+            "status": 1,
+            "parent_id": 117
+        },
+        {
+            "id": 128,
+            "menu_name": "Register User Report",
+            "access_link": "/module/reports/communication-report/register-user-report",
+            "status": 1,
+            "parent_id": 117
+        },
+        {
+            "id": 129,
+            "menu_name": "Notification Report",
+            "access_link": "/module/reports/communication-report/notification-report",
+            "status": 1,
+            "parent_id": 117
+        },
+        {
+            "id": 130,
+            "menu_name": "WhatsApp Report",
+            "access_link": "/module/reports/communication-report/whatsapp-report",
+            "status": 1,
+            "parent_id": 117
+        },
+        {
+            "id": 220,
+            "menu_name": "Integration",
+            "access_link": "/module/task-management/task-integrations",
+            "status": 1,
+            "parent_id": 222
+        },
+        {
+            "id": 451,
+            "menu_name": "SMS Notifier",
+            "access_link": "/module/crm/sales/sms-notifier",
+            "status": 1,
+            "parent_id": 200
+        },
+        {
+            "id": 461,
+            "menu_name": "SMS Notifier",
+            "access_link": "/module/crm/support/sms-notifier",
+            "status": 1,
+            "parent_id": 456
+        },
+        {
+            "id": 470,
+            "menu_name": "Email Templates",
+            "access_link": "/module/crm/support/email-templates",
+            "status": 1,
+            "parent_id": 456
+        }
+    ]
+}

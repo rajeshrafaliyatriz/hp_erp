@@ -1,0 +1,23 @@
+# RE-RUN against MY backend on port 8001 (the first run partly hit another server on 8000 that has the webhook configured and the switch off: no task was made there and the lifecycle was changed). 10:22:20 UTC
+## restore account 1 lifecycle to engaged (its original value)
+STATUS 200 (1450 ms) application/json
+    []
+    [{"id":1,"crm_organization_id":135,"lifecycle":"engaged","owner_user_id":null}]
+## Admin sets the Owner of account 1 to Employee 35
+STATUS 200 (1602 ms) application/json
+    [{"link":30,"task":4633,"task_title":"Look after organisation: Tapovan Vidya Vihar","to_user":35,"task_date":"2026-12-08","status":"PENDING"}]
+    [{"id":1,"crm_organization_id":135,"lifecycle":"engaged","owner_user_id":35}]
+## Employee 35's My Tasks, task 4633
+    {"id":"4633","title":"Look after organisation: Tapovan Vidya Vihar","description":"Lifecycle: engaged","source":{"type":"org_account","id":1,"label":"Organization account","url":"/module/crm/marketing/organizations/135"}}
+## the account becomes a customer: same task, wording follows
+STATUS 200 (1404 ms) application/json
+    [{"link":30,"task":4633,"task_title":"Look after customer: Tapovan Vidya Vihar","to_user":35,"task_date":"2026-12-08","status":"PENDING"}]
+    [{"id":1,"crm_organization_id":135,"lifecycle":"customer","owner_user_id":35}]
+## owner changed to Employee 63: the same task moves
+STATUS 200 (1246 ms) application/json
+    [{"link":30,"task":4633,"task_title":"Look after customer: Tapovan Vidya Vihar","to_user":63,"task_date":"2026-12-08","status":"PENDING"}]
+    [{"id":1,"crm_organization_id":135,"lifecycle":"customer","owner_user_id":63}]
+## owner cleared: task left where it is
+STATUS 200 (1162 ms) application/json
+    [{"link":30,"task":4633,"task_title":"Look after customer: Tapovan Vidya Vihar","to_user":63,"task_date":"2026-12-08","status":"PENDING"}]
+    [{"id":1,"crm_organization_id":135,"lifecycle":"customer","owner_user_id":null}]

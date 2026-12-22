@@ -1,0 +1,78 @@
+{
+  "at": "20261215-1718",
+  "seed": 20261215,
+  "operator_pool": 0,
+  "baseline": {
+    "code": 0,
+    "tests": 1023,
+    "fail": 0,
+    "broken": false,
+    "failing": [],
+    "seconds": 93.3
+  },
+  "results": [
+    {
+      "id": "FM-26",
+      "what": "the page never says the older requests could not be listed (a partial list looks complete)",
+      "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "says so when the older requests could not be listed, so a partial list never looks complete, and says nothing when they could"
+      ],
+      "note": ""
+    },
+    {
+      "id": "FM-27",
+      "what": "an empty list next to a failed read of the older requests still claims \"Nothing is waiting for you\"",
+      "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "does not say \"Nothing is waiting for you\" when the older requests are the part that failed: it says only what is known"
+      ],
+      "note": ""
+    },
+    {
+      "id": "FM-28",
+      "what": "an older request that is decided elsewhere is drawn with Approve and Reject, which would answer nothing",
+      "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "lib\\\\platform\\\\my-approvals-screen.test.tsx"
+      ],
+      "note": ""
+    },
+    {
+      "id": "FM-29",
+      "what": "an older request with no screen to open is drawn with a link that goes nowhere",
+      "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "an item with no screen to send the person to says so instead of drawing a dead link"
+      ],
+      "note": ""
+    },
+    {
+      "id": "FM-30",
+      "what": "items of different kinds with the same number are told apart by number only (answering one removes the other)",
+      "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "two items of different kinds with the same number are two items, and answering one leaves the other"
+      ],
+      "note": ""
+    },
+    {
+      "id": "FM-31",
+      "what": "an older request is headed \"From ...\", as if a workflow had asked",
+      "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+      "verdict": "CAUGHT-BY-UNIT",
+      "by": [
+        "an item that belongs to an older part of the product is LISTED with a link to where it is decided, and has no answer buttons"
+      ],
+      "note": ""
+    }
+  ],
+  "tally": {
+    "CAUGHT-BY-UNIT": 6
+  }
+}

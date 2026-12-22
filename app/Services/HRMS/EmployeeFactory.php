@@ -79,23 +79,44 @@ class EmployeeFactory
         }
 
         return DB::transaction(function () use ($attributes, $tenantId, $actorId, $options, $email) {
+            /*
+             * NOBODY IS CREATED WITHOUT AN EMPLOYEE ID (QF11).
+             *
+             * A number typed on the Add Employee form is kept exactly as typed. Anything else - a cleared box, or a Talent hire, which never passes one - gets the next number in this
+             * organisation's own scheme (EmployeeNumbering, the same rule the form uses for its suggestion). Worked out here, inside the transaction and right before the insert, so the
+             * window for two people to be given the same number is as small as it can be; see EmployeeNumbering for why there is no unique index behind it.
+             */
+            if (trim((string) ($attributes['employee_no'] ?? '')) === '') {
+                $attributes['employee_no'] = EmployeeNumbering::forTenant($tenantId);
+            }
+
             $newId = (int) DB::table('tbluser')->insertGetId($attributes);
 
             // A new hire joining a department is an arrival like any other, and
             // department history is read from this table.
-            if (!empty($options['department_id'])) {
-                DB::table('s_mobility_transfers')->insert([
+            $locationId = !empty($options['location_id']) && \App\Support\OrgLocations::ready() ? (int) $options['location_id'] : null;
+
+            if (!empty($options['department_id']) || $locationId) {
+                DB::table('s_mobility_transfers')->insert(array_merge([
                     'sub_institute_id'   => $tenantId,
                     'user_id'            => $newId,
                     'from_department_id' => null,
-                    'to_department_id'   => (int) $options['department_id'],
+                    'to_department_id'   => !empty($options['department_id']) ? (int) $options['department_id'] : null,
+                    // The name is stored beside the id (as the other movement writers do) so the history still reads right after a rename.
+                    'to_department'      => !empty($options['department_id'])
+                        ? \App\Services\Org\EmployeeCenterRules::departmentName($tenantId, (int) $options['department_id'])
+                        : null,
                     'effective_date'     => $options['effective_date'] ?: now()->toDateString(),
                     'status'             => 'Completed',
                     'remarks'            => $options['remarks'] ?? 'Employee created',
                     'created_by'         => $actorId,
                     'created_at'         => now(),
                     'updated_at'         => now(),
-                ]);
+                ], $locationId ? [
+                    // Centers: where the new hire arrived. The name is stored beside the id so the history still reads right after a rename.
+                    'to_location_id' => $locationId,
+                    'to_location'    => \App\Services\Org\DepartmentCenterRules::centerName($tenantId, $locationId),
+                ] : []));
             }
 
             $this->events->record(

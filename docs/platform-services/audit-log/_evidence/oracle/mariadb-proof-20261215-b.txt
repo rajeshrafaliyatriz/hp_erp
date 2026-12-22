@@ -1,0 +1,32 @@
+Engine: 10.4.32-MariaDB  sql_mode: ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+
+PASS  the server is MariaDB in strict mode (the closest available to live; live itself is 10.1.48 non-strict)
+PASS  both audit migrations run on a real MariaDB, and run a second time without error
+PASS  12 fact columns and 4 tenant-first indexes and the FULLTEXT index exist on g2g_event
+PASS  the change table and the seal table exist (InnoDB, utf8mb4)
+PASS  an old-style writer gets readable facts on a real MariaDB
+PASS  a before/after is stored in words, with its sentence
+PASS  a 1,500-character value does not break strict mode: it is cut to 1,000 raw and 500 shown IN CODE (the varchar(50) lesson)
+PASS  a rolled-back action leaves no audit row on real InnoDB
+PASS  a repeated idempotency key inside a transaction is ONE event and the transaction commits
+PASS  searching a name finds it with the FULLTEXT index; a two-letter word falls back to LIKE
+PASS  the legacy migration runs on a real MariaDB, a second time without error, and the API sees the table
+PASS  a 70,000-character old entry fits (LONGTEXT) under strict mode, whole
+PASS  the same old row cannot be copied twice (UNIQUE organisation, source table, source id)
+PASS  the central list shows the old entry among the events, marked legacy, with an id that cannot collide with an event id
+PASS  another organisation sees none of it
+PASS  audit:guards refuses to run without a named connection (it never guesses a database)
+PASS  audit:guards --apply creates 6 triggers (update and delete on 3 tables)
+PASS  UPDATE on g2g_event is refused by the database
+PASS  DELETE on g2g_event is refused by the database
+PASS  UPDATE on g2g_audit_change is refused by the database
+PASS  appending is still allowed with the triggers installed
+PASS  events older than the settling window are sealed, and verify passes on real data
+PASS  the newest event (not yet settled) is NOT sealed and is reported as unsealed
+PASS  (A) a privileged user who drops the trigger and rewrites a sealed row is CAUGHT by audit:verify
+PASS  audit:guards --remove --apply drops all 6 triggers
+PASS  after the reset, the data seals and verifies clean again
+PASS  (B) TRUNCATE gets past the row triggers (a documented bypass) and audit:verify still CATCHES it
+PASS  the health summary counts the organisation's own unsealed events
+
+ALL CHECKS PASSED  (0 failed)  engine 10.4.32-MariaDB

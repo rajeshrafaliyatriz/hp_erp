@@ -1,0 +1,14 @@
+{
+    "format": "lms-restructure-sidebar/1",
+    "kind": "summary",
+    "written_at": "2026-12-09T08:02:57+00:00",
+    "connection": "mysql",
+    "done": {
+        "menu_updated": 12,
+        "menu_created": 2,
+        "rights_updated": 0,
+        "rights_inserted": 0
+    },
+    "accepted_drift": 0,
+    "undo": "php artisan lms:restructure-sidebar --rollback=C:\\Users\\MILAN\\Downloads\\hp_erp\\Docs/lms-audit/_evidence/sidebar/restructure-sidebar-20261209-080257-0922-before.json --apply"
+}

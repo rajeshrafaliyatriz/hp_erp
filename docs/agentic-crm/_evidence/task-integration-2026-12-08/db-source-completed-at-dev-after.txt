@@ -1,0 +1,2 @@
+{"sql":"SHOW COLUMNS FROM task_links LIKE 'source_completed_at'","rows":[{"Field":"source_completed_at","Type":"timestamp","Null":"YES","Key":"","Default":null,"Extra":""}]}
+{"sql":"SELECT migration, batch FROM migrations WHERE migration LIKE '%task_links%'","rows":[{"migration":"2027_01_10_094000_create_task_links_table","batch":519},{"migration":"2027_01_10_094100_add_source_completed_at_to_task_links","batch":520}]}

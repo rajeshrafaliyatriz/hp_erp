@@ -1,0 +1,21 @@
+host: lms.triz.co.in 10.1.48-MariaDB
+CREATE: ok
+CREATE TABLE `zz_probe_task_links` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `sub_institute_id` bigint(20) unsigned NOT NULL,
+  `task_id` bigint(20) unsigned NOT NULL,
+  `source_type` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source_id` bigint(20) unsigned NOT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `zz_probe_source_unique` (`sub_institute_id`,`source_type`,`source_id`),
+  UNIQUE KEY `zz_probe_task_unique` (`sub_institute_id`,`task_id`),
+  KEY `zz_probe_task_idx` (`task_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+row 1 inserted; created_at/updated_at stay NULL (no ON UPDATE surprise): {"created_at":null,"updated_at":null}
+refused (same record, another task): error 1062 duplicate key, as designed
+refused (same task, another record): error 1062 duplicate key, as designed
+same ids in ANOTHER organisation: accepted (tenant is part of both keys)
+DROP: done; table exists afterwards: no

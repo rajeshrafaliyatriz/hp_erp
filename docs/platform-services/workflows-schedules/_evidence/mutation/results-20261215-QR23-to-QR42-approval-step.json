@@ -1,0 +1,369 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (567 tests, 2342 assertions)",
+    "seconds": 68.3,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 20,
+    "CAUGHT-BY-FULL-SUITE": 0,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "QR-23",
+      "what": "two approval steps of one run collide: the question is filed under the RUN, not under its own step",
+      "file": "app/Domain/Automation/Approval/ApprovalSteps.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_two_approval_steps_in_one_run_are_two_separate_questions"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 10.2,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-24",
+      "what": "a rejection lets the workflow carry on",
+      "file": "app/Domain/Automation/Approval/ApprovalSteps.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_a_rejection_stops_the_workflow_there_and_is_not_counted_as_a_failure"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 11.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-25",
+      "what": "a question nobody has answered yet counts as approved",
+      "file": "app/Domain/Automation/Approval/ApprovalSteps.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_a_reminder_the_old_sweep_stamped_becomes_one_in_app_reminder_and_not_two",
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_a_second_look_before_anybody_decides_keeps_waiting_and_opens_nothing_new",
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_the_people_asked_are_told_once_in_the_app_and_a_second_look_does_not_tell_them_again"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 12.2,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-26",
+      "what": "every look at the question tells the people asked again",
+      "file": "app/Domain/Automation/Approval/ApprovalSteps.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_a_reminder_the_old_sweep_stamped_becomes_one_in_app_reminder_and_not_two"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 9.2,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-27",
+      "what": "the notice goes to the wrong role, not the people asked",
+      "file": "app/Domain/Automation/Approval/ApprovalSteps.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_a_reminder_the_old_sweep_stamped_becomes_one_in_app_reminder_and_not_two",
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_the_people_asked_are_told_once_in_the_app_and_a_second_look_does_not_tell_them_again"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 10.1,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-28",
+      "what": "cancelling or archiving no longer withdraws the open question",
+      "file": "app/Domain/Automation/Approval/ApprovalSteps.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_archiving_the_workflow_withdraws_the_questions_of_its_waiting_runs",
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_cancelling_a_waiting_run_withdraws_its_question"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 12.8,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-29",
+      "what": "a reminder the old sweep stamped is never turned into a notice",
+      "file": "app/Domain/Automation/Approval/ApprovalSteps.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_a_reminder_the_old_sweep_stamped_becomes_one_in_app_reminder_and_not_two"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 25.0,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-30",
+      "what": "a question asked without a reminder still gets a clock",
+      "file": "app/Domain/Automation/Approval/ApprovalSteps.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_no_reminder_is_asked_for_means_no_clock_on_the_request"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 20.4,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-31",
+      "what": "anybody of the organisation may answer: the per-question authority is gone",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_a_question_that_is_not_put_to_the_caller_is_not_found_not_forbidden"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 19.8,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-32",
+      "what": "another organisation's administrator may answer: the organisation filter is gone on the question AND on its run",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_another_organisations_administrator_cannot_answer_a_question"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 17.1,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-33",
+      "what": "the inbox shows another organisation's questions (the filter is gone on both tables)",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_an_administrator_sees_every_question_of_their_organisation",
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_the_inbox_never_shows_another_organisations_questions"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 12.9,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-34",
+      "what": "the inbox keeps showing questions that were already answered",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_approving_records_who_and_why_wakes_the_run_and_takes_the_question_off_the_list"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 17.6,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-35",
+      "what": "the inbox shows the questions of runs that are no longer waiting",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_a_question_whose_run_is_no_longer_waiting_cannot_be_answered"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 11.3,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-36",
+      "what": "an answer does not wake the run: it waits for its next look",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_approving_records_who_and_why_wakes_the_run_and_takes_the_question_off_the_list",
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_a_rejection_stops_the_workflow_there_and_is_not_counted_as_a_failure",
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_an_approval_wakes_the_run_and_the_workflow_carries_on_exactly_once",
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_two_approval_steps_in_one_run_are_two_separate_questions"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 15.9,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-37",
+      "what": "a second answer overwrites the first: the status check AND the engine's conflict answer are both gone",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_a_second_answer_to_the_same_question_is_a_conflict_and_the_first_stands",
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_the_same_question_cannot_be_decided_twice"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 13.4,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-38",
+      "what": "a rejection never needs the reason the question asked for",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_a_reason_is_required_to_reject_only_when_the_question_asked_for_one"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 14.5,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-39",
+      "what": "any word is accepted as an answer",
+      "file": "app/Domain/Automation/Approval/ApprovalInbox.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_an_answer_that_is_neither_approve_nor_reject_is_refused_in_plain_words"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 13.2,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-40",
+      "what": "a \"no\" is run as a failure, so five rejections would pause the workflow",
+      "file": "app/Domain/Automation/Engine/RunExecutor.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalStepTest::test_a_rejection_stops_the_workflow_there_and_is_not_counted_as_a_failure"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 10.9,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-41",
+      "what": "a group or the owner can be named as the one who decides",
+      "file": "app/Domain/Automation/Definition/DefinitionValidator.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Unit\\Automation\\ApprovalValidatorTest::test_a_group_or_the_workflows_own_owner_cannot_be_the_decider"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 11.7,
+      "restored_identical": true
+    },
+    {
+      "id": "QR-42",
+      "what": "answering needs only the view right (the door is weakened to the old WS-025 hole)",
+      "file": "routes/platform.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\ApprovalInboxApiTest::test_the_view_right_alone_reads_but_cannot_answer",
+        "Tests\\Feature\\Automation\\AutomationRouteGateTest::test_every_route_asks_for_the_right_of_its_own_verb",
+        "Tests\\Feature\\Automation\\AutomationRouteGateTest::test_the_two_inbox_routes_are_gated_by_the_my_approvals_row_alone"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/ApprovalStepTest.php",
+        "tests/Feature/Automation/ApprovalInboxApiTest.php",
+        "tests/Unit/Automation/ApprovalValidatorTest.php",
+        "tests/Feature/Automation/AutomationRouteGateTest.php"
+      ],
+      "seconds": 22.9,
+      "restored_identical": true
+    }
+  ]
+}

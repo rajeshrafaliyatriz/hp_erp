@@ -1,0 +1,15 @@
+PASS A1 8 processes claim one message: exactly one wins winners=1 results=lost,lost,WON,lost,lost,lost,lost,lost
+PASS A1 the row is `sending` with one claimer and one claim event state=sending claimed_by=racer-4212
+PASS A2 8 processes open the same key: exactly one row, one creator rows=1 created=1
+PASS A2 every process was handed the SAME message id ids=2
+PASS B a sender claimed the message and is in the middle of a send 
+PASS B after the kill the row is still `sending` (nothing cleaned up behind it) state=sending
+PASS B one dispatcher tick turns the orphan into `unknown`, not waiting and not failed state=unknown swept_unknown=1
+PASS B a second tick leaves it alone: an unknown outcome is never sent again 
+PASS cleanup: deleted its own 3 message rows; sentinel rows left in g2g_comm_message left=0
+ALL PASS (mysql, 202.47.117.220, 8 processes)
+
+real	0m30.934s
+user	0m0.046s
+sys	0m0.061s
+exit=0

@@ -1,0 +1,8 @@
+company               88        0        0        0        27       61        0
+signal_contact        11        0        0        0         2        9        0
+gtm_account           38        0        0        0         5       33        0
+signal               114        0        0        0         0      114        0
+lead                  12        0        0        0         0       12        0
+organization           1        0        0        0         1        0        0
+contact                9        0        0        0         0        9        0
+opportunity            0        0        0        0         0        0        0

@@ -4,6 +4,10 @@ namespace App\Http\Controllers\AI;
 
 use App\Domain\AI\Recommendations\RecommendationRepository;
 use App\Domain\AI\Support\AiAuditLogger;
+use App\Domain\SharedContext\ContextAssembler;
+use App\Domain\SharedContext\Rejected;
+use App\Services\Ai\AiRequestScope;
+use App\Services\Ai\KgAnchorResolver;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -41,6 +45,8 @@ class RecommendationController extends AiController
     public function __construct(
         private readonly RecommendationRepository $recommendations,
         private readonly AiAuditLogger $audit,
+        private readonly ContextAssembler $contextAssembler,
+        private readonly KgAnchorResolver $kgAnchorResolver,
     ) {
     }
 
@@ -193,7 +199,7 @@ class RecommendationController extends AiController
                     'to' => $outcome['status'],
                     'confidence' => $before['confidence'],
                     'note' => $validated['note'] ?? null,
-                ],
+                ] + $this->sharedContextForDecision($recommendation, $institute, $scope),
             ]);
 
             return $this->success($outcome['message'], [
@@ -202,6 +208,55 @@ class RecommendationController extends AiController
             ]);
         } catch (Throwable $exception) {
             return $this->handle($exception);
+        }
+    }
+
+    /**
+     * SHARED CONTEXT GRAPH — OBSERVABILITY ONLY, NOT AUTHORIZATION.
+     *
+     * Resolves `role`/`role_category`/`trace_id` and stamps them onto this
+     * decision's EXISTING audit payload — nothing more. This method does
+     * NOT gate, block, or authorize anything: every existing caller of
+     * `approve()`/`reject()`/`defer()` sees identical approve/reject/defer
+     * behavior before and after this method exists, for every role that
+     * already calls them today. Describing this endpoint as "role-based
+     * authorization", "access control", or "role-secure" is INCORRECT until
+     * a SEPARATE, separately-approved enforcement policy is designed,
+     * implemented and verified against real production role-usage data —
+     * none exists yet. See `docs/context-graph/SHARED_CONTEXT_CONTRACT_V1.md`'s
+     * fail-closed rule, which governs Graph RAG retrieval, not this logging
+     * step.
+     *
+     * Best-effort: any failure here must never block a decision from being
+     * recorded — on any exception, or on a `Rejected` result, the audit
+     * payload simply gains no extra fields.
+     *
+     * @return array<string, mixed>
+     */
+    private function sharedContextForDecision(string $recommendation, int $institute, AiRequestScope $scope): array
+    {
+        try {
+            $chain = $this->recommendations->explain($recommendation, $institute);
+            [$entityType, $entityId] = $this->kgAnchorResolver->signalEntityFor($chain['reasoning'], $institute);
+
+            $context = $this->contextAssembler->assemble([
+                ContextAssembler::SCOPE_KEY => $scope,
+                'task_id' => $recommendation,
+                'entity_type' => $entityType,
+                'entity_id' => $entityId,
+            ]);
+
+            if ($context instanceof Rejected) {
+                return [];
+            }
+
+            return array_filter([
+                'shared_context_role' => $context->role,
+                'shared_context_role_category' => $context->roleCategory,
+                'shared_context_trace_id' => $context->traceId,
+            ], static fn (mixed $value): bool => $value !== null);
+        } catch (Throwable) {
+            return [];
         }
     }
 }

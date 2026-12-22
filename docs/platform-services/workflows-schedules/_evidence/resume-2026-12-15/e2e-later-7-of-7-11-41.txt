@@ -1,0 +1,10 @@
+     tick exit=0 tick: {"schedules":{"due":1,"fired":1,"missed":0,"skipped":0},"events":{"events":0,"matched":0,"runs":0},"runs":{"claimed":1,"succeeded":1,"failed":0,"waiting":0,"skipped":0},"reaped":{"requeued":0,"f
+PASS the clock command exits cleanly                                                        expected=0 actual=0
+PASS the reminder ran once, on its own, and succeeded                                       expected=['succeeded'] actual=['succeeded']
+PASS ...and says why it ran                                                                 expected=True actual=True
+PASS the person holds the notice                                                            expected=['E2E reminder'] actual=['E2E reminder']
+PASS a once-only schedule is finished and off the due list                                  expected=(0, None) actual=(0, None)
+PASS the head archives the review                                                           expected=200 actual=200
+PASS an archived workflow is gone from view                                                 expected=404 actual=404
+
+7 checks, 7 passed, 0 FAILED

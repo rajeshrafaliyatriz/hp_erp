@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Crm;
 
 use App\Domain\Campaigns\CampaignLinks;
+use App\Domain\Crm\Geo\CrmPlace;
 use App\Domain\Crm\Leads\LeadAssigner;
 use App\Domain\Crm\Leads\LeadFactory;
 use App\Http\Controllers\Controller;
@@ -70,6 +71,9 @@ class PublicLeadCaptureController extends Controller
             'phone' => 'nullable|string|max:50',
             'company' => 'nullable|string|max:191',
             'message' => 'nullable|string|max:2000',
+            // Where the visitor is, as words (optional): resolved to a state and city when they name real ones; a visitor never sees ids.
+            'state' => 'nullable|string|max:100',
+            'city' => 'nullable|string|max:100',
         ]);
 
         if ($validator->fails()) {
@@ -131,6 +135,14 @@ class PublicLeadCaptureController extends Controller
         if ($campaign['id'] !== null) {
             $attributes['campaign_id'] = $campaign['id'];
         }
+        // The visitor's own words are stored as typed; where they name a state (and city) of the reference data, the ids are stored with them (GEO-CONTRACT 2.3: a create from
+        // words only). Nothing is invented: words that name no place store no ids, and a form that sends no place changes nothing.
+        foreach (['state', 'city'] as $word) {
+            if ($request->filled($word)) {
+                $attributes[$word] = mb_substr(trim((string) $request->input($word)), 0, 100);
+            }
+        }
+        $attributes = CrmPlace::forWrite('lead', array_intersect_key($attributes, ['state' => 1, 'city' => 1]), $attributes)['attributes'] + $attributes;
 
         LeadFactory::create($attributes, $tenantId, $assignedTo);
 

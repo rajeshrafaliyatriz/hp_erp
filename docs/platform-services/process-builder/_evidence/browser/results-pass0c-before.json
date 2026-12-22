@@ -1,0 +1,40 @@
+{
+  "started": "2026-12-15T08:37:12.643Z",
+  "departmentTab": {
+    "problems": {
+      "console": [],
+      "page": [],
+      "requests": []
+    },
+    "eyeFound": true,
+    "shotDetail": "D:\\dev\\pb-browser-2026-12-15\\before-department-detail-1440.png",
+    "tabs": [
+      "G2G",
+      "Main Dashboard",
+      "Organizational Management",
+      "Capability Intelligence",
+      "Talent Management",
+      "LMS",
+      "HRIT Management",
+      "Task Management",
+      "Actions",
+      "Back to Departments",
+      "Overview",
+      "Employees3",
+      "Job Roles",
+      "Process",
+      "Org Signals",
+      "Documents",
+      "Change HOD",
+      "Change Parent",
+      "Add description"
+    ],
+    "processTabFound": true,
+    "processTabText": "Home > Organization > Departments > PB Dept A1 PB Dept A1 Active PDA · Top-level department Actions Back to Departments HEAD HeadA PBTest PARENT Top-level EMPLOYEES 3 CREATED Dec 15, 2026 UPDATED Dec 15, 2026 Overview Employees 3 Job Roles Process Org Signals Documents Processes SOPs Policies Rules Processes (1) New Process ONBOARDING PB-07 probe 6 steps · 12/15/2026 Active · V1 Offer accepted Prepare workstation & access Department Head Share onboarding SOP Day-one orientation Department Head First week check-in Department Head Onboarding complete Runs",
+    "shotTab": "D:\\dev\\pb-browser-2026-12-15\\before-department-process-tab-1440.png",
+    "newButtonFound": true,
+    "newDialogText": "New Process Start from a template, or build a blank process from scratch. Name Category No category Description (optional) Cancel Create Process Close",
+    "shotNew": "D:\\dev\\pb-browser-2026-12-15\\before-department-new-process-1440.png"
+  },
+  "finished": "2026-12-15T08:39:03.362Z"
+}

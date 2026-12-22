@@ -1,0 +1,79 @@
+2026-12-09 16:47:06 (PC clock)
+lms:restructure-sidebar - APPLY on connection live
+LMS sidebar BEFORE (a row shows when the profile holds it and everything above it; the number is how many profiles see it)
+  LMS [4] order 4  seen by 34
+    Learning [74] order 1  seen by 33
+      Learning Dashboard [80] order 1  seen by 31
+      Learning Catalog [182] order 2  seen by 32
+      My Learning [209] order 3  seen by 32
+      My Assessment [301] order 4  seen by 10
+    Training & Records [75] order 2  seen by 33
+      Assignments [81] order 1  seen by 31
+      Sessions & Calendar [82] order 2  seen by 31
+      Certifications & Records [83] order 3  seen by 31
+      Capability Gap Inbox [475] order 3  seen by 23
+    Administration [76] order 3  seen by 29
+      Course Builder [84] order 1  seen by 29
+      Administration & Governance [85] order 2  seen by 29
+    Assesment library [77] order 4  (hidden)
+      Assessment List [86] order 1  seen by 0
+    Skill Assessment [78] order 5  (hidden)
+      Search skill [87] order 1  seen by 0
+      Self skill rating [88] order 2  seen by 0
+    Career Explorer [79] order 6  (hidden)
+      Career Awareness [89] order 1  seen by 0
+      Intrest Profiler [90] order 2  seen by 0
+      Knowing Yourself [91] order 3  seen by 0
+      Career Explorer [92] order 4  seen by 0
+    Assessments [155] order 7  seen by 23
+    Platform Services [327] order 8  (hidden)
+    Simulation Learning [481] order 9  seen by 7
+LMS sidebar AFTER (a row shows when the profile holds it and everything above it; the number is how many profiles see it)
+  LMS [4] order 4  seen by 34
+    Learn [74] order 1  seen by 33
+      Overview [80] order 1  seen by 31
+      My Learning [209] order 2  seen by 32
+      Learning Catalog [182] order 3  seen by 32
+      Sessions & Calendar [82] order 4  seen by 31
+      Certificates & Records [83] order 5  seen by 31
+      Simulation Learning [481] order 6  seen by 7
+      My Competency Assessment [301] order 7  seen by 10
+    Team Learning [new] order 2  seen by 0  NEW
+      Team Progress [new] order 1  seen by 0  NEW
+    Training Operations [75] order 3  seen by 33
+      Assignments [81] order 1  seen by 31
+      Capability Gap Inbox [475] order 2  seen by 23
+    Assesment library [77] order 4  (hidden)
+      Assessment List [86] order 1  seen by 0
+    Skill Assessment [78] order 5  (hidden)
+      Search skill [87] order 1  seen by 0
+      Self skill rating [88] order 2  seen by 0
+    Career Explorer [79] order 6  (hidden)
+      Career Awareness [89] order 1  seen by 0
+      Intrest Profiler [90] order 2  seen by 0
+      Knowing Yourself [91] order 3  seen by 0
+      Career Explorer [92] order 4  seen by 0
+    Administration [76] order 7  seen by 29
+      Course Builder [84] order 1  seen by 29
+      Administration & Governance [85] order 2  seen by 29
+    Platform Services [327] order 8  (hidden)
+    Competency Assessments [155] order 9  seen by 23
+Menu rows: 12 to rename / move / re-order, 2 to create, 3 already as wanted.
+    row 74 /module/lms/learning  menu_name: "Learning" -> "Learn"
+    row 80 /module/lms/learning/learning-dashboard  menu_name: "Learning Dashboard" -> "Overview"
+    row 209 /module/lms/learning/my-learning  sort_order: 3 -> 2
+    row 182 /module/lms/learning/learning-catalog  sort_order: 2 -> 3
+    row 82 /module/lms/training-and-records/sessions-and-calendar  parent_id: 75 -> 74, sort_order: 2 -> 4
+    row 83 /module/lms/training-and-records/certifications-and-records  menu_name: "Certifications & Records" -> "Certificates & Records", parent_id: 75 -> 74, sort_order: 3 -> 5
+    row 481 /module/lms/simulation-learning  parent_id: 4 -> 74, level: 2 -> 3, sort_order: 9 -> 6
+    row 301 /module/lms/learning/my-assessment  menu_name: "My Assessment" -> "My Competency Assessment", sort_order: 4 -> 7
+    row 75 /module/lms/training-and-records  menu_name: "Training & Records" -> "Training Operations", sort_order: 2 -> 3
+    row 475 /module/lms/training-and-records/capability-gap-inbox  sort_order: 3 -> 2
+    row 76 /module/lms/administration  sort_order: 3 -> 7
+    row 155 /module/lms/assessments  menu_name: "Assessments" -> "Competency Assessments", sort_order: 7 -> 9
+    NEW row /module/lms/team-learning "Team Learning" under /module/lms (level 2, order 2)
+    NEW row /module/lms/team-learning/team-progress "Team Progress" under /module/lms/team-learning (level 3, order 1)
+Profiles: 102 examined, 34 see some of the LMS today; 102 would keep every leaf as it is; 0 need Learn (0 row(s) turned on, 0 new view-only row(s)); 0 cannot be repaired without revealing something else or over an individual deny; 0 would newly see a leaf.
+Before-image saved to Docs/lms-audit/_evidence/db3-final/restructure-sidebar-20261209-111708-bc4d-before.json
+Summary saved to Docs/lms-audit/_evidence/db3-final/restructure-sidebar-20261209-111708-bc4d-summary.json
+DONE: 12 menu row(s) changed, 2 created, 0 right(s) turned on, 0 inserted. Running it again changes nothing. To undo: --rollback=Docs/lms-audit/_evidence/db3-final/restructure-sidebar-20261209-111708-bc4d-before.json --apply

@@ -3,9 +3,13 @@
 namespace App\Services\Lms;
 
 use App\Services\Competency\AssessmentScoringService;
+use App\Services\Competency\EvidenceRules;
+use App\Services\Competency\EvidenceSettings;
 use App\Services\Competency\ProficiencyService;
 use App\Services\Competency\RatingWriter;
 use App\Services\DeepSeekService;
+use App\Support\Competency\UsableCompetencies;
+use App\Support\Competency\UsableRatings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -86,12 +90,8 @@ class QuizScoringService
      */
     public function paperForCourse($courseId, $subInstituteId): ?object
     {
-        return DB::table('question_paper')
-            ->where('subject_id', $courseId)
-            ->where('sub_institute_id', $subInstituteId)
-            ->whereNull('deleted_at')
-            ->orderByDesc('id')
-            ->first();
+        // One definition of "the paper this course's learners are served": the gate's (Track EV-A).
+        return app(CourseAssessmentGate::class)->paperFor((int) $subInstituteId, (int) $courseId);
     }
 
     /**
@@ -458,47 +458,50 @@ TXT;
     /* ─── The result becoming a rating ──────────────────────────────────── */
 
     /**
-     * Turn a passed attempt into competency rating proposals.
+     * Turn a passed attempt into a decision, per mapped competency, and act on it: leave a proposal for HR, write the level, or record evidence only.
      *
-     * ── WHY A PROPOSAL AND NOT A DIRECT WRITE ───────────────────────────────
+     * ── WHO CHOOSES THE LEVEL (Track EV-A, 7 Dec 2026) ──────────────────────
      *
-     * The product decision is that an LMS quiz writes the rating without human
-     * review. AssessmentScoringService::approve() is the only path from a score
-     * to a rating and is deliberately gated on a person, on the stated grounds
-     * that a test result is evidence rather than a verdict.
+     * This method used to choose the level from the SCORE: 90 percent or more wrote level 5, on a course that was mapped to level 3. Two passes on live (90 and 100 percent on level-3
+     * courses) wait as pending proposals that say 5 for exactly that reason. It no longer chooses anything: EvidenceRules decides, from the course's mapped level, the cap (an assessment
+     * never writes level 5) and the organisation's evidence_mode. This method carries the decision out and RatingWriter - unchanged - still refuses to lower a level or to replace a
+     * person's own (manual) rating.
      *
-     * Both are satisfied by making the gate CONFIGURABLE rather than absent: a
-     * proposal is always written, and `lms_course_settings.auto_apply_rating`
-     * decides whether it is approved on the spot. The rule is turned off for
-     * that course by somebody who chose to, the proposal survives as the record
-     * of what happened, and a rating that turns out to be wrong can be traced
-     * to the attempt that caused it through `source_ref_id`.
+     * ── WHY A PROPOSAL AND NOT ALWAYS A DIRECT WRITE ────────────────────────
      *
-     * @return array{proposed:int, applied:int, competencies:array<int,int>}
+     * AssessmentScoringService::approve() is the only other path from a score to a rating and is deliberately gated on a person, on the stated grounds that a test result is evidence
+     * rather than a verdict. The gate is CONFIGURABLE rather than absent: evidence_mode `proposal` (the default, today's behaviour) leaves a pending proposal, `automatic` writes the
+     * level, `off` records evidence only. A course with `auto_apply_rating` on is automatic for that course. A proposal is the record of what happened either way, and a rating that turns
+     * out to be wrong can be traced to the attempt through `source_ref_id`.
+     *
+     * IDEMPOTENT: one proposal per (attempt, competency), so running it again for the same attempt adds nothing and writes nothing new (RatingWriter answers UNCHANGED for an equal level).
+     *
+     * @return array{proposed:int, applied:int, competencies:array<int,int>, decisions:array<int, array{decision:array, proposal_id:?int, written:int, held:string, items:array<int,string>}>}
      */
     public function proposeRatings(object $attempt, $subInstituteId, ?int $actorId): array
     {
+        $none = ['proposed' => 0, 'applied' => 0, 'competencies' => [], 'decisions' => []];
+
         // A failed attempt is evidence of not having learned it, which is not
         // the same as evidence of a level. Only a pass proposes anything.
         if (!$attempt->passed || $attempt->percent === null) {
-            return ['proposed' => 0, 'applied' => 0, 'competencies' => []];
+            return $none;
         }
 
-        if ((int) $attempt->questions < self::MIN_QUESTIONS_TO_RATE) {
-            return ['proposed' => 0, 'applied' => 0, 'competencies' => []];
-        }
+        $tenant = (int) $subInstituteId;
 
         $mappings = DB::table('course_competency_map')
             ->where('course_id', $attempt->course_id)
-            ->where('sub_institute_id', $subInstituteId)
+            ->where('sub_institute_id', $tenant)
             ->get(['competency_id', 'proficiency_level']);
 
         if ($mappings->isEmpty()) {
-            return ['proposed' => 0, 'applied' => 0, 'competencies' => []];
+            return $none;
         }
 
         $percent = (float) $attempt->percent;
-        $rating = $this->assessments->ratingFor($percent);
+        $settings = app(EvidenceSettings::class)->for($tenant);
+        $hidden = array_flip(UsableCompetencies::hiddenIds($tenant, $mappings->pluck('competency_id')->map(fn ($id) => (int) $id)->all()));
 
         $autoApply = (bool) DB::table('lms_course_settings')
             ->where('course_id', $attempt->course_id)
@@ -507,84 +510,138 @@ TXT;
         $proposed = 0;
         $applied = 0;
         $competencies = [];
+        $decisions = [];
 
         foreach ($mappings as $mapping) {
             $competencyId = (int) $mapping->competency_id;
             $competencies[] = $competencyId;
 
-            // `competency`, the same table CourseCompetencyMapController joins
-            // to - `name`, not `competency_name`.
-            $item = DB::table('competency')
-                ->where('id', $competencyId)
-                ->first(['id', 'name']);
-
-            /*
-             * The level this person is actually at, for the proposal's
-             * "current" column.
-             *
-             * This used to read a rating row keyed (kasba_type='competency',
-             * item_id) - the same non-existent shape applyRating used to write,
-             * so `current_rating` was ALWAYS null and every proposal read as a
-             * first-ever measurement. The real current value is the weighted
-             * roll-up, which is what the gap and every screen show.
-             */
-            $rollUp = app(ProficiencyService::class)
-                ->rollUp((int) $subInstituteId, (int) $attempt->user_id, [$competencyId]);
-
-            $currentLevel = $rollUp[$competencyId]['level'] ?? null;
-
-            $proposalId = DB::table('competency_assessment_rating_proposal')->insertGetId([
-                'sub_institute_id' => $subInstituteId,
-                // The LMS attempt, NOT a competency_assessment_attempt. The two
-                // id spaces overlap, which is why `source` exists on this table
-                // - without it this column would silently resolve to an
-                // unrelated row rather than fail.
-                'attempt_id' => $attempt->id,
-                'test_id' => $attempt->paper_id,
-                'user_id' => $attempt->user_id,
-                'subject_type' => 'employee',
-                'source' => self::RATING_SOURCE,
-                'kasba_type' => 'competency',
-                'item_id' => $competencyId,
-                'item_label' => $item->name ?? null,
-                'competency_id' => $competencyId,
+            $requiredLevel = $this->requiredLevelFor($tenant, (int) $attempt->user_id, $competencyId);
+            $decision = EvidenceRules::forAssessment($settings, [
+                'passed' => (bool) $attempt->passed,
+                'awaiting_review' => (int) $attempt->awaiting_review,
+                'pass_mark' => $attempt->passing_score !== null ? (int) $attempt->passing_score : null,
+                'percent' => $percent,
                 'questions' => (int) $attempt->questions,
-                'scored_percent' => $percent,
-                'proposed_rating' => $rating,
-                // The roll-up is a weighted mean and can be fractional; the
-                // column is a rating. Rounded rather than truncated so 2.8
-                // reads as 3 and not as 2.
-                'current_rating' => $currentLevel === null ? null : (int) round($currentLevel),
-                'status' => 'pending',
-                'created_at' => now(),
-                'updated_at' => now(),
+                'course_level' => $mapping->proficiency_level !== null ? (int) $mapping->proficiency_level : null,
+                'required_level' => $requiredLevel,
+                'course_auto_apply' => $autoApply,
+                'competency_usable' => !isset($hidden[$competencyId]),
             ]);
 
-            $proposed++;
+            $entry = ['decision' => $decision, 'proposal_id' => null, 'proposal_ids' => [], 'written' => 0, 'held' => '', 'items' => []];
+            $items = DB::table('competency_kasba_item')
+                ->where('sub_institute_id', $tenant)
+                ->where('competency_id', $competencyId)
+                ->get(['id', 'kasba_type', 'item_id', 'item_label']);
+            $citedRatings = $this->perItemRatings($attempt, $competencyId, $tenant);
+            $citedFacts = $this->perItemFacts($attempt, $competencyId, $tenant);
+            $targets = [];
 
-            if (!$autoApply) {
-                continue;
+            foreach ($items as $item) {
+                $itemId = (int) $item->id;
+                // Cited quizzes apply only to items with the minimum number of
+                // scored questions. A quiz with no citations is the explicit
+                // legacy/hand-authored fallback: the same band applies to all
+                // mapped items.
+                if ($citedRatings !== [] && !array_key_exists($itemId, $citedRatings)) {
+                    continue;
+                }
+
+                $rawTarget = $citedRatings[$itemId] ?? $decision['proposal_level'];
+                if ($rawTarget === null) {
+                    continue;
+                }
+
+                $target = EvidenceRules::cap((int) $rawTarget, $settings);
+                $target = $target === null ? null : min($target, (int) ($mapping->proficiency_level ?: $requiredLevel ?: EvidenceSettings::HARD_CAP));
+                if ($target === null) {
+                    continue;
+                }
+
+                [$proposalId, $created] = $this->proposal(
+                    $attempt,
+                    $tenant,
+                    $competencyId,
+                    $item,
+                    $target,
+                    $citedFacts[$itemId]['percent'] ?? $percent,
+                    $citedFacts[$itemId]['questions'] ?? (int) $attempt->questions
+                );
+                $entry['proposal_id'] ??= $proposalId;
+                $entry['proposal_ids'][$itemId] = $proposalId;
+                $targets[$itemId] = $target;
+                $proposed += $created ? 1 : 0;
             }
 
-            /*
-             * Which ratings a quiz may supersede is RatingWriter's decision, not
-             * this method's - it is the same question for every writer and was
-             * previously answered differently in three places. The short form:
-             * an assessor's judgement is never overwritten, a self-rating is,
-             * and a drop is left as a proposal.
-             */
-            $applied += $this->applyRating(
-                $proposalId,
-                $subInstituteId,
-                $attempt,
-                $competencyId,
-                $rating,
-                $percent,
-                $actorId
-            ) > 0 ? 1 : 0;
+            if ($decision['level'] !== null && $targets !== []) {
+                $result = $this->applyRating($entry['proposal_ids'], $tenant, $attempt, $competencyId, $percent, $actorId, $targets);
+                $entry['written'] = $result['written'];
+                $entry['items'] = $result['items'];
+                $entry['held'] = EvidenceRules::heldNote($result['items']);
+                $applied += $result['written'] > 0 ? 1 : 0;
+            }
+
+            $decisions[$competencyId] = $entry;
         }
 
-        return ['proposed' => $proposed, 'applied' => $applied, 'competencies' => $competencies];
+        return ['proposed' => $proposed, 'applied' => $applied, 'competencies' => $competencies, 'decisions' => $decisions];
+    }
+
+    /**
+     * The pending proposal for this attempt and capability item: the existing one, or a new one.
+     *
+     * @return array{0:int, 1:bool} [proposal id, created now]
+     */
+    private function proposal(object $attempt, int $tenant, int $competencyId, object $item, int $level, float $percent, int $questions): array
+    {
+        $existing = DB::table('competency_assessment_rating_proposal')
+            ->where('sub_institute_id', $tenant)
+            ->where('source', self::RATING_SOURCE)
+            ->where('attempt_id', $attempt->id)
+            ->where('user_id', $attempt->user_id)
+            ->where('kasba_item_id', (int) $item->id)
+            ->value('id');
+
+        if ($existing) {
+            return [(int) $existing, false];
+        }
+
+        $currentLevel = UsableRatings::scope(DB::table('competency_kasba_rating'))
+            ->where('sub_institute_id', $tenant)
+            ->where('user_id', $attempt->user_id)
+            ->where('kasba_item_id', (int) $item->id)
+            ->value('rating');
+
+        $id = (int) DB::table('competency_assessment_rating_proposal')->insertGetId([
+            'sub_institute_id' => $tenant,
+            // The LMS attempt, NOT a competency_assessment_attempt. The two
+            // id spaces overlap, which is why `source` exists on this table
+            // - without it this column would silently resolve to an
+            // unrelated row rather than fail.
+            'attempt_id' => $attempt->id,
+            'test_id' => $attempt->paper_id,
+            'user_id' => $attempt->user_id,
+            'subject_type' => 'employee',
+            'source' => self::RATING_SOURCE,
+            'kasba_type' => $item->kasba_type ?? null,
+            'kasba_item_id' => (int) $item->id,
+            'item_id' => $item->item_id ?? null,
+            'item_label' => $item->item_label ?? null,
+            'competency_id' => $competencyId,
+            'questions' => $questions,
+            'scored_percent' => $percent,
+            'proposed_rating' => $level,
+            // The roll-up is a weighted mean and can be fractional; the
+            // column is a rating. Rounded rather than truncated so 2.8
+            // reads as 3 and not as 2.
+            'current_rating' => $currentLevel === null ? null : (int) round($currentLevel),
+            'status' => 'pending',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return [$id, true];
     }
 
     /**
@@ -609,29 +666,30 @@ TXT;
      * (lms_question_master.kasba_item_id, written by the AI generator), each item
      * moves on its own evidence: answer the secure-coding questions well and the
      * code-review ones badly and those two items diverge, which is the entire
-     * reason capability is modelled per item rather than per competency.
+     * reason capability is modelled per item rather than per competency. An item
+     * is never written above the level EvidenceRules allowed for the competency.
      *
      * When no question cites anything — every hand-authored quiz today — the
      * only honest reading of one percentage is "this much of the competency as a
      * whole", so every item under it moves together.
+     *
+     * @return array{written:int, items:array<int,string>}
      */
     private function applyRating(
-        int $proposalId,
-        $subInstituteId,
+        array $proposalIds,
+        int $tenant,
         object $attempt,
         int $competencyId,
-        int $rating,
         float $percent,
-        ?int $actorId
-    ): int {
-        $perItem = $this->perItemRatings($attempt, $competencyId, $subInstituteId);
-
+        ?int $actorId,
+        array $targets
+    ): array {
         $result = $this->ratings->writeCompetency([
-            'tenant' => (int) $subInstituteId,
+            'tenant' => $tenant,
             'user_id' => (int) $attempt->user_id,
             'competency_id' => $competencyId,
             'course_id' => (int) $attempt->course_id,
-            'rating' => $rating,
+            'rating' => max($targets),
             'source' => self::RATING_SOURCE,
             'assessor_id' => $actorId,
             'source_ref_id' => (int) $attempt->id,
@@ -643,25 +701,60 @@ TXT;
             // Auto-apply raises; a drop stays a proposal for a person to decide.
             // See RatingWriter's header for why.
             'allow_lower' => false,
-        ], $perItem);
+        ], $targets);
 
-        DB::table('competency_assessment_rating_proposal')->where('id', $proposalId)->update([
-            // Only claim it was applied if something actually moved. A proposal
-            // marked approved when every item was skipped is a lie the review
-            // queue would then hide, because it filters to pending.
-            'status' => $result['written'] > 0 ? 'approved' : 'pending',
-            'decided_by' => $result['written'] > 0 ? $actorId : null,
-            'decided_at' => $result['written'] > 0 ? now() : null,
-            'note' => $result['written'] > 0
-                ? sprintf(
-                    'Applied automatically to %d capability item(s): this course has auto_apply_rating on.',
-                    $result['written']
-                )
-                : 'Not applied automatically - every capability item was either set by an assessor or already at or above this level.',
-            'updated_at' => now(),
-        ]);
+        foreach ($proposalIds as $itemId => $proposalId) {
+            $outcome = $result['items'][$itemId] ?? RatingWriter::UNCHANGED;
+            DB::table('competency_assessment_rating_proposal')->where('id', $proposalId)->update([
+                'status' => in_array($outcome, [RatingWriter::WRITTEN, RatingWriter::UNCHANGED], true) ? 'auto_applied' : 'pending',
+                'decided_by' => null,
+                'decided_at' => now(),
+                'note' => in_array($outcome, [RatingWriter::WRITTEN, RatingWriter::UNCHANGED], true)
+                    ? 'Automatically applied/evaluated from a passed course quiz; no approval click was required.'
+                    : 'Exception: an existing protected rating prevented automatic application; a person must review it.',
+                'updated_at' => now(),
+            ]);
+        }
 
-        return $result['written'];
+        return ['written' => (int) $result['written'], 'items' => $result['items']];
+    }
+
+    /**
+     * A course mapping may intentionally omit its level. In that case the
+     * employee's current job-role requirement is the only defensible ceiling.
+     * The live schema is not identical to every SQLite test world, so an
+     * unavailable legacy table means "no role target", never an invented one.
+     */
+    private function requiredLevelFor(int $tenant, int $userId, int $competencyId): ?int
+    {
+        try {
+            $user = DB::table('tbluser')
+                ->where('id', $userId)
+                ->where('sub_institute_id', $tenant)
+                ->first(['jobtitle_id', 'allocated_standards']);
+
+            if (!$user) {
+                return null;
+            }
+
+            $roleId = (int) ($user->jobtitle_id ?? 0);
+            if ($roleId < 1 && preg_match('/\d+/', (string) ($user->allocated_standards ?? ''), $match)) {
+                $roleId = (int) $match[0];
+            }
+            if ($roleId < 1) {
+                return null;
+            }
+
+            $level = DB::table('jobrole_competency_map')
+                ->where('sub_institute_id', $tenant)
+                ->where('jobrole_id', $roleId)
+                ->where('competency_id', $competencyId)
+                ->value('required_proficiency');
+
+            return $level !== null && (int) $level > 0 ? (int) $level : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -676,6 +769,14 @@ TXT;
      * @return array<int,int>
      */
     private function perItemRatings(object $attempt, int $competencyId, $subInstituteId): array
+    {
+        $facts = $this->perItemFacts($attempt, $competencyId, $subInstituteId);
+
+        return array_map(fn (array $fact): int => $fact['rating'], $facts);
+    }
+
+    /** @return array<int,array{rating:int,percent:float,questions:int}> */
+    private function perItemFacts(object $attempt, int $competencyId, $subInstituteId): array
     {
         $rows = DB::table('lms_quiz_response as r')
             ->join('lms_question_master as q', 'q.id', '=', 'r.question_id')
@@ -705,9 +806,12 @@ TXT;
                 continue;
             }
 
-            $perItem[(int) $itemId] = $this->assessments->ratingFor(
-                round(((float) $responses->sum('score') / $max) * 100, 2)
-            );
+            $percent = round(((float) $responses->sum('score') / $max) * 100, 2);
+            $perItem[(int) $itemId] = [
+                'rating' => $this->assessments->ratingFor($percent),
+                'percent' => $percent,
+                'questions' => $responses->count(),
+            ];
         }
 
         return $perItem;

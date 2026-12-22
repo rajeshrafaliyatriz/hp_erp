@@ -32,7 +32,8 @@ class RunOpportunityResearchJob implements ShouldQueue
         public readonly ?string $productKey = null,
         public readonly ?array $regions = null,
         public readonly ?string $offerId = null,
-        public readonly string $customerModel = 'b2b'
+        public readonly string $customerModel = 'b2b',
+        public readonly bool $contextAssigned = true
     ) {
         $this->onQueue((string) config('signals.queue', 'signals'));
     }
@@ -40,7 +41,7 @@ class RunOpportunityResearchJob implements ShouldQueue
     public function handle(OpportunityResearcher $researcher): void
     {
         try {
-            $researcher->run($this->tenantId, 'manual', $this->userId, $this->company, $this->runId, $this->custom, $this->productKey, $this->regions, $this->offerId, $this->customerModel);
+            $researcher->run($this->tenantId, 'manual', $this->userId, $this->company, $this->runId, $this->custom, $this->productKey, $this->regions, $this->offerId, $this->customerModel, $this->contextAssigned);
         } finally {
             Cache::forget("signals:research-pending:{$this->tenantId}");
         }

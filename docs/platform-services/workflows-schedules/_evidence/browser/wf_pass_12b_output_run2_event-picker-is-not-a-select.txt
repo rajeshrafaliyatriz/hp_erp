@@ -1,0 +1,11 @@
+PASS "Add a step" offers "Ask someone to approve" among the steps, with its one-line help | Ask someone to approve Asks a person (or anyone holding a role) to approve or reject. The workflow waits for the answer, with no time limit, and carries on when they approve; a rejection stops it ther
+PASS choosing it draws its fields in plain words | all five fields are there
+PASS for a workflow about nobody, "Who decides" offers a person and a role, and never Me, the person it is about, or a department | ["A specific person","Everyone with a role"]
+PASS the controls are what they are: a multi-line box, a one-line box, a number box, and an on/off switch | {"details":"textarea:textarea","title":"input:text","hours":"input:number","reason":"input:checkbox:switch"}
+PASS a role can be chosen, and the sentence under "What should happen?" says it in words | When someone presses Run, ask an HR manager to approve.
+FAIL for a workflow about a person who joins, "Who decides" ALSO offers their manager and their department head, and still nothing else | no "joins" event offered
+FAIL filling it (their manager, a title, details, a reminder, a reason needed): the sentence says it in words | locator.selectOption: Timeout 30000ms exceeded.
+FAIL Save and switch on makes it, and the list shows it on | the drawer stayed open:  workflow runs. Remind them after (hours) Leave 0 for no reminder. A reminder is one in-app notice. From 0 to 720. A reason is needed to reject Add a condition to this step Add a step More options Try it Nothing is saved or sent while you look. 2 things are still to do Choose what has to happen for this workflow to start. What they are asked is needed. Cancel Save as draft Save and switch on Close
+FAIL the server stored an approval step with exactly the words chosen | not in the list: {"success":true,"message":"OK","data":{"rows":[],"total":0,"page":1,"per_page":25,"has_more":false,"now":"2026-12-15T12:01:47Z"},"errors":null}
+RESULTS 5 pass, 4 fail
+PROBLEMS {"console":[],"page":[],"requests":[]}

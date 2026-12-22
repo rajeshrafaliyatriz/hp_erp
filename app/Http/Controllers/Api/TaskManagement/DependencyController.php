@@ -4,6 +4,11 @@ namespace App\Http\Controllers\Api\TaskManagement;
 
 use App\Http\Controllers\Api\TaskManagement\Concerns\BuildsProjectOptions;
 use App\Http\Controllers\Controller;
+use App\Services\TaskManagement\DependencyScheduleRules;
+use App\Services\TaskManagement\LinkedTaskService;
+use App\Services\TaskManagement\ProjectVisibility;
+use App\Services\TaskManagement\SupportProjects;
+use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +36,10 @@ class DependencyController extends Controller
         if ($validator->fails()) return $this->validationError($validator);
 
         $query = $this->dependencyQuery($context);
+        // A dependency of a Support Project this viewer may not see is not listed (CONTRACT D12), with or without the project filter: a filter on a hidden project answers like
+        // a filter on a project that is not there, which is an empty list.
+        $visibility = ProjectVisibility::for($context['user_id'], $context['sub_institute_id']);
+        $visibility->whereNoneHidden($query, ['d.project_id', 'project.id']);
         // FILTERED ON THE STORED COLUMN, not the join. The migration justified
         // the column by saying it "earns its place by being usable in a WHERE
         // clause" — until now it was not used in one. Rows written before the
@@ -65,13 +74,14 @@ class DependencyController extends Controller
 
         $taskIds = $dependencies->flatMap(fn ($item) => [$item['predecessor']['id'], $item['successor']['id']])->unique()->values();
         $tasks = $this->taskNodes($context, $taskIds->all());
-        $milestones = DB::table('task_management_milestones as m')
+        $milestoneQuery = DB::table('task_management_milestones as m')
             ->join('task_management_projects as p', 'p.id', '=', 'm.project_id')
             ->leftJoin('task_management_workstreams as w', 'w.id', '=', 'm.workstream_id')
             ->where('m.sub_institute_id', $context['sub_institute_id'])->where('m.syear', $context['syear'])
             ->when($request->filled('project_id'), fn ($q) => $q->where('m.project_id', $request->integer('project_id')))
-            ->orderBy('m.target_date')->select('m.*', 'p.name as project_name', 'w.name as workstream_name')->get();
-        $milestones = $this->withMilestoneCounts($context, $milestones);
+            ->orderBy('m.target_date')->select('m.*', 'p.name as project_name', 'w.name as workstream_name');
+        $visibility->whereVisible($milestoneQuery, 'p');
+        $milestones = $this->withMilestoneCounts($context, $milestoneQuery->get());
 
         $blocking = $dependencies->filter(fn ($item) => $item['blocking'])->count();
         $atRisk = $tasks->filter(fn ($task) => $task['at_risk'])->count();
@@ -103,6 +113,7 @@ class DependencyController extends Controller
         $successor = $request->integer('successor_task_id');
         if ($predecessor === $successor) return response()->json(['status' => 0, 'message' => 'A task cannot depend on itself.'], 422);
         if (!$this->validTasks($context, [$predecessor, $successor])) return response()->json(['status' => 0, 'message' => 'One or more selected tasks are invalid.'], 422);
+        if (($ongoing = $this->ongoingRefusal($context, [$predecessor, $successor])) !== null) return response()->json(['status' => 0, 'message' => $ongoing], 422);
         if (!$this->shareProject($context, $predecessor, $successor)) return response()->json(['status' => 0, 'message' => 'Dependencies require two tasks from the same project.'], 422);
         if ($this->createsCycle($context, $predecessor, $successor)) return response()->json(['status' => 0, 'message' => 'This dependency would create a cycle.'], 422);
         // DUPLICATES USED TO RETURN 500. The unique index
@@ -132,6 +143,8 @@ class DependencyController extends Controller
         $successor = $request->integer('successor_task_id');
         if ($predecessor === $successor || !$this->validTasks($context, [$predecessor, $successor]))
             return response()->json(['status' => 0, 'message' => 'Invalid dependency tasks.'], 422);
+        if (($ongoing = $this->ongoingRefusal($context, [$predecessor, $successor])) !== null)
+            return response()->json(['status' => 0, 'message' => $ongoing], 422);
         if (!$this->shareProject($context, $predecessor, $successor))
             return response()->json(['status' => 0, 'message' => 'Dependencies require two tasks from the same project.'], 422);
         if ($this->createsCycle($context, $predecessor, $successor, $id))
@@ -170,20 +183,24 @@ class DependencyController extends Controller
         $context = $this->context($request);
         if (!is_array($context)) return $context;
 
-        $milestones = DB::table('task_management_milestones as m')
+        $milestoneQuery = DB::table('task_management_milestones as m')
             ->join('task_management_projects as p', 'p.id', '=', 'm.project_id')
             ->leftJoin('task_management_workstreams as w', 'w.id', '=', 'm.workstream_id')
             ->where('m.sub_institute_id', $context['sub_institute_id'])->where('m.syear', $context['syear'])
             ->when($request->filled('project_id'), fn ($q) => $q->where('m.project_id', $request->integer('project_id')))
-            ->orderBy('m.target_date')->select('m.*', 'p.name as project_name', 'w.name as workstream_name')->get();
+            ->orderBy('m.target_date')->select('m.*', 'p.name as project_name', 'w.name as workstream_name');
+        // The milestones of a Support Project the viewer may not see are not listed (CONTRACT D12).
+        ProjectVisibility::for($context['user_id'], $context['sub_institute_id'])->whereVisible($milestoneQuery, 'p');
+        $milestones = $milestoneQuery->get();
 
         return response()->json(['status' => 1, 'message' => 'Milestones retrieved successfully.', 'data' => [
             'milestones' => $this->withMilestoneCounts($context, $milestones),
             'options' => [
                 'projects' => $this->projectOptions($context),
-                'workstreams' => DB::table('task_management_workstreams as w')
+                'workstreams' => tap(DB::table('task_management_workstreams as w')
                     ->join('task_management_projects as p', 'p.id', '=', 'w.project_id')
-                    ->where('p.sub_institute_id', $context['sub_institute_id'])->where('p.syear', $context['syear'])
+                    ->where('p.sub_institute_id', $context['sub_institute_id'])->where('p.syear', $context['syear']),
+                    fn ($q) => ProjectVisibility::for($context['user_id'], $context['sub_institute_id'])->whereVisible($q, 'p'))
                     ->orderBy('w.name')->select('w.id', 'w.name', 'w.project_id')->get(),
                 // The legal vocabulary comes from the server. A form that
                 // hardcodes its own list is one release away from posting a
@@ -260,6 +277,7 @@ class DependencyController extends Controller
         if ($validator->fails()) return $this->validationError($validator);
         if (!$this->validProject($context, $request->integer('project_id')))
             return response()->json(['status' => 0, 'message' => 'Project not found.'], 422);
+        if (($refusal = $this->milestoneRefusal($context, $request->integer('project_id'))) !== null) return $refusal;
         $id = DB::table('task_management_milestones')->insertGetId($this->milestonePayload($request, $context) + [
             'created_by' => $context['user_id'], 'created_at' => now(), 'updated_at' => now(),
         ]);
@@ -278,6 +296,11 @@ class DependencyController extends Controller
         // in this tenant while pointing across the boundary.
         if (!$this->validProject($context, $request->integer('project_id')))
             return response()->json(['status' => 0, 'message' => 'Project not found.'], 422);
+        // Project authority over the project it is in now AND the one it is moving to (DT-26).
+        $current = DB::table('task_management_milestones')->where('id', $id)->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])->value('project_id');
+        foreach (array_unique(array_filter([$current ? (int) $current : null, $request->integer('project_id')])) as $projectId) {
+            if (($refusal = $this->milestoneRefusal($context, (int) $projectId)) !== null) return $refusal;
+        }
         $updated = DB::table('task_management_milestones')->where('id', $id)
             ->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])
             ->update($this->milestonePayload($request, $context) + ['updated_by' => $context['user_id'], 'updated_at' => now()]);
@@ -289,10 +312,41 @@ class DependencyController extends Controller
     {
         $context = $this->context($request);
         if (!is_array($context)) return $context;
+        $current = DB::table('task_management_milestones')->where('id', $id)->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])->value('project_id');
+        if ($current && ($refusal = $this->milestoneRefusal($context, (int) $current)) !== null) return $refusal;
         $deleted = DB::table('task_management_milestones')->where('id', $id)
             ->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])->delete();
         if (!$deleted) return response()->json(['status' => 0, 'message' => 'Milestone not found.'], 404);
         return response()->json(['status' => 1, 'message' => 'Milestone deleted successfully.']);
+    }
+
+    /**
+     * WHO MAY CHANGE A MILESTONE (CONTRACT DT-26). The milestone routes asked for a privileged role and nothing about the project, so any privileged person could move any project's
+     * milestone and, the other way round, the people who RUN a Support Project could not. The rule is now written HERE, for every project, so the route's role gate can be widened without
+     * widening what a person may do:
+     *   - a TASK_PRIVILEGED person may, as before (a main project's milestone and a Support Project's alike);
+     *   - the creator, manager or sponsor of a SUPPORT project may change that project's milestones;
+     *   - nobody else, and nobody at all for a main project unless privileged.
+     * While the route still carries `task.permission:milestone.manage` (a privileged role) this check never refuses anybody the middleware let in. null = allowed, otherwise the answer to send.
+     */
+    private function milestoneRefusal(array $context, int $projectId)
+    {
+        if ($projectId <= 0) return null;
+
+        $user = (int) $context['user_id'];
+        if (SubjectAuthority::userSatisfies($user, SubjectAuthority::TASK_PRIVILEGED)) return null;
+
+        if (SupportProjects::ready()) {
+            $project = DB::table('task_management_projects')->where('id', $projectId)
+                ->where('sub_institute_id', $context['sub_institute_id'])->where('syear', $context['syear'])
+                ->first(['id', 'project_kind', 'created_by', 'manager_id', 'sponsor_id']);
+            if ($project && SupportProjects::isSupport($project) && $user > 0
+                && in_array($user, [(int) $project->created_by, (int) $project->manager_id, (int) $project->sponsor_id], true)) {
+                return null;
+            }
+        }
+
+        return response()->json(['status' => 0, 'message' => 'You do not have permission to change the milestones of this project.'], 403);
     }
 
     private function dependencyQuery(array $context)
@@ -383,49 +437,20 @@ class DependencyController extends Controller
      */
     private function schedule(object $row): array
     {
-        $type = strtoupper((string) $row->dependency_type) ?: 'FS';
-        $lag = (int) $row->lag_days;
-
-        $anchorsOnStart = in_array($type, ['SS', 'SF'], true);
-        $anchor = $anchorsOnStart ? $row->predecessor_start_date : $row->predecessor_due_date;
-
-        if (!$anchor) {
-            return [
-                'type' => $type, 'lag_days' => $lag, 'target_field' => null,
-                'implied_date' => null, 'current_date' => null, 'violates' => false,
-                'reason' => $anchorsOnStart
-                    ? 'This relationship is measured from the predecessor\'s planned start date, which has not been set.'
-                    : 'The predecessor has no due date, so no date can be implied.',
-            ];
-        }
-
-        // FS is the only one with an implicit +1: "starts after it finishes"
-        // means the next day, not the same day.
-        $offset = $lag + ($type === 'FS' ? 1 : 0);
-        $implied = Carbon::parse($anchor)->addDays($offset)->toDateString();
-
-        // FS and SS drive the successor's START; FF and SF drive its DUE date.
-        $targetField = in_array($type, ['FS', 'SS'], true) ? 'planned_start_date' : 'due_date';
-        $current = $targetField === 'due_date' ? $row->successor_due_date : $row->successor_start_date;
-
-        return [
-            'type' => $type,
-            'lag_days' => $lag,
-            'target_field' => $targetField,
-            'implied_date' => $implied,
-            'current_date' => $current,
-            // Only a date EARLIER than implied breaks the relationship. Starting
-            // later than required is a delay, not a contradiction.
-            'violates' => $current !== null && $current < $implied,
-            'reason' => $current === null
-                ? 'The successor has no ' . ($targetField === 'due_date' ? 'due date' : 'planned start date') . ' set yet.'
-                : null,
-        ];
+        // The arithmetic moved, unchanged, to DependencyScheduleRules so the Gantt's dependency lines are computed by the same code; its output is pinned by
+        // tests/Feature/SupportProjects/DependencySchedulePinTest.php.
+        return DependencyScheduleRules::schedule(
+            $row->dependency_type, (int) $row->lag_days,
+            $row->predecessor_start_date, $row->predecessor_due_date, $row->successor_start_date, $row->successor_due_date
+        );
     }
 
     private function taskNodes(array $context, array $ids)
     {
         if (!$ids) return collect();
+        // Where each task came from (CONTRACT C10.1), in one query.
+        $sources = app(LinkedTaskService::class)->describeMany($context['sub_institute_id'], array_map('intval', $ids));
+
         return DB::table('task as t')->leftJoin('tbluser as u', 'u.id', '=', 't.task_allocated_to')
             // LEFT join: a task whose assignee has no department still
             // appears on the map, it simply carries no department.
@@ -457,6 +482,7 @@ class DependencyController extends Controller
                 DB::raw("TRIM(CONCAT_WS(' ', u.first_name, u.middle_name, u.last_name)) as assignee"))->get()
             ->map(fn ($task) => [
                 'id' => (string) $task->id, 'title' => $task->title, 'status' => $task->status,
+                'source' => $sources[(int) $task->id] ?? null,
                 'priority' => $task->priority, 'due_date' => $task->due_date,
                 'planned_start_date' => $task->planned_start_date, 'project' => $task->project ?: 'Unassigned',
                 'project_id' => $task->project_id ? (string) $task->project_id : null,
@@ -480,11 +506,34 @@ class DependencyController extends Controller
 
     private function taskOptions(array $context)
     {
-        return DB::table('task as t')->leftJoin('task_management_project_tasks as pt', 'pt.task_id', '=', 't.id')
+        $query = DB::table('task as t')->leftJoin('task_management_project_tasks as pt', 'pt.task_id', '=', 't.id')
             ->where('t.sub_institute_id', $context['sub_institute_id'])->where('t.syear', $context['syear'])
-            ->whereNull('t.deleted_at')->orderByDesc('t.id')->limit(500)
+            // A responsibility can neither wait for other work nor hold it up (it never finishes): it is never offered.
+            ->whereNull('t.deleted_at')->whereRaw(LinkedTaskService::notOngoingSql('t'))->orderByDesc('t.id')->limit(500)
             ->groupBy('t.id', 't.task_title', 't.status', 't.task_date')
-            ->select('t.id', 't.task_title as title', 't.status', 't.task_date as due_date', DB::raw('MIN(pt.project_id) as project_id'))->get();
+            ->select('t.id', 't.task_title as title', 't.status', 't.task_date as due_date', DB::raw('MIN(pt.project_id) as project_id'));
+        // A task filed in a Support Project the viewer may not see is not offered: its title and its project id would name that project (Docs/support-projects/CONTRACT.md D12; found by
+        // the permission matrix, case VIS-03, 16 Dec 2026). A task that is in no project, or only in projects the viewer may see, is offered as before.
+        ProjectVisibility::for($context['user_id'], $context['sub_institute_id'])->whereNoneHidden($query, ['pt.project_id']);
+        $rows = $query->get();
+
+        $sources = app(LinkedTaskService::class)->describeMany($context['sub_institute_id'], $rows->pluck('id')->map(fn ($i) => (int) $i)->all());
+        foreach ($rows as $row) {
+            $row->source = $sources[(int) $row->id] ?? null;
+        }
+
+        return $rows;
+    }
+
+    /** The sentence to answer with when either end of an edge is an ongoing responsibility (it never finishes, so it would block or be blocked for ever); null = no objection. */
+    private function ongoingRefusal(array $context, array $taskIds): ?string
+    {
+        foreach (array_unique($taskIds) as $taskId) {
+            $refusal = app(LinkedTaskService::class)->ongoingRefusal($context['sub_institute_id'], (int) $taskId, 'dependency');
+            if ($refusal !== null) return $refusal;
+        }
+
+        return null;
     }
 
     /**

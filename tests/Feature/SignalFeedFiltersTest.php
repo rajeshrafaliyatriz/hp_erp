@@ -43,6 +43,9 @@ class SignalFeedFiltersTest extends TestCase
      */
     private const ORIGIN_MAIN_ITEM_KEYS = ['product_key', 'offer_id', 'customer_model', 'region_scope', 'icp_version', 'import_source', 'created_at', 'run_started_at', 'sources'];
 
+    /** Additive keys that arrived after this guard was written (source identity, Market Context, found_via, ingestion origin) plus the connector origin block. */
+    private const CONNECTOR_ITEM_KEYS = ['product_match_basis', 'connector', 'context', 'found_via', 'ingestion_platform', 'ingestion_type', 'possible_duplicate_of', 'source_label', 'source_provider', 'source_ref', 'source_type', 'updated_at'];
+
     private const OLD_SUMMARY_KEYS = ['total', 'new', 'high_priority', 'follow_up', 'immediate', 'watchlist', 'market_intelligence', 'competitor_intelligence', 'expired', 'samples'];
 
     private const OLD_FILTER_KEYS = ['claim_levels', 'fetch_levels', 'business_fits', 'products', 'pipeline_statuses', 'categories', 'kinds', 'report_dates'];
@@ -205,7 +208,7 @@ class SignalFeedFiltersTest extends TestCase
         $this->assertEqualsCanonicalizing(self::OLD_SUMMARY_KEYS, array_keys($body['summary']));
         $this->assertEqualsCanonicalizing(array_merge(self::OLD_FILTER_KEYS, ['review_reasons', 'date_statuses']), array_keys($body['filters']));
         foreach ($body['data'] as $item) {
-            $this->assertEqualsCanonicalizing(array_merge(self::OLD_ITEM_KEYS, self::NEW_ITEM_KEYS, self::ORIGIN_MAIN_ITEM_KEYS), array_keys($item));
+            $this->assertEqualsCanonicalizing(array_merge(self::OLD_ITEM_KEYS, self::NEW_ITEM_KEYS, self::ORIGIN_MAIN_ITEM_KEYS, self::CONNECTOR_ITEM_KEYS), array_keys($item));
         }
     }
 

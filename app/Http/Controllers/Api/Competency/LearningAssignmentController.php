@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
+use App\Support\Competency\CompetencyNames;
+use App\Services\Events\EventRecorder;
+use App\Services\Lms\EnrolmentWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -18,8 +21,9 @@ use Illuminate\Support\Facades\Validator;
  * assigned_by, approval workflow). Courses come from `sub_std_map`, the same
  * catalog LmsCourseEnrollController joins against.
  *
- * Every row this controller writes is tagged source='competency', and every
- * read filters on it, so LMS-owned assignments and competency-owned ones stay
+ * Manual rows this controller writes are tagged source='competency'. Automatic
+ * gap rows use source='capability_gap'; both are competency-owned and must be
+ * visible in the same Learning assignments screen. LMS-owned assignments stay
  * separate even though they share a table. `lms_course_enroll` is deliberately
  * NOT used here - that table records a learner enrolling themselves, which is a
  * different action from a manager assigning learning to close a competency gap.
@@ -30,6 +34,7 @@ class LearningAssignmentController extends Controller
 
     private const TABLE = 'lms_assignments';
     private const SOURCE = 'competency';
+    private const SOURCES = ['competency', 'capability_gap'];
 
     private const STATUSES = ['Not Started', 'In Progress', 'Completed', 'Overdue'];
     private const TYPES = ['Mandatory', 'Optional', 'Recommended'];
@@ -49,8 +54,13 @@ class LearningAssignmentController extends Controller
         $query = DB::table(self::TABLE . ' as a')
             ->leftJoin('sub_std_map as c', 'c.id', '=', 'a.course_id')
             ->where('a.sub_institute_id', $sid)
-            ->where('a.source', self::SOURCE)
+            ->whereIn('a.source', self::SOURCES)
             ->whereNull('a.deleted_at');
+
+        // QF22: a person sees the learning assigned to THEM; the readers see all. The filters below are ANDed after this, so `employee_id` cannot widen it.
+        if (!$this->competencyReadsEveryone($context)) {
+            $query->where('a.user_id', (int) ($context['user_id'] ?? 0));
+        }
 
         if ($status = $this->activeFilter($request->input('status'))) {
             $query->where('a.status', $status);
@@ -94,14 +104,14 @@ class LearningAssignmentController extends Controller
                 ->pluck('title', 'id')->all();
         }
 
-        $competencyNames = [];
-        $competencyIds = $rows->pluck('competency_id')->filter()->unique()->all();
-        if ($competencyIds) {
-            $competencyNames = DB::table('s_users_skills')
-                ->whereIn('id', $competencyIds)->pluck('title', 'id')->all();
-        }
+        // QF3: names are resolved per ROW inside this organisation (competency or skill, by when the row was saved), not by a bare-id skills lookup. An assignment
+        // made by hand holds a skill id; one made by the gap responder holds a competency id - see CompetencyNames.
+        $competencyNames = CompetencyNames::resolveMany(
+            (int) $sid,
+            $rows->map(fn ($r) => ['id' => $r->competency_id, 'saved_at' => $r->created_at ?? null])->all()
+        );
 
-        $data = $rows->map(function ($r) use ($users, $planTitles, $competencyNames) {
+        $data = $rows->map(function ($r, $i) use ($users, $planTitles, $competencyNames) {
             $employee = $r->user_id ? ($users[$r->user_id] ?? null) : null;
 
             return [
@@ -124,7 +134,7 @@ class LearningAssignmentController extends Controller
                 'development_plan_id' => $r->development_plan_id ? (int) $r->development_plan_id : null,
                 'plan_title'          => $r->development_plan_id ? ($planTitles[$r->development_plan_id] ?? null) : null,
                 'competency_id'       => $r->competency_id ? (int) $r->competency_id : null,
-                'competency_name'     => $r->competency_id ? ($competencyNames[$r->competency_id] ?? null) : null,
+                'competency_name'     => $r->competency_id ? ($competencyNames[$i] ?? null) : null,
             ];
         })->all();
 
@@ -227,8 +237,27 @@ class LearningAssignmentController extends Controller
         $courseName = DB::table('sub_std_map')->where('id', $request->input('course_id'))->value('display_name');
 
         $rows = [];
+        $createdIds = [];
         foreach ($targets as $userId) {
-            $rows[] = [
+            $existing = DB::table(self::TABLE)
+                ->where('sub_institute_id', $sid)
+                ->where('user_id', $userId)
+                ->where('course_id', (int) $request->input('course_id'))
+                ->whereNull('deleted_at')
+                ->first(['id']);
+
+            if ($existing) {
+                // Every non-deleted status is the same assignment fact. Repair
+                // a missing learner enrolment without creating a duplicate.
+                app(EnrolmentWriter::class)->ensureEnrolment(
+                    (int) $userId,
+                    (int) $request->input('course_id'),
+                    (int) $sid,
+                );
+                continue;
+            }
+
+            $row = [
                 'sub_institute_id'    => $sid,
                 'user_id'             => $userId,
                 'course_id'           => (int) $request->input('course_id'),
@@ -246,9 +275,42 @@ class LearningAssignmentController extends Controller
                 'created_at'          => now(),
                 'updated_at'          => now(),
             ];
+            $rows[] = $row;
+
+            // insertGetId per row, not a bulk insert() - the graph projection
+            // below needs each row's own id to key its edge on (see
+            // Neo4jProjector::projectLearningAssignment()'s own reasoning for
+            // why that id cannot be substituted with a (user, course) lookup).
+            $createdIds[$userId] = DB::table(self::TABLE)->insertGetId($row);
+            app(EnrolmentWriter::class)->ensureEnrolment(
+                (int) $userId,
+                (int) $request->input('course_id'),
+                (int) $sid,
+            );
         }
 
-        DB::table(self::TABLE)->insert($rows);
+        if ($request->input('competency_id')) {
+            foreach ($createdIds as $userId => $assignmentId) {
+                app(EventRecorder::class)->record(
+                    'learning_assignment.changed',
+                    (int) $sid,
+                    'lms_assignment',
+                    (int) $userId,
+                    $context['user_id'] !== null ? (int) $context['user_id'] : null,
+                    [
+                        'action'              => 'upsert',
+                        'assignment_id'        => (int) $assignmentId,
+                        'sub_institute_id'     => $sid,
+                        'competency_id'        => (int) $request->input('competency_id'),
+                        'course_id'            => (int) $request->input('course_id'),
+                        'status'               => $request->input('status', 'Not Started'),
+                        'assignment_type'      => $request->input('assignment_type', 'Mandatory'),
+                        'development_plan_id'  => $request->input('development_plan_id'),
+                        'source'               => self::SOURCE,
+                    ]
+                );
+            }
+        }
 
         $this->logCompetencyActivity(
             $sid,
@@ -266,7 +328,9 @@ class LearningAssignmentController extends Controller
             'status'  => 1,
             'message' => count($rows) === 1
                 ? 'Learning assigned successfully'
-                : 'Learning assigned to ' . count($rows) . ' employees',
+                : (count($rows) > 1
+                    ? 'Learning assigned to ' . count($rows) . ' employees'
+                    : 'All selected employees already have this course'),
             'data'    => ['assigned' => count($rows)],
             // Ids that were asked for and are not in this organisation.
             'rejected' => $rejected,
@@ -322,6 +386,40 @@ class LearningAssignmentController extends Controller
 
         DB::table(self::TABLE)->where('id', $row->id)->update($update);
 
+        // Graph projection. `competency_id` may be untouched by this call
+        // (array_key_exists, not isset/empty - $update only carries it when the
+        // request sent the field at all) or explicitly cleared.
+        $finalCompetencyId = array_key_exists('competency_id', $update) ? $update['competency_id'] : $row->competency_id;
+        if (empty($finalCompetencyId) && !empty($row->competency_id)) {
+            app(EventRecorder::class)->record(
+                'learning_assignment.changed',
+                (int) $sid,
+                'lms_assignment',
+                (int) $row->user_id,
+                $context['user_id'] !== null ? (int) $context['user_id'] : null,
+                ['action' => 'remove', 'assignment_id' => (int) $row->id]
+            );
+        } elseif (!empty($finalCompetencyId)) {
+            app(EventRecorder::class)->record(
+                'learning_assignment.changed',
+                (int) $sid,
+                'lms_assignment',
+                (int) $row->user_id,
+                $context['user_id'] !== null ? (int) $context['user_id'] : null,
+                [
+                    'action'              => 'upsert',
+                    'assignment_id'        => (int) $row->id,
+                    'sub_institute_id'     => $sid,
+                    'competency_id'        => (int) $finalCompetencyId,
+                    'course_id'            => (int) $row->course_id,
+                    'status'               => $update['status'] ?? $row->status,
+                    'assignment_type'      => $update['assignment_type'] ?? $row->assignment_type,
+                    'development_plan_id'  => $update['development_plan_id'] ?? $row->development_plan_id,
+                    'source'               => $row->source,
+                ]
+            );
+        }
+
         $courseName = DB::table('sub_std_map')->where('id', $row->course_id)->value('display_name');
 
         $this->logCompetencyActivity(
@@ -367,6 +465,17 @@ class LearningAssignmentController extends Controller
         }
 
         DB::table(self::TABLE)->where('id', $row->id)->update(['deleted_at' => now(), 'updated_at' => now()]);
+
+        if (!empty($row->competency_id)) {
+            app(EventRecorder::class)->record(
+                'learning_assignment.changed',
+                (int) $sid,
+                'lms_assignment',
+                (int) $row->user_id,
+                $context['user_id'] !== null ? (int) $context['user_id'] : null,
+                ['action' => 'remove', 'assignment_id' => (int) $row->id]
+            );
+        }
 
         $courseName = DB::table('sub_std_map')->where('id', $row->course_id)->value('display_name');
 
@@ -426,7 +535,7 @@ class LearningAssignmentController extends Controller
         return DB::table(self::TABLE)
             ->where('id', $id)
             ->where('sub_institute_id', $sid)
-            ->where('source', self::SOURCE)
+            ->whereIn('source', self::SOURCES)
             ->whereNull('deleted_at')
             ->first();
     }

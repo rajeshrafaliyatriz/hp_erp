@@ -1,0 +1,13 @@
+PASS  a leave type is created through POST /api/leave/leave-types (2xx)
+PASS  exactly one leave.type_created event, in words, with the name
+PASS  editing the yearly quota (2xx)
+PASS  one leave.type_updated event; the quota lives in another table, so it is recorded as a FACT (new quota 9) and marked partial: no "before" of 5 is invented
+PASS  switching it off (2xx)
+PASS  one leave.type_status_changed event, Enabled to Disabled
+PASS  deleting it (2xx)
+PASS  one leave.type_deleted event, in words
+PASS  an ordinary employee is refused and nothing is written
+PASS  the coverage floor stayed silent for all four (each request wrote its own event)
+PASS  no event of this run holds a secret-looking key or a request body
+
+ALL CHECKS PASSED  (0 failed)

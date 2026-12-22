@@ -44,7 +44,16 @@ class NotificationComposer
      */
     public function compose(object $event, string $channel, int $tenant, string $locale = 'en'): ?array
     {
-        $tpl = DB::table('g2g_notification_template')
+        // An organisation's own wording (Platform Services > Communication > Messages) wins over the platform default. An override marked inactive means "do not
+        // send this channel for this organisation": the notifier stays silent, exactly as it does for an event with no template. Any trouble reading overrides is read
+        // as "there is none": the platform default is what has always been sent.
+        $override = $this->organisationOverride($tenant, (string) $event->type, $channel, $locale);
+
+        if ($override !== null && $override->status !== 'active') {
+            return null;
+        }
+
+        $tpl = $override ?? DB::table('g2g_notification_template')
             ->where('event_type', $event->type)
             ->where('channel', $channel)
             ->where('locale', $locale)
@@ -75,6 +84,15 @@ class NotificationComposer
             // send the notification without a link rather than with a broken one.
             'action_url' => ($url !== null && !str_contains($url, '{')) ? $this->clip($url, 255) : null,
         ];
+    }
+
+    private function organisationOverride(int $tenant, string $type, string $channel, string $locale): ?object
+    {
+        try {
+            return (new \App\Domain\Communication\Store\Templates())->override($tenant, $type, $channel, $locale);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     private function payloadFor(object $event): array

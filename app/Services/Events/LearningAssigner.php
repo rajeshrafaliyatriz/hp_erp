@@ -183,10 +183,12 @@ class LearningAssigner
                 ->where('course_id', $courseId)
                 ->where('sub_institute_id', $tenant)
                 ->whereNull('deleted_at')
-                ->whereIn('status', ['assigned', 'in-progress', 'pending'])
                 ->exists();
 
             if ($already) {
+                // Any non-deleted status is still the same person/course fact.
+                // Repair a missing learner enrolment without duplicating it.
+                $this->enrolments()->ensureEnrolment((int) $userId, (int) $courseId, (int) $tenant);
                 $skipped++;
                 continue;
             }
@@ -226,6 +228,40 @@ class LearningAssigner
              * which is exactly the state every pre-existing row is in.
              */
             $this->enrolments()->ensureEnrolment((int) $userId, (int) $courseId, (int) $tenant);
+
+            // Graph projection. Looked up by the (user, course, origin_event)
+            // index rather than trusted from $written, because insertOrIgnore
+            // returning 0 on a REPLAY of this same event still means a row
+            // exists and the graph should say so - same reasoning as the
+            // enrolment call just above.
+            if (!empty($row->competency_id)) {
+                $assignmentId = DB::table('lms_assignments')
+                    ->where('user_id', $userId)
+                    ->where('course_id', $courseId)
+                    ->where('origin_event_id', (int) $event->id)
+                    ->value('id');
+
+                if ($assignmentId) {
+                    app(\App\Services\Events\EventRecorder::class)->record(
+                        'learning_assignment.changed',
+                        $tenant,
+                        'lms_assignment',
+                        $userId,
+                        (int) ($event->actor_id ?: 0) ?: null,
+                        [
+                            'action'              => 'upsert',
+                            'assignment_id'        => (int) $assignmentId,
+                            'sub_institute_id'     => $tenant,
+                            'competency_id'        => (int) $row->competency_id,
+                            'course_id'            => $courseId,
+                            'status'               => 'assigned',
+                            'assignment_type'      => $event->type === 'employee.role_assigned' ? 'Mandatory' : 'Recommended',
+                            'development_plan_id'  => $planId,
+                            'source'               => $source,
+                        ]
+                    );
+                }
+            }
 
             $written > 0 ? $created++ : $skipped++;
         }

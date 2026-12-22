@@ -1,0 +1,18 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-15 14:52
+baseline (no mutation): OK (528 tests, 2091 assertions)
+
+QR-17 CAUGHT               adding a chain no longer asks for the Add right (the old view-only hole)
+        by: test_a_module_nobody_declared_is_not_a_way_round_it; test_a_person_who_can_only_view_cannot_add_a_chain; test_a_point_whose_module_has_no_platform_services_row_cannot_be_written_by_anyone
+QR-18 CAUGHT               changing a chain asks only for the View right
+        by: test_each_verb_is_its_own_right; test_the_edit_right_of_one_module_does_not_change_another_modules_chain
+QR-19 CAUGHT               removing a chain asks only for the View right
+        by: test_each_verb_is_its_own_right
+QR-20 CAUGHT               the module the person says they are in is no longer compared with the approval point's own
+        by: test_a_module_nobody_declared_is_not_a_way_round_it; test_the_module_a_person_says_they_work_in_must_be_the_chains_own_when_changing_or_removing; test_working_in_one_module_but_naming_another_modules_point_is_refused_even_with_the_right_for_both
+QR-21 CAUGHT               the right is read from another module's row (Sales & Marketing, which every administrator holds in full) instead of the point's own
+        by: test_a_person_with_the_right_for_the_points_own_module_can_add_change_and_remove_a_chain; test_a_point_whose_module_has_no_platform_services_row_cannot_be_written_by_anyone; test_an_administrator_whose_row_holds_view_only_is_refused_like_anyone_else
+QR-22 CAUGHT               a refused write answers 200 instead of 403
+        by: test_a_person_who_can_only_view_cannot_add_a_chain; test_a_point_whose_module_has_no_platform_services_row_cannot_be_written_by_anyone; test_an_administrator_whose_row_holds_view_only_is_refused_like_anyone_else
+
+TOTAL: CAUGHT 6, CAUGHT-BY-FULL-SUITE 0, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

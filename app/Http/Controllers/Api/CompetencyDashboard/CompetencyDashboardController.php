@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\CompetencyDashboard;
 
 use App\Http\Controllers\Controller;
+use App\Support\ApiFailure;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -210,10 +211,7 @@ class CompetencyDashboardController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'error' => 'Failed to fetch role similarity data',
-                'message' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to fetch role similarity data', 500, ['error' => 'Failed to fetch role similarity data']);
         }
     }
 
@@ -389,10 +387,7 @@ class CompetencyDashboardController extends Controller
             return response()->json($response);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'error' => 'Failed to fetch coverage scorecards',
-                'message' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to fetch coverage scorecards', 500, ['error' => 'Failed to fetch coverage scorecards']);
         }
     }
 
@@ -582,11 +577,7 @@ class CompetencyDashboardController extends Controller
             ], 200);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Failed to fetch competency health radar data.',
-                'error' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to fetch competency health radar data.', 500, ['status' => 'error']);
         }
     }
 
@@ -676,11 +667,7 @@ class CompetencyDashboardController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Failed to fetch skills management funnel data.',
-                'error' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to fetch skills management funnel data.', 500, ['status' => 'error']);
         }
     }
 
@@ -754,10 +741,7 @@ class CompetencyDashboardController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Server Error: '.$e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'The capability dashboard could not be loaded.', 500, ['success' => false]);
         }
     }
 
@@ -819,11 +803,7 @@ class CompetencyDashboardController extends Controller
             ], 200);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Failed to fetch attitude behaviour mapping data.',
-                'error' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to fetch attitude behaviour mapping data.', 500, ['status' => 'error']);
         }
     }
 
@@ -907,11 +887,7 @@ class CompetencyDashboardController extends Controller
             ], 200);
 
         } catch (\Exception $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Failed to fetch KPI data.',
-                'error' => $e->getMessage(),
-            ], 500);
+            return ApiFailure::response($e, 'Failed to fetch KPI data.', 500, ['status' => 'error']);
         }
     }
 }

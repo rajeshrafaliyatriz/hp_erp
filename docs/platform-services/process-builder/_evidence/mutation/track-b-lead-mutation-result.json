@@ -1,0 +1,204 @@
+{
+  "mutants": 16,
+  "caught": 15,
+  "errors": 0,
+  "files_restored_byte_for_byte": true,
+  "results": [
+    {
+      "mutant": "BASELINE (no mutation)",
+      "rc": 0,
+      "output": "OK (205 tests, 3660 assertions)",
+      "seconds": 75
+    },
+    {
+      "number": 1,
+      "mutant": "a person of ANOTHER organisation passes 'is an active member' when a step is given to somebody (tenant filter removed from the people check of Publish and validation)",
+      "file": "ProcessQuery.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 38, Assertions: 383, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiDefinitionTest::test_a_person_chosen_who_is_not_a_member_or_a_role_nobody_has_blocks_publishing"
+      ],
+      "seconds": 14
+    },
+    {
+      "number": 2,
+      "mutant": "a role that does not exist in the organisation is accepted for a step (PB-13 returns: a step nobody can take)",
+      "file": "ProcessQuery.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 38, Assertions: 389, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiDefinitionTest::test_a_person_chosen_who_is_not_a_member_or_a_role_nobody_has_blocks_publishing"
+      ],
+      "seconds": 17
+    },
+    {
+      "number": 3,
+      "mutant": "anybody may start a process that only builders may start (start policy never asked in the start route)",
+      "file": "RunController.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 63, Assertions: 660, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiRunTest::test_a_builders_only_process_refuses_an_employee_and_an_unpublished_or_archived_one_refuses_everybody"
+      ],
+      "seconds": 25
+    },
+    {
+      "number": 4,
+      "mutant": "completing a step for somebody else needs no reason",
+      "file": "RunController.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 82, Assertions: 797, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiRunTest::test_an_administrator_the_department_head_and_a_holder_of_edit_may_complete_for_somebody_but_must_say_why"
+      ],
+      "seconds": 21
+    },
+    {
+      "number": 5,
+      "mutant": "a step can be handed to a person of ANOTHER organisation (tenant filter removed from the reassign check)",
+      "file": "RunController.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 90, Assertions: 852, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiRunTest::test_a_step_can_only_be_handed_to_an_active_member_of_the_same_organisation"
+      ],
+      "seconds": 25
+    },
+    {
+      "number": 6,
+      "mutant": "a holder of View on any module row may add, change and remove ORGANISATION-wide processes (the verb test on the organisation place is dropped)",
+      "file": "ProcessScopeAuthority.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 5, Assertions: 66, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiAuthorityTest::test_a_person_adds_processes_only_where_their_row_covers"
+      ],
+      "seconds": 3
+    },
+    {
+      "number": 7,
+      "mutant": "a person without the role a step names can take it (role test dropped from claim)",
+      "file": "ProcessScopeAuthority.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 86, Assertions: 828, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiRunTest::test_a_step_for_a_role_is_claimed_by_a_holder_of_that_role_only"
+      ],
+      "seconds": 26
+    },
+    {
+      "number": 8,
+      "mutant": "anybody who can open a run may cancel it and hand its steps over (managesRun is always true)",
+      "file": "ProcessScopeAuthority.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 68, Assertions: 719, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiRunTest::test_a_run_shows_every_step_done_now_next_and_upcoming_and_who_it_is_waiting_on"
+      ],
+      "seconds": 19
+    },
+    {
+      "number": 9,
+      "mutant": "a holder of a module row only sees DEPARTMENT processes too (the department clause is always on)",
+      "file": "ProcessVisibility.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 1, Assertions: 6, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiAuthorityTest::test_each_person_sees_the_organisation_wide_processes_and_those_of_the_places_their_rows_cover"
+      ],
+      "seconds": 1
+    },
+    {
+      "number": 10,
+      "mutant": "another organisation's processes are visible (tenant filter removed from the definition visibility rule)",
+      "file": "ProcessVisibility.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 22, Assertions: 228, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiDefinitionTest::test_the_list_is_paged_searched_and_filtered_on_the_server"
+      ],
+      "seconds": 8
+    },
+    {
+      "number": 11,
+      "mutant": "'my runs' lists every run that has ANY assigned step, not only the ones that are the person's",
+      "file": "ProcessVisibility.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 76, Assertions: 754, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiRunTest::test_the_list_of_runs_is_what_the_person_may_see_and_mine_is_what_they_are_in"
+      ],
+      "seconds": 21
+    },
+    {
+      "number": 12,
+      "mutant": "a group made by an organisation can collide with a system group key (the u_ prefix is dropped)",
+      "file": "GroupRepository.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 25, Assertions: 265, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiDefinitionTest::test_details_change_and_each_change_asks_for_the_etag_it_was_opened_with"
+      ],
+      "seconds": 7
+    },
+    {
+      "number": 13,
+      "mutant": "a module's sub-modules are read with the OLD wrong tenant rule (NULL or my id): Support and half of CRM lose their children (PB-31 returns)",
+      "file": "ScopeCatalog.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 4, Assertions: 51, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ApiAuthorityTest::test_the_catalogue_counts_only_what_the_person_can_see"
+      ],
+      "seconds": 2
+    },
+    {
+      "number": 14,
+      "mutant": "rolling the legacy migration back deletes EVERY process-step link of the organisation, including links of runs people started themselves",
+      "file": "LegacyMigrator.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 177, Assertions: 2482, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\LegacyMigrationTest::test_rollback_removes_exactly_what_apply_made_and_nothing_else"
+      ],
+      "seconds": 37
+    },
+    {
+      "number": 15,
+      "mutant": "an unknown 'who may start it' value is stored (validation dropped)",
+      "file": "ProcessStore.php",
+      "caught": false,
+      "tree_clean_of_other_mutants": true,
+      "output": "OK (205 tests, 3660 assertions)",
+      "first_failing": [],
+      "seconds": 50
+    },
+    {
+      "number": 16,
+      "mutant": "'Department Head' written in a module or organisation process becomes 'the head of that department' (which does not exist there)",
+      "file": "ListImporter.php",
+      "caught": true,
+      "tree_clean_of_other_mutants": true,
+      "output": "Tests: 153, Assertions: 2295, Failures: 1",
+      "first_failing": [
+        "Tests\\Feature\\ProcessBuilder\\ImportTest::test_a_role_is_matched_only_on_its_exact_name_and_a_person_never"
+      ],
+      "seconds": 34
+    }
+  ]
+}

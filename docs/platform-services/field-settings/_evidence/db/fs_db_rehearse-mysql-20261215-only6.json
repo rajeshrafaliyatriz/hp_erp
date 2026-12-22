@@ -1,0 +1,33 @@
+{
+    "connection": "mysql",
+    "host": "202.47.117.220",
+    "database": "hp_erp",
+    "version": "10.11.9-MariaDB-log",
+    "started_at": "2026-12-15T09:02:11+00:00",
+    "steps": [
+        {
+            "migration": "6/preset",
+            "step": "copy made, one row put in it: 8 columns",
+            "ok": true,
+            "ms": 3,
+            "detail": ""
+        },
+        {
+            "migration": "6/preset",
+            "step": "up(): adds preset varchar(32) NULL; the row is unchanged over its old columns",
+            "ok": true,
+            "ms": 95,
+            "detail": "varchar(32) NULL; crc 1349053736"
+        },
+        {
+            "migration": "6/preset",
+            "step": "up() twice is a no-op; down() restores the copy exactly; up() works again",
+            "ok": true,
+            "ms": 299,
+            "detail": ""
+        }
+    ],
+    "scratch_tables_left": [],
+    "all_ok": true,
+    "finished_at": "2026-12-15T09:02:12+00:00"
+}

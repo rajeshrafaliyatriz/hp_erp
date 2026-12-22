@@ -1,0 +1,12 @@
+# V1 structural oracle over ALL linked tasks on dev after the A4/A5 scenarios. 09:49:54 UTC
+links by type: ticket=3, contact=1, organization=1, signal_company=1, campaign=1, opportunity=1, sales_order=1, calendar_event=1, lead=1, quote=1, signal_contact=1
+S1 orphan or foreign task: 0
+S2 ticket assignee mismatch: 0
+S3 ticket/task status mismatch: 0
+S4 closed ticket without a history row: 0
+S5 event owner mismatch: 0
+S6 event status mismatch: 0
+S7 duplicate source: 0
+S8 task with two sources: 0
+S9 linked task assigned outside its organisation: 0
+S10 linked task with an unknown school year: 0

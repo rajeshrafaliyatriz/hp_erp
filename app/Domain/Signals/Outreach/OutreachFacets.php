@@ -2,6 +2,8 @@
 
 namespace App\Domain\Signals\Outreach;
 
+use App\Domain\Geo\GeoWriter;
+use App\Domain\Signals\Locations\LocationCatalog;
 use App\Support\ColumnExists;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -46,10 +48,13 @@ final class OutreachFacets
     /** The Region list shows the most common places only (and the chosen one). */
     public const REGION_LIMIT = 50;
 
+    /** The hierarchical place filter (Country > State / Province > City): the query-string name of each level, top first. Each level is optional; a level needs the one above it. */
+    public const LOCATION_PARAMS = ['country' => 'region_country', 'state' => 'region_state', 'city' => 'region_city'];
+
     private const MAX_TOKEN = 60;
 
-    /** Text a research tool writes in a location when it found no place: not a region, so it is not offered as one (seen on db3: "Identified from Source"). */
-    private const PLACEHOLDERS = ['null', 'n/a', 'na', 'unknown', 'not available', 'not specified', 'not recorded', 'tbd', 'identified from source'];
+    /** Text a research tool writes in a location when it found no place: not a region, so it is not offered as one (seen on db3: "Identified from Source"). The ONE list the signals flow shares (PlacePlaceholders). */
+    private const PLACEHOLDERS = \App\Domain\Signals\Support\PlacePlaceholders::LIST;
 
     private const CHUNK = 800;
 
@@ -96,7 +101,10 @@ final class OutreachFacets
      * (an ICP lower-cased, a region as a key). Anything that is not text (an array in the query string) counts as not chosen.
      *
      * @param  array<string, mixed>  $input
-     * @return array{product: ?string, subProduct: ?string, icp: ?string, region: ?string}
+     * `country`, `state` and `city` are the hierarchical place filter (`region_country`, `region_state`, `region_city`): each a region key or null. A level that is chosen without
+     * the level above it (a city without a state, a state without a country) is dropped, and `none` is not a place, so it is dropped too.
+     *
+     * @return array{product: ?string, subProduct: ?string, icp: ?string, region: ?string, country: ?string, state: ?string, city: ?string}
      */
     public static function selection(array $input): array
     {
@@ -121,13 +129,21 @@ final class OutreachFacets
             };
         }
 
+        $parent = true;
+        foreach (self::LOCATION_PARAMS as $level => $param) {
+            $raw = $input[$param] ?? null;
+            $key = is_string($raw) ? self::regionKey($raw) : '';
+            $out[$level] = $parent && $key !== '' && $key !== self::NONE && mb_strlen($key) <= 120 ? $key : null;
+            $parent = $out[$level] !== null;
+        }
+
         return $out;
     }
 
     /** @param array<string, ?string> $selection */
     public static function isActive(array $selection): bool
     {
-        foreach (self::FACETS as $facet) {
+        foreach (array_merge(self::FACETS, array_keys(self::LOCATION_PARAMS)) as $facet) {
             if (($selection[$facet] ?? null) !== null) {
                 return true;
             }
@@ -162,7 +178,84 @@ final class OutreachFacets
             }
         }
 
+        // The place filter is the Region facet's replacement on screen, so counting the Region options leaves it out too.
+        return $skip === self::REGION || self::passesLocation($sets[self::REGION] ?? [], $selection);
+    }
+
+    /**
+     * The hierarchical place filter against the places a row names (its Region set, keyed by region key). THE DEEPEST CHOSEN LEVEL decides: a city matches the places that name the
+     * city, a state the ones that name the state (whatever city they have or lack), a country the ones that name the country. Nothing is inferred upwards: a row that names only
+     * "Gujarat" is a Gujarat row, and a Country-only filter does not claim it (its country was never recorded). A higher chosen level only REFUSES a row that names a different one:
+     * the row "Surat, Gujarat" (no country) passes India > Gujarat, "Surat, Maharashtra" does not, and "Texas, United States" does not pass India > Gujarat.
+     *
+     * @param  array<int|string, mixed>  $set
+     * @param  array<string, ?string>  $selection
+     */
+    public static function passesLocation(array $set, array $selection): bool
+    {
+        $country = $selection['country'] ?? null;
+        $state = $selection['state'] ?? null;
+        $city = $selection['city'] ?? null;
+        if ($country === null) {
+            return true;
+        }
+        $deepest = $city ?? $state ?? $country;
+        if (! isset($set[$deepest])) {
+            return false;
+        }
+        $places = self::placeIndex($country, $state);
+        if ($state !== null && $places['states'] !== null && ! isset($places['states'][$state])) {
+            return false;   // the catalogue knows this country's states and the chosen state is not one of them: nothing can sit under it
+        }
+        if ($state !== null) {
+            // A different country named by the row, and not the chosen one, refuses it. The deepest name is never judged as a country ("Georgia" the state is not Georgia the country).
+            $named = array_filter(array_keys($set), fn ($key) => (string) $key !== $deepest && isset($places['countries'][(string) $key]));
+            if ($named !== [] && ! isset($set[$country])) {
+                return false;
+            }
+        }
+        if ($city !== null && $places['states'] !== null) {
+            $named = array_filter(array_keys($set), fn ($key) => (string) $key !== $deepest && isset($places['states'][(string) $key]));
+            if ($named !== [] && ! isset($set[$state])) {
+                return false;
+            }
+        }
+
         return true;
+    }
+
+    /**
+     * What the catalogue knows about the chosen country, folded to region keys: every country name (to tell a row that names another country) and, when a city is chosen, the chosen
+     * country's states (to tell a row that names another state). A country the catalogue does not know (a custom one) judges nothing. Built once per choice.
+     *
+     * @return array{countries: array<string, true>, states: ?array<string, true>}
+     */
+    private static function placeIndex(string $country, ?string $state): array
+    {
+        static $memo = [];
+        $id = $country . '|' . ($state ?? '');
+        if (isset($memo[$id])) {
+            return $memo[$id];
+        }
+        $catalog = LocationCatalog::shared();
+        $found = $catalog->country($country);
+        $countries = [];
+        $states = null;
+        if ($found !== null) {
+            foreach ($catalog->countries() as $c) {
+                if ($c['code'] !== $found['code']) {
+                    $countries[self::regionKey($c['name'])] = true;
+                }
+            }
+            if ($state !== null && $catalog->states($found['code']) !== []) {
+                $states = [];
+                foreach ($catalog->states($found['code']) as $s) {
+                    $states[self::regionKey($s['name'])] = true;
+                }
+            }
+        }
+
+        return $memo[$id] = ['countries' => $countries, 'states' => $states];
     }
 
     /** @return array{product: array<int|string, array<string, mixed>>, subProduct: array<int|string, array<string, mixed>>, icp: array<int|string, array<string, mixed>>, region: array<int|string, array<string, mixed>>} */
@@ -609,6 +702,131 @@ final class OutreachFacets
         return $out;
     }
 
+    // ── the canonical place (Region > State > City) ─────────────────────────────
+
+    /**
+     * Our state and city ids of companies, read from the companies' OWN columns (never from the old text tokens): id => {state, city}, null where the company records none.
+     * Empty on a host that has not run the database step (the filter bar then answers `available: false`). The Region facet above is unchanged.
+     *
+     * @param  list<int>  $companyIds
+     * @return array<int, array{state: ?int, city: ?int}>
+     */
+    public function placeOfCompanies(array $companyIds): array
+    {
+        $cols = GeoWriter::columns('company');
+        $table = 'g2g_companies';
+        if ($companyIds === [] || ! GeoWriter::ready('company') || ! $this->has($table) || ! in_array('sub_institute_id', $this->cols($table), true)) {
+            return [];
+        }
+        $out = [];
+        foreach (array_chunk(array_values(array_unique(array_map('intval', $companyIds))), self::CHUNK) as $chunk) {
+            $q = DB::table($table)->where('sub_institute_id', $this->tenant)->whereIn('id', $chunk);
+            if (in_array('deleted_at', $this->cols($table), true)) {
+                $q->whereNull('deleted_at');
+            }
+            foreach ($q->get(['id', $cols['state'], $cols['city']]) as $row) {
+                $out[(int) $row->id] = ['state' => $row->{$cols['state']} !== null ? (int) $row->{$cols['state']} : null, 'city' => $row->{$cols['city']} !== null ? (int) $row->{$cols['city']} : null];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The place of people: their OWN state and city when they have one, else the company's (a person found for a company is at that company).
+     *
+     * @param  iterable<array<string, mixed>|object>  $people  each with id, company_id and (when this host has them) state_id, city_id
+     * @return array<int, array{state: ?int, city: ?int}> person id => place
+     */
+    public function placeOfPeople(iterable $people): array
+    {
+        $rows = [];
+        $companyIds = [];
+        foreach ($people as $p) {
+            $rows[(int) self::get($p, 'id')] = $p;
+            $companyIds[] = (int) self::get($p, 'company_id');
+        }
+        $companies = $this->placeOfCompanies(array_values(array_filter(array_unique($companyIds))));
+        $out = [];
+        foreach ($rows as $id => $p) {
+            $state = self::get($p, 'state_id');
+            $city = self::get($p, 'city_id');
+            $own = $state !== null || $city !== null ? ['state' => $state !== null ? (int) $state : null, 'city' => $city !== null ? (int) $city : null] : null;
+            $out[$id] = $own ?? ($companies[(int) self::get($p, 'company_id')] ?? ['state' => null, 'city' => null]);
+        }
+
+        return $out;
+    }
+
+    /**
+     * The place of messages: the place of the person behind the message's GTM contact (a contact that is not a signal contact has none).
+     *
+     * @param  iterable<array<string, mixed>|object>  $messages  each with id and contact_id
+     * @return array<int, array{state: ?int, city: ?int}> message id => place
+     */
+    public function placeOfMessages(iterable $messages): array
+    {
+        $rows = [];
+        $contactIds = [];
+        foreach ($messages as $m) {
+            $rows[(int) self::get($m, 'id')] = (int) self::get($m, 'contact_id');
+            if ((int) self::get($m, 'contact_id') > 0) {
+                $contactIds[(int) self::get($m, 'contact_id')] = true;
+            }
+        }
+        $byContact = [];
+        foreach ($this->peopleOfContacts(array_keys($contactIds)) as $contactId => $people) {
+            $places = $this->placeOfPeople($people);
+            $named = array_values(array_filter($places, fn (array $p) => $p['state'] !== null || $p['city'] !== null));
+            $byContact[$contactId] = $named[0] ?? ['state' => null, 'city' => null];
+        }
+        $out = [];
+        foreach ($rows as $id => $contactId) {
+            $out[$id] = $byContact[$contactId] ?? ['state' => null, 'city' => null];
+        }
+
+        return $out;
+    }
+
+    /** The place of every message of the organisation that the queue can show (the same rows as tenantMessageSets). @return array<int, array{state: ?int, city: ?int}> */
+    public function tenantMessagePlaces(): array
+    {
+        if (! $this->has('gtm_outreach_messages')) {
+            return [];
+        }
+        $cols = $this->pick('gtm_outreach_messages', ['id', 'contact_id']);
+        if (! in_array('id', $cols, true) || ! in_array('sub_institute_id', $this->cols('gtm_outreach_messages'), true)) {
+            return [];
+        }
+        $query = DB::table('gtm_outreach_messages as m')->where('m.sub_institute_id', $this->tenant);
+        if ($this->has('gtm_contacts') && $this->has('gtm_accounts') && in_array('contact_id', $cols, true) && in_array('account_id', $this->cols('gtm_outreach_messages'), true)) {
+            $query->whereExists(fn ($c) => $c->from('gtm_contacts as c')->whereColumn('c.id', 'm.contact_id')->where('c.sub_institute_id', $this->tenant))
+                ->whereExists(fn ($a) => $a->from('gtm_accounts as a')->whereColumn('a.id', 'm.account_id')->where('a.sub_institute_id', $this->tenant));
+        }
+
+        return $this->placeOfMessages($query->orderBy('m.id')->get(array_map(fn (string $column) => 'm.' . $column, $cols)));
+    }
+
+    /**
+     * The (state, city, count) groups GeoFacets turns into honest option counts, from places by row id (only the rows in `$ids` when given).
+     *
+     * @param  array<int, array{state: ?int, city: ?int}>  $places
+     * @param  list<int>|null  $ids
+     * @return list<array{state_id: int|null, city_id: int|null, n: int}>
+     */
+    public static function placeGroups(array $places, ?array $ids = null): array
+    {
+        $groups = [];
+        foreach ($ids === null ? array_keys($places) : $ids as $id) {
+            $p = $places[$id] ?? ['state' => null, 'city' => null];
+            $key = ($p['state'] ?? 'n') . '|' . ($p['city'] ?? 'n');
+            $groups[$key] ??= ['state_id' => $p['state'] ?? null, 'city_id' => $p['city'] ?? null, 'n' => 0];
+            $groups[$key]['n']++;
+        }
+
+        return array_values($groups);
+    }
+
     // ── reading ──────────────────────────────────────────────────────────────────
 
     /** @param list<int> $companyIds @param list<int> $signalIds */
@@ -687,7 +905,7 @@ final class OutreachFacets
             return [];
         }
         $all = $this->cols($table);
-        $cols = $this->pick($table, ['id', 'company_id', 'opportunity_id', 'location', 'gtm_contact_id']);
+        $cols = $this->pick($table, ['id', 'company_id', 'opportunity_id', 'location', 'gtm_contact_id', 'state_id', 'city_id']);
         if (! in_array('id', $cols, true) || ! in_array('gtm_contact_id', $cols, true) || ! in_array('sub_institute_id', $all, true)) {
             return [];
         }

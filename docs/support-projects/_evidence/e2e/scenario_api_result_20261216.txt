@@ -1,0 +1,53 @@
+== scenario on http://127.0.0.1:8070, tenant A (99601), 2026-12-16, run 111728
+PASS  1 create a Support Project (customer, main project, manager, department, team)
+PASS  2 the project is connected to the main project
+PASS  3 the customer organisation is the one chosen
+PASS  4 the manager, the department and the team are as chosen
+PASS  2b the main project lists it among its customer implementations
+PASS  5 a_agent1 adds the task 'Clean the source workbook' to the project
+PASS  5 a_agent1 adds the task 'Create the institutes and departments' to the project
+PASS  5 a_agent2 adds the task 'Import the people' to the project
+PASS  6 link ticket A1 of the same customer
+PASS  6 link ticket A2 of the same customer
+PASS  6b the project lists its two tickets
+PASS  6c a ticket of another organisation's customer is refused
+PASS  7 My Tasks (agent 1) shows both of their tasks
+PASS  7b the Task Calendar's task list (agent 1) shows them
+PASS  7c Task Management's project detail opens for the administrator
+PASS  8 the Gantt feed holds the project, the three tasks and the two tickets
+PASS  8b every task row carries the version the next write needs
+PASS  9 the manager drags task 1 three days later (compare-and-set, via the Gantt)
+PASS  10 the manager gives task 2 a start date and moves its end (a resize)
+PASS  10b a team member who is neither giver, creator nor assignee of task 1 may NOT move it
+PASS  11 task 1 is stored due 2026-12-24
+PASS  11b task 2 is stored 2026-12-22 to 2026-12-28
+PASS  11c the audit event of the move exists and says it came from the Gantt
+PASS  12 the Task Calendar's list shows task 1 on its new due date
+PASS  12b ... and task 2 with its new start and end
+PASS  12c My Tasks shows task 1 on the same due date
+PASS  12d the Gantt feed agrees (task 1 due, task 2 start and due)
+PASS  13 a stale write (the screen still showed the old date) is answered 409 with the current dates
+PASS  13b the stale write changed nothing
+PASS  13c a_agent1 completes t1
+PASS  13c a_agent2 completes t3
+PASS  13d the project's manager holds only the Tickets VIEW right: resolving a ticket is refused (403)
+PASS  13e the administrator (Tickets: all rights) resolves ticket A1
+PASS  13f a RESOLVED ticket still counts as open: the product's own definition of open is 'not Closed' (config/task_link_sources.php:225)
+PASS  13g the administrator closes ticket A1
+PASS  14 progress moved: 0 of 3 tasks done before, 2 of 3 after
+FAIL  14b open tickets went down by one   | {'before': {'tasks': 3, 'overdue': 0, 'tickets_open': 1}, 'after': {'tasks': 3, 'overdue': 0, 'tickets_open': 1}}
+PASS  14c a COMPLETED task is not re-planned from the Gantt
+PASS  14d ... but the Task Calendar's old way (no `via`) still can: nothing about it changed
+PASS  15 a second Support Project under the same main project
+PASS  15b the main project lists both
+PASS  15c the main project's Gantt shows both groups and none of the first one's tasks under the second
+PASS  15d an employee who holds the Support Projects VIEW right opens the second project too (D12: the right sees all)
+PASS  15e a person with no rights who is not on the team gets 404 from the Gantt feed (hidden = missing)
+PASS  15f the administrator adds that person to the team of the first project
+PASS  15g ... and now the Gantt feed opens for them
+PASS  15h ... but the second project stays hidden from them (404)
+PASS  16 another organisation's administrator gets 404 for it
+PASS  16b a person with no rights at all gets 404 or 403 (never the project)
+PASS  17 the invariant queries return zero rows for tenant A
+== 49 of 50 checks passed, FAILED: 14b open tickets went down by one
+exit=1

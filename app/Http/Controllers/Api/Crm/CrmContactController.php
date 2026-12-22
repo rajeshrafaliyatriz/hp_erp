@@ -6,6 +6,8 @@ use App\Domain\Crm\Contacts\CompanyPeople;
 use App\Domain\Crm\Contacts\ContactMerger;
 use App\Domain\Crm\Contacts\ContactPrimary;
 use App\Domain\Crm\Contacts\ContactRoles;
+use App\Domain\Crm\Geo\CrmPlace;
+use App\Domain\Geo\GeoFilter;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmAuditTrail;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmBulkActions;
@@ -74,7 +76,11 @@ class CrmContactController extends Controller
         $page = max(1, (int) $request->input('page', 1));
 
         $query = $this->listQuery($identity['sub_institute_id']);
-        $this->applyFilters($query, $request, $identity['sub_institute_id']);
+        $this->applyFilters($query, $request, $identity['sub_institute_id'], withPlace: false);
+        // Region / State / City (GEO-CONTRACT 2.2): the facets count the rows that pass every filter above; the place filter then narrows the list itself.
+        $geo = GeoFilter::fromInput($request);
+        $geoFacets = CrmPlace::facets($request, $geo, 'contact', $query, 'c.mailing_state_id', 'c.mailing_city_id');
+        CrmPlace::filter($geo, 'contact', $query, 'c.mailing_state_id', 'c.mailing_city_id');
 
         $sortableColumns = ['first_name', 'last_name', 'email', 'title', 'created_at', 'is_primary', 'contact_role'];
         $sortBy = in_array($request->input('sort_by'), $sortableColumns, true) ? 'c.' . $request->input('sort_by') : 'c.last_name';
@@ -95,7 +101,7 @@ class CrmContactController extends Controller
                     'total' => $total,
                 ],
             ],
-        ]);
+        ] + ($geoFacets !== null ? ['geo_facets' => $geoFacets] : []));
     }
 
     public function show(Request $request, int $id): JsonResponse
@@ -130,6 +136,8 @@ class CrmContactController extends Controller
         }
 
         $data = $this->payload($request);
+        // The mailing place (GEO-CONTRACT 2.3): the picker's ids, or the typed words resolved to ids (problemWith already refused a place that does not exist).
+        $data = CrmPlace::forWrite('contact', $request->all(), $data)['attributes'] + $data;
         $data['contact_no'] = 'CON-' . Str::upper(Str::random(8));
         $data['sub_institute_id'] = $identity['sub_institute_id'];
         $data['created_by'] = $identity['user_id'];
@@ -179,6 +187,8 @@ class CrmContactController extends Controller
         }
 
         $data = $this->payload($request, forUpdate: true);
+        // A pick replaces the mailing place; changed words are re-resolved (and clear ids they no longer match); nothing said leaves it alone.
+        $data = CrmPlace::forWrite('contact', $request->all(), $data, $existing)['attributes'] + $data;
 
         // The star (S18): a person without a company cannot hold it, and moving to another company takes it off (the new company may already have its primary).
         $company = array_key_exists('organization_id', $data) ? $data['organization_id'] : $existing->organization_id;
@@ -407,10 +417,16 @@ class CrmContactController extends Controller
         foreach ($request->input('rows') as $index => $row) {
             $rowRequest = Request::create('/', 'POST', is_array($row) ? $row : []);
 
+            CrmPlace::normalise($rowRequest, 'contact');
             $rowValidator = Validator::make($this->stringified($rowRequest->all()), $this->rules(false), $this->messages());
 
             if ($rowValidator->fails()) {
                 $results[] = ['row' => $index + 1, 'ok' => false, 'reason' => $rowValidator->errors()->first()];
+                continue;
+            }
+
+            if (($place = CrmPlace::forWrite('contact', $rowRequest->all(), []))['problem'] !== null) {
+                $results[] = ['row' => $index + 1, 'ok' => false, 'reason' => $place['problem']['message']];
                 continue;
             }
 
@@ -441,6 +457,7 @@ class CrmContactController extends Controller
             }
 
             $data = $this->payload($rowRequest);
+            $data = CrmPlace::forWrite('contact', $rowRequest->all(), $data)['attributes'] + $data;
             $data['contact_no'] = 'CON-' . Str::upper(Str::random(8));
             $data['sub_institute_id'] = $identity['sub_institute_id'];
             $data['created_by'] = $identity['user_id'];
@@ -637,8 +654,11 @@ class CrmContactController extends Controller
         return $query;
     }
 
-    /** Search and filters shared by the list and the export; the query is the crm_contacts table aliased c. */
-    private function applyFilters($query, Request $request, int $tenantId): void
+    /**
+     * Search and filters shared by the list and the export; the query is the crm_contacts table aliased c. `$withPlace` adds the Region / State / City filter (the export always does;
+     * the list takes its facets between the other filters and this one, so it asks for it separately).
+     */
+    private function applyFilters($query, Request $request, int $tenantId, bool $withPlace = true): void
     {
         if ($search = trim((string) $request->input('search', ''))) {
             $like = "%{$search}%";
@@ -681,6 +701,10 @@ class CrmContactController extends Controller
 
         if ($request->boolean('no_company')) {
             $query->whereNull('c.organization_id');
+        }
+
+        if ($withPlace) {
+            CrmPlace::filter(GeoFilter::fromInput($request), 'contact', $query, 'c.mailing_state_id', 'c.mailing_city_id');
         }
     }
 
@@ -736,10 +760,16 @@ class CrmContactController extends Controller
      */
     private function problemWith(Request $request, int $tenantId, ?int $selfId, bool $forUpdate): ?string
     {
+        CrmPlace::normalise($request, 'contact');
         $validator = Validator::make($this->stringified($request->all()), $this->rules($forUpdate), $this->messages());
 
         if ($validator->fails()) {
             return $validator->errors()->first();
+        }
+
+        // A place that is picked by id must exist (and the city must be in the state); a bad id is a refusal, never silently dropped.
+        if (($place = CrmPlace::forWrite('contact', $request->all(), []))['problem'] !== null) {
+            return $place['problem']['message'];
         }
 
         if ($request->filled('organizationId') && ! DB::table('crm_organizations')->where('id', (int) $request->input('organizationId'))->where('sub_institute_id', $tenantId)->whereNull('deleted_at')->exists()) {
@@ -770,7 +800,7 @@ class CrmContactController extends Controller
     /** @return array<string, string> */
     private function rules(bool $forUpdate): array
     {
-        $rules = [
+        $rules = CrmPlace::rules('contact') + [
             'lastName' => ($forUpdate ? 'sometimes|required|' : 'required|') . 'string|max:' . self::LENGTHS['lastName'],
             'email' => 'nullable|email|max:' . self::LENGTHS['email'],
             'assignedTo' => ($forUpdate ? 'sometimes|required|' : 'required|') . 'integer',
@@ -921,6 +951,8 @@ class CrmContactController extends Controller
             'mailingCode' => $row->mailing_code,
             'mailingPostalCode' => $row->mailing_code,
             'mailingCountry' => $row->mailing_country,
+            // Region > State > City (GEO-CONTRACT 2.3): the ids behind the mailing words; null where no place is recorded (or this host has no place columns yet).
+            ...CrmPlace::ids('contact', $row),
             'mailingPoBox' => $row->mailing_po_box,
             'otherStreet' => $row->other_street,
             'otherCity' => $row->other_city,

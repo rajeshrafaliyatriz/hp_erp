@@ -1,0 +1,47 @@
+{
+    "organisations": [
+        99001,
+        99002
+    ],
+    "profiles": [
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147
+    ],
+    "users": {
+        "a_admin": 691,
+        "a_hr": 692,
+        "a_employee": 693,
+        "a_inuse": 694,
+        "b_admin": 695,
+        "b_employee": 696
+    },
+    "counts_before": {
+        "school_setup": 20,
+        "tbluser": 461,
+        "tbluserprofilemaster": 111,
+        "tblgroupwise_rights_g2g": 6892,
+        "personal_access_tokens": 63,
+        "academic_year": 15,
+        "g2g_event": 7482,
+        "g2g_event_delivery": 5748,
+        "g2g_audit_log": 3397,
+        "tenant_setting": 0,
+        "menu_right_shadow_log": 0
+    },
+    "created_at": "2026-12-14T11:52:20+00:00",
+    "hidden_menu_id": 6,
+    "profile_ids": {
+        "A_admin": 141,
+        "A_hr": 142,
+        "A_employee": 143,
+        "A_custom": 144,
+        "A_inuse": 145,
+        "B_admin": 146,
+        "B_employee": 147
+    }
+}

@@ -59,12 +59,16 @@ trait ResolvesDashboardContext
      * attendance, tasks or departments. `filters()` reports that to the client
      * rather than letting a control look live and do nothing.
      *
-     * @return array{department_id:?string, location:?string, business_unit:?string, from:?string, to:?string, syear:?string}
+     * `location_id` is the CENTER filter (org_locations.id, tbluser.location_id) and is applied to the people-shaped widgets; it is a different thing from
+     * `location` above and must never be merged with it.
+     *
+     * @return array{department_id:?string, location_id:?string, location:?string, business_unit:?string, from:?string, to:?string, syear:?string}
      */
     protected function dashboardFilters(Request $request): array
     {
         return [
             'department_id' => $this->activeFilter($request->input('department_id')),
+            'location_id'   => $this->activeFilter($request->input('location_id')),
             'location'      => $this->activeFilter($request->input('location')),
             'business_unit' => $this->activeFilter($request->input('business_unit')),
             'from'          => $this->activeFilter($request->input('from')),

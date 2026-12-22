@@ -51,6 +51,15 @@ final class SocialConnectorTokenManager
                     'client_secret' => app(ConnectorCredentialResolver::class)->clientSecret('linkedin', (int) $connector->sub_institute_id),
                     'token' => $token,
                 ]),
+                'x_account' => $this->basicAuthRequest('x', (int) $connector->sub_institute_id)->post('https://api.x.com/2/oauth2/revoke', [
+                    'token' => $token,
+                    'token_type_hint' => ! empty($credentials['refresh_token']) ? 'refresh_token' : 'access_token',
+                ]),
+                'reddit' => $this->basicAuthRequest('reddit', (int) $connector->sub_institute_id)->post('https://www.reddit.com/api/v1/revoke_token', [
+                    'token' => $token,
+                    'token_type_hint' => ! empty($credentials['refresh_token']) ? 'refresh_token' : 'access_token',
+                ]),
+                // Pinterest documents no revoke call for these tokens; Telegram bot tokens are revoked in @BotFather; WhatsApp tokens in Meta Business settings.
                 default => null,
             };
         } catch (\Throwable) {
@@ -75,6 +84,9 @@ final class SocialConnectorTokenManager
         $endpoint = match ($connector->type) {
             'youtube' => ['https://oauth2.googleapis.com/token', 'google'],
             'linkedin' => ['https://www.linkedin.com/oauth/v2/accessToken', 'linkedin'],
+            'x_account' => ['https://api.x.com/2/oauth2/token', 'x'],
+            'reddit' => ['https://www.reddit.com/api/v1/access_token', 'reddit'],
+            'pinterest' => ['https://api.pinterest.com/v5/oauth/token', 'pinterest'],
             default => null,
         };
         $reconnect = 'The access token has expired. Reconnect this account to authorise it again.';
@@ -98,12 +110,20 @@ final class SocialConnectorTokenManager
             }
 
             [$url, $configKey] = $endpoint;
-            $response = Http::asForm()->post($url, [
-                'client_id' => app(ConnectorCredentialResolver::class)->clientId($configKey === 'google' ? 'youtube' : $configKey, (int) $connector->sub_institute_id),
-                'client_secret' => app(ConnectorCredentialResolver::class)->clientSecret($configKey === 'google' ? 'youtube' : $configKey, (int) $connector->sub_institute_id),
-                'refresh_token' => $refreshToken,
-                'grant_type' => 'refresh_token',
-            ]);
+            if (in_array($configKey, ['x', 'reddit', 'pinterest'], true)) {
+                // These providers authenticate the application with HTTP Basic (client id : secret), never in the body.
+                $response = $this->basicAuthRequest($configKey, (int) $connector->sub_institute_id)->post($url, [
+                    'grant_type' => 'refresh_token',
+                    'refresh_token' => $refreshToken,
+                ]);
+            } else {
+                $response = Http::asForm()->post($url, [
+                    'client_id' => app(ConnectorCredentialResolver::class)->clientId($configKey === 'google' ? 'youtube' : $configKey, (int) $connector->sub_institute_id),
+                    'client_secret' => app(ConnectorCredentialResolver::class)->clientSecret($configKey === 'google' ? 'youtube' : $configKey, (int) $connector->sub_institute_id),
+                    'refresh_token' => $refreshToken,
+                    'grant_type' => 'refresh_token',
+                ]);
+            }
 
             if ($response->status() === 429 || $response->serverError()) {
                 // Transient: let the job retry; the stored credentials stay valid.
@@ -131,6 +151,15 @@ final class SocialConnectorTokenManager
 
             return $newToken;
         });
+    }
+
+    /** A form request authenticated as the OAuth application (HTTP Basic), with the Reddit-required User-Agent where it applies. */
+    private function basicAuthRequest(string $provider, ?int $tenantId = null): \Illuminate\Http\Client\PendingRequest
+    {
+        $resolver = app(ConnectorCredentialResolver::class);
+        $request = Http::asForm()->timeout(15)->withBasicAuth((string) $resolver->clientId($provider, $tenantId), (string) $resolver->clientSecret($provider, $tenantId));
+
+        return $provider === 'reddit' ? $request->withUserAgent((string) config('signals_connectors.reddit.user_agent')) : $request;
     }
 
     public function assertResponse(\Illuminate\Http\Client\Response $response): void

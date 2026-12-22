@@ -86,6 +86,22 @@ final class AiModelClient
     ): AiCompletion {
         $config = $this->configuration->resolve($moduleKey, $institute, $productModule);
 
+        // An explicit model for THIS call only (same provider, same credential): used for low-stakes tasks that a caller routes to a cheaper
+        // model. Absent = the resolved configuration is used untouched. Metering records the model that actually ran.
+        $modelOverride = isset($options['model']) ? trim((string) $options['model']) : '';
+        if ($modelOverride !== '' && $modelOverride !== $config->model) {
+            $config = new \App\Domain\AI\Configuration\ResolvedAiConfiguration(
+                provider: $config->provider,
+                model: $modelOverride,
+                apiKey: $config->apiKey,
+                source: $config->source,
+                keyId: $config->keyId,
+                scope: $config->scope,
+                maxOutputTokens: $config->maxOutputTokens,
+                alternates: $config->alternates,
+            );
+        }
+
         if (! $this->providers->isDriveable($config->provider)) {
             throw AiNotConfiguredException::providerNotDriveable(
                 $this->providers->label($config->provider)
@@ -177,8 +193,9 @@ final class AiModelClient
                     $moduleKey,
                     $attemptConfig,
                     $institute,
-                    0,
-                    0,
+                    // What the provider itself reported on the failed response; 0 only when it reported nothing.
+                    $exception instanceof AiProviderHttpException ? ($exception->inputTokens ?? 0) : 0,
+                    $exception instanceof AiProviderHttpException ? ($exception->outputTokens ?? 0) : 0,
                     (int) round((microtime(true) - $started) * 1000),
                     [
                         'outcome' => AiUsageMeter::OUTCOME_FAILED,
@@ -571,8 +588,27 @@ final class AiModelClient
             array_values(array_filter($quotaIds)),
             $retryAfter,
             $message,
+            $this->reportedTokens($response, 'input'),
+            $this->reportedTokens($response, 'output'),
         );
     }
+    /**
+     * Tokens a provider reported on a response, or null when it reported none (a number is never made up). The OpenAI shape reports
+     * usage.prompt_tokens / usage.completion_tokens, Gemini usageMetadata.promptTokenCount / candidatesTokenCount.
+     */
+    private function reportedTokens(Response $response, string $kind): ?int
+    {
+        $paths = $kind === 'input' ? ['usage.prompt_tokens', 'usageMetadata.promptTokenCount'] : ['usage.completion_tokens', 'usageMetadata.candidatesTokenCount'];
+        foreach ($paths as $path) {
+            $v = $response->json($path);
+            if (is_int($v) || (is_string($v) && ctype_digit($v))) {
+                return max(0, (int) $v);
+            }
+        }
+
+        return null;
+    }
+
     /**
      * Seconds one request may take: the provider's setting, lowered (never raised) by a caller's own `timeout` option. Signals sets one so a slow
      * provider cannot hold a research run for the provider's full ceiling.

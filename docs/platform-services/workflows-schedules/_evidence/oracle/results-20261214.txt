@@ -1,0 +1,94 @@
+SCHEDULE ORACLE - App\Domain\Automation\Time (Workflows and Schedules, track T1)
+run: 2026-12-14T11:21:57Z   seed: 20261214   random rules requested: 6400 (+ hand-built edge rules)
+window compared: 2026-01-01T00:00:00Z .. 2028-12-31T23:59:59Z   cap per rule: 400 occurrences   next() instants per rule: 20
+PHP 8.2.12: time-zone database (timezone_version_get) 2023.3; default zone for this run: Pacific/Kiritimati (the code must not depend on it)
+Python 3.13.1: tzdata 2026.6, python-dateutil 2.9.0.post0; oracle = dateutil.rrule (wkst=MO) + zoneinfo fold=0
+
+== rules
+generated 6546 valid rules: dst 2821, edge 138, never-matches 8, random 3579
+by frequency: once 467, hourly 901, daily 1309, weekly 1499, monthly 1614, yearly 756
+by zone: Asia/Kolkata 756, America/New_York 1421, Europe/London 1459, Australia/Lord_Howe 1436, Asia/Kathmandu 752, UTC 722
+rules whose local time is 01:30, 02:00, 02:30 or 03:00: 1669 (25%)
+with until: 1695, with count: 1301, with both: 384
+daylight-saving change dates aimed at (2026 and 2027, local, found by scanning zoneinfo): America/New_York: 2026-03-08, 2026-11-01, 2027-03-14, 2027-11-07; Europe/London: 2026-03-29, 2026-10-25, 2027-03-28, 2027-10-31; Australia/Lord_Howe: 2026-04-05, 2026-10-04, 2027-04-04, 2027-10-03
+
+dateutil + zoneinfo expectations computed for 6546 rules in 4 s
+PHP answered 6546 rules in 14 calls, 20 s (classes loaded from app/Domain/Automation/Time/ScheduleCalculator.php)
+
+== comparison, instant by instant
+rules compared: 6546 of 6546
+occurrences compared: 601410   (of which the local time did not exist: 961; the local time happened twice: 943)
+next() queries compared: 130920
+upcoming() lists compared (the next five from one instant per rule, each found the way next() finds it from the one before): 6546
+localToUtc compared on its own (no rule around it): 30000 local times in 6 zones, 2000 to 2100, 3891 of them missing and 3943 doubled on their day
+checks on each rule: written as ScheduleRule::toArray() writes it, it came back unchanged 6546/6546; it survives its own JSON 6546/6546; every result is a UTC CarbonImmutable 6546/6546
+DISAGREEMENTS: 0   (LOGIC 0, TZDATA-DRIFT 0)   <- must be 0
+
+== time-zone databases on the zones the rules use (2025-01-01 .. 2029-01-01, probed every 15 minutes)
+PHP's database 2023.3 against Python's tzdata 2026.6: PHP's offset changes (getTransitions) vs zoneinfo's offset at each probe
+  Asia/Kolkata           0 offset changes, 140256 probes, 0 probes where the two databases give different offsets
+  America/New_York       8 offset changes, 140256 probes, 0 probes where the two databases give different offsets
+  Europe/London          8 offset changes, 140256 probes, 0 probes where the two databases give different offsets
+  Australia/Lord_Howe    8 offset changes, 140256 probes, 0 probes where the two databases give different offsets
+  Asia/Kathmandu         0 offset changes, 140256 probes, 0 probes where the two databases give different offsets
+  UTC                    0 offset changes, 140256 probes, 0 probes where the two databases give different offsets
+  (a disagreement above would be reported as TZDATA-DRIFT, not LOGIC, when a rule met it)
+
+== drift probe (informational; not counted in the disagreements above)
+zones whose rules changed after tz database 2023.3. A daily 09:00 rule from 2026-01-01, 730 runs, PHP against dateutil + zoneinfo:
+  America/Asuncion       385 of 730 runs differ (TZDATA-DRIFT); offsets differ at 73936 of 140256 15-minute probes; first: python 2026-03-22T12:00:00Z, php 2026-03-22T13:00:00Z
+  Asia/Almaty            730 of 730 runs differ (TZDATA-DRIFT); offsets differ at 140256 of 140256 15-minute probes; first: python 2026-01-01T04:00:00Z, php 2026-01-01T03:00:00Z
+  Asia/Qostanay          730 of 730 runs differ (TZDATA-DRIFT); offsets differ at 140256 of 140256 15-minute probes; first: python 2026-01-01T04:00:00Z, php 2026-01-01T03:00:00Z
+  America/Scoresbysund   730 of 730 runs differ (TZDATA-DRIFT); offsets differ at 140256 of 140256 15-minute probes; first: python 2026-01-01T11:00:00Z, php 2026-01-01T10:00:00Z
+  Antarctica/Vostok      730 of 730 runs differ (TZDATA-DRIFT); offsets differ at 140256 of 140256 15-minute probes; first: python 2026-01-01T04:00:00Z, php 2026-01-01T03:00:00Z
+  Asia/Gaza                0 of 730 runs differ (no difference); offsets differ at 672 of 140256 15-minute probes
+  Asia/Hebron              0 of 730 runs differ (no difference); offsets differ at 672 of 140256 15-minute probes
+  America/Coyhaique      PHP refuses the rule: {'tz': 'Choose a time zone from the list, for example Asia/Kolkata.'}
+
+== simulated year: a clock stepped minute by minute through 2026, next() called once per fire to chain the occurrences (what the engine will do)
+  equal     daily 09:00 Kolkata: 365 fires, 366 next() calls, 525600 minute ticks
+  equal     daily 02:30 New York (does not exist on 8 Mar): 365 fires, 366 next() calls, 525600 minute ticks
+  equal     daily 01:30 New York (happens twice on 1 Nov): 365 fires, 366 next() calls, 525600 minute ticks
+  equal     weekly Sunday 01:30 London (both changes are Sundays): 52 fires, 53 next() calls, 525600 minute ticks
+  equal     daily 02:15 Lord Howe (30-minute gap on 4 Oct): 365 fires, 366 next() calls, 525600 minute ticks
+  equal     daily 01:45 Lord Howe (30-minute overlap on 5 Apr): 365 fires, 366 next() calls, 525600 minute ticks
+  equal     monthly 31st UTC (short months skipped): 7 fires, 8 next() calls, 525600 minute ticks
+  equal     monthly last day 23:59 Kathmandu (+05:45): 12 fires, 13 next() calls, 525600 minute ticks
+  equal     monthly first Monday 03:00 New York: 12 fires, 13 next() calls, 525600 minute ticks
+  equal     monthly last Friday 18:00 London: 12 fires, 13 next() calls, 525600 minute ticks
+  equal     yearly 8 March 02:30 New York (the gap day): 1 fires, 2 next() calls, 525600 minute ticks
+  equal     hourly elapsed hours from 00:30 New York: 8760 fires, 8761 next() calls, 525600 minute ticks
+simulated year: 12 rules, 10681 fires, chains all equal the oracle
+
+== mutation check of the oracle itself: each copy of the calculator has ONE deliberate bug; the oracle must disagree with every one
+  caught #01 a time that happens twice resolves to the SECOND occurrence: 3189 disagreements (between 604, next 2378, upcoming 207)
+           e.g. {"freq": "daily", "interval": 4, "byweekday": [], "bymonthday": [], "bysetpos": null, "month": null, "time": "01:05", "tz": "Europe/London", "start": "2025-11-03", "until": null, "count": null}: first difference at index 74 (python has 274, php has 274): python 2026-10-25T00:05:00Z, php 2026-10-25T01:05:00Z
+  caught #02 a time that does not exist uses the offset AFTER the gap: 2298 disagreements (between 635, next 1501, upcoming 162)
+           e.g. {"freq": "weekly", "interval": 3, "byweekday": ["SA", "SU"], "bymonthday": [], "bysetpos": null, "month": null, "time": "02:00", "tz": "Australia/Lord_Howe", "start": "2025-06-24", "until": null, "count": null}: first difference at index 27 (python has 106, php has 106): python 2026-10-03T15:30:00Z, php 2026-10-03T15:00:00Z
+  caught #03 weeks start on Sunday instead of Monday: 10036 disagreements (between 846, next 8456, upcoming 734)
+           e.g. {"freq": "weekly", "interval": 2, "byweekday": ["SU"], "bymonthday": [], "bysetpos": null, "month": null, "time": "02:30", "tz": "UTC", "start": "2025-06-09", "until": null, "count": null}: first difference at index 0 (python has 78, php has 79): python 2026-01-11T02:30:00Z, php 2026-01-04T02:30:00Z
+  caught #04 a day the month does not have (31 in April) is moved to the last day instead of skipped: 835 disagreements (between 164, next 574, upcoming 97)
+           e.g. {"freq": "monthly", "interval": 2, "byweekday": [], "bymonthday": [31], "bysetpos": null, "month": null, "time": "19:24", "tz": "Australia/Lord_Howe", "start": "2027-04-07", "until": null, "count": null}: first difference at index 0 (python has 6, php has 11): python 2027-08-31T08:54:00Z, php 2027-04-30T08:54:00Z
+  caught #05 29 February in a year that is not a leap year is moved to 28 February instead of skipped: 475 disagreements (between 24, next 426, upcoming 25)
+           e.g. {"freq": "yearly", "interval": 1, "byweekday": [], "bymonthday": [31], "bysetpos": null, "month": 6, "time": "01:00", "tz": "Europe/London", "start": "2026-06-18", "until": "2027-06-05", "count": 1897}: first difference at index 0 (python has 0, php has 1): python none, php 2026-06-30T00:00:00Z
+  caught #06 until is exclusive instead of inclusive: 433 disagreements (between 173, next 233, upcoming 27)
+           e.g. {"freq": "daily", "interval": 3, "byweekday": [], "bymonthday": [], "bysetpos": null, "month": null, "time": "14:45", "tz": "UTC", "start": "2026-03-08", "until": "2026-03-14", "count": null}: first difference at index 2 (python has 3, php has 2): python 2026-03-14T14:45:00Z, php none
+  caught #07 count is counted from the instant asked about, not from the first occurrence: 3593 disagreements (between 129, next 3204, upcoming 260)
+           e.g. {"freq": "monthly", "interval": 3, "byweekday": [], "bymonthday": [2, 5, 28], "bysetpos": null, "month": null, "time": "18:28", "tz": "UTC", "start": "2026-07-02", "until": null, "count": 12}: next after 2028-02-24T00:17:46Z: python none, php 2028-04-02T18:28:00Z
+  caught #08 hourly counts wall-clock hours instead of elapsed hours: 4732 disagreements (between 370, next 4120, upcoming 242)
+           e.g. {"freq": "hourly", "interval": 4, "byweekday": [], "bymonthday": [], "bysetpos": null, "month": null, "time": "01:30", "tz": "Europe/London", "start": "2027-03-26", "until": null, "count": null}: first difference at index 13 (python has 400, php has 400): python 2027-03-28T05:30:00Z, php 2027-03-28T04:30:00Z
+  caught #09 next() may return an occurrence AT the instant asked about, not strictly after it: 28477 disagreements (next 23237, upcoming 5240)
+           e.g. {"freq": "daily", "interval": 30, "byweekday": [], "bymonthday": [], "bysetpos": null, "month": null, "time": "01:30", "tz": "America/New_York", "start": "2025-12-08", "until": null, "count": null}: next after 2027-07-31T05:30:00Z: python 2027-08-30T05:30:00Z, php 2027-07-31T05:30:00Z
+  caught #10 the last weekday of the month is always counted from the 28th: 987 disagreements (between 98, next 802, upcoming 87)
+           e.g. {"freq": "monthly", "interval": 2, "byweekday": ["SA"], "bymonthday": [], "bysetpos": -1, "month": null, "time": "04:03", "tz": "Australia/Lord_Howe", "start": "2025-08-01", "until": null, "count": 185}: first difference at index 3 (python has 18, php has 18): python 2026-08-28T17:33:00Z, php 2026-08-21T17:33:00Z
+  caught #11 until on an hourly rule is read as the UTC date, not the local date: 104 disagreements (between 50, next 45, upcoming 9)
+           e.g. {"freq": "hourly", "interval": 3, "byweekday": [], "bymonthday": [], "bysetpos": null, "month": null, "time": "06:56", "tz": "Europe/London", "start": "2026-07-02", "until": "2026-07-13", "count": null}: first difference at index 94 (python has 94, php has 95): python none, php 2026-07-13T23:56:00Z
+  caught #12 the month a monthly rule starts in is month 1 instead of month 0: 22271 disagreements (between 1238, next 20014, upcoming 1019)
+           e.g. {"freq": "monthly", "interval": 12, "byweekday": ["SU"], "bymonthday": [], "bysetpos": 4, "month": null, "time": "02:30", "tz": "Europe/London", "start": "2027-03-16", "until": null, "count": null}: first difference at index 0 (python has 2, php has 2): python 2027-03-28T01:30:00Z, php 2027-04-25T01:30:00Z
+  caught #13 the last day of the month (-1) is read as the 30th: 907 disagreements (between 126, next 682, upcoming 99)
+           e.g. {"freq": "monthly", "interval": 2, "byweekday": [], "bymonthday": [30, -1], "bysetpos": null, "month": null, "time": "07:01", "tz": "America/New_York", "start": "2025-08-31", "until": "2026-04-17", "count": null}: first difference at index 0 (python has 1, php has 0): python 2026-02-28T12:01:00Z, php none
+  caught #14 upcoming() looks only 20 years past the instant it is given instead of chaining next() (a rule that repeats every ten years gives three dates, not five): 180 disagreements (upcoming 180)
+           e.g. {"freq": "yearly", "interval": 5, "byweekday": [], "bymonthday": [27], "bysetpos": null, "month": 12, "time": "22:40", "tz": "Australia/Lord_Howe", "start": "2026-05-05", "until": null, "count": null}: the next five after 2026-12-27T11:40:00Z: first difference at index 4 (python knows 5, php gave 4): python 2051-12-27T11:40:00Z, php none
+mutation check: 14 of 14 deliberate bugs caught
+
+RESULT: PASS   (6546 rules, 601410 occurrences, 130920 next() queries, 6546 upcoming() lists, 30000 localToUtc, 0 disagreements, simulated year equal, every deliberate bug caught; elapsed 284 s)

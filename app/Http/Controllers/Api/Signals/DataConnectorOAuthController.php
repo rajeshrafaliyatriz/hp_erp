@@ -41,6 +41,9 @@ class DataConnectorOAuthController extends Controller
         if (! $connector) {
             return response()->json(['status' => 0, 'message' => 'Connector not found.'], 404);
         }
+        if (! ConnectorProviderCatalog::isAvailable((string) $connector->type)) {
+            return response()->json(['status' => 0, 'code' => 'connector_unavailable', 'message' => ConnectorProviderCatalog::unavailableReason((string) $connector->type)], 422);
+        }
         $provider = ConnectorProviderCatalog::oauthProvider((string) $connector->type);
         if ($provider === null) {
             return response()->json(['status' => 0, 'message' => 'This connector does not use OAuth.'], 422);
@@ -59,13 +62,15 @@ class DataConnectorOAuthController extends Controller
         $clientId = app(ConnectorCredentialResolver::class)->clientId($provider, (int) $connector->sub_institute_id);
 
         $state = Str::random(48);
+        // X requires PKCE (S256). The verifier stays in this server-side cache entry and is never sent to the browser; only its SHA-256 challenge is.
+        $codeVerifier = $provider === 'x' ? rtrim(strtr(base64_encode(random_bytes(48)), '+/', '-_'), '=') : null;
         Cache::put('signals:connector-oauth:' . hash('sha256', $state), [
             'tenant_id' => (int) $connector->sub_institute_id,
             'connector_id' => (int) $connector->id,
             'user_id' => (int) $identity['user_id'],
             'provider' => $provider,
             'return_origin' => $this->requestOrigin($request),
-        ], now()->addMinutes(10));
+        ] + ($codeVerifier === null ? [] : ['code_verifier' => $codeVerifier]), now()->addMinutes(10));
 
         $query = [
             'client_id' => $clientId,
@@ -82,6 +87,18 @@ class DataConnectorOAuthController extends Controller
             ]),
             'linkedin' => 'https://www.linkedin.com/oauth/v2/authorization?' . http_build_query($query + [
                 'scope' => implode(' ', ConnectorProviderCatalog::find('linkedin')['scopes']),
+            ]),
+            'x' => 'https://x.com/i/oauth2/authorize?' . http_build_query($query + [
+                'scope' => implode(' ', ConnectorProviderCatalog::find('x_account')['scopes']),
+                'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', (string) $codeVerifier, true)), '+/', '-_'), '='),
+                'code_challenge_method' => 'S256',
+            ]),
+            'reddit' => 'https://www.reddit.com/api/v1/authorize?' . http_build_query($query + [
+                'duration' => 'permanent',
+                'scope' => implode(' ', ConnectorProviderCatalog::find('reddit')['scopes']),
+            ]),
+            'pinterest' => 'https://www.pinterest.com/oauth/?' . http_build_query($query + [
+                'scope' => implode(',', ConnectorProviderCatalog::find('pinterest')['scopes']),
             ]),
             default => 'https://www.facebook.com/' . config('signals_connectors.meta.graph_version') . '/dialog/oauth?' . http_build_query(
                 $query + $this->metaLoginParameters((string) $connector->type, (int) $connector->sub_institute_id)
@@ -153,6 +170,15 @@ class DataConnectorOAuthController extends Controller
                     break;
                 case 'meta':
                     $this->completeMeta($connector, (string) $request->query('code'));
+                    break;
+                case 'x':
+                    $this->completeX($connector, (string) $request->query('code'), (string) ($context['code_verifier'] ?? ''));
+                    break;
+                case 'reddit':
+                    $this->completeReddit($connector, (string) $request->query('code'));
+                    break;
+                case 'pinterest':
+                    $this->completePinterest($connector, (string) $request->query('code'));
                     break;
                 default:
                     throw new \InvalidArgumentException('Unsupported OAuth provider.');
@@ -352,6 +378,119 @@ class DataConnectorOAuthController extends Controller
                 ? now((string) ($connector->schedule_timezone ?: 'UTC'))->addMinutes((int) ($connector->schedule_interval_minutes ?: 60))
                 : null,
             'last_error' => $error,
+        ])->save();
+    }
+
+    /** X: OAuth 2.0 authorization code + PKCE; the confidential client authenticates with HTTP Basic. */
+    private function completeX(DataConnector $connector, string $code, string $codeVerifier): void
+    {
+        if ($codeVerifier === '') {
+            throw new SocialConnectorApiException(400, 'error', null, 'The sign-in could not be verified (PKCE verifier missing). Click Connect to try again.');
+        }
+        $response = Http::asForm()->timeout(20)
+            ->withBasicAuth((string) $this->credential($connector, 'x', 'client_id'), (string) $this->credential($connector, 'x', 'client_secret'))
+            ->post('https://api.x.com/2/oauth2/token', [
+                'code' => $code,
+                'grant_type' => 'authorization_code',
+                'redirect_uri' => $this->redirectUri('x'),
+                'code_verifier' => $codeVerifier,
+            ]);
+        if (! $response->successful() || ! is_string($response->json('access_token'))) {
+            throw $this->exchangeFailure($response);
+        }
+        $this->assertScopesGranted((string) $response->json('scope', ''), ConnectorProviderCatalog::find('x_account')['scopes']);
+        $credentials = $this->tokenCredentials($response);
+        $me = Http::withToken($credentials['access_token'])->timeout(20)->get('https://api.x.com/2/users/me', ['user.fields' => 'username,name']);
+        app(\App\Domain\Signals\Connectors\SocialConnectorTokenManager::class)->assertResponse($me);
+        $userId = $me->json('data.id');
+        $username = (string) $me->json('data.username', '');
+        if (! is_string($userId) || ! ctype_digit($userId)) {
+            throw new SocialConnectorApiException($me->status(), 'error');
+        }
+        if ($holder = \App\Domain\Signals\Connectors\ConnectorDuplicates::accountHolder((int) $connector->sub_institute_id, 'x_account', (string) $connector->product_key, $userId, (int) $connector->id)) {
+            throw new SocialConnectorApiException(409, 'error', null, \App\Domain\Signals\Connectors\ConnectorDuplicates::message($holder, 'X account'));
+        }
+        $this->saveConnected($connector, $credentials, $userId, $username !== '' ? '@' . $username : (string) $me->json('data.name', 'X account'),
+            $username !== '' ? 'https://x.com/' . rawurlencode($username) : null);
+    }
+
+    /** Reddit: authorization code with duration=permanent (a refresh token); Basic client auth and a descriptive User-Agent on every call. */
+    private function completeReddit(DataConnector $connector, string $code): void
+    {
+        $userAgent = (string) config('signals_connectors.reddit.user_agent');
+        $response = Http::asForm()->timeout(20)->withUserAgent($userAgent)
+            ->withBasicAuth((string) $this->credential($connector, 'reddit', 'client_id'), (string) $this->credential($connector, 'reddit', 'client_secret'))
+            ->post('https://www.reddit.com/api/v1/access_token', [
+                'grant_type' => 'authorization_code',
+                'code' => $code,
+                'redirect_uri' => $this->redirectUri('reddit'),
+            ]);
+        if (! $response->successful() || ! is_string($response->json('access_token'))) {
+            throw $this->exchangeFailure($response);
+        }
+        $this->assertScopesGranted((string) $response->json('scope', ''), ConnectorProviderCatalog::find('reddit')['scopes']);
+        $credentials = $this->tokenCredentials($response);
+        if (empty($credentials['refresh_token'])) {
+            throw new SocialConnectorApiException(403, 'permission_required', null, 'Reddit did not issue a long-lived authorization (no refresh token). Connect again and allow access.');
+        }
+        $me = Http::withToken($credentials['access_token'])->withUserAgent($userAgent)->timeout(20)->get('https://oauth.reddit.com/api/v1/me', ['raw_json' => 1]);
+        app(\App\Domain\Signals\Connectors\SocialConnectorTokenManager::class)->assertResponse($me);
+        $name = $me->json('name');
+        if (! is_string($name) || preg_match('/^[A-Za-z0-9_-]{3,20}$/', $name) !== 1) {
+            throw new SocialConnectorApiException($me->status(), 'error');
+        }
+        // The configured subreddit (set on the connector) is read; without one the account's own submissions are (its own space is "u_name").
+        $target = trim((string) $connector->external_account_id) ?: 'u_' . $name;
+        if ($holder = \App\Domain\Signals\Connectors\ConnectorDuplicates::accountHolder((int) $connector->sub_institute_id, 'reddit', (string) $connector->product_key, $target, (int) $connector->id)) {
+            throw new SocialConnectorApiException(409, 'error', null, \App\Domain\Signals\Connectors\ConnectorDuplicates::message($holder, 'Reddit source'));
+        }
+        $this->saveConnected($connector, $credentials, $target, $name,
+            str_starts_with($target, 'u_') ? 'https://www.reddit.com/user/' . rawurlencode($name) . '/' : 'https://www.reddit.com/r/' . rawurlencode($target) . '/');
+    }
+
+    /** Pinterest: authorization code; the application authenticates with HTTP Basic. */
+    private function completePinterest(DataConnector $connector, string $code): void
+    {
+        $response = Http::asForm()->timeout(20)
+            ->withBasicAuth((string) $this->credential($connector, 'pinterest', 'client_id'), (string) $this->credential($connector, 'pinterest', 'client_secret'))
+            ->post('https://api.pinterest.com/v5/oauth/token', [
+                'grant_type' => 'authorization_code',
+                'code' => $code,
+                'redirect_uri' => $this->redirectUri('pinterest'),
+            ]);
+        if (! $response->successful() || ! is_string($response->json('access_token'))) {
+            throw $this->exchangeFailure($response);
+        }
+        $this->assertScopesGranted((string) $response->json('scope', ''), ConnectorProviderCatalog::find('pinterest')['scopes']);
+        $credentials = $this->tokenCredentials($response);
+        $account = Http::withToken($credentials['access_token'])->timeout(20)->get('https://api.pinterest.com/v5/user_account');
+        app(\App\Domain\Signals\Connectors\SocialConnectorTokenManager::class)->assertResponse($account);
+        $username = $account->json('username');
+        if (! is_string($username) || preg_match('/^[A-Za-z0-9_.-]{1,60}$/', $username) !== 1) {
+            throw new SocialConnectorApiException($account->status(), 'error');
+        }
+        if ($holder = \App\Domain\Signals\Connectors\ConnectorDuplicates::accountHolder((int) $connector->sub_institute_id, 'pinterest', (string) $connector->product_key, $username, (int) $connector->id)) {
+            throw new SocialConnectorApiException(409, 'error', null, \App\Domain\Signals\Connectors\ConnectorDuplicates::message($holder, 'Pinterest account'));
+        }
+        $this->saveConnected($connector, $credentials, $username, $username, 'https://www.pinterest.com/' . rawurlencode($username) . '/');
+    }
+
+    /** Stores a finished sign-in exactly as the YouTube one does (the token, the account, connected, and the first scheduled sync). */
+    private function saveConnected(DataConnector $connector, array $credentials, string $accountId, string $accountName, ?string $url): void
+    {
+        $connector->forceFill([
+            'external_account_id' => $accountId,
+            'account_name' => $accountName,
+            'url' => $url ?? $connector->url,
+            'credentials' => $credentials,
+            'connection_status' => 'connected',
+            'connected_at' => now(),
+            'disconnected_at' => null,
+            'sync_enabled' => true,
+            'next_sync_at' => $connector->schedule_enabled
+                ? now((string) ($connector->schedule_timezone ?: 'UTC'))->addMinutes((int) ($connector->schedule_interval_minutes ?: 60))
+                : null,
+            'last_error' => null,
         ])->save();
     }
 

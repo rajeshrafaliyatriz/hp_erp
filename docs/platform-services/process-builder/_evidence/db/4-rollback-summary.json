@@ -1,0 +1,46 @@
+{
+  "mode": "rollback",
+  "database": "mysql",
+  "generated_at": "2026-12-16T06:38:08+00:00",
+  "tenant_filter": 99401,
+  "totals": {
+    "organisations": 1,
+    "processes": 0,
+    "already_migrated": 0,
+    "native_links": 0,
+    "orphan_tasks": 0,
+    "school_year_mismatches": 0,
+    "parity_mismatches": 0,
+    "errors": 0,
+    "removed_processes": 3,
+    "removed_steps": 18,
+    "removed_edges": 15,
+    "removed_versions": 1,
+    "removed_runs": 1,
+    "removed_run_steps": 5,
+    "removed_run_events": 0,
+    "removed_task_links": 14
+  },
+  "tenants": [
+    {
+      "tenant": 99401,
+      "error": null,
+      "processes": [],
+      "native_links": 0,
+      "orphans_reported_not_touched": 0,
+      "school_year_mismatch_reported_not_restamped": 0,
+      "written": null,
+      "removed": {
+        "processes": 3,
+        "steps": 18,
+        "edges": 15,
+        "versions": 1,
+        "runs": 1,
+        "run_steps": 5,
+        "run_events": 0,
+        "task_links": 14
+      },
+      "note": null
+    }
+  ]
+}

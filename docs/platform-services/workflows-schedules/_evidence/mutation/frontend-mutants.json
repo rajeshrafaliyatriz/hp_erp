@@ -1,0 +1,452 @@
+[
+ {
+  "id": "FM-01",
+  "what": "the server clock offset is ignored (a computer ten minutes fast again changes what is said)",
+  "file": "lib/automation/server-clock.ts",
+  "edits": [
+   [
+    "  return server - receivedAtMs",
+    "  return 0"
+   ]
+  ],
+  "tests": [
+   "lib/automation/server-clock.test.ts"
+  ]
+ },
+ {
+  "id": "FM-02",
+  "what": "a kept Run-now key lives for ever (swallows a later deliberate run)",
+  "file": "lib/automation/keys.ts",
+  "edits": [
+   [
+    "export const KEPT_KEY_MS = 120_000",
+    "export const KEPT_KEY_MS = 1e15"
+   ]
+  ],
+  "tests": [
+   "lib/automation/keys.test.ts"
+  ]
+ },
+ {
+  "id": "FM-03",
+  "what": "a duplicate run keeps the OLDEST copy instead of the freshest",
+  "file": "lib/automation/merge-runs.ts",
+  "edits": [
+   [
+    "if (!have || at > have.at) freshest.set(run.id, { run, at })",
+    "if (!have || at < have.at) freshest.set(run.id, { run, at })"
+   ]
+  ],
+  "tests": [
+   "lib/automation/merge-runs.test.ts"
+  ]
+ },
+ {
+  "id": "FM-04",
+  "what": "a healthy workflow is called late at once (the on-time allowance is 0)",
+  "file": "lib/automation/rows.ts",
+  "edits": [
+   [
+    "const ON_TIME_MS = 5 * 60_000",
+    "const ON_TIME_MS = 0"
+   ]
+  ],
+  "tests": [
+   "lib/automation/rows.test.ts"
+  ]
+ },
+ {
+  "id": "FM-05",
+  "what": "the link to Run history names a tab that does not exist",
+  "file": "lib/automation/links.ts",
+  "edits": [
+   [
+    "export const HISTORY_TAB_ID = 'history'",
+    "export const HISTORY_TAB_ID = 'histori'"
+   ]
+  ],
+  "tests": [
+   "lib/automation/links.test.ts"
+  ]
+ },
+ {
+  "id": "FM-06",
+  "what": "the Run history link keeps the Workflows tab filters in the address",
+  "file": "lib/automation/links.ts",
+  "edits": [
+   [
+    "for (const name of WORKFLOW_TAB_PARAMS) next.delete(name)",
+    "void WORKFLOW_TAB_PARAMS"
+   ]
+  ],
+  "tests": [
+   "lib/automation/links.test.ts"
+  ]
+ },
+ {
+  "id": "FM-07",
+  "what": "a refusal shows the short field label instead of the server explanation, even when asked for the explanation",
+  "file": "lib/automation/errors.ts",
+  "edits": [
+   [
+    "options.prefer === 'message' && said !== '' ? said :",
+    "false ? said :"
+   ]
+  ],
+  "tests": [
+   "lib/automation/errors.test.ts"
+  ]
+ },
+ {
+  "id": "FM-08",
+  "what": "a module view shows System jobs",
+  "file": "lib/platform/workflow-tabs.ts",
+  "edits": [
+   [
+    "export const MODULE_TAB_IDS: readonly WorkflowTabId[] = ['workflows', 'approvals', 'history']",
+    "export const MODULE_TAB_IDS: readonly WorkflowTabId[] = ['workflows', 'approvals', 'history', 'system']"
+   ]
+  ],
+  "tests": [
+   "lib/platform/workflow-tabs.test.ts",
+   "lib/platform/workflow-tabs-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-09",
+  "what": "the central view loses System jobs",
+  "file": "lib/platform/workflow-tabs.ts",
+  "edits": [
+   [
+    "'automations', 'runs', 'system']",
+    "'automations', 'runs']"
+   ]
+  ],
+  "tests": [
+   "lib/platform/workflow-tabs.test.ts",
+   "lib/platform/workflow-tabs-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-10",
+  "what": "a plain address opens Approvals instead of Workflows",
+  "file": "lib/platform/workflow-tabs.ts",
+  "edits": [
+   [
+    "export const CENTRAL_TAB_IDS: readonly WorkflowTabId[] = ['workflows', 'approvals',",
+    "export const CENTRAL_TAB_IDS: readonly WorkflowTabId[] = ['approvals', 'workflows',"
+   ]
+  ],
+  "tests": [
+   "lib/platform/workflow-tabs.test.ts",
+   "lib/platform/workflow-tabs-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-11",
+  "what": "a draft is blocked by every problem, not only by name, description and scope",
+  "file": "lib/automation/builder/draft.ts",
+  "edits": [
+   [
+    "  if (mode !== 'draft') return { ...problems }",
+    "  if (true) return { ...problems }"
+   ]
+  ],
+  "tests": [
+   "lib/automation/builder/draft.test.ts",
+   "lib/automation/builder/builder-review.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-12",
+  "what": "a draft is never blocked (a draft without a name is sent)",
+  "file": "lib/automation/builder/draft.ts",
+  "edits": [
+   [
+    "return Object.fromEntries(Object.entries(problems).filter(([key]) => REFUSED_IN_A_DRAFT.has(key)))",
+    "return {}"
+   ]
+  ],
+  "tests": [
+   "lib/automation/builder/draft.test.ts",
+   "lib/automation/builder/builder-review.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-13",
+  "what": "an existing department workflow is blocked from saving when its department is unknown",
+  "file": "lib/automation/builder/draft.ts",
+  "edits": [
+   [
+    "  if (creating && scopeNeedsRef(draft.scopeType)",
+    "  if (scopeNeedsRef(draft.scopeType)"
+   ]
+  ],
+  "tests": [
+   "lib/automation/builder/draft.test.ts",
+   "lib/automation/builder/builder-review.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-14",
+  "what": "the stored department is forgotten when a workflow is opened for editing",
+  "file": "lib/automation/builder/draft.ts",
+  "edits": [
+   [
+    "scopeRef: typeof detail.scope_ref === 'number' && detail.scope_ref > 0 ? detail.scope_ref : null,",
+    "scopeRef: null,"
+   ]
+  ],
+  "tests": [
+   "lib/automation/builder/draft.test.ts",
+   "lib/automation/builder/builder-review.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-15",
+  "what": "the department is not sent to the preview",
+  "file": "lib/automation/builder/draft.ts",
+  "edits": [
+   [
+    "  const input: AutomationPreviewInput = { scope_type: draft.scopeType, definition: draftToDefinition(draft, registry) }\n  if (draft.scopeRef !== null && draft.scopeRef > 0 && draft.scopeType !== 'personal' && draft.scopeType !== 'tenant') input.scope_ref = draft.scopeRef",
+    "  const input: AutomationPreviewInput = { scope_type: draft.scopeType, definition: draftToDefinition(draft, registry) }"
+   ]
+  ],
+  "tests": [
+   "lib/automation/builder/draft.test.ts",
+   "lib/automation/builder/builder-start.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-16",
+  "what": "the update sends a scope the server ignores (name only)",
+  "file": "lib/automation/builder/draft.ts",
+  "edits": [
+   [
+    "return { name: draft.name.trim(), description: trimmedOrNull(draft.description), definition: draftToDefinition(draft, registry) }",
+    "return { name: draft.name.trim(), description: trimmedOrNull(draft.description), definition: draftToDefinition(draft, registry), scope_type: draft.scopeType } as never"
+   ]
+  ],
+  "tests": [
+   "lib/automation/builder/draft.test.ts"
+  ]
+ },
+ {
+  "id": "FM-17",
+  "what": "a double press reaches the server twice: the in-flight guard AND the disabled buttons are both gone",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "    if (inFlight.current.has(item.id)) return\n",
+    "\n"
+   ],
+   [
+    "disabled={working} onClick={() => void answer(item, 'approved')}",
+    "onClick={() => void answer(item, 'approved')}"
+   ],
+   [
+    "disabled={working} onClick={() => void answer(item, 'rejected')}",
+    "onClick={() => void answer(item, 'rejected')}"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-18",
+  "what": "a rejection the workflow wants a reason for is sent without one",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "if (decision === 'rejected' && item.require_comment && reason === '') {",
+    "if (decision === 'rejected' && false && reason === '') {"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-19",
+  "what": "a conflict (somebody else answered first) is not treated as the question having moved on: the list is not read again",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "(cause.status === 404 || cause.status === 409)",
+    "(cause.status === 404)"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-20",
+  "what": "the reason is sent with its spaces: the screen AND the client both stop trimming",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "const reason = (reasons[item.id] ?? '').trim()",
+    "const reason = (reasons[item.id] ?? '')"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-21",
+  "what": "an answered question stays on the page",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "      setItems((previous) => previous.filter((row) => row.id !== item.id))\n",
+    "      void previous0\n"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-22",
+  "what": "a refusal about one question is shown on the page and not on the question it is about",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "note(item.id, { tone: 'error', text: info.message, signedOut: info.signedOut })",
+    "setPage({ tone: 'error', text: info.message })"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-23",
+  "what": "a refused inbox read looks like an empty inbox (\"Nothing is waiting\")",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{state === 'ready' && items.length === 0 ?",
+    "{items.length === 0 ?"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-24",
+  "what": "an answer with no reason sends an empty comment",
+  "file": "lib/platform/approvals.ts",
+  "edits": [
+   [
+    "body: text === '' ? { decision } : { decision, comment: text },",
+    "body: { decision, comment: text },"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-25",
+  "what": "the inbox is read from the wrong address",
+  "file": "lib/platform/approvals.ts",
+  "edits": [
+   [
+    "`${BASE}/inbox`",
+    "`${BASE}/inbox-list`"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-26",
+  "what": "the page never says the older requests could not be listed (a partial list looks complete)",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{state === 'ready' && olderUnavailable ? (",
+    "{state === 'ready' && false ? ("
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-27",
+  "what": "an empty list next to a failed read of the older requests still claims \"Nothing is waiting for you\"",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{olderUnavailable ? 'No workflow question is waiting for you.' : 'Nothing is waiting for you.'}",
+    "{'Nothing is waiting for you.'}"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-28",
+  "what": "an older request that is decided elsewhere is drawn with Approve and Reject, which would answer nothing",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{item.can_answer ? (\n                <>",
+    "{true ? (\n                <>"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-29",
+  "what": "an older request with no screen to open is drawn with a link that goes nowhere",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "{item.open_url ? (\n                    <Link",
+    "{true ? (\n                    <Link"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-30",
+  "what": "items of different kinds with the same number are told apart by number only (answering one removes the other)",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "setItems((previous) => previous.filter((row) => row.key !== item.key))",
+    "setItems((previous) => previous.filter((row) => row.id !== item.id))"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ },
+ {
+  "id": "FM-31",
+  "what": "an older request is headed \"From ...\", as if a workflow had asked",
+  "file": "components/domain/automation/approvals/ApprovalsInbox.tsx",
+  "edits": [
+   [
+    "item.kind === 'workflow' ? `From “${item.workflow.name}”` : item.workflow.name",
+    "`From “${item.workflow.name}”`"
+   ]
+  ],
+  "tests": [
+   "lib/platform/my-approvals-screen.test.tsx"
+  ]
+ }
+]

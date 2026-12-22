@@ -77,7 +77,7 @@ class AiSignalFixesTest extends TestCase
             '2026_09_30_200000_add_research_sources_and_signal_kind', '2026_09_30_220000_create_g2g_portfolio_and_partners_tables',
             '2026_09_30_230000_add_claude_feed_and_linking_fields', '2026_10_01_130000_add_stage_to_g2g_research_runs',
             '2026_10_08_100000_extend_g2g_signals_for_market_import', '2026_11_29_090000_add_assessment_to_g2g_company_opportunities',
-            '2026_12_01_090000_add_product_key_to_signals_runs_and_sources', '2026_10_14_100000_create_g2g_icp_profiles_tables',
+            '2026_12_01_090000_add_product_key_to_signals_runs_and_sources', '2026_12_31_090000_add_source_identity_and_context_audit_to_company_opportunities', '2026_10_14_100000_create_g2g_icp_profiles_tables',
             '2026_12_07_090000_add_scope_to_g2g_company_opportunities', '2026_11_04_120000_create_g2g_data_connector_tables',
             '2026_11_04_140000_extend_g2g_data_connectors_for_social_sync', '2026_12_10_100000_create_g2g_connector_provider_settings_tables',
             '2026_12_20_100000_add_sync_report_and_monitoring_columns', '2026_12_28_100000_create_g2g_signal_contacts_table',
@@ -219,7 +219,8 @@ class AiSignalFixesTest extends TestCase
     public function test_the_import_command_saves_a_file_through_the_same_checks_and_never_twice_or_into_a_missing_source(): void
     {
         $file = tempnam(sys_get_temp_dir(), 'g2gai');
-        file_put_contents($file, json_encode(['schema' => 'g2g.ai-signals.v1', 'delivery_id' => 'file-1', 'provider' => 'claude', 'signals' => [
+        file_put_contents($file, json_encode(['schema' => 'g2g.ai-signals.v1', 'delivery_id' => 'file-1', 'provider' => 'claude',
+            'market_context' => ['customer_model' => 'b2b', 'regions' => [['country' => 'India', 'state' => 'Karnataka']]], 'signals' => [
             $this->signal(['buyer' => ['name' => 'File Partner Pvt Ltd', 'type' => 'enterprise', 'state' => 'Karnataka', 'country' => 'India'], 'business_fit' => 'g2g',
                 'contacts' => [['full_name' => 'Ravi Menon', 'designation' => 'Chief Executive Officer', 'source_url' => 'https://filepartner.in/team']]]),
             $this->signal(['buyer' => ['name' => 'Undated Co'], 'event_date' => 'last Tuesday']),
@@ -256,14 +257,15 @@ class AiSignalFixesTest extends TestCase
 
     public function test_a_signal_can_state_its_icp_type_so_a_partner_prospect_lands_under_b2b_partner_acquisition(): void
     {
+        $ctx = fn (string $model) => ['market_context' => ['customer_model' => $model, 'regions' => [['country' => 'India']]]];
         $partner = fn (array $o = []) => $this->signal($o + ['buyer' => ['name' => 'Example Systems Integrator', 'type' => 'enterprise', 'state' => 'Maharashtra', 'country' => 'India'], 'business_fit' => 'g2g']);
-        $this->importSignals([$partner(['customer_model' => 'b2c']), $partner(['buyer' => ['name' => 'Second Partner Ltd', 'type' => 'enterprise', 'state' => 'Karnataka', 'country' => 'India'], 'icp_type' => 'B2B Partner Acquisition', 'source_url' => 'https://second.example.in/news', 'trigger_summary' => 'Second Partner Ltd announced a new reseller alliance for HR software in Karnataka.', 'what_happened' => 'Press note on its own site dated 24 Nov 2026.']),
-            $partner(['buyer' => ['name' => 'Third Buyer Ltd', 'type' => 'enterprise', 'state' => 'Goa', 'country' => 'India'], 'customer_model' => 'nonsense', 'source_url' => 'https://third.example.in/news', 'trigger_summary' => 'Third Buyer Ltd is expanding its HR operations in Goa and is hiring a payroll partner.', 'what_happened' => 'Careers page notice dated 23 Nov 2026.'])]);
+        $this->importSignals([$partner($ctx('b2c')), $partner($ctx('B2C') + ['buyer' => ['name' => 'Second Partner Ltd', 'type' => 'enterprise', 'state' => 'Karnataka', 'country' => 'India'], 'source_url' => 'https://second.example.in/news', 'trigger_summary' => 'Second Partner Ltd announced a new reseller alliance for HR software in Karnataka.', 'what_happened' => 'Press note on its own site dated 24 Nov 2026.']),
+            $partner($ctx('nonsense') + ['buyer' => ['name' => 'Third Buyer Ltd', 'type' => 'enterprise', 'state' => 'Goa', 'country' => 'India'], 'source_url' => 'https://third.example.in/news', 'trigger_summary' => 'Third Buyer Ltd is expanding its HR operations in Goa and is hiring a payroll partner.', 'what_happened' => 'Careers page notice dated 23 Nov 2026.'])]);
 
         $models = CompanyOpportunity::orderBy('id')->pluck('customer_model')->all();
-        $this->assertSame(['b2c', 'b2c', 'b2b'], $models, 'a stated type wins; an unknown one is ignored and the buyer type decides, as before');
+        $this->assertSame(['b2c', 'b2c', null], $models, 'a valid stated context is stored; an invalid one is NOT replaced by a guess from the buyer type: that signal is Unassigned');
         $this->assertSame(2, $this->listed(['customer_model' => 'b2c'] + $this->india()), 'both are under B2B Partner Acquisition + India');
-        $this->assertSame(1, $this->listed(['customer_model' => 'b2b'] + $this->india()), 'only the third is under B2B Customer Acquisition');
+        $this->assertSame(0, $this->listed(['customer_model' => 'b2b'] + $this->india()), 'the third is not guessed into B2B Customer Acquisition');
         $this->assertSame(3, $this->listed(['customer_model' => '']), 'All ICP types shows all three');
     }
 
@@ -278,7 +280,7 @@ class AiSignalFixesTest extends TestCase
 
     public function test_a_government_signal_shows_in_the_default_b2g_india_view_and_nowhere_it_does_not_belong(): void
     {
-        $this->importSignals([$this->governmentSample()]);
+        $this->importSignals([$this->governmentSample() + ['market_context' => ['customer_model' => 'b2g', 'regions' => [['country' => 'India', 'state' => 'Delhi']]]]]);
         $row = CompanyOpportunity::sole();
         $this->assertSame('b2g', $row->customer_model);
         $this->assertSame('[{"country":"India","state":"Delhi","city":null}]', $row->region_scope);
@@ -297,7 +299,7 @@ class AiSignalFixesTest extends TestCase
         $this->assertSame(1, preg_match('/Government sample: `(\{.*\})`/', $doc, $m), 'the documentation has no government sample');
         $sample = json_decode($m[1], true);
         $this->assertIsArray($sample, 'the documented government sample is not valid JSON');
-        $this->importSignals([$sample]);
+        $this->importSignals([$sample + ['market_context' => ['customer_model' => 'b2g', 'regions' => [['country' => 'India', 'state' => 'Delhi']]]]]);
 
         $row = CompanyOpportunity::sole();
         $this->assertSame(['b2g', '[{"country":"India","state":"Delhi","city":null}]'], [$row->customer_model, $row->region_scope]);
@@ -307,9 +309,9 @@ class AiSignalFixesTest extends TestCase
 
     public function test_the_documentation_sample_school_is_b2b_india_so_it_is_not_in_the_b2g_view_and_the_reason_is_exact(): void
     {
-        $this->importSignals([$this->schoolSample()]);
+        $this->importSignals([$this->schoolSample() + ['market_context' => ['customer_model' => 'b2b', 'regions' => [['country' => 'India', 'state' => 'Maharashtra']]]]]);
         $row = CompanyOpportunity::sole();
-        $this->assertSame('b2b', $row->customer_model, 'the product catalogue defines School as a B2B buyer');
+        $this->assertSame('b2b', $row->customer_model, 'the delivery stated B2B (it is never inferred from the buyer type)');
         $this->assertSame('[{"country":"India","state":"Maharashtra","city":null}]', $row->region_scope);
         $this->assertSame('scholar', $row->business_fit);
 
@@ -351,33 +353,25 @@ class AiSignalFixesTest extends TestCase
         $this->assertNull(AiSignalScope::productKey('multiple', self::T1), 'no single product has that business fit');
     }
 
-    public function test_classification_fills_empty_fields_only_and_never_changes_what_is_a_duplicate(): void
+    public function test_a_later_delivery_with_a_context_never_rewrites_an_unassigned_signal_and_the_two_are_pointed_at_each_other(): void
     {
         [$id, $secret] = $this->source();
-        // Day 1: no type, no state. Day 2: the same event, now with a type and a state.
+        // Day 1: no context. Day 2: the same event, now with a context (the buyer type and state in the wording are never used).
         $this->deliver($secret, ['delivery_id' => 'day-1', 'signals' => [$this->signal()]])->assertStatus(202);
         $this->sync($id);
         $this->assertNull(CompanyOpportunity::sole()->customer_model);
-        $this->deliver($secret, ['delivery_id' => 'day-2', 'signals' => [$this->signal(['buyer' => ['name' => 'Sunrise Public School', 'type' => 'school', 'state' => 'Maharashtra']])]])->assertStatus(202);
+        $this->deliver($secret, ['delivery_id' => 'day-2', 'market_context' => ['customer_model' => 'b2b', 'regions' => [['country' => 'India', 'state' => 'Maharashtra']]],
+            'signals' => [$this->signal(['buyer' => ['name' => 'Sunrise Public School', 'type' => 'school', 'state' => 'Maharashtra']])]])->assertStatus(202);
         $this->sync($id);
 
-        $this->assertSame(1, CompanyOpportunity::count(), 'adding a type later does not make a second signal');
-        $row = CompanyOpportunity::sole();
-        $this->assertSame('b2b', $row->customer_model, 'the empty field was filled');
+        // The context is part of a signal's identity: nothing is merged or rewritten across it. The two are linked for a person to look at.
+        $this->assertSame(2, CompanyOpportunity::count());
+        $first = CompanyOpportunity::orderBy('id')->first();
+        $second = CompanyOpportunity::orderBy('id')->skip(1)->first();
+        $this->assertNull($first->customer_model, 'the unassigned signal is untouched');
+        $this->assertSame((int) $first->id, (int) $second->possible_duplicate_of);
+        $this->assertSame('b2b', $second->customer_model);
         $this->assertSame(1, $this->listed(['customer_model' => 'b2b'] + $this->india()));
-
-        // Day 3: the producer now says "government": the stored classification is not overwritten.
-        $this->deliver($secret, ['delivery_id' => 'day-3', 'signals' => [$this->signal(['buyer' => ['name' => 'Sunrise Public School', 'type' => 'government', 'state' => 'Delhi']])]])->assertStatus(202);
-        $this->sync($id);
-        $this->assertSame(1, CompanyOpportunity::count());
-        $this->assertSame('b2b', CompanyOpportunity::sole()->customer_model);
-        $this->assertStringContainsString('Maharashtra', (string) CompanyOpportunity::sole()->region_scope);
-
-        // A classification a person set is never replaced either.
-        CompanyOpportunity::query()->update(['customer_model' => 'b2c']);
-        $this->deliver($secret, ['delivery_id' => 'day-4', 'signals' => [$this->signal(['buyer' => ['name' => 'Sunrise Public School', 'type' => 'school', 'state' => 'Maharashtra'], 'source_url' => 'https://www.sunriseschool.in/notices/erp'])]])->assertStatus(202);
-        $this->sync($id);
-        $this->assertSame('b2c', CompanyOpportunity::sole()->customer_model);
     }
 
     // ── 2. stuck deliveries ──────────────────────────────────────────────────

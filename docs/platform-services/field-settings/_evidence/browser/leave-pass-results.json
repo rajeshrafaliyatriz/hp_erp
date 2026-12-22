@@ -1,0 +1,71 @@
+{
+  "started": "2026-12-16T12:25:41.451Z",
+  "web": "http://localhost:3050",
+  "checks": [
+    {
+      "name": "setup the sentinel employee has a real leave option",
+      "ok": true,
+      "detail": "employee option loaded"
+    },
+    {
+      "name": "setup the real API exposes a department for allocation",
+      "ok": true,
+      "detail": "department loaded"
+    },
+    {
+      "name": "setup the required leave field through the real field-settings API",
+      "ok": true,
+      "detail": "field id 29"
+    },
+    {
+      "name": "setup the leave type through the real Leave API",
+      "ok": true,
+      "detail": "leave type id 42"
+    },
+    {
+      "name": "setup the entitlement through the real Leave allocation API",
+      "ok": true,
+      "detail": "saved 1"
+    },
+    {
+      "name": "the real Apply Leave screen shows the required custom question",
+      "ok": true
+    },
+    {
+      "name": "all required custom questions have a fillable control",
+      "ok": true,
+      "detail": "15 required custom input(s)"
+    },
+    {
+      "name": "the real controller accepts the Apply Leave submission",
+      "ok": true,
+      "detail": "HTTP 201"
+    },
+    {
+      "name": "the controller response reports every required custom answer was saved",
+      "ok": true,
+      "detail": "saved 15 of 15"
+    },
+    {
+      "name": "the custom answer is read back through the real field-values API",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "the list read-back contains the submitted leave row",
+      "ok": true,
+      "detail": "2 visible rows"
+    },
+    {
+      "name": "the real request-list API reads the submitted row back",
+      "ok": true,
+      "detail": "HTTP 200"
+    }
+  ],
+  "problems": {
+    "page": [],
+    "console": [],
+    "requests": []
+  },
+  "finished": "2026-12-16T12:26:30.863Z"
+}

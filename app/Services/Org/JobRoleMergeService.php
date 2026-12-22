@@ -95,6 +95,11 @@ class JobRoleMergeService
         's_mobility_succession_plans'     => ['critical_jobrole_id', 'succession plans'],
         's_user_skill_jobrole'            => ['jobrole_id', 'skill mappings (by id)'],
         /*
+         * L1 (7 Dec 2026): the old role-skill rows as a NON-ENFORCING reference. UNIQUE (organisation, role, skill), so the one collision is settled FIRST by
+         * mergeSkillReferences(), exactly as uq_jcm and uq_cjm are. `legacy_skill_map` has no role column and needs no entry.
+         */
+        'role_skill_reference'            => ['jobrole_id', 'skill references (not enforced)'],
+        /*
          * These six had NO id column until 2026_08_26_100000 added one, so the
          * merge could only ever reach them through the name pass. They are
          * re-pointed by id first now like everything else; the name pass has
@@ -232,7 +237,7 @@ class JobRoleMergeService
      * their rows can still be told apart.
      *
      * @return array{moved:array<string,int>, employees:int, competencies_raised:int,
-     *               skills_raised:int, tasks_folded:int, skills_folded:int,
+     *               skills_raised:int, tasks_folded:int, skills_folded:int, references_folded:int,
      *               ambiguous:list<array{table:string,count:int}>}
      */
     public function merge(int $fromId, int $toId, int $tenantId, ?int $actorId, ?ConnectionInterface $db = null, bool $recordMobility = true): array
@@ -264,6 +269,7 @@ class JobRoleMergeService
             $competenciesRaised = $this->mergeCompetencyRequirements($db, $fromId, $toId, $tenantId);
             $this->dropCourseCollisions($db, $fromId, $toId);
             $skillMerge = $this->mergeSkillCells($db, $from, $to, $tenantId);
+            $referencesFolded = $this->mergeSkillReferences($db, $fromId, $toId, $tenantId);
 
             // 4. Employees - both columns, and a mobility record each.
             $employees = $this->moveEmployees($db, $from, $to, $tenantId, $actorId, $recordMobility);
@@ -329,6 +335,7 @@ class JobRoleMergeService
                 'skills_raised'       => $skillMerge['raised'],
                 'tasks_folded'        => $tasksFolded,
                 'skills_folded'       => $skillsFolded,
+                'references_folded'   => $referencesFolded,
                 'ambiguous'           => $ambiguous,
             ];
         });
@@ -444,6 +451,69 @@ class JobRoleMergeService
         }
 
         return $raised;
+    }
+
+    /**
+     * role_skill_reference, guarded against uq_rsr (L1, 7 Dec 2026).
+     *
+     * UNIQUE(sub_institute_id, jobrole_id, skill_item_id) means a skill BOTH roles hold cannot have its row repointed: that throws SQLSTATE 23000 and rolls
+     * the merge back - a merge that works today would stop working as soon as the table has rows. A skill only the retired role holds needs nothing: the
+     * blanket repoint moves it.
+     *
+     * For a skill both hold, the survivor keeps the HIGHER level (the merged role does both jobs, as with a competency requirement) and takes the
+     * competency a person promoted the loser's row to when it has none of its own; the map rows that explain the loser's row follow it to the survivor,
+     * and then the loser's row goes. Nothing is lost: the map still holds one row for every old row.
+     *
+     * @return int references folded into the survivor's
+     */
+    private function mergeSkillReferences($db, int $fromId, int $toId, int $tenantId): int
+    {
+        if (!$this->hasColumn($db, 'role_skill_reference', 'jobrole_id')) {
+            return 0;
+        }
+
+        $sourceRows = $db->table('role_skill_reference')
+            ->where('sub_institute_id', $tenantId)->where('jobrole_id', $fromId)->get();
+        if ($sourceRows->isEmpty()) {
+            return 0;
+        }
+
+        $targetRows = $db->table('role_skill_reference')
+            ->where('sub_institute_id', $tenantId)->where('jobrole_id', $toId)
+            ->get()->keyBy('skill_item_id');
+
+        $folded = 0;
+        $mapped = $this->hasColumn($db, 'legacy_skill_map', 'new_id');
+
+        foreach ($sourceRows as $row) {
+            $survivor = $targetRows->get($row->skill_item_id);
+            if (!$survivor) {
+                continue; // no collision - the blanket repoint moves it
+            }
+
+            $update = [];
+            if ((int) $row->required_level > (int) $survivor->required_level) {
+                $update['required_level'] = $row->required_level;
+            }
+            if ($survivor->competency_id === null && $row->competency_id !== null) {
+                $update['competency_id'] = $row->competency_id;
+            }
+            if ($update !== []) {
+                $db->table('role_skill_reference')->where('id', $survivor->id)->update($update + ['updated_at' => now()]);
+            }
+
+            if ($mapped) {
+                $db->table('legacy_skill_map')
+                    ->where('sub_institute_id', $tenantId)->where('new_table', 'role_skill_reference')->where('new_id', $row->id)
+                    ->update(['new_id' => $survivor->id, 'updated_at' => now()]);
+            }
+
+            // The loser's row would violate uq_rsr the moment it was repointed.
+            $db->table('role_skill_reference')->where('id', $row->id)->delete();
+            $folded++;
+        }
+
+        return $folded;
     }
 
     /** course_jobrole_map has UNIQUE(course_id, jobrole_id). Same hazard, no attributes to merge. */

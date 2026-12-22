@@ -2,6 +2,7 @@
 
 namespace App\Domain\Crm\Sales;
 
+use App\Domain\Crm\Geo\CrmPlace;
 use App\Domain\Crm\Leads\ConversionRecords;
 use App\Domain\Gtm\GtmAudit;
 use App\Domain\OrgAccounts\OrgEnsure;
@@ -99,6 +100,10 @@ final class OpportunityWon
     /**
      * What names the customer and what is known about it: the lead's company, else the signal's company, else the opportunity's own name without its "- Opportunity" tail.
      *
+     * Where the customer is (Region > State > City): the IDS are copied, not guessed, from the first record that has them - the lead the opportunity came from, then the opportunity itself
+     * (it took its place from the lead or the signal when it was made, and a person may have corrected it), then the signal's company. They are written beside the billing words, gaps
+     * only, and a customer that already exists is only given the place it lacks (ConversionRecords::organization).
+     *
      * @return array{name: ?string, facts: array<string, mixed>}
      */
     private static function source(int $tenant, object $opp, ?object $lead): array
@@ -113,17 +118,23 @@ final class OpportunityWon
             ], fn ($v) => $v !== null && $v !== '');
         }
         $signalId = (int) ($opp->source_company_opportunity_id ?? 0);
+        $company = null;
         if ($signalId > 0 && Schema::hasTable('g2g_company_opportunities')) {
             // `phone` exists only on a host that has run the Outreach migration: read what is there, never assume (a missing column must not cost the customer its organization).
+            // The company's place columns (state / city ids, country, words) are read the same way: only the ones this host has.
             $present = ColumnExists::all('g2g_companies');
             $company = DB::table('g2g_company_opportunities as o')->join('g2g_companies as c', 'c.id', '=', 'o.company_id')->where('o.sub_institute_id', $tenant)->where('o.id', $signalId)
-                ->first(array_map(fn ($c) => "c.{$c}", array_values(array_intersect(['name', 'industry', 'website', 'phone'], $present))));
+                ->first(array_map(fn ($c) => "c.{$c}", array_values(array_unique(array_merge(array_intersect(['name', 'industry', 'website', 'phone'], $present), CrmPlace::columns('company'))))));
             if ($company) {
                 $name ??= trim((string) ($company->name ?? '')) ?: null;
                 $facts += array_filter(['industry' => $company->industry ?? null, 'website' => ($company->website ?? null) ? mb_substr((string) $company->website, 0, 191) : null, 'phone' => $company->phone ?? null], fn ($v) => $v !== null && $v !== '');
             }
         }
         $name ??= trim((string) preg_replace('/\s+-\s+Opportunity$/u', '', (string) $opp->name)) ?: null;
+        // A lead that says where it is IN WORDS but has no ids yet (a lead from before the ids existed) is not given ids from another record: its words and another record's ids could
+        // disagree, and which is right is for geo:backfill to read, not for this step to guess. Only a lead that says nothing about where it is lets the opportunity's or the company's ids in.
+        $leadSaysWhere = trim((string) ($facts['billing_city'] ?? '')) !== '' || trim((string) ($facts['billing_state'] ?? '')) !== '';
+        $facts += CrmPlace::copyPlace(CrmPlace::firstOf($leadSaysWhere ? [['lead', $lead]] : [['lead', $lead], ['opportunity', $opp], ['company', $company]]), 'organization', $facts);
 
         return ['name' => $name !== null ? mb_substr($name, 0, 191) : null, 'facts' => $facts];
     }

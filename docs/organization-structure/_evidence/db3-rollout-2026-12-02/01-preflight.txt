@@ -1,0 +1,60 @@
+live host=128.199.17.97 | dev host=202.47.117.220
+live read-only session: 1 | live version 10.1.48-MariaDB
+
+== hrms_departments: live 18 cols, dev 19 cols
+   only on dev  : ["location_id"]
+   only on live : []
+   type/null differs on shared cols: []
+   live: engine InnoDB, row format Compact, exact rows 1269
+== tbluser: live 101 cols, dev 102 cols
+   only on dev  : ["location_id"]
+   only on live : []
+   type/null differs on shared cols: []
+   live: engine InnoDB, row format Compact, exact rows 439
+== s_mobility_transfers: live 18 cols, dev 22 cols
+   only on dev  : ["from_location_id","to_location_id","from_location","to_location"]
+   only on live : []
+   type/null differs on shared cols: []
+   live: engine InnoDB, row format Compact, exact rows 105
+
+== targets must NOT exist on live yet
+   org_locations table: 0
+   hrms_departments.location_id: 0
+   tbluser.location_id: 0
+   s_mobility_transfers.to_location_id: 0
+   s_mobility_transfers.from_location: 0
+   s_mobility_transfers.to_location: 0
+   s_mobility_transfers.from_location_id: 0
+
+== migrations table
+   2027_01_10_090000_create_org_locations_table: live=0 dev=1
+   2027_01_10_090100_add_location_id_to_hrms_departments: live=0 dev=1
+   2027_01_10_090200_add_location_id_to_tbluser: live=0 dev=1
+   2027_01_10_090300_add_location_columns_to_s_mobility_transfers: live=0 dev=1
+   2027_01_10_090400_add_centers_menu_row: live=0 dev=1
+   newest on live: 2027_01_01_170000_add_geo_columns_to_crm_opportunities (batch 493), rows 676
+   leftover zz_probe_* tables on live: 0
+
+== menu (tblmenumaster_g2g) on live
+   /module/organizational-management/organization-setup/shift-master -> [{"id":489,"menu_name":"Shift Master","parent_id":7,"level":3,"status":1,"sort_order":3,"sub_institute_id":null}]
+   /module/organizational-management/organization-setup/department-management -> [{"id":13,"menu_name":"Department Management","parent_id":7,"level":3,"status":1,"sort_order":2,"sub_institute_id":null}]
+   /module/organizational-management/organization-setup/centers -> NOT FOUND
+   the new row goes under parent 7 (level 3) at sort_order 4; siblings 12; siblings that move down by one: 8
+   profiles: 102 | the migration would grant rights rows to 44 of them, by role: {"administrator":18,"hr_manager":18,"hr_executive":8}
+   rights rows existing for any new menu id: n/a (row does not exist yet)
+
+== before-image (live)
+   hrms_departments          rows=1269   max_id=2248
+   tbluser                   rows=439    max_id=608
+   s_mobility_transfers      rows=105    max_id=105
+   tblmenumaster_g2g         rows=283    max_id=500
+   tblgroupwise_rights_g2g   rows=6579   max_id=13625
+   school_setup              rows=18     max_id=20
+before-image saved: docs/organization-structure/_evidence/db3-rollout-2026-12-02/before-image.json
+
+== recent writes (last 10 minutes)
+   tbluser: 0
+   hrms_departments: 0
+   s_mobility_transfers: 0
+
+DONE (read only)

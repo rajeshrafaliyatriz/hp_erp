@@ -149,6 +149,10 @@ class OpportunityResearcher
     /** @var array<string, mixed> the candidate being judged (for the rejection record) */
     private array $current = [];
 
+    /** Bump on any edit to the extraction prompts / the card-rewrite prompt: they are part of the LLM cache key. */
+    public const PROMPT_VERSION_EXTRACT = 'opp-extract-v1';
+    public const PROMPT_VERSION_TIGHTEN = 'opp-tighten-v1';
+
     private const REJECTION_REASONS = [
         'incomplete_candidate' => 'The model returned no school name, no account of what happened, or a quote under 20 characters.',
         'no_cited_source' => 'The candidate cites no source that was actually retrieved.',
@@ -241,7 +245,7 @@ class OpportunityResearcher
      * @param  string|null  $productKey  the product to find buyers for (see ProductCatalog); ScholarClone when not given
      * @param  array<string, mixed>|null  $custom  a custom scan (topic / industry / geography / signal_type / recency_days): its own searches replace the rotation
      */
-    public function run(int $tenantId, string $trigger, ?int $userId = null, ?string $company = null, ?int $existingRunId = null, ?array $custom = null, ?string $productKey = null, ?array $regions = null, ?string $offerId = null, string $customerModel = 'b2b'): ResearchRun
+    public function run(int $tenantId, string $trigger, ?int $userId = null, ?string $company = null, ?int $existingRunId = null, ?array $custom = null, ?string $productKey = null, ?array $regions = null, ?string $offerId = null, string $customerModel = 'b2b', bool $contextAssigned = true): ResearchRun
     {
         // The lock outlives a dead holder only briefly: a killed worker never releases it, and a long TTL used to block the next run for 30 minutes.
         $lock = Cache::lock("signals:research:{$tenantId}", max(60, (int) config('signals.run_lock_seconds', 1000)));
@@ -361,6 +365,10 @@ class OpportunityResearcher
                 // The Product Master row this run is for; one already on the run (set when it was queued) is kept.
                 'product_master_id' => $run?->product_master_id ?? \App\Domain\Signals\Run\RunCost::productMasterId($tenantId, $this->ctx->key, $offerId),
             ];
+            if (! $contextAssigned) {
+                // No Market Context was chosen: the run records none (its signals are saved Unassigned), whatever ICP type it was analysed with.
+                $scopeAttrs['customer_model'] = null;
+            }
             foreach (array_keys($scopeAttrs) as $column) {
                 if (! \App\Support\ColumnExists::has('g2g_research_runs', $column)) unset($scopeAttrs[$column]);
             }
@@ -514,7 +522,7 @@ class OpportunityResearcher
                 return $this->finish($run, $started, 'success', ['stage' => 'completed', 'stage_message' => 'Search finished: every page found was unusable.', 'stage_stats' => $this->stageStats(0, 0)]);
             }
             try {
-                $result = $this->ai->json($tenantId, $this->messages($profile, $sources, $planPack), (int) config('signals.max_output_tokens'));
+                $result = StructuredAi::scoped(StructuredAi::TASK_EXTRACT, self::PROMPT_VERSION_EXTRACT, fn () => $this->ai->json($tenantId, $this->messages($profile, $sources, $planPack), (int) config('signals.max_output_tokens')));
             } catch (\Throwable $e) {
                 $this->diag['ai']['main_failed'] = 1;   // counted, then handled exactly as before by the catches below
                 throw $e;
@@ -553,7 +561,8 @@ class OpportunityResearcher
                 ? ['accepted' => 0, 'updated' => 0, 'duplicate' => 0, 'rejected' => 0, 'results' => []]
                 : $this->importer->import($tenantId, $candidates, [
                     'source_label' => 'web-research', 'origin' => 'research', 'user_id' => $userId, 'research_run_id' => $run->id,
-                ]);
+                    'context_assigned' => $contextAssigned,
+                ] + \App\Domain\Signals\Context\SignalSource::web($search->name(), (int) $run->id));
 
             $this->diag['import'] = ['accepted' => $import['accepted'], 'updated' => $import['updated'], 'duplicate' => $import['duplicate'], 'rejected_by_gate' => $import['rejected']];
             $new = $import['accepted'];
@@ -765,7 +774,10 @@ class OpportunityResearcher
             return ['per_source' => $this->outcomes($docs, [], [], [], [], [], [], $docUrls)] + $none;
         }
 
-        $customerModel = in_array($source->customer_model, ['b2b', 'b2c', 'b2g'], true) ? $source->customer_model : 'b2b';
+        // The Market Context of this read is the one the source was SUBMITTED with (a customer type is what makes it one). A source with none is still
+        // analysed (with the b2b ICP, as before), but its signals are saved Unassigned: that default is never stamped on them.
+        $contextAssigned = in_array($source->customer_model, ['b2b', 'b2c', 'b2g'], true);
+        $customerModel = $contextAssigned ? $source->customer_model : 'b2b';
         $offerId = is_string($source->offer_id) && trim($source->offer_id) !== '' ? trim($source->offer_id) : null;
         $catalog = new ProductCatalog();
         // A document without a recorded product is never assumed to be ScholarClone's for another organisation: see ProductCatalog::effectiveKeyFor.
@@ -820,7 +832,7 @@ NOTE: the SOURCES here are sections of documents, pages or social posts supplied
             try {
                 $messages = $this->messages($profile, $part, $pack);
                 $messages[0]['content'] .= $note;
-                $result = $this->ai->json($tenantId, $messages, (int) config('signals.max_output_tokens'), $beat);
+                $result = StructuredAi::scoped(StructuredAi::TASK_EXTRACT, self::PROMPT_VERSION_EXTRACT, fn () => $this->ai->json($tenantId, $messages, (int) config('signals.max_output_tokens'), $beat));
                 // An answer with no `opportunities` list at all is not "no signals": it is an unusable answer. Fail the batch so its posts stay
                 // pending and are retried, instead of recording them as analysed with a made-up reason.
                 if (! array_key_exists('opportunities', (array) ($result['data'] ?? [])) || ! is_array($result['data']['opportunities'])) {
@@ -854,7 +866,16 @@ NOTE: the SOURCES here are sections of documents, pages or social posts supplied
                 'customer_model' => $customerModel,
                 'region_scope' => ResearchRunScope::regionJson($this->regionScope?->selections()),
             ],
+            'context_assigned' => $contextAssigned,
+            // The product the source was READ for (the one chosen at submission, or the organisation's own default) is kept even when no customer type was (see MarketImporter).
+            'unassigned_scope' => ['product_key' => $this->ctx->key, 'offer_id' => $offerId],
         ];
+        $docsById = [];
+        foreach ($docs as $d) {
+            $docsById[(int) $d->id] = $d;
+        }
+        // The source identity of each signal is its OWN post / page / document (a batch can hold several).
+        $identity = fn (int $docId) => \App\Domain\Signals\Context\SignalSource::ingestion($docsById[$docId] ?? $source);
         // Each signal is linked to the post it was read from (its own source link), not to the first post of the batch. A batch that drew on one
         // post is one import call, exactly as before.
         $docByUrl = [];
@@ -866,11 +887,12 @@ NOTE: the SOURCES here are sections of documents, pages or social posts supplied
             $groups[$docByUrl[(string) ($card['source_url'] ?? '')] ?? (int) $source->id][] = $i;
         }
         if (count($groups) <= 1) {
-            $import = $this->importer->import($tenantId, $candidates, ['ingestion_source_id' => (int) (array_key_first($groups) ?? $source->id)] + $meta);
+            $firstDoc = (int) (array_key_first($groups) ?? $source->id);
+            $import = $this->importer->import($tenantId, $candidates, ['ingestion_source_id' => $firstDoc] + $identity($firstDoc) + $meta);
         } else {
             $import = ['accepted' => 0, 'updated' => 0, 'duplicate' => 0, 'rejected' => 0, 'results' => []];
             foreach ($groups as $docId => $indexes) {
-                $part = $this->importer->import($tenantId, array_map(fn ($i) => $candidates[$i], $indexes), ['ingestion_source_id' => $docId] + $meta);
+                $part = $this->importer->import($tenantId, array_map(fn ($i) => $candidates[$i], $indexes), ['ingestion_source_id' => $docId] + $identity((int) $docId) + $meta);
                 foreach (['accepted', 'updated', 'duplicate', 'rejected'] as $k) {
                     $import[$k] += (int) ($part[$k] ?? 0);
                 }
@@ -1358,7 +1380,7 @@ NOTE: the SOURCES here are sections of documents, pages or social posts supplied
             if ($result['confirmed']) {
                 $v['confirmed']++;
                 $maturity = EvidenceMaturity::assess([
-                    'fetch_level' => 'page_text', 'fetch_status' => 'ok', 'quote_verified' => true, 'primary' => false,
+                    'fetch_level' => 'page_text', 'fetch_status' => 'ok', 'quote_verified' => (bool) $support['page_fetched'], 'primary' => false,
                     'corroborating_domains' => $result['independent_domains'], 'inference_reasoning' => $inputs['reasoning'], 'contradictions' => [],
                 ]);
                 $rank = ['not_assessed' => -1, 'E0' => 0, 'E1' => 1, 'E2' => 2, 'E3' => 3];
@@ -1896,6 +1918,7 @@ STRICT RULES
 - Do NOT state how certain the evidence is. The system works that out itself. Only add "inference_reasoning" when your signal is REASONED from a stated fact rather than stated by the source (say which fact and what you infer). Otherwise null.
 - "what_we_could_sell" must be CONCRETE: the part of ScholarClone, its scope and the school unit, for example "school ERP for the new Surat campus" or "teacher development pilot for 40 teachers". Lines such as "our platform" or "a digital solution" are rejected. Set "product_part" to the part it is built on.
 - "likely_stakeholder" is a job role only if a source NAMES that role in connection with this event; otherwise null. Never guess a decision-maker.
+- "state", "city", "pincode" and "address" are where the ORGANISATION itself is, and only if a source states it for that organisation. Never work out a city from a state or a state from a city, never take the place from a website's domain or from where a news outlet is based, and never use the region this search was aimed at. If a source does not state one, use null.
 - Do not claim budget, intent to buy or a chosen vendor unless a source says so explicitly.
 - entry_point 'other' requires "entry_point_reason". Prefer a listed entry point.
 - Respect the exclusions in the IDEAL CUSTOMER block.
@@ -1918,7 +1941,7 @@ soft_marketing_angle: "Call the principal this week and offer a short demo. Ask 
 
 {$icp}
 Reply with one JSON object only:
-{"opportunities":[{"company_name":"","website":"<only if stated in a source, else null>","industry":"<only if stated, else null>","location":"<city or state, only if stated, else null>","buyer_type":"<one of: {$buyers}, or null>","context":"competitor|market|null","trigger_type":"<one of: {$triggers}>","intent_indicators":[{"indicator":"<key from the list>","quote":"<verbatim>"}],"sales_pull":[{"category":"<key>","rationale":"","basis":"observed|inferred","quote":"<verbatim, only if observed>"}],"needs_statement":"<ONE plain sentence of at most 16 words: school name + what it needs + why now>","closing_date":"<YYYY-MM-DD only if a source states it, else null>","what_happened":"<plain: the fact, then context>","trigger_summary":"<one sentence: why now (detail for our team)>","likely_problem":"<plain: exactly two sentences, why they are a buyer + which part fits>","what_we_could_sell":"<concrete>","product_part":"<one of: {$parts}>","fit_reason":"<one sentence: which stated fact this part solves>","unverified":["<what the sources do NOT establish>"],"entry_point":"<one of: {$entries}>","entry_point_reason":"<required only for other, else null>","soft_marketing_angle":"<plain: next step and who to approach>","likely_stakeholder":"<role named in a source, else null>","inference_reasoning":"<only when reasoned, else null>","event_date":"<YYYY-MM-DD or null>","source_ids":["S1"],"evidence_quote":"<verbatim>"}]}
+{"opportunities":[{"company_name":"","website":"<only if stated in a source, else null>","industry":"<only if stated, else null>","location":"<city or state, only if stated, else null>","state":"<state or union territory of the organisation, only if a source states it, else null>","city":"<city or town of the organisation, only if a source states it, else null>","pincode":"<6-digit PIN code of the organisation, only if a source states it, else null>","address":"<street address of the organisation, only if a source states it, else null>","buyer_type":"<one of: {$buyers}, or null>","context":"competitor|market|null","trigger_type":"<one of: {$triggers}>","intent_indicators":[{"indicator":"<key from the list>","quote":"<verbatim>"}],"sales_pull":[{"category":"<key>","rationale":"","basis":"observed|inferred","quote":"<verbatim, only if observed>"}],"needs_statement":"<ONE plain sentence of at most 16 words: school name + what it needs + why now>","closing_date":"<YYYY-MM-DD only if a source states it, else null>","what_happened":"<plain: the fact, then context>","trigger_summary":"<one sentence: why now (detail for our team)>","likely_problem":"<plain: exactly two sentences, why they are a buyer + which part fits>","what_we_could_sell":"<concrete>","product_part":"<one of: {$parts}>","fit_reason":"<one sentence: which stated fact this part solves>","unverified":["<what the sources do NOT establish>"],"entry_point":"<one of: {$entries}>","entry_point_reason":"<required only for other, else null>","soft_marketing_angle":"<plain: next step and who to approach>","likely_stakeholder":"<role named in a source, else null>","inference_reasoning":"<only when reasoned, else null>","event_date":"<YYYY-MM-DD or null>","source_ids":["S1"],"evidence_quote":"<verbatim>"}]}
 TXT;
 
         $payload = [
@@ -1932,7 +1955,7 @@ TXT;
             'sources' => array_map(fn ($s) => [
                 'id' => $s['id'], 'url' => $s['url'], 'title' => $s['title'], 'published_at' => $s['published_at'],
                 'text' => mb_substr($s['text'], 0, (int) ($s['prompt_chars'] ?? 2500)),
-            ], $sources),
+            ], StructuredAi::dedupeSources($sources)),
         ];
 
         return [
@@ -2039,6 +2062,7 @@ STRICT RULES
 - Do NOT state how certain the evidence is. Only add "inference_reasoning" when your signal is REASONED from a stated fact rather than stated by the source. Otherwise null.
 - "what_we_could_sell" must be CONCRETE: the part of {$name}, its scope and the unit it applies to. Lines such as "our platform" or "a digital solution" are rejected.
 - "likely_stakeholder" is a job role only if a source NAMES that role in connection with this event; otherwise null. Never guess a decision-maker.
+- "state", "city", "pincode" and "address" are where the ORGANISATION itself is, and only if a source states it for that organisation. Never work out a city from a state or a state from a city, never take the place from a website's domain or from where a news outlet is based, and never use the region this search was aimed at. If a source does not state one, use null.
 - Do not claim budget, intent to buy or a chosen vendor unless a source says so explicitly.
 - entry_point 'other' requires "entry_point_reason". Prefer a listed entry point.
 - Respect the exclusions in the IDEAL CUSTOMER block.
@@ -2049,7 +2073,7 @@ Short sentences under 20 words. Plain words. Never use: entry point, inference, 
 
 {$icp}
 Reply with one JSON object only:
-{"opportunities":[{"company_name":"","website":"<only if stated in a source, else null>","industry":"<only if stated, else null>","location":"<city or state, only if stated, else null>","buyer_type":"<one of: {$buyers}, or null>","context":"competitor|market|null","trigger_type":"<one of: {$triggers}>","intent_indicators":[{"indicator":"<key from the list>","quote":"<verbatim>"}],"needs_statement":"<ONE plain sentence of at most 16 words: organisation name + what it needs + why now>","closing_date":"<YYYY-MM-DD only if a source states it, else null>","what_happened":"<plain: the fact, then context>","trigger_summary":"<one sentence: why now>","likely_problem":"<plain: exactly two sentences>","what_we_could_sell":"<concrete>","product_part":"<one of: {$parts}>","fit_reason":"<one sentence: which stated fact this part solves>","unverified":["<what the sources do NOT establish>"],"entry_point":"<one of: {$entries}>","entry_point_reason":"<required only for other, else null>","soft_marketing_angle":"<plain: next step and who to approach>","likely_stakeholder":"<role named in a source, else null>","inference_reasoning":"<only when reasoned, else null>","event_date":"<YYYY-MM-DD or null>","source_ids":["S1"],"evidence_quote":"<verbatim>"}]}
+{"opportunities":[{"company_name":"","website":"<only if stated in a source, else null>","industry":"<only if stated, else null>","location":"<city or state, only if stated, else null>","state":"<state or union territory of the organisation, only if a source states it, else null>","city":"<city or town of the organisation, only if a source states it, else null>","pincode":"<6-digit PIN code of the organisation, only if a source states it, else null>","address":"<street address of the organisation, only if a source states it, else null>","buyer_type":"<one of: {$buyers}, or null>","context":"competitor|market|null","trigger_type":"<one of: {$triggers}>","intent_indicators":[{"indicator":"<key from the list>","quote":"<verbatim>"}],"needs_statement":"<ONE plain sentence of at most 16 words: organisation name + what it needs + why now>","closing_date":"<YYYY-MM-DD only if a source states it, else null>","what_happened":"<plain: the fact, then context>","trigger_summary":"<one sentence: why now>","likely_problem":"<plain: exactly two sentences>","what_we_could_sell":"<concrete>","product_part":"<one of: {$parts}>","fit_reason":"<one sentence: which stated fact this part solves>","unverified":["<what the sources do NOT establish>"],"entry_point":"<one of: {$entries}>","entry_point_reason":"<required only for other, else null>","soft_marketing_angle":"<plain: next step and who to approach>","likely_stakeholder":"<role named in a source, else null>","inference_reasoning":"<only when reasoned, else null>","event_date":"<YYYY-MM-DD or null>","source_ids":["S1"],"evidence_quote":"<verbatim>"}]}
 TXT;
 
         $payload = [
@@ -2063,7 +2087,7 @@ TXT;
             'sources' => array_map(fn ($s) => [
                 'id' => $s['id'], 'url' => $s['url'], 'title' => $s['title'], 'published_at' => $s['published_at'],
                 'text' => mb_substr($s['text'], 0, (int) ($s['prompt_chars'] ?? 2500)),
-            ], $sources),
+            ], StructuredAi::dedupeSources($sources)),
         ];
 
         return [
@@ -2120,10 +2144,10 @@ TXT;
 
         try {
             $system = $this->productWords('You fix lead cards that broke the writing rules. Rewrite ONLY the fields named in each item\'s problems, using only the facts already given (the source_quote is the evidence); invent nothing. Rules: short sentences under 20 words, one idea each; a headline is ONE sentence of at most 16 words: the school, what it needs, why now; plain words a colleague would say; never the words entry point, inference, hypothesis, qualification, signal, evidence level, pipeline, scoring, buying trigger; name product parts in words, never as codes; numbers written the way people say them, e.g. ₹170 crore; likely_problem is exactly two sentences (why they are a buyer, then which part of ScholarClone fits); what_we_could_sell is a concrete part of ScholarClone with scope and school unit. Reply with one JSON object only: {"fixes":[{"index":0,"headline":"","what_happened":"","likely_problem":"","soft_marketing_angle":"","what_we_could_sell":""}]} and include only the fields you changed.');
-            $result = $this->ai->json($tenantId, [
+            $result = StructuredAi::scoped(StructuredAi::TASK_LIGHT, self::PROMPT_VERSION_TIGHTEN, fn () => $this->ai->json($tenantId, [
                 ['role' => 'system', 'content' => $system],
                 ['role' => 'user', 'content' => json_encode(['product_parts' => array_values($parts), 'items' => array_values($broken)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)],
-            ], 2048, $this->beat);
+            ], 2048, $this->beat));
             foreach ((array) ($result['data']['fixes'] ?? []) as $fix) {
                 $i = $fix['index'] ?? null;
                 if (! is_int($i) || ! isset($broken[$i])) {
@@ -2244,7 +2268,21 @@ TXT;
         // Industry, location and state are kept only if the supporting source actually says so.
         $stated = fn (?string $v) => ($v !== null && $v !== '' && str_contains($support['norm'], StructuredAi::normalise($v))) ? $v : null;
         $industry = $stated($industry);
-        $location = $stated($text('location', 191) ?: null);
+        $location = $stated(\App\Domain\Signals\Support\PlacePlaceholders::clean($text('location', 191)));
+        // The organisation's own state, city, PIN code and address (GEO-CONTRACT part 3): each is kept ONLY when the supporting source names it, as a whole word or number (never a
+        // piece of another word: "mp" inside "ramp"), and never from the chosen run scope, the website's domain, where a news outlet is based or the model's knowledge. A placeholder
+        // ("Identified from Source") is dropped. Under three letters (a state code such as "UP" or "MP") is not accepted: it is too easily another word, and a wrong place is worse
+        // than a missing one. What is dropped here is simply not recorded: the signal keeps no state or city and shows under Not recorded.
+        $named = fn (string $v): bool => ($needle = StructuredAi::normalise($v)) !== '' && preg_match('/(?<![\p{L}\p{N}])' . preg_quote($needle, '/') . '(?![\p{L}\p{N}])/u', $support['norm']) === 1;
+        $placeWord = function (string $key, int $max) use ($text, $named): ?string {
+            $v = \App\Domain\Signals\Support\PlacePlaceholders::clean($text($key, $max));
+
+            return $v !== null && mb_strlen(StructuredAi::normalise($v)) >= 3 && $named($v) ? $v : null;
+        };
+        $placeState = $placeWord('state', 100);
+        $placeCity = $placeWord('city', 100);
+        $pin = preg_match('/(?<!\d)[1-9]\d{5}(?!\d)/', $text('pincode', 40), $pm) === 1 && $named($pm[0]) ? $pm[0] : null;
+        $placeAddress = $stated(\App\Domain\Signals\Support\PlacePlaceholders::clean($text('address', 255)));
         // A request limited to a region: the SOURCE itself must name a requested city or state (a country-only request that the source does not
         // name is kept and marked unconfirmed). The model's own "location" and the website's domain are never proof.
         $regionEvidence = null;
@@ -2551,7 +2589,9 @@ TXT;
             'icp_vendor' => $pack->looksLikeVendor($company, $industry, $happened),
             'buyer' => [
                 'name' => $company, 'type' => $this->gateBuyerType($buyerType),
-                'state' => null, 'website' => $website, 'aliases' => [],
+                // The place the SOURCE states for the organisation (never the run's scope, never a guess): the state and city ids are worked out from these words by the importer.
+                'state' => $placeState, 'city' => $placeCity, 'pincode' => $pin, 'address' => $placeAddress, 'place_source' => 'evidence',
+                'website' => $website, 'aliases' => [],
                 'industry' => $industry, 'location' => $location,
             ],
             'context' => $context,

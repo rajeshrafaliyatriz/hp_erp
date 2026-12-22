@@ -1,0 +1,300 @@
+{
+  "mutants": 15,
+  "caught": 14,
+  "errors": 0,
+  "files_restored_byte_for_byte": true,
+  "results": [
+    {
+      "mutant": "BASELINE (the test files the mutants use, unmutated)",
+      "returncode": 0,
+      "pass": 314,
+      "fail": 0,
+      "hung": false,
+      "seconds": 134,
+      "first_failing": []
+    },
+    {
+      "number": 1,
+      "mutant": "F-02: when the page is clean and published, Start a run is no longer the one filled button",
+      "file": "process-workspace.tsx",
+      "caught": true,
+      "tests": [
+        "lib/process/workspace-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 101,
+      "fail": 1,
+      "hung": false,
+      "seconds": 119,
+      "first_failing": [
+        "is Start a run for a published process that is saved and has nothing to publish, with Publish switched off",
+        "the header has one filled button: the one the person most likely comes for"
+      ]
+    },
+    {
+      "number": 2,
+      "mutant": "F-01: closing the tab or refreshing with unsaved steps no longer asks (the unsaved guard is switched off)",
+      "file": "use-editor.ts",
+      "caught": true,
+      "tests": [
+        "lib/process/workspace-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 101,
+      "fail": 1,
+      "hung": false,
+      "seconds": 113,
+      "first_failing": [
+        "asks the browser to ask before the page is closed or reloaded, only while there is something unsaved",
+        "the mark that says there is work that is not saved"
+      ]
+    },
+    {
+      "number": 3,
+      "mutant": "F-01: Start a run, Make a copy, Delete and the back link never ask, even with unsaved edits",
+      "file": "process-workspace.tsx",
+      "caught": true,
+      "tests": [
+        "lib/process/controls-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 29,
+      "fail": 3,
+      "hung": false,
+      "seconds": 52,
+      "first_failing": [
+        "asks before Start a run, says what is lost, and opens the run only when the person says so",
+        "asks before Make a copy, which is made from the saved process, and makes it only when the person says so",
+        "asks before the way back leaves the page, and goes only when the person says so",
+        "leaving a process with changes that are not saved"
+      ]
+    },
+    {
+      "number": 4,
+      "mutant": "Notify: 'Anyone with a role' is offered again for the person a Notify step tells",
+      "file": "assignee-editor.tsx",
+      "caught": true,
+      "tests": [
+        "lib/process/controls-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 31,
+      "fail": 1,
+      "hung": false,
+      "seconds": 65,
+      "first_failing": [
+        "is told to a named person or a way of finding one, and never to \"Anyone with a role\", which has no single person to tell",
+        "a Notify step and a step given to a role"
+      ]
+    },
+    {
+      "number": 5,
+      "mutant": "F-08: 'Open my tasks' is shown to every viewer who can see a task, not only the holder",
+      "file": "run-state.ts",
+      "caught": true,
+      "tests": [
+        "lib/process/run-state.test.ts",
+        "lib/process/run-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 80,
+      "fail": 5,
+      "hung": false,
+      "seconds": 47,
+      "first_failing": [
+        "whoever started the run may skip the step, give it to someone else and cancel the run, but not complete it for the holder",
+        "somebody else is given no button at all: nothing on the page that they cannot use",
+        "which buttons each person is given",
+        "is on the step the person looking is holding, and on no other step, and not for anybody else"
+      ]
+    },
+    {
+      "number": 6,
+      "mutant": "Notify: the screen's own check no longer asks for a person to tell",
+      "file": "validate.ts",
+      "caught": true,
+      "tests": [
+        "lib/process/validate.test.ts",
+        "lib/process/controls-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 55,
+      "fail": 2,
+      "hung": false,
+      "seconds": 50,
+      "first_failing": [
+        "is a problem while nobody is named, in the words the server uses for it, and stops being one when somebody is",
+        "a Notify step and a step given to a role",
+        "a Notify step needs one person to tell: nobody and a role are both a problem, a named person is not (the server's rule, code no_one_told)",
+        "who does a step"
+      ]
+    },
+    {
+      "number": 7,
+      "mutant": "F-22: the sentence about what was just done never clears itself",
+      "file": "use-notice.ts",
+      "caught": true,
+      "tests": [
+        "lib/process/run-screen.test.tsx",
+        "lib/process/workspace-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 154,
+      "fail": 2,
+      "hung": false,
+      "seconds": 84,
+      "first_failing": [
+        "clears itself after a few seconds, and at once when the person does something else",
+        "the sentence about what was just done",
+        "clears itself after a few seconds, and at the next edit",
+        "the sentence about what was just done"
+      ]
+    },
+    {
+      "number": 8,
+      "mutant": "F-04: a long step title is cut in the middle of a word again",
+      "file": "steps.ts",
+      "caught": false,
+      "tests": [
+        "lib/process/steps.test.ts"
+      ],
+      "returncode": 0,
+      "pass": 33,
+      "fail": 0,
+      "hung": false,
+      "seconds": 1,
+      "first_failing": []
+    },
+    {
+      "number": 9,
+      "mutant": "F-07: a run is titled by its process name before the person or thing it is about",
+      "file": "run-state.ts",
+      "caught": true,
+      "tests": [
+        "lib/process/run-state.test.ts",
+        "lib/process/run-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 84,
+      "fail": 1,
+      "hung": false,
+      "seconds": 33,
+      "first_failing": [
+        "is titled by what it is about, and says the name it was given by hand first in the line under it, then the process and its version, then who started it and when",
+        "who a run is for"
+      ]
+    },
+    {
+      "number": 10,
+      "mutant": "F-12: the paste-a-list count says 'not read' for every note as well as every problem",
+      "file": "import-dialog.tsx",
+      "caught": true,
+      "tests": [
+        "lib/process/create-sheet-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 21,
+      "fail": 2,
+      "hung": false,
+      "seconds": 32,
+      "first_failing": [
+        "counts only the lines that were not read as steps: a line read with a caveat was read",
+        "says nothing is wrong, and lets the list be opened, when every line was read and some only with a caveat",
+        "what the list reader says about each line"
+      ]
+    },
+    {
+      "number": 11,
+      "mutant": "F-03: the title of a step no longer stretches over the whole card",
+      "file": "step-row.tsx",
+      "caught": true,
+      "tests": [
+        "lib/process/workspace-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 101,
+      "fail": 1,
+      "hung": false,
+      "seconds": 104,
+      "first_failing": [
+        "opens as a whole: its title is the one button, stretched over the card, and the buttons that move the step sit above it",
+        "a step card"
+      ]
+    },
+    {
+      "number": 12,
+      "mutant": "F-06: the administrator's 'Complete for them' is the loudest button again",
+      "file": "process-run-view.tsx",
+      "caught": true,
+      "tests": [
+        "lib/process/run-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 53,
+      "fail": 1,
+      "hung": false,
+      "seconds": 25,
+      "first_failing": [
+        "makes \"Complete for them\" an outline button: done for somebody else, it is not the loudest thing on the page",
+        "what is said beside the title of a step"
+      ]
+    },
+    {
+      "number": 13,
+      "mutant": "F-06: the person whose turn it is sees 'Now' and 'Your turn' together again",
+      "file": "process-run-view.tsx",
+      "caught": true,
+      "tests": [
+        "lib/process/run-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 52,
+      "fail": 2,
+      "hung": false,
+      "seconds": 29,
+      "first_failing": [
+        "says \"Waiting on you\" to the person it is waiting on, and puts \"Your turn\" in place of the state of their step",
+        "whose turn it is",
+        "is one quiet \"Your turn\" for the person it is waiting on, in the look of \"Next\" and not the blue of the button that does it",
+        "what is said beside the title of a step"
+      ]
+    },
+    {
+      "number": 14,
+      "mutant": "F-10: the Map frame is a fixed 512 px again whatever the number of steps",
+      "file": "map-layout.ts",
+      "caught": true,
+      "tests": [
+        "lib/process/map-layout.test.ts",
+        "lib/process/map-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 13,
+      "fail": 1,
+      "hung": false,
+      "seconds": 18,
+      "first_failing": [
+        "is as tall as its steps, never under 512 px and never over 960 px, so a long process is not squeezed into a fixed box",
+        "the picture of the map"
+      ]
+    },
+    {
+      "number": 15,
+      "mutant": "the role-step line no longer tells people that nobody is told by themselves",
+      "file": "labels.ts",
+      "caught": true,
+      "tests": [
+        "lib/process/controls-screen.test.tsx"
+      ],
+      "returncode": 1,
+      "pass": 31,
+      "fail": 1,
+      "hung": false,
+      "seconds": 31,
+      "first_failing": [
+        "says under \"Anyone with a role\" that nobody is told by themselves, and says it for that kind only",
+        "a Notify step and a step given to a role"
+      ]
+    }
+  ]
+}

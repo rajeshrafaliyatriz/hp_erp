@@ -1,0 +1,161 @@
+{
+    "purpose": "Track C shape D (group + two branches)",
+    "database": "202.47.117.220/hp_erp",
+    "tenants": {
+        "parent": 99604,
+        "b1": 99605,
+        "b2": 99606
+    },
+    "profiles": {
+        "99604:Admin": 374,
+        "99604:Employee": 375,
+        "99605:Admin": 376,
+        "99605:Department head": 377,
+        "99605:Employee": 378,
+        "99605:Employee (no rights)": 379,
+        "99606:Admin": 380,
+        "99606:Department head": 381,
+        "99606:Employee": 382,
+        "99606:Employee (no rights)": 383
+    },
+    "users": {
+        "d_ga": 1130,
+        "d_pa": 1131,
+        "d_pe": 1132,
+        "d1_admin": 1133,
+        "d1_lead": 1134,
+        "d1_agent1": 1135,
+        "d1_agent2": 1136,
+        "d1_impl": 1137,
+        "d1_plain": 1138,
+        "d2_admin": 1139,
+        "d2_lead": 1140,
+        "d2_agent": 1141,
+        "d2_rollout": 1142,
+        "d2_plain": 1143
+    },
+    "departments": {
+        "99604:Group Operations": 2403,
+        "99604:Group Finance": 2404,
+        "99605:Helpdesk": 2405,
+        "99605:Implementation": 2406,
+        "99606:Client Care": 2407,
+        "99606:Rollout": 2408
+    },
+    "delegates": {
+        "b1": 1144,
+        "b2": 1145
+    },
+    "world": {
+        "parent": {
+            "project": 49,
+            "workstream": 119,
+            "tasks": {
+                "due_only": 6736,
+                "start_and_due": 6737,
+                "timed": 6738
+            },
+            "persona": {
+                "creator": 1131,
+                "giver": 1130,
+                "assignee": 1132
+            }
+        },
+        "b1": {
+            "project": 50,
+            "workstream": 120,
+            "tasks": {
+                "due_only": 6739,
+                "start_and_due": 6740,
+                "timed": 6741
+            },
+            "persona": {
+                "creator": 1133,
+                "giver": 1134,
+                "assignee": 1135
+            }
+        },
+        "b2": {
+            "project": 51,
+            "workstream": 121,
+            "tasks": {
+                "due_only": 6742,
+                "start_and_due": 6743,
+                "timed": 6744
+            },
+            "persona": {
+                "creator": 1139,
+                "giver": 1140,
+                "assignee": 1141
+            }
+        }
+    },
+    "crm": {
+        "organisations": {
+            "HQ1": 222,
+            "B1A": 223,
+            "B1B": 224,
+            "B2A": 225,
+            "B2B": 226
+        },
+        "tickets": {
+            "HQ1": 193,
+            "B1A": 194,
+            "B1B": 195,
+            "B2A": 196,
+            "B2B": 197
+        }
+    },
+    "created_at": "2026-12-16T04:12:51+00:00",
+    "profile_ids": {
+        "HQ_admin": 374,
+        "HQ_emp": 375,
+        "B1_admin": 376,
+        "B1_head": 377,
+        "B1_emp": 378,
+        "B1_plain": 379,
+        "B2_admin": 380,
+        "B2_head": 381,
+        "B2_emp": 382,
+        "B2_plain": 383
+    },
+    "group_admin": {
+        "user": 1130,
+        "grant_row": 5,
+        "parent": 99604
+    },
+    "session_file": "C:/Users/MILAN/AppData/Local/Temp/claude/c--Users-MILAN-Downloads-hp-erp/4b06c1db-e640-4a72-a047-1d24d31a517b/scratchpad/c2_session.json",
+    "grant": {
+        "support_projects_menu_id": 519,
+        "tickets_menu_id": 457,
+        "rows_set": 20,
+        "at": "2026-12-16T04:13:52+00:00"
+    },
+    "support_world": {
+        "b1": {
+            "project": 52,
+            "parent_project": 50,
+            "workstream": 122,
+            "tasks": {
+                "due_only": 6745,
+                "start_and_due": 6746
+            },
+            "ticket_link": 1,
+            "ticket": 194,
+            "customer": 223
+        },
+        "b2": {
+            "project": 53,
+            "parent_project": 51,
+            "workstream": 123,
+            "tasks": {
+                "due_only": 6747,
+                "start_and_due": 6748
+            },
+            "ticket_link": 2,
+            "ticket": 196,
+            "customer": 225
+        },
+        "at": "2026-12-16T04:14:19+00:00"
+    }
+}

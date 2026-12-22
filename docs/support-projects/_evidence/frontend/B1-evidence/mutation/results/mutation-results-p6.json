@@ -1,0 +1,56 @@
+[
+  {
+    "id": "model.ts: a number in order is a sibling order",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 69
+  },
+  {
+    "id": "deps.ts: the exception counts the lag",
+    "result": "KILLED",
+    "failed": 4,
+    "passed": 58
+  },
+  {
+    "id": "deps.ts: the exception covers SS",
+    "result": "KILLED",
+    "failed": 2,
+    "passed": 60
+  },
+  {
+    "id": "deps.ts: the exception covers FS",
+    "result": "KILLED",
+    "failed": 7,
+    "passed": 55
+  },
+  {
+    "id": "deps.ts: the exception does not charge the day after",
+    "result": "KILLED",
+    "failed": 5,
+    "passed": 57
+  },
+  {
+    "id": "deps.ts: the exception is strictly before",
+    "result": "KILLED",
+    "failed": 7,
+    "passed": 55
+  },
+  {
+    "id": "deps.ts: no anchor is incomplete",
+    "result": "KILLED",
+    "failed": 4,
+    "passed": 58
+  },
+  {
+    "id": "deps.ts: the arithmetic is strictly before",
+    "result": "KILLED",
+    "failed": 7,
+    "passed": 55
+  },
+  {
+    "id": "deps.ts: the exception needs a due date",
+    "result": "KILLED",
+    "failed": 1,
+    "passed": 61
+  }
+]

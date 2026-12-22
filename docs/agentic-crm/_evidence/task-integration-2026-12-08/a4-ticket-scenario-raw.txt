@@ -1,0 +1,49 @@
+# A4 scenario on dev, TASK_LINKS_ENABLED=true, send switches off. 08:44:06 UTC
+
+## 1. Admin 28 creates an UNASSIGNED ticket through the real CRM route
+STATUS 201 (5374 ms) application/json
+{"status":1,"message":"Ticket created.","data":{"id":"46","legacyId":null,"ticketNo":"TT-8G7D8ZQK","title":"ZZ-TI-A4 printer jams","organizationId":null,"organizationName":null,"contactId":null,"contactName":null,"productId":null,"productName":null,"assetId":null,"assetName":null,"serviceContractId":null,"serviceContractNo":null,"status":"Open","priority":"High","severity":null,"category":null,"description":"Page 2 jams every time.","solution":null,"hours":null,"days":null,"firstResponseAt":null,"slaDueAt":null,"slaStatus":"no_policy","slaResponseHours":null,"slaEscalatedAt":null,"assignedTo":null,"assignedToName":null,"createdAt":"2026-12-08 08:44:09","updatedAt":"2026-12-08 08:44:09"}}
+
+## 2. Employee 35 reads the queue (must list ticket 46; Employee 35 has NO Support module right on dev)
+STATUS 200 (1502 ms) application/json
+{"status":1,"message":"Unassigned tickets retrieved successfully.","data":{"enabled":true,"tickets":[{"id":"46","ticket_no":"TT-8G7D8ZQK","title":"ZZ-TI-A4 printer jams","priority":"High","status":"Open","organization":null,"created_at":"2026-12-08T08:44:09+00:00"}],"meta":{"total":1,"page":1,"per_page":20}}}
+
+## 3. Employee 35 picks it up
+STATUS 201 (3338 ms) application/json
+{"status":1,"message":"Ticket picked up. It is now in your tasks.","data":{"task_id":"4613","ticket_id":"46"}}
+
+## 4. My Tasks detail of task 4613 as Employee 35: source block + fields carried from the ticket
+STATUS 200 (955 ms) application/json
+{"id":"4613","title":"[TT-8G7D8ZQK] ZZ-TI-A4 printer jams","description":"Page 2 jams every time.\n\nTicket: TT-8G7D8ZQK","priority":"High","status":"PENDING","assignee":"Sonika Ashvinbhai Pansuriya","due_date":"2026-12-08","source":{"type":"ticket","id":46,"label":"Support ticket","url":"/module/crm/support/tickets/46"},"created_at":"2026-12-08T08:44:22+00:00"}
+
+## 5. Employee 35 moves the task to ON HOLD -> ticket must become Wait For Response
+STATUS 422 (992 ms) application/json
+{"status":0,"message":"The selected delay category is invalid.","errors":{"delay_category":["The selected delay category is invalid."]}}
+
+## 5b. ticket as Admin 28
+STATUS 200 (3818 ms) application/json
+{"id":"46","status":"Open","assignedTo":"35","assignedToName":"Sonika Pansuriya"}
+
+## 6. Employee 35 completes the task -> ticket must become Closed
+STATUS 200 (4800 ms) application/json
+{"status":1,"message":"Task status updated successfully.","data":{"id":"4613","status":"COMPLETED","status_label":null,"remarks":"printer fixed"},"warnings":[]}
+
+## 6b. ticket as Admin 28
+STATUS 200 (1906 ms) application/json
+{"id":"46","status":"Closed","assignedTo":"35"}
+
+## 7. task reopened (IN-PROGRESS) -> ticket must become Open again (releases the contract if any)
+STATUS 200 (2547 ms) application/json
+{"status":1,"message":"Task status updated successfully.","data":{"id":"4613","status":"IN-PROGRESS","status_label":null,"remarks":"it came back"},"warnings":[]}
+   ticket status now: Open | assignedTo 35
+
+## 8. task ON HOLD (valid category) -> ticket Wait For Response
+STATUS 200 (2086 ms) application/json
+{"status":1,"message":"Task status updated successfully.","data":{"id":"4613","status":"ON HOLD","status_label":null,"remarks":"waiting for the customer"},"warnings":[]}
+   ticket status now: Wait For Response | assignedTo 35
+
+## 9. task PENDING again -> ticket Open
+STATUS 422 (3474 ms) application/json
+{"status":0,"message":"The remarks field is required.","errors":{"remarks":["The remarks field is required."]}}
+   ticket status now: Wait For Response | assignedTo 35
+{"sql":"SELECT ticket_id, from_status, to_status, changed_by FROM crm_ticket_status_history WHERE ticket_id = 46 ORDER BY id","rows":[{"ticket_id":46,"from_status":"Open","to_status":"Closed","changed_by":35},{"ticket_id":46,"from_status":"Closed","to_status":"Open","changed_by":35},{"ticket_id":46,"from_status":"Open","to_status":"Wait For Response","changed_by":35}]}

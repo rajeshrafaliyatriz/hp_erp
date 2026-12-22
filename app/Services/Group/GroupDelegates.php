@@ -301,8 +301,18 @@ final class GroupDelegates
 
         $delegate = tbluserModel::query()->whereKey((int) $row->delegate_user_id)->first();
 
-        if (! $delegate || (int) $delegate->group_home_user_id !== $homeId || (int) $delegate->sub_institute_id !== $childId) {
-            throw new \RuntimeException('The delegate record for this branch is inconsistent; run `php artisan group:reap` and tell an operator.');
+        if (! $delegate) {
+            // The delegate's `tbluser` row was hard-deleted behind our back (a clean-up of the branch's users, a restore of an older copy). The pointer row carries no
+            // authority - that lives in `group_admins` and was checked before this is reached - so drop it and let forEntering build a fresh delegate. Refusing here
+            // locked the group admin out of the branch for good: `group:reap` only marks such a row revoked, it never repairs it.
+            DB::table('group_delegates')->where('id', $row->id)->delete();
+
+            return null;
+        }
+
+        if ((int) $delegate->group_home_user_id !== $homeId || (int) $delegate->sub_institute_id !== $childId) {
+            // A LIVE user that is not this group admin's delegate: never overwrite or adopt somebody else's account.
+            throw new \RuntimeException("The delegate record for this branch points at user {$delegate->id}, which is not this group admin's delegate there. Tell an operator; nothing was changed.");
         }
 
         if ($row->revoked_at !== null) {

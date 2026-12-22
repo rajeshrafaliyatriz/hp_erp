@@ -1,0 +1,16 @@
+host 128.199.17.97
+chain 1 org=6 hrms.leave.approval [active]
+   column on_reject = 'return_to_requester'
+   column notify_requester = 1
+   step 1: {"name":"Reporting manager sign-off","approver_type":"reporting_manager","sla_hours":24,"on_breach":"remind","allow_delegate":true}
+   step 2: {"name":"HR sign-off","approver_type":"role","sla_hours":0,"on_breach":"none","allow_delegate":true}
+chain 2 org=6 hrms.leave.approval [active]
+   column on_reject = 'return_to_requester'
+   column notify_requester = 1
+   step 1: {"name":"Department head sign-off","approver_type":"department_head","sla_hours":48,"on_breach":"escalate","allow_delegate":true}
+   step 2: {"name":"HR sign-off","approver_type":"role","sla_hours":0,"on_breach":"none","allow_delegate":true}
+chain 3 org=6 talent.recruitment.offer [draft]
+   column on_reject = 'return_to_requester'
+   column notify_requester = 1
+   step 1: {"name":"Talent lead sign-off","approver_type":"role","sla_hours":0,"on_breach":"none","allow_delegate":true}
+columns: id, sub_institute_id, flow_key, module, component, name, description, status, condition, steps, on_reject, notify_requester, created_by, updated_by, created_at, updated_at

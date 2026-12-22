@@ -10,10 +10,14 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use App\Models\Mobility\MobilityPromotion;
 use App\Http\Controllers\Api\Mobility\Concerns\ResolvesMobilityContext;
+use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyGap;
 
 class MobilityPromotionController extends Controller
 {
     use ResolvesMobilityContext;
+    // Reused, not reimplemented - the SAME required-vs-measured comparison
+    // CompetencyGapController/SkillMatchingController already use.
+    use ResolvesCompetencyGap;
 
     public function __construct(private EventRecorder $events)
     {
@@ -204,6 +208,63 @@ class MobilityPromotionController extends Controller
         });
 
         return $this->mobilityResponse($promo, 'Promotion updated successfully');
+    }
+
+    /**
+     * GET /api/mobility/promotions/{id}/readiness
+     *
+     * Phase 9, item 6 - "promotion readiness". Doc-flagged: deterministic
+     * traversal only, no LLM layer - this is the SQL gap comparison
+     * (`ResolvesCompetencyGap`, the same trait CompetencyGapController and
+     * SkillMatchingController already use), not a new computation.
+     *
+     * The target role is resolved from `proposed_designation` the SAME way
+     * `completePromotionInProfile()` already does - a name match against
+     * `s_user_jobrole`, because that is the only link this table carries. A
+     * designation that is not a catalogue role (many are not - see that
+     * method's own note) has nothing to compare against, and this says so
+     * rather than guessing.
+     */
+    public function readiness(Request $request, $id)
+    {
+        $context = $this->mobilityContext($request);
+        if ($context instanceof \Illuminate\Http\JsonResponse) {
+            return $context;
+        }
+
+        $sid = (int) $context['sub_institute_id'];
+        $promo = MobilityPromotion::where('sub_institute_id', $sid)->find($id);
+
+        if (!$promo) {
+            return $this->mobilityError('Promotion record not found', 404);
+        }
+
+        $jobroleId = DB::table('s_user_jobrole')
+            ->where('sub_institute_id', $sid)
+            ->whereNull('deleted_at')
+            ->where('jobrole', $promo->proposed_designation)
+            ->value('id');
+
+        if (!$jobroleId) {
+            return response()->json([
+                'status'  => 1,
+                'message' => 'The proposed designation is not a catalogue job role, so there is nothing to compare readiness against.',
+                'data'    => ['promotion_id' => (int) $promo->id, 'gap' => null],
+            ]);
+        }
+
+        $gap = $this->competencyGapFor($sid, (int) $promo->user_id, (int) $jobroleId);
+
+        return response()->json([
+            'status' => 1,
+            'data'   => [
+                'promotion_id' => (int) $promo->id,
+                'user_id'      => (int) $promo->user_id,
+                'jobrole_id'   => (int) $jobroleId,
+                'jobrole'      => $promo->proposed_designation,
+                'gap'          => $gap,
+            ],
+        ]);
     }
 
     private function completePromotionInProfile(MobilityPromotion $promo)

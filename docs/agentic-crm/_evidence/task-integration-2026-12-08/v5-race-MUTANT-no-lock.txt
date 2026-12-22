@@ -1,0 +1,7 @@
+### MUTANT (no assigned_to IS NULL lock) - expect failures
+{"round":1,"ticket":42,"results":{"35":"201 192ms","63":"201 253ms"},"assigned_to":63,"links":1,"winners":2,"losers":0}
+{"round":2,"ticket":43,"results":{"35":"201 1,267ms","63":"201 1,422ms"},"assigned_to":63,"links":1,"winners":2,"losers":0}
+{"round":3,"ticket":44,"results":{"35":"201 150ms","63":"201 109ms"},"assigned_to":35,"links":1,"winners":2,"losers":0}
+{"round":4,"ticket":45,"results":{"35":"201 267ms","63":"201 168ms"},"assigned_to":35,"links":1,"winners":2,"losers":0}
+cleanup done: tickets 4, tasks 4
+SUMMARY rounds=4 exactly-one-winner-one-loser-one-link=0

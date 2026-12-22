@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Leave;
 
+use App\Domain\Audit\Audit;
 use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveAuthority;
 use App\Http\Controllers\Api\Leave\Concerns\ResolvesLeaveContext;
 use App\Http\Controllers\Controller;
@@ -187,6 +188,9 @@ class LeaveAllocationApiController extends Controller
         $saved = $removed = 0;
 
         DB::transaction(function () use ($request, $context, $tenant, $year, $validTypes, $validDepartments, &$saved, &$removed) {
+            // Audit Log: the cells whose value really changes (the screen saves the whole grid; the cells that stay as they are write no event).
+            $changedCells = [];
+
             foreach ($request->input('allocations') as $allocation) {
                 $departmentId = (int) $allocation['department_id'];
                 $leaveTypeId  = (int) $allocation['leave_type_id'];
@@ -203,7 +207,7 @@ class LeaveAllocationApiController extends Controller
                     ->where('leave_type_id', $leaveTypeId)
                     ->whereNull('employee_id')
                     ->whereNull('deleted_at')
-                    ->first(['id']);
+                    ->first(['id', 'value']);
 
                 if ($value <= 0) {
                     if ($existing) {
@@ -212,8 +216,13 @@ class LeaveAllocationApiController extends Controller
                             'deleted_by' => $context['user_id'],
                         ]);
                         $removed++;
+                        $changedCells[] = [$departmentId, $leaveTypeId, (float) $existing->value, null];
                     }
                     continue;
+                }
+
+                if (!$existing || abs((float) $existing->value - $value) > 0.0001) {
+                    $changedCells[] = [$departmentId, $leaveTypeId, $existing ? (float) $existing->value : null, $value];
                 }
 
                 if ($existing) {
@@ -237,6 +246,8 @@ class LeaveAllocationApiController extends Controller
 
                 $saved++;
             }
+
+            $this->auditEntitlements($changedCells, $context, $tenant, $year);
         });
 
         return response()->json([
@@ -246,5 +257,42 @@ class LeaveAllocationApiController extends Controller
             'saved'   => $saved,
             'removed' => $removed,
         ]);
+    }
+
+    /**
+     * Audit Log: one event per department and leave type whose entitlement changed; above 200 changes, ONE event with the count. Called inside save()'s transaction.
+     *
+     * @param list<array{0:int,1:int,2:?float,3:?float}> $cells [department id, leave type id, days before, days after]
+     */
+    private function auditEntitlements(array $cells, array $context, int $tenant, int $year): void
+    {
+        if ($cells === []) {
+            return;
+        }
+
+        $actor = (int) $context['user_id'];
+        $days = fn (?float $value) => $value === null ? 'none' : rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
+
+        if (count($cells) > 200) {
+            Audit::event('leave.allocation_changed')->tenant($tenant)->actor($actor)->subject('leave_type', null, count($cells) . ' leave entitlements')
+                ->with(['leave_type' => 'leave', 'department' => count($cells) . ' department and leave type pairs', 'year' => $year,
+                    'detail' => '(one event for all of them: more than 200 changed in one save)'])
+                ->write();
+
+            return;
+        }
+
+        $types = DB::table('hrms_leave_types')->where('sub_institute_id', $tenant)->whereIn('id', array_unique(array_column($cells, 1)))->pluck('leave_type', 'id');
+        $departments = DB::table('hrms_departments')->where('sub_institute_id', $tenant)->whereIn('id', array_unique(array_column($cells, 0)))->pluck('department', 'id');
+
+        foreach ($cells as [$departmentId, $leaveTypeId, $was, $now]) {
+            $type = (string) ($types[$leaveTypeId] ?? 'leave');
+
+            Audit::event('leave.allocation_changed')->tenant($tenant)->actor($actor)->subject('leave_type', $leaveTypeId, $type)->subjectDepartment($departmentId)
+                ->change(['value' => $was], ['value' => $now])
+                ->with(['leave_type' => $type, 'department' => (string) ($departments[$departmentId] ?? 'a department'), 'year' => $year,
+                    'detail' => 'from ' . $days($was) . ' to ' . $days($now) . ' days'])
+                ->write();
+        }
     }
 }

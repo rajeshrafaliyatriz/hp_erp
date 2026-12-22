@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Competency;
 
 use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
+use App\Support\Competency\ApprovalGate;
+use App\Services\Events\EventRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -23,12 +25,22 @@ use Illuminate\Support\Facades\Validator;
  * Role-mapping reviews are unioned in for reading so the queue is complete, but
  * they are still actioned through /competency/mapping-reviews - that flow works
  * and carries mapping-specific context this table has no columns for.
+ *
+ * FO10 (DEC6 = A, 5 Dec 2026) added three things here, all in terms of {@see ApprovalGate}:
+ *   - a rejection needs a reason (always: it is what the submitter's next move depends on);
+ *   - the organisation may switch self-approval OFF: then the person who submitted something cannot approve it (single and bulk);
+ *   - "approve existing": a preview and an apply for the competencies that were never submitted or are Pending, so an organisation can bless what it already relies on
+ *     before it switches the approval gate on.
  */
 class ApprovalController extends Controller
 {
     use ResolvesCompetencyContext;
 
     private const TABLE = 's_competency_approvals';
+
+    private const REASON_REQUIRED = 'Say why you are rejecting it, so whoever submitted it knows what to change.';
+
+    private const SELF_APPROVAL_REFUSED = 'You submitted this yourself. Approving your own submission is switched off for this organisation, so someone else has to approve it.';
 
     /**
      * subject_type => [table, name column, pending value, approved value,
@@ -316,6 +328,13 @@ class ApprovalController extends Controller
             return $this->fail($validator->errors()->first(), 422);
         }
 
+        // FO10: a rejection needs a reason - the submitter's next move depends on it. Checked before anything is read or written, so a refusal moves nothing.
+        $approve = $request->input('decision') === 'approve';
+        $reason  = trim((string) $request->input('note', ''));
+        if (!$approve && $reason === '') {
+            return $this->fail(self::REASON_REQUIRED, 422);
+        }
+
         $approval = DB::table(self::TABLE)
             ->where('id', (int) $id)
             ->where('sub_institute_id', $sid)
@@ -334,7 +353,10 @@ class ApprovalController extends Controller
             return $this->fail('Unknown approval subject.', 422);
         }
 
-        $approve = $request->input('decision') === 'approve';
+        // FO10: with self-approval switched off for this organisation, whoever submitted it cannot also approve it. A submission with no known submitter has nobody to be "own".
+        if ($approve && $this->isOwnSubmission($approval, $sid, $context['user_id'])) {
+            return $this->fail(self::SELF_APPROVAL_REFUSED, 403);
+        }
 
         DB::table(self::TABLE)->where('id', $approval->id)->update([
             'status'        => $approve ? 'approved' : 'rejected',
@@ -362,13 +384,45 @@ class ApprovalController extends Controller
             $sid,
             $context['user_id'],
             $approve ? 'approved_' . $approval->subject_type : 'rejected_' . $approval->subject_type,
-            ($approve ? 'Approved ' : 'Rejected ') . strtolower($subject['label']) . ' "' . $approval->subject_name . '"',
+            ($approve ? 'Approved ' : 'Rejected ') . strtolower($subject['label']) . ' "' . $approval->subject_name . '"'
+                . ($approve ? '' : '. Reason: ' . $reason),
             $approval->subject_type,
             (int) $approval->subject_id,
             $approval->subject_name
         );
 
+        // Graph fact only (Phase 9, item 3) - the governing doc's own split:
+        // the approval WORKFLOW (this table, pending/approved/rejected) stays
+        // in SQL; the graph records only that this competency/framework WAS
+        // reviewed, as a property on the node, never the queue state itself.
+        $this->recordApprovalFact($sid, $approval->subject_type, (int) $approval->subject_id, $approve ? 'approved' : 'rejected', $context['user_id']);
+
         return $this->ok($approve ? 'Approved successfully' : 'Rejected successfully', ['id' => (int) $approval->id]);
+    }
+
+    /**
+     * One graph fact per decision - shared by update() and bulkApprove().
+     * Silently does nothing for a subject_type this graph has no node label
+     * for (there is only 'competency' and 'framework' today).
+     */
+    private function recordApprovalFact(int $sid, string $subjectType, int $subjectId, string $decision, ?int $actorId): void
+    {
+        if (!in_array($subjectType, ['competency', 'framework'], true)) {
+            return;
+        }
+
+        app(EventRecorder::class)->record(
+            'competency_approval.changed',
+            $sid,
+            $subjectType,
+            $subjectId,
+            $actorId,
+            [
+                'subject_type' => $subjectType,
+                'decision'     => $decision,
+                'reviewed_at'  => now()->toIso8601String(),
+            ]
+        );
     }
 
     /**
@@ -398,6 +452,18 @@ class ApprovalController extends Controller
             return $this->ok('Nothing to approve', ['approved' => 0]);
         }
 
+        // FO10: with self-approval switched off, the caller's own submissions are left for somebody else - said in the answer, never skipped in silence. Nothing changes while it is on.
+        $skippedOwn = 0;
+        if (!ApprovalGate::selfApprovalAllowed($sid)) {
+            $own        = $pending->filter(fn ($approval) => $this->isOwnSubmission($approval, $sid, $context['user_id'], true));
+            $skippedOwn = $own->count();
+            $pending    = $pending->reject(fn ($approval) => $own->contains('id', $approval->id))->values();
+
+            if ($pending->isEmpty() && $skippedOwn > 0) {
+                return $this->fail(self::SELF_APPROVAL_REFUSED, 403);
+            }
+        }
+
         $reviewer = $this->actorName($context['user_id']);
 
         foreach ($pending as $approval) {
@@ -419,6 +485,8 @@ class ApprovalController extends Controller
                 'updated_by'       => $context['user_id'],
                 'updated_at'       => now(),
             ]);
+
+            $this->recordApprovalFact($sid, $approval->subject_type, (int) $approval->subject_id, 'approved', $context['user_id']);
         }
 
         $this->logCompetencyActivity(
@@ -431,9 +499,192 @@ class ApprovalController extends Controller
             null
         );
 
-        return $this->ok('Approved ' . $pending->count() . ' ' . ($pending->count() === 1 ? 'request' : 'requests'), [
+        $message = 'Approved ' . $pending->count() . ' ' . ($pending->count() === 1 ? 'request' : 'requests');
+
+        if ($skippedOwn > 0) {
+            return $this->ok(
+                $message . '. ' . $skippedOwn . ' ' . ($skippedOwn === 1 ? 'request' : 'requests') . ' you submitted yourself ' . ($skippedOwn === 1 ? 'was' : 'were') . ' left for someone else to approve.',
+                ['approved' => $pending->count(), 'skipped_own' => $skippedOwn]
+            );
+        }
+
+        return $this->ok($message, [
             'approved' => $pending->count(),
         ]);
+    }
+
+    /**
+     * Did the caller submit this request themselves, while this organisation has switched self-approval OFF?
+     *
+     * $alreadyKnownOff skips the settings read for a caller that has just made it (bulk approve asks once, then judges every row). A request with no known submitter (an import, a
+     * system submission) is nobody's own.
+     */
+    private function isOwnSubmission(object $approval, int $sid, ?int $userId, bool $alreadyKnownOff = false): bool
+    {
+        if ($approval->submitted_by === null || !$userId || (int) $approval->submitted_by !== (int) $userId) {
+            return false;
+        }
+
+        return $alreadyKnownOff || !ApprovalGate::selfApprovalAllowed($sid);
+    }
+
+    /**
+     * GET /api/competency/approvals/approve-existing  (FO10)
+     *
+     * What "approve existing" WOULD do for this organisation, and nothing else - it writes nothing. The organisation's competencies that were never submitted or are Pending; Rejected ones
+     * (somebody said no) and archived ones (somebody retired them) are not included and are counted so the person can see they were left alone. While self-approval is switched off,
+     * the caller's own pending submissions are held back and counted too.
+     */
+    public function approveExistingPreview(Request $request)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+        $sid = $context['sub_institute_id'];
+
+        $rows       = $this->existingRows($sid, $context['user_id']);
+        $unreviewed = $rows->filter(fn ($row) => trim((string) $row->approve_status) === '');
+
+        return $this->ok('Approve existing preview fetched successfully', [
+            'would_approve'   => $rows->count(),
+            'never_submitted' => $unreviewed->count(),
+            'waiting'         => $rows->count() - $unreviewed->count(),
+            'held_back_own'   => $this->heldBackOwn($sid, $rows->count()),
+            'left_alone'      => [
+                'rejected' => $this->countByState($sid, 'rejected'),
+                'archived' => $this->countByState($sid, 'cancelled'),
+            ],
+            // A few names, so the person knows what they are about to approve.
+            'sample'          => $rows->take(8)->pluck('name')->values(),
+            'gate_on'         => ApprovalGate::isOn($sid),
+        ]);
+    }
+
+    /**
+     * POST /api/competency/approvals/approve-existing  (FO10)
+     *
+     * Approves what the preview counted, ONE audit row each, and closes each one's pending queue row so the queue and the competency cannot disagree.
+     *
+     *   expected  the number the person saw. If it is not the number now, NOTHING is written (409): the person looked at 22 and must not approve 25.
+     *   ids       narrows the apply to these competencies (the screen never sends it; the real check uses it to touch only its own throwaway rows).
+     *
+     * All or nothing: the approvals and their audit rows are one transaction. Each update repeats the "never reviewed or Pending" test, so a competency that was rejected or archived
+     * a moment ago is not overwritten.
+     */
+    public function approveExisting(Request $request)
+    {
+        $context = $this->competencyContext($request);
+        if (!is_array($context)) {
+            return $context;
+        }
+        $sid   = $context['sub_institute_id'];
+        $actor = $context['user_id'];
+
+        $validator = Validator::make($request->all(), [
+            'expected' => 'nullable|integer|min:0',
+            'ids'      => 'nullable|array',
+            'ids.*'    => 'integer|min:1',
+        ]);
+        if ($validator->fails()) {
+            return $this->fail($validator->errors()->first(), 422);
+        }
+
+        $ids  = $request->has('ids') ? array_values(array_map('intval', (array) $request->input('ids'))) : null;
+        $rows = $this->existingRows($sid, $actor, $ids);
+
+        if ($request->filled('expected') && (int) $request->input('expected') !== $rows->count()) {
+            return $this->fail(
+                'The number changed from ' . (int) $request->input('expected') . ' to ' . $rows->count() . ' since you looked. Check it again before approving.',
+                409
+            );
+        }
+
+        $heldBack = $this->heldBackOwn($sid, $rows->count(), $ids);
+
+        if ($rows->isEmpty()) {
+            return $this->ok('Nothing to approve', ['approved' => 0, 'held_back_own' => $heldBack]);
+        }
+
+        $reviewer = $this->actorName($actor);
+        $approved = 0;
+
+        DB::transaction(function () use ($rows, $sid, $actor, $reviewer, &$approved): void {
+            foreach ($rows as $row) {
+                $changed = ApprovalGate::onlyUnreviewed(
+                    DB::table('competency')->where('id', $row->id)->where('sub_institute_id', $sid)->whereNull('deleted_at')
+                )->update(['approve_status' => ApprovalGate::APPROVED, 'updated_by' => $actor, 'updated_at' => now()]);
+
+                if ($changed === 0) {
+                    continue;
+                }
+                $approved++;
+
+                DB::table(self::TABLE)
+                    ->where('sub_institute_id', $sid)
+                    ->where('subject_type', 'competency')
+                    ->where('subject_id', $row->id)
+                    ->where('status', 'pending')
+                    ->whereNull('deleted_at')
+                    ->update(['status' => 'approved', 'reviewer_id' => $actor, 'reviewer_name' => $reviewer, 'reviewed_at' => now(), 'updated_at' => now()]);
+
+                $this->logCompetencyActivity(
+                    $sid,
+                    $actor,
+                    ApprovalGate::ACTION_APPROVED_EXISTING,
+                    'Approved competency "' . $row->name . '" with Approve existing. It had '
+                        . (trim((string) $row->approve_status) === '' ? 'never been submitted for approval.' : 'been waiting for approval.'),
+                    'competency',
+                    (int) $row->id,
+                    (string) $row->name
+                );
+            }
+        });
+
+        // `held_back_own` says it again as a number, for the screen.
+        return $this->ok(
+            'Approved ' . $approved . ' ' . ($approved === 1 ? 'competency' : 'competencies') . '.'
+                . ($heldBack > 0 ? ' ' . $heldBack . ' you submitted yourself ' . ($heldBack === 1 ? 'was' : 'were') . ' left for someone else to approve.' : ''),
+            ['approved' => $approved, 'held_back_own' => $heldBack]
+        );
+    }
+
+    /**
+     * The competencies "approve existing" would approve, as id / name / review state. While self-approval is OFF the caller's own pending submissions are left out
+     * (see ApprovalGate::existingToApprove).
+     *
+     * @param  array<int, int>|null  $ids
+     */
+    private function existingRows(int $sid, ?int $actor, ?array $ids = null)
+    {
+        $heldBackFor = !ApprovalGate::selfApprovalAllowed($sid) ? $actor : null;
+
+        return ApprovalGate::existingToApprove($sid, $ids, $heldBackFor)->orderBy('name')->get(['id', 'name', 'approve_status']);
+    }
+
+    /**
+     * How many of the caller's own pending submissions are held back from "approve existing" - always 0 while self-approval is allowed.
+     * $kept is how many rows made it into the set, so the figure is "everything that qualifies" minus that.
+     *
+     * @param  array<int, int>|null  $ids
+     */
+    private function heldBackOwn(int $sid, int $kept, ?array $ids = null): int
+    {
+        if (ApprovalGate::selfApprovalAllowed($sid)) {
+            return 0;
+        }
+
+        return max(0, ApprovalGate::existingToApprove($sid, $ids)->count() - $kept);
+    }
+
+    /** How many of this organisation's (not deleted) competencies are in this review state (case and spaces ignored). */
+    private function countByState(int $sid, string $state): int
+    {
+        return DB::table('competency')
+            ->where('sub_institute_id', $sid)
+            ->whereNull('deleted_at')
+            ->whereRaw('LOWER(TRIM(approve_status)) = ?', [$state])
+            ->count();
     }
 
     /**

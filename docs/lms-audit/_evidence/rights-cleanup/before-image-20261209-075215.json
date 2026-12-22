@@ -1,0 +1,223 @@
+{
+    "format": "lms-cleanup-employee-admin-rights\/1",
+    "connection": "mysql",
+    "taken_at": "2026-12-09T07:52:15+00:00",
+    "rows": [
+        {
+            "rights_row_id": 800,
+            "profile_id": 6,
+            "tenant": 2,
+            "menu_id": 76,
+            "menu": "Administration",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 805,
+            "profile_id": 6,
+            "tenant": 2,
+            "menu_id": 84,
+            "menu": "Course Builder",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 806,
+            "profile_id": 6,
+            "tenant": 2,
+            "menu_id": 85,
+            "menu": "Administration & Governance",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 5289,
+            "profile_id": 9,
+            "tenant": 3,
+            "menu_id": 76,
+            "menu": "Administration",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 5290,
+            "profile_id": 9,
+            "tenant": 3,
+            "menu_id": 84,
+            "menu": "Course Builder",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 5291,
+            "profile_id": 9,
+            "tenant": 3,
+            "menu_id": 85,
+            "menu": "Administration & Governance",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 1700,
+            "profile_id": 12,
+            "tenant": 4,
+            "menu_id": 76,
+            "menu": "Administration",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 1705,
+            "profile_id": 12,
+            "tenant": 4,
+            "menu_id": 84,
+            "menu": "Course Builder",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 1706,
+            "profile_id": 12,
+            "tenant": 4,
+            "menu_id": 85,
+            "menu": "Administration & Governance",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 2150,
+            "profile_id": 15,
+            "tenant": 5,
+            "menu_id": 76,
+            "menu": "Administration",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 2155,
+            "profile_id": 15,
+            "tenant": 5,
+            "menu_id": 84,
+            "menu": "Course Builder",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 2156,
+            "profile_id": 15,
+            "tenant": 5,
+            "menu_id": 85,
+            "menu": "Administration & Governance",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 2900,
+            "profile_id": 20,
+            "tenant": 7,
+            "menu_id": 76,
+            "menu": "Administration",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 2905,
+            "profile_id": 20,
+            "tenant": 7,
+            "menu_id": 84,
+            "menu": "Course Builder",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 2906,
+            "profile_id": 20,
+            "tenant": 7,
+            "menu_id": 85,
+            "menu": "Administration & Governance",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 3350,
+            "profile_id": 23,
+            "tenant": 8,
+            "menu_id": 76,
+            "menu": "Administration",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 3355,
+            "profile_id": 23,
+            "tenant": 8,
+            "menu_id": 84,
+            "menu": "Course Builder",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 3356,
+            "profile_id": 23,
+            "tenant": 8,
+            "menu_id": 85,
+            "menu": "Administration & Governance",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 3800,
+            "profile_id": 26,
+            "tenant": 9,
+            "menu_id": 76,
+            "menu": "Administration",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 3805,
+            "profile_id": 26,
+            "tenant": 9,
+            "menu_id": 84,
+            "menu": "Course Builder",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 3806,
+            "profile_id": 26,
+            "tenant": 9,
+            "menu_id": 85,
+            "menu": "Administration & Governance",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 4400,
+            "profile_id": 30,
+            "tenant": 10,
+            "menu_id": 76,
+            "menu": "Administration",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 4405,
+            "profile_id": 30,
+            "tenant": 10,
+            "menu_id": 84,
+            "menu": "Course Builder",
+            "can_view_before": 1,
+            "can_view_after": 0
+        },
+        {
+            "rights_row_id": 4406,
+            "profile_id": 30,
+            "tenant": 10,
+            "menu_id": 85,
+            "menu": "Administration & Governance",
+            "can_view_before": 1,
+            "can_view_after": 0
+        }
+    ]
+}

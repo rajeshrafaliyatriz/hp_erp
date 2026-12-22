@@ -1,0 +1,27 @@
+mode of the floor on this host: 'on'
+
+PASS  a real change through the application: POST /api/leave/holidays (HTTP 201)
+PASS  exactly ONE floor line was written for it
+PASS  it says who, where and what, in words
+PASS  module leave, tier activity, quality partial (no values), actor is the administrator, record is the new row
+PASS  the request body is nowhere in the event (no holiday name, no date)
+PASS  the same date again is refused (422) and writes NO floor line
+PASS  an ordinary employee is refused (no 2xx) and writes NO floor line
+PASS  a read writes no floor line
+PASS  deleting it is a second real change (2xx)
+PASS  and gets its own line: "Delete holiday"
+
+  ORACLE TABLE (scripted change -> business rows the application changed -> audit events written)
+  create holiday : rows inserted = 1 (kept as a soft-deleted row) ; floor events = 1
+  delete holiday : rows soft-deleted = 1 ; floor events = 1
+
+PASS  the auditor sees the line in the central list, module "Leave", marked partial
+PASS  Talent audit-logs: an ordinary employee gets 200
+PASS  ...and sees NOTHING that the administrator did or that is about someone else (2 row(s), the administrator wrote 7 events)
+PASS  the administrator still sees the organisation's events there
+PASS  an employee of ANOTHER organisation sees none of this organisation's events
+PASS  Performance feed: an ordinary employee gets 200 and does NOT see the administrator's entry
+PASS  the administrator sees it
+PASS  the filter lists do not name the administrator to an employee
+
+ALL CHECKS PASSED  (0 failed, 7.8 s)

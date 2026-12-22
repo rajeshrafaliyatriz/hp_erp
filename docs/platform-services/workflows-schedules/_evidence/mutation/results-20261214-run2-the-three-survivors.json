@@ -1,0 +1,62 @@
+{
+  "baseline": {
+    "code": 0,
+    "failed": [],
+    "summary": "OK (516 tests, 1963 assertions)",
+    "seconds": 167.8,
+    "broken_php": false
+  },
+  "summary": {
+    "CAUGHT": 1,
+    "CAUGHT-BY-FULL-SUITE": 2,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "files_changed_after_run": [],
+  "results": [
+    {
+      "id": "LC-2",
+      "what": "a streak of SUCCESSES pauses a workflow",
+      "file": "app/Domain/Automation/Engine/Lifecycle.php",
+      "verdict": "CAUGHT",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\RunEngineTest::test_the_pause_rule_itself_never_pauses_on_successes_or_on_a_streak_broken_by_the_newest_run"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/RunEngineTest.php"
+      ],
+      "seconds": 13.9,
+      "restored_identical": true
+    },
+    {
+      "id": "RT-1",
+      "what": "editing, switching on, running and pausing need only the view right",
+      "file": "routes/platform.php",
+      "verdict": "CAUGHT-BY-FULL-SUITE",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationRouteGateTest::test_every_route_asks_for_the_right_of_its_own_verb"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 113.4,
+      "restored_identical": true
+    },
+    {
+      "id": "RT-2",
+      "what": "archiving needs only the view right",
+      "file": "routes/platform.php",
+      "verdict": "CAUGHT-BY-FULL-SUITE",
+      "caught_by": [
+        "Tests\\Feature\\Automation\\AutomationRouteGateTest::test_every_route_asks_for_the_right_of_its_own_verb"
+      ],
+      "tests_run": [
+        "tests/Feature/Automation/AutomationApiTest.php",
+        "tests/Feature/Automation/TargetsAndAuthorityTest.php"
+      ],
+      "seconds": 165.7,
+      "restored_identical": true
+    }
+  ]
+}

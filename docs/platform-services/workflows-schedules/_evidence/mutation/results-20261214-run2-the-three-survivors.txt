@@ -1,0 +1,12 @@
+MUTATION PROOF - Workflows and Schedules back end   2026-12-14 18:08
+baseline (no mutation): OK (516 tests, 1963 assertions)
+
+LC-2  CAUGHT               a streak of SUCCESSES pauses a workflow
+        by: test_the_pause_rule_itself_never_pauses_on_successes_or_on_a_streak_broken_by_the_newest_run
+RT-1  CAUGHT-BY-FULL-SUITE editing, switching on, running and pausing need only the view right
+        by: test_every_route_asks_for_the_right_of_its_own_verb
+RT-2  CAUGHT-BY-FULL-SUITE archiving needs only the view right
+        by: test_every_route_asks_for_the_right_of_its_own_verb
+
+TOTAL: CAUGHT 1, CAUGHT-BY-FULL-SUITE 2, SURVIVED 0, INVALID 0
+files still different from before the run: none (every file restored byte for byte)

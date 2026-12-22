@@ -1,0 +1,59 @@
+{
+  "found": [
+    {
+      "query": "Follow up with Key E2E",
+      "chip": "From contact",
+      "link": "/module/crm/marketing/contacts/20",
+      "row": " Follow up with Key E2E-Reverify-Company (Tapovan Vidya Vihar) Organization: Tapovan Vidya Vihar Role: VP Sales Email: contact20@scholarclone.edu.in Phone: +91 79 2685 41"
+    },
+    {
+      "query": "Manage account: Tapovan",
+      "chip": "From organization",
+      "link": "/module/crm/marketing/organizations/135",
+      "row": " Manage account: Tapovan Vidya Vihar Type: Customer Industry: Education Email: contact@tapovan-vidya-vihar.edu.in Phone: 6353662940 Website: https://www.tapovan-vidya-vih"
+    },
+    {
+      "query": "Work opportunity: L. P. Savani",
+      "chip": "From opportunity",
+      "link": "/module/crm/sales/opportunities/268",
+      "row": " Work opportunity: L. P. Savani Academy - ScholarClone ERP Suite (L. P. Savani Academy) Stage: Negotiation/Review Organization: L. P. Savani Academy Value: 182310.00 INR "
+    },
+    {
+      "query": "Fulfil sales order",
+      "chip": "From sales order",
+      "link": "/module/crm/sales/sales-orders/40",
+      "row": " Fulfil sales order SO-KESQQKTW: ScholarClone ERP Proposal - L. P. Savani Academy Stage: Confirmed Organization: L. P. Savani Academy Total: 127440.00 INR Confirmed Sales"
+    },
+    {
+      "query": "Run campaign: Gujarat",
+      "chip": "From campaign",
+      "link": "/module/crm/marketing/campaigns/12",
+      "row": " Run campaign: Gujarat K-12 Digital Transformation 2026 Status: Active Type: Conference Audience: Trustees, Principals, and IT Directors of CBSE & GSEB Private Schools ac"
+    },
+    {
+      "query": "Reach out to Rangarajan",
+      "chip": "From outreach person",
+      "link": "/signals/outreach?view=people&person=4",
+      "row": " Reach out to Rangarajan Seshadri (Neeyamo) Company: Neeyamo Role: Co-founder and CEO From outreach person - Open Sonika Ashvinbhai Pansuriya Development — Dec 8, 2026 Me"
+    },
+    {
+      "query": "Work outreach company: NEC",
+      "chip": "From outreach company",
+      "link": "/signals/outreach/1",
+      "row": " Work outreach company: NEC Corporation India Pvt. Ltd. Location: India From outreach company - Open Sonika Ashvinbhai Pansuriya Development — Dec 8, 2026 Medium PENDING"
+    },
+    {
+      "query": "Follow up quote QT-",
+      "chip": "From quote",
+      "link": "/module/crm/sales/quotes/70",
+      "row": " Follow up quote QT-CJWI4VFF: ScholarClone ERP Proposal - L. P. Savani Academy Stage: Revised Organization: L. P. Savani Academy Total: 182310.00 INR From quote - Open Sc"
+    },
+    {
+      "query": "ZZ-TI follow-up call",
+      "chip": "From CRM follow-up on lead",
+      "link": "/module/crm/marketing/leads/727",
+      "row": " ZZ-TI follow-up call with lead Call about the proposal From CRM follow-up on lead - Open Scholar Clone Development — Dec 10, 2026 Medium PENDING"
+    }
+  ],
+  "searchBoxPlaceholder": "Search title, description, or assigner…"
+}

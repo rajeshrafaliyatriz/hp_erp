@@ -1,0 +1,11 @@
+﻿[1/8] KILLED    dates.ts: Date for a day built in local time  (8s)
+[2/8] KILLED    dates.ts: words through a local zone  (13s)
+[3/8] KILLED    dates.ts: wall-clock day read through UTC  (19s)
+[4/8] KILLED    dates.ts: narrow weekday through a local zone  (32s)
+[5/8] KILLED    dates.ts: the words are remembered  (40s)
+[6/8] KILLED    scale.ts: half rounding  (42s)
+[7/8] KILLED    schedule.ts: the 409 code  (45s)
+[8/8] SURVIVED  schedule.ts: the 409 current  (48s)
+
+DONE: 8 mutations; killed 7; survived 1; invalid 0
+  SURVIVED: schedule.ts: the 409 current

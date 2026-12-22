@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Support\MailGate;
 use App\Support\MailSender;
 use App\Support\MailSenderModules;
+use App\Support\Net\OutboundTargetGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -95,16 +96,13 @@ class DeliveryController extends Controller
         // ── SMS Configuration (LMS K-12 table + Vault sync) ────────────────
         $smsData = null;
         if (Schema::hasTable('sms_api_details')) {
+            // THE CALLER'S OWN ROW OR NOTHING. This used to fall back to "the first active row, preferring organisations 1 and 6" when the caller had none,
+            // and returned that row's address, its `pram` (which carries `apikey=`) and its parameter names: 20 of 24 organisations on dev and 23 of 25 on
+            // live have no row of their own, so most administrators who opened this screen were shown somebody else's working SMS key (COM-001). No row of
+            // your own means "not configured", exactly what a database without the table already answered.
             $sms = DB::table('sms_api_details')
                 ->where('sub_institute_id', $tenantId)
                 ->first();
-
-            if (!$sms) {
-                $sms = DB::table('sms_api_details')
-                    ->where('is_active', 1)
-                    ->orderByRaw("sub_institute_id IN (1, 6) DESC, id DESC")
-                    ->first();
-            }
 
             if ($sms && !empty($sms->url)) {
                 $smsData = [
@@ -127,6 +125,11 @@ class DeliveryController extends Controller
             ->first();
 
         if ($vaultSms) {
+            // Custom-field answers belong to the vault row, not the legacy
+            // sms_api_details compatibility row.
+            if ($smsData) {
+                $smsData['id'] = (string) $vaultSms->id;
+            }
             $isVaultActive = ($vaultSms->status ?? 'configured') !== 'inactive';
             if ($smsData) {
                 $smsData['is_active'] = isset($sms->is_active) ? (bool) $sms->is_active : $isVaultActive;
@@ -143,7 +146,7 @@ class DeliveryController extends Controller
                     $dec = json_decode(Crypt::decryptString($vaultSms->config), true);
                     if (!empty($dec['url'])) {
                         $smsData = [
-                            'id' => 'vault-sms',
+                            'id' => (string) $vaultSms->id,
                             'configured' => true,
                             'url' => $dec['url'] ?? '',
                             'pram' => $dec['pram'] ?? '',
@@ -162,16 +165,10 @@ class DeliveryController extends Controller
         // ── WhatsApp Configuration (LMS K-12 table + Vault sync) ───────────
         $waData = null;
         if (Schema::hasTable('whatapp_user_details')) {
+            // Same rule as the SMS block above: never another organisation's number or phone-number id (COM-001).
             $wa = DB::table('whatapp_user_details')
                 ->where('sub_institute_id', $tenantId)
                 ->first();
-
-            if (!$wa) {
-                $wa = DB::table('whatapp_user_details')
-                    ->where('is_active', 1)
-                    ->orderByRaw("sub_institute_id IN (1, 6) DESC, id DESC")
-                    ->first();
-            }
 
             if ($wa && (!empty($wa->cloud_api_phone_number_id) || !empty($wa->user_whatsapp_no))) {
                 $hasActiveCol = Schema::hasColumn('whatapp_user_details', 'is_active');
@@ -195,6 +192,11 @@ class DeliveryController extends Controller
             ->first();
 
         if ($vaultWa) {
+            // Custom-field answers belong to the vault row, not the legacy
+            // whatapp_user_details compatibility row.
+            if ($waData) {
+                $waData['id'] = (string) $vaultWa->id;
+            }
             $isWaActive = ($vaultWa->status ?? 'configured') !== 'inactive';
             if ($waData) {
                 $waData['is_active'] = $isWaActive;
@@ -211,7 +213,7 @@ class DeliveryController extends Controller
                     $decWa = json_decode(Crypt::decryptString($vaultWa->config), true);
                     if (!empty($decWa['phone_number_id']) || !empty($decWa['user_whatsapp_no'])) {
                         $waData = [
-                            'id' => 'vault-wa',
+                            'id' => (string) $vaultWa->id,
                             'configured' => true,
                             'user_whatsapp_no' => $decWa['user_whatsapp_no'] ?? '',
                             'phone_number_id' => $decWa['phone_number_id'] ?? '',
@@ -295,7 +297,12 @@ class DeliveryController extends Controller
             ]
         );
 
-        return response()->json(['status' => 1, 'message' => 'SMS gateway configuration saved successfully.']);
+        $vault = DB::table('g2g_integration_credentials')
+            ->where('sub_institute_id', $tenantId)
+            ->where('provider_key', 'sms')
+            ->first(['id']);
+
+        return response()->json(['status' => 1, 'message' => 'SMS gateway configuration saved successfully.', 'data' => ['id' => $vault?->id]]);
     }
 
     /** PUT /api/organization/delivery/sms/status */
@@ -319,9 +326,15 @@ class DeliveryController extends Controller
             'updated_at' => now(),
         ]);
 
+        $vaultId = DB::table('g2g_integration_credentials')
+            ->where('sub_institute_id', $tenantId)
+            ->where('provider_key', 'sms')
+            ->value('id');
+
         return response()->json([
             'status' => 1,
             'message' => $isActive ? 'SMS gateway activated.' : 'SMS gateway deactivated.',
+            'data' => ['id' => $vaultId],
         ]);
     }
 
@@ -473,7 +486,12 @@ class DeliveryController extends Controller
             ]
         );
 
-        return response()->json(['status' => 1, 'message' => 'WhatsApp configuration saved successfully.']);
+        $vault = DB::table('g2g_integration_credentials')
+            ->where('sub_institute_id', $tenantId)
+            ->where('provider_key', 'whatsapp')
+            ->first(['id']);
+
+        return response()->json(['status' => 1, 'message' => 'WhatsApp configuration saved successfully.', 'data' => ['id' => $vault?->id]]);
     }
 
     /** PUT /api/organization/delivery/whatsapp/status */
@@ -497,9 +515,15 @@ class DeliveryController extends Controller
             'updated_at' => now(),
         ]);
 
+        $vaultId = DB::table('g2g_integration_credentials')
+            ->where('sub_institute_id', $tenantId)
+            ->where('provider_key', 'whatsapp')
+            ->value('id');
+
         return response()->json([
             'status' => 1,
             'message' => $isActive ? 'WhatsApp Business API activated.' : 'WhatsApp Business API deactivated.',
+            'data' => ['id' => $vaultId],
         ]);
     }
 
@@ -767,6 +791,17 @@ class DeliveryController extends Controller
 
         if (!MailGate::allowedForTenant($tenantId)) {
             return response()->json(['status' => 0, 'message' => MailGate::reasonForTenant($tenantId)], 422);
+        }
+
+        /*
+         * THE MAIL SERVER IS WHATEVER THE ADMINISTRATOR TYPED INTO THE PROFILE, so this button would otherwise knock on 127.0.0.1, 10.x, 192.168.x or the cloud
+         * metadata address from inside our own network (COM-010). The host is judged BEFORE a mailer is built, so no socket is opened for a refused one. The
+         * SMS and WhatsApp tests below are covered where they are made: their testers ask the same guard before any request.
+         */
+        try {
+            app(OutboundTargetGuard::class)->assertPublicHost((string) $row->server_address);
+        } catch (\DomainException $refused) {
+            return response()->json(['status' => 0, 'message' => $refused->getMessage()], 422);
         }
 
         try {

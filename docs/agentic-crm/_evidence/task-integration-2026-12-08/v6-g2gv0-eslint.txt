@@ -1,0 +1,35 @@
+
+C:\Users\MILAN\Downloads\g2gv0\components\domain\task\backlog-board.tsx
+  169:3  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+C:\Users\MILAN\Downloads\g2gv0\components\domain\task\backlog-board.tsx:169:3
+  167 |    */
+  168 |   const countReporter = useRef(onCountChange)
+> 169 |   countReporter.current = onCountChange
+      |   ^^^^^^^^^^^^^^^^^^^^^ Cannot update ref during render
+  170 |   const openCount = items.filter((i) => i.status === 'OPEN').length
+  171 |   useEffect(() => { countReporter.current?.(openCount) }, [openCount])
+  172 |  react-hooks/refs
+
+C:\Users\MILAN\Downloads\g2gv0\components\domain\task\create-task-modal.tsx
+  439:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\MILAN\Downloads\g2gv0\components\domain\task\create-task-modal.tsx:439:5
+  437 |     const context = getLaravelContext()
+  438 |     if (!isLaravelContextReady(context)) return
+> 439 |     setLoading(true)
+      |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  440 |     taskService.getWorkspaceTask(context, editTaskId).then(async (response) => {
+  441 |       if (cancelled) return
+  442 |       const task = response.data  react-hooks/set-state-in-effect
+
+✖ 2 problems (2 errors, 0 warnings)
+

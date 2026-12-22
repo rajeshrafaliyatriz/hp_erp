@@ -1,0 +1,52 @@
+{
+ "_about": "Follow-up mutants of the Support Projects back end, 16 Dec 2026 (see make_support_projects_followup_mutants.py).",
+ "root": "D:/dev/spm/hp_erp",
+ "runner": "phpunit",
+ "php": "php",
+ "phpunit": "vendor/phpunit/phpunit/phpunit",
+ "phpunit_args": [],
+ "scan_dirs": [
+  "app"
+ ],
+ "lock": "D:/g2g-wpa1-work/phpunit.lock",
+ "state_dir": "D:/dev/sp-scratch/lead/mutate-state-followup",
+ "timeout_s": 600,
+ "mutants": [
+  {
+   "id": "TE1b-archived-by-date-plans",
+   "description": "an project archived by its DATE only still grants authority (now tested separately from the status)",
+   "file": "app/Services/TaskManagement/TaskEditAccess.php",
+   "find": "            ->whereNull('p.archived_at')\n",
+   "replace": "",
+   "path": "tests/Feature/SupportProjects/ScheduleVersionedRouteTest.php",
+   "tests": "dt09"
+  },
+  {
+   "id": "TE5b-archived-by-status-plans",
+   "description": "a project archived by its STATUS only still grants authority",
+   "file": "app/Services/TaskManagement/TaskEditAccess.php",
+   "find": "            ->whereRaw(\"UPPER(COALESCE(p.status, '')) <> 'ARCHIVED'\")\n",
+   "replace": "",
+   "path": "tests/Feature/SupportProjects/ScheduleVersionedRouteTest.php",
+   "tests": "dt09"
+  },
+  {
+   "id": "TS5b-tenant-scope-dropped",
+   "description": "a task of another organisation can be re-dated (the characterisation test has the cross-organisation case)",
+   "file": "app/Services/TaskManagement/TaskScheduleService.php",
+   "find": "$task = DB::table('task')->where('id', $taskId)->where('sub_institute_id', $context['sub_institute_id'])->whereNull('deleted_at')->first();",
+   "replace": "$task = DB::table('task')->where('id', $taskId)->whereNull('deleted_at')->first();",
+   "path": "tests/Feature/SupportProjects/ScheduleRouteCharacterisationTest.php",
+   "tests": "ScheduleRouteCharacterisationTest"
+  },
+  {
+   "id": "DP1-task-picker-names-hidden-tasks",
+   "description": "the dependencies screen's task picker offers the tasks of a hidden Support Project again (fixed 16 Dec 2026 after matrix case VIS-03)",
+   "file": "app/Http/Controllers/Api/TaskManagement/DependencyController.php",
+   "find": "->whereNoneHidden($query, ['pt.project_id']);",
+   "replace": "->whereNoneHidden($query, []);",
+   "path": "tests/Feature/SupportProjects/ProjectVisibilityReadersTest.php",
+   "tests": "ProjectVisibilityReadersTest"
+  }
+ ]
+}
