@@ -1,0 +1,14 @@
+== zz_probe_ms_leave_encashment
+  created, two rows inserted (a pending one and an approved one with the pay figures)
+  key ix_hle_person: sub_institute_id,user_id,leave_type_id,status
+  key ix_hle_status: sub_institute_id,status,created_at
+  key PRIMARY (unique): id
+  created_at: datetime EXTRA "" (an ON UPDATE would show here)
+  updated_at: datetime EXTRA ""
+  the sum the pay row is made of, read with a lock (FOR UPDATE): 13419
+  scratch table dropped
+leftover probe tables: []
+== menu row rehearsal (rolled back)
+  inside the transaction: row {"id":522,"parent_id":94,"level":3,"status":1}, rights rows 36 (Leave Requests has 36)
+  after the rollback: menu rows 299 -> 299, rights rows 7595 -> 7595 (identical)
+REHEARSAL OK

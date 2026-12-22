@@ -1,6 +1,6 @@
 # Platform Services > Master Setup: antim report (saral Gujarati, English akshar ma)
 
-> 21 Dec 2026. Lakhnar: Claude. Aa report **sacha** chhe: je mem pote chalavi ne joyu te "joyu" lakhyu chhe; je nathi karyu te "nathi karyu" lakhyu chhe. Kai pan push ke deploy nathi thayu. **db3 (sachi live database) ma kai pan nathi lakhyu.**
+> 21 Dec 2026 (22 Dec ma vadhaaro). Lakhnar: Claude. Aa report **sacha** chhe: je mem pote chalavi ne joyu te "joyu" lakhyu chhe; je nathi karyu te "nathi karyu" lakhyu chhe. Kai pan push ke deploy nathi thayu. **db3 (sachi live database) ma 22 Dec e tamara go pachhi 6 migration lagi chhe** (4 + encashment ni 2): navi tables khaali, ek hidden menu row (Master Setup) ane ek visible menu row (Leave encashment), koi organisation ma kai ON nathi, ane code deploy nathi thayo.
 
 ## 1. Ek vakyma
 
@@ -17,6 +17,7 @@ Master Setup ma tame **ek screen** par leave ni niti (policy) lakho chho, e **ta
 | **Policy no itihas** | Darek badlav ek **navi version**; junu kyare khotu nathi thatu; darek leave potani tarikh ni policy mujab ganay | `g2g_ms_policy_version` |
 | **Leave screens** | Apply, approve, balance, attendance overlay, reports, dashboards: badha engine nu balance vaape chhe (jyare "On") | `LeaveRequestApiController` vagere |
 | **Payroll** | Approve thayelo "unpaid" bhaag **je `approved_lwp` row** bane chhe, te payroll junoj niyam mujab kapay chhe. Pending ane withdraw karelu leave payroll ma "paid" ganay evo bug **sudharyo** (fakt aavta mahina thi; haju koi organisation par chalu nathi) | `PayrollController`, `LeaveCountingPolicy` |
+| **Rajaa na paisa (encashment)** | Leave policy ma darek leave type mate **Cash in days**: *Days can be cashed in*, *Days a person must keep*, *Most days to cash in at a time*. Karmchari **Leave encashment** page par mage ("About ₹13,419 will be added to your pay for December 2026"), approver approve kare, divas balance mathi jay (ledger ma ek row), ane payroll ma navo pay head **"Leave encashment"** ma **BASIC ÷ te mahina na divas x divas** ni ek line bane. Tax payroll no potano | `LeaveEncashment*`, `/module/hrit-solutions/leave-management/leave-encashment` |
 | **Juna "side door"** | `leave-apply`, `leave-authorisation-store` vagere ma suraksha na sudhaara (tenant, permission, status guard) badha organisation mate | |
 | **Rights** | Master Setup mate alag hidden menu right; navi organisation banto ja Administrator ne aapoaap male; HR ne fakt view hoy to save na kari shake | `ProvisionRights`, `platformright:` |
 
@@ -37,7 +38,7 @@ Kendri page, HRMS ni pattee ane Leave Configuration ni chhathi tab **ek j screen
 
 ## 5. Kaise tapasyu (ane kone tame bharoso rakhi shako)
 
-- **PHP tests:** **591 tests, 318,427 assertions, badha lila** (Master Setup, Leave, Payroll). **Front-end tests:** 208 (Master Setup 165 + Leave door 43). **Golden master:** payroll-divas ane balance ni 232 row, kam shuru karya pehla na record sathe **IDENTICAL**.
+- **PHP tests:** **698 tests, 319,122 assertions, badha lila** (Master Setup, Leave, Payroll). **Front-end tests:** 294 (Master Setup 173 + Leave door 43 + Leave encashment 78). **Golden master:** payroll-divas ane balance ni 232 row, kam shuru karya pehla na record sathe **IDENTICAL**.
 - **"Darek setting ne kai vachnar chhe?":** 17 setting ne bani-ne be kimat aapi, tene vanchnara code ne same savaal puchhyo: jawab alag aavya. Pach jagya e code toditi ne tapasyu: darek vakhat **fakt te j** test lal thayo.
 - **Be sachi PHP process, ek MariaDB** (barrier thi ek sathe): sarkhi tarikh be var → ek j request; be apply je sathe nahi samay → ek j swikar; ek request ni be approval → ek asar; approval + reject → ek; "block" policy ma be approval jemathi overdraw → ek approve, ek refuse (kaaran lakheli); "vadharana divas vagar pagar" ma be sathe approval → paid divas **barobar 21**, baaki unpaid (be vyakti par).
 - **MariaDB 10.1 surakshaa scan:** chaar migration ane badha code: JSON, foreign key, TIMESTAMP vagere nathi; pancho index 767 byte ni andar (sauthi motu column 256, sauthi motu key 592 / 3072). Aa scan ma **maru j junu payroll command** pakadayu (`Schema::hasTable` live par fatke) ane sudhaaryu.
@@ -46,13 +47,13 @@ Kendri page, HRMS ni pattee ane Leave Configuration ni chhathi tab **ek j screen
 
 ## 6. Je nathi karyu (spasht)
 
-1. **db3 (live) ma kai nathi lakhyu.** Chaar migration dev par j. Tamari "go" pachhi: scratch table → ek ek migration → check. **Hu kai pan live par tamari ruchi vagar nahi karu.**
-2. **Rajaa na paisa (encashment):** BLOCKED; tamara 4 prashn `02-DECISIONS-GUJARATI.md` D14 ma.
-3. **Bija areas (Stage B):** probation, task priority/SLA, capability scale, learning, performance rating, offboarding, numbering, hiring, support SLA, documents, CRM, outreach, shared lists: **0 mathi 0** pahonchya. Machine taiyaar chhe (registry + wiring ledger + screen + module slice), pan darek ne potano reader ane owner no prashn joiye.
+1. **db3 (live):** 22 Dec e tamara go pachhi 6 migration lagi (batch 554-559), pehla scratch table / rolled-back transaction ma rehearse karine. **Code deploy nathi thayo**, etle live par screens haju nathi. **Hu kai pan live par tamari ruchi vagar nahi karu.**
+2. **Rajaa na paisa (encashment): dev par puru, real browser ma tapasyu** (Org C: Priya 8 divas mage → ₹13,419 → administrator approve → payroll nu potanu total 57,032). Jo be vyakti ni request ek sathe approve thay to pehla 5,032 aavtu hatu, 9,058 nahi: **sachi bug** (InnoDB read-before-lock), sudhari ane test karyo. Maryada: je vyakti e mahine kaam par na hoy tene payroll line zero kare chhe.
+3. **Bija areas (Stage B):** probation, task priority/SLA, capability scale, learning, performance rating, offboarding, numbering, hiring, support SLA, documents, CRM, outreach, shared lists: **haju 0** puru (pehlo area *Probation ane notice* tamari jawab sathe taiyaar chhe, banavvano baaki: D16). Machine taiyaar chhe (registry + wiring ledger + screen + module slice), pan darek ne potano reader ane owner no prashn joiye.
 4. **Manas-mate ni tapas:** paanch alag manas ne kaam soNpvu, ane tamaro pote no walkthrough: **NOT RUN**.
 5. **Payroll leave-counting sudhaaro** koi organisation par chalu nathi; impact report haju banavyo nathi.
 6. **Design baaki:** phone par header ma "from ..." draft ni tarikh batave chhe; turn-on sheet ma ek j yaadi be var; 1024 px par tab ni patti kapay chhe (`_evidence/design-review-20261221.md`).
-7. **Jaanva jevu:** (a) engine darek request ne tena **potana pehla divas** sudhi ni balance thi jue chhe (te divas pehla ni leave gane chhe, pachhi ni nahi), tethi be request je bhega overdraw kare te bane **apply ma swikarai shake** (jyare moda divas wali pehla aave), pan **approve ma** ek refuse thay chhe (saaf sentence sathe). Aa design chhe, bug nahi; (b) jyaa sudhi administrator "Roles & Access" ek var khole nahi tya sudhi leave roles table banti nathi, tethi leave requests ni list khali dekhay (MS-058); (c) jo karmchari department badle to ena junaa divas fari ganay (LIM-1); (d) g2gv0 ma ek **authentication vagar, tenant vagar** nu MCP leave route mali aavyu (MS-046): alag thi sudhaaravo joiye.
+7. **Jaanva jevu:** (a) engine darek request ne tena **potana pehla divas** sudhi ni balance thi jue chhe (te divas pehla ni leave gane chhe, pachhi ni nahi), tethi be request je bhega overdraw kare te bane **apply ma swikarai shake** (jyare moda divas wali pehla aave), pan **approve ma** ek refuse thay chhe (saaf sentence sathe). Aa design chhe, bug nahi; (b) jyaa sudhi administrator "Roles & Access" ek var khole nahi tya sudhi leave roles table banti nathi, tethi leave requests ni list khali dekhay (MS-058); (c) jo karmchari department badle to ena junaa divas fari ganay (LIM-1); (d) g2gv0 ma ek **authentication vagar, tenant vagar** nu MCP leave route mali aavyu (MS-046): alag thi sudhaaravo joiye. (e) jo koi transaction pehla plain read kare ane pachhi lock ni rah jue, to MariaDB (REPEATABLE READ) ma te jutu chitra juve chhe: aa mara potana junaa leave-decision code ma pan hatu; badhe jagya e "pehla lock, pachhi vaanch" kari didhu (MS-066).
 
 ## 7. Kya kya jovu (files)
 

@@ -70,7 +70,8 @@
 - **Ek divas ni kimat:** **BASIC / te payroll mahina na divas** (payroll no potano LOP dar je rite ganay chhe te j; payroll sathe mel khay).
 - **Kitla divas:** Leave policy ma **be setting, darek leave type mate**: *"Ochha ma ochha rakhva na divas"* ane *"Ek var ma vadhu ma vadhu divas"*; Leave policy ni jem date-wise version sathe (history khote nahi).
 - **Tax (TDS):** **payroll na junoj niyam**; Master Setup tax ganto nathi (kanoon rajya/varsh mujab badlay chhe).
-- **Aaje sthiti:** nirnay thai gayo, **banavvanu baaki** (Track 5; `briefs/track-5-encashment.md`). Whole-or-absent: jyaa sudhi reader + screen + test + browser pass badha puru na thay tya sudhi settings screen par dekhashe nahi.
+- **Aaje sthiti (22 Dec 2026):** **banyu ane dev par real browser ma tapasyu** (Org C: Priya e 8 divas mage, administrator e approve karyu, pay row 13,419, payroll no potano total 57,032). **db3 ma haju nathi**: be navi migration (`2027_01_22_100400` request table, `100500` menu row) tamara "go" pachhi, ane code deploy karta pehla e be db3 par hova j joiye. Whole-or-absent: settings tyare j dekhay jyare badhu (API + page) hoy, ane e dekhay chhe.
+- **Ek niyam jaanvu:** "ek var ma vadhu ma vadhu divas" **ekathi waiting request ni kul** par lagu padi chhe (8 divas waiting hoy ane max 10 hoy to bija 2 divas j mangi shakay).
 - **Payroll na jaal (hu dhyan rakhish):** head employee na salary structure ma hovo j joiye (nahi to payroll row ne chupchap avgane chhe); `day_count='1'` (nahi to divas par bhaag thay); Jan-Mar ma year+1; payroll month lock check; je vyakti e mahine kaam par na hoy (payable divas 0) tene e line zero thay chhe, e eka maryada chhe.
 
 ### D16. Probation ane notice period (Stage B pehlo area, B1 + B6): tame 22 Dec 2026 e jawab aapya

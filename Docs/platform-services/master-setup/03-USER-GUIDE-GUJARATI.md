@@ -67,9 +67,23 @@ Master setup ma **Leave policy** "Not set up". Leave Types ane Entitlements junu
 
 Leave policy screen par **Turn off** → confirm. Saved niyam rahe; leave junu rite chale. Bachela divas junu screens ma e j dekhay (employee-level allocation thi).
 
+## 7b. Rajaa na paisa (encashment)
+
+**Settings (Administrator):** Master setup → Leave policy → Casual Leave → **Cash in days** (jyaa sudhi aa group dekhay nahi, tya sudhi puru feature chalu nathi) → **Days can be cashed in** chalu karo → **Days a person must keep** = 5, **Most days to cash in at a time** = 10 (khali = limit nahi) → "What this does" ma vaancho: *"Days can be cashed in: keep at least 5 days, at most 10 days at a time."* → Save.
+
+**Karmchari (Priya):** `/module/hrit-solutions/leave-management/leave-encashment` (menu: Leave management → **Leave encashment**). "Cash in leave": Leave type **Casual Leave (21 days left)**, Days to cash in **8**, Reason "Year-end expenses". Niche ek line: *"About ₹13,419 will be added to your pay for December 2026."* (BASIC 52,000 ÷ December na 31 divas x 8). **Send request**. Pachhi balance **13 days left**, request **Waiting** (divas reserve thay chhe). 9 divas lakho to: *"Enter 8 days or fewer."* (13 - rakhva na 5 = 8).
+
+**Administrator:** ej page par **Waiting for you** → **Approve** → *"Approved for Priya Patel."*
+
+**Payroll ma shu thayu (real database ma jovu):** navo pay head **"Leave encashment"** (allowance, fixed amount, divas par bhaag nahi) banyo ane Priya na salary structure ma 0 tarike mukayo; December pay ma **₹13,419** ni ek line. Payroll no potano total (26 payable divas): BASIC 43,613 + Leave encashment 13,419 = **57,032**. Be request ek j mahine hoy to line **badhi approved request no sarvalo** thay chhe.
+
+**Jyaare "nahi":** policy "Not turned on" hoy → *"Leave policy is not turned on for your organisation."*; leave type ma Cash in nathi → *"Days of this leave cannot be cashed in."*; payroll mahino locked → bijo mahino (banne locked → *"Payroll for December 2026 and January 2027 is locked. Ask payroll to reopen a month."*); salary structure ke BASIC nathi / percentage chhe → saaf sentence, kai lakhatu nathi; potani request potane approve nathi thati.
+
+**Maryada (spasht):** je vyakti e mahine kaam par na hoy (payable divas 0) tene payroll e j mahine badhi line zero kare chhe; je payslip pehla thi save thai gayo hoy te payroll fari save kare tyaare j navi line batave.
+
 ## 8. Je haju nathi (spasht)
 
-- **Encashment** (rajaa na paisa): banavyu nathi (BLOCKED, juo `02-DECISIONS-GUJARATI.md` D14). Screen par dekhatu j nathi.
+- **Encashment db3 (live) ma:** be migration haju db3 ma nathi (tamara go pachhi). Dev ma puru chalyu.
 - **Bija areas** (probation, task SLA, performance scale vagere): **NOT REACHED**. Master Setup aaje fakt **Leave policy** ni whole-area chhe.
 - **Pachhal ni tarikh thi (retro) policy:** nathi.
 - **Pending leave payroll ma:** je organisation mate `payroll:leave-count-from` chalu karyu hoy tya j navi ganatri; haju koi organisation par chalu nathi.
