@@ -81,9 +81,22 @@ Leave policy screen par **Turn off** → confirm. Saved niyam rahe; leave junu r
 
 **Maryada (spasht):** je vyakti e mahine kaam par na hoy (payable divas 0) tene payroll e j mahine badhi line zero kare chhe; je payslip pehla thi save thai gayo hoy te payroll fari save kare tyaare j navi line batave.
 
+## 7c. Probation ane notice period (Talent)
+
+**Settings (Administrator):** Platform Services → **Master setup** (`/platform-services/master-setup?module=talent`) → **Probation and notice**. Pehli var screen kahe: *"Nothing is saved yet. Until you save, a new joiner has no probation length and the notice period is 30 days."* **Use these values** dabavo (athva sidhu number lakho). **Months of probation for a new joiner** = **6** (khali = *No default*: HR tarikh haath thi lakhe). **Days of notice** = **60**. "What this does" ma vaancho: *"New joiners are on probation for 6 months. Notice period: 60 days. Someone who joins on 1 Jan 2027 is on probation until 30 Jun 2027. Someone who gives notice on 22 Dec 2026 leaves on 20 Feb 2027."* From when = **Today** → **Save** → *"Saved. The new rules apply to everyone from 22 Dec."*
+
+**Contract mate alag:** **Applies to: Everyone** → **Add an exception** → **A category** → **Contract** → **Add exception** → 3 months, 15 days → Save → *"... apply to Contract staff from 22 Dec."* (Field Settings ma "Employee category" field hovi joiye; nahi to category no option j nathi.)
+
+**Real module ma shu thay (je dev par joyu):**
+- **Talent → Offboarding** (`/module/talent-management/offboarding`) → **Create exit case** → Employee **Priya (Contract)**: Notice date 22 Dec 2026, **Last working day aapoaap 6 Jan 2027** (22 Dec + 15). **Ravi (Permanent)**: **20 Feb 2027** (22 Dec + 60). Employee pasand na karo tyaare junu 30 divas (21 Jan 2027). HR potani tarikh pasand kare to **e j rahe**, niyam tene badlato nathi.
+- **Onboarding journey:** joining date lakho, probation end na lakho → Contract employee joining 15 Jan 2027: probation **15 Jan thi 14 Apr 2027**; Permanent joining 31 Jan: **31 Jan thi 30 Jul**; employee vagar (fakt candidate) joining 31 Aug 2027: **31 Aug thi 29 Feb 2028** (organisation no niyam). HR e probation end lakhi hoy to **e j jite**. Joining date na hoy, ke organisation e probation lakhi na hoy, to **kai bhrata nathi** (junu j).
+- **Tarikh pramane:** niyam 22 Dec thi; 21 Dec ni notice date ne **junu 30 divas** j male (effective-dated).
+
+**Maryada (spasht):** Onboarding **screen** browser ma khulyu nathi (fakt API thi reader tapasyo); exit form 390 px par joyu nathi; pehla thi banelo journey / exit case badlato nathi.
+
 ## 8. Je haju nathi (spasht)
 
 - **Encashment db3 (live) ma:** be migration haju db3 ma nathi (tamara go pachhi). Dev ma puru chalyu.
-- **Bija areas** (probation, task SLA, performance scale vagere): **NOT REACHED**. Master Setup aaje fakt **Leave policy** ni whole-area chhe.
+- **Bija areas** (task SLA, performance scale vagere): **NOT REACHED**. Master Setup ma aaje be whole-area chhe: **Leave policy** ane **Probation and notice**.
 - **Pachhal ni tarikh thi (retro) policy:** nathi.
 - **Pending leave payroll ma:** je organisation mate `payroll:leave-count-from` chalu karyu hoy tya j navi ganatri; haju koi organisation par chalu nathi.

@@ -17,6 +17,12 @@ use Illuminate\Console\Command;
  */
 class MasterSetupWiringCommand extends Command
 {
+    /** The test class that holds an area's flip cases (an area added after Leave policy has a file of its own). */
+    private const FLIP_TESTS = [
+        'leave.policy' => 'WiringLedgerTest',
+        'people.probation_notice' => 'WiringLedgerProbationNoticeTest',
+    ];
+
     protected $signature = 'master-setup:wiring {--csv : Print comma separated lines instead of a table}';
 
     protected $description = 'Print the Master Setup wiring ledger: each setting, the code that reads it, and whether that code exists';
@@ -35,7 +41,7 @@ class MasterSetupWiringCommand extends Command
                     if (! $exists) {
                         $bad++;
                     }
-                    $lines[] = [$areaKey, $setting->key, $reader === '' ? '(none declared)' : $reader, $exists ? 'yes' : 'NO', 'WiringLedgerTest::test_flipping_a_setting_changes_what_its_reader_does with data set "' . $setting->key . '"'];
+                    $lines[] = [$areaKey, $setting->key, $reader === '' ? '(none declared)' : $reader, $exists ? 'yes' : 'NO', (self::FLIP_TESTS[$areaKey] ?? 'WiringLedgerTest') . '::test_flipping_a_setting_changes_what_its_reader_does with data set "' . $setting->key . '"'];
                 }
             }
         }

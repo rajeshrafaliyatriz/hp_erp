@@ -79,7 +79,7 @@
 - **Notice period:** default **30 divas** (aaje screen par je dekhay chhe te j); organisation badli shake.
 - **Alag alag:** **Employee category pramane** (Field Settings na "Employee category" dropdown: Permanent / Contract / Probation vagere). Navo column nahi.
 - **Udaharan:** organisation lakhe "Permanent: probation 6 mahina, notice 60 divas; Contract: probation nahi, notice 15 divas". Navo permanent joiner joining 1 Jan 2027 → probation 1 Jan thi 30 Jun 2027 aapoaap bhrai jay; rajinamu 1 Mar e aape to last working day 30 Apr (60 divas).
-- **Aaje sthiti:** nirnay thai gayo; area banavvano baaki (design: `briefs/track-6-probation-notice.md` pachhi likhish). Whole-or-absent.
+- **Aaje sthiti (22 Dec bapore):** **BANI GAYU, dev par real browser ane real API thi tapasyu** (`00-PROGRESS.md` section 9h). Probation end nu niyam: *same tarikh N mahina pachhi, ek divas pehla*; jyaa e tarikh na hoy (31 Aug + 6 mahina) tya e mahina no **chhello divas** (28 Feb, leap varsh ma 29 Feb). Whole-or-absent: area tyare j dekhay jyare banne reader (onboarding journey, offboarding exit form) hoy.
 
 ### D15. Kaam kyare "puru"?
 - Ek area tyare j "puru" jyare teno reader, screen, flip-test ane browser pass badha green. "Pachhi karishu" ne puru nathi ganatu. Aa report ma jo kai **NOT RUN / BLOCKED / NOT REACHED** hoy, to te spasht lakhyu chhe.
