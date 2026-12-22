@@ -405,6 +405,16 @@ Route::middleware('profile:admin,hr')->group(function () {
     Route::delete('talent/hiring-team/{id}', [App\Http\Controllers\talent\HiringTeamController::class, 'destroy'])->whereNumber('id');
 });
 
+// Bulk actions on candidates (build order item 3, 22 Dec 2026): who can be a recruiter, the tags in use, and the three bulk writes. Same tier as editing an application today
+// (admin, HR, recruiter); every id is looked up inside the caller's tenant by the controller. The e-mail batch is throttled (6 a minute) on top of its own 50-candidate limit.
+Route::middleware('profile:admin,hr,recruiter')->group(function () {
+    Route::get('talent/recruiters', [\App\Http\Controllers\talent\BulkApplicationController::class, 'recruiters']);
+    Route::get('talent/application-tags', [\App\Http\Controllers\talent\BulkApplicationController::class, 'tags']);
+    Route::post('talent/applications/bulk/recruiter', [\App\Http\Controllers\talent\BulkApplicationController::class, 'assignRecruiter']);
+    Route::post('talent/applications/bulk/tags', [\App\Http\Controllers\talent\BulkApplicationController::class, 'changeTags']);
+    Route::post('talent/applications/bulk/email', [\App\Http\Controllers\talent\BulkApplicationController::class, 'sendEmail'])->middleware('throttle:6,1');
+});
+
 // Offers carry salary, start date and the candidate's identity - same class as
 // /job-applications above. job-postings deliberately stays open: a posting is the
 // thing a candidate is meant to read, and it becomes the public careers page.

@@ -102,6 +102,11 @@ class talent_jobapplicationcontroller extends Controller
                             ->where('a.sub_institute_id',$sub_institute_id)
                             ->get();
 
+                // Each row also carries recruiter_name and tags (bulk actions on candidates): two queries for the whole list, both scoped to this organisation, and
+                // nothing added while the migration that creates them has not been applied on this host.
+                if ($sub_institute_id) {
+                    $talent = app(\App\Services\Talent\BulkApplicationService::class)->decorateApplicationRows($talent, (int) $sub_institute_id);
+                }
 
                 return response()->json([
                     'message' => ' fetched successfully',
