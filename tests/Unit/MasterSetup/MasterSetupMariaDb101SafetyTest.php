@@ -136,7 +136,7 @@ class MasterSetupMariaDb101SafetyTest extends TestCase
 
     public function test_the_scan_is_not_looking_at_nothing(): void
     {
-        $this->assertCount(5, $this->migrations(), 'the five Master Setup migrations (policy versions, menu row, leave ledger, leave stamps, encashment requests) are in scope');
+        $this->assertCount(6, $this->migrations(), 'the six Master Setup migrations (policy versions, menu row, leave ledger, leave stamps, encashment requests, encashment menu row) are in scope');
         $this->assertGreaterThan(30, count($this->phpFiles()), 'the Master Setup and leave engine PHP files are in scope');
     }
 

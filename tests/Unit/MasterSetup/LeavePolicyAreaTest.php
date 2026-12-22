@@ -220,7 +220,7 @@ class LeavePolicyAreaTest extends TestCase
 
     public function test_unknown_rule_keys_are_refused(): void
     {
-        $this->assertSame(['encash' => 'This is not a setting of a leave type.'], $this->errorsOf($this->yearlyRules(['encash' => true])));
+        $this->assertSame(['bonus_days' => 'This is not a setting of a leave type.'], $this->errorsOf($this->yearlyRules(['bonus_days' => 3])));
     }
 
     public function test_a_monthly_grant_has_no_share_for_the_months_left(): void
