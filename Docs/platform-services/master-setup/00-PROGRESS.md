@@ -2,9 +2,9 @@
 
 > Living log. Read this first after any reset, then `_original/TASK-AS-PASTED.md` (the owner's exact words and his 11 rules), then `PLAN-APPROVED-2026-12-21.md` (the approved plan: four answers, rewritten prompt in Part 2, architecture, UX, phases, findings MS-001..037, defaults D4..D15). Tags: **V** read in source by me, **R** ran by me, **A** agent-read, **W** web, **U** unverified.
 
-## 0. Where we are (updated 21 Dec 2026, evening)
+## 0. Where we are (updated 22 Dec 2026, morning)
 
-**Stage A (the spine, the leave engine, the payroll counting, the side doors, the screens, the in-module door) is built, committed on both repos and proved on DEV. Nothing is pushed or deployed. db3 is untouched. Stage B (the other areas) was NOT REACHED.**
+**Stage A (the spine, the leave engine, the payroll counting, the side doors, the screens, the in-module door) is built, committed on both repos and proved on DEV. Nothing is pushed or deployed. The four migrations are now APPLIED ON db3 (22 Dec, the owner's go; nothing turned on anywhere). Stage B (the other areas) is NOT REACHED.**
 
 | Phase | What | State |
 |---|---|---|
@@ -17,7 +17,7 @@
 | 6 | proof | DONE for Stage A on dev (section 7); the human gates are NOT RUN |
 | 7 | design review | done as far as the tools allow (`_evidence/design-review-20261221.md`); the impeccable detector could not be run |
 | 8 | documents | `01-REPORT-GUJARATI.md`, `02-DECISIONS-GUJARATI.md`, `03-USER-GUIDE-GUJARATI.md` written |
-| db3 | the four migrations | **NOT DONE on purpose** (the owner's go and the browser pass first; section 8) |
+| db3 | the four migrations | **DONE 22 Dec 2026** (owner's go): pre-flight, scratch-table and rolled-back rehearsals, four files one at a time, read-back; `_evidence/db3-*.txt`, DB-CHANGELOG MS-1..MS-4 filled. The engine is ON for nobody; `payroll:leave-count-from` NOT applied |
 
 Status line to end every message with: **one line + rough percent** (owner's standing request).
 
@@ -191,7 +191,7 @@ MS-038..045 are in `01-REQUIREMENTS-CHECKLIST.md` section 11.2 (scheduler hold o
 ## 8. What is left (RESUME HERE; 21 Dec 2026 evening)
 
 **Not done, in the order I would do it:**
-1. **db3.** For each of the four migrations: a `zz_probe_ms_*` scratch table with the same DDL first (insert, duplicate refused, drop the scratch table), then `php artisan migrate --database=live --path=<file> --force` ONE FILE AT A TIME (never a plain `migrate`: the Workflows session holds two unrelated migrations unapplied on db3), SELECT-check, fill "Applied on live" in DB-CHANGELOG rows MS-1..MS-4. No organisation is turned on. `payroll:leave-count-from` is not applied; its dry-run impact report from db3 (read-only) is still to be made for the owner. Held because a live-database write wants the owner's go and the browser pass only finished tonight.
+1. **db3: DONE 22 Dec 2026.** Pre-flight read-only (MariaDB 10.1.48 non-strict, none of the four existed, 25 Administrator profiles); `zz_probe_ms_*` scratch tables from the migration files' own DDL (insert, duplicate refused 1062, keys and DATETIME checked, dropped) and the menu row rehearsed inside a rolled-back transaction (counts identical); then `migrate --database=live --path=<file>` one file at a time (batches 554-557); read-back: three empty tables, menu row id 521 (hidden) with 25 rights rows, leave tables unchanged (45 requests, 310 allocation rows), no engine key, no scratch table left. The read-only impact report of `payroll:leave-count-from` over db3 (25 organisations, Oct-Dec 2026): pending 0, withdrawn 0, people 0, locked months 0 everywhere, i.e. the corrected counting would have changed nothing in those months; it is NOT applied. Evidence: `_evidence/db3-preflight`, `db3_probe_ms.php`, `db3-rehearsal-20261222.txt`, `db3-after-20261222.txt`, `impact-report-db3-20261222.txt`. **What this does NOT mean:** the code is not deployed there (the owner pushes and deploys), so the screens do not exist on live yet; the tables are empty and unused until then.
 2. **Encashment**: BLOCKED on four owner answers (`02-DECISIONS-GUJARATI.md` D14); the real payroll path exists (`hrms_emp_payroll_deduction`) with traps (`_evidence/p1-encashment-payroll-path.md`). Its settings stay hidden.
 3. **Stage B**, in the checklist's ranked order (`01-REQUIREMENTS-CHECKLIST.md` section 13), each preceded by its owner question (section 14): probation and onboarding defaults; task priority / SLA; capability scale; learning defaults; performance rating; offboarding; numbering series; hiring pipeline; support SLA; documents; CRM stage meaning; outreach; shared lists; grade master; calendar consumers. Each closes on reader + screen + flip test (add a case to `WiringLedgerTest`) + browser pass, or is written BLOCKED. **0 of them reached.** The machinery is ready: the registry, the wiring ledger, the safety scan, the screen, the module slice.
 4. Design debts F1 (the phone header shows the draft's date), F2 (the Turn on sheet repeats its table), F3 (tabs clip at 1024) in `_evidence/design-review-20261221.md`.
