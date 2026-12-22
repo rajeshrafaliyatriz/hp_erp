@@ -162,18 +162,22 @@ final class ChangeFloor
         // A change to an existing record names it in the path (read before the request); a create has no id there, so the id the application answered with is the record.
         $id = RouteDeclarations::idOf($declared, $routeParameters) ?? ($captured['id'] ?? null) ?? self::createdIdOf($response);
         $after = $id === null ? [] : (RouteDeclarations::read($declared, $tenant, (int) $id) ?? []);
-        // A record the module hides from people who may not open it (a PRIVATE task or calendar entry, a Support Project): the event says who did what, to what kind of record and
+        // A record the module hides from people who may not open it (a PRIVATE task or calendar entry): the event says who did what, to what kind of record and
         // when, and NOTHING of what it is called or what it held. The module view and the central log are read by people the module itself would not show it to.
         $confidential = RouteDeclarations::isConfidential($declared, $before, $after);
         $label = $confidential ? '(private: details withheld)' : RouteDeclarations::labelOf($declared, $after !== [] ? $after : $before, $tenant);
         $module = (string) ($declared['module'] ?? $definition['module'] ?? self::moduleOf((string) $request->route()?->getActionName(), ltrim((string) $request->route()?->uri(), '/')));
+        // Facts only the controller can know (the counts of a delete): it hands them over with `$request->attributes->set('audit.floor.with', [...])`. Plain numbers and words only, and
+        // they never replace the three facts the floor writes itself.
+        $handed = array_filter((array) $request->attributes->get('audit.floor.with', []), fn ($value, $key) => is_string($key) && is_scalar($value), ARRAY_FILTER_USE_BOTH);
 
         $entry = Audit::event($type)->tenant($tenant)->actor((int) $identity['user_id'])->module($module)
             ->subject((string) ($declared['subject'] ?? $definition['subject'] ?? 'record'), $id === null ? null : (int) $id, $label)
-            ->with(['area' => AuditCatalogue::moduleName($module), 'path' => ltrim((string) $request->route()?->uri(), '/'), 'method' => $request->getMethod()]);
+            ->with(['area' => AuditCatalogue::moduleName($module), 'path' => ltrim((string) $request->route()?->uri(), '/'), 'method' => $request->getMethod()] + $handed);
 
         // A type with no before and after by nature (a delete, a button) states its sentence only; for the rest the two images are compared field by field.
         if ($confidential) {
+            // Nothing handed over by the controller is recorded for a record that is withheld.
             $entry->with(['area' => AuditCatalogue::moduleName($module), 'path' => ltrim((string) $request->route()?->uri(), '/'), 'method' => $request->getMethod(), 'withheld' => 'the record is private']);
         } elseif (($definition['changes'] ?? null) !== false && ($before !== [] || $after !== [])) {
             // The record existed before and after, and no field the module tracks is different: the request saved the same values again (or only touched columns nobody tracks).

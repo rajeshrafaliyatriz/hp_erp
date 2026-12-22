@@ -4,21 +4,20 @@ namespace Tests\Feature\ProjectManagement;
 
 use App\Services\TaskManagement\GanttFeedService;
 use App\Services\TaskManagement\LinkedTaskService;
-use App\Services\TaskManagement\SupportProjects;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\SupportProjects\SpliceWorld;
 use Tests\TestCase;
 
 /**
  * Project Management merge, Track A, 3.4 (budget): the unified timeline costs at most 12 queries WHATEVER the number of rows, for a viewer who is privileged and for one who is not, with
- * linked tasks off (the way live runs) and on. The existing budget of a named project (8, and 10 with linked tasks) is asserted by tests/Feature/SupportProjects/GanttFeedTicketsAndBudgetTest
+ * linked tasks off (the way live runs) and on. The budget of a named project (at most 8, and 10 with linked tasks) is asserted by tests/Feature/SupportProjects/GanttFeedBudgetTest
  * and is not touched here.
  */
 class GanttQueryBudgetTest extends TestCase
 {
     use SpliceWorld;
 
-    private const ALL = ['tickets', 'milestones', 'dependencies', 'unfiled', 'events'];
+    private const ALL = ['milestones', 'dependencies', 'unfiled', 'events'];
 
     private int $org;
 
@@ -38,9 +37,7 @@ class GanttQueryBudgetTest extends TestCase
     /** @return array{queries:int, feed:array<string,mixed>, sql:list<string>} */
     private function measure(int $as, array $filters): array
     {
-        // The steady state of a running host: what the host has (its schema, whether linked tasks are on) is already known.
-        SupportProjects::ready();
-        SupportProjects::ticketsReady();
+        // The steady state of a running host: whether linked tasks are on is already known.
         LinkedTaskService::enabled();
         $context = ['user_id' => $as, 'sub_institute_id' => $this->T, 'syear' => $this->YEAR];
         // The first call of a person in a process also learns her role (RoleKey keeps it for the life of the process): a running host has done that already.
@@ -56,10 +53,10 @@ class GanttQueryBudgetTest extends TestCase
         return ['queries' => count($log), 'feed' => $outcome['data'], 'sql' => array_map(fn ($q) => substr((string) $q, 0, 140), array_column($log, 'query'))];
     }
 
-    /** A project with `$n` tasks in three workstreams, dependencies, a milestone, three tickets, events, and `$n` unfiled tasks of three people. */
+    /** A project with `$n` tasks in three workstreams, dependencies, a milestone, events, and `$n` unfiled tasks of three people (with linked tasks: three tasks that stand for tickets). */
     private function fill(int $n, bool $withLinks): int
     {
-        $project = $this->project(['name' => "Project {$n}", 'project_kind' => 'SUPPORT', 'crm_organization_id' => $this->org, 'created_by' => $this->ann, 'manager_id' => $this->ann]);
+        $project = $this->project(['name' => "Project {$n}", 'crm_organization_id' => $this->org, 'created_by' => $this->ann, 'manager_id' => $this->ann]);
         $ws = [$this->workstream($project, 'One'), $this->workstream($project, 'Two'), $this->workstream($project, 'Three')];
         $now = now();
         $people = [$this->ann, $this->bob, $this->cat];
@@ -88,9 +85,8 @@ class GanttQueryBudgetTest extends TestCase
             ]);
         }
         foreach (range(1, 3) as $k) {
-            $ticket = $this->ticket(['organization_id' => $this->org, 'assigned_to' => $this->ann]);
-            DB::table('task_management_project_tickets')->insert(['sub_institute_id' => $this->T, 'project_id' => $project, 'ticket_id' => $ticket, 'created_by' => $this->admin, 'created_at' => $now, 'updated_at' => $now]);
             if ($withLinks) {
+                $ticket = $this->ticket(['organization_id' => $this->org, 'assigned_to' => $this->ann]);
                 $task = $this->task(['task_title' => "Task of ticket {$k}", 'task_allocated_to' => $this->ann]);
                 $this->link($task, LinkedTaskService::TICKET, $ticket);
             }
@@ -128,14 +124,13 @@ class GanttQueryBudgetTest extends TestCase
             $this->assertSame($small[$label]['queries'], $large[$label]['queries'], "{$label}: 40 and 440 tasks cost the same number of queries:\n" . implode("\n", $large[$label]['sql']));
             $this->assertLessThanOrEqual(12, $large[$label]['queries'], "{$label}: at most 12 queries:\n" . implode("\n", $large[$label]['sql']));
         }
-        // And the answer is not an empty one: the person who sees everything and names the three people gets the 440 project tasks, the 440 unfiled ones (three groups), the events, the
-        // tickets and the edges; the same person naming nobody gets her own unfiled tasks, which she has none of.
+        // And the answer is not an empty one: the person who sees everything and names the three people gets the 440 project tasks, the 440 unfiled ones (three groups), the events
+        // and the edges; the same person naming nobody gets her own unfiled tasks, which she has none of.
         $rows = $large['privileged, three people named']['feed']['rows'];
         $this->assertGreaterThan(800, count(array_filter($rows, fn ($r) => $r['kind'] === 'task')));
         $this->assertGreaterThan(0, count($large['privileged, three people named']['feed']['dependencies']));
         $this->assertSame([], array_filter($large['privileged, nobody named']['feed']['rows'], fn ($r) => $r['kind'] === 'group'), 'nobody named: no group of anybody else\'s');
         $this->assertNotEmpty(array_filter($rows, fn ($r) => $r['kind'] === 'event'));
-        $this->assertNotEmpty(array_filter($rows, fn ($r) => $r['kind'] === 'ticket'));
         $this->assertCount(3, array_filter($rows, fn ($r) => $r['kind'] === 'group'));
     }
 

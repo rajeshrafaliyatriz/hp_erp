@@ -24,7 +24,7 @@ class GanttAllVisibleTest extends TestCase
         $this->buildSpliceWorld();
         $this->org = $this->org();
         $this->main = $this->project(['name' => 'Main project']);
-        $this->support = $this->project(['name' => 'Customer rollout', 'project_kind' => 'SUPPORT', 'crm_organization_id' => $this->org, 'parent_project_id' => $this->main, 'created_by' => $this->creator, 'manager_id' => $this->pm]);
+        $this->support = $this->project(['name' => 'Customer rollout', 'crm_organization_id' => $this->org, 'created_by' => $this->creator, 'manager_id' => $this->pm]);
     }
 
     protected function tearDown(): void
@@ -66,9 +66,11 @@ class GanttAllVisibleTest extends TestCase
 
         $feed = $this->feed($this->admin);
 
-        $this->assertSame(["project:{$this->main}", "task:{$inMain}", "project:{$this->support}", "task:{$inSupport}"], $this->keys($feed), 'the main project with the rollout under it; no empty project, no archived one, nothing of another organisation');
+        $this->assertSame(["project:{$this->support}", "task:{$inSupport}", "project:{$this->main}", "task:{$inMain}"], $this->keys($feed), 'by name; no empty project, no archived one, nothing of another organisation');
         $this->assertNotContains("project:{$theirs}", $this->keys($feed));
-        $this->assertSame("project:{$this->main}", array_column($feed['rows'], null, 'key')["project:{$this->support}"]['parent']);
+        $by = array_column($feed['rows'], null, 'key');
+        $this->assertNull($by["project:{$this->main}"]['parent']);
+        $this->assertNull($by["project:{$this->support}"]['parent'], 'every project is a root: there is no project under another');
     }
 
     public function test_the_call_is_refused_when_it_names_nothing_to_draw(): void
@@ -98,15 +100,16 @@ class GanttAllVisibleTest extends TestCase
         $this->assertNotContains("task:{$inside}", $this->keys($asked));
     }
 
-    public function test_a_viewer_sees_only_the_projects_the_visibility_rule_lets_her_see(): void
+    public function test_every_viewer_of_the_organisation_sees_every_running_project_as_in_the_project_list_and_nobody_else_does(): void
     {
         $inMain = $this->filed($this->main, ['task_title' => 'In main']);
         $inSupport = $this->filed($this->support, ['task_title' => 'In rollout']);
+        $both = ["project:{$this->support}", "task:{$inSupport}", "project:{$this->main}", "task:{$inMain}"];
 
-        $this->assertSame(["project:{$this->main}", "task:{$inMain}"], $this->keys($this->feed($this->bob)), 'a Support Project is hidden from a person with no part in it');
-        $this->assertContains("project:{$this->support}", $this->keys($this->feed($this->pm)), 'its manager sees it');
-        $this->assertContains("project:{$this->support}", $this->keys($this->feed($this->rita)), 'so does a holder of the Support Projects view right');
-        $this->assertContains("task:{$inSupport}", $this->keys($this->feed($this->hana)), 'and a person of the privileged tier');
+        foreach (['a colleague with no part in either' => $this->bob, 'its manager' => $this->pm, 'a plain member' => $this->rita, 'a person of the privileged tier' => $this->hana, 'the administrator' => $this->admin] as $who => $user) {
+            $this->assertSame($both, $this->keys($this->feed($user)), $who);
+        }
+        $this->assertSame([], $this->keys($this->feed($this->olive)), 'the administrator of another organisation sees nothing of it');
     }
 
     public function test_the_meta_says_which_scope_was_asked_for_and_that_nothing_was_cut(): void

@@ -417,6 +417,62 @@ class AuditRouteDeclarationTest extends TestCase
         $this->assertSame(0, DB::table('g2g_event')->count());
     }
 
+    public function test_a_controller_can_hand_the_floor_facts_only_it_knows_but_never_over_the_floors_own(): void
+    {
+        $id = $this->item();
+        $request = $this->request('DELETE', "api/demo/items/{$id}", 'api/demo/items/{id}', self::ACTION . 'destroy');
+
+        ChangeFloor::beforeRequest($request, $this->identity());
+        DB::table('demo_items')->where('id', $id)->delete();
+        // The counts of a delete; a fact called `path` or `method` (the floor's own), a nested value and an unnamed one are not taken.
+        $request->attributes->set('audit.floor.with', ['kept' => 3, 'removed' => 12, 'path' => 'forged', 'method' => 'forged', 'nested' => ['a' => 1], 7 => 'unnamed']);
+        ChangeFloor::afterResponse($request, new Response('', 200), $this->identity());
+
+        $payload = json_decode((string) $this->event()->payload, true);
+        $with = $payload['with'] ?? $payload;
+        $this->assertSame(3, $with['kept']);
+        $this->assertSame(12, $with['removed']);
+        $this->assertSame('api/demo/items/{id}', $with['path'], 'the floor\'s own fact is not replaced');
+        $this->assertSame('DELETE', $with['method']);
+        $this->assertArrayNotHasKey('nested', $with);
+        $this->assertArrayNotHasKey(7, $with);
+    }
+
+    public function test_the_permanent_project_delete_is_declared_names_the_project_and_carries_the_counts(): void
+    {
+        Schema::create('task_management_projects', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->string('name');
+        });
+        $id = (int) DB::table('task_management_projects')->insertGetId(['sub_institute_id' => 1, 'name' => 'Rollout plan']);
+        $action = 'App\\Http\\Controllers\\Api\\TaskManagement\\ProjectController@destroy';
+
+        // The declaration and the catalogue entry are the ones that ship.
+        $declared = RouteDeclarations::find('DELETE', 'api/task-management/projects/{id}', $action);
+        $this->assertNotNull($declared, 'DELETE api/task-management/projects/{id} is declared');
+        $this->assertSame('task.project_deleted', $declared['type']);
+        $this->assertSame([], RouteDeclarations::problems('DELETE api/task-management/projects/{id}', $declared));
+        $this->assertSame('task', AuditCatalogue::definition('task.project_deleted')['module']);
+
+        $request = $this->request('DELETE', "api/task-management/projects/{$id}", 'api/task-management/projects/{id}', $action);
+        ChangeFloor::beforeRequest($request, $this->identity());
+        DB::table('task_management_projects')->where('id', $id)->delete();
+        $request->attributes->set('audit.floor.with', ['tasks_kept' => 4, 'records_deleted' => 21]);
+        $eventId = ChangeFloor::afterResponse($request, new Response('', 200), $this->identity());
+
+        $this->assertNotNull($eventId);
+        $e = $this->event();
+        $this->assertSame('task.project_deleted', $e->type);
+        $this->assertSame('task', $e->module);
+        $this->assertSame('Rollout plan', $e->subject_label, 'the project is gone after the request: its name was read BEFORE it');
+        $this->assertSame($id, (int) $e->entity_id);
+        $this->assertStringContainsString('Milan Baldaniya permanently deleted the project Rollout plan (4 tasks kept without a project, 21 related records deleted)', $e->summary);
+        $this->assertSame([], $this->changes((int) $e->id), 'a delete has no field list');
+        $this->assertSame(1, DB::table('g2g_event')->count(), 'one event');
+        Schema::drop('task_management_projects');
+    }
+
     public function test_the_action_key_also_finds_a_declaration_and_the_declared_name_beats_a_read_looking_action(): void
     {
         $id = $this->item();

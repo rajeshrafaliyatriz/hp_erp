@@ -207,30 +207,28 @@ class GanttUnfiledGroupsTest extends TestCase
         config(['task_links.enabled' => true]);
         LinkedTaskService::forgetTableCache();
         $org = $this->org();
-        $project = $this->project(['name' => 'Rollout', 'project_kind' => 'SUPPORT', 'crm_organization_id' => $org, 'created_by' => $this->admin, 'manager_id' => $this->admin]);
 
-        // Ticket 1 is linked to the project: its task is drawn on the ticket's row. Ticket 2 is linked to nothing: its task is an ordinary unfiled task with a source.
-        $linked = $this->ticket(['organization_id' => $org, 'assigned_to' => $this->ann]);
-        DB::table('task_management_project_tickets')->insert(['sub_institute_id' => $this->T, 'project_id' => $project, 'ticket_id' => $linked, 'created_by' => $this->admin, 'created_at' => now(), 'updated_at' => now()]);
-        $embedded = $this->task(['task_title' => 'Task of the linked ticket']);
-        $this->link($embedded, LinkedTaskService::TICKET, $linked);
-        $loose = $this->ticket(['organization_id' => $org, 'assigned_to' => $this->ann]);
-        $looseTask = $this->task(['task_title' => 'Task of the loose ticket']);
-        $this->link($looseTask, LinkedTaskService::TICKET, $loose);
+        // Two tickets, two tasks that stand for them: there are no ticket rows, so each is an ordinary unfiled task of its person, with the badge of where it came from.
+        $first = $this->ticket(['organization_id' => $org, 'assigned_to' => $this->ann]);
+        $firstTask = $this->task(['task_title' => 'Task of the first ticket']);
+        $this->link($firstTask, LinkedTaskService::TICKET, $first);
+        $second = $this->ticket(['organization_id' => $org, 'assigned_to' => $this->ann]);
+        $secondTask = $this->task(['task_title' => 'Task of the second ticket']);
+        $this->link($secondTask, LinkedTaskService::TICKET, $second);
 
-        $feed = $this->feed($this->admin, ['include' => 'tickets,unfiled', 'assignee_id' => $this->ann]);
+        $feed = $this->feed($this->admin, ['include' => 'unfiled', 'assignee_id' => $this->ann]);
         $by = array_column($feed['rows'], null, 'key');
 
-        $this->assertContains("ticket:{$linked}", $this->keys($feed));
-        $this->assertSame((string) $embedded, $by["ticket:{$linked}"]['task']['id'], 'drawn on the ticket\'s row');
-        $this->assertNotContains("task:{$embedded}", $this->keys($feed), 'and not once more under Ann');
-        $this->assertContains("task:{$looseTask}", $this->keys($feed));
-        $this->assertSame("group:person:{$this->ann}", $by["task:{$looseTask}"]['parent']);
-        $this->assertSame('ticket', $by["task:{$looseTask}"]['source']['type'], 'with the badge of where it came from');
-        $this->assertContains('ticket', $by["task:{$looseTask}"]['types']);
+        $this->assertSame(["group:person:{$this->ann}", "task:{$firstTask}", "task:{$secondTask}"], $this->keys($feed), 'each task once, under its person');
+        foreach ([$firstTask, $secondTask] as $task) {
+            $this->assertSame("group:person:{$this->ann}", $by["task:{$task}"]['parent']);
+            $this->assertSame('ticket', $by["task:{$task}"]['source']['type'], 'with the badge of where it came from');
+            $this->assertContains('ticket', $by["task:{$task}"]['types']);
+        }
+        $this->assertSame([], array_values(array_filter($this->keys($feed), fn ($k) => str_starts_with($k, 'ticket:'))), 'no ticket rows');
 
-        // Without the tickets in the answer, nothing embeds the first task, so it is drawn under Ann like any other.
-        $this->assertContains("task:{$embedded}", $this->keys($this->feed($this->admin, ['include' => 'unfiled', 'assignee_id' => $this->ann])));
+        // An already open page may still ask for `tickets` as well: the answer is the same.
+        $this->assertSame($feed['rows'], $this->feed($this->admin, ['include' => 'tickets,unfiled', 'assignee_id' => $this->ann])['rows']);
     }
 
     public function test_an_ongoing_responsibility_is_never_drawn(): void

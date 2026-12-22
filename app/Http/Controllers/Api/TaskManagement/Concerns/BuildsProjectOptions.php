@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\TaskManagement\Concerns;
 
-use App\Services\TaskManagement\ProjectVisibility;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -39,19 +38,14 @@ trait BuildsProjectOptions
      */
     protected function projectOptions(array $context): array
     {
-        $query = DB::table('task_management_projects as p')
+        return DB::table('task_management_projects as p')
             ->leftJoin('tbluser as manager', 'manager.id', '=', 'p.manager_id')
             ->leftJoin('hrms_departments as dept', 'dept.id', '=', 'p.department_id')
             ->where('p.sub_institute_id', $context['sub_institute_id'])
             ->where('p.syear', $context['syear'])
             // An archived project is not a place to file new work.
             ->whereNull('p.archived_at')
-            ->orderBy('p.name');
-
-        // A Support Project is offered only to the people who may see it (CONTRACT D12): the picker must not list what the project list hides.
-        ProjectVisibility::for((int) ($context['user_id'] ?? 0), (int) $context['sub_institute_id'])->whereVisible($query, 'p');
-
-        return $query
+            ->orderBy('p.name')
             ->get([
                 'p.id', 'p.code', 'p.name', 'p.status', 'p.start_date', 'p.due_date',
                 'dept.department as department',

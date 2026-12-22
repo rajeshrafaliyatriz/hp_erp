@@ -8,8 +8,7 @@ use Tests\Feature\SupportProjects\SpliceWorld;
 use Tests\TestCase;
 
 /**
- * Project Management merge, Track A, 3.4: `include=events`. The calendar events linked to a project in scope (the project itself, a workstream of it, a task filed in it or a ticket linked to
- * it) are rows `event:<id>`: dates only, `lock {reason: event}`, never movable, parent = the project (or the workstream) row. They are read by the Calendar's rules, and an event whose own task
+ * Project Management merge, Track A, 3.4: `include=events`. The calendar events linked to a project in scope (the project itself, a workstream of it or a task filed in it) are rows `event:<id>`: dates only, `lock {reason: event}`, never movable, parent = the project (or the workstream) row. They are read by the Calendar's rules, and an event whose own task
  * (`task_links` source calendar_event) is drawn in the same answer is not drawn twice.
  */
 class GanttEventsTest extends TestCase
@@ -97,20 +96,17 @@ class GanttEventsTest extends TestCase
         $this->assertSame(range(0, 3), array_column($feed['rows'], 'position'));
     }
 
-    public function test_an_event_linked_to_a_task_or_a_ticket_of_the_project_is_drawn_under_the_project_and_one_that_is_linked_to_nothing_of_it_is_not(): void
+    public function test_an_event_linked_to_a_task_of_the_project_is_drawn_under_the_project_and_one_that_is_linked_to_nothing_of_it_is_not(): void
     {
         $task = $this->filed(['task_title' => 'A task']);
         $ticket = $this->ticket();
-        DB::table('task_management_project_tickets')->insert(['sub_institute_id' => $this->T, 'project_id' => $this->project, 'ticket_id' => $ticket, 'created_by' => $this->admin, 'created_at' => now(), 'updated_at' => now()]);
         $otherProject = $this->project(['name' => 'Other']);
         $otherTask = $this->task(['task_title' => 'Task of the other project']);
         $this->fileTask($otherProject, $otherTask);
-        $otherTicket = $this->ticket();
 
         $onTask = $this->event('Review of the task', 'TASK', $task);
-        $onTicket = $this->event('Call about the ticket', 'TICKET', $ticket);
         $this->event('Review of the other task', 'TASK', $otherTask);
-        $this->event('Call about the other ticket', 'TICKET', $otherTicket);
+        $this->event('Call about a ticket', 'TICKET', $ticket);   // a ticket is not a project's: nothing resolves it to one
         $this->event('Event of the other project', 'PROJECT', $otherProject);
         $this->event('Event of no record', null, null);
         $this->event('Event of a lead', 'LEAD', 1);
@@ -120,8 +116,8 @@ class GanttEventsTest extends TestCase
 
         $feed = $this->feed($this->admin);
 
-        $this->assertEqualsCanonicalizing(["project:{$this->project}", "task:{$task}", "event:{$onTask}", "event:{$onTicket}"], $this->keys($feed));
-        $this->assertSame("project:{$this->project}", array_column($feed['rows'], null, 'key')["event:{$onTicket}"]['parent']);
+        $this->assertEqualsCanonicalizing(["project:{$this->project}", "task:{$task}", "event:{$onTask}"], $this->keys($feed));
+        $this->assertSame("project:{$this->project}", array_column($feed['rows'], null, 'key')["event:{$onTask}"]['parent']);
     }
 
     public function test_the_window_keeps_an_event_that_overlaps_it_and_drops_the_ones_outside(): void

@@ -51,9 +51,6 @@ $projectFields = [
     'budget_estimate' => ['label' => 'Budget estimate', 'type' => 'money'],
     'client_name' => ['label' => 'Client'],
 ];
-$supportProjectFields = $projectFields + [
-    'parent_project_id' => ['label' => 'Main project', 'type' => 'reference', 'ref' => 'project', 'kind' => 'relationship'],
-];
 
 $workstream = ['module' => 'task', 'sub_module' => 'Workstreams', 'tier' => 'business', 'subject' => 'project', 'changes' => false];
 $stream = ['module' => 'task', 'sub_module' => 'Workstreams', 'tier' => 'business', 'changes' => false];
@@ -109,6 +106,8 @@ return $records + [
     'task.project_updated' => $project + ['label' => 'Project changed', 'summary' => '{actor} changed the project {subject}', 'fields' => $projectFields],
     'task.project_archived' => $project + ['label' => 'Project archived', 'summary' => '{actor} archived the project {subject}',
         'fields' => ['status' => $projectFields['status'], 'archived_at' => ['label' => 'Archived on', 'type' => 'datetime']]],
+    'task.project_deleted' => $project + ['label' => 'Project deleted permanently', 'changes' => false,
+        'summary' => '{actor} permanently deleted the project {subject} ({with:tasks_kept|0} tasks kept without a project, {with:records_deleted|0} related records deleted)'],
     'task.project_team_changed' => $project + ['label' => 'Project team changed', 'changes' => false, 'summary' => '{actor} changed the team of the project {subject}'],
     'task.project_tasks_changed' => $project + ['label' => 'Project task list replaced', 'changes' => false, 'summary' => '{actor} replaced the list of tasks of the project {subject}'],
     'task.project_task_linked' => $project + ['label' => 'Task added to a project', 'changes' => false, 'summary' => '{actor} added a task to the project {subject}'],

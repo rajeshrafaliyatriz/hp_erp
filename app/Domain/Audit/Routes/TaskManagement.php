@@ -6,9 +6,9 @@
  */
 
 $backlog = ['table' => 'task_management_backlog_items', 'tenant' => 'sub_institute_id', 'label' => ['title']];
-// A PRIVATE task or calendar entry is hidden by the module from everyone but its owner and the privileged tier, and a Support Project from everyone but the people who run it:
-// the Audit Log must not name them or show their values to people the module would not show them to (RouteDeclarations::isConfidential).
-$project = ['table' => 'task_management_projects', 'tenant' => 'sub_institute_id', 'label' => ['name'], 'confidential' => ['column' => 'project_kind', 'values' => ['SUPPORT']]];
+// A PRIVATE task or calendar entry is hidden by the module from everyone but its owner and the privileged tier: the Audit Log must not name it or show its values to people the module
+// would not show it to (RouteDeclarations::isConfidential).
+$project = ['table' => 'task_management_projects', 'tenant' => 'sub_institute_id', 'label' => ['name']];
 $event = ['table' => 'task_management_calendar_events', 'tenant' => 'sub_institute_id', 'label' => ['title'], 'confidential' => ['column' => 'visibility', 'values' => ['PRIVATE']]];
 $milestone = ['table' => 'task_management_milestones', 'tenant' => 'sub_institute_id', 'label' => ['name']];
 $dependency = ['table' => 'task_management_dependencies', 'tenant' => 'sub_institute_id'];
@@ -32,9 +32,9 @@ return $record('deliverable', 'deliverables') + $record('checkpoint', 'checkpoin
     'PUT api/task-management/projects/{id}/tasks' => $project + ['type' => 'task.project_tasks_changed'],
     'POST api/task-management/projects/{id}/tasks' => $project + ['type' => 'task.project_task_linked'],
     'DELETE api/task-management/projects/{id}/tasks/{taskId}' => $project + ['type' => 'task.project_task_unlinked'],
-    // The tickets of a project under Project Management (22 Dec 2026): the same two events as the Support routes of the same work (`Routes/Support.php`), so both doors read alike in the log.
-    'POST api/task-management/projects/{id}/tickets' => $project + ['type' => 'support.project_ticket_linked'],
-    'DELETE api/task-management/projects/{id}/tickets/{ticketId}' => $project + ['type' => 'support.project_ticket_unlinked'],
+    // The PERMANENT delete (22 Dec 2026). The record is read BEFORE the request, so the event still names the project; the counts (tasks kept, records deleted) are handed to the floor by the
+    // controller (request attribute `audit.floor.with`).
+    'DELETE api/task-management/projects/{id}' => $project + ['type' => 'task.project_deleted'],
 
     // ----------------------------------------------------------- workstreams
     'POST api/task-management/projects/{id}/workstreams' => $project + ['type' => 'task.workstream_added'],

@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
  * here, in `Routes/<Module>.php`, next to its catalogue entries in `Catalogue/<Module>.php`. The floor then reads the record's tracked columns before the request and after it, and
  * writes the same kind of event a hand-written `Audit::event(...)` call would. A module that has not been declared yet keeps the generic floor line; nothing else changes.
  *
- * A declaration is keyed by `"METHOD uri"` (for a closure, or a route shared between modules: `PUT api/support-projects/{id}`) or by the controller action without the
+ * A declaration is keyed by `"METHOD uri"` (for a closure, or a route shared between modules: `PUT api/task-management/projects/{id}`) or by the controller action without the
  * `App\Http\Controllers\` prefix (`Api\TaskManagement\TaskListController@destroy`). Its keys:
  *
  *   type     the catalogue type to write (required; it must exist in `Catalogue/*.php`, whose `fields` say which columns are compared and how they are worded)
@@ -214,7 +214,7 @@ final class RouteDeclarations
     /**
      * IS THIS RECORD ONE THE MODULE HIDES FROM PEOPLE WHO MAY NOT OPEN IT?  (`confidential => ['column' => 'visibility', 'values' => ['PRIVATE']]`)
      *
-     * Task Management hides a PRIVATE task or calendar entry from everyone but its owner and the privileged tier, and a Support Project from everyone but the people who run it. The
+     * Task Management hides a PRIVATE task or calendar entry from everyone but its owner and the privileged tier. The
      * Audit Log shows a module's events to people who hold the Audit right, who are not always in that group, so an event about such a record must not carry what the module itself
      * would not show them: its name and its values. It still says who did what, to what KIND of record, and when. The test is on EITHER image: a record that was private before this
      * request, or is private after it, is withheld (a private note made public must not reveal what it said while it was private).

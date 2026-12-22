@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\ProjectManagement;
 
-use App\Services\TaskManagement\SupportProjects;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +55,7 @@ class SupportProjectsRetireMenuCommandTest extends TestCase
         });
         DB::table('tblmenumaster_g2g')->insert([
             ['id' => 456, 'menu_name' => 'Support', 'parent_id' => 199, 'access_link' => '/module/crm/support', 'status' => 1, 'sort_order' => 3, 'sub_institute_id' => ''],
-            ['id' => 457, 'menu_name' => 'Tickets', 'parent_id' => 456, 'access_link' => SupportProjects::TICKETS_LINK, 'status' => 1, 'sort_order' => 1, 'sub_institute_id' => ''],
+            ['id' => 457, 'menu_name' => 'Tickets', 'parent_id' => 456, 'access_link' => '/module/crm/support/tickets', 'status' => 1, 'sort_order' => 1, 'sub_institute_id' => ''],
             ['id' => 458, 'menu_name' => 'FAQ', 'parent_id' => 456, 'access_link' => '/module/crm/support/faq', 'status' => 1, 'sort_order' => 2, 'sub_institute_id' => ''],
             ['id' => 515, 'menu_name' => 'Support Projects', 'parent_id' => 456, 'access_link' => self::LINK, 'status' => 1, 'sort_order' => 4, 'sub_institute_id' => ''],
             ['id' => 516, 'menu_name' => 'Look-alike', 'parent_id' => 456, 'access_link' => self::LINK . '/archive', 'status' => 1, 'sort_order' => 5, 'sub_institute_id' => ''],
@@ -237,7 +236,7 @@ class SupportProjectsRetireMenuCommandTest extends TestCase
     public function test_restore_will_not_restore_a_row_with_another_address_nor_read_a_file_this_command_did_not_write(): void
     {
         $forged = $this->image('forged.json');
-        file_put_contents($forged, json_encode(['format' => 'support-projects-retire-menu-before-image/1', 'menu' => [['id' => 900, 'menu_name' => 'Tickets', 'parent_id' => 456, 'access_link' => SupportProjects::TICKETS_LINK, 'status' => 1, 'sort_order' => 1]], 'rights' => []]));
+        file_put_contents($forged, json_encode(['format' => 'support-projects-retire-menu-before-image/1', 'menu' => [['id' => 900, 'menu_name' => 'Tickets', 'parent_id' => 456, 'access_link' => '/module/crm/support/tickets', 'status' => 1, 'sort_order' => 1]], 'rights' => []]));
         $before = $this->snapshot();
 
         [$code, $out] = $this->retire(['--restore' => $forged]);

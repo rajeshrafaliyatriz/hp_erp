@@ -10,9 +10,8 @@ use App\Domain\Onboarding\Proof\Proof;
 /**
  * TASKS: projects, tasks and the calendar.
  *
- * `task.created_by` and `task.task_allocated_to` are user ids of the same organisation (checked on dev, c_usercol_check output). A project is counted without looking at
- * `project_kind` on purpose: that column came with Support Projects and is not on every host, so a missing column would break the step. The cost is that a Support project
- * also counts as a project (see CATALOGUE.md, "Known limits").
+ * `task.created_by` and `task.task_allocated_to` are user ids of the same organisation (checked on dev, c_usercol_check output). A project is a row of task_management_projects that is
+ * not archived; there is one kind of project (the Support Projects sub-module and its `project_kind` column were removed on 22 Dec 2026).
  */
 final class Task
 {

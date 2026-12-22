@@ -4,7 +4,6 @@ namespace Tests\Feature\SupportProjects;
 
 use App\Models\auth\tbluserModel;
 use App\Services\TaskManagement\LinkedTaskService;
-use App\Services\TaskManagement\SupportProjects;
 use App\Support\RoleKey;
 use App\Support\SubjectAuthority;
 use Carbon\Carbon;
@@ -15,19 +14,20 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The in-memory world of the Support Projects tests (Docs/support-projects, Track A). Not a test itself.
+ * The in-memory world of the Gantt, schedule and project tests (the folder keeps the name of the effort that built it; the Support Projects sub-module itself was removed on 22 Dec 2026).
+ * Not a test itself.
  *
  * The tables are hand-built from the schema read on the dev database on 15 Dec 2026 (`_evidence/db/schema-mysql-20261215.sql`: the same columns, the same NOT NULLs, the same unique keys, no
- * foreign keys), so an INSERT that forgets a required column fails here the way it would on the host. The three migrations of this effort are the REAL files: the world runs them, so a
- * test of the Gantt feed is a test on the schema that ships. Every request goes through the real routes with real Sanctum tokens.
+ * foreign keys), so an INSERT that forgets a required column fails here the way it would on the host. The migrations of the episode are the REAL files: the world runs them (`schema`),
+ * the last one taking out what the first three added, so a test of the Gantt feed is a test on the schema that ships. Every request goes through the real routes with real Sanctum tokens.
  *
  * Today is Wednesday 16 Dec 2026 and the school year is "2025" (the way tenant 6 really runs). Tenant 1 is under test and tenant 2 must never show through.
  *
  * People (profile ids 97101 and up are used by no other test: RoleKey caches a profile's role for the life of the process, so this trait also flushes that cache on both sides):
- *   admin   holds a TASK_PRIVILEGED role                          pm      manages the Support Project, plain role     sponsor  sponsors it
+ *   admin   holds a TASK_PRIVILEGED role                          pm      manages the project, plain role              sponsor  sponsors it
  *   ann     assignee of most tasks, plain role                    bob     a colleague with no part in anything        member   on the project team only
  *   cat     Ann's direct manager (ann.employee_id = cat.id)       dan     the person who gave the work                plain    no relation, no rights at all
- *   rita    holds the Support Projects VIEW right (menu), nothing else    olive   the administrator of the OTHER tenant
+ *   rita    a plain person with nothing else (her profile once held the Support Projects right)    olive   the administrator of the OTHER tenant
  *
  * No role name and no department name is written here: the roles are read from the tiers `SubjectAuthority` and `RoleKey` publish.
  */
@@ -90,8 +90,8 @@ trait SupportProjectsWorld
 
     /**
      * @param  array{projects?:bool, crm?:bool, menus?:bool, schema?:bool, links?:bool}  $options
-     *   projects  the project tables;  crm  organisations and tickets;  menus  the menu and rights tables with a Support branch;
-     *   schema    run the three migrations of this effort (needs projects, crm and menus);  links  TASK_LINKS_ENABLED (default off, the way live runs)
+     *   projects  the project tables;  crm  organisations and tickets;  menus  the menu and rights tables with a Support branch (the Tickets and FAQ rows);
+     *   schema    run the migrations of the episode, the one that removes its objects last (needs projects, crm and menus);  links  TASK_LINKS_ENABLED (default off, the way live runs)
      */
     protected function buildSupportWorld(array $options = []): void
     {
@@ -102,7 +102,6 @@ trait SupportProjectsWorld
         LinkedTaskService::forgetTableCache();
         RoleKey::flushCache();
         Cache::flush();
-        SupportProjects::forget();
 
         foreach (self::WORLD_TABLES as $table) {
             Schema::dropIfExists($table);
@@ -143,7 +142,6 @@ trait SupportProjectsWorld
         Carbon::setTestNow();
         LinkedTaskService::forgetTableCache();
         RoleKey::flushCache();
-        SupportProjects::forget();
         foreach (self::WORLD_TABLES as $table) {
             Schema::dropIfExists($table);
         }
@@ -534,41 +532,39 @@ trait SupportProjectsWorld
         // The Support branch as the two hosts have it (SP-20): the root, scoped to nobody in particular, and two leaves. The new leaf comes from the migration.
         DB::table('tblmenumaster_g2g')->insert([
             ['id' => 456, 'menu_name' => 'Support', 'parent_id' => 199, 'level' => 2, 'page_type' => 'page', 'access_link' => '/module/crm/support', 'status' => 1, 'sort_order' => 3, 'sub_institute_id' => ''],
-            ['id' => 457, 'menu_name' => 'Tickets', 'parent_id' => 456, 'level' => 3, 'page_type' => 'page', 'access_link' => SupportProjects::TICKETS_LINK, 'status' => 1, 'sort_order' => 1, 'sub_institute_id' => ''],
+            ['id' => 457, 'menu_name' => 'Tickets', 'parent_id' => 456, 'level' => 3, 'page_type' => 'page', 'access_link' => '/module/crm/support/tickets', 'status' => 1, 'sort_order' => 1, 'sub_institute_id' => ''],
             ['id' => 458, 'menu_name' => 'FAQ', 'parent_id' => 456, 'level' => 3, 'page_type' => 'page', 'access_link' => '/module/crm/support/faq', 'status' => 1, 'sort_order' => 2, 'sub_institute_id' => ''],
         ]);
     }
 
-    /** The three migrations of this effort, as the real files (a test of the Gantt feed is a test on the schema that ships). */
+    /**
+     * The migrations of the Support Projects episode, as the real files, in the order they ship: the three that added the columns, the ticket table and the menu row, and the one that took
+     * them out again (2027_01_24). What is left is the schema every host ends with (a test of the Gantt feed is a test on the schema that ships).
+     */
     protected function runSupportMigrations(): void
     {
         foreach ([
             '2027_01_20_090000_add_support_project_columns_to_task_management_projects',
             '2027_01_20_090100_create_task_management_project_tickets_table',
             '2027_01_20_090200_add_support_projects_menu_row',
+            '2027_01_24_090000_drop_support_projects_objects',
         ] as $file) {
             (include base_path("database/migrations/{$file}.php"))->up();
         }
-        SupportProjects::forget();
         Cache::flush();
     }
 
-    /** Load routes/support_projects.php the way routes/api.php will (under /api with the api group), unless the host's route table already has it. */
+    /** Load routes/project_timeline.php the way routes/api.php will (under /api with the api group), unless the host's route table already has it. */
     private function routesAreLoaded(): void
     {
-        // Until the routes file exists (the first work packages test the route that is already there), there is nothing to load.
-        if (! file_exists(base_path('routes/support_projects.php'))) {
-            return;
-        }
-
         $router = app('router');
         foreach ($router->getRoutes() as $route) {
-            if ($route->uri() === 'api/support-projects') {
+            if ($route->uri() === 'api/task-management/gantt') {
                 return;
             }
         }
 
-        Route::middleware('api')->prefix('api')->group(base_path('routes/support_projects.php'));
+        Route::middleware('api')->prefix('api')->group(base_path('routes/project_timeline.php'));
         $router->getRoutes()->refreshNameLookups();
         $router->getRoutes()->refreshActionLookups();
     }

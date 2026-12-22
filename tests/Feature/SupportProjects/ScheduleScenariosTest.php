@@ -2,14 +2,12 @@
 
 namespace Tests\Feature\SupportProjects;
 
-use App\Http\Controllers\Api\TaskManagement\DependencyController;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
  * The rest of the scheduling contract's scenarios (CONTRACT section 4) that are about the BACKEND of a move: DT-17 (the existing refusals of a dependency), DT-20 (a task in two projects),
- * DT-21 (a move outside the project's dates), DT-22 (a weekend), DT-26 (who may move a milestone).
+ * DT-21 (a move outside the project's dates), DT-22 (a weekend), DT-26 (who may move a milestone: a privileged role, as before the Gantt).
  *
  * (DT-19, "a failed save", is the screen's: a failure here leaves the stored row untouched, which the refusal tests of ScheduleVersionedRouteTest and ScheduleBatchTest prove.)
  */
@@ -26,7 +24,7 @@ class ScheduleScenariosTest extends TestCase
         $this->buildSupportWorld(['projects' => true, 'crm' => true, 'menus' => true, 'schema' => true]);
         $org = $this->org();
         $this->main = $this->project(['name' => 'Main project', 'start_date' => '2026-07-13', 'due_date' => '2026-09-05']);
-        $this->support = $this->project(['name' => 'Rollout', 'project_kind' => 'SUPPORT', 'crm_organization_id' => $org, 'parent_project_id' => $this->main,
+        $this->support = $this->project(['name' => 'Rollout', 'crm_organization_id' => $org,
             'created_by' => $this->pm, 'manager_id' => $this->pm, 'start_date' => '2026-12-14', 'due_date' => '2027-03-31']);
     }
 
@@ -134,7 +132,7 @@ class ScheduleScenariosTest extends TestCase
         return ['project_id' => $project, 'name' => 'Go live', 'target_date' => $date, 'status' => 'UPCOMING'];
     }
 
-    public function test_dt26_a_privileged_person_moves_a_milestone_of_either_kind_of_project_as_before(): void
+    public function test_dt26_a_privileged_person_moves_a_milestone_of_any_project_as_before(): void
     {
         $supportMs = $this->milestone($this->support);
         $mainMs = $this->milestone($this->main);
@@ -149,46 +147,9 @@ class ScheduleScenariosTest extends TestCase
     {
         $ms = $this->milestone($this->support);
 
-        // The manager of the Support Project, a plain role: stopped at the route's own door, exactly as before this effort.
+        // The manager of the project, a plain role: stopped at the route's own door, exactly as before this effort.
         $this->api('PUT', "task-management/milestones/{$ms}", $this->pm, $this->milestoneBody($this->support, '2027-02-15'))->assertStatus(403)
             ->assertJsonPath('message', 'You do not have permission to perform this action.');
         $this->assertSame('2027-01-31', DB::table('task_management_milestones')->where('id', $ms)->value('target_date'));
-    }
-
-    public function test_dt26_when_the_route_is_opened_to_the_project_the_controller_asks_for_project_authority_on_every_project(): void
-    {
-        // The route as it will be if its role gate is widened to `task.update` (docs: A-splices.md): the controller must then be the only gate, and it must not open a main project.
-        Route::middleware(['api', 'task.sanitize'])->prefix('api/task-management')->group(function () {
-            Route::put('/milestones-open/{id}', [DependencyController::class, 'updateMilestone'])->whereNumber('id');
-            Route::post('/milestones-open', [DependencyController::class, 'storeMilestone']);
-            Route::delete('/milestones-open/{id}', [DependencyController::class, 'destroyMilestone'])->whereNumber('id');
-        });
-        app('router')->getRoutes()->refreshNameLookups();
-        app('router')->getRoutes()->refreshActionLookups();
-        $supportMs = $this->milestone($this->support);
-        $mainMs = $this->milestone($this->main);
-        $stored = fn (int $id) => DB::table('task_management_milestones')->where('id', $id)->value('target_date');
-
-        // The project's manager, creator-less sponsor and so on: allowed on the Support Project ...
-        $this->api('PUT', "task-management/milestones-open/{$supportMs}", $this->pm, $this->milestoneBody($this->support, '2027-02-15'))->assertOk();
-        $this->assertSame('2027-02-15', $stored($supportMs));
-        $this->api('POST', 'task-management/milestones-open', $this->pm, $this->milestoneBody($this->support, '2027-03-01'))->assertStatus(201);
-        // ... a member of the team, and anybody else, is not ...
-        $this->addMember($this->support, $this->member);
-        foreach ([$this->member, $this->bob, $this->ann] as $stranger) {
-            $this->api('PUT', "task-management/milestones-open/{$supportMs}", $stranger, $this->milestoneBody($this->support, '2027-03-15'))->assertStatus(403)
-                ->assertJsonPath('message', 'You do not have permission to change the milestones of this project.');
-            $this->api('DELETE', "task-management/milestones-open/{$supportMs}", $stranger)->assertStatus(403);
-        }
-        $this->assertSame('2027-02-15', $stored($supportMs), 'nothing moved');
-        // ... a Support Project's manager may not use it to move a milestone of a MAIN project (nor to carry a milestone out of one) ...
-        $this->api('PUT', "task-management/milestones-open/{$mainMs}", $this->pm, $this->milestoneBody($this->main, '2027-03-15'))->assertStatus(403);
-        $this->api('PUT', "task-management/milestones-open/{$supportMs}", $this->pm, $this->milestoneBody($this->main, '2027-03-15'))->assertStatus(403);
-        $this->api('POST', 'task-management/milestones-open', $this->pm, $this->milestoneBody($this->main, '2027-03-01'))->assertStatus(403);
-        $this->assertSame('2027-01-31', $stored($mainMs));
-        // ... and the person who runs it may delete it; a privileged person may do anything.
-        $this->api('DELETE', "task-management/milestones-open/{$supportMs}", $this->pm)->assertOk();
-        $this->assertNull(DB::table('task_management_milestones')->where('id', $supportMs)->first());
-        $this->api('PUT', "task-management/milestones-open/{$mainMs}", $this->admin, $this->milestoneBody($this->main, '2027-03-15'))->assertOk();
     }
 }

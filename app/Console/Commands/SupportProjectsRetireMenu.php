@@ -2,15 +2,15 @@
 
 namespace App\Console\Commands;
 
-use App\Services\TaskManagement\SupportProjects;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Takes the "Support Projects" row out of the menu, with a way back (Docs/project-management-merge/CONTRACT.md D5; DB-RULES item 8). Support Projects was merged into Project Management
- * (Task Management > Projects & Workstreams): its screens, its routes and its menu row are retired in the SECOND release, after the new code is live. This is the one step of that release that
- * touches data, and it is NOT run by the first release: it only exists, and is tested, until the owner says go.
+ * Takes the "Support Projects" row out of the menu, with a way back (DB-RULES item 8). The Support Projects sub-module was removed (owner decision, 22 Dec 2026: Project Management stays as
+ * it was, plus the Gantt): its screens and routes are gone from the code, and this command takes its menu row and the rights hung on it out of the database. It is NOT run by a deploy: the
+ * lead runs it once per host (dry run, then --apply with a before-image), and THIS COMMAND AND ITS TEST ARE DELETED AFTER THAT RUN. (The drop migration of 2027_01_2x deletes the same row
+ * if it is still there, so a host that never ran this command ends in the same state.)
  *
  *   php artisan support-projects:retire-menu                                   DRY RUN (the default): prints the menu row and the rights it would delete; only SELECT statements are sent
  *   php artisan support-projects:retire-menu --apply --before-image=<file>     saves the JSON before-image of every row it will delete to <file> FIRST (required; it will not overwrite
@@ -30,6 +30,9 @@ use Illuminate\Support\Facades\DB;
 class SupportProjectsRetireMenu extends Command
 {
     public const FORMAT = 'support-projects-retire-menu-before-image/1';
+
+    /** The menu row the removed Support Projects screens hung their rights on (matched by access_link, never by id: the ids differ between hosts). */
+    public const MENU_LINK = '/module/crm/support/projects';
 
     protected $signature = 'support-projects:retire-menu
         {--apply : Delete the Support Projects menu row and its rights (default: show what would be deleted)}
@@ -83,10 +86,10 @@ class SupportProjectsRetireMenu extends Command
 
     private function retire($db, bool $apply, ?string $imagePath, string $connection): int
     {
-        $menu = $db->table('tblmenumaster_g2g')->where('access_link', SupportProjects::MENU_LINK)->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
+        $menu = $db->table('tblmenumaster_g2g')->where('access_link', self::MENU_LINK)->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
         $ids = array_map(fn (array $r) => (int) $r['id'], $menu);
         if ($ids === []) {
-            $this->line('Nothing to do: no menu row has the address ' . SupportProjects::MENU_LINK . '.');
+            $this->line('Nothing to do: no menu row has the address ' . self::MENU_LINK . '.');
 
             return self::SUCCESS;
         }
@@ -121,7 +124,7 @@ class SupportProjectsRetireMenu extends Command
 
             return self::INVALID;
         }
-        $image = ['format' => self::FORMAT, 'taken_at' => now()->toIso8601String(), 'connection' => $connection, 'link' => SupportProjects::MENU_LINK, 'menu' => $menu, 'rights' => $rights];
+        $image = ['format' => self::FORMAT, 'taken_at' => now()->toIso8601String(), 'connection' => $connection, 'link' => self::MENU_LINK, 'menu' => $menu, 'rights' => $rights];
         if (! $this->save($imagePath, $image)) {
             $this->error("The before-image could not be saved to {$imagePath}, so nothing was deleted.");
 
@@ -133,7 +136,7 @@ class SupportProjectsRetireMenu extends Command
             $db->transaction(function () use ($db, $ids): void {
                 $db->table('tblgroupwise_rights_g2g')->whereIn('menu_id', $ids)->delete();
                 // The address is repeated: whatever the ids say, a row with another address is never deleted.
-                $db->table('tblmenumaster_g2g')->whereIn('id', $ids)->where('access_link', SupportProjects::MENU_LINK)->delete();
+                $db->table('tblmenumaster_g2g')->whereIn('id', $ids)->where('access_link', self::MENU_LINK)->delete();
             });
         } catch (\Throwable $e) {
             $this->line('FAILED: ' . $e->getMessage() . ' (the transaction was taken back; nothing was deleted)');
@@ -141,7 +144,7 @@ class SupportProjectsRetireMenu extends Command
             return self::FAILURE;
         }
         $this->forgetMenuId();
-        $left = $db->table('tblmenumaster_g2g')->where('access_link', SupportProjects::MENU_LINK)->count() + $db->table('tblgroupwise_rights_g2g')->whereIn('menu_id', $ids)->count();
+        $left = $db->table('tblmenumaster_g2g')->where('access_link', self::MENU_LINK)->count() + $db->table('tblgroupwise_rights_g2g')->whereIn('menu_id', $ids)->count();
         $this->line($left === 0
             ? sprintf('DONE: menu row(s) %s and %d right(s) are gone. Running it again changes nothing.', implode(', ', $ids), count($rights))
             : "INCOMPLETE: {$left} row(s) are still there.");
@@ -162,8 +165,8 @@ class SupportProjectsRetireMenu extends Command
         $menu = $image['menu'];
         $rights = $image['rights'];
         foreach ($menu as $r) {
-            if (! is_array($r) || ($r['access_link'] ?? null) !== SupportProjects::MENU_LINK) {
-                $this->error('REFUSED: the file holds a menu row with another address; this command restores only ' . SupportProjects::MENU_LINK . '. Nothing was restored.');
+            if (! is_array($r) || ($r['access_link'] ?? null) !== self::MENU_LINK) {
+                $this->error('REFUSED: the file holds a menu row with another address; this command restores only ' . self::MENU_LINK . '. Nothing was restored.');
 
                 return self::FAILURE;
             }
@@ -179,7 +182,7 @@ class SupportProjectsRetireMenu extends Command
         }
 
         // Already back, exactly as the image says: nothing to do, and nothing is written.
-        $present = $db->table('tblmenumaster_g2g')->whereIn('id', $ids)->where('access_link', SupportProjects::MENU_LINK)->count();
+        $present = $db->table('tblmenumaster_g2g')->whereIn('id', $ids)->where('access_link', self::MENU_LINK)->count();
         $presentRights = $rightIds === [] ? 0 : $db->table('tblgroupwise_rights_g2g')->whereIn('id', $rightIds)->count();
         if ($ids !== [] && $present === count($ids) && $presentRights === count($rightIds)) {
             $this->line('Nothing to do: every row of the before-image is already there.');
@@ -187,7 +190,7 @@ class SupportProjectsRetireMenu extends Command
             return self::SUCCESS;
         }
 
-        $taken = $db->table('tblmenumaster_g2g')->where(fn ($q) => $q->whereIn('id', $ids)->orWhere('access_link', SupportProjects::MENU_LINK))->count();
+        $taken = $db->table('tblmenumaster_g2g')->where(fn ($q) => $q->whereIn('id', $ids)->orWhere('access_link', self::MENU_LINK))->count();
         if ($taken > 0 || $presentRights > 0) {
             $this->line(sprintf('REFUSED: %d menu row(s) and %d right(s) already hold these ids or this address; nothing was restored.', $taken, $presentRights));
 
@@ -220,7 +223,7 @@ class SupportProjectsRetireMenu extends Command
     private function forgetMenuId(): void
     {
         try {
-            Cache::forget('menu_id_for_link:' . SupportProjects::MENU_LINK);
+            Cache::forget('menu_id_for_link:' . self::MENU_LINK);
         } catch (\Throwable) {
             // a cache that cannot be reached only means the old id is remembered until it expires
         }

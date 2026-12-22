@@ -178,8 +178,13 @@ class AuditScopeTest extends TestCase
 
         $this->assertSame('support', ChangeFloor::moduleOf($c . 'Api\\Crm\\CrmTicketController@store', 'api/crm/tickets'));
         $this->assertSame('crm', ChangeFloor::moduleOf($c . 'Api\\Crm\\CrmLeadController@store', 'api/crm/leads'));
-        $this->assertSame('support', ChangeFloor::moduleOf($c . 'Api\\TaskManagement\\ProjectController@store', 'api/support-projects'), 'Support Projects reuse the task ProjectController: the path tells');
         $this->assertSame('task', ChangeFloor::moduleOf($c . 'Api\\TaskManagement\\ProjectController@store', 'api/task-management/projects'));
+        $this->assertSame('task', ChangeFloor::moduleOf($c . 'Api\\TaskManagement\\ProjectController@destroy', 'api/task-management/projects/{id}'), 'the permanent delete of a project is Task Management\'s');
+        // The Support Projects sub-module is gone: no path and no controller of it is told apart any more (a project is a Task Management record whatever door it came through).
+        $this->assertSame('task', ChangeFloor::moduleOf($c . 'Api\\TaskManagement\\ProjectController@store', 'api/support-projects'), 'the old Support path no longer files a project under Support');
+        $this->assertArrayNotHasKey('api/support-projects*', (array) config('audit.floor.paths'));
+        $this->assertArrayNotHasKey('Api\\TaskManagement\\SupportProjectTicket', (array) config('audit.floor.modules'));
+        $this->assertSame('support', ChangeFloor::moduleOf($c . 'Api\\TaskManagement\\SupportQueueController@claim', 'api/task-management/support-queue/{id}/claim'), 'the support queue stays under Support');
         $this->assertSame('signals', ChangeFloor::moduleOf($c . 'Api\\Signals\\DataConnectorController@store', 'api/signals/connectors'));
         $this->assertSame('offboarding', ChangeFloor::moduleOf($c . 'Api\\Offboarding\\OffboardingController@store', 'api/offboarding/cases'));
         $this->assertSame('mobility', ChangeFloor::moduleOf($c . 'Api\\Mobility\\MobilityJobController@store', 'api/mobility/jobs'));

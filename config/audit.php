@@ -192,14 +192,14 @@ return [
         // The route declarations (app/Domain/Audit/Routes/*): 'on' = the floor reads a declared route's record before and after and writes the rich event; 'off' = every route gets
         // the generic line, as before they existed. A switch for the day a declaration misbehaves on a host (AUDIT_FLOOR_DECLARATIONS=off needs no deploy).
         'declarations' => env('AUDIT_FLOOR_DECLARATIONS', 'on'),
-        // A route whose controller is shared between modules is told by its path instead (checked before the controller map): Support Projects reuse the task ProjectController.
+        // A route whose controller is shared between modules is told by its path instead (checked before the controller map).
         'paths' => [
-            'api/support-projects*' => 'support', 'api/support-queue*' => 'support',
+            'api/support-queue*' => 'support',
         ],
         // First match wins, so a finer fragment sits before the coarser one it lives under (Support is inside CRM, Offboarding is not Talent's general area).
         'modules' => [
             'Api\\Crm\\CrmTicket' => 'support', 'Api\\Crm\\CrmFaq' => 'support', 'Api\\Crm\\CrmSlaPolicy' => 'support', 'Api\\Crm\\CrmServiceContract' => 'support',
-            'Api\\TaskManagement\\SupportProjectTicket' => 'support', 'Api\\TaskManagement\\SupportQueue' => 'support',
+            'Api\\TaskManagement\\SupportQueue' => 'support',
             'Api\\Signals' => 'signals',
             'Api\\Crm' => 'crm', 'Api\\Gtm' => 'crm', 'Api\\ProductMaster' => 'crm', 'Api\\OrgAccounts' => 'crm', 'Api\\Agentic' => 'crm', 'Api\\Agent\\' => 'crm',
             'Api\\Competency' => 'competency', 'Api\\TaskManagement' => 'task', 'Api\\Performance' => 'performance', 'Api\\Onboarding' => 'onboarding',
