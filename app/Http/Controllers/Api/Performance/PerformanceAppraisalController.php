@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Performance;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Performance\Concerns\ResolvesPerformanceContext;
 use App\Models\Performance\PerformanceAppraisal;
+use App\Services\Performance\RatingScale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -103,7 +104,7 @@ class PerformanceAppraisalController extends Controller
             'effective_date'       => 'nullable|date',
             'status'               => 'nullable|in:draft,pending_approval,approved,rejected',
             'remarks'              => 'nullable|string',
-        ]);
+        ], ['final_rating.max' => 'A rating can be at most ' . RatingScale::MAX_POINTS . '.']);
 
         $appraiseeId = (int) $validated['user_id_target'];
         unset($validated['user_id_target']);
@@ -118,6 +119,11 @@ class PerformanceAppraisalController extends Controller
         // An appraisal exists once per employee per cycle; guard the duplicate so
         // the tab cannot end up with two competing decisions for one cycle.
         $cycleId = $validated['cycle_id'] ?? ($review->cycle_id ?? null);
+
+        // a rating is from 0 up to the scale of the cycle the appraisal is in; the validation above only keeps it within the widest scale (10 points). An appraisal in no cycle has
+        // no scale to be held to: it keeps that widest bound and is worded on the default 5 points, as it always was.
+        $scale = $this->ratingScaleOf($cycleId ? (int) $cycleId : null);
+        $this->refuseRatingOutsideScale(['final_rating' => [$validated['final_rating'] ?? null, $cycleId ? $scale : RatingScale::MAX_POINTS]]);
 
         if ($cycleId) {
             $exists = PerformanceAppraisal::where('sub_institute_id', $tenant)
@@ -145,7 +151,8 @@ class PerformanceAppraisalController extends Controller
             'final_rating_label'  => $this->ratingLabel(
                 isset($validated['final_rating'])
                     ? (float) $validated['final_rating']
-                    : (isset($review->overall_rating) ? (float) $review->overall_rating : null)
+                    : (isset($review->overall_rating) ? (float) $review->overall_rating : null),
+                $scale
             ),
             'status'              => $validated['status'] ?? 'draft',
             'created_by'          => $context['user_id'],
@@ -189,8 +196,12 @@ class PerformanceAppraisalController extends Controller
             return $this->performanceError('An approved appraisal cannot be edited', 422);
         }
 
+        // a rating is from 0 up to the scale of the cycle the appraisal is in; one in no cycle has no scale to be held to (the widest bound, 10, as it always had) and is worded on 5
+        $scale = $this->ratingScaleOf($appraisal->cycle_id ? (int) $appraisal->cycle_id : null);
+        $cap = $appraisal->cycle_id ? $scale : RatingScale::MAX_POINTS;
+
         $validated = $request->validate([
-            'final_rating'         => 'nullable|numeric|min:0|max:10',
+            'final_rating'         => $this->ratingRule($cap),
             'recommendation'       => 'nullable|in:promote,retain,pip,exit,lateral_move',
             'current_designation'  => 'nullable|string|max:191',
             'proposed_designation' => 'nullable|string|max:191',
@@ -199,12 +210,13 @@ class PerformanceAppraisalController extends Controller
             'effective_date'       => 'nullable|date',
             'status'               => 'nullable|in:draft,pending_approval,approved,rejected',
             'remarks'              => 'nullable|string',
-        ]);
+        ], $this->ratingMessages(['final_rating'], $cap));
 
         // No user column is writable here (see the trait's `user_id` note).
         if (array_key_exists('final_rating', $validated)) {
             $validated['final_rating_label'] = $this->ratingLabel(
-                $validated['final_rating'] !== null ? (float) $validated['final_rating'] : null
+                $validated['final_rating'] !== null ? (float) $validated['final_rating'] : null,
+                $scale
             );
         }
 

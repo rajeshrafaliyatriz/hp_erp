@@ -534,7 +534,7 @@ class HrDashboardService
             ->where('sub_institute_id', $sid)
             ->whereNull('deleted_at')
             ->whereNotNull('expiry_date')
-            ->whereBetween('expiry_date', [date('Y-m-d'), date('Y-m-d', strtotime('+' . CertificationCompliance::EXPIRING_WINDOW_DAYS . ' days'))])   // QF14: the one shared window
+            ->whereBetween('expiry_date', [date('Y-m-d'), date('Y-m-d', strtotime('+' . CertificationCompliance::expiringDays($sid) . ' days'))])   // QF14: the one shared window (the organisation's own number, else 90)
             ->count();
 
         $rows[] = [

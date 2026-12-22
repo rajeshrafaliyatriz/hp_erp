@@ -23,6 +23,8 @@ class MasterSetupWiringCommand extends Command
         'people.probation_notice' => 'WiringLedgerProbationNoticeTest',
         'capability.scale' => 'WiringLedgerCapabilityScaleTest',
         'task.priority_sla' => 'WiringLedgerTaskSlaTest',
+        'performance.rating_scale' => 'WiringLedgerRatingScaleTest',
+        'capability.credential_reminders' => 'WiringLedgerCredentialRemindersTest',
     ];
 
     protected $signature = 'master-setup:wiring {--csv : Print comma separated lines instead of a table}';

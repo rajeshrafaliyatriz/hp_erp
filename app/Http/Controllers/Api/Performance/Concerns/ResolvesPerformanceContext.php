@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\Performance\Concerns;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+use App\Services\Performance\RatingScale;
 use App\Support\SubjectAuthority;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Shared request context, filters, paging, response envelope and activity
@@ -422,30 +424,94 @@ trait ResolvesPerformanceContext
 
     /**
      * "4 - Exceeds" - the label the table's Overall Rating column renders.
-     * Bands follow the 5-point scale the cycle's rating_scale_max defaults to.
+     *
+     * `$scaleMax` is the points of the cycle the rating was given on (`rating_scale_max`). On the default 5 the five words are the ones this screen always showed; on any other
+     * scale the rating is rounded to a whole point and mapped to the same five words by the straight line that keeps both ends (point 1 is "Below Expectations", the top point is
+     * "Outstanding"; see `RatingScale::labelFor`). A caller with no cycle at hand leaves it at the default 5.
      */
-    protected function ratingLabel(?float $rating): ?string
+    protected function ratingLabel(?float $rating, int $scaleMax = RatingScale::DEFAULT_POINTS): ?string
     {
-        if ($rating === null) {
-            return null;
+        return RatingScale::labelFor($rating, $scaleMax);
+    }
+
+    /** The points a cycle is rated on (its own `rating_scale_max`): the default 5 when there is no cycle or its stored number is not a scale. */
+    protected function ratingScaleOf(?int $cycleId): int
+    {
+        if (!$cycleId) {
+            return RatingScale::DEFAULT_POINTS;
         }
 
-        $rounded = (int) round($rating);
+        return RatingScale::scaleOf(DB::table('s_performance_cycles')->where('id', $cycleId)->value('rating_scale_max'));
+    }
 
-        $bands = [
-            5 => 'Outstanding',
-            4 => 'Exceeds',
-            3 => 'Meets',
-            2 => 'Needs Improvement',
-            1 => 'Below Expectations',
-        ];
+    /**
+     * The points of several cycles in one query, for a loop over reviews.
+     *
+     * @param  iterable<int|string|null>  $cycleIds
+     * @return array<int, int>  cycle id => points; a cycle id that was asked for and is not found is the default 5
+     */
+    protected function ratingScalesOf(iterable $cycleIds): array
+    {
+        $wanted = [];
+        foreach ($cycleIds as $cycleId) {
+            if ($cycleId) {
+                $wanted[(int) $cycleId] = RatingScale::DEFAULT_POINTS;
+            }
+        }
+        if ($wanted === []) {
+            return [];
+        }
 
-        $rounded = max(1, min(5, $rounded));
+        foreach (DB::table('s_performance_cycles')->whereIn('id', array_keys($wanted))->pluck('rating_scale_max', 'id') as $cycleId => $stored) {
+            $wanted[(int) $cycleId] = RatingScale::scaleOf($stored);
+        }
 
-        // Show one decimal only when the rating is not a whole number.
-        $display = floor($rating) == $rating ? (string) (int) $rating : number_format($rating, 1);
+        return $wanted;
+    }
 
-        return $display . ' - ' . $bands[$rounded];
+    /** The rule of a rating on a cycle of `$points`: from 0 up to the cycle's scale. */
+    protected function ratingRule(int $points): string
+    {
+        return 'nullable|numeric|min:0|max:' . $points;
+    }
+
+    /**
+     * The messages that go with `ratingRule`: a rating outside the cycle's scale is answered in a plain sentence, whichever field it was typed into.
+     *
+     * @param  list<string>  $fields
+     * @return array<string, string>
+     */
+    protected function ratingMessages(array $fields, int $points): array
+    {
+        $messages = [];
+        foreach ($fields as $field) {
+            $messages[$field . '.max'] = RatingScale::refusal($points);
+            $messages[$field . '.min'] = RatingScale::refusal($points);
+        }
+
+        return $messages;
+    }
+
+    /**
+     * For ratings whose cycle is only known after the request was validated: refuse them (422, the same shape as any failed validation, every wrong one named) when one is outside
+     * the scale of the cycle it is for.
+     *
+     * @param  array<string, array{0: mixed, 1: int}>  $checks  the field a rating was sent in => [the rating (null is not checked), the points of its cycle]
+     *
+     * @throws ValidationException
+     */
+    protected function refuseRatingOutsideScale(array $checks): void
+    {
+        $errors = [];
+        foreach ($checks as $field => [$rating, $points]) {
+            if ($rating !== null && $rating !== '' && is_numeric($rating) && ((float) $rating > $points || (float) $rating < 0)) {
+                $errors[$field] = [RatingScale::refusal($points)];
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     /** "15 May 2025" - the date format every column and card on the screen uses. */

@@ -797,7 +797,7 @@ class MeDashboardService
             ->get(['id', 'name', 'issuing_body', 'status', 'issued_date', 'expiry_date']);
 
         $today  = date('Y-m-d');
-        $cutoff = date('Y-m-d', strtotime('+' . CertificationCompliance::EXPIRING_WINDOW_DAYS . ' days'));   // QF14: the one shared window
+        $cutoff = date('Y-m-d', strtotime('+' . CertificationCompliance::expiringDays($sid) . ' days'));   // QF14: the one shared window (the organisation's own number, else 90)
 
         $expiring = 0;
         $expired  = 0;

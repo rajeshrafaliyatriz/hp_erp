@@ -9,6 +9,7 @@ use App\Http\Controllers\Concerns\ResolvesEmployeeJobRole;
 use App\Models\Performance\PerformanceReview;
 use App\Services\Competency\GraphRagRetriever;
 use App\Services\DeepSeekService;
+use App\Services\Performance\RatingScale;
 use App\Support\SubjectAuthority;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -684,18 +685,21 @@ class PerformanceReviewController extends Controller
             return $this->performanceError('Review not found', 404);
         }
 
+        // a rating is from 0 up to the scale of the cycle this review belongs to (3 to 10 points, 5 unless the cycle chose another)
+        $scale = $this->ratingScaleOf($review->cycle_id !== null ? (int) $review->cycle_id : null);
+
         $validated = $request->validate([
-            'self_rating'      => 'nullable|numeric|min:0|max:10',
-            'manager_rating'   => 'nullable|numeric|min:0|max:10',
-            'overall_rating'   => 'nullable|numeric|min:0|max:10',
-            'potential_rating' => 'nullable|numeric|min:0|max:10',
+            'self_rating'      => $this->ratingRule($scale),
+            'manager_rating'   => $this->ratingRule($scale),
+            'overall_rating'   => $this->ratingRule($scale),
+            'potential_rating' => $this->ratingRule($scale),
             'self_comments'    => 'nullable|string',
             'manager_comments' => 'nullable|string',
             'due_date'         => 'nullable|date',
             'manager_id'       => 'nullable|integer',
             'status'           => 'nullable|in:pending,in_progress,completed',
             'is_draft'         => 'nullable|boolean',
-        ]);
+        ], $this->ratingMessages(['self_rating', 'manager_rating', 'overall_rating', 'potential_rating'], $scale));
 
         // Deliberately NOT writable here: user_id (the employee under review).
         // It is set once at launch; accepting it would let the context actor's id
@@ -743,13 +747,15 @@ class PerformanceReviewController extends Controller
 
         if (array_key_exists('overall_rating', $validated)) {
             $validated['overall_rating_label'] = $this->ratingLabel(
-                $validated['overall_rating'] !== null ? (float) $validated['overall_rating'] : null
+                $validated['overall_rating'] !== null ? (float) $validated['overall_rating'] : null,
+                $scale
             );
         }
 
         if (array_key_exists('potential_rating', $validated)) {
             $validated['potential_rating_label'] = $this->ratingLabel(
-                $validated['potential_rating'] !== null ? (float) $validated['potential_rating'] : null
+                $validated['potential_rating'] !== null ? (float) $validated['potential_rating'] : null,
+                $scale
             );
         }
 
@@ -807,10 +813,13 @@ class PerformanceReviewController extends Controller
             return $this->performanceError('Review not found', 404);
         }
 
+        // a rating is from 0 up to the scale of the cycle this review belongs to (3 to 10 points, 5 unless the cycle chose another)
+        $scale = $this->ratingScaleOf($review->cycle_id !== null ? (int) $review->cycle_id : null);
+
         $request->validate([
             'stage'  => 'nullable|in:self_review,manager_review,calibration,final_review,completed',
-            'rating' => 'nullable|numeric|min:0|max:10',
-        ]);
+            'rating' => $this->ratingRule($scale),
+        ], $this->ratingMessages(['rating'], $scale));
 
         $fromStage = $review->stage;
         $currentIndex = array_search($fromStage, PerformanceReview::STAGES, true);
@@ -864,7 +873,7 @@ class PerformanceReviewController extends Controller
 
         if ($effective !== null) {
             $review->overall_rating = $effective;
-            $review->overall_rating_label = $this->ratingLabel((float) $effective);
+            $review->overall_rating_label = $this->ratingLabel((float) $effective, $scale);
         }
 
         $review->stage = $target;
@@ -998,6 +1007,9 @@ class PerformanceReviewController extends Controller
         $now = now();
         $skipped = [];
 
+        // each review is worded on the scale of its own cycle (one query for all of them)
+        $scales = $this->ratingScalesOf($reviews->pluck('cycle_id'));
+
         $labels = [
             'advance'        => 'advanced the stage of',
             'complete'       => 'completed',
@@ -1015,7 +1027,7 @@ class PerformanceReviewController extends Controller
          * happened at all. The screen reports "N updated" from a counter, so
          * nobody would see which N.
          */
-        $affected = DB::transaction(function () use ($reviews, $action, $validated, $now, &$skipped, $context, $tenant, $labels) {
+        $affected = DB::transaction(function () use ($reviews, $action, $validated, $now, &$skipped, $context, $tenant, $labels, $scales) {
             $affected = 0;
 
             foreach ($reviews as $review) {
@@ -1041,7 +1053,7 @@ class PerformanceReviewController extends Controller
                             $effective = $review->calibrated_rating ?? $review->manager_rating ?? $review->self_rating;
                             if ($effective !== null) {
                                 $review->overall_rating = $effective;
-                                $review->overall_rating_label = $this->ratingLabel((float) $effective);
+                                $review->overall_rating_label = $this->ratingLabel((float) $effective, $scales[(int) $review->cycle_id] ?? RatingScale::DEFAULT_POINTS);
                             }
                         }
                         break;
@@ -1059,7 +1071,7 @@ class PerformanceReviewController extends Controller
                         $effective = $review->calibrated_rating ?? $review->manager_rating ?? $review->self_rating;
                         if ($effective !== null) {
                             $review->overall_rating = $effective;
-                            $review->overall_rating_label = $this->ratingLabel((float) $effective);
+                            $review->overall_rating_label = $this->ratingLabel((float) $effective, $scales[(int) $review->cycle_id] ?? RatingScale::DEFAULT_POINTS);
                         }
                         break;
 
