@@ -229,6 +229,8 @@ MS-038..045 are in `01-REQUIREMENTS-CHECKLIST.md` section 11.2 (scheduler hold o
 
 ## 8. What is left (RESUME HERE; updated 22 Dec 2026)
 
+**SAFE STOP 22 Dec 2026 afternoon: read `HANDOVER-master-setup-2026-12-22.md` first (it holds the resume prompt). The owner answered B2 and B3 (D17, D18 in `02-DECISIONS-GUJARATI.md`); both are NOT built yet. All servers, copies and sentinel organisations are removed.**
+
 **Tests of 22 Dec afternoon [R]**: PHP 1034 tests / 321,176 assertions (Master Setup, Leave, Talent, Payroll) with ONE failure that is not mine (MS-069); front end 365 tests, eslint clean (section 9h). Earlier the same day: PHP 698 tests / 319,122 assertions (Master Setup + Leave + Payroll) OK; front end 294 tests (Master Setup 173, door 43, encashment 78) OK, eslint clean; axe on the encashment page: the shell's landmark notes only (the same three as the existing Leave Requests page). `_evidence/final-tests-20261222.txt`.
 
 **Not done, in the order I would do it:**
