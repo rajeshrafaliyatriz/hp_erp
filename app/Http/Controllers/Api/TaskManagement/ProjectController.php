@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\TaskManagement;
 use App\Http\Controllers\Controller;
 use App\Services\TaskManagement\LinkedTaskService;
 use App\Services\TaskManagement\ProjectProgress;
+use App\Services\TaskManagement\TaskOptionSetService;
 use App\Services\TaskManagement\WorkstreamRollup;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -18,7 +19,6 @@ use App\Support\TaskManagement\ApiTime;
 class ProjectController extends Controller
 {
     private const STATUSES = ['PLANNING', 'IN PROGRESS', 'AT RISK', 'COMPLETED', 'ARCHIVED'];
-    private const PRIORITIES = ['High', 'Medium', 'Low'];
     private const CATEGORIES = ['it', 'healthcare', 'finance', 'real_estate', 'rd', 'marketing'];
     private const MEMBER_ROLES = ['MEMBER', 'LEAD', 'SPONSOR'];
 
@@ -60,7 +60,7 @@ class ProjectController extends Controller
                 'current_page' => $projects->currentPage(), 'last_page' => $projects->lastPage(),
                 'per_page' => $projects->perPage(), 'total' => $projects->total(),
             ],
-            'filters' => ['statuses' => self::STATUSES, 'priorities' => self::PRIORITIES],
+            'filters' => ['statuses' => self::STATUSES, 'priorities' => $this->priorityNames($context)],
         ]]);
     }
 
@@ -279,7 +279,7 @@ class ProjectController extends Controller
             ->select('t.id', 't.task_title as title', 't.status', 'assignee.department_id')->get();
         return response()->json(['status' => 1, 'message' => 'Project options retrieved successfully.', 'data' => [
             'users' => $users, 'departments' => $departments, 'tasks' => $tasks,
-            'categories' => self::CATEGORIES, 'statuses' => self::STATUSES, 'priorities' => self::PRIORITIES,
+            'categories' => self::CATEGORIES, 'statuses' => self::STATUSES, 'priorities' => $this->priorityNames($context),
         ]]);
     }
 
@@ -569,6 +569,12 @@ class ProjectController extends Controller
         ]);
     }
 
+    /** The priorities a project may have: the tenant's legal set, the same one a task has (Urgent, High, Medium, Low and its own active priorities). */
+    private function priorityNames(array $context): array
+    {
+        return app(TaskOptionSetService::class)->priorityNames($context['sub_institute_id']);
+    }
+
     private function context(Request $request)
     {
         $token = trim((string) ($request->bearerToken() ?: $request->input('token')));
@@ -604,7 +610,7 @@ class ProjectController extends Controller
             'department_ids' => 'nullable|array', 'department_ids.*' => 'integer',
             'sponsor_id' => 'nullable|integer', 'manager_id' => 'required|integer',
             'team_size' => 'nullable|string|max:20', 'member_ids' => 'nullable|array',
-            'member_ids.*' => 'integer', 'priority' => ['required', Rule::in(self::PRIORITIES)],
+            'member_ids.*' => 'integer', 'priority' => ['required', Rule::in($this->priorityNames($context))],
             'status' => ['nullable', Rule::in(self::STATUSES)], 'start_date' => 'required|date',
             'due_date' => 'required|date|after_or_equal:start_date', 'budget_estimate' => 'nullable|numeric|min:0',
             'client_name' => 'nullable|string|max:191', 'regulatory_flags' => 'nullable|array',

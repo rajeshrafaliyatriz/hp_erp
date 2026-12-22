@@ -21,6 +21,8 @@ class MasterSetupWiringCommand extends Command
     private const FLIP_TESTS = [
         'leave.policy' => 'WiringLedgerTest',
         'people.probation_notice' => 'WiringLedgerProbationNoticeTest',
+        'capability.scale' => 'WiringLedgerCapabilityScaleTest',
+        'task.priority_sla' => 'WiringLedgerTaskSlaTest',
     ];
 
     protected $signature = 'master-setup:wiring {--csv : Print comma separated lines instead of a table}';

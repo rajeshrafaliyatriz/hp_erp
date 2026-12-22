@@ -9,6 +9,7 @@ use App\Services\TaskManagement\LinkedTaskService;
 use App\Services\TaskManagement\TaskAuditService;
 use App\Services\TaskManagement\TaskEditAccess;
 use App\Services\TaskManagement\TaskOptionSetService;
+use App\Services\TaskManagement\TaskSla;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -53,8 +54,14 @@ class LegacyTaskController extends Controller
             return $this->fail($validator->errors()->first(), 422, $validator->errors()->toArray());
         }
 
+        // Master Setup > Task priorities and deadlines: when no due date was typed and the priority has working hours for the assignee, the due date (and its time, when none was typed)
+        // comes from them. A typed value is never changed; with no hours (every organisation until it writes some) the payload is exactly what it was. `payload()` is shared with update,
+        // so the default belongs here and not in it.
+        $payload = $this->payload($request, $context);
+        $payload = app(TaskSla::class)->applyDefault((int) $context['sub_institute_id'], $request->integer('assignee_id'), (string) $payload['task_type'], $payload);
+
         $id = DB::table('task')->insertGetId(
-            $this->payload($request, $context) + [
+            $payload + [
                 'sub_institute_id' => $context['sub_institute_id'],
                 'SYEAR' => $context['syear'],
                 'status' => 'PENDING',

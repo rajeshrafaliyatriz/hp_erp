@@ -3,6 +3,7 @@
 namespace App\Services\Lms;
 
 use App\Services\Competency\AssessmentScoringService;
+use App\Services\Competency\CapabilityScale;
 use App\Services\Competency\EvidenceRules;
 use App\Services\Competency\EvidenceSettings;
 use App\Services\Competency\ProficiencyService;
@@ -69,14 +70,20 @@ class QuizScoringService
      * AssessmentScoringService::MIN_QUESTIONS_TO_PROPOSE: one question is a coin
      * toss, not a measurement, and a coin toss must not become somebody's
      * competency record.
+     *
+     * The default: an organisation's own number is CapabilityScale::minQuestions().
      */
-    public const MIN_QUESTIONS_TO_RATE = 2;
+    public const MIN_QUESTIONS_TO_RATE = CapabilityScale::DEFAULT_MIN_QUESTIONS;
+
+    private readonly CapabilityScale $scale;
 
     public function __construct(
         private readonly AssessmentScoringService $assessments,
         private readonly DeepSeekService $ai,
         private readonly RatingWriter $ratings,
+        ?CapabilityScale $scale = null,
     ) {
+        $this->scale = $scale ?? new CapabilityScale();
     }
 
     /* ─── Reading the quiz ──────────────────────────────────────────────── */
@@ -501,6 +508,7 @@ TXT;
 
         $percent = (float) $attempt->percent;
         $settings = app(EvidenceSettings::class)->for($tenant);
+        $scale = $this->scale->for($tenant);
         $hidden = array_flip(UsableCompetencies::hiddenIds($tenant, $mappings->pluck('competency_id')->map(fn ($id) => (int) $id)->all()));
 
         $autoApply = (bool) DB::table('lms_course_settings')
@@ -527,6 +535,8 @@ TXT;
                 'required_level' => $requiredLevel,
                 'course_auto_apply' => $autoApply,
                 'competency_usable' => !isset($hidden[$competencyId]),
+                'min_questions' => $scale['min_questions'],
+                'bands' => $scale['bands'],
             ]);
 
             $entry = ['decision' => $decision, 'proposal_id' => null, 'proposal_ids' => [], 'written' => 0, 'held' => '', 'items' => []];
@@ -795,8 +805,11 @@ TXT;
 
         $perItem = [];
 
+        $tenant = (int) $subInstituteId;
+        $minQuestions = $this->scale->minQuestions($tenant);
+
         foreach ($rows->groupBy('kasba_item_id') as $itemId => $responses) {
-            if ($responses->count() < self::MIN_QUESTIONS_TO_RATE) {
+            if ($responses->count() < $minQuestions) {
                 continue;
             }
 
@@ -808,7 +821,7 @@ TXT;
 
             $percent = round(((float) $responses->sum('score') / $max) * 100, 2);
             $perItem[(int) $itemId] = [
-                'rating' => $this->assessments->ratingFor($percent),
+                'rating' => $this->assessments->ratingFor($percent, $tenant),
                 'percent' => $percent,
                 'questions' => $responses->count(),
             ];
@@ -855,7 +868,7 @@ TXT;
         }
 
         $mean = round((float) $stats->mean_percent, 2);
-        $derived = $this->assessments->ratingFor($mean);
+        $derived = $this->assessments->ratingFor($mean, (int) $subInstituteId);
         $now = now();
 
         foreach ($mappings as $mapping) {

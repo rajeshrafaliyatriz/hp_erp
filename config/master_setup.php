@@ -18,6 +18,8 @@ return [
     'areas' => [
         App\Domain\MasterSetup\Areas\LeavePolicyArea::class,
         App\Domain\MasterSetup\Areas\ProbationNoticeArea::class,
+        App\Domain\MasterSetup\Areas\CapabilityScaleArea::class,
+        App\Domain\MasterSetup\Areas\TaskPrioritySlaArea::class,
     ],
 
     'rights' => [

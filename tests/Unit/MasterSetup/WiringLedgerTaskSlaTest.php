@@ -1,0 +1,300 @@
+<?php
+
+namespace Tests\Unit\MasterSetup;
+
+use App\Domain\MasterSetup\Areas\TaskPrioritySlaArea;
+use App\Domain\MasterSetup\PolicyStore;
+use App\Domain\MasterSetup\Registry\SettingDef;
+use App\Domain\MasterSetup\Resolver;
+use App\Domain\MasterSetup\Scope;
+use App\Domain\MasterSetup\SubjectFacts;
+use App\Domain\MasterSetup\Version;
+use App\Services\TaskManagement\TaskOptionSetService;
+use App\Services\TaskManagement\TaskSla;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+/**
+ * "No setting without a reader", proved by flipping, for the area Task priorities and deadlines (the twin of `WiringLedgerProbationNoticeTest`).
+ *
+ * Each setting names the `Class::method` that obeys it. This test takes each setting, sets it to two different values (through the area's own cleaning, so both are values a person could
+ * really save), SAVES each as a department's version, and then asks the lookup for a person of that department and the named reader (`TaskSla::applyDefault`, the one both create routes
+ * call) the same question twice: the answers must differ.
+ *   - a setting with no flip case fails `test_every_setting_of_the_area_has_a_flip_case`,
+ *   - a flip case whose setting no longer exists fails the same test,
+ *   - a setting whose reader ignores it fails `test_flipping_a_setting_changes_what_its_reader_does`.
+ * The two screens that call the reader are flipped the same way through their real routes (`TaskSlaCreateRoutesTest`), and the priority list's hours below.
+ *
+ * THE DATES THE FLIPS ARE WORKED ON BY HAND (Mon 4 Jan 2027, checked with a calendar function): the organisation works Monday to Friday 09:00 to 18:00, the Saturday is a half day, Sunday is off,
+ * no holiday. "Made" is Kolkata's clock.
+ */
+class WiringLedgerTaskSlaTest extends TestCase
+{
+    private const T = 10;
+
+    /** Person 1 is in department 5; the version of each flip is saved for that department, so the flip goes through the Resolver and not around it. */
+    private const PERSON = 1;
+
+    private const TODAY = '2027-01-01';
+
+    private TaskPrioritySlaArea $area;
+
+    private PolicyStore $store;
+
+    private TaskSla $sla;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        (require base_path('database/migrations/2027_01_22_100000_create_g2g_ms_policy_version_table.php'))->up();
+        DB::connection()->getPdo()->sqliteCreateFunction('FIND_IN_SET', fn ($needle, $list) => $list === null ? null : (($i = array_search((string) $needle, explode(',', (string) $list), true)) === false ? 0 : $i + 1), 2);
+
+        Schema::create('tbluser', function (Blueprint $t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->unsignedBigInteger('department_id')->nullable();
+        });
+        DB::table('tbluser')->insert(['id' => self::PERSON, 'sub_institute_id' => self::T, 'department_id' => 5]);
+        Schema::create('hrms_weekdays', function (Blueprint $t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->string('day', 50)->nullable();
+            $t->string('day_type', 50)->nullable();
+            $t->timestamp('deleted_at')->nullable();
+        });
+        Schema::create('hrms_holidays', function (Blueprint $t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id')->nullable();
+            $t->string('holiday_name', 191)->nullable();
+            $t->string('department', 191)->nullable();
+            $t->date('from_date')->nullable();
+            $t->date('to_date')->nullable();
+            $t->timestamp('deleted_at')->nullable();
+        });
+        foreach (['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as $day) {
+            DB::table('hrms_weekdays')->insert(['sub_institute_id' => self::T, 'day' => $day, 'day_type' => 'full']);
+        }
+        DB::table('hrms_weekdays')->insert([['sub_institute_id' => self::T, 'day' => 'Saturday', 'day_type' => 'half'], ['sub_institute_id' => self::T, 'day' => 'Sunday', 'day_type' => 'weekend']]);
+        Schema::create('task_management_priorities', function (Blueprint $t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('sub_institute_id');
+            $t->string('name', 100);
+            $t->unsignedInteger('sort_order')->default(50);
+            $t->unsignedInteger('sla_hours')->nullable();
+            $t->string('color', 30)->nullable();
+            $t->boolean('active')->default(true);
+        });
+
+        $facts = new class implements SubjectFacts {
+            public function many(int $tenant, array $userIds): array
+            {
+                return array_intersect_key([1 => ['department' => 5, 'category' => null]], array_flip($userIds));
+            }
+        };
+        $this->area = new TaskPrioritySlaArea();
+        $this->store = new PolicyStore();
+        $this->sla = new TaskSla(new Resolver($this->store, $facts));
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    // ── the cases ─────────────────────────────────────────────────────────────
+
+    /**
+     * setting key => [reader the setting names, value A, value B, what the reader is asked given the saved policy]
+     *
+     * @return array<string, array{0: string, 1: mixed, 2: mixed, 3: callable(array<string, mixed>): mixed}>
+     */
+    private function cases(): array
+    {
+        $applied = TaskSla::class . '::applyDefault';
+
+        // the due date and time of an Urgent task made on Mon 4 Jan 2027 at 07:30 (before opening), under what is saved for person 1
+        $beforeOpening = fn (array $clean) => $this->made('Urgent', '2027-01-04 07:30', $clean);
+        // ... made at 16:00, a quarter of an hour before nobody's closing but close enough that the night shows
+        $afternoon = fn (array $clean) => $this->made('Urgent', '2027-01-04 16:00', $clean);
+
+        $cases = [
+            'work_start' => [$applied, '09:00', '10:00', $beforeOpening],
+            'work_end' => [$applied, '18:00', '17:00', $afternoon],
+        ];
+        foreach (TaskSla::LEVELS as $key) {
+            // made at 10:00 on the Monday, so the hours are told apart on the same day
+            $cases['levels.' . $key . '.sla_hours'] = [$applied, 2, 6, fn (array $clean) => $this->made(ucfirst($key), '2027-01-04 10:00', $clean)];
+        }
+
+        return $cases;
+    }
+
+    /**
+     * Save the cleaned policy as department 5's own version (replacing any earlier flip), ask the lookup for person 1, then ask the reader for a task of that priority made at that moment.
+     *
+     * @param  array<string, mixed>  $clean
+     * @return array{0: ?string, 1: ?string}  the due date and the end time the task is given
+     */
+    private function made(string $priority, string $moment, array $clean): array
+    {
+        DB::table(PolicyStore::TABLE)->where('sub_institute_id', self::T)->delete();   // the test's own reset; the application never deletes a version
+        $this->store->append(self::T, TaskSla::AREA, Scope::DEPARTMENT, '5', Version::SET, $clean, self::TODAY, self::TODAY, null, 1);
+
+        $this->assertSame('department', $this->sla->policyFor(self::T, self::PERSON, self::TODAY)['source'], 'the flipped version is read through the department level');
+
+        $columns = $this->sla->applyDefault(self::T, self::PERSON, $priority, ['task_date' => null, 'time_start' => null, 'time_end' => null], CarbonImmutable::parse($moment, 'Asia/Kolkata'));
+
+        return [$columns['task_date'], $columns['time_end']];
+    }
+
+    /**
+     * The policy a flip starts from (Urgent has 4 hours, the other levels have 6, 8 and 12, nothing else), with the one setting under test set to `$value`, cleaned by the area itself so
+     * only values a person could really save are ever used.
+     *
+     * @return array<string, mixed>
+     */
+    private function cleanWith(string $key, mixed $value): array
+    {
+        $payload = ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => ['urgent' => ['sla_hours' => 4], 'high' => ['sla_hours' => 8], 'medium' => ['sla_hours' => 12], 'low' => ['sla_hours' => 24]]];
+        if ($key === 'work_start' || $key === 'work_end') {
+            $payload[$key] = $value;
+        } else {
+            [, $level] = explode('.', $key);
+            $payload['levels'][$level]['sla_hours'] = $value;
+        }
+
+        return $this->area->normalise(self::T, $payload);
+    }
+
+    // ── the tests ─────────────────────────────────────────────────────────────
+
+    public function test_every_setting_of_the_area_has_a_flip_case(): void
+    {
+        $declared = array_map(static fn (SettingDef $s) => $s->key, $this->area->settings());
+        $cased = array_keys($this->cases());
+
+        sort($declared);
+        sort($cased);
+
+        $this->assertSame($declared, $cased, 'a setting added to the area needs a flip case here (and a reader); a flip case for a setting that is gone must go');
+    }
+
+    public function test_each_flip_goes_through_a_reader_the_setting_names_and_that_reader_exists(): void
+    {
+        $byKey = [];
+        foreach ($this->area->settings() as $setting) {
+            $byKey[$setting->key] = $setting;
+        }
+
+        foreach ($this->cases() as $key => [$reader]) {
+            $this->assertContains($reader, $byKey[$key]->readers, "{$key} is flipped through {$reader}, which it must name as its reader");
+            [$class, $method] = explode('::', $reader);
+            $this->assertTrue(method_exists($class, $method), "the reader {$reader} of {$key} exists");
+        }
+    }
+
+    public function test_every_reader_a_setting_names_exists_including_the_two_screens_that_obey_it(): void
+    {
+        $named = [];
+        foreach ($this->area->settings() as $setting) {
+            $this->assertNotSame([], $setting->readers, "{$setting->key} names a reader");
+            foreach ($setting->readers as $reader) {
+                $this->assertTrue(TaskPrioritySlaArea::readerExists($reader), "{$reader} exists");
+                $named[] = $reader;
+            }
+        }
+
+        $this->assertContains('App\Http\Controllers\Api\TaskManagement\LegacyTaskController::store', $named, 'the Create Task modal\'s route is a named reader');
+        $this->assertContains('App\Http\Controllers\Api\TaskManagement\MyTasksController::quickAdd', $named, 'the quick add (My Tasks and the calendar) is a named reader');
+        $this->assertContains('App\Services\TaskManagement\TaskOptionSetService::priorities', $named, 'the priority list is a named reader of the hours');
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function settingKeys(): array
+    {
+        $out = [];
+        foreach ((new TaskPrioritySlaArea())->settings() as $setting) {
+            $out[$setting->key] = [$setting->key];
+        }
+
+        return $out;
+    }
+
+    #[DataProvider('settingKeys')]
+    public function test_flipping_a_setting_changes_what_its_reader_does(string $key): void
+    {
+        [, $a, $b, $observe] = $this->cases()[$key];
+
+        $withA = $observe($this->cleanWith($key, $a));
+        $withB = $observe($this->cleanWith($key, $b));
+
+        $this->assertNotEquals($withA, $withB, "setting {$key} to " . json_encode($a) . ' or ' . json_encode($b) . ' gives the same answer: nothing reads it');
+    }
+
+    public function test_the_answers_of_the_flips_are_the_hand_worked_dates(): void
+    {
+        $answer = fn (string $key, mixed $value) => $this->cases()[$key][3]($this->cleanWith($key, $value));
+
+        // made Mon 4 Jan 07:30, before opening, Urgent 4 hours: the clock starts at opening, 09:00 + 4 hours is 13:00; opening at 10:00 gives 14:00
+        $this->assertSame(['2027-01-04', '13:00'], $answer('work_start', '09:00'));
+        $this->assertSame(['2027-01-04', '14:00'], $answer('work_start', '10:00'));
+
+        // made Mon 4 Jan 16:00, Urgent 4 hours: 2 hours of Monday, Tue 5 Jan 09:00 + 2 hours = 11:00; closing at 17:00 leaves 1 hour on Monday and Tue 09:00 + 3 hours = 12:00
+        $this->assertSame(['2027-01-05', '11:00'], $answer('work_end', '18:00'));
+        $this->assertSame(['2027-01-05', '12:00'], $answer('work_end', '17:00'));
+
+        // made Mon 4 Jan 10:00: 2 hours is 12:00 and 6 hours is 16:00, whichever level it is
+        foreach (TaskSla::LEVELS as $level) {
+            $this->assertSame(['2027-01-04', '12:00'], $answer("levels.{$level}.sla_hours", 2), $level);
+            $this->assertSame(['2027-01-04', '16:00'], $answer("levels.{$level}.sla_hours", 6), $level);
+        }
+    }
+
+    public function test_having_hours_and_having_none_are_different_answers(): void
+    {
+        $observe = $this->cases()['levels.low.sla_hours'][3];
+
+        $this->assertSame(['2027-01-04', '12:00'], $observe($this->cleanWith('levels.low.sla_hours', 2)));
+        $this->assertSame([null, null], $observe($this->cleanWith('levels.low.sla_hours', null)), 'no hours: no due date is filled in');
+    }
+
+    public function test_the_same_value_gives_the_same_answer_so_a_difference_is_the_settings(): void
+    {
+        foreach ($this->cases() as $key => [, $a, , $observe]) {
+            $this->assertEquals($observe($this->cleanWith($key, $a)), $observe($this->cleanWith($key, $a)), "{$key}: the reader is steady for one value");
+        }
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function levelKeys(): array
+    {
+        return ['urgent' => ['urgent'], 'high' => ['high'], 'medium' => ['medium'], 'low' => ['low']];
+    }
+
+    #[DataProvider('levelKeys')]
+    public function test_flipping_a_levels_hours_changes_the_hours_the_priority_list_shows(string $level): void
+    {
+        $shown = function (int $hours) use ($level): ?int {
+            DB::table(PolicyStore::TABLE)->where('sub_institute_id', self::T)->delete();
+            $this->store->append(self::T, TaskSla::AREA, Scope::ORGANISATION, '', Version::SET, $this->cleanWith('levels.' . $level . '.sla_hours', $hours), self::TODAY, self::TODAY, null, 1);
+            Carbon::setTestNow('2027-01-04 10:30:00');
+
+            foreach ((new TaskOptionSetService())->priorities(self::T) as $priority) {
+                if (strtolower($priority['name']) === $level) {
+                    return $priority['sla_hours'];
+                }
+            }
+
+            return -1;
+        };
+
+        $this->assertSame(3, $shown(3), 'the list shows the hours the organisation wrote');
+        $this->assertSame(30, $shown(30));
+    }
+}

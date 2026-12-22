@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Competency\Concerns\ResolvesCompetencyContext;
 use App\Http\Controllers\Controller;
 use App\Services\Competency\AssessmentScoringService;
 use App\Services\Competency\AssessmentOptionNormalizer;
+use App\Services\Competency\CapabilityScale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -434,9 +435,10 @@ class AssessmentReviewController extends Controller
             'status' => 1,
             'data'   => $rows,
             // The thresholds that produced every proposed_rating, so a reviewer
-            // can see what the number MEANS rather than trusting it.
-            'bands'  => AssessmentScoringService::RATING_BANDS,
-            'min_questions_to_propose' => AssessmentScoringService::MIN_QUESTIONS_TO_PROPOSE,
+            // can see what the number MEANS rather than trusting it. The
+            // organisation's own (Master Setup > Capability scale and scoring).
+            'bands'  => $this->scoring->publishedBands($sid),
+            'min_questions_to_propose' => app(CapabilityScale::class)->minQuestions($sid),
             'empty_is_expected' => $rows->isEmpty(),
             'empty_reason' => 'No assessment result is currently proposing a rating change.',
         ]);

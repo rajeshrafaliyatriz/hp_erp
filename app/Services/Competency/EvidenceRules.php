@@ -36,24 +36,21 @@ final class EvidenceRules
     public const KEY_TASK_NO_LEVEL = 'task_no_link_level';
     public const KEY_TASK_LEVEL = 'task_verified_level';
 
-    /** The fewest marked questions before an assessment may suggest a level at all (one question is a coin toss, as in QuizScoringService). */
-    public const MIN_QUESTIONS = 2;
+    /**
+     * The fewest marked questions before an assessment may suggest a level at all (one question is a coin toss, as in QuizScoringService). The DEFAULT: an organisation's own number
+     * comes in as `$fact['min_questions']` (see forAssessment).
+     */
+    public const MIN_QUESTIONS = CapabilityScale::DEFAULT_MIN_QUESTIONS;
 
     /**
-     * Percent -> the 1-5 band the rest of the module uses (AssessmentScoringService::RATING_BANDS). Duplicated as a literal on purpose: this class stays pure and the bands are the
-     * module's published scale (90 / 75 / 60 / 40).
+     * Percent -> the 1-5 band the rest of the module uses. This class stays pure: the bands come in as an argument (an organisation's own, from CapabilityScale::for) and, with none,
+     * are the module's default scale (90 / 75 / 60 / 40, CapabilityScale::DEFAULT_BANDS). The one function that turns a percent into a level is CapabilityScale::ratingFor, also pure.
+     *
+     * @param  array<int|string, int|float>|null  $bands  level (5 to 2) => the percent where it starts
      */
-    private const BANDS = [5 => 90.0, 4 => 75.0, 3 => 60.0, 2 => 40.0, 1 => 0.0];
-
-    public static function scoreBand(float $percent): int
+    public static function scoreBand(float $percent, ?array $bands = null): int
     {
-        foreach (self::BANDS as $level => $min) {
-            if ($percent >= $min) {
-                return $level;
-            }
-        }
-
-        return 1;
+        return CapabilityScale::ratingFor($percent, $bands ?? CapabilityScale::DEFAULT_BANDS);
     }
 
     /** min(level, the organisation's cap, 4). A missing, zero or negative level is no level. */
@@ -71,13 +68,18 @@ final class EvidenceRules
     /**
      * A passed assessment on a course, for ONE mapped competency.
      *
+     * `min_questions` and `bands` are the organisation's scale (CapabilityScale::for); left out they are today's defaults (2 questions, 90 / 75 / 60 / 40), so a caller that does not
+     * know about Master Setup behaves exactly as before.
+     *
      * @param  array<string, mixed>  $settings  EvidenceSettings::for()
-     * @param  array{passed:bool, awaiting_review?:int, pass_mark?:?int, percent?:?float, questions?:int, course_level?:?int, required_level?:?int, course_auto_apply?:bool, competency_usable?:bool}  $fact
+     * @param  array{passed:bool, awaiting_review?:int, pass_mark?:?int, percent?:?float, questions?:int, course_level?:?int, required_level?:?int, course_auto_apply?:bool, competency_usable?:bool, min_questions?:int, bands?:array<int, float>}  $fact
      * @return array{level:?int, proposal_level:?int, mode:string, rule_key:string, note:string}
      */
     public static function forAssessment(array $settings, array $fact): array
     {
         $mode = (string) ($settings[EvidenceSettings::MODE] ?? 'proposal');
+        $minQuestions = isset($fact['min_questions']) ? max(1, (int) $fact['min_questions']) : self::MIN_QUESTIONS;
+        $bands = is_array($fact['bands'] ?? null) ? $fact['bands'] : null;
         $none = fn (string $key, string $note, string $effective = 'off') => ['level' => null, 'proposal_level' => null, 'mode' => $effective, 'rule_key' => $key, 'note' => self::fit($note)];
 
         if (! ($fact['passed'] ?? false)) {
@@ -92,8 +94,8 @@ final class EvidenceRules
         if (! ($fact['competency_usable'] ?? true)) {
             return $none(self::KEY_NOT_USABLE, 'The competency is archived or not approved, so the result records no level.');
         }
-        if ((int) ($fact['questions'] ?? self::MIN_QUESTIONS) < self::MIN_QUESTIONS || ($fact['percent'] ?? null) === null) {
-            return $none(self::KEY_TOO_FEW_QUESTIONS, 'Fewer than two questions were marked, which is too few to suggest a level.');
+        if ((int) ($fact['questions'] ?? $minQuestions) < $minQuestions || ($fact['percent'] ?? null) === null) {
+            return $none(self::KEY_TOO_FEW_QUESTIONS, 'Fewer than ' . self::questionsMarked($minQuestions) . ' marked, which is too few to suggest a level.');
         }
         if ($mode === 'off') {
             return $none(self::KEY_MODE_OFF, 'Assessments are set to record evidence only, so no level is suggested or written.');
@@ -102,7 +104,7 @@ final class EvidenceRules
         $effective = ($mode === 'automatic' || ! empty($fact['course_auto_apply'])) ? 'automatic' : 'proposal';
         $percent = (float) $fact['percent'];
         $courseLevel = isset($fact['course_level']) && (int) $fact['course_level'] > 0 ? (int) $fact['course_level'] : null;
-        $band = self::scoreBand($percent);
+        $band = self::scoreBand($percent, $bands);
         $requiredLevel = isset($fact['required_level']) && (int) $fact['required_level'] > 0
             ? (int) $fact['required_level']
             : null;
@@ -213,6 +215,14 @@ final class EvidenceRules
     public static function fit(string $text): string
     {
         return mb_strlen($text) > 191 ? mb_substr($text, 0, 188) . '...' : $text;
+    }
+
+    /** "two questions were" (today's minimum, worded exactly as before), "one question was", "ten questions were": the number is spelled out up to ten, the most an organisation can ask for. */
+    private static function questionsMarked(int $n): string
+    {
+        $words = [1 => 'one', 2 => 'two', 3 => 'three', 4 => 'four', 5 => 'five', 6 => 'six', 7 => 'seven', 8 => 'eight', 9 => 'nine', 10 => 'ten'];
+
+        return ($words[$n] ?? (string) $n) . ' ' . ($n === 1 ? 'question was' : 'questions were');
     }
 
     private static function pct(float $percent): string

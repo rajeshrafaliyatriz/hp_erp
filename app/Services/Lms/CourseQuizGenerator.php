@@ -345,9 +345,14 @@ class CourseQuizGenerator
         return $out;
     }
 
-    /** The bands a score maps onto, so the caller can explain the consequence. */
-    public function bands(): array
+    /**
+     * The bands a score maps onto, so the caller can explain the consequence. With an organisation, THAT organisation's bands (Master Setup > Capability scale and scoring);
+     * with none, today's defaults.
+     */
+    public function bands(?int $tenantId = null): array
     {
-        return AssessmentScoringService::RATING_BANDS;
+        return $tenantId === null
+            ? AssessmentScoringService::RATING_BANDS
+            : app(AssessmentScoringService::class)->publishedBands($tenantId);
     }
 }

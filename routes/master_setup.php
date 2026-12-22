@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Leave\LeaveEncashmentApiController;
 use App\Http\Controllers\Api\MasterSetup\MasterSetupController;
 use App\Http\Controllers\Api\Offboarding\NoticeDefaultController;
+use App\Http\Controllers\Api\TaskManagement\SlaDefaultController;
 use App\Http\Middleware\AiAuth;
 use App\Http\Middleware\AiContextHydrator;
 use App\Http\Middleware\AiRateLimit;
@@ -79,4 +80,21 @@ Route::prefix('api/offboarding')
     ->middleware(['api', 'subject:hr_elevated'])
     ->group(function () {
         Route::get('/notice-default', [NoticeDefaultController::class, 'show'])->name('offboarding.notice-default');
+    });
+
+/*
+|--------------------------------------------------------------------------
+| The due time of one priority for one person (Track 7B, 22 Dec 2026): GET /api/task-management/sla-default
+|--------------------------------------------------------------------------
+|
+| What Master Setup > Task priorities and deadlines says about ONE priority for ONE person at one moment: the working hours it is given, the due date and time a task made then would get,
+| and the level of the organisation it came from. The Create Task modal asks it when a priority is picked, so the date it shows before the task is made is the one the task gets (the same
+| `TaskSla` call fills a new task in). It is a Task Management READ, so it carries the middleware of the other reads under `/task-management` in routes/api.php (`task.sanitize`, no
+| role gate: `GET /task-management/priorities` is the same); it is declared HERE, with the area it belongs to, because routes/api.php is a shared file. The controller resolves the caller and
+| the organisation from the token and answers "not found" for a person of another organisation. Its existence is one of the readers the area names.
+*/
+Route::prefix('api/task-management')
+    ->middleware(['api', 'task.sanitize'])
+    ->group(function () {
+        Route::get('/sla-default', [SlaDefaultController::class, 'show'])->name('task-management.sla-default');
     });
