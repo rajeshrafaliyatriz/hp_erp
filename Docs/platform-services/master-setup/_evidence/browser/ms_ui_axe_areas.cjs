@@ -14,6 +14,7 @@ const ALL = [
   { name: 'documents', module: 'crm', title: 'Document numbers', ready: process.env.MS_DOCS_READY || 'Invoices' },
   { name: 'loss', module: 'crm', title: 'Loss reasons', ready: 'Reasons a deal can be lost' },
   { name: 'terms', module: 'crm', title: 'Quote and invoice terms', ready: 'Quotes are valid for' },
+  { name: 'grades', module: 'talent', title: 'Designations and grades', ready: 'Grades, in order' },
 ]
 const wanted = process.argv.slice(3)
 const AREAS = ALL.filter((a) => (wanted.length ? wanted : ['task', 'capability']).includes(a.name))

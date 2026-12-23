@@ -6,6 +6,7 @@
  *   MS_WEB=...                   node ms_ui_area.cjs credential <who> <expiring days> <reminders e.g. 60,14>
  *   MS_WEB=...                   node ms_ui_area.cjs hiring <who> Screened=Short-listed Interview=Meeting Hired=Joined      (Step=Word pairs; an empty word clears that box)
  *   MS_WEB=...                   node ms_ui_area.cjs outreach <who> <daily|none> <per contact|none> <quiet from HH:MM|none> <quiet until HH:MM>
+ *   MS_WEB=...                   node ms_ui_area.cjs grades <who> example   OR   rows=G1:Trainee|G2:Executive|G3:Manager
  *   MS_WEB=...                   node ms_ui_area.cjs terms <who> <quote days|none> <payment days|none>
  *   MS_WEB=...                   node ms_ui_area.cjs loss <who> [example] [labels=Price too high|Competitor won] [required=yes|no]
  *   MS_WEB=...                   node ms_ui_area.cjs documents <who> example      OR   invoice=series,TAX,6,no quote=random order=series,SO,5,yes sep=-
@@ -31,6 +32,7 @@ const AREAS = {
   documents: { module: 'crm', title: 'Document numbers', ready: 'Numbering' },
   loss: { module: 'crm', title: 'Loss reasons', ready: 'Reasons a deal can be lost' },
   terms: { module: 'crm', title: 'Quote and invoice terms', ready: 'Quotes are valid for' },
+  grades: { module: 'talent', title: 'Designations and grades', ready: 'Grades, in order' },
 }
 
 ;(async () => {
@@ -103,6 +105,22 @@ const AREAS = {
         await page.getByLabel('Do not send from', { exact: true }).fill(from)
         await page.getByLabel('Do not send until', { exact: true }).fill(until)
       }
+      }
+    } else if (which === 'grades') {
+      // rest: `example` (the server's own ladder) OR  rows=G1:Trainee|G2:Executive|G3:Manager   (grade:designation; the designation may be empty)
+      step = 'set the ladder'
+      if (rest[0] === 'example') {
+        await page.getByRole('button', { name: /^Start from an example/ }).click()
+        await page.waitForTimeout(500)
+      } else {
+        const rows = rest.find((x) => x.startsWith('rows=')).slice(5).split('|').map((x) => x.split(':'))
+        const boxes = () => page.locator('input[aria-label^="Grade "]').count()
+        while ((await boxes()) < rows.length) { await page.getByRole('button', { name: 'Add a grade' }).click(); await page.waitForTimeout(250) }
+        for (let i = 0; i < rows.length; i++) {
+          await page.getByLabel('Grade ' + (i + 1), { exact: true }).fill(rows[i][0])
+          await page.getByLabel('Designation of ' + rows[i][0], { exact: true }).fill(rows[i][1] || '')
+        }
+        while ((await boxes()) > rows.length) { await page.getByRole('button', { name: /^Remove / }).last().click(); await page.waitForTimeout(250) }
       }
     } else if (which === 'terms') {
       // rest: <quote days|none> <payment days|none>
@@ -186,7 +204,7 @@ const AREAS = {
     if (!(await waitText(page, 'Saved.', 60000))) throw new Error('no "Saved." line after Save; screen: ' + (await lines(page, 0, 30)))
     await settle(page)
     await shot(page, '4-saved')
-    console.log('SAVED: ' + (await text(page, 4000)).split(NL).filter((l) => /Saved\.|working|Working|task|Task|Level|level|score|called|steps|messages|Messages|quiet|numbered|Next |financial year|random code|Reason|reason|valid|due|Expired|quote/.test(l)).slice(0, 14).join(' | ').slice(0, 1200))
+    console.log('SAVED: ' + (await text(page, 4000)).split(NL).filter((l) => /Saved\.|working|Working|task|Task|Level|level|score|called|steps|messages|Messages|quiet|numbered|Next |financial year|random code|Reason|reason|valid|due|Expired|quote|grade|Grade|ladder/.test(l)).slice(0, 14).join(' | ').slice(0, 1200))
   } catch (e) {
     console.log(`ERROR at "${step}": ` + String(e).slice(0, 600))
     try { await shot(page, 'error') } catch (e2) { /* ignore */ }
