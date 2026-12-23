@@ -1,0 +1,17 @@
+BASELINE (unmutated): exit 0, tests 108, fail 0
+KILLED     0 the server flag is ignored: every review offers the button (tests 108, fail 7)
+KILLED     1 a draft flag travels with the words (tests 108, fail 1)
+KILLED     2 everything counts as a change (tests 108, fail 14)
+KILLED     3 a 403 is not recognised as "closed" (tests 108, fail 7)
+KILLED     4 a saved rating that is not a whole point is not offered (tests 108, fail 4)
+KILLED     5 the comments limit is one more than the server takes (tests 108, fail 6)
+KILLED     6 Escape on the open choices closes the whole sheet again (tests 108, fail 4)
+KILLED     7 the sheet can be closed while a save is on its way (tests 108, fail 1)
+KILLED     8 a refused save does not ask the list again (tests 108, fail 2)
+KILLED     9 Save is on although nothing changed (tests 108, fail 3)
+KILLED    10 the red tint is back behind the red text (tests 108, fail 2)
+KILLED    11 a manager's rating travels with the self-review (tests 108, fail 6)
+KILLED    12 after a save the list is not asked again (tests 108, fail 2)
+KILLED    13 the button that opened the sheet is not remembered (tests 108, fail 8)
+KILLED    14 the button is offered on every row (tests 108, fail 6)
+survivors: 0 | every file restored byte for byte

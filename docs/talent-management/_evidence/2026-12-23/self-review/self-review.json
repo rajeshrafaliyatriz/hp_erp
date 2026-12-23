@@ -1,0 +1,366 @@
+{
+  "label": "self-review",
+  "viewport": "1280x900",
+  "checks": [
+    {
+      "name": "the two seeded reviews exist",
+      "ok": true,
+      "detail": {
+        "idTen": 170,
+        "idThree": 171
+      }
+    },
+    {
+      "name": "a review at the self-review stage with nothing saved says \"Write your self-review\"",
+      "ok": true,
+      "detail": {
+        "heading": "E2E self-review check (10 points)",
+        "buttons": [
+          "Write your self-review"
+        ]
+      }
+    },
+    {
+      "name": "the 3-point review with words saved says \"Edit your self-review\"",
+      "ok": true,
+      "detail": {
+        "heading": "E2E self-review check (3 points)",
+        "buttons": [
+          "Edit your self-review"
+        ]
+      }
+    },
+    {
+      "name": "a review past the self-review stage has no button",
+      "ok": true,
+      "detail": [
+        {
+          "heading": "FY2026 Mid-Year Review",
+          "buttons": []
+        }
+      ]
+    },
+    {
+      "name": "title and sentence",
+      "ok": true,
+      "detail": "Your self-review Rate your own work for E2E self-review check (10 points). Your manager reads it when your review moves on to them. Your rating Choose a rating Your comments 0 of 5,000 characters Canc"
+    },
+    {
+      "name": "Cancel is on; Save is off while nothing is changed",
+      "ok": true
+    },
+    {
+      "name": "a 10-point cycle offers ten choices, the ends worded",
+      "ok": true,
+      "detail": [
+        "1 (lowest)",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10 (highest)"
+      ]
+    },
+    {
+      "name": "Escape on the open choices closes only the choices, the sheet stays and asks nothing",
+      "ok": true
+    },
+    {
+      "name": "and the choices really are closed, focus back on the rating box",
+      "ok": true,
+      "detail": {
+        "expanded": "false",
+        "focus": {
+          "tag": "button",
+          "role": "combobox",
+          "name": "Your rating",
+          "heading": "",
+          "indicator": true
+        }
+      }
+    },
+    {
+      "name": "axe+size: sheet-open",
+      "ok": true,
+      "detail": {
+        "name": "sheet-open",
+        "axe": [],
+        "scopeIs": "dialog",
+        "overflowX": 0,
+        "controls": 5,
+        "smallTargets": [],
+        "offscreen": [],
+        "seriousOrCritical": []
+      }
+    },
+    {
+      "name": "the sheet is gone, no question asked",
+      "ok": true
+    },
+    {
+      "name": "focus is on the button that opened it, in that review's row",
+      "ok": true,
+      "detail": {
+        "tag": "button",
+        "role": "",
+        "name": "Write your self-review",
+        "heading": "E2E self-review check (10 points)",
+        "indicator": true
+      }
+    },
+    {
+      "name": "Save is on once something changed",
+      "ok": true
+    },
+    {
+      "name": "with words typed, Escape on the open choices still only closes the choices (no question)",
+      "ok": true
+    },
+    {
+      "name": "the question is \"Discard your changes?\"",
+      "ok": true,
+      "detail": "Discard your changes? What you changed in your self-review has not been saved. Cancel Discard changes"
+    },
+    {
+      "name": "axe+size: discard-question",
+      "ok": true,
+      "detail": {
+        "name": "discard-question",
+        "axe": [],
+        "scopeIs": "alertdialog",
+        "overflowX": 0,
+        "controls": 2,
+        "smallTargets": [],
+        "offscreen": [],
+        "seriousOrCritical": []
+      }
+    },
+    {
+      "name": "Cancel on the question keeps the sheet and every word",
+      "ok": true
+    },
+    {
+      "name": "and puts focus back on the sheet's Cancel, which asked",
+      "ok": true,
+      "detail": {
+        "tag": "button",
+        "role": "",
+        "name": "Cancel",
+        "heading": "",
+        "indicator": true
+      }
+    },
+    {
+      "name": "Escape asks the same question",
+      "ok": true
+    },
+    {
+      "name": "Discard closes the sheet and focus lands on the opener, not on the Cancel that asked",
+      "ok": true,
+      "detail": {
+        "tag": "button",
+        "role": "",
+        "name": "Write your self-review",
+        "heading": "E2E self-review check (10 points)",
+        "indicator": true
+      }
+    },
+    {
+      "name": "nothing was sent",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "while it is saved the button says Saving…",
+      "ok": true,
+      "detail": "Saving… seen"
+    },
+    {
+      "name": "and Escape does not close the sheet while it is being saved",
+      "ok": true
+    },
+    {
+      "name": "one PUT to that review with exactly self_rating and self_comments, answered 200",
+      "ok": true,
+      "detail": {
+        "method": "PUT",
+        "url": "/api/performance/reviews/170",
+        "body": {
+          "self_rating": 7,
+          "self_comments": "Delivered the self-review check on time."
+        },
+        "status": 200
+      }
+    },
+    {
+      "name": "a plain notice says it was saved",
+      "ok": true
+    },
+    {
+      "name": "focus is back on the opener, which now says Edit your self-review",
+      "ok": true,
+      "detail": {
+        "tag": "button",
+        "role": "",
+        "name": "Edit your self-review",
+        "heading": "E2E self-review check (10 points)",
+        "indicator": true
+      }
+    },
+    {
+      "name": "the row shows what was saved",
+      "ok": true,
+      "detail": "E2E self-review check (10 points) Due 2 Jan 2027 Waiting for your self-review Your manager Scholar Clone Your rating 7.0 Your comments: Delivered the self-review check on time. Edit your self-review"
+    },
+    {
+      "name": "the box shows the rating HR keyed, as it was",
+      "ok": true,
+      "detail": "2.4"
+    },
+    {
+      "name": "three points plus the keyed one, in order",
+      "ok": true,
+      "detail": [
+        "1 (lowest)",
+        "2",
+        "2.4",
+        "3 (highest)"
+      ]
+    },
+    {
+      "name": "the sheet is still open after Escape on the choices, Save still off",
+      "ok": true
+    },
+    {
+      "name": "the keyed rating goes back unchanged",
+      "ok": true,
+      "detail": {
+        "method": "PUT",
+        "url": "/api/performance/reviews/171",
+        "body": {
+          "self_rating": 2.4,
+          "self_comments": "Written by HR from a paper form. Confirmed by me."
+        },
+        "status": 200
+      }
+    },
+    {
+      "name": "focus moves into the sheet and Tab walks rating, comments, Cancel, Close and round again",
+      "ok": true,
+      "detail": {
+        "first": "button:Your rating",
+        "names": [
+          "textarea:Your comments",
+          "button:Cancel",
+          "button:Close",
+          "button:Your rating"
+        ]
+      }
+    },
+    {
+      "name": "every stop has a visible focus indicator",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "the rating can be chosen with the keyboard alone",
+      "ok": true,
+      "detail": "1 (lowest)"
+    },
+    {
+      "name": "Escape closes it (after the discard question, since a rating was chosen) and focus is on the opener",
+      "ok": true,
+      "detail": {
+        "tag": "button",
+        "role": "",
+        "name": "Edit your self-review",
+        "heading": "E2E self-review check (10 points)",
+        "indicator": true
+      }
+    },
+    {
+      "name": "the top says it is closed, in the server's words, and the PUT was a 403",
+      "ok": true,
+      "detail": "Your self-review Rate your own work for E2E self-review check (10 points). Your manager reads it when your review moves on to them. Your self-review is closed: your manager has your review now. Your rating 7 Your comments Delivered the self-review check on tim"
+    },
+    {
+      "name": "what was saved is shown read only, and what was typed is kept in a box that cannot be edited",
+      "ok": true
+    },
+    {
+      "name": "the only action is Close",
+      "ok": true
+    },
+    {
+      "name": "axe+size: closed-403",
+      "ok": true,
+      "detail": {
+        "name": "closed-403",
+        "axe": [],
+        "scopeIs": "dialog",
+        "overflowX": 0,
+        "controls": 3,
+        "smallTargets": [],
+        "offscreen": [],
+        "seriousOrCritical": []
+      }
+    },
+    {
+      "name": "the list behind was asked again: that review no longer offers the button",
+      "ok": true
+    },
+    {
+      "name": "closing asks nothing, and focus is on that review's heading (its button is gone)",
+      "ok": true,
+      "detail": {
+        "tag": "h3",
+        "role": "",
+        "name": "E2E self-review check (10 points)",
+        "heading": "E2E self-review check (10 points)",
+        "indicator": false
+      }
+    },
+    {
+      "name": "no failed request other than the one refused save (403)",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "puts": [
+    {
+      "method": "PUT",
+      "url": "/api/performance/reviews/170",
+      "body": {
+        "self_rating": 7,
+        "self_comments": "Delivered the self-review check on time."
+      },
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "url": "/api/performance/reviews/171",
+      "body": {
+        "self_rating": 2.4,
+        "self_comments": "Written by HR from a paper form. Confirmed by me."
+      },
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "url": "/api/performance/reviews/170",
+      "body": {
+        "self_rating": 7,
+        "self_comments": "Delivered the self-review check on time. One more sentence typed after the manager took the review."
+      },
+      "status": 403
+    }
+  ],
+  "problems": [
+    "console: Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  ],
+  "reloads": 0
+}

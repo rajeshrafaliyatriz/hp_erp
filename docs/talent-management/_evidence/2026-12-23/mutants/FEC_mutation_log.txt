@@ -1,0 +1,16 @@
+[2026-12-23T10:35:02.043Z] start: sha256 038363b2c85a1c0d0fcac27e130cc14f32477e67c20297b08ed8b469d3edb94b  lib/talent/my-self-review.ts
+[2026-12-23T10:35:02.044Z] start: sha256 a3beec7a9fda821bce49f3a8620adf4fb50eaf918edd99be06dbaaa15013e18c  components/domain/talent/performance/my-performance.tsx
+[2026-12-23T10:35:02.045Z] start: sha256 5cbbdd8a4b6841693ef083668f2d42d2236dcc1ff0250c0f1eb0102b6ebf5495  services/talent/performance.ts
+[2026-12-23T10:35:02.045Z] start: sha256 3c04ce82de4d487844bf944fe7b67c62951fac9cfce2a77e06d88dd0946b1ed3  components/domain/talent/performance/my-self-review-sheet.tsx
+[2026-12-23T10:35:02.046Z] start: sha256 5a4251d57899f41bd60453dc01ef5a1f2c853203185f121f1ff8c270e7252293  hooks/use-my-performance.ts
+[2026-12-23T10:35:50.874Z] M22 [killed] tests 79, fail 1, 49s :: has a box that stops at 5,000 and a count that follows the typing
+[2026-12-23T10:36:33.128Z] M23 [killed] tests 79, fail 2, 42s :: says it beside the box and does not send when there is one character more | opens a comment saved from before the limit with the sentence beside it, and Save off until it is shortened
+[2026-12-23T10:37:09.797Z] M26 [killed] tests 79, fail 30, 37s :: says what it is for, and has a rating and comments with labels that point at them, Save off and Cancel on | starts as what is saved: the rating chosen, the comments in the box, and the button says Edit | shows that saved rating as it was keyed, and sends it back unchanged when only the comments change | shows a rating above the scale as its own choice instead of changing it without telling, and the server refuses it beside the rating | (+26 more)
+[2026-12-23T10:38:17.629Z] M44 [killed] tests 79, fail 1, 68s :: takes the notice away when the person opens the sheet again
+[2026-12-23T10:38:57.691Z] M45 [killed] tests 79, fail 2, 40s :: sends exactly self_rating and self_comments: numbers, trimmed words, null for nothing | a rating alone is a self-review, and so are comments alone: the other field goes as null
+[2026-12-23T10:39:43.228Z] M46 [killed] tests 79, fail 1, 46s :: is what the server sent from 3 to 10, and 5 for anything else
+[2026-12-23T10:40:32.719Z] M48 [killed] tests 79, fail 2, 49s :: words a saved rating the way the list does, or says there is none | a 403 says the self-review is closed at the top, and the sheet then shows what is saved, read only, with a Close button
+[2026-12-23T10:41:20.933Z] M49 [killed] tests 79, fail 4, 48s :: says Write until a rating or some comments are saved, then Edit | shows one button on exactly the reviews that say can_self_review is true, and none on any other | has nothing to ask about after the words are put back as they were | opens a comment saved from before the limit with the sentence beside it, and Save off until it is shortened
+[2026-12-23T10:42:07.813Z] M51 [killed] tests 79, fail 1, 47s :: closing the closed sheet does not ask about what was typed, and puts focus on the review, whose button is gone
+[2026-12-23T10:42:59.916Z] M52 [killed] tests 79, fail 1, 52s :: tells a screen reader which review a button is for, and that it opens a dialog
+[2026-12-23T10:42:59.922Z] finished: every file is byte-identical to the original (sha256 equal)
