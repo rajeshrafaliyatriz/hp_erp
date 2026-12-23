@@ -1,0 +1,6 @@
+KILLED    0 everyone is offered New template -> []
+KILLED    1 the right is read from nowhere: every signed-in role writes -> []
+KILLED    2 a read-only role is still given Save -> []
+KILLED    3 a read-only role can type into the letter -> ['auditor may read the templates but is not offered "New template", and the sheet is a read-', 'executive may read the templates but is not offered "New template", and the sheet is a rea']
+KILLED    4 a read-only role is still given the formatting toolbar -> []
+survivors: 0

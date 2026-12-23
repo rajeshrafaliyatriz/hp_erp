@@ -1,0 +1,55 @@
+M01 A1/A3 KILLED restored | reviewIsHeldBack() never holds anything back (the rule off everywhere)
+M02 A1 KILLED restored | review_history is not masked
+M03 A1 KILLED restored | activity entries keep the changes of a held-back review
+M04 A1 KILLED restored | audit entries with nothing left to show stay on the audit trail
+M05 A1 KILLED restored | calibration entries stay in the subject's feed
+M06 A1 KILLED restored | narrative() sends the manager rating of the goals
+M07 A1 KILLED restored | goals list sends the manager rating and comment
+M08 A1 KILLED restored | a goal that belongs to no review is held back too
+M09 A1 KILLED restored | withoutHeldBackChanges() removes nothing
+M10 A2 KILLED restored | an own unfinished review matches a rating filter
+M11 A2 KILLED restored | the sort follows the hidden rating
+M12 A2 KILLED restored | a completed review of their own is hidden from the filter and the sort too
+M13 A3 KILLED restored | a manager or department head is no longer held back from their own review (the old rule)
+M14 A3 KILLED restored | HR, executives and auditors are held back from their own review too
+M15 A4 KILLED restored | notes and attachments are open to any employee of the tenant again
+M16 A4 KILLED restored | attachments() ignores the refusal
+M17 A4 KILLED restored | notes() ignores the refusal
+M18 A4 KILLED restored | every visibility is readable
+M19 A4 KILLED restored | the person the review is about reads the manager notes
+M20 A4 KILLED restored | an author no longer reads their own private note
+M21 A4 KILLED restored | auditors and executives cannot read notes and attachments
+M22 A4 KILLED restored | notes() counts the notes the caller may not read
+M23 A4 KILLED restored | show() counts the notes the caller may not read
+M24 A4 KILLED restored | a removed review can still be read
+M25 A5 KILLED restored | appraisals list sends the undecided rows
+M26 A5 KILLED restored | compensation list sends the undecided rows
+M27 A5 KILLED restored | bonus list sends the undecided rows
+M28 A5 KILLED restored | a paid bonus is not decided
+M29 A5 KILLED restored | show() counts the undecided pay revisions
+M30 A5 KILLED restored | show() counts the undecided bonuses
+M31 A5 KILLED restored | the rule is turned round (hides other people's rows, shows own)
+M32 A5 KILLED restored | HR is held to the rule for their own undecided rows too
+M33 A5 KILLED restored | the feed tells the person about undecided appraisals, revisions and bonuses
+M34 A6 KILLED restored | the extension on disk is the client's, any kind accepted
+M35 A6 KILLED restored | php and html are in the allow-list
+M36 A6 KILLED restored | no 422 for a refused kind
+M37 A6 KILLED restored | a CSV is stored as .txt
+M38 A6 KILLED restored | the stored extension is the one in the client's file name
+M39 A7 KILLED restored | readiness is open to every employee of the tenant again
+M40 A7 KILLED restored | the line-management roles are refused
+M41 A7 KILLED restored | only administrators (and the person) may read
+M42 A8 KILLED restored | a one-person group still has an average
+M43 A8 KILLED restored | HR is refused the figures of a small group too
+M44 A8 KILLED restored | reviews are counted, not people
+M45 A8 KILLED restored | the minimum is two people
+M46 A8 KILLED restored | the band distribution of a small group is sent
+FINAL app/Http/Controllers/Api/Mobility/MobilityPromotionController.php identical to the fixed code
+FINAL app/Http/Controllers/Api/Performance/Concerns/ResolvesPerformanceContext.php identical to the fixed code
+FINAL app/Http/Controllers/Api/Performance/PerformanceActivityController.php identical to the fixed code
+FINAL app/Http/Controllers/Api/Performance/PerformanceAppraisalController.php identical to the fixed code
+FINAL app/Http/Controllers/Api/Performance/PerformanceBonusController.php identical to the fixed code
+FINAL app/Http/Controllers/Api/Performance/PerformanceCompensationController.php identical to the fixed code
+FINAL app/Http/Controllers/Api/Performance/PerformanceGoalController.php identical to the fixed code
+FINAL app/Http/Controllers/Api/Performance/PerformanceOverviewController.php identical to the fixed code
+FINAL app/Http/Controllers/Api/Performance/PerformanceReviewController.php identical to the fixed code

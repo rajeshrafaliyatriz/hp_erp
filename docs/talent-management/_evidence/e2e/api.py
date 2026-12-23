@@ -41,4 +41,6 @@ if __name__ == "__main__":
         code, text = call(who, method, path, body, params)
         print(code, text[:1500])
     except Exception as e:
-        print("CLIENT-ERROR", type(e).__name__, str(e)[:200])
+        # an exception message can carry the address, and the address carries the token: print it with every token= value masked
+        import re
+        print("CLIENT-ERROR", type(e).__name__, re.sub(r"token=[^&\s']+", "token=***", str(e))[:200])

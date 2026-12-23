@@ -1,0 +1,54 @@
+# Talent Management: handover of 23 Dec 2026 (end of the day)
+
+Read this, then `TALENT-MANAGEMENT-PROGRESS.md` from the heading "23 DEC" down, then `COLD-REVIEW-FIXES-CONTRACT.md`. Everything below is tagged: [verified] = I ran it and read the output, [read] = read in source, [inferred], [unverified].
+
+## 0. First, in this order
+
+1. **Ask the owner, in simple Gujarati, ONE question at a time, each with an example and a recommendation.** Still open from 22 Dec: *"`hiring_manager_id` migration (`database/migrations/2026_12_21_100000_add_hiring_manager_to_talent_job_postings.php`) dev અને live પર લગાવું? (હા/ના)"*: `--pretend` is clean on both hosts (commands in `HANDOVER-talent-2026-12-22.md` section 4); the sandbox refuses a shared-database change until he names it in chat; do not work around it. Then tell him: **production still answers 404 for the bulk routes (`talent/recruiters`, `talent/application-tags`): the bulk-actions backend is not deployed; main has to be deployed again, and again after the pull requests of 23 Dec** (they add the e-mail batch check, the per-person limits and the Performance privacy fixes).
+2. **After he deploys:** unauthenticated GET on `https://hp.triz.co.in/api/...` (401 = the route exists, 404 = it does not): `talent/recruiters`, `talent/application-tags`, `talent/applications/bulk/email/3f2b8c1e-5d4a-4f6b-9a7c-1e2d3c4b5a69` (new), `me/talent/summary`, `talent/admin/offer-templates`. Never a password; never write one anywhere.
+3. **Decisions to bring to him** (simple Gujarati, example, recommendation): (a) *Bulk e-mail to rejected or hired candidates:* today they ARE mailed (a rejection letter is a real use; a test pins it). Example: 10 ticked, 2 already rejected, all 10 get the mail. Recommendation: keep, and say in the confirm "2 of them are already rejected". (b) *What a manager sees in Talent:* today a reporting manager or department head has no Talent menu (managers 46/47 hold no Talent rights in tenant 6) and the "My" screens open only for the `employee` role. Example: Ravi manages Asha; today Ravi cannot see Asha's joining checklist, her resignation or her review unless he is HR. Recommendation: one small read-only "My team" page (new joiners and their tasks, resignations in the team, reviews waiting for me), nothing that changes HR's screens. (c) *An approved appraisal's final rating can equal the hidden overall rating while the review is not completed* (BE-A, 23 Dec): show it, or hold the appraisal back until the review is completed? Recommendation: hold it back.
+
+## 1. Where the code is  [filled in after the push: see the last lines of this section]
+
+- hp_erp branch `Milan-2`, g2gv0 branch `milan1` (never any other branch; never push the local branches, they have diverged: push through a scratch worktree on origin, cherry-pick, fast-forward, never force). Commit only explicit paths through `docs/talent-management/_evidence/e2e/commit_private.py` (private index).
+- Other sessions have uncommitted work in the same trees (Master Setup: hiring stages, outreach limits; Help Guide; Audit; Signals). `recruitment-action-drawer.tsx`, `recruitment-data.ts`, `use-recruitment.ts`, `services/talent/recruitment.ts` (g2gv0) and `ApplicationTrackingService.php`, `talent_jobapplicationcontroller.php` (hp_erp) were theirs on 23 Dec: do not commit them.
+
+## 2. What 23 Dec did (details, tables and evidence paths in the progress file)
+
+- Closed the verification gaps of the 22 Dec list with a real browser on the local clone: axe-core desktop and phone, keyboard-only, 390 px measurement. Found and fixed: focus lost after every dialog and sheet (now returned to the opener, 6 of 6 walks), focus lost after "Mark complete", icon-only menus without a name, 16 px bulk buttons, low-contrast texts, the Templates sheet and the bulk bar wider than a phone.
+- ONE cold reviewer (read-only, told to falsify): 15 findings, all reproduced; all but the hygiene items fixed. The serious ones were privacy: an Employee could read their own unfinished ratings through five paths, any Employee could read any review's notes and attachments, drafts and proposals reached the subject, and a manager could rate their own review. Plus bulk e-mail that mailed twice, a dashboard that counted withdrawn resignations, an unbounded resign-withdraw loop.
+- Two more found by the agents and fixed by me: the employee HOME card sent the hidden ratings (`MeDashboardService`), and a manager could write and `advance` their own review.
+- Made visible what was only claimed: a real HTTP check of the throttle on the real route (429 on the 6th request), of the batch reference (replay, 409, check), and of the home card.
+- An incident, reported honestly in the progress file: yesterday's local e-mail test made 6 real send attempts through the company's Gmail setting (all refused, nothing delivered); the clone's gate is now closed.
+
+## 3. What is left, in my order
+
+1. The owner's answers (section 0). Nothing else in this list needs him except where it says so.
+2. **Employee self-review submission screen** [read]: the API already lets the subject write `self_rating`, `self_comments` and `is_draft`; there is no screen. HR or the manager `advance`s the stage (no automatic move). The rating scale comes from the cycle (3 to 10, default 5). The subject who is not HR may NOT rate their own review or move it along (closed on 23 Dec).
+3. **The same rule for goals, notes and attachments:** a manager on their OWN review may still write the manager's goal rating and add notes and attachments (BE-A: "seen, not fixed"). `reviewWritableFields` and `advance` are closed; the goal and activity writes are not.
+4. **Typed Audit events** for the new write routes: prepared in `AUDIT-EVENTS-FOR-NEW-ROUTES.md`; the Audit session owns `app/Domain/Audit/Catalogue` and `Routes`: ask it, do not edit them.
+5. **Move the bulk e-mail behind Communicator** (it is on the send-site baseline list since 23 Dec with a comment saying so).
+6. The "seen, not fixed" list of the progress file: aggregates for any employee (`comp_pending`, `bonus_pending`, `payout_months`), `storeAttachment` bare `file_path` reference, the AI source `talent.offboarding_cases` (withdrawn cases, old vocabulary), roster ignoring `tbluser.status`, `decorateApplicationRows` loading every tag, recruiter filter merging equal names, the offer letter's `Company Name` fallback, and the two that need a migration and the owner's word: a unique key for template titles (and a "someone saved first" check) and `unique(job_id, user_id)` on `s_mobility_applications`.
+7. New SQL has run only on SQLite (CASE in ORDER BY, NOT IN subselect, COUNT(DISTINCT)); the live host is MariaDB 10.1: run the Performance endpoints once against a 10.1 copy or on live read-only before calling it done.
+8. Small: the offer form's "Select template" label (`recruitment-action-drawer.tsx`, tangled with another session), the exit reasons from the backend instead of the hard-coded list in `services/talent/me.ts`.
+
+## 4. How to re-run the evidence
+
+- **Local servers** (they die with the session): MariaDB `C:\xampp\mysql\bin\mysqld.exe --defaults-file=D:/dev/talent-e2e-db/my.ini --console` (127.0.0.1:3307, db `hp_erp_e2e`); backend `cd public && source ../Docs/talent-management/_evidence/e2e/e2e_env.sh && php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php` (single-threaded: run probes one after another); the front end on `http://localhost:3000` is another session's `next dev` (do not kill it). **BEFORE ANY E-MAIL TEST: `update school_setup set outbound_email_enabled = 0 where id = 6` in the clone** (it copies dev: gate open and a live `smtp.gmail.com` profile).
+- **Sessions:** `php Docs/talent-management/_evidence/e2e/mint_session.php` (3-hour tokens, no password) and `--delete` at the end; `python Docs/talent-management/_evidence/e2e/api.py <admin|employee> <METHOD> <path-without-leading-slash> [json]` (set `MSYS_NO_PATHCONV=1` in Git Bash; the token is masked in every error line since 23 Dec).
+- **Browser:** from `Docs/talent-management/_evidence/browser`: `node a11y_states.cjs <label> [1280 900 | 390 844]`, `node keyboard_states.cjs <label>`, `node phone_check.cjs <label>`, `node focus_return.cjs`; write the output to a file, never pipe into `head`.
+- **Front end:** `node --import tsx --test lib/talent/*.test.ts lib/talent/*.test.tsx lib/talent-*.test.ts lib/talent-*.test.tsx` (621 tests; 12 skipped are another session's); `node node_modules/eslint/bin/eslint.js <files>`; `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json` (18 errors that are not ours, listed in the progress file).
+- **Back end:** `php vendor/phpunit/phpunit/phpunit -c phpunit.xml tests/Feature/Talent`, `.../tests/Feature/Performance`, the route-security files, `tests/Unit/Communication/SendSiteBaselineScanTest.php`. Mutation scripts and logs: `_evidence/2026-12-23/mutants/`.
+
+## 5. Traps learned on 23 Dec
+
+1. The local clone copies dev: the organisation's e-mail gate OPEN and a live Gmail profile. Close the gate first (section 4).
+2. Radix gives focus back to a dialog's TRIGGER only. A dialog or sheet opened from state needs `hooks/use-return-focus.ts` (`remember(event.currentTarget)` + `onCloseAutoFocus`); `ConfirmDialog` takes `onCloseAutoFocus`.
+3. A CSS grid with no column template has one implicit column that grows to its widest child (here a 794 px frame): use `grid-cols-1` and `min-w-0`. axe cannot see this; measure the right edge of every control at 390 px.
+4. A keyboard script must mark ONE trigger at a time, or later walks answer about an earlier button. Escape closes the TOP layer: a question over a dialog needs two.
+5. The fake DOM of the tests keeps a removed element as `document.activeElement`; a real browser resets to body. Treat `!isConnected` as lost focus.
+6. A deletion mutant needs a non-empty replacement (a comment), or the script cannot find the text to put back; restore by a sha-checked byte copy for files nobody else touches, or by reversing the replacement in the current text for shared files. A command that ends in `python mutants.py > /dev/null || true` RUNS the mutants even when the line before says "skip".
+7. A Python heredoc with backslashes silently mangles regexes (`\M`, `\.`): put TypeScript and PHP text in files written with the Write tool, or in raw strings.
+8. `routes/api.php` was LF on 23 Dec (earlier notes said CRLF): detect per file and keep it.
+9. An error line printed by a helper can carry a token-bearing URL (it happened once on 23 Dec with a 3-hour local token): mask before printing.
+10. The cache must persist between requests for the e-mail batch protection and the throttle (`config/cache.php` defaults to `database`); an `array` or `null` store silently drops both.
