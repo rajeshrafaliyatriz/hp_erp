@@ -1,0 +1,14 @@
+host=db3 server=10.1.48-MariaDB mode=verify
+comparing with the before-image of 2026-12-23T06:49:18+01:00 (12 rows)
+  PASS all 12 rows still exist
+  PASS status is 1 on every one of them
+  PASS updated_at moved on every one of them
+  PASS every other column of those rows is unchanged
+  PASS stored the same way as the other active roles (text/hex of status)  [[{"s":"1","h":"1"}]]
+  PASS every OTHER row of tbluserprofilemaster is byte-for-byte as it was  [rows 153/153]
+  PASS people_by_profile unchanged (the migration touches neither people nor rights)
+  PASS rights_by_profile unchanged (the migration touches neither people nor rights)
+  PASS tbluser and rights tables have the same number of rows  [tbluser 591, rights 7533]
+  PASS the Role & Permissions list now returns the extra roles  [now {"6":9,"7":9}, expected {"6":9,"7":9}]
+  PASS no trigger on this host, so nothing was queued for the Knowledge Graph  [0 new outbox rows for these profiles]
+VERIFY PASS

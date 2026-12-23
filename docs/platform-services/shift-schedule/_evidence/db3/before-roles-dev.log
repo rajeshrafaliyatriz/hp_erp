@@ -1,0 +1,19 @@
+host=dev server=10.11.9-MariaDB-log mode=before
+rows the migration would change: 12 (expected 12)
+   id 46   org 6   Reporting Manager    role_key=reporting_manager  status=NULL is_system=1    data_scope=team
+   id 47   org 6   Department Head      role_key=department_head    status=NULL is_system=1    data_scope=department
+   id 48   org 6   HR Executive         role_key=hr_executive       status=NULL is_system=1    data_scope=department
+   id 49   org 6   Executive            role_key=executive          status=NULL is_system=1    data_scope=organization
+   id 50   org 6   Auditor              role_key=auditor            status=NULL is_system=1    data_scope=organization
+   id 51   org 6   Recruiter            role_key=recruiter          status=NULL is_system=1    data_scope=organization
+   id 52   org 7   Reporting Manager    role_key=reporting_manager  status=NULL is_system=1    data_scope=team
+   id 53   org 7   Department Head      role_key=department_head    status=NULL is_system=1    data_scope=department
+   id 54   org 7   HR Executive         role_key=hr_executive       status=NULL is_system=1    data_scope=department
+   id 55   org 7   Executive            role_key=executive          status=NULL is_system=1    data_scope=organization
+   id 56   org 7   Auditor              role_key=auditor            status=NULL is_system=1    data_scope=organization
+   id 57   org 7   Recruiter            role_key=recruiter          status=NULL is_system=1    data_scope=organization
+people holding them (not changed by the migration): {"52":1,"53":13,"54":1,"55":3,"56":1,"57":1}
+rights rows on them (not changed): {"46":47,"47":36,"48":65,"49":48,"50":26,"51":19,"52":35,"53":25,"54":52,"55":30,"56":15,"57":12}
+Role & Permissions list now returns: organisation 6 = 3, organisation 7 = 3; after the migration it would return 9 and 9
+g2g_graph_outbox rows for this table now: 415; AFTER UPDATE triggers on the table: 1 => the migration will queue one pending UPDATE row per changed profile (normal app behaviour, not switched off)
+before-image saved: docs/platform-services/shift-schedule/_evidence/db3/before-roles-dev.json (12 rows, rest of the table: 133 rows)
