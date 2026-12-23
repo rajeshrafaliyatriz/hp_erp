@@ -245,15 +245,7 @@ final class G2gRequirementRouter
         if ($this->llm !== null) {
             return (array) ($this->llm)($messages, $inst, $userId);
         }
-        $ai = app(DeepSeekService::class);
-        if (! $ai->isConfigured()) {
-            throw new RuntimeException('The AI is not configured (DEEPSEEK_API_KEY is not set).');
-        }
-
-        return $ai->chatJson($messages, [
-            'meter' => ['module' => 'agent_builder', 'institute' => $inst, 'related_type' => 'requirement_router', 'user_id' => $userId],
-            'model' => app(ModuleDeepSeekModel::class)->modelFor('agent_builder', $inst, ['talent_recruitment', 'capability_library']),
-        ]);
+        return app(\App\Domain\AI\ModuleAutomation\G2gAgentAi::class)->json($messages, $inst, $userId, ['module' => 'agent_builder', 'related_type' => 'requirement_router', 'deepseek_tables' => ['talent_recruitment', 'capability_library']]);
     }
 
     private function text(mixed $v, string $fallback): string

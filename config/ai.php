@@ -172,6 +172,9 @@ return [
     | list of products the engine can serve (key => ProductPack class); `isolate_products` (default off) makes the
     | registry and executor show and run only this product's agents. Off changes nothing that already works.
     */
+    // Which model the agent builders (requirement router, LMS course agent) ask: gemini (default) or deepseek.
+    'agent_builder_provider' => env('G2G_AGENT_AI', 'gemini'),
+
     'orchestration' => [
         'product' => env('AI_ORCHESTRATION_PRODUCT', 'people_competency'),
         'isolate_products' => (bool) env('AI_ORCHESTRATION_ISOLATE_PRODUCTS', true),

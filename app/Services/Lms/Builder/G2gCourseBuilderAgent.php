@@ -283,15 +283,7 @@ final class G2gCourseBuilderAgent
         if ($this->llm !== null) {
             return (array) ($this->llm)($messages, $inst, $userId);
         }
-        $ai = app(DeepSeekService::class);
-        if (! $ai->isConfigured()) {
-            throw new RuntimeException('The AI is not configured (DEEPSEEK_API_KEY is not set).');
-        }
-
-        return $ai->chatJson($messages, [
-            'meter' => ['module' => 'lms_content_ai', 'institute' => $inst, 'related_type' => 'course_builder_agent', 'user_id' => $userId],
-            'model' => app(ModuleDeepSeekModel::class)->modelFor('lms_content_ai', $inst, ['lms_course_builder', 'lms_learning_catalog']),
-        ]);
+        return app(\App\Domain\AI\ModuleAutomation\G2gAgentAi::class)->json($messages, $inst, $userId, ['module' => 'lms_content_ai', 'related_type' => 'course_builder_agent', 'deepseek_tables' => ['lms_course_builder', 'lms_learning_catalog']]);
     }
 
     /** One call to the LMS's own endpoint, carrying the caller's own token, exactly as the wizard does. @param array<string,mixed> $payload @return array<string,mixed> */
