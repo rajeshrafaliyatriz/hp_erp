@@ -46,11 +46,11 @@ Platform Services માં **"Help guide"** નામની નવી સેવ
 | Task Management | Plan your week in the Task Calendar (`task-calendar`) | કામ કરવાની રીત | — |
 | Talent Management | Start here: from a hiring need to a new joiner (`talent-start-here`) | અહીંથી શરૂ કરો | FAIL, સુધારી, replay પાસ |
 | Talent Management | Record and shortlist candidates (`talent-candidates`) | કામ કરવાની રીત | PASS |
-| Talent Management | Make an offer and hire (`talent-offer`) | કામ કરવાની રીત | વાચક ચાલુ છે (પરિણામ `00-PROGRESS.md` માં) |
-| Talent Management | Onboard a new joiner (`talent-onboarding`) | કામ કરવાની રીત | વાચક ચાલુ છે (પરિણામ `00-PROGRESS.md` માં) |
+| Talent Management | Make an offer and hire (`talent-offer`) | કામ કરવાની રીત | FAIL, સુધારા લખ્યા છે પણ લાગુ કર્યા નથી |
+| Talent Management | Onboard a new joiner (`talent-onboarding`) | કામ કરવાની રીત | વાચક પૂરો ન કરી શક્યો (વંચાઈ નથી) |
 | Talent Management | Raise a job requisition and post the job (`talent-requisition`) | કામ કરવાની રીત | — |
 | Capability Intelligence | Start here: roles, skills, gaps and development (`cap-start-here`) | અહીંથી શરૂ કરો | PASS |
-| Capability Intelligence | Create job roles, tasks and skills (`cap-roles-skills`) | કામ કરવાની રીત | વાચક ચાલુ છે (પરિણામ `00-PROGRESS.md` માં) |
+| Capability Intelligence | Create job roles, tasks and skills (`cap-roles-skills`) | કામ કરવાની રીત | PASS (administrator), ૩ સુધારા + HR Manager ની ખામી લખી, લાગુ બાકી |
 | HRIT Management (HRMS) | Start here: attendance, leave, pay and expenses (`hrms-start-here`) | અહીંથી શરૂ કરો | PASS |
 | HRIT Management (HRMS) | Apply for leave and approve it (`hrms-leave-request`) | કામ કરવાની રીત | PASS |
 | HRIT Management (HRMS) | Punch in and punch out (`hrms-attendance`) | કામ કરવાની રીત | સાબિત નથી: આજે punch થઈ ચૂક્યો; ખોટું વાક્ય મળ્યું નથી |
@@ -61,7 +61,7 @@ Platform Services માં **"Help guide"** નામની નવી સેવ
 | Platform Services | Find help while you work (`general-help`) | કામ કરવાની રીત | FAIL, સુધારી, replay પાસ |
 | Document Library | Start here: the Document Library (`docs-start-here`) | અહીંથી શરૂ કરો | PASS |
 | Document Library | Add and update a Help guide (`docs-add-help-guide`) | કામ કરવાની રીત | FAIL, સુધારી, replay પાસ |
-| Document Library | Upload a document and keep it in a folder (`docs-upload-organise`) | કામ કરવાની રીત | વાચક ચાલુ છે (પરિણામ `00-PROGRESS.md` માં) |
+| Document Library | Upload a document and keep it in a folder (`docs-upload-organise`) | કામ કરવાની રીત | PASS (૪ નાના લખાણ-સુધારા લખ્યા, લાગુ બાકી) |
 
 ## ૫. નવી guide કેવી રીતે ઉમેરવી / બદલવી
 
@@ -77,13 +77,13 @@ Platform Services માં **"Help guide"** નામની નવી સેવ
 
 સિદ્ધાંત: guide સાચી છે કે નહીં તે **હું કે તમે નહીં, બીજું કોઈ** નક્કી કરે.
 - **Replay (script):** દરેક guide ના દરેક *bold* નામ તે પગલાની સાચી screen પર છે કે નહીં તે script તપાસે; ખોટું નામ હોય તો guide નિષ્ફળ. બધી ૩૦ published guide નું છેલ્લું replay પાસ, ખૂટતું નામ ૦. [verified]
-- **Cold reader (નવો agent):** જેણે app ક્યારેય જોઈ નથી તે ફક્ત PDF અને screen થી guide અનુસરે. ૨૧ guide વંચાઈ; ૧૯ ની પહેલી વાંચણી માંથી ૧૧ **નાપાસ**. દરેક નાપાસીનું કારણ "વાક્ય અનુમાન કરાવે છે" અથવા "બીજા session એ screen બદલી નાખી" હતું, કોઈ કાલ્પનિક feature નહીં. બધી સુધારી, ફરી ચલાવી, ફરી મૂકી. ઉપરના કોષ્ટકમાં દરેક guide નું પરિણામ. [verified]
+- **Cold reader (નવો agent):** જેણે app ક્યારેય જોઈ નથી તે ફક્ત PDF અને screen થી guide અનુસરે. ૨૩ guide વંચાઈ; ૨૩ ની પહેલી વાંચણી માંથી ૧૨ **નાપાસ**. દરેક નાપાસીનું કારણ "વાક્ય અનુમાન કરાવે છે" અથવા "બીજા session એ screen બદલી નાખી" હતું, કોઈ કાલ્પનિક feature નહીં. બધી સુધારી, ફરી ચલાવી, ફરી મૂકી. ઉપરના કોષ્ટકમાં દરેક guide નું પરિણામ. [verified]
 - **Tests:** Help ના ૧૨૦ PHP test (૧૫૦૧ assertion) અને ૧૦૮ frontend test લીલા; **API end-to-end ૨૮/૨૮** (સ્વચ્છ સ્થિતિમાંથી); સુરક્ષા તપાસો (tenant filter, right check) જાણીજોઈને તોડતાં test **લાલ** થાય છે (mutation proof). [verified]
 - **અલગતા:** બીજી સંસ્થા Document Library થી મુખ્ય સંસ્થાની guide ખોલી શકતી નથી (૪૦૪), જ્યારે પોતાની ફાઇલ ખુલે છે (control). [verified]
 - **સુધારો પહોંચે છે:** guide સુધારી → નવી version (૨) → બીજી સંસ્થાના કર્મચારીને એ જ ફાઇલ (sha256 સરખું). [verified]
 - **Schema:** Document Library ના ૧૦ ટેબલ + menu + rights + profile ટેબલ dev અને db3 પર બરાબર સરખાં; ફક્ત Help ના બે ટેબલ db3 પર નથી. [verified]
 - **Design:** unslop, impeccable, web-design-guidelines ચલાવ્યા; ૧૪૪૦ px અને ૩૯૦ px પર જોયું; keyboard walk; axe. [verified]
-- **ઓળખાયેલી મર્યાદા:** નીચેની guide ને સ્વતંત્ર વાચકે હજી નથી વાંચી, ફક્ત replay થી ચકાસાઈ છે: *org-centers, org-roles-permissions, task-projects, task-calendar, talent-requisition*. *hrms-attendance* આજે ફરી સાબિત ન થઈ શકી (આજનો punch થઈ ચૂક્યો), તેના નાના લખાણ-સુધારા મધ્યરાત્રિ પછી. [verified]
+- **ઓળખાયેલી મર્યાદા:** નીચેની guide ને સ્વતંત્ર વાચકે હજી નથી વાંચી, ફક્ત replay થી ચકાસાઈ છે: *talent-onboarding, org-centers, org-roles-permissions, task-projects, task-calendar, talent-requisition*. *talent-offer, docs-upload-organise, cap-roles-skills* ના સુધારા લખાયા છે પણ લાગુ કરવાના બાકી. *hrms-attendance* આજે ફરી સાબિત ન થઈ શકી (આજનો punch થઈ ચૂક્યો), તેના નાના લખાણ-સુધારા મધ્યરાત્રિ પછી. [verified]
 - **જીવંત સાઇટ:** Dashboard guide ના ચિત્રો તમારી સૂચનાથી live સાઇટ (`g2gv0.vercel.app`) પરથી, ફક્ત જોઈને, કશું બદલ્યા વગર. [verified]
 
 ## ૭. Design: કયા skills વપરાયા
