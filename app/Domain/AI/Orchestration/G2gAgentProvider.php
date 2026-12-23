@@ -193,6 +193,31 @@ final class G2gAgentProvider implements AgentProvider
             knowledgeSources: ['tables' => ['s_user_jobrole', 'jobrole_competency_map', 'competency', 'competency_kasba_item', 'competency_assessment_test', 'competency_assessment_question']],
         );
 
+        // 3c-2. Course Builder agent: the person says what course they want; the agent fills the wizard's five steps through the LMS's own endpoints.
+        $descriptors['g2g:course_builder'] = new AgentDescriptor(
+            key: 'g2g:course_builder',
+            name: 'G2G Course Builder Agent',
+            product: 'people_competency',
+            domain: 'lms',
+            module: 'lms',
+            source: 'course_builder',
+            agentType: 'domain',
+            purpose: 'Builds a course from a requirement exactly as the Course Builder wizard does: basic information, modules and lessons, quiz, certification and publish settings. Shows the plan first; saves a draft only after you approve; never publishes.',
+            runnerClass: \App\Services\Lms\Builder\G2gCourseBuilderAgent::class,
+            capabilities: ['course_creation', 'course_builder', 'quiz_generation'],
+            keywords: ['create course', 'build course', 'new course', 'course builder', 'training course', 'course on'],
+            entities: ['course', 'module', 'lesson', 'quiz', 'department', 'jobrole'],
+            tools: ['lms/courses', 'lms/learning/chapters', 'lms/learning/content', 'lms/assessments'],
+            dependencies: [],
+            produces: ['course_plan', 'draft_course'],
+            maxVerb: 'recommend',
+            mayExecuteActions: true,
+            allowedRoles: ['admin', 'administrator', 'hr'],
+            roleMatchIgnoresCase: true,
+            available: class_exists(\App\Services\Lms\Builder\G2gCourseBuilderAgent::class),
+            knowledgeSources: ['tables' => ['hrms_departments', 'jobrole_competency_map', 'competency', 's_user_jobrole', 'sub_std_map', 'chapter_master', 'content_master', 'question_paper']],
+        );
+
         // 3d. Read-only automations an administrator generated and activated for THIS institute (see G2gAutomationService).
         if ($subInstituteId !== null) {
             try {

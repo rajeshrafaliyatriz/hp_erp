@@ -43,6 +43,7 @@ final class G2gAgentRunner implements AgentRunner
             'crm_agent' => $this->runCrm($descriptor, $scope, $input),
             'content_engine' => $this->runContentEngine($scope, $input),
             'assessment_engine' => $this->runAssessmentEngine($scope, $input),
+            'course_builder' => $this->runCourseBuilder($scope, $input),
             'generated_automation' => $this->runGeneratedAutomation($descriptor, $scope),
             'agentic_tool' => $this->runAgenticTool($descriptor, $scope, $input),
             'agentic_catalogue' => $this->runAgenticCatalogue($descriptor, $scope, $input, $runReference),
@@ -123,6 +124,39 @@ final class G2gAgentRunner implements AgentRunner
             'result' => $res,
             'agent_run_id' => null,
             'counters' => $generate ? ['generated' => (int) ($res['generated_count'] ?? 0)] : [],
+            'error' => null,
+        ];
+    }
+
+    /**
+     * The Course Builder agent. `step` is "plan" (the default: one AI call, writes nothing) or "create" (writes the approved
+     * `plan` as a DRAFT through the LMS's own endpoints, using the caller's own token, and makes no AI call).
+     */
+    private function runCourseBuilder(AiRequestScope $scope, array $input): array
+    {
+        $agent = app(\App\Services\Lms\Builder\G2gCourseBuilderAgent::class);
+        $create = ($input['step'] ?? 'plan') === 'create';
+
+        try {
+            if ($create) {
+                $token = (string) (request()?->bearerToken() ?? '');
+                if ($token === '') {
+                    throw new RuntimeException('A signed-in session is needed to create a course.');
+                }
+                $res = $agent->create((array) ($input['plan'] ?? []), $scope, $token);
+            } else {
+                $res = $agent->plan($input, $scope);
+            }
+        } catch (Throwable $e) {
+            return ['status' => 'failed', 'summary' => 'The course agent could not run: ' . $e->getMessage(), 'result' => [], 'agent_run_id' => null, 'counters' => [], 'error' => $e->getMessage()];
+        }
+
+        return [
+            'status' => 'completed',
+            'summary' => (string) ($res['message'] ?? ''),
+            'result' => $res,
+            'agent_run_id' => null,
+            'counters' => ($res['status'] ?? '') === 'created' ? ['courses' => 1] : [],
             'error' => null,
         ];
     }

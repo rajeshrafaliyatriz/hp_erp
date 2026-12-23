@@ -191,6 +191,7 @@ return [
             'crm_agent' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'content_engine' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'assessment_engine' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
+            'course_builder' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'generated_automation' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'agentic_tool' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
             'agentic_catalogue' => \App\Domain\AI\Orchestration\G2gAgentRunner::class,
