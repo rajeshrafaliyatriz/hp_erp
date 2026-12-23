@@ -28,6 +28,7 @@ class MasterSetupWiringCommand extends Command
         'talent.hiring_stages' => 'WiringLedgerHiringStagesTest',
         'crm.outreach_limits' => 'WiringLedgerOutreachLimitsTest',
         'crm.document_numbers' => 'WiringLedgerDocumentNumbersTest',
+        'crm.loss_reasons' => 'WiringLedgerLossReasonsTest',
     ];
 
     protected $signature = 'master-setup:wiring {--csv : Print comma separated lines instead of a table}';

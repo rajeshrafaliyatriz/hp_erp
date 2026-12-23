@@ -18,7 +18,7 @@ final class SettingDef
     public function __construct(
         public readonly string $key,
         public readonly string $label,
-        public readonly string $type,           // choice | number | whole | flag | month
+        public readonly string $type,           // choice | number | whole | whole_list | flag | month | time | text | label_list (an ordered list of `{code, label}`: Loss reasons)
         public readonly array $readers,
         public readonly ?string $unit = null,
         public readonly int|float|null $min = null,

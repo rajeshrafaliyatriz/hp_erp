@@ -25,6 +25,7 @@ return [
         App\Domain\MasterSetup\Areas\HiringStagesArea::class,
         App\Domain\MasterSetup\Areas\OutreachLimitsArea::class,
         App\Domain\MasterSetup\Areas\DocumentNumbersArea::class,
+        App\Domain\MasterSetup\Areas\LossReasonsArea::class,
     ],
 
     'rights' => [
