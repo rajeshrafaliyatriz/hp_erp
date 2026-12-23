@@ -1,0 +1,2598 @@
+diff --git a/app/Domain/AI/Examples/Sources/TaskSources.php b/app/Domain/AI/Examples/Sources/TaskSources.php
+index 527626fcb..21bc90b53 100644
+--- a/app/Domain/AI/Examples/Sources/TaskSources.php
++++ b/app/Domain/AI/Examples/Sources/TaskSources.php
+@@ -4,6 +4,7 @@
+ 
+ use App\Services\Ai\AiRequestScope;
+ use App\Services\TaskManagement\LinkedTaskService;
++use App\Services\TaskManagement\TaskSla;
+ use Illuminate\Database\Query\Builder;
+ use Illuminate\Support\Facades\DB;
+ 
+@@ -106,12 +107,15 @@ public function definitions(): array
+                 'description' => 'How many tasks carry each priority, how many are completed and how many are overdue.',
+                 'arguments' => [],
+                 'query' => function (AiRequestScope $scope, array $a): Builder {
++                    // The priority is read as the organisation calls it ("P1" for Urgent, Master Setup > Task priorities and deadlines): grouped and shown by that word. An organisation that
++                    // renamed nothing runs exactly the query it always ran.
++                    $priority = app(TaskSla::class)->labelSql((int) $scope->selectedInstituteId, 't.task_type', "COALESCE(t.task_type, 'Not set')");
+                     $q = DB::table('task as t')
+                         ->where('t.sub_institute_id', $scope->selectedInstituteId)
+                         ->whereNull('t.deleted_at')
+                         ->whereRaw(LinkedTaskService::notOngoingSql('t'))
+-                        ->groupByRaw("COALESCE(t.task_type, 'Not set')")
+-                        ->selectRaw("COALESCE(t.task_type, 'Not set') as priority")
++                        ->groupByRaw($priority)
++                        ->selectRaw($priority . ' as priority')
+                         ->selectRaw('COUNT(*) as tasks')
+                         ->selectRaw("SUM(CASE WHEN " . self::STATUS . " = 'COMPLETED' THEN 1 ELSE 0 END) as completed")
+                         ->selectRaw('SUM(' . $this->overdueSql() . ') as overdue')
+@@ -217,7 +221,10 @@ public function definitions(): array
+                         })
+                         ->where('p.sub_institute_id', $tenant)
+                         ->whereNull('p.archived_at')
+-                        ->select(['p.id as project_id', 'p.code', 'p.name as project', 'p.category', 'p.status', 'p.priority', 'p.start_date', 'p.due_date'])
++                        ->select(['p.id as project_id', 'p.code', 'p.name as project', 'p.category', 'p.status'])
++                        // a project's priority is the same vocabulary as a task's: shown as the organisation calls it (an organisation that renamed nothing runs the column as it was)
++                        ->selectRaw(app(TaskSla::class)->labelSql((int) $tenant, 'p.priority') . ' as priority')
++                        ->addSelect(['p.start_date', 'p.due_date'])
+                         ->selectRaw("TRIM(CONCAT(COALESCE(m.first_name, ''), ' ', COALESCE(m.last_name, ''))) as manager")
+                         ->selectRaw('(SELECT COUNT(*) FROM task_management_workstreams w WHERE w.project_id = p.id) as workstreams')
+                         ->selectRaw('(SELECT COUNT(*) FROM task_management_project_tasks pt WHERE pt.project_id = p.id) as tasks')
+diff --git a/app/Domain/AI/Reports/ModuleDataSourceCatalog.php b/app/Domain/AI/Reports/ModuleDataSourceCatalog.php
+index 1e1f67639..5f391cca8 100644
+--- a/app/Domain/AI/Reports/ModuleDataSourceCatalog.php
++++ b/app/Domain/AI/Reports/ModuleDataSourceCatalog.php
+@@ -3,6 +3,7 @@
+ namespace App\Domain\AI\Reports;
+ 
+ use App\Services\Ai\AiRequestScope;
++use App\Services\TaskManagement\TaskSla;
+ use Illuminate\Database\Query\Builder;
+ use Illuminate\Support\Facades\DB;
+ use InvalidArgumentException;
+@@ -611,7 +612,7 @@ private function definitions(): array
+                 'arguments' => [
+                     self::arg('user_id', 'integer', 'Only tasks allocated to this person. Omit for every task in the organisation.'),
+                     self::arg('status', 'string', 'PENDING, IN-PROGRESS or COMPLETED.'),
+-                    self::arg('priority', 'string', 'High, Medium or Low.'),
++                    self::arg('priority', 'string', 'Urgent, High, Medium or Low (or the word the organisation calls one of them), or one of its own priorities.'),
+                     self::arg('syear', 'string', 'Only this year (e.g. 2026).'),
+                     $limitArg,
+                 ],
+@@ -625,7 +626,9 @@ private function definitions(): array
+                         ->leftJoin('hrms_departments as d', 'd.id', '=', 'u.department_id')
+                         ->where('t.sub_institute_id', $tenant)
+                         ->whereNull('t.deleted_at')
+-                        ->select(['t.id as task_id', 't.task_title as task', 't.task_date', 't.task_type as priority'])
++                        ->select(['t.id as task_id', 't.task_title as task', 't.task_date'])
++                        // the priority as the organisation calls it ("P1" for Urgent, Master Setup > Task priorities and deadlines); the filter below still compares the stored word
++                        ->selectRaw(app(TaskSla::class)->labelSql((int) $tenant, 't.task_type') . ' as priority')
+                         // task.status is upper-case varchar with NULLs; NULL reads as pending.
+                         ->selectRaw("UPPER(COALESCE(t.status, 'PENDING')) as status")
+                         // Where the task came from, and whether it is an ongoing responsibility (CONTRACT C10.1). Linked tasks off: every task is an action with no source.
+@@ -649,7 +652,8 @@ private function definitions(): array
+                         $q->whereRaw("UPPER(COALESCE(t.status, 'PENDING')) = ?", [strtoupper($s)]);
+                     }
+                     if (($p = $this->text($a, 'priority')) !== null) {
+-                        $q->where('t.task_type', $p);
++                        // asked by the word a person reads ("P1") or by the stored one ("Urgent"): the comparison is on the stored word
++                        $q->where('t.task_type', app(TaskSla::class)->keyForWord((int) $tenant, $p) ?? $p);
+                     }
+                     if (($y = $this->text($a, 'syear')) !== null) {
+                         $q->where('t.SYEAR', $y);
+diff --git a/app/Domain/Audit/Catalogue/TaskManagement.php b/app/Domain/Audit/Catalogue/TaskManagement.php
+index 5e50c0e35..d0a0e7156 100644
+--- a/app/Domain/Audit/Catalogue/TaskManagement.php
++++ b/app/Domain/Audit/Catalogue/TaskManagement.php
+@@ -18,7 +18,7 @@
+     'notes' => ['label' => 'Notes'],
+     // A word map is applied only to the `status` type (LabelRegistry::display); `kind` keeps the change worded "changed", not "status".
+     'type' => ['label' => 'Kind', 'type' => 'status', 'kind' => 'changed', 'map' => $types],
+-    'priority' => ['label' => 'Priority'],
++    'priority' => ['label' => 'Priority', 'type' => 'priority'],
+     'status' => ['label' => 'Status', 'type' => 'status', 'map' => $statuses],
+     'project_id' => ['label' => 'Project', 'type' => 'reference', 'ref' => 'project', 'kind' => 'relationship'],
+ ];
+@@ -41,7 +41,7 @@
+     'name' => ['label' => 'Name'],
+     'description' => ['label' => 'Description'],
+     'category' => ['label' => 'Category'],
+-    'priority' => ['label' => 'Priority'],
++    'priority' => ['label' => 'Priority', 'type' => 'priority'],
+     'status' => ['label' => 'Status', 'type' => 'status', 'map' => $projectStatuses],
+     'manager_id' => $person('Project manager'),
+     'sponsor_id' => $person('Sponsor'),
+@@ -157,7 +157,7 @@
+         'task_title' => ['label' => 'Title'],
+         'task_date' => ['label' => 'Due date', 'type' => 'date'],
+         'status' => ['label' => 'Status', 'type' => 'status'],
+-        'task_type' => ['label' => 'Priority'],
++        'task_type' => ['label' => 'Priority', 'type' => 'priority'],
+         'task_allocated_to' => $person('Assigned to'),
+     ]],
+     'task.task_project_linked' => $taskItem + ['label' => 'Task put into a project', 'changes' => false, 'summary' => '{actor} put the task {subject} into a project'],
+diff --git a/app/Domain/Audit/LabelRegistry.php b/app/Domain/Audit/LabelRegistry.php
+index 80ec35c8e..ac6507827 100644
+--- a/app/Domain/Audit/LabelRegistry.php
++++ b/app/Domain/Audit/LabelRegistry.php
+@@ -193,6 +193,11 @@ public static function display(string $type, mixed $value, array $meta = []): ?s
+                 // A word is readable as it is ("approved"); a bare code ("2") is not, and is not guessed.
+                 return is_numeric($value) ? null : self::humanize((string) $value);
+ 
++            case 'priority':
++                // A task, project or backlog priority: the RAW value of the line stays the stored word ("Urgent"); what the line SAYS is the organisation's own word for it on the day it was
++                // written ("P1", Master Setup > Task priorities and deadlines). An old line is never rewritten. `$meta['tenant']` is the organisation; without it the word is its own.
++                return app(\App\Services\TaskManagement\TaskSla::class)->labelFor((int) ($meta['tenant'] ?? 0), (string) $value);
++
+             case 'money':
+                 return is_numeric($value) ? number_format((float) $value, 2) : (string) $value;
+ 
+diff --git a/app/Domain/Automation/Registry/Providers/CoreProvider.php b/app/Domain/Automation/Registry/Providers/CoreProvider.php
+index 44fdf1908..00748318e 100644
+--- a/app/Domain/Automation/Registry/Providers/CoreProvider.php
++++ b/app/Domain/Automation/Registry/Providers/CoreProvider.php
+@@ -14,6 +14,7 @@
+ use App\Domain\Automation\Support\InternalPath;
+ use App\Domain\Automation\Support\Utc;
+ use App\Domain\Crm\Leads\LeadActivity;
++use App\Services\TaskManagement\TaskSla;
+ use App\Services\Tasks\TaskPublisher;
+ use Illuminate\Support\Facades\DB;
+ use LogicException;
+@@ -57,7 +58,9 @@ public function actions(): array
+                 new ParamDef('title', 'Task', 'string', true, [], null, 191),
+                 new ParamDef('description', 'Details', 'text', false, [], null, 2000),
+                 new ParamDef('due_in_days', 'Due in (days)', 'number', false, [], 0, 365, 7),
+-                new ParamDef('priority', 'Priority', 'enum', false, ['Low', 'Medium', 'High'], null, null, 'Medium'),
++                // The four levels as KEYS (the catalogue is the same for every organisation, so it cannot hold an organisation's own words): "Urgent" is stored as "Urgent" whatever the
++                // organisation calls it on screen. At run time `createTask` also reads the organisation's own word for a level and the name of one of its own priorities.
++                new ParamDef('priority', 'Priority', 'enum', false, ['Low', 'Medium', 'High', 'Urgent'], null, null, 'Medium'),
+             ], fn (ActionContext $c, array $p) => $this->createTask($c, $p), 'Creates a task in Task Management for each person.'),
+ 
+             // Handled by the run executor like `wait` (the whole run must sleep until a person answers), so the runner is never called. The decision itself is made
+@@ -124,7 +127,12 @@ private function createTask(ActionContext $c, array $p): ActionResult
+         $syear = LeadActivity::currentSyear($c->tenantId);
+         $publisher = new TaskPublisher();
+         // Every optional field is read with a fallback: a definition saved before a field existed, or by another road than the builder, must still run.
+-        $priority = (string) ($p['priority'] ?? 'Medium');
++        // The priority is stored as its KEY: Urgent is Urgent (it used to become Medium here), and the organisation's own word for a level ("P1") or the name of one of its own priorities, which a
++        // definition saved by another road may hold, is read the same way. A word that is none of them still runs, as Medium, and the step's result says so instead of doing it silently.
++        $asked = trim((string) ($p['priority'] ?? 'Medium'));
++        $priority = app(TaskSla::class)->keyForWord($c->tenantId, $asked);
++        $unknown = $priority === null ? ' "' . mb_substr($asked, 0, 40) . '" is not a priority of this organisation, so Medium was used.' : '';
++        $priority ??= 'Medium';
+ 
+         foreach ($people as $userId) {
+             $publisher->publish(
+@@ -136,10 +144,10 @@ private function createTask(ActionContext $c, array $p): ActionResult
+                 subInstituteId: $c->tenantId,
+                 syear: (int) $syear,
+                 idempotencyKey: sha1($c->idempotencyKey . ':' . $userId),
+-                priority: in_array($priority, ['Low', 'Medium', 'High'], true) ? $priority : 'Medium',
++                priority: $priority,
+             );
+         }
+ 
+-        return new ActionResult(count($people), 'Created ' . count($people) . ' ' . (count($people) === 1 ? 'task' : 'tasks') . ', due ' . $due->format('j M Y') . '.');
++        return new ActionResult(count($people), 'Created ' . count($people) . ' ' . (count($people) === 1 ? 'task' : 'tasks') . ', due ' . $due->format('j M Y') . '.' . $unknown);
+     }
+ }
+diff --git a/app/Domain/MasterSetup/Areas/TaskPrioritySlaArea.php b/app/Domain/MasterSetup/Areas/TaskPrioritySlaArea.php
+index e51992669..64a750cab 100644
+--- a/app/Domain/MasterSetup/Areas/TaskPrioritySlaArea.php
++++ b/app/Domain/MasterSetup/Areas/TaskPrioritySlaArea.php
+@@ -2,6 +2,8 @@
+ 
+ namespace App\Domain\MasterSetup\Areas;
+ 
++use App\Domain\AI\Reports\ModuleDataSourceCatalog;
++use App\Domain\Automation\Registry\Providers\CoreProvider;
+ use App\Domain\Crm\Support\TicketSlaCalculator;
+ use App\Domain\Crm\Support\TicketSlaClock;
+ use App\Domain\Crm\Support\TicketSlaEscalator;
+@@ -11,13 +13,18 @@
+ use App\Domain\MasterSetup\Registry\SettingDef;
+ use App\Domain\MasterSetup\Scope;
+ use App\Domain\MasterSetup\TenantClock;
++use App\Domain\Reports\ReportQueryExecutionService;
+ use App\Http\Controllers\Api\Crm\CrmTicketController;
++use App\Http\Controllers\Api\TaskManagement\DeadlineExtensionController;
+ use App\Http\Controllers\Api\TaskManagement\LegacyTaskController;
+ use App\Http\Controllers\Api\TaskManagement\MyTasksController;
+ use App\Http\Controllers\Api\TaskManagement\SlaDefaultController;
++use App\Http\Controllers\front_desk\BulkTaskController;
++use App\Services\Dashboard\MeDashboardService;
+ use App\Services\TaskManagement\TaskOptionSetService;
+ use App\Services\TaskManagement\TaskSla;
+ use Carbon\CarbonImmutable;
++use Illuminate\Database\QueryException;
+ use Illuminate\Support\Carbon;
+ use Illuminate\Support\Facades\DB;
+ use UnexpectedValueException;
+@@ -39,6 +46,12 @@
+  *     Support). It is read by `TicketSlaCalculator::forTicket` (through the organisation's `TicketSlaClock`), so the due time of a ticket, its badge and the escalation sweep follow, and the
+  *     preview below works its example out with the same `TicketSlaCalculator::dueAtFor`. It is read from the organisation's own rule (a ticket has no person yet), and it is stored only when it
+  *     is yes: an organisation that never turns it on keeps exactly the rule it had.
++ *   - `levels.<urgent|high|medium|low>.label` (optional, the owner's answers D17 and D34 of 22 and 23 Dec 2026): the number and the order of the four levels are fixed, the WORDS are the
++ *     organisation's ("Urgent" can be called "P1"), and the word shows everywhere the product prints one: the task screens, My dashboard, the CSV import, Automation, reports, exports and AI
++ *     answers. The stored word stays the KEY ("Urgent" in `task.task_type`; nothing is migrated and a word is never stored there): the word is a label saved in this payload and read through
++ *     `TaskSla::labelsFor`. It is 1 to 30 characters, tidied, with no `<` or `>`; the four words must all be different (capitals do not count), must not be the standard word of ANOTHER level
++ *     and must not be the name of any priority the organisation made itself; an empty box, or the level's own standard word, is the standard word and is not stored. For the whole organisation
++ *     only: a department, a category or a person cannot call a level something else (a task list is read by people of every department).
+  * All of it is read through `TaskSla`, which the preview below also uses, so what the screen shows is what the task screens do. Tasks already made are not changed.
+  */
+ final class TaskPrioritySlaArea extends Area
+@@ -114,6 +127,21 @@ public function settings(): array
+             null, null, null, false, [], 'Weekly offs and holidays are skipped, as for tasks.',
+         );
+ 
++        // After those, so the seven above keep their places. One word for each level; every reader that shows a priority, or turns a typed word back into the stored one, is named.
++        $options = TaskOptionSetService::class;
++        $words = [
++            $sla . '::labelsFor', $sla . '::labelFor', $sla . '::keyForWord', $options . '::priorities', $options . '::resolvePriority',
++            SlaDefaultController::class . '::show', MeDashboardService::class . '::taskSummary', ReportQueryExecutionService::class . '::execute',
++            ModuleDataSourceCatalog::class . '::run', DeadlineExtensionController::class . '::export', BulkTaskController::class . '::import', CoreProvider::class . '::createTask',
++        ];
++        foreach (TaskSla::LEVELS as $key) {
++            $word = ucfirst($key);
++            $settings[] = new SettingDef(
++                'levels.' . $key . '.label', 'Word for ' . $word, 'text', $words,
++                'characters', 1, TaskSla::LABEL_MAX, $word, [], 'What ' . $word . ' is called on screens, in reports, in exports and in answers. The stored word stays ' . $word . '.',
++            );
++        }
++
+         return $settings;
+     }
+ 
+@@ -125,6 +153,11 @@ public function settings(): array
+      * and make a working day of 1 to 16 hours; a level's hours are a whole number from 1 to 720, and an empty box means "no automatic due time" (stored as null). A level left out is empty.
+      * The stored payload always has all four levels, in the order Urgent, High, Medium, Low.
+      *
++     * A level may also carry `label`, the organisation's own word for it (`levels.urgent.label: "P1"`): tidied (outer spaces gone, a run of spaces one space), 1 to 30 characters, no `<` or `>`.
++     * The four words must all be different, capitals not counting; a word may not be the standard word of ANOTHER level (renaming Urgent to "High" is refused) and may not be the name of a
++     * priority the organisation made itself, active or switched off. An empty box, a missing word and the level's own standard word are all "no word": the level keeps its standard word and
++     * NOTHING is stored, so a version saved without a word is byte for byte what it was before words existed. Every mistake is named next to its own box (`levels.urgent.label`).
++     *
+      * `tickets_working_hours` must be a real yes or no (`true` or `false`; anything else is refused next to its own switch). Left out, or `false`, it is no, and a no is NOT stored: an organisation
+      * that never turns it on keeps the very rule (and the very stored text) it had before the switch existed.
+      */
+@@ -160,6 +193,7 @@ public function normalise(int $tenant, array $payload): array
+         }
+ 
+         $hours = array_fill_keys(TaskSla::LEVELS, null);
++        $words = [];   // level key => the word that was typed for it, only for a level that is really renamed
+         $levels = $payload['levels'] ?? [];
+         if (! is_array($levels)) {
+             $errors['levels'] = 'Give the working hours for Urgent, High, Medium and Low.';
+@@ -178,10 +212,27 @@ public function normalise(int $tenant, array $payload): array
+ 
+                     continue;
+                 }
+-                foreach (array_diff(array_keys($entry), ['sla_hours']) as $extra) {
++                foreach (array_diff(array_keys($entry), ['sla_hours', 'label']) as $extra) {
+                     $errors['levels.' . $key . '.' . $extra] = self::NOT_A_SETTING;
+                 }
+ 
++                // the organisation's own word for this level; an empty box is no word and is not a mistake
++                $tidy = TaskSla::tidyLabel($entry['label'] ?? null);
++                if ($tidy === null) {
++                    if (($entry['label'] ?? null) !== null) {
++                        $errors['levels.' . $key . '.label'] = 'Enter the word as text, 1 to ' . TaskSla::LABEL_MAX . ' characters.';
++                    }
++                } elseif ($tidy !== '') {
++                    $problem = TaskSla::labelProblem($tidy);
++                    if ($problem === TaskSla::LABEL_TOO_LONG) {
++                        $errors['levels.' . $key . '.label'] = 'Use at most ' . TaskSla::LABEL_MAX . ' characters.';
++                    } elseif ($problem === TaskSla::LABEL_BAD_CHARACTERS) {
++                        $errors['levels.' . $key . '.label'] = 'Do not use < or > in a word.';
++                    } elseif ($tidy !== ucfirst($key)) {
++                        $words[$key] = $tidy;   // a level's own standard word is no word at all
++                    }
++                }
++
+                 $asked = $entry['sla_hours'] ?? null;
+                 if ($asked === null || (is_string($asked) && trim($asked) === '')) {
+                     continue;   // an empty box: no automatic due time
+@@ -195,6 +246,20 @@ public function normalise(int $tenant, array $payload): array
+             }
+         }
+ 
++        // The words that were typed must be told apart on every screen and in every report: not another level's standard word, not another typed word, and not the name of a priority the
++        // organisation made itself (it may have switched that one off: tasks still carry its name). A box that is wrong already is left out, so one mistake does not hide another.
++        foreach (TaskSla::sharedLabels($words) as $key) {
++            $errors['levels.' . $key . '.label'] = self::takenMessage($key, $words[$key]);
++        }
++        if ($words !== []) {
++            $own = $this->customNames($tenant);
++            foreach ($words as $key => $word) {
++                if (! isset($errors['levels.' . $key . '.label']) && in_array(mb_strtolower($word), $own, true)) {
++                    $errors['levels.' . $key . '.label'] = 'A priority of your own is already called this. Choose a different word.';
++                }
++            }
++        }
++
+         if ($errors !== []) {
+             throw PolicyException::invalid('Some of these settings need attention.', $errors);
+         }
+@@ -202,6 +267,9 @@ public function normalise(int $tenant, array $payload): array
+         $clean = ['work_start' => $start, 'work_end' => $end, 'levels' => []];
+         foreach (TaskSla::LEVELS as $key) {
+             $clean['levels'][$key] = ['sla_hours' => $hours[$key]];
++            if (isset($words[$key])) {
++                $clean['levels'][$key]['label'] = $words[$key];   // only a word that was really chosen is stored
++            }
+         }
+         if ($tickets) {
+             $clean[self::TICKETS_KEY] = true;
+@@ -216,10 +284,23 @@ public function normalise(int $tenant, array $payload): array
+      */
+     public function beforeSave(int $tenant, string $scopeType, string $scopeId, array $payload, string $today): void
+     {
+-        if ($scopeType !== Scope::ORGANISATION && ($payload[self::TICKETS_KEY] ?? false) === true) {
+-            throw PolicyException::invalid('Some of these settings need attention.', [
+-                self::TICKETS_KEY => 'Support tickets are timed for the whole organisation. Turn this on in the rule for everyone, not for one department, category or person.',
+-            ]);
++        if ($scopeType === Scope::ORGANISATION) {
++            return;
++        }
++
++        $errors = [];
++        if (($payload[self::TICKETS_KEY] ?? false) === true) {
++            $errors[self::TICKETS_KEY] = 'Support tickets are timed for the whole organisation. Turn this on in the rule for everyone, not for one department, category or person.';
++        }
++        // The words of the four levels are the organisation's: a task list is read by people of every department, so one department calling Urgent "P1" would make the same task say two things.
++        foreach (TaskSla::LEVELS as $key) {
++            if (is_array($payload['levels'][$key] ?? null) && ($payload['levels'][$key]['label'] ?? '') !== '') {
++                $errors['levels.' . $key . '.label'] = 'The words for priorities are the same for the whole organisation. Set them in the rule for everyone, not for one department, category or person.';
++            }
++        }
++
++        if ($errors !== []) {
++            throw PolicyException::invalid('Some of these settings need attention.', $errors);
+         }
+     }
+ 
+@@ -232,11 +313,14 @@ public function sentences(int $tenant, array $payload): array
+         $work = 'Working hours are ' . $start . ' to ' . $end . '.';
+         $out = [['key' => 'work', 'label' => 'Working hours', 'sentence' => $work, 'short' => $work]];
+ 
++        // each level is said with the organisation's own word for it ("A P1 task"), and the article is picked from that word
++        $words = self::wordsOf($payload);
+         foreach (TaskSla::LEVELS as $key) {
++            $word = $words[$key];
+             $sentence = $hours[$key] !== null
+-                ? self::article($key) . ' ' . ucfirst($key) . ' task is due ' . $hours[$key] . ' working ' . self::plural($hours[$key], 'hour') . ' after it is made.'
+-                : self::article($key) . ' ' . ucfirst($key) . ' task gets no automatic due time.';
+-            $out[] = ['key' => $key, 'label' => ucfirst($key), 'sentence' => $sentence, 'short' => $sentence];
++                ? self::article($word) . ' ' . $word . ' task is due ' . $hours[$key] . ' working ' . self::plural($hours[$key], 'hour') . ' after it is made.'
++                : self::article($word) . ' ' . $word . ' task gets no automatic due time.';
++            $out[] = ['key' => $key, 'label' => $word, 'sentence' => $sentence, 'short' => $sentence];
+         }
+ 
+         // last, so each sentence above keeps its place
+@@ -277,9 +361,10 @@ public function preview(int $tenant, array $payload, array $subject): array
+ 
+         $examples = [];
+         $lines = ['work' => 'Working hours are ' . $start . ' to ' . $end . '.'];
++        $words = self::wordsOf($payload);
+         foreach (TaskSla::LEVELS as $key) {
+-            $name = ucfirst($key);
+-            $lines[$key] = self::article($key) . ' ' . $name . ' task gets no automatic due time.';
++            $name = $words[$key];   // the organisation's own word for the level, or its standard word
++            $lines[$key] = self::article($name) . ' ' . $name . ' task gets no automatic due time.';
+             if ($hours[$key] === null) {
+                 continue;
+             }
+@@ -293,13 +378,13 @@ public function preview(int $tenant, array $payload, array $subject): array
+                 }
+             }
+             if ($due === null) {
+-                $lines[$key] = 'No example can be shown for ' . strtolower(self::article($key)) . ' ' . $name . ' task: the calendar has no working day in the next year.';
++                $lines[$key] = 'No example can be shown for ' . strtolower(self::article($name)) . ' ' . $name . ' task: the calendar has no working day in the next year.';
+ 
+                 continue;
+             }
+ 
+             $examples[] = ['level' => $key, 'name' => $name, 'sla_hours' => $hours[$key], 'made' => $made->format('Y-m-d H:i'), 'due' => $due->format('Y-m-d H:i')];
+-            $lines[$key] = self::article($key) . ' ' . $name . ' task made on ' . self::say($made) . ' is due on ' . self::say($due) . '.';
++            $lines[$key] = self::article($name) . ' ' . $name . ' task made on ' . self::say($made) . ' is due on ' . self::say($due) . '.';
+         }
+ 
+         // The support ticket example. A ticket belongs to the organisation and not to a person, so it is made on the first working day of the organisation's own calendar (no department),
+@@ -317,6 +402,11 @@ public function preview(int $tenant, array $payload, array $subject): array
+             $lines['tickets'] = 'No example can be shown for a support ticket: the calendar has no working day in the next year.';
+         }
+ 
++        // Said once, and only when the organisation has really renamed a level (the owner's answer D34): the new word is printed everywhere, the stored word is not changed.
++        if (TaskSla::cleanLabels($payload) !== []) {
++            $lines['words'] = 'Reports, exports and answers use these words too. The stored word is not changed.';
++        }
++
+         return [
+             'as_of' => $asOf,
+             'typical' => $person === null,
+@@ -401,10 +491,66 @@ private static function say(CarbonImmutable $moment): string
+         return $moment->format('D j M') . ' at ' . $moment->format('g:i A');
+     }
+ 
+-    /** "An Urgent" / "A High": the article that goes before the name of a level. */
+-    private static function article(string $key): string
++    /**
++     * "An Urgent" / "A High" / "A P1" / "An S1": the article that goes before the name of a level, picked from the word as it is SPOKEN. A word is read by its first letter (a, e, i, o, u: "An
++     * Urgent", "An Express"); a one-letter-plus-digits code such as "P1" is read by the NAME of its letter, so "S1", "F1", "M1", "L1", "N1", "R1", "X1" (and "A1", "E1", "H1", "I1", "O1") take "An" and
++     * every other letter ("P1", "B2", "U1") takes "A".
++     */
++    private static function article(string $word): string
++    {
++        $first = mb_strtolower(mb_substr($word, 0, 1));
++        $spoken = preg_match('/^\p{L}\d+$/u', $word) === 1 ? ['a', 'e', 'f', 'h', 'i', 'l', 'm', 'n', 'o', 'r', 's', 'x'] : ['a', 'e', 'i', 'o', 'u'];
++
++        return in_array($first, $spoken, true) ? 'An' : 'A';
++    }
++
++    /**
++     * The word each level has under a payload: the organisation's own where it chose one, the standard word everywhere else. Always all four, by level key (`urgent`), so a sentence or a preview
++     * can always be made, even from an old or half-written payload.
++     *
++     * @param  array<string, mixed>  $payload
++     * @return array<string, string>
++     */
++    private static function wordsOf(array $payload): array
+     {
+-        return in_array($key[0], ['a', 'e', 'i', 'o', 'u'], true) ? 'An' : 'A';
++        $saved = TaskSla::cleanLabels($payload);
++        $words = [];
++        foreach (TaskSla::LEVELS as $key) {
++            $words[$key] = $saved[ucfirst($key)] ?? ucfirst($key);
++        }
++
++        return $words;
++    }
++
++    /** Why a word that is taken cannot be used: it is the standard word of another level, or another level was given it too. */
++    private static function takenMessage(string $key, string $word): string
++    {
++        foreach (TaskSla::LEVELS as $other) {
++            if ($other !== $key && mb_strtolower(ucfirst($other)) === mb_strtolower($word)) {
++                return ucfirst($other) . ' is the standard word of another priority. Choose a different word.';
++            }
++        }
++
++        return 'Two priorities cannot have the same word.';
++    }
++
++    /**
++     * The names of the priorities this organisation made itself, switched on or off, in lower case: a word that is one of them would make two priorities read the same. A host without the
++     * priorities table has none.
++     *
++     * @return list<string>
++     */
++    private function customNames(int $tenant): array
++    {
++        try {
++            return DB::table('task_management_priorities')->where('sub_institute_id', $tenant)->pluck('name')->map(static fn ($name): string => mb_strtolower(trim((string) $name)))->all();
++        } catch (QueryException $e) {
++            if (TaskSla::isMissingSchema($e)) {
++                return [];
++            }
++
++            throw $e;
++        }
+     }
+ 
+     private static function plural(int $n, string $word): string
+diff --git a/app/Domain/Reports/ReportFieldDefinition.php b/app/Domain/Reports/ReportFieldDefinition.php
+index 1a619a7e2..670b480cc 100644
+--- a/app/Domain/Reports/ReportFieldDefinition.php
++++ b/app/Domain/Reports/ReportFieldDefinition.php
+@@ -32,12 +32,18 @@ public function __construct(
+         // than derived from raw columns: not every field belongs in a
+         // first-glance report.
+         public readonly bool $defaultColumn = false,
++        // The words a person reads for a stored value, when the organisation may call it something else. `TASK_PRIORITY`: the stored word is a task priority ("Urgent") and the report
++        // prints the organisation's own word for it ("P1", Master Setup > Task priorities and deadlines) while every filter, sort and grouping keeps comparing the stored word.
++        public readonly ?string $words = null,
+     ) {
+     }
+ 
+-    public static function varchar(string $key, string $label, string $column, bool $groupable = true, bool $defaultColumn = false): self
++    /** `words` of a field that holds a task priority. */
++    public const TASK_PRIORITY = 'task_priority';
++
++    public static function varchar(string $key, string $label, string $column, bool $groupable = true, bool $defaultColumn = false, ?string $words = null): self
+     {
+-        return new self($key, $label, $column, 'varchar', groupable: $groupable, defaultColumn: $defaultColumn);
++        return new self($key, $label, $column, 'varchar', groupable: $groupable, defaultColumn: $defaultColumn, words: $words);
+     }
+ 
+     public static function numeric(string $key, string $label, string $column, bool $aggregatable = true, bool $defaultColumn = false): self
+diff --git a/app/Domain/Reports/ReportQueryExecutionService.php b/app/Domain/Reports/ReportQueryExecutionService.php
+index f0f630d8d..f564f6c24 100644
+--- a/app/Domain/Reports/ReportQueryExecutionService.php
++++ b/app/Domain/Reports/ReportQueryExecutionService.php
+@@ -4,6 +4,7 @@
+ 
+ use App\Domain\Reports\TaskManagement\TaskManagementReportModules;
+ use App\Services\TaskManagement\LinkedTaskService;
++use App\Services\TaskManagement\TaskSla;
+ use App\Support\SubjectAuthority;
+ use Illuminate\Database\Query\Builder;
+ use Illuminate\Support\Carbon;
+@@ -120,15 +121,44 @@ private function viewerScope(string $primaryModuleKey, ?int $viewerId): ?array
+     private function cacheKey(string $reportType, string $primaryModuleKey, array $definition, int $subInstituteId, ?array $viewer = null): string
+     {
+         return sprintf(
+-            'report_builder:%d:%s:%s:%s%s',
++            'report_builder:%d:%s:%s:%s%s%s',
+             $subInstituteId,
+             $reportType,
+             $primaryModuleKey,
+             md5(json_encode($definition)),
+             $viewer === null ? '' : ($viewer['privileged'] ? ':viewer-all' : ':viewer-' . $viewer['viewer']),
++            $this->wordsSalt($primaryModuleKey, $definition, $subInstituteId),
+         );
+     }
+ 
++    /**
++     * A result that names a task priority carries the organisation's own word for it, so the words are part of the cache key: a renamed priority shows at once and is never served from a result
++     * made before. Nothing is added for any other module, and nothing when the organisation has renamed nothing (the key is exactly what it was).
++     */
++    private function wordsSalt(string $primaryModuleKey, array $definition, int $subInstituteId): string
++    {
++        if ($primaryModuleKey !== 'task_management.tasks' && ! in_array('task_management.tasks', (array) ($definition['secondary_modules'] ?? []), true)) {
++            return '';
++        }
++
++        $renamed = array_filter(app(TaskSla::class)->labelsFor($subInstituteId), static fn (string $label, string $key): bool => $label !== $key, ARRAY_FILTER_USE_BOTH);
++
++        return $renamed === [] ? '' : ':words-' . substr(md5((string) json_encode($renamed)), 0, 8);
++    }
++
++    /**
++     * What a person reads for a stored value of a field. A task priority ("Urgent") is printed as the organisation's own word for it ("P1"); every other field, and a null, is the value itself.
++     * Only what is PRINTED goes through here: the filters, the sort and the grouping compare the stored word.
++     */
++    private function worded(?ReportFieldDefinition $field, mixed $value, int $subInstituteId): mixed
++    {
++        if ($field === null || $field->words !== ReportFieldDefinition::TASK_PRIORITY || $value === null || $value === '') {
++            return $value;
++        }
++
++        return app(TaskSla::class)->labelFor($subInstituteId, (string) $value);
++    }
++
+     private function runUncached(string $reportType, string $primaryModuleKey, array $definition, int $subInstituteId, ?array $viewer = null): array
+     {
+         $primary = $this->registry->get($primaryModuleKey);
+@@ -328,6 +358,12 @@ private function applyLeafCondition(Builder $query, array $condition, int $subIn
+         $operator = $condition['operator'] ?? 'equals';
+         $value = $condition['value'] ?? null;
+ 
++        // A word typed for a task priority may be the organisation's own ("P1") or the stored one ("Urgent"): the comparison is always on the stored word.
++        if ($field->words === ReportFieldDefinition::TASK_PRIORITY && in_array($operator, ['equals', 'not_equals', 'in', 'not_in'], true)) {
++            $stored = static fn (mixed $v): mixed => is_string($v) ? (app(TaskSla::class)->keyForWord($subInstituteId, $v) ?? $v) : $v;
++            $value = is_array($value) ? array_map($stored, $value) : $stored($value);
++        }
++
+         match ($operator) {
+             'contains' => $query->where($column, 'LIKE', '%' . $value . '%', $boolean),
+             'starts_with' => $query->where($column, 'LIKE', $value . '%', $boolean),
+@@ -396,9 +432,14 @@ private function runTabular(Builder $query, ReportModuleDefinition $primary, arr
+             $select[] = DB::raw($primary->colorByUserColumn . ' as __color_user_id');
+         }
+ 
++        $worded = [];   // the columns whose stored value is printed as the organisation's own word (a task priority)
++
+         foreach ($realColumns as $col) {
+             $field = $this->requireField($col['module'], $col['field'], $subInstituteId);
+             $select[] = DB::raw($field->column . ' as `' . $col['module'] . '.' . $col['field'] . '`');
++            if ($field->words !== null) {
++                $worded[$col['module'] . '.' . $col['field']] = $field;
++            }
+         }
+ 
+         $sortColumns = $definition['sort_columns'] ?? [];
+@@ -445,6 +486,16 @@ private function runTabular(Builder $query, ReportModuleDefinition $primary, arr
+             ->map(fn ($row) => (array) $row)
+             ->all();
+ 
++        // The query above filtered, sorted and counted on the stored word; only what is shown is the organisation's own word for it.
++        if ($worded !== []) {
++            foreach ($rows as &$row) {
++                foreach ($worded as $key => $field) {
++                    $row[$key] = $this->worded($field, $row[$key] ?? null, $subInstituteId);
++                }
++            }
++            unset($row);
++        }
++
+         if ($customColumns !== [] && $rows !== []) {
+             $recordIds = array_column($rows, '__primary_id');
+             $fieldIds = array_values(array_unique(array_map(fn ($c) => $c['field']->customFieldId, $customColumns)));
+@@ -543,12 +594,13 @@ private function runSummary(Builder $query, array $definition, int $subInstitute
+ 
+         $rows = $query->select($select)->groupBy($groupByRaw)->limit(self::MAX_GROUPS)->get();
+ 
+-        $groups = $rows->map(function ($row) use ($groupFields) {
++        $groups = $rows->map(function ($row) use ($groupFields, $subInstituteId) {
+             $arr = (array) $row;
+             $labelParts = [];
+ 
+             foreach ($groupFields as $i => $field) {
+-                $labelParts[] = (string) ($arr["g{$i}"] ?? '—');
++                // grouped on the stored word, shown as the organisation's own word for it (the drill-down turns it back: ReportController::drilldown)
++                $labelParts[] = (string) ($this->worded($field, $arr["g{$i}"] ?? null, $subInstituteId) ?? '—');
+             }
+ 
+             return array_merge(['label' => implode(' / ', $labelParts), 'count' => (int) $arr['__count']], array_diff_key($arr, array_flip(array_merge(array_map(fn ($i) => "g{$i}", array_keys($groupFields)), ['__count']))));
+@@ -585,8 +637,8 @@ private function runPivot(Builder $query, array $definition, int $subInstituteId
+         $cells = [];
+ 
+         foreach ($rows as $row) {
+-            $r = (string) ($row->row_dim ?? '—');
+-            $c = (string) ($row->col_dim ?? '—');
++            $r = (string) ($this->worded($rowField, $row->row_dim ?? null, $subInstituteId) ?? '—');
++            $c = (string) ($this->worded($colField, $row->col_dim ?? null, $subInstituteId) ?? '—');
+ 
+             if (!in_array($r, $rowLabels, true)) {
+                 $rowLabels[] = $r;
+@@ -647,7 +699,7 @@ private function runChart(Builder $query, array $definition, int $subInstituteId
+ 
+         $rows = $query->select($select)->groupBy(DB::raw($groupField->column))->limit(self::MAX_GROUPS)->get();
+ 
+-        $labels = $rows->map(fn ($r) => (string) ($r->label ?? '—'))->all();
++        $labels = $rows->map(fn ($r) => (string) ($this->worded($groupField, $r->label ?? null, $subInstituteId) ?? '—'))->all();
+         $series = [];
+ 
+         foreach ($dataFields as $i => $spec) {
+diff --git a/app/Domain/Reports/TaskManagement/TaskManagementReportModules.php b/app/Domain/Reports/TaskManagement/TaskManagementReportModules.php
+index e3eddaf65..9588ebfa6 100644
+--- a/app/Domain/Reports/TaskManagement/TaskManagementReportModules.php
++++ b/app/Domain/Reports/TaskManagement/TaskManagementReportModules.php
+@@ -107,7 +107,9 @@ private static function tasks(): ReportModuleDefinition
+                 ReportFieldDefinition::date('task_date', 'Due Date', 't.task_date', defaultColumn: true),
+                 ReportFieldDefinition::varchar('status', 'Status', 't.status', defaultColumn: true),
+                 ReportFieldDefinition::userRef('task_allocated', 'Assigned By', "TRIM(CONCAT_WS(' ', u_allocator.first_name, u_allocator.middle_name, u_allocator.last_name))", defaultColumn: true),
+-                ReportFieldDefinition::varchar('task_type', 'Priority', 't.task_type'),
++                // The stored word (Urgent, High, Medium, Low or a custom priority) is what every filter, sort and grouping compares; what a person READS in a column, a group, a chart or an export
++                // is the organisation's own word for it (ReportQueryExecutionService::worded).
++                ReportFieldDefinition::varchar('task_type', 'Priority', 't.task_type', words: ReportFieldDefinition::TASK_PRIORITY),
+                 // Real `time` columns (confirmed: `SHOW COLUMNS FROM task`),
+                 // not a separate start/end DATE — task_date is the one due
+                 // date this module has. Offered, not default-checked, per
+diff --git a/app/Http/Controllers/Api/Reports/ReportController.php b/app/Http/Controllers/Api/Reports/ReportController.php
+index 9ef01a4c1..7c4620234 100644
+--- a/app/Http/Controllers/Api/Reports/ReportController.php
++++ b/app/Http/Controllers/Api/Reports/ReportController.php
+@@ -3,11 +3,13 @@
+ namespace App\Http\Controllers\Api\Reports;
+ 
+ use App\Domain\Reports\ReportCsvExporter;
++use App\Domain\Reports\ReportFieldDefinition;
+ use App\Domain\Reports\ReportModuleRegistry;
+ use App\Domain\Reports\ReportQueryExecutionService;
+ use App\Http\Controllers\Api\Concerns\ResolvesApiIdentity;
+ use App\Http\Controllers\Controller;
+ use App\Services\Reports\ReportShareService;
++use App\Services\TaskManagement\TaskSla;
+ use Illuminate\Http\Request;
+ use Illuminate\Support\Facades\DB;
+ use Illuminate\Support\Facades\Log;
+@@ -336,10 +338,17 @@ public function drilldown(Request $request, int $id)
+         $conditions = [];
+ 
+         foreach ($data['values'] as $value) {
+-            if ($this->registry->resolve($value['module'], $value['field'], $tenantId) === null) {
++            $field = $this->registry->resolve($value['module'], $value['field'], $tenantId);
++            if ($field === null) {
+                 return response()->json(['status' => false, 'message' => "Unknown field: {$value['module']}.{$value['field']}."], 422);
+             }
+ 
++            // A group of a task priority is PRINTED as the organisation's own word for it ("P1") and the caller sends back what it was shown, but the rows are filtered on the stored word
++            // ("Urgent"): the word is turned back into the key here. A word that is no key, label or custom priority is compared as it is.
++            if ($field->words === ReportFieldDefinition::TASK_PRIORITY && $value['value'] !== null && $value['value'] !== '—') {
++                $value['value'] = app(TaskSla::class)->keyForWord($tenantId, $value['value']) ?? $value['value'];
++            }
++
+             $conditions[] = ($value['value'] === null || $value['value'] === '—')
+                 ? ['module' => $value['module'], 'field' => $value['field'], 'operator' => 'is_null']
+                 : ['module' => $value['module'], 'field' => $value['field'], 'operator' => 'equals', 'value' => $value['value']];
+diff --git a/app/Http/Controllers/Api/TaskManagement/BacklogController.php b/app/Http/Controllers/Api/TaskManagement/BacklogController.php
+index 7372ee666..ad0867861 100644
+--- a/app/Http/Controllers/Api/TaskManagement/BacklogController.php
++++ b/app/Http/Controllers/Api/TaskManagement/BacklogController.php
+@@ -5,6 +5,7 @@
+ use App\Http\Controllers\Api\TaskManagement\Concerns\ResolvesTaskContext;
+ use App\Http\Controllers\Controller;
+ use App\Services\TaskManagement\TaskOptionSetService;
++use App\Services\TaskManagement\TaskSla;
+ use App\Support\TaskManagement\ApiTime;
+ use Illuminate\Http\Request;
+ use Illuminate\Support\Facades\DB;
+@@ -96,6 +97,9 @@ public function index(Request $request)
+                 'types'      => self::TYPES,
+                 // The task vocabulary, reused rather than reinvented: the tenant's legal set.
+                 'priorities' => $this->priorityNames($context),
++                // The same set as rows, each with the word a person reads (`label`: the organisation's own word for Urgent, High, Medium or Low, a custom priority's own name). `name` is
++                // the key that is sent back and stored; the label is only ever printed.
++                'priority_options' => app(TaskOptionSetService::class)->priorities($context['sub_institute_id']),
+                 'statuses'   => self::STATUSES,
+             ],
+         ]);
+@@ -312,8 +316,24 @@ private function priorityNames(array $context): array
+         return app(TaskOptionSetService::class)->priorityNames($context['sub_institute_id']);
+     }
+ 
++    /**
++     * A priority typed by the word a person reads ("P1", the organisation's word for Urgent) is the KEY ("Urgent") from here on, for what is checked and for what is stored, so a screen that
++     * posts the word by mistake cannot store it. The key itself, in any capitals, and the name of an active custom priority are the same. A word that is none of them is left as it was typed
++     * and is refused by the rule below, as it always was.
++     */
++    private function asPriorityKey(Request $request, array $context): void
++    {
++        $typed = $request->input('priority');
++        $key = is_string($typed) ? app(TaskSla::class)->keyForWord($context['sub_institute_id'], $typed) : null;
++        if ($key !== null) {
++            $request->merge(['priority' => $key]);
++        }
++    }
++
+     private function validator(Request $request, array $context)
+     {
++        $this->asPriorityKey($request, $context);
++
+         return Validator::make($request->all(), [
+             'title'         => 'required|string|max:255',
+             'notes'         => 'nullable|string|max:10000',
+diff --git a/app/Http/Controllers/Api/TaskManagement/DeadlineExtensionController.php b/app/Http/Controllers/Api/TaskManagement/DeadlineExtensionController.php
+index 4e749da97..3641cba9d 100644
+--- a/app/Http/Controllers/Api/TaskManagement/DeadlineExtensionController.php
++++ b/app/Http/Controllers/Api/TaskManagement/DeadlineExtensionController.php
+@@ -60,7 +60,7 @@ public function index(Request $request)
+         $this->extensions->limitToVisible($query, $userId, $privileged);
+ 
+         $rows = $this->extensions->select($query)->orderByDesc('e.id')->limit(200)->get()
+-            ->map(fn ($row) => $this->extensions->resource($row, $userId, $privileged));
++            ->map(fn ($row) => $this->extensions->resource($row, $userId, $privileged, (int) $context['sub_institute_id']));
+ 
+         return $this->ok('Deadline extensions retrieved successfully.', ['extensions' => $rows->all()]);
+     }
+@@ -85,7 +85,7 @@ public function queue(Request $request)
+         $page = $query->paginate(min(100, max(1, (int) $request->input('per_page', 25))));
+ 
+         return $this->ok('Deadline extension requests retrieved successfully.', [
+-            'requests' => collect($page->items())->map(fn ($row) => $this->extensions->resource($row, $userId, $privileged))->all(),
++            'requests' => collect($page->items())->map(fn ($row) => $this->extensions->resource($row, $userId, $privileged, (int) $context['sub_institute_id']))->all(),
+             'pagination' => [
+                 'current_page' => $page->currentPage(),
+                 'last_page' => $page->lastPage(),
+@@ -117,7 +117,7 @@ public function export(Request $request)
+         $privileged = $this->extensions->isPrivileged($userId);
+         $rows = $this->extensions->select($this->extensions->queueQuery($request, $context, $privileged))
+             ->limit(5000)->get()
+-            ->map(fn ($row) => $this->extensions->resource($row, $userId, $privileged));
++            ->map(fn ($row) => $this->extensions->resource($row, $userId, $privileged, (int) $context['sub_institute_id']));
+ 
+         return response()->streamDownload(function () use ($rows) {
+             $out = fopen('php://output', 'w');
+@@ -127,7 +127,8 @@ public function export(Request $request)
+             ]);
+             foreach ($rows as $row) {
+                 fputcsv($out, array_map([$this, 'csvSafe'], [
+-                    $row['id'], $row['task_title'], $row['requested_by'], $row['department'], $row['priority'],
++                    // the word a person reads for the priority (the organisation's own word for Urgent, High, Medium or Low): an export prints it too (the owner's answer D34)
++                    $row['id'], $row['task_title'], $row['requested_by'], $row['department'], $row['priority_label'],
+                     $row['original_date'], $row['current_due_date'], $row['requested_date'],
+                     $row['days_requested'], $row['nth'], $row['status'], $row['reason'],
+                     $row['decided_by'], $row['decided_on'], $row['decision_remarks'], $row['created_at'],
+diff --git a/app/Http/Controllers/Api/TaskManagement/ProjectController.php b/app/Http/Controllers/Api/TaskManagement/ProjectController.php
+index eafd9071e..cea34a040 100644
+--- a/app/Http/Controllers/Api/TaskManagement/ProjectController.php
++++ b/app/Http/Controllers/Api/TaskManagement/ProjectController.php
+@@ -7,6 +7,7 @@
+ use App\Services\TaskManagement\ProjectProgress;
+ use App\Services\TaskManagement\WorkstreamRollup;
+ use App\Services\TaskManagement\TaskOptionSetService;
++use App\Services\TaskManagement\TaskSla;
+ use Illuminate\Database\Query\Builder;
+ use Illuminate\Http\Request;
+ use Illuminate\Support\Carbon;
+@@ -60,7 +61,8 @@ public function index(Request $request)
+                 'current_page' => $projects->currentPage(), 'last_page' => $projects->lastPage(),
+                 'per_page' => $projects->perPage(), 'total' => $projects->total(),
+             ],
+-            'filters' => ['statuses' => self::STATUSES, 'priorities' => $this->priorityNames($context)],
++            // `priorities` are the keys (what is sent back and stored); `priority_options` are the same set as rows with the word a person reads (`label`), see TaskOptionSetService::priorities.
++            'filters' => ['statuses' => self::STATUSES, 'priorities' => $this->priorityNames($context), 'priority_options' => app(TaskOptionSetService::class)->priorities($context['sub_institute_id'])],
+         ]]);
+     }
+ 
+@@ -280,6 +282,7 @@ public function options(Request $request)
+         return response()->json(['status' => 1, 'message' => 'Project options retrieved successfully.', 'data' => [
+             'users' => $users, 'departments' => $departments, 'tasks' => $tasks,
+             'categories' => self::CATEGORIES, 'statuses' => self::STATUSES, 'priorities' => $this->priorityNames($context),
++            'priority_options' => app(TaskOptionSetService::class)->priorities($context['sub_institute_id']),
+         ]]);
+     }
+ 
+@@ -598,8 +601,24 @@ private function priorityNames(array $context): array
+         return app(TaskOptionSetService::class)->priorityNames($context['sub_institute_id']);
+     }
+ 
++    /**
++     * A priority typed by the word a person reads ("P1", the organisation's word for Urgent) is the KEY ("Urgent") from here on, for what is checked and for what is stored, so a screen that
++     * posts the word by mistake cannot store it. The key in any capitals and the name of an active custom priority are the same. A word that is none of them is left as it was typed and is
++     * refused by the rule below, as it always was.
++     */
++    private function asPriorityKey(Request $request, array $context): void
++    {
++        $typed = $request->input('priority');
++        $key = is_string($typed) ? app(TaskSla::class)->keyForWord($context['sub_institute_id'], $typed) : null;
++        if ($key !== null) {
++            $request->merge(['priority' => $key]);
++        }
++    }
++
+     private function projectValidator(Request $request, array $context)
+     {
++        $this->asPriorityKey($request, $context);
++
+         return Validator::make($request->all(), [
+             'name' => 'required|string|max:191', 'category' => ['nullable', Rule::in(self::CATEGORIES)],
+             'description' => 'required|string', 'department_id' => 'nullable|integer',
+diff --git a/app/Http/Controllers/Api/TaskManagement/SlaDefaultController.php b/app/Http/Controllers/Api/TaskManagement/SlaDefaultController.php
+index 7b6a924e4..19198d9ee 100644
+--- a/app/Http/Controllers/Api/TaskManagement/SlaDefaultController.php
++++ b/app/Http/Controllers/Api/TaskManagement/SlaDefaultController.php
+@@ -18,7 +18,9 @@
+  * made then would get, and which level of the organisation said so. The Create Task modal asks it when a priority is picked, so the due date it shows BEFORE the task is made is the one
+  * the task gets: both come from `TaskSla::dueFor`, the same call `TaskSla::applyDefault` fills a new task from.
+  *
+- *   data: { hours: int|null, due_date: 'Y-m-d'|null, time_end: 'HH:MM'|null, source: 'organisation'|'department'|'category'|'employee'|'custom'|'default' }
++ *   data: { hours: int|null, due_date: 'Y-m-d'|null, time_end: 'HH:MM'|null, source: 'organisation'|'department'|'category'|'employee'|'custom'|'default', label: string }
++ *
++ * `priority` may be the key ("Urgent") or the word the organisation calls it ("P1"), in any capitals (`TaskOptionSetService::resolvePriority`); `label` is the word a person reads for it.
+  *
+  * `hours`, `due_date` and `time_end` are all null when the priority has no clock (no hours for that level, a custom priority with none, or a calendar with no working time): the screen
+  * says nothing then. The person is `assignee_id` when it names someone of the caller's organisation (their policy and their department's holidays), the caller when it is left out; a person of
+@@ -81,6 +83,8 @@ public function show(Request $request, TaskOptionSetService $options, TaskSla $s
+                 'due_date' => $clock['due']?->toDateString(),
+                 'time_end' => $clock['due']?->format('H:i'),
+                 'source' => $clock['source'],
++                // The word a person reads for the priority asked about (the organisation's own word for Urgent, High, Medium or Low, a custom priority's own name). The key is what was asked.
++                'label' => $sla->labelFor($tenant, $priority),
+             ],
+         ]);
+     }
+diff --git a/app/Http/Controllers/Api/TaskManagement/TaskOptionController.php b/app/Http/Controllers/Api/TaskManagement/TaskOptionController.php
+index 57ab8448d..55f77f0c6 100644
+--- a/app/Http/Controllers/Api/TaskManagement/TaskOptionController.php
++++ b/app/Http/Controllers/Api/TaskManagement/TaskOptionController.php
+@@ -6,6 +6,7 @@
+ use App\Http\Controllers\Controller;
+ use App\Services\TaskManagement\TaskAuditService;
+ use App\Services\TaskManagement\TaskOptionSetService;
++use App\Services\TaskManagement\TaskSla;
+ use Illuminate\Http\Request;
+ use Illuminate\Support\Facades\DB;
+ use Illuminate\Support\Facades\Validator;
+@@ -362,6 +363,14 @@ private function priorityNameTaken(int $sid, string $name): bool
+             }
+         }
+ 
++        // The word the organisation calls one of the four levels ("P1" for Urgent, Master Setup > Task priorities and deadlines) is taken too: a priority with that name would read the same as
++        // the level on every screen and in every report, and a typed "P1" could mean either.
++        foreach (app(TaskSla::class)->labelsFor($sid) as $label) {
++            if (mb_strtolower($label) === mb_strtolower(trim($name))) {
++                return true;
++            }
++        }
++
+         return DB::table('task_management_priorities')
+             ->where('sub_institute_id', $sid)
+             ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($name))])
+diff --git a/app/Http/Controllers/front_desk/BulkTaskController.php b/app/Http/Controllers/front_desk/BulkTaskController.php
+index 1835b2323..f62b4c402 100644
+--- a/app/Http/Controllers/front_desk/BulkTaskController.php
++++ b/app/Http/Controllers/front_desk/BulkTaskController.php
+@@ -8,6 +8,7 @@
+ use App\Http\Requests\TaskManagement\BulkTaskImportRequest;
+ use App\Models\front_desk\taskModel;
+ use App\Models\user\tbluserModel;
++use App\Services\TaskManagement\TaskSla;
+ use Carbon\Carbon;
+ use Illuminate\Http\Request;
+ use Illuminate\Support\Facades\Log;
+@@ -171,7 +172,7 @@ public function import(BulkTaskImportRequest $request)
+                     }
+                 }
+ 
+-                $task_type = $this->normalizeTaskType($this->getTaskFieldValue($taskValue, [
++                $task_type = $this->normalizeTaskType((int) $sub_institute_id, $this->getTaskFieldValue($taskValue, [
+                     'task_type',
+                     'task_priority',
+                 ], 'Medium'));
+@@ -279,7 +280,9 @@ public function import(BulkTaskImportRequest $request)
+                 $calendarStatus = trim((string) $this->getTaskFieldValue($taskValue, ['calendar_status'], ''));
+                 $taskStatus = $this->mapTaskStatus($calendarStatus);
+ 
+-                $dates = $this->getDatesWithoutSundays($task_type, $task_date, $repeat_days, $repeat_until);
++                // The walk is the same for every priority. It used to be asked of a word that could only be High, Medium or Low, and a row now keeps Urgent or one of the organisation's own
++                // priorities, which must step by the repeat days exactly as they did when they were turned into Medium.
++                $dates = $this->getDatesWithoutSundays(in_array($task_type, ['High', 'Medium', 'Low'], true) ? $task_type : 'Medium', $task_date, $repeat_days, $repeat_until);
+ 
+                 /*
+                  * WHICH DUTY IS THIS? The tenant-ownership check runs ONCE per
+@@ -515,11 +518,14 @@ private function getTaskFieldValue(array $row, array $possibleKeys, $default = n
+         return $default;
+     }
+ 
+-    private function normalizeTaskType($taskType): string
++    /**
++     * The priority of a row, as the key that is stored. A file is written with the words people read, so the key ("Urgent"), the organisation's own word for it ("P1") and the name of one of
++     * its own priorities all work, in any capitals; a word that is none of them is Medium, as it always was. Urgent used to be Medium here too (only High, Medium and Low were read), which
++     * made Urgent and every renamed word impossible to import: a fault, fixed.
++     */
++    private function normalizeTaskType(int $tenant, $taskType): string
+     {
+-        $taskType = ucfirst(strtolower(trim((string) $taskType)));
+-
+-        return in_array($taskType, ['High', 'Medium', 'Low'], true) ? $taskType : 'Medium';
++        return app(TaskSla::class)->keyForWord($tenant, (string) $taskType) ?? 'Medium';
+     }
+ 
+     private function parseTaskDate($value): ?string
+diff --git a/app/Http/Controllers/front_desk/taskController.php b/app/Http/Controllers/front_desk/taskController.php
+index 35976ed4f..878a49b7b 100644
+--- a/app/Http/Controllers/front_desk/taskController.php
++++ b/app/Http/Controllers/front_desk/taskController.php
+@@ -8,6 +8,7 @@
+ use App\Models\user\tbluserModel;
+ use App\Services\TaskManagement\TaskAuditService;
+ use App\Services\TaskManagement\TaskDependencyResolutionService;
++use App\Services\TaskManagement\TaskSla;
+ use App\Services\TaskManagement\TaskStatusTransitionService;
+ use Illuminate\Contracts\Foundation\Application;
+ use Illuminate\Contracts\View\View;
+@@ -234,6 +235,14 @@ private function sendTaskNotification($assigneeId, $taskTitle, $assignerName, $t
+         }
+     }
+ 
++    /** The refusal of a priority the organisation does not have, in the shape this route's validation answers with (`StoreTaskRequest::failedValidation`), next to the field. */
++    private function unknownPriority(string $field)
++    {
++        $message = 'Unknown priority for this organisation.';
++
++        return response()->json(['status_code' => 0, 'message' => $message, 'errors' => [$field => [$message]]], 422);
++    }
++
+     /**
+      * Display a listing of the resource.
+      *
+@@ -529,6 +538,35 @@ public function store(StoreTaskRequest $request)
+             $dates = $this->getDatesWithoutSundays("High", null, 1, $request->repeat_until);
+             $task_type = $request->input('selType', ''); // fallback if not present
+ 
++            // THE PRIORITY IS STORED AS ITS KEY, NEVER AS THE WORD A PERSON READS (the owner's answers D17 and D34: "Urgent" can be called "P1" on screen, the stored word stays "Urgent").
++            // The Create Task modal sends the key, so nothing that works today changes; a word typed in other capitals, or the organisation's own word for a level, becomes the key, and a
++            // word the organisation does not have is refused here, before anything is made or uploaded. No priority at all is stored as it always was.
++            $sla = app(TaskSla::class);
++            if (trim((string) $task_type) !== '') {
++                $key = $sla->keyForWord((int) $sub_institute_id, (string) $task_type);
++                if ($key === null) {
++                    return $this->unknownPriority('selType');
++                }
++                $task_type = $key;
++            }
++            // a BulkTask row names its own priority: the same reading, and one row with a priority the organisation does not have refuses the whole request before any task is made
++            if ($request->formType == 'BulkTask' && $request->TASK_ALLOCATED_TO && $request->task_details) {
++                $rows = json_decode((string) $request->task_details, true);
++                if (is_array($rows)) {
++                    foreach ($rows as $i => $row) {
++                        if (! is_array($row) || trim((string) ($row['task_type'] ?? '')) === '') {
++                            continue;
++                        }
++                        $key = $sla->keyForWord((int) $sub_institute_id, (string) $row['task_type']);
++                        if ($key === null) {
++                            return $this->unknownPriority('task_details.' . $i . '.task_type');
++                        }
++                        $rows[$i]['task_type'] = $key;
++                    }
++                    $request->merge(['task_details' => json_encode($rows)]);
++                }
++            }
++
+             // Prepare file upload
+             $file_name = $ext = $file_size = "";
+             if ($request->hasFile('TASK_ATTACHMENT')) {
+@@ -895,6 +933,11 @@ public function update(Request $request, $id)
+         $KRA = $request->input("kra");
+         $KPA = $request->input("kpa");
+         $task_type = $request->input("selType");
++        // The organisation's own word for a level ("P1") is stored as the key ("Urgent"): a label can never be written to `task.task_type`. This old route has always stored what it was sent,
++        // so any other word is left as it was sent.
++        if (is_string($task_type) && trim($task_type) !== '') {
++            $task_type = app(TaskSla::class)->keyForWord((int) $sub_institute_id, $task_type) ?? $task_type;
++        }
+         $required_skill = $request->skills ?? '';
+         $observation_point = $request->observation_point;
+         // store skills
+diff --git a/app/Providers/MasterSetupServiceProvider.php b/app/Providers/MasterSetupServiceProvider.php
+index 0a4c64ad1..251351615 100644
+--- a/app/Providers/MasterSetupServiceProvider.php
++++ b/app/Providers/MasterSetupServiceProvider.php
+@@ -9,6 +9,7 @@
+ use App\Domain\MasterSetup\SubjectFacts;
+ use App\Services\Competency\CredentialWindows;
+ use App\Services\Talent\HiringStages;
++use App\Services\TaskManagement\TaskSla;
+ use Illuminate\Support\ServiceProvider;
+ 
+ /**
+@@ -27,6 +28,9 @@ public function register(): void
+         $this->app->scoped(CredentialWindows::class, fn ($app) => new CredentialWindows($app->make(Resolver::class)));
+         // the same for the words of the hiring stages: a dashboard that names four funnel steps asks the organisation's words once
+         $this->app->scoped(HiringStages::class, fn ($app) => new HiringStages($app->make(Resolver::class)));
++        // and for the words of the four task priorities (Urgent can be "P1"): a task list, its filters, a report and a chart ask the organisation's words once per request. No closure: the
++        // container builds it exactly as it always did (the same Resolver, the same calendar), only now once per request
++        $this->app->scoped(TaskSla::class);
+     }
+ 
+     public function boot(): void
+diff --git a/app/Services/Dashboard/MeDashboardService.php b/app/Services/Dashboard/MeDashboardService.php
+index 6aeb6df07..f8e481d76 100644
+--- a/app/Services/Dashboard/MeDashboardService.php
++++ b/app/Services/Dashboard/MeDashboardService.php
+@@ -6,6 +6,7 @@
+ use App\Services\Competency\EngineStates;
+ use App\Services\Competency\ProficiencyService;
+ use App\Services\TaskManagement\LinkedTaskService;
++use App\Services\TaskManagement\TaskSla;
+ use App\Support\Competency\UsableRatings;
+ use Illuminate\Support\Facades\DB;
+ use App\Support\Competency\CertificationCompliance;
+@@ -164,7 +165,7 @@ public function taskSummary(int $sid, string $syear, int $me): array
+             ->whereRaw(self::STATUS_SQL . " <> 'COMPLETED'")
+             ->count();
+ 
+-        // task_type is the priority vocabulary (High/Medium/Low). It is the more
++        // task_type is the priority vocabulary (Urgent/High/Medium/Low and the tenant's own). It is the more
+         // useful second chart for a tenant whose every task shares one status —
+         // on live it is populated on 488 of 611 tenant-6 rows and on all 1005
+         // tenant-7 rows, where the status donut would be a single wedge.
+@@ -173,9 +174,13 @@ public function taskSummary(int $sid, string $syear, int $me): array
+             ->selectRaw("UPPER(TRIM(COALESCE(task.task_type,''))) as p, COUNT(*) as n")
+             ->pluck('n', 'p');
+ 
++        // The four levels, Urgent first. Urgent used to be left out here and counted as "Unset"; it is a level of its own now. The `label` is the word the organisation calls the level
++        // ("P1" for Urgent, Master Setup > Task priorities and deadlines); the `key` is the stored word, which is what the counts are made on.
++        $words = app(TaskSla::class)->labelsFor($sid);
+         $priority = [];
+-        foreach (['HIGH', 'MEDIUM', 'LOW'] as $label) {
+-            $priority[] = ['label' => ucfirst(strtolower($label)), 'value' => (int) ($byPriority[$label] ?? 0)];
++        foreach (TaskSla::LEVELS as $level) {
++            $key = ucfirst($level);
++            $priority[] = ['label' => $words[$key], 'value' => (int) ($byPriority[strtoupper($level)] ?? 0), 'key' => $key];
+         }
+         $prioritySet = array_sum(array_column($priority, 'value'));
+         if ($total > $prioritySet) {
+@@ -231,6 +236,8 @@ public function upcomingTasks(int $sid, string $syear, int $me, int $limit = 6):
+             ->whereNotNull('task.task_date');
+         LinkedTaskService::whereNotOngoing($q, 'task');
+ 
++        $sla = app(TaskSla::class);
++
+         return $q
+             ->orderBy('task.task_date')
+             ->limit($limit)
+@@ -240,6 +247,8 @@ public function upcomingTasks(int $sid, string $syear, int $me, int $limit = 6):
+                 'title'    => $r->task_title,
+                 'due'      => $r->task_date,
+                 'priority' => $r->task_type ?: null,
++                // the word a person reads for it (the organisation's own word for Urgent, High, Medium or Low); `priority` stays the key
++                'priority_label' => $sla->labelFor($sid, $r->task_type ?: null),
+                 'status'   => trim((string) $r->status) ?: 'Not started',
+                 'overdue'  => $r->task_date !== null && $r->task_date < now()->toDateString(),
+             ])
+diff --git a/app/Services/TaskManagement/DeadlineExtensionService.php b/app/Services/TaskManagement/DeadlineExtensionService.php
+index bb273ee7d..033dd1d1d 100644
+--- a/app/Services/TaskManagement/DeadlineExtensionService.php
++++ b/app/Services/TaskManagement/DeadlineExtensionService.php
+@@ -380,8 +380,13 @@ public function select(Builder $query): Builder
+         );
+     }
+ 
+-    /** @return array<string, mixed> */
+-    public function resource(object $row, int $userId, bool $privileged): array
++    /**
++     * One request as the queue, the task panel and the export show it. `priority` is the KEY (the word stored on the task); `priority_label` is the word a person reads for it (the organisation's own
++     * word for Urgent, High, Medium or Low, anything else as it is), worked out for `$tenant`.
++     *
++     * @return array<string, mixed>
++     */
++    public function resource(object $row, int $userId, bool $privileged, int $tenant = 0): array
+     {
+         $created = $row->created_at ? Carbon::parse($row->created_at) : null;
+         $pending = $row->status === 'pending';
+@@ -398,6 +403,7 @@ public function resource(object $row, int $userId, bool $privileged): array
+             'task_id' => (string) $row->task_id,
+             'task_title' => (string) $row->task_title,
+             'priority' => $row->task_type ?: null,
++            'priority_label' => app(TaskSla::class)->labelFor($tenant, $row->task_type ?: null),
+             'status' => (string) $row->status,
+             'reason' => $row->reason,
+             'requested_by_id' => $row->requested_by ? (string) $row->requested_by : null,
+@@ -490,6 +496,8 @@ public function filterOptions(array $context, bool $privileged): array
+         $userId = $context['user_id'];
+         $scope = fn (): Builder => tap($this->base($context), fn (Builder $q) => $this->limitToVisible($q, $userId, $privileged));
+         $person = fn ($r) => ['id' => (string) $r->id, 'name' => $this->name($r->f, $r->m, $r->l) ?? ('User ' . $r->id)];
++        $priorities = $scope()->whereNotNull('t.task_type')->where('t.task_type', '<>', '')->distinct()->pluck('t.task_type')->map(fn ($v) => (string) $v)->all();
++        $sla = app(TaskSla::class);
+ 
+         return [
+             'requesters' => $scope()->selectRaw('e.requested_by as id, requester.first_name as f, requester.middle_name as m, requester.last_name as l')
+@@ -499,7 +507,10 @@ public function filterOptions(array $context, bool $privileged): array
+             'departments' => $scope()->whereNotNull('assignee.department_id')->selectRaw('assignee.department_id as id, dept.department as name')
+                 ->groupBy('assignee.department_id', 'dept.department')->limit(300)->get()
+                 ->map(fn ($r) => ['id' => (string) $r->id, 'name' => (string) ($r->name ?: ('Department ' . $r->id))])->all(),
+-            'priorities' => $scope()->whereNotNull('t.task_type')->where('t.task_type', '<>', '')->distinct()->pluck('t.task_type')->map(fn ($v) => (string) $v)->all(),
++            // the keys (what the filter sends back and compares: `t.task_type = key`) ...
++            'priorities' => $priorities,
++            // ... and the same words as rows for the dropdown, each with the word a person reads
++            'priority_options' => array_map(fn (string $word): array => ['value' => $word, 'label' => (string) $sla->labelFor((int) $context['sub_institute_id'], $word)], $priorities),
+         ];
+     }
+ 
+diff --git a/app/Services/TaskManagement/TaskOptionSetService.php b/app/Services/TaskManagement/TaskOptionSetService.php
+index c8aa9c46b..4d7189217 100644
+--- a/app/Services/TaskManagement/TaskOptionSetService.php
++++ b/app/Services/TaskManagement/TaskOptionSetService.php
+@@ -89,11 +89,16 @@ public static function systemPriorityNames(): array
+      * Each system level carries the SLA hours of the Master Setup policy in force TODAY for the organisation (`TaskSla`; null where the organisation filled none in, which is
+      * every level until it does), so the screens can show them as they show the custom rows' own hours.
+      *
+-     * @return array<int, array{id: ?string, name: string, sort_order: int, sla_hours: ?int, is_system: bool}>
++     * EVERY row carries a `label`, the word a person reads (the owner's answers D17 and D34): a system level has the organisation's own word for it ("P1" for Urgent) or its name when the
++     * organisation named none, a custom priority is its own name. `name` is always the KEY, the word that is stored in `task.task_type` and sent back when a priority is picked; the label is never stored.
++     *
++     * @return array<int, array{id: ?string, name: string, sort_order: int, sla_hours: ?int, is_system: bool, label: string}>
+      */
+     public function priorities(int $sid, bool $activeOnly = true): array
+     {
+-        $hours = app(TaskSla::class)->policyFor($sid, null, TenantClock::today($sid))['levels'];
++        $sla = app(TaskSla::class);
++        $hours = $sla->policyFor($sid, null, TenantClock::today($sid))['levels'];
++        $labels = $sla->labelsFor($sid);
+ 
+         $custom = array_map(fn ($row) => [
+             'id' => (string) $row->id,
+@@ -103,10 +108,11 @@ public function priorities(int $sid, bool $activeOnly = true): array
+             'sla_hours' => $row->sla_hours !== null ? (int) $row->sla_hours : null,
+             'is_system' => false,
+             'active' => (bool) $row->active,
++            'label' => (string) $row->name,
+         ], $this->customPriorityRows($sid, $activeOnly));
+ 
+         $system = array_map(fn (array $priority) => $priority + [
+-            'id' => null, 'sla_hours' => $hours[TaskSla::levelKey($priority['name'])] ?? null, 'is_system' => true, 'active' => true,
++            'id' => null, 'sla_hours' => $hours[TaskSla::levelKey($priority['name'])] ?? null, 'is_system' => true, 'active' => true, 'label' => $labels[$priority['name']] ?? $priority['name'],
+         ], self::SYSTEM_PRIORITIES);
+ 
+         $merged = array_merge($system, $custom);
+@@ -192,7 +198,13 @@ public function resolveStatus(int $sid, string $value): ?array
+             : null;
+     }
+ 
+-    /** The stored priority name, or null when the value is not legal. */
++    /**
++     * The stored priority name, or null when the value is not legal.
++     *
++     * A typed word is read in three steps: one of the four levels in any capitals, else one of the organisation's ACTIVE custom priorities, else the organisation's own word for one of the four
++     * ("P1" is Urgent, the owner's answers D17 and D34), which is answered with the KEY ("Urgent"). So a word a person reads on screen can be typed back, and what is written is always the key:
++     * a label can never reach `task.task_type`. A host without the custom priorities table has no custom priority (as `priorityNames` has always said).
++     */
+     public function resolvePriority(int $sid, string $value): ?string
+     {
+         $value = trim($value);
+@@ -203,12 +215,28 @@ public function resolvePriority(int $sid, string $value): ?string
+             }
+         }
+ 
+-        $custom = DB::table('task_management_priorities')
+-            ->where('sub_institute_id', $sid)
+-            ->where('active', true)
+-            ->whereRaw('LOWER(name) = ?', [mb_strtolower($value)])
+-            ->value('name');
++        try {
++            $custom = DB::table('task_management_priorities')
++                ->where('sub_institute_id', $sid)
++                ->where('active', true)
++                ->whereRaw('LOWER(name) = ?', [mb_strtolower($value)])
++                ->value('name');
++        } catch (QueryException $e) {
++            if (! TaskSla::isMissingSchema($e)) {
++                throw $e;
++            }
++            $custom = null;
++        }
++        if ($custom !== null) {
++            return (string) $custom;
++        }
++
++        foreach (app(TaskSla::class)->labelsFor($sid) as $key => $label) {
++            if ($label !== $key && mb_strtolower($label) === mb_strtolower($value)) {
++                return $key;
++            }
++        }
+ 
+-        return $custom !== null ? (string) $custom : null;
++        return null;
+     }
+ }
+diff --git a/app/Services/TaskManagement/TaskSla.php b/app/Services/TaskManagement/TaskSla.php
+index 25c848f6f..5f6ab68dd 100644
+--- a/app/Services/TaskManagement/TaskSla.php
++++ b/app/Services/TaskManagement/TaskSla.php
+@@ -23,6 +23,9 @@
+  *   - `deadline`         the moment a task made at `$from` is due, `$hours` of working time later (the working-hours walk below, over the organisation's real calendar);
+  *   - `applyDefault`     what `LegacyTaskController::store` and `MyTasksController::quickAdd` call: fills a due date and a time in for a task whose maker typed none;
+  *   - `ticketClockFor`   whether the organisation times the response of a SUPPORT TICKET in these working hours (the setting `tickets_working_hours`, off until it is turned on), for `TicketSlaClock`.
++ *   - `labelsFor`, `labelFor`, `keyForWord`, `labelSql`   THE WORDS (the owner's answers D17 and D34, 22 and 23 Dec 2026): the number and the order of the four levels are fixed, the organisation may call
++ *     each one something else ("Urgent" can be "P1"), and the new word shows EVERYWHERE the product prints one. The stored word stays the KEY (`task.task_type` holds "Urgent", never "P1": nothing is
++ *     migrated and a label can never be written there); the organisation's word is a LABEL saved in the same Master Setup payload (`levels.<key>.label`), exactly as the Hiring stages are.
+  * `addWorkingHours` and `addWorkingMinutes` are the PURE core of `deadline` (no database: the calendar is a function handed in; the second counts minutes, which a response time of half an hour
+  * needs), and the tests work their dates out by hand.
+  *
+@@ -65,6 +68,18 @@ final class TaskSla
+     /** How many days of the calendar are read at a time. */
+     private const CALENDAR_CHUNK_DAYS = 90;
+ 
++    /** The longest word an organisation may call a level. */
++    public const LABEL_MAX = 30;
++
++    /** `labelProblem` says this about a word of more than `LABEL_MAX` characters. */
++    public const LABEL_TOO_LONG = 'long';
++
++    /** `labelProblem` says this about a word with a `<` or `>` in it, or a control character. */
++    public const LABEL_BAD_CHARACTERS = 'characters';
++
++    /** @var array<int, array<string, string>> the words already worked out, by organisation: one lookup per organisation for the life of this object (the container makes one per request) */
++    private array $labelMemo = [];
++
+     public function __construct(private readonly ?Resolver $resolver = null, private readonly ?LeaveDayCounter $days = null)
+     {
+     }
+@@ -166,6 +181,205 @@ public function ticketClockFor(int $tenant, string $onDate): array
+         return ['working_hours' => ($payload['tickets_working_hours'] ?? false) === true, 'work_start' => $day['work_start'], 'work_end' => $day['work_end']];
+     }
+ 
++    // ── the words of the four levels ───────────────────────────────────────────────────────────────────────────────────────────────
++
++    /**
++     * What this organisation calls each of the four levels, keyed by the STORED word: `['Urgent' => 'P1', 'High' => 'High', 'Medium' => 'Medium', 'Low' => 'Low']`. The organisation's own word where
++     * it saved one, the standard word everywhere else; always all four, in the fixed order.
++     *
++     * Only the organisation's OWN rule is read (the words are not per department, per category or per person: a task is listed for people of every department), on a day (today, in the
++     * organisation's own timezone, unless a day is given). A version saved without a word, an organisation that never saved a version and a host that has not made the policy table yet all answer
++     * the standard words (a missing table is recognised, any other database error is not hidden). The answer is re-checked on the way out: a stored version that was hand-edited into something
++     * impossible (a word of 40 characters, a `<`, two levels with one word) is not a naming anybody chose, so every level keeps its standard word.
++     *
++     * One lookup per organisation per request (the container makes one `TaskSla` per request, `MasterSetupServiceProvider`); a call with a day is never remembered. `forget` empties it.
++     *
++     * @return array<string, string>
++     */
++    public function labelsFor(int $tenant, ?string $onDate = null): array
++    {
++        $standard = self::standardWords();
++        if ($onDate !== null) {
++            self::day($onDate);
++        }
++        if ($tenant <= 0) {
++            return $standard;
++        }
++        if ($onDate === null && isset($this->labelMemo[$tenant])) {
++            return $this->labelMemo[$tenant];
++        }
++
++        try {
++            $version = ($this->resolver ?? app(Resolver::class))->organisationDefault($tenant, self::AREA, $onDate ?? TenantClock::today($tenant));
++            $answer = $version === null ? $standard : array_replace($standard, self::cleanLabels($version->payload ?? []));
++        } catch (QueryException $e) {
++            if (! self::isMissingSchema($e)) {
++                throw $e;
++            }
++            $answer = $standard;
++        }
++
++        if ($onDate === null) {
++            $this->labelMemo[$tenant] = $answer;
++        }
++
++        return $answer;
++    }
++
++    /**
++     * What this organisation calls ONE priority, for anything that prints a priority a person reads (a report, an export, an answer, a chart). A stored word of the four, in any capitals, is
++     * answered with the organisation's word; a custom priority, a word that is none of the four and an empty word are answered as they are (a custom priority IS its own word); null stays null.
++     */
++    public function labelFor(int $tenant, ?string $storedWord): ?string
++    {
++        if ($storedWord === null) {
++            return null;
++        }
++        $key = self::levelKey($storedWord);
++
++        return $key === null ? $storedWord : $this->labelsFor($tenant)[ucfirst($key)];
++    }
++
++    /**
++     * The STORED word of a priority a person typed: the key ("Urgent") or the organisation's word for it ("P1"), in any capitals and with spaces round it, or the exact name of one of the
++     * organisation's active custom priorities; null for anything else (and for nothing). Used by every place that takes a typed priority and writes one: the CSV import, the Create Task route,
++     * Automation, Projects and the Backlog, so a word on screen can be typed back and is still stored as the key. It builds on `TaskOptionSetService::resolvePriority`, which answers it.
++     */
++    public function keyForWord(int $tenant, ?string $typed): ?string
++    {
++        $typed = trim((string) $typed);
++
++        return $typed === '' ? null : app(TaskOptionSetService::class)->resolvePriority($tenant, $typed);
++    }
++
++    /**
++     * The word of a priority as an SQL expression, for a query that prints it (the AI sources): `CASE UPPER(TRIM(t.task_type)) WHEN 'URGENT' THEN 'P1' ... ELSE <$else> END`, mapping only the levels the
++     * organisation renamed. With no word of its own at all the answer is `$else` itself (the column when none is given), so an organisation that never renamed anything runs the very query it ran
++     * before. `$column` and `$else` are trusted SQL written in code; the words are quoted by the database driver, and were cleaned when they were saved and again when they were read.
++     */
++    public function labelSql(int $tenant, string $column, ?string $else = null): string
++    {
++        $else ??= $column;
++        $renamed = array_filter($this->labelsFor($tenant), static fn (string $label, string $key): bool => $label !== $key, ARRAY_FILTER_USE_BOTH);
++        if ($renamed === []) {
++            return $else;
++        }
++
++        $pdo = DB::connection()->getPdo();
++        $sql = 'CASE UPPER(TRIM(' . $column . '))';
++        foreach ($renamed as $key => $label) {
++            $sql .= ' WHEN ' . $pdo->quote(strtoupper($key)) . ' THEN ' . $pdo->quote($label);
++        }
++
++        return $sql . ' ELSE ' . $else . ' END';
++    }
++
++    /** Forget every word already worked out (the next question goes to the policy again): a test that saves a new version and asks again. */
++    public function forget(): void
++    {
++        $this->labelMemo = [];
++    }
++
++    /** @return array<string, string> the stored word of each level and its standard word, in the fixed order: `['Urgent' => 'Urgent', 'High' => 'High', 'Medium' => 'Medium', 'Low' => 'Low']` */
++    public static function standardWords(): array
++    {
++        $words = [];
++        foreach (self::LEVELS as $key) {
++            $words[ucfirst($key)] = ucfirst($key);
++        }
++
++        return $words;
++    }
++
++    /**
++     * A box's text with its spaces tidied: outer spaces gone, and any run of spaces, tabs or line breaks one space. A number is read as its digits. Null when it is not text at all (a list, a
++     * bool, nothing, or bytes that are not valid text); an empty string is an EMPTY BOX, which is not a mistake (the level keeps its standard word).
++     */
++    public static function tidyLabel(mixed $v): ?string
++    {
++        if (is_int($v) || is_float($v)) {
++            $v = (string) $v;
++        }
++        if (! is_string($v) || ! mb_check_encoding($v, 'UTF-8')) {
++            return null;
++        }
++
++        return trim((string) preg_replace('/\s+/u', ' ', $v));
++    }
++
++    /** What is wrong with a tidied word that is not empty, or null when it can be saved: `LABEL_TOO_LONG` (over 30 characters) or `LABEL_BAD_CHARACTERS` (a `<` or `>`, or a control character). */
++    public static function labelProblem(string $word): ?string
++    {
++        if (mb_strlen($word) > self::LABEL_MAX) {
++            return self::LABEL_TOO_LONG;
++        }
++
++        return preg_match('/[<>\p{Cc}]/u', $word) === 1 ? self::LABEL_BAD_CHARACTERS : null;
++    }
++
++    /**
++     * The levels whose word is taken: a word that is another level's standard word (renaming Urgent to "High" is refused whatever High is called, because "High" is the stored word of the High
++     * level), or that another level has been given too (capitals do not count). In the fixed order. A level whose word is its own standard word is not in `$typed`, so it never collides with itself.
++     *
++     * @param  array<string, string>  $typed  level key (`urgent`) => the word the organisation typed for it (only the levels it renamed)
++     * @return list<string> level keys
++     */
++    public static function sharedLabels(array $typed): array
++    {
++        $taken = [];
++        foreach (self::LEVELS as $key) {
++            $taken[mb_strtolower(ucfirst($key))][] = $key;   // every level owns its standard word
++        }
++        foreach ($typed as $key => $word) {
++            $taken[mb_strtolower($word)][] = $key;
++        }
++
++        $shared = [];
++        foreach ($typed as $key => $word) {
++            if (count(array_unique($taken[mb_strtolower($word)])) > 1) {
++                $shared[] = $key;
++            }
++        }
++
++        return array_values(array_intersect(self::LEVELS, $shared));
++    }
++
++    /**
++     * The words a stored payload names, stored word => word (`['Urgent' => 'P1']`), cleaned: each level's own word, tidied, 1 to 30 characters, no `<` or `>`, and not the level's own standard
++     * word (that is no word at all). A level with no word, or whose word cannot be saved, is left out (it keeps its standard word); when any two levels would then share a word, or one takes
++     * another level's standard word, the whole set is not a naming anybody chose and none of it is used. In the fixed order. The area uses it to say what a stored payload means; `labelsFor`
++     * to decide what of it can be trusted.
++     *
++     * @param  array<string, mixed>  $payload
++     * @return array<string, string>
++     */
++    public static function cleanLabels(array $payload): array
++    {
++        $levels = $payload['levels'] ?? null;
++        if (! is_array($levels)) {
++            return [];
++        }
++
++        $typed = [];
++        foreach (self::LEVELS as $key) {
++            $entry = $levels[$key] ?? null;
++            $tidy = is_array($entry) ? self::tidyLabel($entry['label'] ?? null) : null;
++            if ($tidy !== null && $tidy !== '' && self::labelProblem($tidy) === null && $tidy !== ucfirst($key)) {
++                $typed[$key] = $tidy;
++            }
++        }
++        if (self::sharedLabels($typed) !== []) {
++            return [];
++        }
++
++        $clean = [];
++        foreach ($typed as $key => $word) {
++            $clean[ucfirst($key)] = $word;
++        }
++
++        return $clean;
++    }
++
+     /**
+      * The hours of ONE priority for a person on a day: a system level (Urgent, High, Medium, Low, in any capitals) from the policy, a custom priority of the organisation from its own row
+      * (`task_management_priorities.sla_hours`, active rows only, counted in the same working hours), anything else none. None means "no automatic due time".
+diff --git a/tests/Feature/MasterSetup/TaskSlaApiTest.php b/tests/Feature/MasterSetup/TaskSlaApiTest.php
+index 38183f625..ace0448b6 100644
+--- a/tests/Feature/MasterSetup/TaskSlaApiTest.php
++++ b/tests/Feature/MasterSetup/TaskSlaApiTest.php
+@@ -140,11 +140,12 @@ public function test_the_area_describes_itself_to_the_screen(): void
+             ->assertJsonPath('data.presets', [])
+             ->assertJsonPath('data.pickers.departments.0.id', $sales)
+             ->assertJsonPath('data.pickers.category_field', false);
++        // CHANGED ON PURPOSE (Track 20, the words of the four levels): the seven settings that were here keep their places, and the four words of the levels come after them
+         $this->assertSame(
+-            ['work_start', 'work_end', 'levels.urgent.sla_hours', 'levels.high.sla_hours', 'levels.medium.sla_hours', 'levels.low.sla_hours', 'tickets_working_hours'],
++            ['work_start', 'work_end', 'levels.urgent.sla_hours', 'levels.high.sla_hours', 'levels.medium.sla_hours', 'levels.low.sla_hours', 'tickets_working_hours', 'levels.urgent.label', 'levels.high.label', 'levels.medium.label', 'levels.low.label'],
+             array_column($show->json('data.settings'), 'key'),
+         );
+-        $this->assertSame(['09:00', '18:00', null, null, null, null, false], array_column($show->json('data.settings'), 'default'), 'the starting values equal "nothing saved"');
++        $this->assertSame(['09:00', '18:00', null, null, null, null, false, 'Urgent', 'High', 'Medium', 'Low'], array_column($show->json('data.settings'), 'default'), 'the starting values equal "nothing saved": the standard words');
+         $this->assertSame(['flag', 'Count support ticket response time in working hours only', 'Weekly offs and holidays are skipped, as for tasks.'], [
+             $show->json('data.settings.6.type'), $show->json('data.settings.6.label'), $show->json('data.settings.6.help'),
+         ]);
+diff --git a/tests/Feature/TaskManagement/TaskPriorityWordsWritePathsTest.php b/tests/Feature/TaskManagement/TaskPriorityWordsWritePathsTest.php
+new file mode 100644
+index 000000000..eeda605d3
+--- /dev/null
++++ b/tests/Feature/TaskManagement/TaskPriorityWordsWritePathsTest.php
+@@ -0,0 +1,414 @@
++<?php
++
++namespace Tests\Feature\TaskManagement;
++
++use App\Domain\MasterSetup\Areas\TaskPrioritySlaArea;
++use App\Domain\MasterSetup\PolicyStore;
++use App\Domain\MasterSetup\Scope;
++use App\Domain\MasterSetup\Version;
++use App\Http\Controllers\front_desk\taskController;
++use App\Http\Requests\TaskManagement\StoreTaskRequest;
++use App\Models\auth\tbluserModel;
++use App\Services\Dashboard\MeDashboardService;
++use App\Services\TaskManagement\TaskSla;
++use Carbon\Carbon;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Http\JsonResponse;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Schema;
++use Tests\Feature\SupportProjects\SupportProjectsWorld;
++use Tests\TestCase;
++
++/**
++ * THE WORDS OF THE FOUR LEVELS, the back end (Track 20; the owner's answers D17 and D34: "Urgent" can be called "P1", and the word shows everywhere the product prints one).
++ *
++ * The stored word is the KEY and a label is NEVER stored: this class takes every place a priority is WRITTEN and proves it stores the key whatever word it was handed, and every list the
++ * screens read and proves it carries the word BESIDE the key without changing a field it had. Through the real routes with real Sanctum tokens (in-memory sqlite); the old Create Task
++ * route is called as its controller, with a real form request. Nothing is sent: a task's push notice needs a device token and a key file, and the test people have neither.
++ *
++ * The organisation (1) calls Urgent "P1" and Low "Whenever" from 1 Jan 2027; today is Mon 4 Jan 2027. Another organisation (2) saved nothing.
++ */
++class TaskPriorityWordsWritePathsTest extends TestCase
++{
++    use SupportProjectsWorld;
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        $this->buildSupportWorld(['projects' => true, 'crm' => true]);
++        Carbon::setTestNow('2027-01-04 10:30:00');
++
++        (require base_path('database/migrations/2027_01_22_100000_create_g2g_ms_policy_version_table.php'))->up();
++        foreach (['2026_08_05_100000_create_task_option_sets', '2026_11_09_090000_add_color_to_task_management_priorities', '2026_09_02_120000_create_task_management_backlog_items'] as $file) {
++            (include base_path("database/migrations/{$file}.php"))->up();
++        }
++        // what the old Create Task route and the CSV import write besides the columns the world has
++        Schema::table('task', function (Blueprint $t) {
++            $t->unsignedBigInteger('jobrole_task_id')->nullable();
++            $t->integer('repeat_days')->nullable();
++            $t->text('taskcompletation_remarks')->nullable();
++            $t->string('CREATED_IP_ADDRESS', 64)->nullable();
++        });
++        Schema::table('tbluser', function (Blueprint $t) {
++            $t->text('allocated_standards')->nullable();
++        });
++        Schema::create('s_user_jobrole_task', function (Blueprint $t) {
++            $t->id();
++            $t->unsignedBigInteger('sub_institute_id')->nullable();
++            $t->unsignedBigInteger('jobrole_id')->nullable();
++            $t->string('task', 255)->nullable();
++            $t->timestamp('deleted_at')->nullable();
++        });
++        Schema::create('s_user_jobrole', function (Blueprint $t) {
++            $t->id();
++            $t->unsignedBigInteger('sub_institute_id')->nullable();
++            $t->string('jobrole')->nullable();
++            $t->timestamp('deleted_at')->nullable();
++        });
++        // the notifications, the idempotency keys and the audit log the task routes write (the real file; it skips the tables the world already has)
++        (include base_path('database/migrations/2026_08_04_140000_create_task_management_support_tables.php'))->up();
++
++        $this->say(['urgent' => 'P1', 'low' => 'Whenever']);
++    }
++
++    protected function tearDown(): void
++    {
++        foreach (['s_user_jobrole_task', 's_user_jobrole', 'task_management_notifications', 'task_management_idempotency_keys', 'task_management_audit_logs', 'task_management_time_entries',
++            'task_management_templates', 'task_management_recurrences', 'task_management_attachment_versions', 'task_management_priorities', 'task_management_statuses', PolicyStore::TABLE] as $table) {
++            Schema::dropIfExists($table);
++        }
++        $this->tearDownSupportWorld();
++        parent::tearDown();
++    }
++
++    // ── helpers ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
++
++    /**
++     * The organisation's version, saved the way the screen saves it (the area cleans it first), from 1 Jan 2027. `$words` is level => word; no word at all drops them.
++     *
++     * @param  array<string, string>  $words
++     */
++    private function say(array $words, int $tenant = 0): void
++    {
++        $levels = [];
++        foreach ($words as $level => $word) {
++            $levels[$level] = ['label' => $word];
++        }
++        $tenant = $tenant ?: $this->T;
++        DB::table(PolicyStore::TABLE)->where('sub_institute_id', $tenant)->delete();   // the test's own reset; the application never deletes a version
++        (new PolicyStore())->append($tenant, TaskSla::AREA, Scope::ORGANISATION, '', Version::SET, (new TaskPrioritySlaArea())->normalise($tenant, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => $levels]), '2027-01-01', '2027-01-01', null, $this->admin);
++        app(TaskSla::class)->forget();
++    }
++
++    private function customPriority(string $name, ?int $hours = null, bool $active = true, int $tenant = 0): void
++    {
++        DB::table('task_management_priorities')->insert(['sub_institute_id' => $tenant ?: $this->T, 'name' => $name, 'sort_order' => 50, 'sla_hours' => $hours, 'color' => null, 'active' => $active ? 1 : 0]);
++    }
++
++    /** @return array<string, mixed> */
++    private function lastTask(): array
++    {
++        return (array) DB::table('task')->orderByDesc('id')->first();
++    }
++
++    /**
++     * The old Create Task route (`POST /task`, what the modal sends) called as its controller, with a real form request: validated by `StoreTaskRequest`, the organisation read from the token.
++     *
++     * @param  array<string, mixed>  $fields
++     */
++    private function createTask(array $fields, int $as = 0, array $without = []): JsonResponse
++    {
++        $as = $as ?: $this->admin;
++        $request = StoreTaskRequest::create('/task', 'POST', array_diff_key($fields + [
++            'type' => 'API', 'sub_institute_id' => $this->T, 'syear' => $this->YEAR, 'user_id' => $as, 'manageby' => $as, 'task_title' => 'From the modal', 'formType' => 'multiUser', 'TASK_ALLOCATED_TO' => (string) $this->ann,
++        ], array_flip($without)));
++        $request->headers->set('Authorization', $this->as($as)['Authorization']);
++        $request->setContainer($this->app)->setRedirector($this->app->make('redirect'));
++        $request->validateResolved();
++
++        return app(taskController::class)->store($request);
++    }
++
++    // ── the lists the screens read: the word beside the key ───────────────────────────────────────────────────────────────────────
++
++    public function test_the_priority_list_carries_a_label_on_every_row_beside_the_same_fields_it_always_had(): void
++    {
++        $this->customPriority('Critical', 12);
++        $this->customPriority('Retired', 6, false);
++
++        $list = $this->api('GET', 'task-management/priorities', $this->admin)->assertOk()->json('data.priorities');
++
++        $this->assertSame(['Urgent', 'High', 'Medium', 'Low', 'Critical', 'Retired'], array_column($list, 'name'), '`name` is the KEY and is exactly what it was');
++        $this->assertSame(['P1', 'High', 'Medium', 'Whenever', 'Critical', 'Retired'], array_column($list, 'label'), 'the word the organisation calls it; a custom priority is its own name');
++        $this->assertSame([true, true, true, true, false, false], array_column($list, 'is_system'));
++        $this->assertSame([5, 10, 20, 30, 50, 50], array_column($list, 'sort_order'));
++        $this->assertSame(['#7E22CE', '#EB1414', '#F59F0A', '#21C45D'], array_slice(array_column($list, 'color'), 0, 4));
++
++        // additive only: the keys a row had are all still there, and `label` is the one more
++        $keys = array_keys($list[0]);
++        sort($keys);
++        $this->assertSame(['active', 'color', 'id', 'is_system', 'label', 'name', 'sla_hours', 'sort_order'], $keys);
++        $custom = array_keys($list[4]);
++        sort($custom);
++        $this->assertSame(['active', 'color', 'id', 'is_system', 'label', 'name', 'sla_hours', 'sort_order'], $custom);
++    }
++
++    public function test_every_screen_that_lists_priorities_sends_the_keys_as_they_were_and_the_rows_with_their_word(): void
++    {
++        $this->customPriority('Critical', 12);
++
++        foreach (['task-management/my-tasks', 'task-management/workspace'] as $uri) {
++            $filters = $this->api('GET', $uri, $this->admin)->assertOk()->json('data.filters');
++            $this->assertSame(['Urgent', 'High', 'Medium', 'Low', 'Critical'], $filters['priorities'], $uri . ': the plain list stays the keys');
++            $this->assertSame(['Urgent', 'High', 'Medium', 'Low', 'Critical'], array_column($filters['priority_options'], 'name'), $uri);
++            $this->assertSame(['P1', 'High', 'Medium', 'Whenever', 'Critical'], array_column($filters['priority_options'], 'label'), $uri);
++        }
++
++        $backlog = $this->api('GET', 'task-management/backlog', $this->ann)->assertOk()->json('data.options');
++        $this->assertSame(['Urgent', 'High', 'Medium', 'Low', 'Critical'], $backlog['priorities'], 'the backlog\'s plain list stays the keys');
++        $this->assertSame(['P1', 'High', 'Medium', 'Whenever', 'Critical'], array_column($backlog['priority_options'], 'label'));
++
++        $options = $this->api('GET', 'task-management/projects/options', $this->admin)->assertOk()->json('data');
++        $this->assertSame(['Urgent', 'High', 'Medium', 'Low', 'Critical'], $options['priorities']);
++        $this->assertSame(['P1', 'High', 'Medium', 'Whenever', 'Critical'], array_column($options['priority_options'], 'label'));
++
++        $projects = $this->api('GET', 'task-management/projects', $this->admin)->assertOk()->json('data.filters');
++        $this->assertSame(['Urgent', 'High', 'Medium', 'Low', 'Critical'], $projects['priorities']);
++        $this->assertSame(['P1', 'High', 'Medium', 'Whenever', 'Critical'], array_column($projects['priority_options'], 'label'));
++    }
++
++    public function test_another_organisation_that_renamed_nothing_sees_the_standard_words_and_the_default_answer_has_no_word_of_its_own(): void
++    {
++        $this->customPriority('Theirs', 5, true, $this->OTHER_T);
++
++        $list = $this->api('GET', 'task-management/priorities', $this->olive)->assertOk()->json('data.priorities');
++        $this->assertSame(['Urgent', 'High', 'Medium', 'Low', 'Theirs'], array_column($list, 'label'), 'organisation 1\'s P1 is never read for organisation 2');
++
++        $this->say([], $this->T);
++        $this->assertSame(['Urgent', 'High', 'Medium', 'Low'], array_column($this->api('GET', 'task-management/priorities', $this->admin)->json('data.priorities'), 'label'), 'a policy with no word says the standard words');
++    }
++
++    public function test_the_default_due_time_read_names_the_word_and_takes_the_word_or_the_key_in_any_capitals(): void
++    {
++        foreach (['Urgent' => 'P1', 'urgent' => 'P1', 'P1' => 'P1', ' p1 ' => 'P1', 'Low' => 'Whenever', 'whenever' => 'Whenever', 'High' => 'High'] as $asked => $label) {
++            $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => $asked])->assertOk()->assertJsonPath('data.label', $label);
++        }
++
++        $this->customPriority('Critical', 12);
++        $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'critical'])->assertOk()->assertJsonPath('data.label', 'Critical');
++        $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'Normal'])->assertStatus(422)->assertJsonPath('errors.priority', 'Unknown priority for this organisation.');
++    }
++
++    public function test_a_priority_of_the_organisations_own_cannot_take_the_word_of_a_level_when_it_is_made_or_renamed(): void
++    {
++        foreach (['P1', 'p1', ' P1 ', 'whenever', 'WHENEVER'] as $name) {
++            $this->api('POST', 'task-management/priorities', $this->admin, ['name' => $name])->assertStatus(409)->assertJsonPath('message', 'A priority with this name already exists.');
++        }
++        $this->assertSame(0, DB::table('task_management_priorities')->count());
++
++        $id = (int) $this->api('POST', 'task-management/priorities', $this->admin, ['name' => 'Critical', 'sla_hours' => 12])->assertCreated()->json('data.id');
++        $this->api('PUT', "task-management/priorities/{$id}", $this->admin, ['name' => 'p1'])->assertStatus(409);
++        $this->api('PUT', "task-management/priorities/{$id}", $this->admin, ['name' => 'Crucial'])->assertOk();
++        $this->assertSame('Crucial', DB::table('task_management_priorities')->where('id', $id)->value('name'));
++
++        // another organisation's "P1" is nobody's word there
++        $this->api('POST', 'task-management/priorities', $this->olive, ['name' => 'P1'])->assertCreated();
++    }
++
++    // ── the writers: the key is stored, whatever word they were handed ────────────────────────────────────────────────────────────
++
++    public function test_my_tasks_the_create_route_and_the_edit_store_the_key_when_given_the_word_and_never_the_word(): void
++    {
++        $this->api('POST', 'task-management/my-tasks/quick', $this->ann, ['title' => 'By the word', 'priority' => 'P1'])->assertCreated();
++        $this->assertSame('Urgent', $this->lastTask()['task_type']);
++
++        $this->api('POST', 'task-management/my-tasks/quick', $this->ann, ['title' => 'By the other word', 'priority' => ' whenever '])->assertCreated();
++        $this->assertSame('Low', $this->lastTask()['task_type']);
++
++        // the modal's own route used to make "P1" a Medium task without saying so
++        $this->api('POST', 'task-management/legacy-tasks', $this->admin, ['title' => 'Modal', 'priority' => 'P1', 'assignee_id' => $this->ann])->assertCreated();
++        $this->assertSame('Urgent', $this->lastTask()['task_type']);
++        $id = (int) $this->lastTask()['id'];
++
++        $this->api('PUT', "task-management/legacy-tasks/{$id}", $this->admin, ['title' => 'Modal', 'priority' => 'Whenever', 'assignee_id' => $this->ann])->assertOk();
++        $this->assertSame('Low', DB::table('task')->where('id', $id)->value('task_type'));
++
++        // the workspace edit, which has always refused a word it does not know
++        $this->api('PUT', "task-management/workspace/{$id}", $this->admin, ['title' => 'Modal', 'priority' => 'P1', 'status' => 'PENDING', 'assignee_id' => $this->ann, 'owner_id' => $this->dan])->assertOk();
++        $this->assertSame('Urgent', DB::table('task')->where('id', $id)->value('task_type'));
++        $this->api('PUT', "task-management/workspace/{$id}", $this->admin, ['title' => 'Modal', 'priority' => 'Nope', 'status' => 'PENDING', 'assignee_id' => $this->ann, 'owner_id' => $this->dan])
++            ->assertStatus(422)->assertJsonPath('message', 'Unknown priority for this organisation.');
++
++        $this->assertSame([], DB::table('task')->whereIn('task_type', ['P1', 'Whenever', ' whenever '])->pluck('id')->all(), 'no word was ever written to the priority column');
++    }
++
++    /** @return array<string, array{0: string, 1: string}> what the old Create Task route is sent and what it stores */
++    public static function typedAtCreate(): array
++    {
++        return [
++            'the key' => ['Urgent', 'Urgent'], 'the key in other capitals' => ['urgent', 'Urgent'], 'the word' => ['P1', 'Urgent'], 'the word in other capitals' => ['p1', 'Urgent'],
++            'a word with spaces round it' => [' P1 ', 'Urgent'], 'the other renamed word' => ['Whenever', 'Low'], 'a level that was not renamed' => ['High', 'High'], 'a custom priority' => ['critical', 'Critical'],
++        ];
++    }
++
++    #[\PHPUnit\Framework\Attributes\DataProvider('typedAtCreate')]
++    public function test_the_create_task_route_stores_the_key_of_the_priority_it_was_sent(string $sent, string $stored): void
++    {
++        $this->customPriority('Critical', 12);
++
++        $made = $this->createTask(['selType' => $sent]);
++
++        $this->assertSame(200, $made->getStatusCode(), json_encode($made->getData(true)));
++        $this->assertSame('1', $made->getData(true)['status_code']);
++        $this->assertSame($stored, $this->lastTask()['task_type']);
++        $this->assertSame(1, DB::table('task')->count());
++    }
++
++    public function test_the_create_task_route_refuses_a_priority_the_organisation_does_not_have_next_to_the_field_and_makes_nothing(): void
++    {
++        $this->customPriority('Retired', 6, false);
++        $this->customPriority('Theirs', 5, true, $this->OTHER_T);
++
++        foreach (['Whenever?', 'Retired', 'Theirs', 'Normal'] as $unknown) {
++            $made = $this->createTask(['selType' => $unknown]);
++            $this->assertSame(422, $made->getStatusCode(), $unknown);
++            $this->assertSame(['status_code' => 0, 'message' => 'Unknown priority for this organisation.', 'errors' => ['selType' => ['Unknown priority for this organisation.']]], $made->getData(true), $unknown);
++        }
++        $this->assertSame(0, DB::table('task')->count(), 'nothing was made');
++    }
++
++    public function test_a_create_with_no_priority_stores_what_it_always_stored_and_nothing_that_worked_changes(): void
++    {
++        // not sent at all, and sent empty: the column was written with an empty text and still is
++        foreach ([[], ['selType' => '']] as $fields) {
++            $this->assertSame(200, $this->createTask($fields)->getStatusCode());
++            $this->assertSame('', (string) $this->lastTask()['task_type']);
++        }
++        // the four keys the modal sends today
++        foreach (['Urgent', 'High', 'Medium', 'Low'] as $key) {
++            $this->createTask(['selType' => $key]);
++            $this->assertSame($key, $this->lastTask()['task_type']);
++        }
++    }
++
++    public function test_a_bulk_form_maps_the_priority_of_each_row_and_refuses_the_whole_request_for_one_it_does_not_know(): void
++    {
++        $row = fn (string $title, string $priority) => ['task_title' => $title, 'task_description' => 'd', 'task_type' => $priority, 'TASK_DATE' => '2027-01-08', 'repeat_days' => 1, 'task_allocated' => $this->admin];
++
++        $bad = $this->createTask(['formType' => 'BulkTask', 'task_details' => json_encode([$row('One', 'P1'), $row('Two', 'Nope')])], 0, ['manageby']);
++        $this->assertSame(422, $bad->getStatusCode());
++        $this->assertSame(['task_details.1.task_type' => ['Unknown priority for this organisation.']], $bad->getData(true)['errors']);
++        $this->assertSame(0, DB::table('task')->count(), 'one wrong row, and not even the good row before it was made');
++
++        $made = $this->createTask(['formType' => 'BulkTask', 'task_details' => json_encode([$row('One', 'P1'), $row('Two', 'high'), $row('Three', 'Whenever')])], 0, ['manageby']);
++        $this->assertSame(200, $made->getStatusCode(), json_encode($made->getData(true)));
++        // the old form makes one task for each date a row spans (the date walk is its own, unchanged): what matters is the stored word of each row, in order
++        $this->assertSame(['Urgent', 'High', 'Low'], array_values(array_unique(DB::table('task')->orderBy('id')->pluck('task_type')->all())));
++    }
++
++    // ── the CSV import ────────────────────────────────────────────────────────────────────────────────────────────────────────────
++
++    /** @param list<array<string, string>> $rows */
++    private function import(array $rows)
++    {
++        return $this->api('POST', 'task-management/bulk-tasks/import', $this->admin, ['formType' => 'BulkTask', 'type' => 'API', 'user_id' => $this->admin, 'syear' => $this->YEAR, 'task_details' => json_encode($rows)]);
++    }
++
++    public function test_the_csv_import_reads_the_key_or_the_word_of_any_level_and_any_priority_of_the_organisation_and_urgent_is_no_longer_medium(): void
++    {
++        $this->customPriority('Critical', 12);
++        $row = fn (string $title, string $priority) => ['task_title' => $title, 'assigned_to' => 'Ann Assignee', 'task_type' => $priority, 'task_date' => '2027-01-08'];
++
++        $answer = $this->import([
++            $row('urgent key', 'Urgent'), $row('urgent word', 'P1'), $row('urgent word lower', 'p1'), $row('high', 'HIGH'), $row('low word', 'Whenever'), $row('custom', 'critical'),
++            $row('unknown', 'Whenever?'), $row('empty', ''), $row('priority column', ''),
++        ])->assertOk();
++
++        $this->assertSame(9, $answer->json('imported'), json_encode($answer->json()));
++        $stored = DB::table('task')->orderBy('id')->pluck('task_type', 'task_title')->all();
++        $this->assertSame([
++            'urgent key' => 'Urgent', 'urgent word' => 'Urgent', 'urgent word lower' => 'Urgent', 'high' => 'High', 'low word' => 'Low', 'custom' => 'Critical',
++            'unknown' => 'Medium', 'empty' => 'Medium', 'priority column' => 'Medium',
++        ], $stored, 'the key is stored whatever was typed (Urgent used to be Medium); a word that is nothing is Medium, as it always was');
++    }
++
++    public function test_an_urgent_row_steps_through_its_dates_as_a_medium_row_did_and_not_day_by_day(): void
++    {
++        // Mon 4 Jan to Fri 8 Jan every 2 days: Mon, Wed, Fri. The walk is keyed on the word, and Urgent must walk like the Medium it used to be turned into.
++        $this->import([['task_title' => 'Every other day', 'assigned_to' => 'Ann Assignee', 'task_type' => 'P1', 'task_date' => '2027-01-04', 'repeat_until' => '2027-01-08', 'repeat_days' => '2']])->assertOk();
++
++        $this->assertSame(['2027-01-04', '2027-01-06', '2027-01-08'], DB::table('task')->orderBy('id')->pluck('task_date')->map(fn ($d) => substr((string) $d, 0, 10))->all());
++        $this->assertSame(['Urgent'], DB::table('task')->distinct()->pluck('task_type')->all());
++    }
++
++    // ── Projects and the Backlog: the key, never the word ─────────────────────────────────────────────────────────────────────────
++
++    public function test_the_backlog_takes_the_word_or_the_key_and_stores_the_key(): void
++    {
++        $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'By the word', 'priority' => 'P1'])->assertCreated();
++        $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'By the other word', 'priority' => 'whenever'])->assertCreated();
++        $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'By the key', 'priority' => 'High'])->assertCreated();
++        $this->assertSame(['By the word' => 'Urgent', 'By the other word' => 'Low', 'By the key' => 'High'], DB::table('task_management_backlog_items')->orderBy('id')->pluck('priority', 'title')->all());
++
++        $id = (int) DB::table('task_management_backlog_items')->where('title', 'By the key')->value('id');
++        $this->api('PUT', "task-management/backlog/{$id}", $this->ann, ['title' => 'By the key', 'priority' => 'P1'])->assertOk();
++        $this->assertSame('Urgent', DB::table('task_management_backlog_items')->where('id', $id)->value('priority'));
++
++        $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'Nonsense', 'priority' => 'P2'])->assertStatus(422)->assertJsonStructure(['errors' => ['priority']]);
++        $this->assertSame([], DB::table('task_management_backlog_items')->whereIn('priority', ['P1', 'Whenever', 'whenever'])->pluck('id')->all());
++    }
++
++    public function test_a_project_takes_the_word_or_the_key_and_stores_the_key(): void
++    {
++        $form = fn (string $priority) => [
++            'name' => 'Rollout ' . $priority, 'description' => 'Move the offices', 'manager_id' => $this->pm, 'priority' => $priority, 'start_date' => '2027-01-04', 'due_date' => '2027-03-01',
++            'member_ids' => [$this->member],
++        ];
++
++        $made = $this->api('POST', 'task-management/projects', $this->admin, $form('P1'));
++        $this->assertContains($made->getStatusCode(), [200, 201], json_encode($made->json()));
++        $this->assertSame(['Urgent'], DB::table('task_management_projects')->pluck('priority')->all(), 'stored as the key');
++        $id = (int) DB::table('task_management_projects')->value('id');
++
++        $this->api('PUT', "task-management/projects/{$id}", $this->admin, $form('Whenever'))->assertOk();
++        $this->assertSame('Low', DB::table('task_management_projects')->where('id', $id)->value('priority'));
++
++        $errors = $this->api('POST', 'task-management/projects', $this->admin, ['priority' => 'P2'])->assertStatus(422)->json('errors') ?? [];
++        $this->assertArrayHasKey('priority', $errors, 'a word nobody has is still refused');
++    }
++
++    // ── My dashboard ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
++
++    public function test_my_dashboard_counts_urgent_as_a_level_of_its_own_and_prints_the_organisations_words(): void
++    {
++        foreach (['Urgent', 'URGENT', 'High', 'medium', 'Low', 'Critical', null] as $i => $priority) {
++            $this->task(['task_title' => 'Mine ' . $i, 'task_type' => $priority, 'task_allocated_to' => $this->ann, 'status' => 'PENDING']);
++        }
++
++        $summary = app(MeDashboardService::class)->taskSummary($this->T, $this->YEAR, $this->ann);
++
++        $this->assertSame(
++            [['label' => 'P1', 'value' => 2, 'key' => 'Urgent'], ['label' => 'High', 'value' => 1, 'key' => 'High'], ['label' => 'Medium', 'value' => 1, 'key' => 'Medium'], ['label' => 'Whenever', 'value' => 1, 'key' => 'Low'], ['label' => 'Unset', 'value' => 2]],
++            $summary['priority_breakdown'],
++            'Urgent used to be counted as Unset; a custom priority and a task with none still are',
++        );
++        $this->assertSame(7, array_sum(array_column($summary['priority_breakdown'], 'value')), 'every task is counted once');
++
++        $upcoming = app(MeDashboardService::class)->upcomingTasks($this->T, $this->YEAR, $this->ann, 10);
++        $byTitle = array_column($upcoming, null, 'title');
++        $this->assertSame(['Urgent', 'P1'], [$byTitle['Mine 0']['priority'], $byTitle['Mine 0']['priority_label']], 'the row keeps the key and says the word');
++        $this->assertSame(['Critical', 'Critical'], [$byTitle['Mine 5']['priority'], $byTitle['Mine 5']['priority_label']]);
++
++        $this->say([]);
++        $plain = app(MeDashboardService::class)->taskSummary($this->T, $this->YEAR, $this->ann);
++        $this->assertSame(['Urgent', 'High', 'Medium', 'Low', 'Unset'], array_column($plain['priority_breakdown'], 'label'), 'nothing renamed: the standard words');
++    }
++
++    public function test_a_token_is_still_what_decides_the_organisation_so_a_word_typed_for_another_organisation_means_nothing(): void
++    {
++        // Olive belongs to organisation 2, which has no word "P1": the same request is an unknown priority there
++        $this->api('POST', 'task-management/my-tasks/quick', $this->olive, ['title' => 'Theirs', 'priority' => 'P1'])->assertStatus(422);
++        $this->assertSame(0, DB::table('task')->count());
++        $this->assertNotNull(tbluserModel::find($this->olive));
++    }
++}
+diff --git a/tests/Feature/TaskSlaRoutesTest.php b/tests/Feature/TaskSlaRoutesTest.php
+index c125a211d..7a7db58d3 100644
+--- a/tests/Feature/TaskSlaRoutesTest.php
++++ b/tests/Feature/TaskSlaRoutesTest.php
+@@ -276,7 +276,7 @@ public function test_the_answer_for_the_caller_is_hours_a_due_date_a_time_and_wh
+ 
+         // Ann asks about herself (no assignee_id): department 5, so Wed 6 Jan 11:00
+         $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'Urgent'])->assertOk()
+-            ->assertExactJson(['status' => 1, 'message' => 'Default due time.', 'data' => ['hours' => 4, 'due_date' => '2027-01-06', 'time_end' => '11:00', 'source' => 'organisation']]);
++            ->assertExactJson(['status' => 1, 'message' => 'Default due time.', 'data' => ['hours' => 4, 'due_date' => '2027-01-06', 'time_end' => '11:00', 'source' => 'organisation', 'label' => 'Urgent']]);
+     }
+ 
+     public function test_the_person_is_the_assignee_and_their_departments_holiday_is_the_one_that_counts(): void
+@@ -284,10 +284,10 @@ public function test_the_person_is_the_assignee_and_their_departments_holiday_is
+         $this->writePolicy();
+ 
+         $forBob = $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'urgent', 'assignee_id' => $this->bob])->assertOk();
+-        $this->assertSame(['hours' => 4, 'due_date' => '2027-01-05', 'time_end' => '11:00', 'source' => 'organisation'], $forBob->json('data'), 'Bob works Tuesday: his holiday is Wednesday');
++        $this->assertSame(['hours' => 4, 'due_date' => '2027-01-05', 'time_end' => '11:00', 'source' => 'organisation', 'label' => 'Urgent'], $forBob->json('data'), 'Bob works Tuesday: his holiday is Wednesday');
+ 
+         $forAnn = $this->api('GET', 'task-management/sla-default', $this->bob, ['priority' => 'Urgent', 'assignee_id' => $this->ann])->assertOk();
+-        $this->assertSame(['hours' => 4, 'due_date' => '2027-01-06', 'time_end' => '11:00', 'source' => 'organisation'], $forAnn->json('data'), 'asked by Bob, about Ann: her calendar');
++        $this->assertSame(['hours' => 4, 'due_date' => '2027-01-06', 'time_end' => '11:00', 'source' => 'organisation', 'label' => 'Urgent'], $forAnn->json('data'), 'asked by Bob, about Ann: her calendar');
+     }
+ 
+     public function test_a_typed_from_moment_moves_the_clock(): void
+@@ -313,19 +313,19 @@ public function test_a_custom_priority_answers_with_its_own_hours_and_the_source
+ 
+         // Bob, Mon 16:00 + 12 hours: see the quick add above, Thu 7 Jan 10:00
+         $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'Critical', 'assignee_id' => $this->bob])->assertOk()
+-            ->assertExactJson(['status' => 1, 'message' => 'Default due time.', 'data' => ['hours' => 12, 'due_date' => '2027-01-07', 'time_end' => '10:00', 'source' => 'custom']]);
++            ->assertExactJson(['status' => 1, 'message' => 'Default due time.', 'data' => ['hours' => 12, 'due_date' => '2027-01-07', 'time_end' => '10:00', 'source' => 'custom', 'label' => 'Critical']]);
+         $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'Whenever'])->assertOk()
+-            ->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'custom']);
++            ->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'custom', 'label' => 'Whenever']);
+     }
+ 
+     public function test_a_priority_with_no_clock_says_so_and_names_the_level_that_said_it(): void
+     {
+         $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'Urgent'])->assertOk()
+-            ->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'default']);
++            ->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'default', 'label' => 'Urgent']);
+ 
+         $this->writePolicy();
+         $this->api('GET', 'task-management/sla-default', $this->ann, ['priority' => 'Low'])->assertOk()
+-            ->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'organisation']);
++            ->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'organisation', 'label' => 'Low']);
+     }
+ 
+     public function test_the_source_is_the_narrowest_level_that_holds_a_version_for_the_person(): void
+@@ -387,7 +387,7 @@ public function test_without_a_token_nothing_is_answered_and_the_organisation_co
+ 
+         // another organisation's administrator asking with this organisation's id in the request gets their own organisation's answer: no policy there, the defaults
+         $this->withHeaders($this->as($this->olive))->json('GET', '/api/task-management/sla-default?syear=2025&priority=Urgent&sub_institute_id=' . $this->T)
+-            ->assertOk()->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'default']);
++            ->assertOk()->assertJsonPath('data', ['hours' => null, 'due_date' => null, 'time_end' => null, 'source' => 'default', 'label' => 'Urgent']);
+     }
+ 
+     // ── the priority lists ───────────────────────────────────────────────────────────────────────────────────────────────────────
+@@ -469,10 +469,14 @@ public function test_the_backlog_lists_urgent_and_accepts_it_and_a_custom_priori
+         $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'Urgent idea', 'priority' => 'Urgent'])->assertCreated();
+         $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'Custom idea', 'priority' => 'Critical'])->assertCreated();
+         $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'No priority'])->assertCreated();
+-        foreach (['Whenever', 'Retired', 'urgent'] as $refused) {
++        // CHANGED ON PURPOSE (Track 20, the words of the four levels): `urgent` was refused here (the rule compared the exact text); a typed word is now read as the My Tasks quick add has always
++        // read it, in any capitals, and stored as its key. It is no longer in the refused list, and the next lines say what is stored.
++        foreach (['Whenever', 'Retired'] as $refused) {
+             $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'Refused ' . $refused, 'priority' => $refused])->assertStatus(422)->assertJsonStructure(['errors' => ['priority']]);
+         }
+-        $this->assertSame(3, DB::table('task_management_backlog_items')->count());
++        $this->api('POST', 'task-management/backlog', $this->ann, ['title' => 'Lower case', 'priority' => 'urgent'])->assertCreated();
++        $this->assertSame('Urgent', DB::table('task_management_backlog_items')->where('title', 'Lower case')->value('priority'), 'stored as the key, with its own capitals');
++        $this->assertSame(4, DB::table('task_management_backlog_items')->count());
+     }
+ 
+     public function test_a_project_lists_urgent_and_accepts_it_and_refuses_a_made_up_priority(): void
+diff --git a/tests/Unit/MasterSetup/TaskPrioritySlaAreaTest.php b/tests/Unit/MasterSetup/TaskPrioritySlaAreaTest.php
+index 542e602b9..8f676dd07 100644
+--- a/tests/Unit/MasterSetup/TaskPrioritySlaAreaTest.php
++++ b/tests/Unit/MasterSetup/TaskPrioritySlaAreaTest.php
+@@ -121,7 +121,7 @@ public function test_it_is_the_task_area_for_every_level_and_has_no_on_off(): vo
+         $this->assertSame([], $this->area->presets(), 'no example and no default: an organisation writes its own');
+     }
+ 
+-    public function test_it_has_the_seven_settings_each_with_a_reader_that_exists_so_the_area_is_whole(): void
++    public function test_it_has_its_settings_each_with_a_reader_that_exists_so_the_area_is_whole(): void
+     {
+         $settings = [];
+         foreach ($this->area->settings() as $setting) {
+@@ -129,8 +129,12 @@ public function test_it_has_the_seven_settings_each_with_a_reader_that_exists_so
+             $this->assertNotSame([], $setting->readers, $setting->key . ' names a reader');
+         }
+ 
+-        // the six of the first slice, in the order they always had, and the support ticket switch last
+-        $this->assertSame(['work_start', 'work_end', 'levels.urgent.sla_hours', 'levels.high.sla_hours', 'levels.medium.sla_hours', 'levels.low.sla_hours', 'tickets_working_hours'], array_keys($settings));
++        // CHANGED ON PURPOSE (Track 20, the words of the four levels; this was the seven settings): the six of the first slice, in the order they always had, the support ticket switch,
++        // and the four words of the levels after them
++        $this->assertSame(
++            ['work_start', 'work_end', 'levels.urgent.sla_hours', 'levels.high.sla_hours', 'levels.medium.sla_hours', 'levels.low.sla_hours', 'tickets_working_hours', 'levels.urgent.label', 'levels.high.label', 'levels.medium.label', 'levels.low.label'],
++            array_keys($settings),
++        );
+         $this->assertSame(['Opening time', 'Closing time'], [$settings['work_start']->label, $settings['work_end']->label]);
+         $this->assertSame(['09:00', '18:00'], [$settings['work_start']->default, $settings['work_end']->default]);
+         $this->assertSame('Working hours to finish an Urgent task', $settings['levels.urgent.sla_hours']->label);
+@@ -162,8 +166,9 @@ public function test_every_level_names_the_two_task_screens_that_make_a_task_as_
+         $this->assertSame(6, $named['App\Http\Controllers\Api\TaskManagement\LegacyTaskController::store'], 'the Create Task modal\'s route reads every setting');
+         $this->assertSame(6, $named['App\Http\Controllers\Api\TaskManagement\MyTasksController::quickAdd'], 'the quick add of My Tasks and the calendar reads every setting');
+         $this->assertSame(6, $named['App\Services\TaskManagement\TaskSla::applyDefault']);
+-        $this->assertSame(6, $named['App\Http\Controllers\Api\TaskManagement\SlaDefaultController::show'], 'the read the Create Task modal pre-fills the due date from');
+-        $this->assertSame(4, $named['App\Services\TaskManagement\TaskOptionSetService::priorities'], 'the priority lists show the hours of each level');
++        // CHANGED ON PURPOSE (Track 20): these two also show the words of the four levels (`label`), so each is named by the four word settings as well (was 6 and 4)
++        $this->assertSame(10, $named['App\Http\Controllers\Api\TaskManagement\SlaDefaultController::show'], 'the read the Create Task modal pre-fills the due date from: six settings of the clock and the four words');
++        $this->assertSame(8, $named['App\Services\TaskManagement\TaskOptionSetService::priorities'], 'the priority lists show the hours of each level and its word');
+     }
+ 
+     public function test_the_area_is_in_the_shipped_list_and_shown(): void
+@@ -614,6 +619,240 @@ public function test_the_ticket_example_is_worked_out_by_the_same_calculator_the
+         $this->assertSame($preview['ticket']['due'], $due->format('Y-m-d H:i'));
+     }
+ 
++    // ── the words of the four levels (Track 20: the owner's answers D17 and D34) ─────────────────────────────────────────────────────
++
++    /** @return array<string, mixed> a clean payload with the given words ("level" => "word") and no hours */
++    private function worded(array $words): array
++    {
++        $levels = [];
++        foreach ($words as $level => $word) {
++            $levels[$level] = ['label' => $word];
++        }
++
++        return ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => $levels];
++    }
++
++    public function test_a_level_may_be_given_a_word_which_is_tidied_and_stored_after_the_hours(): void
++    {
++        $clean = $this->area->normalise(self::T, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => ['urgent' => ['sla_hours' => 4, 'label' => "  P \t 1  "], 'low' => ['label' => 'Whenever']]]);
++
++        $this->assertSame(['sla_hours' => 4, 'label' => 'P 1'], $clean['levels']['urgent'], 'outer spaces gone, a run of spaces one space, the word after the hours');
++        $this->assertSame(['sla_hours' => null, 'label' => 'Whenever'], $clean['levels']['low']);
++        $this->assertSame(['sla_hours' => null], $clean['levels']['high'], 'a level with no word has none stored');
++        $this->assertSame('{"work_start":"09:00","work_end":"18:00","levels":{"urgent":{"sla_hours":4,"label":"P 1"},"high":{"sla_hours":null},"medium":{"sla_hours":null},"low":{"sla_hours":null,"label":"Whenever"}}}', json_encode($clean));
++    }
++
++    /** @return array<string, array{0: mixed}> */
++    public static function noWord(): array
++    {
++        return ['null' => [null], 'empty text' => [''], 'spaces' => ['   '], 'the standard word itself' => ['Urgent'], 'the standard word with spaces' => ['  Urgent ']];
++    }
++
++    #[DataProvider('noWord')]
++    public function test_an_empty_box_and_the_standard_word_are_no_word_and_nothing_is_stored(mixed $given): void
++    {
++        $payload = $this->payload(['urgent' => 4]);
++        $payload['levels']['urgent']['label'] = $given;
++        $with = $this->area->normalise(self::T, $payload);
++
++        $this->assertSame($this->area->normalise(self::T, $this->payload(['urgent' => 4])), $with, 'exactly the payload a version saved before words existed holds');
++        $this->assertArrayNotHasKey('label', $with['levels']['urgent']);
++    }
++
++    /** @return array<string, array{0: mixed, 1: string}> */
++    public static function badWords(): array
++    {
++        $none = 'Enter the word as text, 1 to 30 characters.';
++
++        return [
++            '31 characters' => [str_repeat('a', 31), 'Use at most 30 characters.'],
++            'a less-than sign' => ['P<1', 'Do not use < or > in a word.'],
++            'a greater-than sign' => ['P>1', 'Do not use < or > in a word.'],
++            'a control character' => ["P\x071", 'Do not use < or > in a word.'],
++            'a list' => [['P1'], $none],
++            'true' => [true, $none],
++            'bytes that are not text' => ["P\xC3\x281", $none],
++        ];
++    }
++
++    #[DataProvider('badWords')]
++    public function test_a_word_that_cannot_be_saved_is_refused_next_to_its_own_box(mixed $given, string $sentence): void
++    {
++        $fields = $this->refused($this->worded(['urgent' => $given, 'high' => 'P2']));
++
++        $this->assertSame(['levels.urgent.label'], array_keys($fields), 'only the wrong box is named');
++        $this->assertSame($sentence, $fields['levels.urgent.label']);
++        $this->assertDoesNotMatchRegularExpression('/engine|ledger|accrual|version|payload|\bLOP\b|scope|schema|null|json|array|key\b/i', $fields['levels.urgent.label']);
++    }
++
++    public function test_thirty_characters_are_allowed_and_a_number_is_read_as_its_digits(): void
++    {
++        $clean = $this->area->normalise(self::T, $this->worded(['urgent' => str_repeat('é', 30), 'high' => 7]));
++
++        $this->assertSame([str_repeat('é', 30), '7'], [$clean['levels']['urgent']['label'], $clean['levels']['high']['label']], '30 characters, not 30 bytes');
++    }
++
++    public function test_the_four_words_must_differ_and_may_not_be_the_standard_word_of_another_level(): void
++    {
++        // two levels, one word, capitals not counting: both boxes say so
++        $fields = $this->refused($this->worded(['urgent' => 'p1', 'high' => 'P1', 'low' => 'P3']));
++        $this->assertSame(['levels.urgent.label' => 'Two priorities cannot have the same word.', 'levels.high.label' => 'Two priorities cannot have the same word.'], $fields);
++
++        // renaming Urgent to "High" is refused, and stays refused when High itself is renamed (the stored word of the High level is "High")
++        $this->assertSame(['levels.urgent.label' => 'High is the standard word of another priority. Choose a different word.'], $this->refused($this->worded(['urgent' => 'High'])));
++        $this->assertSame(['levels.urgent.label' => 'High is the standard word of another priority. Choose a different word.'], $this->refused($this->worded(['urgent' => 'high', 'high' => 'P2'])), 'capitals do not count, and a level that is renamed away does not free its standard word');
++
++        // a word that is only the level's own standard word in other capitals is a word of its own, and so is a swap of nothing else
++        $this->assertSame('URGENT', $this->area->normalise(self::T, $this->worded(['urgent' => 'URGENT']))['levels']['urgent']['label']);
++    }
++
++    public function test_a_word_may_not_be_the_name_of_a_priority_the_organisation_made_itself_switched_on_or_off_and_another_organisations_do_not_count(): void
++    {
++        $this->assertSame('P1', $this->area->normalise(self::T, $this->worded(['urgent' => 'P1']))['levels']['urgent']['label'], 'a host without the priorities table has none: nothing to clash with');
++
++        Schema::create('task_management_priorities', function (Blueprint $t) {
++            $t->bigIncrements('id');
++            $t->unsignedBigInteger('sub_institute_id');
++            $t->string('name');
++            $t->boolean('active')->default(true);
++        });
++        DB::table('task_management_priorities')->insert([
++            ['sub_institute_id' => self::T, 'name' => 'Critical', 'active' => 1],
++            ['sub_institute_id' => self::T, 'name' => 'Retired', 'active' => 0],
++            ['sub_institute_id' => 11, 'name' => 'Theirs', 'active' => 1],
++        ]);
++
++        $fields = $this->refused($this->worded(['urgent' => 'critical', 'high' => ' Retired ', 'low' => 'Theirs']));
++        $this->assertSame(['levels.urgent.label', 'levels.high.label'], array_keys($fields));
++        $this->assertSame('A priority of your own is already called this. Choose a different word.', $fields['levels.urgent.label']);
++        $this->assertSame('A priority of your own is already called this. Choose a different word.', $fields['levels.high.label'], 'a switched-off priority is still named on the tasks that carry it');
++        $this->assertSame('Theirs', $this->area->normalise(self::T, $this->worded(['low' => 'Theirs']))['levels']['low']['label'], 'another organisation\'s priority is nothing here');
++    }
++
++    public function test_a_word_is_refused_even_when_the_hours_are_wrong_and_every_wrong_box_is_named_at_once(): void
++    {
++        $fields = $this->refused(['work_start' => '9am', 'work_end' => '18:00', 'levels' => ['urgent' => ['sla_hours' => 0, 'label' => 'P<1'], 'high' => ['label' => 'Low']]]);
++
++        $named = array_keys($fields);
++        sort($named);
++        $this->assertSame(['levels.high.label', 'levels.urgent.label', 'levels.urgent.sla_hours', 'work_start'], $named);
++    }
++
++    public function test_the_words_belong_to_the_whole_organisation_and_are_refused_for_a_department_a_category_or_a_person(): void
++    {
++        $clean = $this->area->normalise(self::T, $this->worded(['urgent' => 'P1', 'low' => 'P4']));
++
++        $this->area->beforeSave(self::T, Scope::ORGANISATION, '', $clean, '2027-01-04');
++        $this->addToAssertionCount(1);   // the organisation's own rule is allowed
++
++        foreach ([[Scope::DEPARTMENT, '5'], [Scope::CATEGORY, 'Teaching'], [Scope::EMPLOYEE, '1']] as [$scope, $id]) {
++            try {
++                $this->area->beforeSave(self::T, $scope, $id, $clean, '2027-01-04');
++                $this->fail("a word was accepted for {$scope}");
++            } catch (PolicyException $e) {
++                $this->assertSame(422, $e->status);
++                $this->assertSame(['levels.urgent.label', 'levels.low.label'], array_keys($e->fields), $scope . ': each renamed level is named next to its own box');
++                $this->assertSame('The words for priorities are the same for the whole organisation. Set them in the rule for everyone, not for one department, category or person.', $e->fields['levels.urgent.label']);
++            }
++        }
++
++        // a rule for a department that renames nothing is as it always was, and the ticket switch is named in the same refusal as a word
++        $this->area->beforeSave(self::T, Scope::DEPARTMENT, '5', $this->area->normalise(self::T, $this->payload(['urgent' => 4])), '2027-01-04');
++        try {
++            $this->area->beforeSave(self::T, Scope::DEPARTMENT, '5', $this->area->normalise(self::T, $this->worded(['urgent' => 'P1']) + ['tickets_working_hours' => true]), '2027-01-04');
++            $this->fail('the switch and the word were accepted');
++        } catch (PolicyException $e) {
++            $this->assertSame(['tickets_working_hours', 'levels.urgent.label'], array_keys($e->fields));
++        }
++    }
++
++    public function test_each_level_is_said_with_its_own_word_and_an_article_picked_from_it(): void
++    {
++        $payload = $this->area->normalise(self::T, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => [
++            'urgent' => ['sla_hours' => 4, 'label' => 'P1'], 'high' => ['sla_hours' => 1, 'label' => 'S2'], 'medium' => ['label' => 'Express'],
++        ]]);
++        $sentences = $this->area->sentences(self::T, $payload);
++
++        $this->assertSame(['work', 'urgent', 'high', 'medium', 'low', 'tickets'], array_column($sentences, 'key'), 'the words add no sentence and change no place');
++        $this->assertSame(['Working hours', 'P1', 'S2', 'Express', 'Low', 'Support tickets'], array_column($sentences, 'label'));
++        $this->assertSame([
++            'Working hours are 09:00 to 18:00.',
++            'A P1 task is due 4 working hours after it is made.',
++            'An S2 task is due 1 working hour after it is made.',
++            'An Express task gets no automatic due time.',
++            'A Low task gets no automatic due time.',
++            'Support tickets are timed round the clock.',
++        ], array_column($sentences, 'sentence'));
++    }
++
++    /** @return array<string, array{0: string, 1: string}> */
++    public static function articles(): array
++    {
++        $an = ['S1', 'F1', 'M1', 'L1', 'N1', 'R1', 'X1', 'A1', 'E1', 'H1', 'I1', 'O1', 's7', 'F12'];
++        $a = ['P1', 'B2', 'C3', 'D4', 'G5', 'J6', 'K7', 'Q8', 'T9', 'U1', 'V2', 'W3', 'Y4', 'Z5'];
++        $out = [];
++        foreach ($an as $word) {
++            $out[$word . ' is said with an'] = [$word, 'An'];
++        }
++        foreach ($a as $word) {
++            $out[$word . ' is said with a'] = [$word, 'A'];
++        }
++
++        // an ordinary word is read by its first letter; a word that merely starts like a code (a letter and letters) is an ordinary word
++        return $out + ['Urgently' => ['Urgently', 'An'], 'Express' => ['Express', 'An'], 'Critical' => ['Critical', 'A'], 'Rush' => ['Rush', 'A'], 'Top1' => ['Top1', 'A'], 'Ok' => ['Ok', 'An']];
++    }
++
++    #[DataProvider('articles')]
++    public function test_the_article_is_picked_from_the_word_as_it_is_spoken(string $word, string $article): void
++    {
++        $sentences = $this->area->sentences(self::T, $this->area->normalise(self::T, $this->worded(['medium' => $word])));
++
++        $this->assertSame($article . ' ' . $word . ' task gets no automatic due time.', array_column($sentences, 'sentence', 'key')['medium']);
++    }
++
++    public function test_the_preview_prints_the_words_and_says_once_that_reports_use_them_too(): void
++    {
++        $this->world();
++        DB::table('hrms_holidays')->delete();
++        $payload = $this->area->normalise(self::T, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => ['urgent' => ['sla_hours' => 4, 'label' => 'P1'], 'low' => ['label' => 'S9']]]);
++
++        $preview = $this->area->preview(self::T, $payload, ['as_of' => '2027-01-04']);
++
++        $this->assertSame(['P1'], array_column($preview['examples'], 'name'));
++        $this->assertSame('A P1 task made on Mon 4 Jan at 4:00 PM is due on Tue 5 Jan at 11:00 AM.', $preview['lines']['urgent']);
++        $this->assertSame('An S9 task gets no automatic due time.', $preview['lines']['low']);
++        $this->assertSame('A High task gets no automatic due time.', $preview['lines']['high'], 'a level with no word keeps its standard word');
++        $this->assertSame(['work', 'urgent', 'high', 'medium', 'low', 'tickets', 'words'], array_keys($preview['lines']));
++        $this->assertSame('Reports, exports and answers use these words too. The stored word is not changed.', $preview['lines']['words']);
++
++        // nothing renamed: not a word more, and the example keeps its standard name
++        $plain = $this->area->preview(self::T, $this->payload(['urgent' => 4]), ['as_of' => '2027-01-04']);
++        $this->assertArrayNotHasKey('words', $plain['lines']);
++        $this->assertSame('Urgent', $plain['examples'][0]['name']);
++    }
++
++    public function test_a_stored_word_that_was_edited_by_hand_into_nonsense_is_not_trusted_and_the_standard_words_are_said(): void
++    {
++        $bad = [
++            'too long' => ['urgent' => str_repeat('x', 31)],
++            'a less-than sign' => ['urgent' => 'P<1'],
++            'another levels standard word' => ['urgent' => 'High', 'high' => 'P2'],
++            'one word twice' => ['urgent' => 'P1', 'high' => 'p1'],
++        ];
++
++        foreach ($bad as $why => $words) {
++            $payload = ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => []];
++            foreach ($words as $level => $word) {
++                $payload['levels'][$level] = ['sla_hours' => null, 'label' => $word];
++            }
++
++            $this->assertSame([], TaskSla::cleanLabels($payload), $why . ': none of it is used');
++            $this->assertSame('An Urgent task gets no automatic due time.', $this->area->sentences(self::T, $payload)[1]['sentence'], $why);
++        }
++
++        $this->assertSame(['Urgent' => 'P1'], TaskSla::cleanLabels(['levels' => ['urgent' => ['label' => ' P1 '], 'high' => ['label' => 'High'], 'low' => 'x']]), 'a word that is the level\'s own, and a level that is no list, are nothing');
++    }
++
+     // ── pickers ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ 
+     public function test_the_applies_to_lists_are_the_organisations_departments_and_categories_only(): void
+diff --git a/tests/Unit/MasterSetup/TaskSlaReaderTest.php b/tests/Unit/MasterSetup/TaskSlaReaderTest.php
+index 7dce317b2..28e96d458 100644
+--- a/tests/Unit/MasterSetup/TaskSlaReaderTest.php
++++ b/tests/Unit/MasterSetup/TaskSlaReaderTest.php
+@@ -490,6 +490,161 @@ public function test_an_organisation_that_does_not_exist_changes_nothing(): void
+         $this->assertSame($this->columns(), $this->sla->applyDefault(0, 1, 'Urgent', $this->columns(), $this->at('2027-01-04 16:00')));
+     }
+ 
++    // ── the words of the four levels (Track 20: the owner's answers D17 and D34) ─────────────────────────────────────────────────
++
++    /** @return array<string, string> */
++    private function standard(): array
++    {
++        return ['Urgent' => 'Urgent', 'High' => 'High', 'Medium' => 'Medium', 'Low' => 'Low'];
++    }
++
++    /** The organisation's words, saved the way the screen saves them (the area cleans them first). @param array<string, string> $words level => word */
++    private function saveWords(array $words, string $from = self::TODAY, int $tenant = self::T): void
++    {
++        Carbon::setTestNow('2027-01-04 10:30:00');   // "today" is after the day the version starts; the words are read for today (undone in tearDown)
++        $levels = [];
++        foreach ($words as $level => $word) {
++            $levels[$level] = ['label' => $word];
++        }
++        $this->save(Scope::ORGANISATION, '', $this->area->normalise($tenant, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => $levels]), $from, $tenant);
++    }
++
++    public function test_before_any_version_every_level_has_its_standard_word_and_the_policy_shape_is_unchanged(): void
++    {
++        $this->assertSame($this->standard(), $this->sla->labelsFor(self::T));
++        $this->assertSame(['Urgent', 'High', 'Medium', 'Low'], array_keys($this->sla->labelsFor(self::T)), 'always all four, Urgent first');
++        $this->assertSame(['work_start', 'work_end', 'levels', 'source'], array_keys($this->sla->policyFor(self::T, 1, '2027-01-04')), 'policyFor keeps its shape: the words are a sibling reader');
++        $this->assertSame($this->standard(), $this->sla->labelsFor(0), 'no organisation: the standard words');
++    }
++
++    public function test_labelfor_answers_the_organisations_word_for_a_stored_word_in_any_capitals_and_every_other_word_as_it_is(): void
++    {
++        DB::table('task_management_priorities')->insert([['sub_institute_id' => self::T, 'name' => 'Critical', 'sla_hours' => 12, 'active' => 1], ['sub_institute_id' => self::T, 'name' => 'Retired', 'sla_hours' => 12, 'active' => 0]]);
++        $this->saveWords(['urgent' => 'P1', 'low' => 'Whenever']);
++
++        $this->assertSame(['P1', 'High', 'Medium', 'Whenever'], array_values($this->sla->labelsFor(self::T)));
++        $this->assertSame(['P1', 'P1', 'P1', 'Whenever', 'High'], [$this->sla->labelFor(self::T, 'Urgent'), $this->sla->labelFor(self::T, 'URGENT'), $this->sla->labelFor(self::T, ' urgent '), $this->sla->labelFor(self::T, 'low'), $this->sla->labelFor(self::T, 'High')]);
++        $this->assertSame(['Critical', 'Retired', 'Whenever?', '', '  '], [$this->sla->labelFor(self::T, 'Critical'), $this->sla->labelFor(self::T, 'Retired'), $this->sla->labelFor(self::T, 'Whenever?'), $this->sla->labelFor(self::T, ''), $this->sla->labelFor(self::T, '  ')], 'a custom priority or any other word is its own word');
++        $this->assertNull($this->sla->labelFor(self::T, null), 'nothing stays nothing');
++    }
++
++    public function test_only_the_organisations_own_version_is_read_for_the_words_never_a_departments_or_a_persons_or_another_organisations(): void
++    {
++        $this->saveWords(['urgent' => 'P1']);
++        // a department's and a person's version that somehow holds words (the screen refuses them): they are not read
++        $this->save(Scope::DEPARTMENT, '5', ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => ['urgent' => ['sla_hours' => null, 'label' => 'D1']]]);
++        $this->save(Scope::EMPLOYEE, '4', ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => ['urgent' => ['sla_hours' => null, 'label' => 'E1']]]);
++        $this->saveWords(['urgent' => 'Z9', 'high' => 'Z8'], self::TODAY, self::OTHER);
++
++        $this->assertSame('P1', $this->sla->labelFor(self::T, 'Urgent'));
++        $this->assertSame('Z9', $this->sla->labelFor(self::OTHER, 'Urgent'));
++        $this->assertSame('High', $this->sla->labelFor(self::T, 'High'), 'another organisation\'s word is never read');
++        $this->assertSame($this->standard(), $this->sla->labelsFor(12), 'an organisation that saved nothing');
++    }
++
++    public function test_the_words_apply_from_their_day_and_a_later_version_replaces_them_without_touching_the_past(): void
++    {
++        $this->saveWords(['urgent' => 'P1'], '2027-01-01');
++        $this->saveWords(['urgent' => 'P2'], '2027-01-10');
++
++        $this->assertSame('P1', $this->sla->labelsFor(self::T, '2027-01-09')['Urgent']);
++        $this->assertSame('P2', $this->sla->labelsFor(self::T, '2027-01-10')['Urgent']);
++        $this->assertSame($this->standard(), $this->sla->labelsFor(self::T, '2026-12-31'), 'before anything was saved');
++
++        $this->expectException(\InvalidArgumentException::class);
++        $this->sla->labelsFor(self::T, 'tomorrow');
++    }
++
++    public function test_the_answer_is_worked_out_once_per_organisation_and_a_forget_or_a_day_asks_the_policy_again(): void
++    {
++        $this->saveWords(['urgent' => 'P1']);
++        Carbon::setTestNow('2027-01-04 10:30:00');
++        $this->assertSame('P1', $this->sla->labelsFor(self::T)['Urgent']);
++
++        DB::table(PolicyStore::TABLE)->delete();   // the test's own reset; the application never deletes a version
++        $this->assertSame('P1', $this->sla->labelsFor(self::T)['Urgent'], 'remembered: one lookup per organisation for the life of the object');
++        $this->assertSame($this->standard(), $this->sla->labelsFor(self::T, '2027-01-04'), 'a call with a day is never remembered, and never remembers');
++        $this->assertSame('P1', $this->sla->labelsFor(self::T)['Urgent']);
++
++        $this->sla->forget();
++        $this->assertSame($this->standard(), $this->sla->labelsFor(self::T), 'forgotten: the policy is asked again');
++    }
++
++    public function test_a_host_without_the_policy_table_has_the_standard_words_and_never_fails(): void
++    {
++        Schema::drop(PolicyStore::TABLE);
++
++        $this->assertSame($this->standard(), $this->sla->labelsFor(self::T));
++        $this->assertSame('Urgent', $this->sla->labelFor(self::T, 'urgent'));
++        $this->assertSame('Urgent', $this->sla->keyForWord(self::T, 'URGENT'));
++        $this->assertNull($this->sla->keyForWord(self::T, 'P1'));
++    }
++
++    public function test_a_stored_version_edited_by_hand_into_nonsense_gives_the_standard_words_for_every_level(): void
++    {
++        foreach ([
++            'too long' => ['urgent' => str_repeat('x', 31), 'low' => 'P4'],
++            'a less-than sign' => ['urgent' => 'P<1', 'low' => 'P4'],
++            'the standard word of another level' => ['urgent' => 'High', 'low' => 'P4'],
++            'one word twice' => ['urgent' => 'P1', 'low' => 'p1'],
++        ] as $why => $words) {
++            DB::table(PolicyStore::TABLE)->delete();
++            $levels = [];
++            foreach ($words as $level => $word) {
++                $levels[$level] = ['sla_hours' => null, 'label' => $word];
++            }
++            DB::table(PolicyStore::TABLE)->insert([
++                'sub_institute_id' => self::T, 'area_key' => TaskSla::AREA, 'scope_type' => 'organisation', 'scope_id' => '', 'version_no' => 1, 'effective_from' => '2027-01-01', 'state' => 'set',
++                'payload' => json_encode(['work_start' => '09:00', 'work_end' => '18:00', 'levels' => $levels]), 'schema_version' => 1, 'created_by' => 1, 'created_at' => '2027-01-01 00:00:00',
++            ]);
++            $this->sla->forget();
++
++            $this->assertSame($this->standard(), $this->sla->labelsFor(self::T), $why . ': not a naming anybody chose, so none of it is used (not even the good word)');
++        }
++    }
++
++    public function test_a_typed_key_or_word_is_read_back_as_the_stored_key_in_any_capitals_and_a_word_that_means_nothing_is_null(): void
++    {
++        $this->app->instance(TaskSla::class, $this->sla);   // the vocabulary asks the container's reader, which here is this one
++        DB::table('task_management_priorities')->insert([
++            ['sub_institute_id' => self::T, 'name' => 'Critical', 'sla_hours' => 12, 'active' => 1], ['sub_institute_id' => self::T, 'name' => 'Retired', 'sla_hours' => 12, 'active' => 0],
++            ['sub_institute_id' => self::OTHER, 'name' => 'Theirs', 'sla_hours' => 5, 'active' => 1],
++        ]);
++        $this->saveWords(['urgent' => 'P1', 'low' => 'Whenever']);
++        $this->saveWords(['urgent' => 'Z9'], self::TODAY, self::OTHER);
++
++        foreach (['Urgent' => ['Urgent', 'urgent', 'URGENT', ' Urgent ', 'P1', 'p1', ' P1 '], 'High' => ['High', 'high'], 'Medium' => ['medium'], 'Low' => ['Low', 'whenever', 'WHENEVER'], 'Critical' => ['Critical', 'critical']] as $key => $typed) {
++            foreach ($typed as $word) {
++                $this->assertSame($key, $this->sla->keyForWord(self::T, $word), '"' . $word . '" is ' . $key);
++            }
++        }
++        foreach (['Retired', 'Theirs', 'Z9', 'Made up', '', '   ', null] as $word) {
++            $this->assertNull($this->sla->keyForWord(self::T, $word), var_export($word, true) . ' means nothing here');
++        }
++        $this->assertSame('Urgent', $this->sla->keyForWord(self::OTHER, 'z9'), 'each organisation reads its own words');
++        $this->assertNull($this->sla->keyForWord(self::OTHER, 'P1'));
++    }
++
++    public function test_the_word_of_a_level_as_sql_changes_only_the_levels_that_were_renamed_and_is_the_column_itself_when_nothing_was(): void
++    {
++        $this->assertSame('t.task_type', $this->sla->labelSql(self::T, 't.task_type'), 'nothing renamed: the very expression it was');
++        $this->assertSame("COALESCE(t.task_type, 'Not set')", $this->sla->labelSql(self::T, 't.task_type', "COALESCE(t.task_type, 'Not set')"));
++
++        $this->saveWords(['urgent' => 'P1', 'high' => "Can't wait"]);
++        $this->sla->forget();
++        Schema::create('words', function (Blueprint $t) {
++            $t->id();
++            $t->string('task_type')->nullable();
++        });
++        foreach (['Urgent', 'URGENT', ' high ', 'Medium', 'Critical', null] as $stored) {
++            DB::table('words')->insert(['task_type' => $stored]);
++        }
++
++        $sql = $this->sla->labelSql(self::T, 'task_type', "COALESCE(task_type, 'Not set')");
++        $this->assertSame(['P1', 'P1', "Can't wait", 'Medium', 'Critical', 'Not set'], DB::table('words')->orderBy('id')->selectRaw($sql . ' as w')->pluck('w')->all(), 'a renamed level reads as its word whatever its capitals, every other word as it is');
++        $this->assertStringContainsString("'Can''t wait'", $sql, 'a word with a quote in it is quoted by the driver');
++    }
++
+     public function test_the_area_the_reader_serves_is_the_one_the_area_class_names(): void
+     {
+         $this->assertSame('task.priority_sla', TaskSla::AREA);
+diff --git a/tests/Unit/MasterSetup/WiringLedgerTaskSlaTest.php b/tests/Unit/MasterSetup/WiringLedgerTaskSlaTest.php
+index 91c288aa7..6f4b092fd 100644
+--- a/tests/Unit/MasterSetup/WiringLedgerTaskSlaTest.php
++++ b/tests/Unit/MasterSetup/WiringLedgerTaskSlaTest.php
+@@ -64,8 +64,47 @@ protected function setUp(): void
+             $t->bigIncrements('id');
+             $t->unsignedBigInteger('sub_institute_id')->nullable();
+             $t->unsignedBigInteger('department_id')->nullable();
++            // the names the Tasks report joins to show an assignee (the report flip of the words of the levels)
++            $t->string('first_name')->nullable();
++            $t->string('middle_name')->nullable();
++            $t->string('last_name')->nullable();
+         });
+-        DB::table('tbluser')->insert(['id' => self::PERSON, 'sub_institute_id' => self::T, 'department_id' => 5]);
++        DB::table('tbluser')->insert(['id' => self::PERSON, 'sub_institute_id' => self::T, 'department_id' => 5, 'first_name' => 'Ravi', 'last_name' => 'Shah']);
++        // the Tasks report (the second reader of the words of the levels): the tasks, and the custom fields table the report registry reads
++        $pdo = DB::connection()->getPdo();
++        $pdo->sqliteCreateFunction('CONCAT_WS', fn (...$parts) => implode((string) array_shift($parts), array_filter($parts, fn ($p) => $p !== null && $p !== '')), -1);
++        Schema::create('task', function (Blueprint $t) {
++            $t->bigIncrements('id');
++            $t->string('task_title')->nullable();
++            $t->string('task_type', 50)->nullable();
++            $t->unsignedBigInteger('task_allocated')->nullable();
++            $t->unsignedBigInteger('task_allocated_to')->nullable();
++            $t->unsignedBigInteger('sub_institute_id')->nullable();
++            $t->timestamp('deleted_at')->nullable();
++        });
++        Schema::create('user_preferences', function (Blueprint $t) {   // read for the row colour of each assignee
++            $t->bigIncrements('id');
++            $t->unsignedBigInteger('sub_institute_id')->nullable();
++            $t->unsignedBigInteger('user_id')->nullable();
++            $t->string('pref_key')->nullable();
++            $t->string('device_id')->default('');
++            $t->string('pref_value')->default('');
++        });
++        Schema::create('tblcustom_fields', function (Blueprint $t) {
++            $t->bigIncrements('id');
++            $t->string('table_name')->nullable();
++            $t->integer('status')->default(1);
++            $t->string('is_deleted')->default('N');
++            $t->unsignedBigInteger('sub_institute_id')->nullable();
++            $t->integer('common_to_all')->default(0);
++            $t->string('field_name')->nullable();
++            $t->string('field_label')->nullable();
++            $t->string('column_header')->nullable();
++        });
++        config(['task_links.enabled' => false]);   // no task_links join: the report reads the task table alone
++        $registry = new \ReflectionProperty(\App\Domain\Reports\ReportModuleRegistry::class, 'cache');
++        $registry->setAccessible(true);
++        $registry->setValue(null, null);   // the module definitions depend on whether linked tasks are on
+         Schema::create('hrms_weekdays', function (Blueprint $t) {
+             $t->bigIncrements('id');
+             $t->unsignedBigInteger('sub_institute_id')->nullable();
+@@ -119,6 +158,9 @@ public function many(int $tenant, array $userIds): array
+     protected function tearDown(): void
+     {
+         Carbon::setTestNow();
++        $registry = new \ReflectionProperty(\App\Domain\Reports\ReportModuleRegistry::class, 'cache');
++        $registry->setAccessible(true);
++        $registry->setValue(null, null);   // the definitions built with linked tasks off must not outlive this test
+         parent::tearDown();
+     }
+ 
+@@ -150,9 +192,42 @@ private function cases(): array
+         // the support ticket switch: the due moment of one ticket, through the calculator the Tickets screens and the escalation sweep use
+         $cases[TaskPrioritySlaArea::TICKETS_KEY] = [TicketSlaCalculator::class . '::forTicket', false, true, fn (array $clean) => $this->ticketDue($clean)];
+ 
++        // the word of each level (the owner's answers D17 and D34): the label the priority list gives the level. It is also flipped through the Tasks report, `TaskSla::labelsFor` and the
++        // reverse reader below, because the setting names those readers too.
++        foreach (TaskSla::LEVELS as $key) {
++            $cases['levels.' . $key . '.label'] = [TaskOptionSetService::class . '::priorities', 'P1', 'Q9', fn (array $clean) => $this->listedLabel($key, $clean)];
++        }
++
+         return $cases;
+     }
+ 
++    /**
++     * Save the cleaned policy as the ORGANISATION's own version (the words are not per department) and ask the priority list what it calls one level.
++     *
++     * @param  array<string, mixed>  $clean
++     */
++    private function saveForEveryone(array $clean): void
++    {
++        DB::table(PolicyStore::TABLE)->where('sub_institute_id', self::T)->delete();   // the test's own reset; the application never deletes a version
++        $this->store->append(self::T, TaskSla::AREA, Scope::ORGANISATION, '', Version::SET, $clean, self::TODAY, self::TODAY, null, 1);
++        app(TaskSla::class)->forget();   // one lookup per request: a test that saves again asks the policy again
++        Carbon::setTestNow('2027-01-04 10:30:00');
++    }
++
++    /** @param array<string, mixed> $clean */
++    private function listedLabel(string $level, array $clean): ?string
++    {
++        $this->saveForEveryone($clean);
++
++        foreach ((new TaskOptionSetService())->priorities(self::T) as $priority) {
++            if (strtolower($priority['name']) === $level) {
++                return $priority['label'];
++            }
++        }
++
++        return null;
++    }
++
+     /**
+      * Save the cleaned policy as the ORGANISATION's own version (a ticket has no person, so only the rule for everyone is read) and ask the calculator, the way the Tickets screens do
+      * (`policiesFor`, then `forTicket`), when the ticket of this suite is due. "Now" is Mon 4 Jan 2027, so the version (from Fri 1 Jan) is in force.
+@@ -201,8 +276,8 @@ private function cleanWith(string $key, mixed $value): array
+         if ($key === 'work_start' || $key === 'work_end' || $key === TaskPrioritySlaArea::TICKETS_KEY) {
+             $payload[$key] = $value;
+         } else {
+-            [, $level] = explode('.', $key);
+-            $payload['levels'][$level]['sla_hours'] = $value;
++            [, $level, $field] = explode('.', $key);   // `levels.urgent.sla_hours` or `levels.urgent.label`
++            $payload['levels'][$level][$field] = $value;
+         }
+ 
+         return $this->area->normalise(self::T, $payload);
+@@ -334,6 +409,46 @@ public function test_flipping_a_levels_hours_changes_the_hours_the_priority_list
+         $this->assertSame(30, $shown(30));
+     }
+ 
++    // ── the words of the four levels ──────────────────────────────────────────
++
++    #[DataProvider('levelKeys')]
++    public function test_flipping_the_word_of_a_level_changes_what_a_task_report_row_prints_and_the_stored_word_never_changes(string $level): void
++    {
++        $stored = ucfirst($level);
++        DB::table('task')->insert(['task_title' => 'A task', 'task_type' => $stored, 'task_allocated_to' => self::PERSON, 'sub_institute_id' => self::T]);
++        $printed = function (?string $word) use ($level): string {
++            $payload = ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => $word === null ? [] : [$level => ['label' => $word]]];
++            $this->saveForEveryone($this->area->normalise(self::T, $payload));
++            $rows = app(\App\Domain\Reports\ReportQueryExecutionService::class)->execute('tabular', 'task_management.tasks', ['columns' => [
++                ['module' => 'task_management.tasks', 'field' => 'task_title', 'visible' => true],
++                ['module' => 'task_management.tasks', 'field' => 'task_type', 'visible' => true],
++            ]], self::T, true)['rows'];
++
++            return (string) $rows[0]['task_management.tasks.task_type'];
++        };
++
++        $this->assertSame($stored, $printed(null), 'nothing renamed: the standard word, as the report always printed it');
++        $this->assertSame('P1', $printed('P1'));
++        $this->assertSame('Q9', $printed('Q9'), 'a different word is a different answer');
++        $this->assertSame($stored, DB::table('task')->value('task_type'), 'the report prints the word and never changes what is stored');
++    }
++
++    #[DataProvider('levelKeys')]
++    public function test_flipping_the_word_of_a_level_changes_what_the_reader_says_and_what_a_typed_word_means(string $level): void
++    {
++        $stored = ucfirst($level);
++        $say = function (string $word) use ($level) {
++            $this->saveForEveryone($this->area->normalise(self::T, ['work_start' => '09:00', 'work_end' => '18:00', 'levels' => [$level => ['label' => $word]]]));
++            $sla = app(TaskSla::class);
++
++            return [$sla->labelsFor(self::T)[ucfirst($level)], $sla->labelFor(self::T, strtoupper($level)), $sla->keyForWord(self::T, ' ' . strtolower($word) . ' '), $sla->keyForWord(self::T, $level)];
++        };
++
++        $this->assertSame(['P1', 'P1', $stored, $stored], $say('P1'), 'the word, the word of a stored word in other capitals, the key a typed word means (any capitals, spaces round it), the key itself');
++        $this->assertSame(['Q9', 'Q9', $stored, $stored], $say('Q9'));
++        $this->assertNull(app(TaskSla::class)->keyForWord(self::T, 'P1'), 'the word that was dropped means nothing any more');
++    }
++
+     // ── the support ticket switch ─────────────────────────────────────────────
+ 
+     public function test_the_ticket_flip_answers_are_the_hand_worked_moments(): void
