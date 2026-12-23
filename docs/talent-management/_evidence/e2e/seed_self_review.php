@@ -7,6 +7,7 @@
  *                                       (a rating HR keyed that is not a whole point) and some comments
  *   php seed_self_review.php --undo     removes exactly those cycles and reviews, and every row of any table that points at those reviews
  *   php seed_self_review.php --show     prints what is there now (the two reviews, and whether anything points at them)
+ *   php seed_self_review.php --stage <review-id> <stage>   moves ONE of the two seeded reviews to a stage (self_review, manager_review ...): what the manager's move would do, for a browser run of the 403
  *
  * The rows are tagged by the cycle code (E2E-SELF-*): nothing else is ever touched. Prints no password, no address.
  */
@@ -56,6 +57,20 @@ if ($mode === '--show') {
         echo "review {$r->id} cycle {$r->cycle_id} stage {$r->stage} self_rating " . var_export($r->self_rating, true) . ' comments ' . strlen((string) $r->self_comments) . " chars, draft {$r->is_draft}\n";
     }
     echo 'rows pointing at them: ' . json_encode($pointers($reviewIds())) . "\n";
+    exit(0);
+}
+
+if ($mode === '--stage') {
+    $id = (int) ($argv[2] ?? 0);
+    $stage = (string) ($argv[3] ?? '');
+    if (!in_array($id, $reviewIds(), true) || !in_array($stage, ['self_review', 'manager_review', 'calibration', 'final_review', 'completed'], true)) {
+        fwrite(STDERR, "REFUSED: not one of the two seeded reviews, or not a stage
+");
+        exit(2);
+    }
+    DB::table('s_performance_reviews')->where('id', $id)->update(['stage' => $stage, 'updated_at' => now()]);
+    echo "review $id is now at stage $stage
+";
     exit(0);
 }
 

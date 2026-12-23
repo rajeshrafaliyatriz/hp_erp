@@ -1,0 +1,48 @@
+# Clean-tree results of the front end FIX commit 1f6c81d6, 23 Dec 2026
+# Where: my own scratch worktree (D:\dev\rel-push\g2gv0, detached at 1f6c81d6, which is origin/milan1 at that moment: the Talent commit 3a7c4d5d plus this commit), no uncommitted file of any session.
+# Commands (one process at a time): node --import tsx --test <set>; node node_modules/typescript/bin/tsc -p <scoped tsconfig over the screen, the registry, the icons, the launcher and the two pinned tests>; node node_modules/eslint/bin/eslint.js <the screen's paths + the five shared files>.
+# The agent's own run also had 8 more registry-reading tests (a Help Guide test that only exists in another session's uncommitted work); a clean tree does not have them.
+
+== A. the screen and its helpers: lib/releases/*.test.ts and *.test.tsx
+# tests 251
+# suites 42
+# pass 251
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 89049.3492
+real	1m29.877s
+not ok lines: 0
+
+== B. the two pinned tests: platform-launcher-panel, registry-onboarding
+# tests 30
+# suites 7
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 9020.7874
+real	0m9.156s
+not ok lines: 0
+
+== C. every test in lib/platform
+# tests 240
+# suites 51
+# pass 240
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 43869.4203
+real	0m44.061s
+not ok lines: 0
+
+== D. scoped tsc --noEmit (no output below = 0 errors)
+real	0m31.741s
+user	0m0.000s
+sys	0m0.046s
+
+== E. ESLint (no output below = no findings)
+real	2m34.900s
+user	0m0.000s
+sys	0m0.015s
+
