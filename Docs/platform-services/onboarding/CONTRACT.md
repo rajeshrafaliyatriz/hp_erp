@@ -183,6 +183,9 @@ Test commands: PHP only through `bash D:/g2g-wpa1-work/phpunit-lock.sh <args>` (
 - Tokens: the repo's own (Geist, `--primary hsl(221 83% 53%)` as the only accent, `--radius 0.5rem`, `surface` / `surface-muted` / `border`). Use `PlatformShell` with `quietHeader`. Do not use `.g2g-premium`, gradients, glows, emoji, uppercase tracked labels, pulsing, `transition-all`, `hover:scale`.
 - Layout: central page = module list on the left (name, "3 of 8", a thin bar), journey on the right; below 640 px the list becomes a select. With `?module=` the list is hidden and the journey fills the page. The next step is open; others are one line; done steps sit under "Show completed (n)". Touch targets at least 40 px; visible focus ring; keyboard order follows reading order; `aria-live="polite"` on progress changes.
 
+> **23 Dec 2026:** the visual direction in this section is superseded for what the person sees by DESIGN-LEDGER.md, section "23 Dec 2026: direction changed by the owner. The visible screen follows the K12 onboarding screen". The data, API and rules of this contract are unchanged.
+
+
 ## 11. Track B additions after the skeleton (21 Dec 2026; additive only, nothing above changes)
 
 Exact signatures: `Docs/platform-services/onboarding/_evidence/b/SKELETON-READY`.

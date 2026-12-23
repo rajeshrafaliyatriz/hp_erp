@@ -111,3 +111,43 @@ What was measured, not assumed:
 Found and fixed during the pass: (1) the default tab; (2) `Found 0 of 1` under steps that prove "fields are filled": the screen now prints no line at zero, a count only before a counted detail ("Found 4 leave types"), and a whole sentence as it is ("Still blank: registered address, industry"); (3) a step that turns Done moves under "Show completed (n)", which the test had to account for.
 
 Not done by a person: no first-time non-technical person has used the screen yet; the Gujarati task script in the handover is ready for that.
+
+
+---
+
+# 23 Dec 2026: direction changed by the owner. The visible screen follows the K12 onboarding screen
+
+**Why.** After the first release the owner asked that the design of Onboarding be like his K12 project (`lms_k12/app/general/onboarding`), with everything else unchanged and onboarding still working properly. This section SUPERSEDES the "quiet handover checklist" direction above for what the person sees (the world, the signature checkbox, the single blue accent, weights 400/500, no gradients, no uppercase labels). It does not change the engine, the API, the visibility rule or any word of the contract.
+
+**Raw material read (not a summary of it):** `OnboardingPage.tsx` / `_components/onboarding-ui.tsx` (status vocabulary, `ProgressMeter`, `OnboardingPanel`), `page.tsx` (module cards), `ModuleJourney.tsx`, `JourneyRibbon.tsx` (the serpentine geometry), `StepDrawer.tsx`, `JourneyEndLaunch.tsx` + `journey-launch.css`, and the K-12 ERP Design System readme and tokens.
+
+## What was taken, what was changed, and why
+
+| K12 element | In Onboarding now | Why it differs |
+|---|---|---|
+| Module cards grid (home) | `module-cards.tsx`: a card per journey (name, one line, "3 of 8", bar, "Next up", "Not opened yet"), the chosen one with the violet border | A card is a button that chooses the journey on this same page (K12's is a link to another page), so the two doors and `?journey=` keep working. Below 640px a native select (eight cards would push the journey off the screen) |
+| Progress panel and legend | `onboarding-ui.tsx`: panel, `ProgressMeter` ("3 of 7 done, 1 skipped"), legend of five colours | No percentage: the contract gives counts, and a percentage of a count that leaves skipped steps out would say more than the server does |
+| Serpentine ribbon of chevrons, violet hairpin turns | `journey-ribbon.tsx`, K12's geometry kept (interlocking notches, flat edges at turns, row direction by parity, SVG turns) | The marker above a segment is its NUMBER (K12 repeats the viewer's initials on every segment); a title may take two lines; ONE layout at a time so each step has one id; the two right-to-left polygons are the other way round from K12's (found in the first browser look); the focus ring is a shadow of the cell because a clip-path would cut an outline off |
+| Step drawer on the right | `step-drawer.tsx`, a Radix Sheet: "Step n of m", status badge, why, "What the system looks for", what was found, the one primary button, quiet Skip / Mark as done / Reopen | Everything the old accordion row said, in K12's place for it. K12's free notes box and its Mark complete / Start / Blocked are not here: a step's status is the server's, and the only manual acts are the three the server allows, each with its confirmation and optional note |
+| "Go Live" pill | `journey-finish.tsx`: "4 left" (locked), "Next: <journey>" (a button), "All done" (plain text) | K12's opens a dashboard through an overlay with confetti. Here it only ever leads to another journey the guide itself has, and nothing is a button that leads nowhere |
+| Owner markers (TRIZ / SCHOOL) | dropped, replaced by step numbers | There is no owner concept in this product |
+| Brand violet | `THEME_STYLE` overrides `--primary` and `--ring` on the Onboarding wrappers only | Nothing outside this page changes; dark mode keeps its tokens |
+
+## Statuses
+
+The server knows four (`done`, `todo`, `waiting`, `skipped`); the screen draws five. The first step still to do is drawn `next` (indigo), but its status stays `todo`: `next` is only a way of drawing, worked out from the list on screen. K12's `in_progress`, `blocked` and `misconfigured` have no equivalent here and are not invented. Every state has its own icon AND its words (ribbon tooltip and screen-reader text, stacked list, badge, legend): never colour alone.
+
+## Rules that stay, and rules that go
+
+Stay: no word from the banned list, no exclamation mark, no emoji, no "New" badge, figures in tabular numbers, targets of at least 40px, every control shows its focus, text on every fill at least 4.5:1 (white on the 700/800 greens, indigos and slates, dark ink on the light slate and the amber; the locked pill is 6.6:1 where K12's is lighter).
+Go (by the owner's direction): the ban on gradients, the 400/500 weight rule, the ban on uppercase micro-labels and arbitrary pixel sizes.
+
+## Found in the real browser and fixed
+
+1. Right-to-left rows showed a flat joint and a V cut at the turn (the two polygons for those rows were swapped).
+2. axe `aria-dialog-name` (serious): the drawer had no accessible name, because giving the title an `id` overrides the one Radix labels the dialog with. The screen now focuses the title through a ref.
+3. A `.css` import made every component test fail to load (the tests load components through `tsx`): the stylesheet was replaced by Tailwind classes and inline styles.
+
+## Evidence
+
+29 checks in real Chromium (`ob_preview_behaviour.cjs`, outside the repository): card switch and address, step order, exactly one Next, the pill, cursor on the drawer title, Escape returns the cursor to the step, a waiting step has no screen button, Go to that step, a note typed into the nested dialog, exactly one request with the action and the note, Skipped by whom, a screen reader is told, reopen, finished journey and its Next button, tab order, no positive tabindex, axe clean with the drawer closed and open, 390px: no horizontal scroll, every control at least 40px, the drawer a full-width sheet, no console or page errors. Screenshots at 1440, 1024 and 390 in `D:\dev\onb-k12-2026-12-23`. Not run: the real backend with a real person (see the handover), because this pass used a fake server.
