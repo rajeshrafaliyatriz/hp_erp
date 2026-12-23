@@ -70,12 +70,22 @@ final class G2gCourseBuilderAgent
         $jobrole = trim(strip_tags((string) ($in['jobrole'] ?? '')));
         $goals = $jobrole === '' ? [] : $this->competenciesOf($inst, $jobrole);
 
+        // Like the wizard's Language select: the person chooses the course's language; blank means "the language of the request".
+        $language = trim(strip_tags((string) ($in['language'] ?? '')));
+        $allowed = (array) config('lms.languages', []);
+        if ($language !== '' && $allowed !== [] && ! in_array($language, $allowed, true)) {
+            throw new InvalidArgumentException('That language is not one the Course Builder offers.');
+        }
+
         $modules = max(1, min(self::MAX_MODULES, (int) ($in['modules'] ?? 3)));
         $lessons = max(1, min(self::MAX_LESSONS, (int) ($in['lessons'] ?? 3)));
         $questions = max(0, min(self::MAX_QUESTIONS, (int) ($in['questions'] ?? 5)));
 
-        $raw = $this->ask($this->messages($requirement, (string) $department->department, $jobrole, $goals, $modules, $lessons, $questions), $inst, $scope->userId);
+        $raw = $this->ask($this->messages($requirement, (string) $department->department, $jobrole, $goals, $modules, $lessons, $questions, $language), $inst, $scope->userId);
         $plan = $this->sanitize($raw, $departmentId, $jobrole === '' ? null : $jobrole, $modules, $lessons, $questions);
+        if ($language !== '') {
+            $plan['language'] = $language;   // the person's choice wins over what the AI says
+        }
         $plan['department_name'] = (string) $department->department;
         $plan['learning_goals'] = $goals;
 
@@ -248,7 +258,7 @@ final class G2gCourseBuilderAgent
     }
 
     /** @param array<int,string> $goals @return array<int,array{role:string,content:string}> */
-    private function messages(string $requirement, string $department, string $jobrole, array $goals, int $modules, int $lessons, int $questions): array
+    private function messages(string $requirement, string $department, string $jobrole, array $goals, int $modules, int $lessons, int $questions, string $language = ''): array
     {
         $system = 'You design a workplace training course for a learning platform. Return only JSON: '
             . '{"title":"","code":"","summary":"","category":"","type":"Self-paced course","language":"English","duration_minutes":0,'
@@ -257,6 +267,9 @@ final class G2gCourseBuilderAgent
             . '"certification":{"issue":true,"validity_months":0}}. '
             . "Exactly {$modules} modules with {$lessons} lessons each; each lesson body is 80-150 words of real teaching content, plain text. "
             . ($questions > 0 ? "Exactly {$questions} multiple-choice quiz questions with 4 options and exactly one correct option, testing what the lessons teach. " : 'No quiz: use "quiz":null. ')
+            . ($language !== ''
+                ? "The request may be in any language, but write the whole course (title, summary, modules, lessons, quiz) in {$language}, and set \"language\" to \"{$language}\". "
+                : 'The request may be in any language. Write the whole course (title, summary, modules, lessons, quiz) in the language the request is written in, and put that language\'s English name in "language". ')
             . 'Do not invent company facts, names, policies or numbers; teach the general professional subject only.';
         $user = "Course requested: {$requirement}\nDepartment: {$department}\n" . ($jobrole !== '' ? "Job role: {$jobrole}\n" : '')
             . ($goals !== [] ? "This organisation's competencies for that role (make the course develop them): " . implode('; ', $goals) . "\n" : '');

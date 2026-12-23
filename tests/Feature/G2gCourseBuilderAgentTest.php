@@ -169,4 +169,42 @@ class G2gCourseBuilderAgentTest extends TestCase
 
         $this->assertSame(['status' => true, 'token' => 'tok-xyz', 'title' => 'T', 'nested' => 'English'], $out);
     }
+
+    public function test_a_requirement_in_gujarati_reaches_the_ai_and_a_gujarati_course_survives_cleaning(): void
+    {
+        $seen = null;
+        $agent = new G2gCourseBuilderAgent(function ($m) use (&$seen) {
+            $seen = json_encode($m, JSON_UNESCAPED_UNICODE);
+
+            return ['title' => 'સુરક્ષિત કોડિંગ <b>પરિચય</b>', 'language' => 'Gujarati', 'summary' => 'શીખો.',
+                'modules' => [['title' => 'શરૂઆત', 'lessons' => [['title' => 'શા માટે', 'body' => 'સુરક્ષા મહત્વપૂર્ણ છે.']]]]];
+        });
+
+        $out = $agent->plan(['requirement' => 'નવા ડેવલપર્સ માટે સુરક્ષિત કોડિંગ પર કોર્સ બનાવો', 'department_id' => 1], $this->scope());
+
+        $this->assertStringContainsString('નવા ડેવલપર્સ', $seen);
+        $this->assertStringContainsString('in any language', $seen);
+        $this->assertSame('સુરક્ષિત કોડિંગ પરિચય', $out['plan']['title']);
+        $this->assertSame('Gujarati', $out['plan']['language']);
+        $this->assertSame('શા માટે', $out['plan']['modules'][0]['lessons'][0]['title']);
+    }
+
+    public function test_the_chosen_language_is_what_the_course_uses_whatever_language_the_request_is_in(): void
+    {
+        config(['lms.languages' => ['English', 'Gujarati', 'Hindi']]);
+        $seen = null;
+        $agent = new G2gCourseBuilderAgent(function ($m) use (&$seen) {
+            $seen = json_encode($m);
+
+            return ['title' => 'T', 'language' => 'English', 'modules' => [['title' => 'M', 'lessons' => [['title' => 'L', 'body' => 'b']]]]];
+        });
+
+        $out = $agent->plan(['requirement' => 'a course on secure coding for developers', 'department_id' => 1, 'language' => 'Hindi'], $this->scope());
+
+        $this->assertSame('Hindi', $out['plan']['language'], 'the person\'s choice wins over what the AI says');
+        $this->assertStringContainsString('in Hindi', $seen);
+
+        $this->expectException(InvalidArgumentException::class);
+        $agent->plan(['requirement' => 'a course on secure coding for developers', 'department_id' => 1, 'language' => 'Klingon'], $this->scope());
+    }
 }

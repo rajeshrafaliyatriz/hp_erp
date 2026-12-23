@@ -119,7 +119,7 @@ final class G2gRequirementRouter
         }
         $system = 'You suggest useful things a business user could ask for in the "' . $module . '" module. You are given ONLY real tables (with columns) and the agents that already exist. '
             . 'Return only JSON: {"suggestions":[{"title":"","description":"","agent_key":""}]} with 3 to 5 suggestions. Put an agent_key only when an existing agent already does it; '
-            . 'otherwise leave it empty and describe a read-only report or summary that the listed tables can support. Never mention a table or agent that is not listed.';
+            . 'otherwise leave it empty and describe a read-only report or summary that the listed tables can support. Never mention a table or agent that is not listed. Write titles and descriptions in the language of the module name or, if unknown, English.';
         $user = "Tables:\n- " . ($t === [] ? '(none)' : implode("\n- ", $t)) . "\n\nExisting agents:\n- " . ($a === [] ? '(none)' : implode("\n- ", $a));
 
         $ai = $this->ask([['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $user]], $inst, $userId);
@@ -228,7 +228,8 @@ final class G2gRequirementRouter
             . '{"decision":"use_existing|need_info|build|cannot","reason":"","agent_key":"","questions":[{"question":"","why":""}],"tables":[{"name":"","focus_column":""}],"summary":""}. '
             . 'use_existing: an existing agent already does the request (give its agent_key). need_info: the request is too vague to choose tables (max 3 short questions; '
             . 'never ask what the lists already tell you). build: choose up to 6 tables from the list and, for each, one column to break the counts down by (focus_column, may be empty). '
-            . 'cannot: nothing in the lists can serve the request. The automation only reads and reports counts; it never changes data.'
+            . 'cannot: nothing in the lists can serve the request. The automation only reads and reports counts; it never changes data. '
+            . 'The request may be in any language: write reason, questions and summary in the language of the request, but keep every table, column and agent name exactly as listed.'
             . ($forceBuild || $answers !== [] ? ' Do not answer use_existing or ask again: decide build or cannot.' : '');
 
         $user = "Request: {$requirement}\n" . ($qa !== '' ? "Earlier questions and answers:\n{$qa}" : '')
