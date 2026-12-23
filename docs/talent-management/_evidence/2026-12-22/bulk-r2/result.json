@@ -1,0 +1,70 @@
+{
+  "label": "bulk-r2",
+  "steps": [
+    {
+      "name": "signed in",
+      "info": {
+        "at": "/dashboard"
+      }
+    },
+    {
+      "name": "recruitment screen",
+      "info": "Home\n>\nTalent Management\n>\nRecruitment\nRecruitment\nRequisitions, job openings, candidates, interviews, offers and the assessments sent to candidates.\nMore Actions\nCreate New\nOpen Requisitions\n3\nopen or awaiting approval\nOpen Positions\n3\n24 job postings\nApplications\n32\n1 newly applied\nIn Pipeline\n25\n1 interviewing\nOffers\n21\n4 accepted · 3 feedback pending\nRequisitions\nJob Openings\nCandidates\nCandidate assessments\nInterviews\nOffers\nSignals\nAll Jobs\nStage\nSource\nRecruiter\nLocation\nTag\nNo filters\nKanban\nTable\nCalendar\nApplied\n1\ntest Chandrakantbhai tst\nBack End Developer\n20 Mar 2026\nScreened\n8\nzeel . Tank\nFront End Developer\n05 Feb 2026\nzeel . Tank\nFront End Developer\n05 Feb 2026\nMoncey Chandrakantbhai Patel\nArtificial Intelligence / Machine Learning Engineer\n20 Mar 2026\nHarshit Pipaliya\nArtificial Intelligence / Machine Learning Engineer\n20 Mar 2026\nSonika Pansuriya\nBack End Developer\n20 Mar 2026\nDiya Patel\nData Analyst / Associate Data Engineer\n20 Mar 2026\nPriya Sharma & O'Neil\nAssociate Security Analyst\nJava\nGujarati speaker\n22 Dec 2026\nPriya Sharma & O'Neil\nAssociate Security Analyst\nRecruiter: Vivek Gajera\nPriority\nJava\n+1 more\n22 Dec 2026\nAssessment\n0\nNo candidates\nInterview\n1\npankaj seth\nCyber Risk Manager\n07 Sept 2026\nOffer\n15\nMoncy ChandrakantBhai Patel\nCyber Risk Manager\n05 Feb 2026\nHarshit Pipaliya\nArtificial Intelligence / Machine Learning Engineer\n20 Mar 2026\nMoncey Pa"
+    },
+    {
+      "name": "buttons on the screen",
+      "info": [
+        "G2G",
+        "Agent",
+        "SC Scholar Clone administrator",
+        "More Actions",
+        "Create New",
+        "No filters",
+        "Kanban",
+        "Table",
+        "Calendar",
+        "Move Stage",
+        "Assign Recruiter",
+        "Send Email",
+        "Add Tag",
+        "More",
+        "1",
+        "2"
+      ]
+    },
+    {
+      "name": "rows after search",
+      "info": {
+        "rowCount": 4,
+        "firstRows": [
+          " PS&O Priya Sharma & O'Neil Associate Security Analyst Offer — VG Vivek Gajera Priority Java Gujarati speaker 22 Dec 2026 22 Dec 2026 ",
+          " PS&O Priya Sharma & O'Neil Associate Security Analyst Offer — — — — 22 Dec 2026 22 Dec 2026 ",
+          " PS&O Priya Sharma & O'Neil Associate Security Analyst Screened — — — Java Gujarati speaker 22 Dec 2026 22 Dec 2026 ",
+          " PS&O Priya Sharma & O'Neil Associate Security Analyst Screened — VG Vivek Gajera Priority Java Gujarati speaker 22 Dec 2026 22 Dec 2026 "
+        ]
+      }
+    },
+    {
+      "name": "bulk bar",
+      "info": "Home\n>\nTalent Management\n>\nRecruitment\nRecruitment\nRequisitions, job openings, candidates, interviews, offers and the assessments sent to candidates.\nMore Actions\nCreate New\nOpen Requisitions\n3\nopen or awaiting approval\nOpen Positions\n3\n24 job postings\nApplications\n32\n0 newly applied\nIn Pipeline\n25\n0 interviewing\nOffers\n21\n4 accepted · 3 feedback pending\nRequisitions\nJob Openings\nCandidates\nCandidate assessments\nInterviews\nOffers\nSignals\nAll Jobs\nStage\nSource\nRecruiter\nLocation\nTag\nClear 1 filte"
+    },
+    {
+      "name": "assign dialog",
+      "info": "Assign recruiter\n3 candidates selected.\nLoading the recruiters…\nCancel\nAssign recruiter\nClose"
+    },
+    {
+      "name": "assign confirm",
+      "info": "Assign Vivek Gajera to 3 candidates?\nAny recruiter they have now is replaced. You can change it again at any time.\nCancel\nAssign recruiter"
+    }
+  ],
+  "requests": [
+    "GET http://127.0.0.1:8000/api/talent/recruiters ",
+    "GET http://127.0.0.1:8000/api/talent/recruiters "
+  ],
+  "problems": [
+    "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+    "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "500 GET http://127.0.0.1:8000/api/onboarding/next-steps",
+    "console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+  ]
+}

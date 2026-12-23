@@ -1,0 +1,29 @@
+{
+  "label": "bulk-r4",
+  "steps": [
+    {
+      "name": "signed in",
+      "info": {
+        "at": "/login"
+      }
+    },
+    {
+      "name": "recruitment screen",
+      "info": "G2G\nGapstoGrowth\nHRMS Platform\nSign in\nWelcome back to your workspace.\nEmail address\nPassword\nForgot password?\nKeep me signed in\nSign in\n© 2026 Gaps to Growth"
+    },
+    {
+      "name": "buttons on the screen",
+      "info": [
+        "Forgot password?",
+        "Sign in"
+      ]
+    }
+  ],
+  "requests": [],
+  "problems": [
+    "console: Access to fetch at 'http://127.0.0.1:8000/login' from origin 'http://localhost:3000' has been blocked by CORS policy: Response to preflight request do",
+    "console: Failed to load resource: net::ERR_FAILED",
+    "console: WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=qubK8HmttsvknRA_TNhFZ' failed: Error in connection establishment: net::ERR_CONNECTIO",
+    "console: WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=qubK8HmttsvknRA_TNhFZ' failed: Error in connection establishment: net::ERR_CONNECTIO"
+  ]
+}
