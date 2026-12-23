@@ -1,0 +1,91 @@
+events after id 13542: 13
+
+#13543 recruitment.offer_template_created [recruitment / Offer templates, tier business, quality full, outcome success]
+  actor 28 (Scholar Clone) | subject 'E2E audit check' | entity offer_template #4
+  words: Scholar Clone created the offer letter template E2E audit check
+  handed facts: {"area":"Recruitment","path":"api\/talent\/admin\/offer-templates","method":"POST"}
+  change: title NULL -> 'E2E audit check' ()
+  change: status NULL -> 'Active' ()
+  change: html_content NULL -> NULL ()
+
+#13544 recruitment.offer_template_updated [recruitment / Offer templates, tier business, quality full, outcome success]
+  actor 28 (Scholar Clone) | subject 'E2E audit check (renamed)' | entity offer_template #4
+  words: Scholar Clone changed the offer letter template E2E audit check (renamed)
+  handed facts: {"area":"Recruitment","path":"api\/talent\/admin\/offer-templates\/{id}","method":"PUT"}
+  change: title 'E2E audit check' -> 'E2E audit check (renamed)' ()
+  change: html_content NULL -> NULL ()
+
+#13545 recruitment.offer_template_updated [recruitment / Offer templates, tier business, quality full, outcome success]
+  actor 28 (Scholar Clone) | subject 'E2E audit check (renamed)' | entity offer_template #4
+  words: Scholar Clone changed the offer letter template E2E audit check (renamed)
+  handed facts: {"area":"Recruitment","path":"api\/talent\/admin\/offer-templates\/{id}","method":"PUT"}
+  change: sort_order '0' -> '7' ()
+
+#13546 recruitment.offer_template_archived [recruitment / Offer templates, tier business, quality full, outcome success]
+  actor 28 (Scholar Clone) | subject 'E2E audit check (renamed)' | entity offer_template #4
+  words: Scholar Clone archived the offer letter template E2E audit check (renamed)
+  handed facts: {"area":"Recruitment","path":"api\/talent\/admin\/offer-templates\/{id}\/archive","method":"POST"}
+  change: status 'Active' -> 'Archived' ()
+
+#13547 recruitment.offer_template_restored [recruitment / Offer templates, tier business, quality full, outcome success]
+  actor 28 (Scholar Clone) | subject 'E2E audit check (renamed)' | entity offer_template #4
+  words: Scholar Clone restored the offer letter template E2E audit check (renamed)
+  handed facts: {"area":"Recruitment","path":"api\/talent\/admin\/offer-templates\/{id}\/restore","method":"POST"}
+  change: status 'Archived' -> 'Active' ()
+
+#13548 recruitment.applications_recruiter_assigned [recruitment / Applications, tier business, quality full, outcome success]
+  actor 28 (Scholar Clone) | subject NULL | entity job_application #NULL
+  words: Scholar Clone changed the recruiter of several candidates at once (recruiter <name of the recruiter>: 2 candidates)
+  handed facts: {"area":"Recruitment","path":"api\/talent\/applications\/bulk\/recruiter","method":"POST","detail":"(recruiter <name of the recruiter>: 2 candidates)","candidates":2,"skipped":0}
+
+#13549 recruitment.applications_recruiter_assigned [recruitment / Applications, tier business, quality full, outcome success]
+  actor 28 (Scholar Clone) | subject NULL | entity job_application #NULL
+  words: Scholar Clone changed the recruiter of several candidates at once (recruiter removed: 2 candidates)
+  handed facts: {"area":"Recruitment","path":"api\/talent\/applications\/bulk\/recruiter","method":"POST","detail":"(recruiter removed: 2 candidates)","candidates":2,"skipped":0}
+
+#13550 recruitment.applications_tags_changed [recruitment / Applications, tier business, quality full, outcome success]
+  actor 28 (Scholar Clone) | subject NULL | entity job_application #NULL
+  words: Scholar Clone changed the tags of several candidates at once (2 candidates: adding 1 tag)
+  handed facts: {"area":"Recruitment","path":"api\/talent\/applications\/bulk\/tags","method":"POST","detail":"(2 candidates: adding 1 tag)","candidates":2,"skipped":0}
+
+#13551 recruitment.applications_tags_changed [recruitment / Applications, tier business, quality full, outcome success]
+  actor 28 (Scholar Clone) | subject NULL | entity job_application #NULL
+  words: Scholar Clone changed the tags of several candidates at once (2 candidates: removing 1 tag)
+  handed facts: {"area":"Recruitment","path":"api\/talent\/applications\/bulk\/tags","method":"POST","detail":"(2 candidates: removing 1 tag)","candidates":2,"skipped":0}
+
+#13552 recruitment.applications_bulk_emailed [recruitment / Applications, tier business, quality full, outcome success]
+  actor 28 (Scholar Clone) | subject NULL | entity job_application #NULL
+  words: Scholar Clone asked for an e-mail to be sent to several candidates at once (subject "E2E audit check, write to (address left out)": nothing sent, the organisation's e-mail is switched off)
+  handed facts: {"area":"Recruitment","path":"api\/talent\/applications\/bulk\/email","method":"POST","detail":"(subject \"E2E audit check, write to (address left out)\": nothing sent, the organisation's e-mail is switched off)"}
+
+#13553 onboarding.task_completed_by_employee [onboarding / Tasks, tier business, quality full, outcome success]
+  actor 63 (Milan Baldaniya) | subject 'Capture PAN and Aadhaar for TDS and UAN linking' | entity onboarding_task #1181
+  words: Milan Baldaniya completed their own onboarding task Capture PAN and Aadhaar for TDS and UAN linking
+  handed facts: {"area":"Onboarding","path":"api\/me\/talent\/onboarding\/tasks\/{id}\/complete","method":"POST"}
+  change: status 'Pending' -> 'Completed' ()
+  change: completed_at NULL -> '23 Dec 2026, 9:26 AM' ()
+
+#13554 offboarding.resignation_submitted_by_employee [offboarding / Exit cases, tier business, quality full, outcome success]
+  actor 63 (Milan Baldaniya) | subject 'Milan Baldaniya' | entity offboarding_case #7
+  words: Milan Baldaniya submitted their resignation
+  handed facts: {"area":"Offboarding","path":"api\/me\/talent\/exit\/resign","method":"POST"}
+  change: last_working_day NULL -> '1 Feb 2027' ()
+  change: exit_reason NULL -> 'A better opportunity' ()
+
+#13555 offboarding.resignation_withdrawn_by_employee [offboarding / Exit cases, tier business, quality full, outcome success]
+  actor 63 (Milan Baldaniya) | subject NULL | entity offboarding_case #NULL
+  words: Milan Baldaniya withdrew their resignation
+  handed facts: {"area":"Offboarding","path":"api\/me\/talent\/exit\/withdraw","method":"POST"}
+
+== scan for what must never be stored
+  clean : SECRET-LETTER-TEXT-AUDIT
+  clean : SECRET-MESSAGE-BODY-AUDIT-2
+  clean : SECRET-RESIGN-NOTES-AUDIT-3
+  clean : Sentinel-Audit-Tag
+  clean : hr@company.invalid
+  clean : e2e***@example.invalid
+  clean : E2E Candidatea1
+  clean : e2e***@example.invalid
+  clean : E2E Candidateb1
+leaks: 0
+generic http.change rows among them: 0
