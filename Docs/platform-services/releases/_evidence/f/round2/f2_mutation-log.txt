@@ -1,0 +1,17 @@
+Mutation proofs, second round (23 Dec 2026). One behaviour of the fix was broken on purpose, the tests that guard it were run, the file was put back, and its hash was checked.
+"fail N" is how many tests caught it.
+
+M1  the form is compared with what it was opened with, even after a save whose read failed           pass 0, fail 1  CAUGHT
+M2  a button that was disabled while its request was out does not give the keyboard back to Save     pass 0, fail 1  CAUGHT
+M3  the question that is closed does not hand the keyboard to Save when its button is gone           pass 0, fail 1  CAUGHT
+M4  the highlighted hit is scrolled to the middle instead of by as little as it takes                pass 0, fail 1  CAUGHT
+M5  a heading inside a quote forgets the offset                                                      pass 0, fail 1  CAUGHT
+M6  the plain notice carries a role of its own again (it appears already filled)                     pass 0, fail 1  CAUGHT
+M7  a doc that has text is removed at once                                                           pass 0, fail 1  CAUGHT
+M8  the heading of the version does not take the keyboard when the editor closes                     pass 0, fail 1  CAUGHT
+M9  the sentence of the empty page does not take the keyboard when the first form is cancelled       pass 0, fail 1  CAUGHT
+M10 the Doc select does not keep the keyboard                                                        pass 0, fail 1  CAUGHT
+M11 the editor does not start at its heading                                                         pass 0, fail 1  CAUGHT
+M12 a move goes to the button that was pressed even at the end of the list                           pass 0, fail 2  CAUGHT
+M13 search hits are shown whatever is typed (the old behaviour)                                      pass 0, fail 1  CAUGHT
+RESTORED: every file touched is byte-identical to before

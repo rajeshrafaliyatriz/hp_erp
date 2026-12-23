@@ -1,0 +1,70 @@
+--- light
+foreground on card                                         17.90 : 1
+foreground on background                                   17.09 : 1
+muted-foreground on card                                   5.14 : 1
+muted-foreground on background                             4.90 : 1
+muted-foreground on muted                                  4.69 : 1
+primary (the current version number) on card               5.20 : 1
+primary (a link) on background                             4.96 : 1
+white on primary (the primary button)                      5.20 : 1
+destructive text on card (shared Field error text)         4.53 : 1
+white on destructive (the shared destructive button)       4.53 : 1
+error text: mix(destructive 55%, foreground) on card       9.01 : 1
+error text: mix(destructive 55%, foreground) on background 8.60 : 1
+white on mix(destructive 60%, black)                       11.77 : 1
+white on mix(destructive 65%, black)                       10.51 : 1
+white on mix(destructive 70%, black)                       9.35 : 1
+white on mix(destructive 75%, black)                       8.29 : 1
+--- dark
+foreground on card                                         18.35 : 1
+foreground on background                                   19.10 : 1
+muted-foreground on card                                   8.73 : 1
+muted-foreground on background                             9.09 : 1
+muted-foreground on muted                                  8.13 : 1
+primary (the current version number) on card               4.13 : 1
+primary (a link) on background                             4.30 : 1
+white on primary (the primary button)                      4.65 : 1
+destructive text on card (shared Field error text)         4.24 : 1
+white on destructive (the shared destructive button)       4.53 : 1
+error text: mix(destructive 55%, foreground) on card       8.80 : 1
+error text: mix(destructive 55%, foreground) on background 9.16 : 1
+white on mix(destructive 60%, black)                       11.77 : 1
+white on mix(destructive 65%, black)                       10.51 : 1
+white on mix(destructive 70%, black)                       9.35 : 1
+white on mix(destructive 75%, black)                       8.29 : 1
+--- link colour options (dark theme: primary mixed toward white)
+mix(primary 80%, white) on background                      6.21 : 1
+mix(primary 80%, white) on card                            5.96 : 1
+mix(primary 70%, white) on background                      7.36 : 1
+mix(primary 70%, white) on card                            7.07 : 1
+mix(primary 65%, white) on background                      7.99 : 1
+mix(primary 65%, white) on card                            7.68 : 1
+mix(primary 60%, white) on background                      8.66 : 1
+mix(primary 60%, white) on card                            8.32 : 1
+mix(primary 55%, white) on background                      9.37 : 1
+mix(primary 55%, white) on card                            9.00 : 1
+--- link colour in light stays primary: 4.96 on background, 5.20 on card
+
+=== Focus indicators (WCAG 1.4.11 asks 3 : 1 against what is next to them)
+--- light
+resting border of a field (--input) on page background     2.42 : 1
+resting border of a field (--input) on card                2.54 : 1
+OLD field focus: border primary/50 on page background      2.11 : 1
+OLD field focus: border primary/50 on card                 2.14 : 1
+OLD button focus: ring-ring/50 on page background          2.11 : 1
+OLD textarea focus: ring-ring/20 on page background        1.32 : 1
+OLD invalid field focus: ring destructive/20 on page background 1.39 : 1
+NEW focus ring (ring-ring = primary, solid) on page background 4.96 : 1
+NEW focus ring on card                                     5.20 : 1
+NEW focus ring on muted (a hovered row)                    4.75 : 1
+--- dark
+resting border of a field (--input) on page background     2.95 : 1
+resting border of a field (--input) on card                2.83 : 1
+OLD field focus: border primary/50 on page background      1.87 : 1
+OLD field focus: border primary/50 on card                 1.89 : 1
+OLD button focus: ring-ring/50 on page background          1.87 : 1
+OLD textarea focus: ring-ring/20 on page background        1.19 : 1
+OLD invalid field focus: ring destructive/20 on page background 1.14 : 1
+NEW focus ring (ring-ring = primary, solid) on page background 4.30 : 1
+NEW focus ring on card                                     4.13 : 1
+NEW focus ring on muted (a hovered row)                    3.85 : 1
