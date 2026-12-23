@@ -2953,6 +2953,8 @@ Route::get('/performance/reviews/{id}/narrative', [PerformanceReviewController::
 Route::get('/performance/reviews/{id}/explain', [PerformanceReviewController::class, 'explain'])->whereNumber('id');
 Route::put('/performance/reviews/{id}', [PerformanceReviewController::class, 'update'])->whereNumber('id');
 Route::post('/performance/reviews/{id}/advance', [PerformanceReviewController::class, 'advance'])->whereNumber('id')->middleware('profile:admin,hr,manager');
+// The person a review is about sends their saved self-review to their manager (23 Dec 2026). No profile gate on purpose: the method itself answers 403 to everybody else.
+Route::post('/performance/reviews/{id}/send-to-manager', [PerformanceReviewController::class, 'sendToManager'])->whereNumber('id');
 // Nudging somebody is a manager act - nobody reminds themselves. Matches the
 // tier on `advance` directly above.
 Route::post('/performance/reviews/{id}/reminder', [PerformanceReviewController::class, 'sendReminder'])->whereNumber('id')->middleware('subject:people_managers');
