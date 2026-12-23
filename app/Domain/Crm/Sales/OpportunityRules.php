@@ -2,11 +2,15 @@
 
 namespace App\Domain\Crm\Sales;
 
+use App\Services\Crm\DealOutcomes;
 use App\Services\Crm\LossReasons;
 
 /**
  * The configurable rules of the opportunity pipeline (config/crm_sales.php, slice 11): the coded loss reasons and the fields a stage can ask for. Pure reading of
  * configuration; no database in it.
+ *
+ * EXCEPT which stage means "lost" (`isClosedLost`), which an organisation may choose for itself (Master Setup > Won and lost stages, `DealOutcomes`): it takes an OPTIONAL trailing organisation.
+ * With none it is `Closed Lost`, as it has always been, so every caller that has no organisation to ask for is unchanged.
  *
  * EXCEPT the loss reasons and their switch, which an organisation may keep for itself (Master Setup > Loss reasons, `LossReasons`): `lossReasons`, `lossReasonCodes`, `lossReason`
  * and `lossReasonRequired` take an OPTIONAL trailing organisation. With none (the default) they answer from the config exactly as before, so every caller that has no organisation
@@ -86,8 +90,16 @@ final class OpportunityRules
         return (bool) config('crm_sales.loss_reason_required', false);
     }
 
-    public static function isClosedLost(?string $stage): bool
+    /**
+     * Whether a stage is the lost one (case and surrounding spaces do not matter). With an organisation it is ITS lost stage (`Closed Lost` until it saves another); a page that asks about many
+     * rows hands in one `$reader` so the organisation's choice is asked once.
+     */
+    public static function isClosedLost(?string $stage, ?int $tenant = null, ?DealOutcomes $reader = null): bool
     {
+        if ($tenant !== null && $tenant > 0) {
+            return self::same($stage, ($reader ?? app(DealOutcomes::class))->lostStage($tenant));
+        }
+
         return self::same($stage, self::CLOSED_LOST);
     }
 

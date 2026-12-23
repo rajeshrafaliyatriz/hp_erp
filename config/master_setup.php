@@ -27,6 +27,7 @@ return [
         App\Domain\MasterSetup\Areas\DocumentNumbersArea::class,
         App\Domain\MasterSetup\Areas\SalesTermsArea::class,
         App\Domain\MasterSetup\Areas\LossReasonsArea::class,
+        App\Domain\MasterSetup\Areas\DealOutcomesArea::class,
         App\Domain\MasterSetup\Areas\DesignationGradesArea::class,
     ],
 

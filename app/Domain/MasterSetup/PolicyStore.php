@@ -180,6 +180,19 @@ final class PolicyStore
     }
 
     /**
+     * The organisations that have saved ANY version of an area for the whole organisation, in id order. It is the one question that crosses organisations: a sweep that runs for every organisation
+     * at once (the weekly deal check, the task mirror's reconcile) needs to know which of them follow words of their own, so it asks each of those and treats every other as unconfigured. It
+     * returns ids only, never a payload.
+     *
+     * @return list<int>
+     */
+    public function organisationsWith(string $area): array
+    {
+        return DB::table(self::TABLE)->where('area_key', $area)->where('scope_type', Scope::ORGANISATION)->where('scope_id', '')
+            ->distinct()->orderBy('sub_institute_id')->pluck('sub_institute_id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /**
      * Every version saved for one scope, newest first (the history drawer).
      *
      * @return list<Version>

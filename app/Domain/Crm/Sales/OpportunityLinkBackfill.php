@@ -4,6 +4,7 @@ namespace App\Domain\Crm\Sales;
 
 use App\Domain\Crm\Leads\LeadLinks;
 use App\Domain\ProductMaster\ProductMaster;
+use App\Services\Crm\DealOutcomes;
 use App\Support\ColumnExists;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -107,10 +108,11 @@ final class OpportunityLinkBackfill
         }
 
         $codes = $this->codesByText($tenantId);
+        $outcomes = app(DealOutcomes::class);
         $signals = [];
         $plan = [];
 
-        DB::table('crm_opportunities')->where('sub_institute_id', $tenantId)->whereNull('deleted_at')->orderBy('id')->chunk(self::CHUNK, function ($opportunities) use (&$r, &$plan, &$signals, $tenantId, $hasMaster, $hasTags, $hasLeads, $hasSignals, $codes) {
+        DB::table('crm_opportunities')->where('sub_institute_id', $tenantId)->whereNull('deleted_at')->orderBy('id')->chunk(self::CHUNK, function ($opportunities) use (&$r, &$plan, &$signals, $tenantId, $hasMaster, $hasTags, $hasLeads, $hasSignals, $codes, $outcomes) {
             foreach ($opportunities as $opp) {
                 $r['opportunities']++;
                 $set = [];
@@ -130,7 +132,7 @@ final class OpportunityLinkBackfill
                     }
                 }
 
-                if (OpportunityRules::isClosedLost($opp->sales_stage)) {
+                if (OpportunityRules::isClosedLost($opp->sales_stage, $tenantId, $outcomes)) {
                     $r['lost']++;
                     if ($opp->loss_reason_code !== null) {
                         $r['reason_filled']++;

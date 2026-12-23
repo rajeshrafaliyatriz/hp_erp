@@ -3,6 +3,7 @@
 namespace App\Domain\Crm\Sales;
 
 use App\Domain\Gtm\GtmAudit;
+use App\Services\Crm\DealOutcomes;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -13,6 +14,9 @@ use Illuminate\Support\Facades\DB;
  * "Activity" is anything a person or the system really recorded against the Opportunity: an edit, a stage change, a comment,
  * an email, a held meeting or call. Nothing is invented; an Opportunity with no recorded activity counts from the day it was created.
  * The weekly idempotency key (ISO year-week) is what stops a daily or five-minute scheduler from repeating the alert.
+ *
+ * "Open" is the pipeline's own meaning: not in the won stage and not in the lost stage of the deal's organisation (Master Setup > Won and lost stages, `DealOutcomes`), which are `Closed Won` and
+ * `Closed Lost` until an organisation chooses its own. A pass over every organisation judges each deal by the words of ITS organisation.
  */
 final class OpportunitySweep
 {
@@ -28,8 +32,9 @@ final class OpportunitySweep
         $week = now()->format('o-\WW');
         $today = now()->toDateString();
 
-        $rows = DB::table('crm_opportunities')->whereNull('deleted_at')
-            ->where(fn ($q) => $q->whereNull('sales_stage')->orWhereNotIn('sales_stage', ['Closed Won', 'Closed Lost']))
+        $open = DB::table('crm_opportunities')->whereNull('deleted_at');
+        app(DealOutcomes::class)->whereOpen($open, $tenant);
+        $rows = $open
             ->when($onlyIds !== null, fn ($q) => $q->whereIn('id', $onlyIds))->when($tenant !== null, fn ($q) => $q->where('sub_institute_id', $tenant))
             ->orderBy('id')->limit($limit)->get(['id', 'opportunity_no', 'name', 'sub_institute_id', 'assigned_to', 'sales_stage', 'closing_date', 'created_at', 'updated_at']);
 

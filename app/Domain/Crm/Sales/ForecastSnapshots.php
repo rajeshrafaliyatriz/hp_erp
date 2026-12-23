@@ -2,6 +2,7 @@
 
 namespace App\Domain\Crm\Sales;
 
+use App\Services\Crm\DealOutcomes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -17,7 +18,8 @@ use Illuminate\Support\Facades\Schema;
  *     default; with no probability at all the figure is NULL;
  *   - categories are cumulative: open = everything not omitted, best case = best case + commit, commit = commit only; an opportunity with no category is "pipeline".
  *
- * "Open" is the opportunity pipeline's own meaning: not Closed Won and not Closed Lost (OpportunityEvents::isOpen); a deleted opportunity is not in it.
+ * "Open" is the opportunity pipeline's own meaning: not Closed Won and not Closed Lost (OpportunityEvents::isOpen), the two stages the organisation may choose for itself (Master Setup >
+ * Won and lost stages, `DealOutcomes`); a deleted opportunity is not in it.
  * A snapshot is "as of now": it is stored under TODAY's date and a second run on the same day replaces that day's rows with the same numbers (it never adds).
  * Every read and write carries the organisation.
  */
@@ -46,26 +48,27 @@ final class ForecastSnapshots
     public function compute(int $tenantId): array
     {
         $agg = [];
+        $outcomes = app(DealOutcomes::class);
 
-        DB::table('crm_opportunities')->where('sub_institute_id', $tenantId)->whereNull('deleted_at')
-            ->where(fn ($q) => $q->whereNull('sales_stage')->orWhereNotIn('sales_stage', ['Closed Won', 'Closed Lost']))
-            ->orderBy('id')->chunk(self::CHUNK, function ($opportunities) use (&$agg) {
-                foreach ($opportunities as $o) {
-                    // A stage the picklist spells differently still counts as closed (case and spaces do not matter).
-                    if (! OpportunityEvents::isOpen($o->sales_stage)) {
-                        continue;
-                    }
-                    $currency = self::currency($o->currency);
-                    $owner = (int) ($o->assigned_to ?? 0);
-                    foreach ([[self::TOTAL, 0], [self::OWNER, $owner]] as [$scope, $ownerId]) {
-                        $row = &$agg[$scope . '|' . $ownerId . '|' . $currency];
-                        $row ??= ['scope' => $scope, 'owner_user_id' => $ownerId, 'currency' => $currency, 'open_count' => 0, 'priced_count' => 0, 'omitted_count' => 0,
-                            'open' => 0, 'best' => 0, 'commit' => 0, 'weighted' => 0, 'weighted_count' => 0];
-                        self::add($row, $o, $currency);
-                        unset($row);
-                    }
+        $deals = DB::table('crm_opportunities')->where('sub_institute_id', $tenantId)->whereNull('deleted_at');
+        $outcomes->whereOpen($deals, $tenantId);
+        $deals->orderBy('id')->chunk(self::CHUNK, function ($opportunities) use (&$agg, $outcomes, $tenantId) {
+            foreach ($opportunities as $o) {
+                // A stage the picklist spells differently still counts as closed (case and spaces do not matter).
+                if (! OpportunityEvents::isOpen($o->sales_stage, $tenantId, $outcomes)) {
+                    continue;
                 }
-            });
+                $currency = self::currency($o->currency);
+                $owner = (int) ($o->assigned_to ?? 0);
+                foreach ([[self::TOTAL, 0], [self::OWNER, $owner]] as [$scope, $ownerId]) {
+                    $row = &$agg[$scope . '|' . $ownerId . '|' . $currency];
+                    $row ??= ['scope' => $scope, 'owner_user_id' => $ownerId, 'currency' => $currency, 'open_count' => 0, 'priced_count' => 0, 'omitted_count' => 0,
+                        'open' => 0, 'best' => 0, 'commit' => 0, 'weighted' => 0, 'weighted_count' => 0];
+                    self::add($row, $o, $currency);
+                    unset($row);
+                }
+            }
+        });
 
         ksort($agg);
         $rows = [];

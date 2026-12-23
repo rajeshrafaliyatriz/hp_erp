@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\Crm\Concerns\HasCrmDocuments;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmEmailLinks;
 use App\Http\Controllers\Api\Crm\Concerns\HasCrmExport;
 use App\Http\Controllers\Controller;
+use App\Services\Crm\DealOutcomes;
 use App\Services\Crm\LossReasons;
 use App\Support\ColumnExists;
 use Illuminate\Http\JsonResponse;
@@ -181,7 +182,15 @@ class CrmOpportunityController extends Controller
             $lossReasons[] = ['code' => (string) $code, 'label' => $label];
         }
 
-        return response()->json(['status' => 1, 'message' => 'Opportunity pipeline.', 'data' => ['stages' => $result, 'lossReasons' => $lossReasons]]);
+        $data = ['stages' => $result, 'lossReasons' => $lossReasons];
+        // Master Setup > Won and lost stages: the stage values the screens treat as won and as lost. Said only once the organisation has chosen words that are not `Closed Won` / `Closed Lost`, so
+        // the answer of every other organisation is exactly what it always was (the screens read a missing key as the standard words).
+        $outcomes = app(DealOutcomes::class);
+        if ($outcomes->isCustom((int) $identity['sub_institute_id'])) {
+            [$data['won'], $data['lost']] = $outcomes->closedStages((int) $identity['sub_institute_id']);
+        }
+
+        return response()->json(['status' => 1, 'message' => 'Opportunity pipeline.', 'data' => $data]);
     }
 
     public function show(Request $request, int $id): JsonResponse
@@ -435,17 +444,21 @@ class CrmOpportunityController extends Controller
         $codeGiven = $linked && ($data['loss_reason_code'] ?? null) !== null;
         $target = array_key_exists('sales_stage', $data) ? $data['sales_stage'] : ($existing->sales_stage ?? null);
 
-        if ($codeGiven && ! OpportunityRules::isClosedLost($target)) {
-            return response()->json(['status' => 0, 'code' => 'loss_reason_not_lost', 'message' => 'A loss reason can only be given for a lost opportunity.', 'errors' => ['lossReasonCode' => ['Only for Closed Lost.']]], 422);
+        // the stage that means "lost" is the organisation's own choice (Master Setup > Won and lost stages); `Closed Lost` until it saves another
+        $outcomes = app(DealOutcomes::class);
+        $lost = $outcomes->lostStage($tenantId);
+
+        if ($codeGiven && ! OpportunityRules::isClosedLost($target, $tenantId, $outcomes)) {
+            return response()->json(['status' => 0, 'code' => 'loss_reason_not_lost', 'message' => 'A loss reason can only be given for a lost opportunity.', 'errors' => ['lossReasonCode' => ['Only for ' . $lost . '.']]], 422);
         }
 
         $entering = trim((string) $target) !== '' && ($existing === null || ! OpportunityRules::same($existing->sales_stage ?? null, $target));
 
-        if ($entering && OpportunityRules::isClosedLost($target)) {
+        if ($entering && OpportunityRules::isClosedLost($target, $tenantId, $outcomes)) {
             $code = $linked ? trim((string) ($codeGiven ? $data['loss_reason_code'] : ($existing->loss_reason_code ?? ''))) : '';
 
             if ($linked && OpportunityRules::lossReasonRequired($tenantId) && $code === '') {
-                return response()->json(['status' => 0, 'code' => 'loss_reason_required', 'message' => 'Choose why this opportunity was lost.', 'errors' => ['lossReasonCode' => ['Required for Closed Lost.']]], 422);
+                return response()->json(['status' => 0, 'code' => 'loss_reason_required', 'message' => 'Choose why this opportunity was lost.', 'errors' => ['lossReasonCode' => ['Required for ' . $lost . '.']]], 422);
             }
 
             if (trim((string) ($data['close_reason'] ?? $existing->close_reason ?? '')) === '') {
@@ -457,8 +470,8 @@ class CrmOpportunityController extends Controller
             }
         }
 
-        if ($linked && $existing !== null && OpportunityRules::isClosedLost($existing->sales_stage ?? null) && array_key_exists('sales_stage', $data)
-            && ! OpportunityRules::isClosedLost($data['sales_stage']) && ! array_key_exists('loss_reason_code', $data)) {
+        if ($linked && $existing !== null && OpportunityRules::isClosedLost($existing->sales_stage ?? null, $tenantId, $outcomes) && array_key_exists('sales_stage', $data)
+            && ! OpportunityRules::isClosedLost($data['sales_stage'], $tenantId, $outcomes) && ! array_key_exists('loss_reason_code', $data)) {
             $data['loss_reason_code'] = null;
         }
 

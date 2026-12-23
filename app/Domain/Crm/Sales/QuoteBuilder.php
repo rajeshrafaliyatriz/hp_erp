@@ -26,7 +26,7 @@ final class QuoteBuilder
     /** @return array{ok: bool, quote_id?: int, reason?: string} */
     public static function fromOpportunity(object $opp, int $tenant, int $actorId, ?int $assignedTo): array
     {
-        if (! OpportunityEvents::isOpen($opp->sales_stage)) {
+        if (! OpportunityEvents::isOpen($opp->sales_stage, $tenant)) {
             return ['ok' => false, 'reason' => "the Opportunity is already {$opp->sales_stage}"];
         }
         // No Organization is NOT a reason to refuse (27 Nov 2026): an opportunity has none until it is won, and a quote is part of winning it. The quote then has no

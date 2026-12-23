@@ -9,6 +9,7 @@ use App\Domain\Intelligence\Evidence;
 use App\Domain\Intelligence\Insight;
 use App\Domain\Intelligence\Support\DetectionClock;
 use App\Domain\Intelligence\Taxonomy;
+use App\Services\Crm\DealOutcomes;
 use Carbon\CarbonImmutable;
 
 /**
@@ -29,7 +30,8 @@ use Carbon\CarbonImmutable;
  * If at least 80% of the open deals have never had any activity logged, the two ACTIVITY flags are withheld: that means activity is not being recorded, and
  * flagging every deal would be noise (the number is reported instead).
  *
- * CRM OPPORTUNITIES (needs `view` on /module/crm/sales/opportunities): open = sales_stage not Closed Won / Closed Lost. "Untouched" uses updated_at as a
+ * CRM OPPORTUNITIES (needs `view` on /module/crm/sales/opportunities): open = sales_stage not Closed Won / Closed Lost, the two stages the organisation may choose for itself (Master Setup >
+ * Won and lost stages; read through `DealOutcomes`, which only asks the policy table and is the same two words until the organisation chooses). "Untouched" uses updated_at as a
  * PROXY for inactivity (the CRM opportunity has no activity table here) and is labelled so; "past closing date" uses closing_date.
  *
  * Each source must have at least `deals_min_open` open records, otherwise it is "not enough data" (P-8).
@@ -37,7 +39,6 @@ use Carbon\CarbonImmutable;
 final class DealHealthDetector extends CommercialDetector
 {
     private const GTM_OPEN = ['discovery', 'qualification', 'proposal', 'negotiation'];
-    private const CRM_CLOSED = ['Closed Won', 'Closed Lost'];
     private const FETCH_CAP = 2000;
     /** PROVISIONAL (not calibrated against real data): when at least this share of open deals has never had an activity, the activity flags are withheld. */
     private const ACTIVITY_NOT_LOGGED_PCT = 80;
@@ -230,8 +231,9 @@ final class DealHealthDetector extends CommercialDetector
     private function crm(IntelligenceCaller $caller, DetectionClock $clock): array
     {
         $min = $this->thresholds->int('deals_min_open');
+        $closed = app(DealOutcomes::class)->closedStages($caller->tenantId);
         $open = fn () => $this->db->table('crm_opportunities')->where('sub_institute_id', $caller->tenantId)->whereNull('deleted_at')
-            ->whereRaw("COALESCE(sales_stage, '') NOT IN (?, ?)", self::CRM_CLOSED);
+            ->whereRaw("COALESCE(sales_stage, '') NOT IN (?, ?)", $closed);
         $openCount = (int) $open()->count();
         $coverage = Coverage::of($openCount, null, 'open CRM opportunities', $min);
         if (! $coverage->sufficient) {
