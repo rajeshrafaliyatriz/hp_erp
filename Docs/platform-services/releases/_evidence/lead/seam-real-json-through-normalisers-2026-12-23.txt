@@ -1,0 +1,227 @@
+# Seam check, 23 Dec 2026: the REAL answers of /api/platform/releases read through the front end's OWN normalisers
+# Dump: seam_dump.php (dev back end, real router and middleware, in-process, one short-lived token per synthetic account, deleted straight away).
+# Check: seam_check.mts, run as `cd g2gv0 && node --import tsx seam_check.mts <dump dir> 849 841 842 1122` (849 = platform owner, the others read-only people with fewer rights).
+# Why: the normalisers are forgiving (a missing key becomes null or 0, a line of an unknown kind is dropped), so a name that differs between the two sides would not throw, the screen would quietly show less.
+# Result: 174 passed, 0 failed. Read by [V] the lead; the screen's own tests use fixtures written from the contract, this is the only check that feeds them the back end's real JSON.
+
+
+=== owner (user 849)
+PASS owner: summary answers 200 with success true
+PASS owner: list answers 200 with success true
+PASS owner: detail answers 200 with success true
+PASS owner: detail-edit answers 200 with success true
+PASS owner: doc answers 200 with success true
+PASS owner: search answers 200 with success true
+PASS owner: search-version answers 200 with success true
+PASS owner: modules is 200
+PASS owner: can_manage is true
+PASS owner: summary.current is 1.0.0, published, is_current
+PASS owner: total_published is read (1)
+PASS owner: every module of the filter survives (7 of 7)
+PASS owner: release_date is read as 2026-12-23
+PASS owner: every key the front end reads from summary.current is sent
+INFO owner: summary.current keys the back end sends and the front end does not read: (none)
+PASS owner: list rows survive (1) and total is 1
+PASS owner: every key the front end reads from list row is sent
+INFO owner: list row keys the back end sends and the front end does not read: (none)
+PASS owner: NO line is dropped by the normaliser (30 of 30)
+PASS owner: every line has a title and a known kind
+PASS owner: the lines per kind are the same before and after
+PASS owner: counts per kind are read as sent ({"new":12,"improved":12,"fixed":4,"security":0,"deprecated":0,"removed":2})
+PASS owner: admin_actions read (2)
+PASS owner: admin_actions equals the lines that carry an action
+PASS owner: the doc index survives (1)
+PASS owner: rev is a number for the owner (1)
+PASS owner: the list's doc count (1) equals the detail's doc index (1)
+PASS owner: every key the front end reads from release detail is sent
+INFO owner: release detail keys the back end sends and the front end does not read: (none)
+PASS owner: every key the front end reads from line is sent
+INFO owner: line keys the back end sends and the front end does not read: (none)
+PASS owner: every key the front end reads from doc index row is sent
+INFO owner: doc index row keys the back end sends and the front end does not read: (none)
+PASS owner: refs are sent to the owner
+PASS owner: groupByKind keeps every line (30 of 30) in 4 groups: New features 12, Improvements 12, Fixes 4, Removed 2
+INFO owner: the strip reads: "12 new features, 12 improvements, 4 fixes, 2 removals" | 2 actions for administrators | Released 23 Dec | 30 changes
+PASS owner: the editor read keeps the body of every doc (owner: each over 100 characters)
+PASS owner: the editor read has the same 30 lines
+PASS owner: the doc is read (slug, version, title, 2866 characters)
+PASS owner: a single doc has no previous or next
+PASS owner: every key the front end reads from doc page is sent
+INFO owner: doc page keys the back end sends and the front end does not read: (none)
+PASS owner: search: no hit is dropped (1 of 1)
+PASS owner: search: query "Gantt" and truncated=false are read
+PASS owner: search: every hit has a title and version, a doc has a slug, a line a kind
+PASS owner: every key the front end reads from search hit is sent
+INFO owner: search hit keys the back end sends and the front end does not read: (none)
+PASS owner: search-version: no hit is dropped (3 of 3)
+PASS owner: search-version: query "approvals" and truncated=false are read
+PASS owner: search-version: every hit has a title and version, a doc has a slug, a line a kind
+PASS owner: every key the front end reads from search-version hit is sent
+INFO owner: search-version hit keys the back end sends and the front end does not read: (none)
+PASS owner: the editor's module list survives (11 of 11)
+PASS owner: each module has a link and its own label
+
+=== reader 841 (user 841)
+PASS reader 841: summary answers 200 with success true
+PASS reader 841: list answers 200 with success true
+PASS reader 841: detail answers 200 with success true
+PASS reader 841: detail-edit answers 200 with success true
+PASS reader 841: doc answers 200 with success true
+PASS reader 841: search answers 200 with success true
+PASS reader 841: search-version answers 200 with success true
+PASS reader 841: modules is 404 (owners only)
+PASS reader 841: can_manage is false
+PASS reader 841: summary.current is 1.0.0, published, is_current
+PASS reader 841: total_published is read (1)
+PASS reader 841: every module of the filter survives (7 of 7)
+PASS reader 841: release_date is read as 2026-12-23
+PASS reader 841: every key the front end reads from summary.current is sent
+INFO reader 841: summary.current keys the back end sends and the front end does not read: (none)
+PASS reader 841: list rows survive (1) and total is 1
+PASS reader 841: every key the front end reads from list row is sent
+INFO reader 841: list row keys the back end sends and the front end does not read: (none)
+PASS reader 841: NO line is dropped by the normaliser (30 of 30)
+PASS reader 841: every line has a title and a known kind
+PASS reader 841: the lines per kind are the same before and after
+PASS reader 841: counts per kind are read as sent ({"new":12,"improved":12,"fixed":4,"security":0,"deprecated":0,"removed":2})
+PASS reader 841: admin_actions read (2)
+PASS reader 841: admin_actions equals the lines that carry an action
+PASS reader 841: the doc index survives (1)
+PASS reader 841: rev is null for a reader (CONTRACT: owners only) (null)
+PASS reader 841: the list's doc count (1) equals the detail's doc index (1)
+PASS reader 841: every key the front end reads from release detail is sent
+INFO reader 841: release detail keys the back end sends and the front end does not read: (none)
+PASS reader 841: every key the front end reads from line is sent
+INFO reader 841: line keys the back end sends and the front end does not read: (none)
+PASS reader 841: every key the front end reads from doc index row is sent
+INFO reader 841: doc index row keys the back end sends and the front end does not read: (none)
+PASS reader 841: refs are NOT sent to a reader
+PASS reader 841: groupByKind keeps every line (30 of 30) in 4 groups: New features 12, Improvements 12, Fixes 4, Removed 2
+INFO reader 841: the strip reads: "12 new features, 12 improvements, 4 fixes, 2 removals" | 2 actions for administrators | Released 23 Dec | 30 changes
+PASS reader 841: the editor read keeps the body of every doc 
+PASS reader 841: the editor read has the same 30 lines
+PASS reader 841: the doc is read (slug, version, title, 2866 characters)
+PASS reader 841: a single doc has no previous or next
+PASS reader 841: every key the front end reads from doc page is sent
+INFO reader 841: doc page keys the back end sends and the front end does not read: (none)
+PASS reader 841: search: no hit is dropped (1 of 1)
+PASS reader 841: search: query "Gantt" and truncated=false are read
+PASS reader 841: search: every hit has a title and version, a doc has a slug, a line a kind
+PASS reader 841: every key the front end reads from search hit is sent
+INFO reader 841: search hit keys the back end sends and the front end does not read: (none)
+PASS reader 841: search-version: no hit is dropped (3 of 3)
+PASS reader 841: search-version: query "approvals" and truncated=false are read
+PASS reader 841: search-version: every hit has a title and version, a doc has a slug, a line a kind
+PASS reader 841: every key the front end reads from search-version hit is sent
+INFO reader 841: search-version hit keys the back end sends and the front end does not read: (none)
+
+=== reader 842 (user 842)
+PASS reader 842: summary answers 200 with success true
+PASS reader 842: list answers 200 with success true
+PASS reader 842: detail answers 200 with success true
+PASS reader 842: detail-edit answers 200 with success true
+PASS reader 842: doc answers 200 with success true
+PASS reader 842: search answers 200 with success true
+PASS reader 842: search-version answers 200 with success true
+PASS reader 842: modules is 404 (owners only)
+PASS reader 842: can_manage is false
+PASS reader 842: summary.current is 1.0.0, published, is_current
+PASS reader 842: total_published is read (1)
+PASS reader 842: every module of the filter survives (5 of 5)
+PASS reader 842: release_date is read as 2026-12-23
+PASS reader 842: every key the front end reads from summary.current is sent
+INFO reader 842: summary.current keys the back end sends and the front end does not read: (none)
+PASS reader 842: list rows survive (1) and total is 1
+PASS reader 842: every key the front end reads from list row is sent
+INFO reader 842: list row keys the back end sends and the front end does not read: (none)
+PASS reader 842: NO line is dropped by the normaliser (21 of 21)
+PASS reader 842: every line has a title and a known kind
+PASS reader 842: the lines per kind are the same before and after
+PASS reader 842: counts per kind are read as sent ({"new":9,"improved":8,"fixed":4,"security":0,"deprecated":0,"removed":0})
+PASS reader 842: admin_actions read (2)
+PASS reader 842: admin_actions equals the lines that carry an action
+PASS reader 842: the doc index survives (1)
+PASS reader 842: rev is null for a reader (CONTRACT: owners only) (null)
+PASS reader 842: the list's doc count (1) equals the detail's doc index (1)
+PASS reader 842: every key the front end reads from release detail is sent
+INFO reader 842: release detail keys the back end sends and the front end does not read: (none)
+PASS reader 842: every key the front end reads from line is sent
+INFO reader 842: line keys the back end sends and the front end does not read: (none)
+PASS reader 842: every key the front end reads from doc index row is sent
+INFO reader 842: doc index row keys the back end sends and the front end does not read: (none)
+PASS reader 842: refs are NOT sent to a reader
+PASS reader 842: groupByKind keeps every line (21 of 21) in 3 groups: New features 9, Improvements 8, Fixes 4
+INFO reader 842: the strip reads: "9 new features, 8 improvements, 4 fixes" | 2 actions for administrators | Released 23 Dec | 21 changes
+PASS reader 842: the editor read keeps the body of every doc 
+PASS reader 842: the editor read has the same 21 lines
+PASS reader 842: the doc is read (slug, version, title, 2866 characters)
+PASS reader 842: a single doc has no previous or next
+PASS reader 842: every key the front end reads from doc page is sent
+INFO reader 842: doc page keys the back end sends and the front end does not read: (none)
+PASS reader 842: search: no hit is dropped (1 of 1)
+PASS reader 842: search: query "Gantt" and truncated=false are read
+PASS reader 842: search: every hit has a title and version, a doc has a slug, a line a kind
+PASS reader 842: every key the front end reads from search hit is sent
+INFO reader 842: search hit keys the back end sends and the front end does not read: (none)
+PASS reader 842: search-version: no hit is dropped (2 of 2)
+PASS reader 842: search-version: query "approvals" and truncated=false are read
+PASS reader 842: search-version: every hit has a title and version, a doc has a slug, a line a kind
+PASS reader 842: every key the front end reads from search-version hit is sent
+INFO reader 842: search-version hit keys the back end sends and the front end does not read: (none)
+
+=== reader 1122 (user 1122)
+PASS reader 1122: summary answers 200 with success true
+PASS reader 1122: list answers 200 with success true
+PASS reader 1122: detail answers 200 with success true
+PASS reader 1122: detail-edit answers 200 with success true
+PASS reader 1122: doc answers 200 with success true
+PASS reader 1122: search answers 200 with success true
+PASS reader 1122: search-version answers 200 with success true
+PASS reader 1122: modules is 404 (owners only)
+PASS reader 1122: can_manage is false
+PASS reader 1122: summary.current is 1.0.0, published, is_current
+PASS reader 1122: total_published is read (1)
+PASS reader 1122: every module of the filter survives (1 of 1)
+PASS reader 1122: release_date is read as 2026-12-23
+PASS reader 1122: every key the front end reads from summary.current is sent
+INFO reader 1122: summary.current keys the back end sends and the front end does not read: (none)
+PASS reader 1122: list rows survive (1) and total is 1
+PASS reader 1122: every key the front end reads from list row is sent
+INFO reader 1122: list row keys the back end sends and the front end does not read: (none)
+PASS reader 1122: NO line is dropped by the normaliser (11 of 11)
+PASS reader 1122: every line has a title and a known kind
+PASS reader 1122: the lines per kind are the same before and after
+PASS reader 1122: counts per kind are read as sent ({"new":7,"improved":2,"fixed":2,"security":0,"deprecated":0,"removed":0})
+PASS reader 1122: admin_actions read (1)
+PASS reader 1122: admin_actions equals the lines that carry an action
+PASS reader 1122: the doc index survives (1)
+PASS reader 1122: rev is null for a reader (CONTRACT: owners only) (null)
+PASS reader 1122: the list's doc count (1) equals the detail's doc index (1)
+PASS reader 1122: every key the front end reads from release detail is sent
+INFO reader 1122: release detail keys the back end sends and the front end does not read: (none)
+PASS reader 1122: every key the front end reads from line is sent
+INFO reader 1122: line keys the back end sends and the front end does not read: (none)
+PASS reader 1122: every key the front end reads from doc index row is sent
+INFO reader 1122: doc index row keys the back end sends and the front end does not read: (none)
+PASS reader 1122: refs are NOT sent to a reader
+PASS reader 1122: groupByKind keeps every line (11 of 11) in 3 groups: New features 7, Improvements 2, Fixes 2
+INFO reader 1122: the strip reads: "7 new features, 2 improvements, 2 fixes" | 1 action for administrators | Released 23 Dec | 11 changes
+PASS reader 1122: the editor read keeps the body of every doc 
+PASS reader 1122: the editor read has the same 11 lines
+PASS reader 1122: the doc is read (slug, version, title, 2866 characters)
+PASS reader 1122: a single doc has no previous or next
+PASS reader 1122: every key the front end reads from doc page is sent
+INFO reader 1122: doc page keys the back end sends and the front end does not read: (none)
+PASS reader 1122: search: no hit is dropped (0 of 0)
+PASS reader 1122: search: query "Gantt" and truncated=false are read
+PASS reader 1122: search: every hit has a title and version, a doc has a slug, a line a kind
+PASS reader 1122: search-version: no hit is dropped (1 of 1)
+PASS reader 1122: search-version: query "approvals" and truncated=false are read
+PASS reader 1122: search-version: every hit has a title and version, a doc has a slug, a line a kind
+PASS reader 1122: every key the front end reads from search-version hit is sent
+INFO reader 1122: search-version hit keys the back end sends and the front end does not read: (none)
+
+INFO lines each person is shown of 1.0.0: 849=30  841=30  842=21  1122=11
+PASS no reader is shown more lines than the owner
+
+174 passed, 0 failed

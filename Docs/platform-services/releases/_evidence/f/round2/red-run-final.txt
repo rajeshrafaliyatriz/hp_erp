@@ -1,0 +1,984 @@
+TAP version 13
+# Subtest: the states of the screen
+    # Subtest: shows placeholder blocks and says "Loading releases" while the first answer is out
+    ok 1 - shows placeholder blocks and says "Loading releases" while the first answer is out
+      ---
+      duration_ms: 2547.8328
+      ...
+    # Subtest: tells a reader there is nothing yet, in one sentence, with no button to make one
+    ok 2 - tells a reader there is nothing yet, in one sentence, with no button to make one
+      ---
+      duration_ms: 256.0537
+      ...
+    # Subtest: gives a platform owner the same moment with the one button that starts the first release
+    ok 3 - gives a platform owner the same moment with the one button that starts the first release
+      ---
+      duration_ms: 331.6933
+      ...
+    # Subtest: says "Releases are not available right now" when the server has no such screen (404), with one way to try again
+    ok 4 - says "Releases are not available right now" when the server has no such screen (404), with one way to try again
+      ---
+      duration_ms: 333.2593
+      ...
+    # Subtest: says the same when there is no connection at all, and says something else for a failure of the server itself
+    ok 5 - says the same when there is no connection at all, and says something else for a failure of the server itself
+      ---
+      duration_ms: 311.3985
+      ...
+    1..5
+ok 1 - the states of the screen
+  ---
+  duration_ms: 3783.4213
+  type: 'suite'
+  ...
+# Subtest: a release with changes of several kinds
+    # Subtest: groups them by kind in the fixed order, only kinds that have changes, one change to a line
+    ok 1 - groups them by kind in the fixed order, only kinds that have changes, one change to a line
+      ---
+      duration_ms: 276.1
+      ...
+    # Subtest: puts the module of each change in the left column and "General" for a change with none
+    ok 2 - puts the module of each change in the left column and "General" for a change with none
+      ---
+      duration_ms: 153.8079
+      ...
+    # Subtest: says what an administrator must do in one quiet line, and shows pull requests to nobody who is not a platform owner
+    ok 3 - says what an administrator must do in one quiet line, and shows pull requests to nobody who is not a platform owner
+      ---
+      duration_ms: 172.6706
+      ...
+    # Subtest: shows platform owners the pull requests of each change, and the way into the editor
+    ok 4 - shows platform owners the pull requests of each change, and the way into the editor
+      ---
+      duration_ms: 183.3788
+      ...
+    # Subtest: writes the strip: the version in figures, its title, its dates and one plain line of what is in it
+    ok 5 - writes the strip: the version in figures, its title, its dates and one plain line of what is in it
+      ---
+      duration_ms: 170.0185
+      ...
+    # Subtest: narrows by module and by type from the address, says how many of how many, and clears
+    ok 6 - narrows by module and by type from the address, says how many of how many, and clears
+      ---
+      duration_ms: 440.8524
+      ...
+    # Subtest: offers only the modules this release has changes for, and only the types it has
+    ok 7 - offers only the modules this release has changes for, and only the types it has
+      ---
+      duration_ms: 172.0374
+      ...
+    # Subtest: draws the rail with the current version marked in words and the chosen one named for a screen reader, and opens another version from it
+    ok 8 - draws the rail with the current version marked in words and the chosen one named for a screen reader, and opens another version from it
+      ---
+      duration_ms: 389.1828
+      ...
+    # Subtest: has a native select for the same versions, for a narrow window
+    ok 9 - has a native select for the same versions, for a narrow window
+      ---
+      duration_ms: 215.7137
+      ...
+    # Subtest: opens the current version, and says so in one sentence, when the address names a version that is not there
+    ok 10 - opens the current version, and says so in one sentence, when the address names a version that is not there
+      ---
+      duration_ms: 413.9522
+      ...
+    1..10
+ok 2 - a release with changes of several kinds
+  ---
+  duration_ms: 2589.5457
+  type: 'suite'
+  ...
+# Subtest: the docs of a version
+    # Subtest: lists them grouped by module with General first, reads the chosen one with its headings as headings, and has previous and next
+    not ok 1 - lists them grouped by module with General first, reads the chosen one with its headings as headings, and has previous and next
+      ---
+      duration_ms: 324.6373
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:17373'
+      failureType: 'testCodeFailure'
+      error: |-
+        # is an h4 and ## an h5, because the title of the doc is an h3 and they nest under it
+        + actual - expected
+        
+          [
+            [
+        +     'H2',
+        -     'H4',
+              'doc-how-releases-work'
+            ],
+            [
+        +     'H3',
+        -     'H5',
+              'doc-who-can-publish'
+            ],
+            [
+        +     'H3',
+        -     'H5',
+              'doc-four-states'
+            ]
+          ]
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        0:
+          0: 'H4'
+          1: 'doc-how-releases-work'
+        1:
+          0: 'H5'
+          1: 'doc-who-can-publish'
+        2:
+          0: 'H5'
+          1: 'doc-four-states'
+      actual:
+        0:
+          0: 'H2'
+          1: 'doc-how-releases-work'
+        1:
+          0: 'H3'
+          1: 'doc-who-can-publish'
+        2:
+          0: 'H3'
+          1: 'doc-four-states'
+      operator: 'deepStrictEqual'
+      stack: |-
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:273:12)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1358:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: names the number of docs on the tab, and says so when there are none
+    ok 2 - names the number of docs on the tab, and says so when there are none
+      ---
+      duration_ms: 225.3246
+      ...
+    # Subtest: says a page is not available, rather than showing nothing, when the server will not give it
+    ok 3 - says a page is not available, rather than showing nothing, when the server will not give it
+      ---
+      duration_ms: 442.8135
+      ...
+    1..3
+not ok 3 - the docs of a version
+  ---
+  duration_ms: 993.581
+  type: 'suite'
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:17320'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: the search
+    # Subtest: opens with Ctrl+K and with "/", not with "/" while typing, and shows a dialog that holds the keyboard
+    ok 1 - opens with Ctrl+K and with "/", not with "/" while typing, and shows a dialog that holds the keyboard
+      ---
+      duration_ms: 966.4727
+      ...
+    # Subtest: searches after a pause, announces how many it found, moves with the arrow keys and Enter, and opens the doc it found in the address
+    ok 2 - searches after a pause, announces how many it found, moves with the arrow keys and Enter, and opens the doc it found in the address
+      ---
+      duration_ms: 1883.136
+      ...
+    # Subtest: can be narrowed to the version on screen, and says when nothing matches
+    ok 3 - can be narrowed to the version on screen, and says when nothing matches
+      ---
+      duration_ms: 1189.1819
+      ...
+    # Subtest: hands focus back to the button that opened it
+    ok 4 - hands focus back to the button that opened it
+      ---
+      duration_ms: 491.6215
+      ...
+    1..4
+ok 4 - the search
+  ---
+  duration_ms: 4531.1012
+  type: 'suite'
+  ...
+# Subtest: the editor of a platform owner
+    # Subtest: replaces the reader's view with Details, Changes and Docs and one bar with Save, the status changes it can go through, and Close
+    ok 1 - replaces the reader's view with Details, Changes and Docs and one bar with Save, the status changes it can go through, and Close
+      ---
+      duration_ms: 318.2239
+      ...
+    # Subtest: saves the revision it read and only what changed, then reads again and shows what the server holds
+    ok 2 - saves the revision it read and only what changed, then reads again and shows what the server holds
+      ---
+      duration_ms: 647.6764
+      ...
+    # Subtest: sends the whole list of changes, in the order shown, when a change is added
+    ok 3 - sends the whole list of changes, in the order shown, when a change is added
+      ---
+      duration_ms: 1029.6448
+      ...
+    # Subtest: says what is wrong, in the server's words and at the field, when a save is refused (422)
+    ok 4 - says what is wrong, in the server's words and at the field, when a save is refused (422)
+      ---
+      duration_ms: 828.5533
+      ...
+    # Subtest: checks the lengths the server will check before it sends anything
+    ok 5 - checks the lengths the server will check before it sends anything
+      ---
+      duration_ms: 1194.054
+      ...
+    # Subtest: answers a stale revision (409) in plain words with a Reload button, and Reload reads the release again
+    ok 6 - answers a stale revision (409) in plain words with a Reload button, and Reload reads the release again
+      ---
+      duration_ms: 1227.4257
+      ...
+    # Subtest: asks before publishing, in one sentence that says who will see it, and publishes only when told to
+    ok 7 - asks before publishing, in one sentence that says who will see it, and publishes only when told to
+      ---
+      duration_ms: 1749.0799
+      ...
+    # Subtest: offers only the changes a draft can go through, and not Schedule without a date
+    ok 8 - offers only the changes a draft can go through, and not Schedule without a date
+      ---
+      duration_ms: 252.8694
+      ...
+    # Subtest: asks before leaving unsaved changes behind, and leaves when told to
+    ok 9 - asks before leaving unsaved changes behind, and leaves when told to
+      ---
+      duration_ms: 797.9053
+      ...
+    # Subtest: asks for a reason before withdrawing, and sends it
+    ok 10 - asks for a reason before withdrawing, and sends it
+      ---
+      duration_ms: 613.9228
+      ...
+    # Subtest: shows the server's own sentence in the question, and keeps it open, when a status change is refused
+    ok 11 - shows the server's own sentence in the question, and keeps it open, when a status change is refused
+      ---
+      duration_ms: 533.9373
+      ...
+    # Subtest: creates a draft from its details and then opens it for editing, copying the docs of a version when asked
+    ok 12 - creates a draft from its details and then opens it for editing, copying the docs of a version when asked
+      ---
+      duration_ms: 835.4774
+      ...
+    1..12
+ok 5 - the editor of a platform owner
+  ---
+  duration_ms: 10030.6709
+  type: 'suite'
+  ...
+# Subtest: the changes of the editor are one line each
+    # Subtest: shows a change as its type, module and title with the buttons that move it, and keeps the rest behind "Details"
+    ok 1 - shows a change as its type, module and title with the buttons that move it, and keeps the rest behind "Details"
+      ---
+      duration_ms: 353.4746
+      ...
+    # Subtest: says in words what a folded row holds, and nothing on a row that holds nothing
+    ok 2 - says in words what a folded row holds, and nothing on a row that holds nothing
+      ---
+      duration_ms: 542.552
+      ...
+    # Subtest: opens the part behind "Details" on the same row, with the three fields, and folds it again without losing a word
+    ok 3 - opens the part behind "Details" on the same row, with the three fields, and folds it again without losing a word
+      ---
+      duration_ms: 945.0152
+      ...
+    # Subtest: opens a new row, because it is about to be written, and puts the keyboard in its title
+    ok 4 - opens a new row, because it is about to be written, and puts the keyboard in its title
+      ---
+      duration_ms: 668.5204
+      ...
+    # Subtest: saves a folded row with all of its text: changing its title sends the detail, the action and the pull requests with it, and what the server then holds reads back the same
+    ok 5 - saves a folded row with all of its text: changing its title sends the detail, the action and the pull requests with it, and what the server then holds reads back the same
+      ---
+      duration_ms: 772.9028
+      ...
+    # Subtest: saves text typed into a row that was then folded
+    ok 6 - saves text typed into a row that was then folded
+      ---
+      duration_ms: 1257.6682
+      ...
+    # Subtest: opens a row by itself, and moves the keyboard to the field, when its error is in the folded part
+    ok 7 - opens a row by itself, and moves the keyboard to the field, when its error is in the folded part
+      ---
+      duration_ms: 1115.0202
+      ...
+    # Subtest: writes an error in a part that is on the folded row under the row, and puts the keyboard in that field
+    ok 8 - writes an error in a part that is on the folded row under the row, and puts the keyboard in that field
+      ---
+      duration_ms: 615.6233
+      ...
+    # Subtest: puts the keyboard in the first field that is wrong, in the order of the page, and sends the server's own field errors to the same place
+    ok 9 - puts the keyboard in the first field that is wrong, in the order of the page, and sends the server's own field errors to the same place
+      ---
+      duration_ms: 580.355
+      ...
+    # Subtest: draws thirty changes as thirty lines with nothing open: no text box, and a note on each row that holds text
+    ok 10 - draws thirty changes as thirty lines with nothing open: no text box, and a note on each row that holds text
+      ---
+      duration_ms: 515.2202
+      ...
+    1..10
+ok 6 - the changes of the editor are one line each
+  ---
+  duration_ms: 7368.4338
+  type: 'suite'
+  ...
+# Subtest: the docs of the editor are one line each
+    # Subtest: shows a doc as its title, its module and "Edit", and shows the text and "Preview" only when it is open
+    not ok 1 - shows a doc as its title, its module and "Edit", and shows the text and "Preview" only when it is open
+      ---
+      duration_ms: 517.1002
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:46322'
+      failureType: 'testCodeFailure'
+      error: 'the text drawn the way a reader will see it, its headings under the Docs heading of the editor'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: ~
+      operator: '=='
+      stack: |-
+        ok (C:\Users\MILAN\Downloads\g2gv0\lib\releases\ok.ts:8:10)
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:887:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1358:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: opens a new doc, and opens a doc by itself, with the keyboard in its text, when the text is what is wrong
+    ok 2 - opens a new doc, and opens a doc by itself, with the keyboard in its text, when the text is what is wrong
+      ---
+      duration_ms: 693.7651
+      ...
+    # Subtest: saves a doc that is folded, with its text
+    ok 3 - saves a doc that is folded, with its text
+      ---
+      duration_ms: 487.8088
+      ...
+    1..3
+not ok 7 - the docs of the editor are one line each
+  ---
+  duration_ms: 1699.1784
+  type: 'suite'
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:46250'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: a status change and the revision
+    # Subtest: sends the revision the editor read, and after a save the new one, so a Save followed by Publish and a Withdraw never meet themselves
+    ok 1 - sends the revision the editor read, and after a save the new one, so a Save followed by Publish and a Withdraw never meet themselves
+      ---
+      duration_ms: 1255.7681
+      ...
+    # Subtest: holds the revision the server answered a save with even when the read that follows the save fails, so Publish after Save still does not meet itself
+    ok 2 - holds the revision the server answered a save with even when the read that follows the save fails, so Publish after Save still does not meet itself
+      ---
+      duration_ms: 1380.842
+      ...
+    # Subtest: tells a 409 on a status change in the words of a stale save, with Reload, changes nothing on screen, and keeps what was typed and not saved
+    ok 3 - tells a 409 on a status change in the words of a stale save, with Reload, changes nothing on screen, and keeps what was typed and not saved
+      ---
+      duration_ms: 795.6746
+      ...
+    # Subtest: keeps unsaved text through a status change that succeeds, and holds the revision it was answered with
+    ok 4 - keeps unsaved text through a status change that succeeds, and holds the revision it was answered with
+      ---
+      duration_ms: 919.2625
+      ...
+    # Subtest: does not send a revision when the editor holds none, so a server without the check is not asked for it
+    ok 5 - does not send a revision when the editor holds none, so a server without the check is not asked for it
+      ---
+      duration_ms: 686.5979
+      ...
+    1..5
+ok 8 - a status change and the revision
+  ---
+  duration_ms: 5039.0392
+  type: 'suite'
+  ...
+# Subtest: the words on the screen
+    # Subtest: uses none of them, no exclamation marks and no emoji, for a reader in every part of the screen
+    ok 1 - uses none of them, no exclamation marks and no emoji, for a reader in every part of the screen
+      ---
+      duration_ms: 1361.5425
+      ...
+    # Subtest: uses none of them for a platform owner in the editor, in the question before a change, and in the form for a new release
+    not ok 2 - uses none of them for a platform owner in the editor, in the question before a change, and in the form for a new release
+      ---
+      duration_ms: 825.3125
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:57092'
+      failureType: 'testCodeFailure'
+      error: "Cannot read properties of null (reading 'querySelectorAll')"
+      code: 'ERR_TEST_FAILURE'
+      name: 'TypeError'
+      stack: |-
+        buttons (C:\Users\MILAN\Downloads\g2gv0\lib\releases\test-kit.ts:142:67)
+        Object.button (C:\Users\MILAN\Downloads\g2gv0\lib\releases\test-kit.ts:144:62)
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1122:21)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    1..2
+not ok 9 - the words on the screen
+  ---
+  duration_ms: 2188.9246
+  type: 'suite'
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:55591'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: what a person never sees in the source of the page
+    # Subtest: draws a doc's hostile text as text and gives the page no script, frame or image of the author's
+    ok 1 - draws a doc's hostile text as text and gives the page no script, frame or image of the author's
+      ---
+      duration_ms: 186.1713
+      ...
+    1..1
+ok 10 - what a person never sees in the source of the page
+  ---
+  duration_ms: 186.5584
+  type: 'suite'
+  ...
+# Subtest: the browser is asked before text that is not saved is thrown away
+    # Subtest: says no to a refresh or a closed tab while the form holds text that is not saved, and stops once the text is saved or the editor is closed
+    not ok 1 - says no to a refresh or a closed tab while the form holds text that is not saved, and stops once the text is saved or the editor is closed
+      ---
+      duration_ms: 382.395
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:60130'
+      failureType: 'testCodeFailure'
+      error: |-
+        text that is not saved would be lost
+        
+        false !== true
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1197:12)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1358:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: does the same in the form of a new release, and stops when it is cancelled
+    not ok 2 - does the same in the form of a new release, and stops when it is cancelled
+      ---
+      duration_ms: 313.6459
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:61192'
+      failureType: 'testCodeFailure'
+      error: |-
+        a title that is typed and not saved would be lost
+        
+        false !== true
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1224:12)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: does not say no about text the server already holds when the read that follows the save fails
+    not ok 3 - does not say no about text the server already holds when the read that follows the save fails
+      ---
+      duration_ms: 672.8496
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:61930'
+      failureType: 'testCodeFailure'
+      error: |-
+        it is not saved yet
+        
+        false !== true
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1252:12)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    1..3
+not ok 11 - the browser is asked before text that is not saved is thrown away
+  ---
+  duration_ms: 1370.7014
+  type: 'suite'
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:59875'
+  failureType: 'subtestsFailed'
+  error: '3 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: the search shows only the answer to what is typed now
+    # Subtest: shows no hits, and Enter opens nothing, once the box is emptied or while the answer to the next words is on its way
+    not ok 1 - shows no hits, and Enter opens nothing, once the box is emptied or while the answer to the next words is on its way
+      ---
+      duration_ms: 1541.9156
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:63605'
+      failureType: 'testCodeFailure'
+      error: |-
+        an emptied box shows no hits
+        
+        1 !== 0
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: 0
+      actual: 1
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1295:12)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1358:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: scrolls the highlighted hit into view, as little as it takes, when the arrow keys move it
+    not ok 2 - scrolls the highlighted hit into view, as little as it takes, when the arrow keys move it
+      ---
+      duration_ms: 1017.9317
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:65701'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+        
+        + []
+        - [
+        -   [
+        -     '_r_ul_-1',
+        -     {
+        -       block: 'nearest'
+        -     }
+        -   ],
+        -   [
+        -     '_r_ul_-2',
+        -     {
+        -       block: 'nearest'
+        -     }
+        -   ],
+        -   [
+        -     '_r_ul_-1',
+        -     {
+        -       block: 'nearest'
+        -     }
+        -   ]
+        - ]
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        0:
+          0: '_r_ul_-1'
+          1:
+            block: 'nearest'
+        1:
+          0: '_r_ul_-2'
+          1:
+            block: 'nearest'
+        2:
+          0: '_r_ul_-1'
+          1:
+            block: 'nearest'
+      actual:
+      operator: 'deepStrictEqual'
+      stack: |-
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1364:12)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    1..2
+not ok 12 - the search shows only the answer to what is typed now
+  ---
+  duration_ms: 2560.5315
+  type: 'suite'
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:63032'
+  failureType: 'subtestsFailed'
+  error: '2 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: the docs of a version and the keyboard
+    # Subtest: leaves the keyboard on the Doc select when a doc is chosen from it, so the next arrow key chooses the next doc, and starts at the title when the list is used
+    not ok 1 - leaves the keyboard on the Doc select when a doc is chosen from it, so the next arrow key chooses the next doc, and starts at the title when the list is used
+      ---
+      duration_ms: 328.4168
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:66873'
+      failureType: 'testCodeFailure'
+      error: 'and the keyboard is still on the select'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: '=='
+      stack: |-
+        same (C:\Users\MILAN\Downloads\g2gv0\lib\releases\ok.ts:21:10)
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1379:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1358:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    1..1
+not ok 13 - the docs of a version and the keyboard
+  ---
+  duration_ms: 328.703
+  type: 'suite'
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:66803'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: the list of versions failing
+    # Subtest: says so where a narrow window sees it too, with a way to try again
+    not ok 1 - says so where a narrow window sees it too, with a way to try again
+      ---
+      duration_ms: 249.4135
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:67907'
+      failureType: 'testCodeFailure'
+      error: 'one of them is outside the column that a narrow window hides'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      operator: '=='
+      stack: |-
+        ok (C:\Users\MILAN\Downloads\g2gv0\lib\releases\ok.ts:8:10)
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1405:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1358:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    1..1
+not ok 14 - the list of versions failing
+  ---
+  duration_ms: 249.7039
+  type: 'suite'
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:67847'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: the keyboard does not fall out of the editor
+    # Subtest: stays on a move button that still works when a change reaches the top, and when it reaches the bottom
+    not ok 1 - stays on a move button that still works when a change reaches the top, and when it reaches the bottom
+      ---
+      duration_ms: 516.6809
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:69527'
+      failureType: 'testCodeFailure'
+      error: 'at the top the keyboard moves to the button that still works'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: '=='
+      stack: |-
+        same (C:\Users\MILAN\Downloads\g2gv0\lib\releases\ok.ts:21:10)
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1431:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1358:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: does the same for docs
+    not ok 2 - does the same for docs
+      ---
+      duration_ms: 390.9635
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:70546'
+      failureType: 'testCodeFailure'
+      error: 'at the bottom the keyboard moves to the button that still works'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: '=='
+      stack: |-
+        same (C:\Users\MILAN\Downloads\g2gv0\lib\releases\ok.ts:21:10)
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1449:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: starts at the heading of the editor when it opens, because the button that opened it is gone
+    not ok 3 - starts at the heading of the editor when it opens, because the button that opened it is gone
+      ---
+      duration_ms: 288.8504
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:71050'
+      failureType: 'testCodeFailure'
+      error: |-
+        a heading the keyboard can be put on, not one it can tab to
+        
+        null !== '-1'
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: '-1'
+      actual: ~
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1470:12)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: goes to Save when the button that asked for a status change is gone once the change is made
+    not ok 4 - goes to Save when the button that asked for a status change is gone once the change is made
+      ---
+      duration_ms: 625.9609
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:71638'
+      failureType: 'testCodeFailure'
+      error: 'the keyboard is on Save'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: '=='
+      stack: |-
+        same (C:\Users\MILAN\Downloads\g2gv0\lib\releases\ok.ts:21:10)
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1488:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: keeps the keyboard on Save through a save: the button is disabled while the request is out, and a disabled button takes the keyboard with it
+    not ok 5 - keeps the keyboard on Save through a save: the button is disabled while the request is out, and a disabled button takes the keyboard with it
+      ---
+      duration_ms: 535.0601
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:72274'
+      failureType: 'testCodeFailure'
+      error: 'and Save has the keyboard again'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: '=='
+      stack: |-
+        same (C:\Users\MILAN\Downloads\g2gv0\lib\releases\ok.ts:21:10)
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1526:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: goes back to the version it came from when the editor closes
+    not ok 6 - goes back to the version it came from when the editor closes
+      ---
+      duration_ms: 537.8171
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:73375'
+      failureType: 'testCodeFailure'
+      error: 'the keyboard is on the heading of the version'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: '=='
+      stack: |-
+        same (C:\Users\MILAN\Downloads\g2gv0\lib\releases\ok.ts:21:10)
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1540:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: goes back to what was on the page when the form of the first release is cancelled
+    not ok 7 - goes back to what was on the page when the form of the first release is cancelled
+      ---
+      duration_ms: 528.1619
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:73785'
+      failureType: 'testCodeFailure'
+      error: 'the new release starts at its heading'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: '=='
+      stack: |-
+        same (C:\Users\MILAN\Downloads\g2gv0\lib\releases\ok.ts:21:10)
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1553:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    1..7
+not ok 15 - the keyboard does not fall out of the editor
+  ---
+  duration_ms: 3425.0996
+  type: 'suite'
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:68672'
+  failureType: 'subtestsFailed'
+  error: '7 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: what the editor says after a save, to a screen reader
+    # Subtest: says "Saved" in a live region that was already on the page, so that it is announced
+    not ok 1 - says "Saved" in a live region that was already on the page, so that it is announced
+      ---
+      duration_ms: 637.6015
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:74573'
+      failureType: 'testCodeFailure'
+      error: 'the live region is on the page before anything is said'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: ~
+      operator: '=='
+      stack: |-
+        ok (C:\Users\MILAN\Downloads\g2gv0\lib\releases\ok.ts:8:10)
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1571:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1358:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: does the same after a status change
+    not ok 2 - does the same after a status change
+      ---
+      duration_ms: 364.4789
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:75461'
+      failureType: 'testCodeFailure'
+      error: 'the live region is on the page before anything is said'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: ~
+      operator: '=='
+      stack: |-
+        ok (C:\Users\MILAN\Downloads\g2gv0\lib\releases\ok.ts:8:10)
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1588:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    1..2
+not ok 16 - what the editor says after a save, to a screen reader
+  ---
+  duration_ms: 1006.4317
+  type: 'suite'
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:74488'
+  failureType: 'subtestsFailed'
+  error: '2 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: removing a doc that has text
+    # Subtest: asks first, says what is lost, and removes it only when told to
+    not ok 1 - asks first, says what is lost, and removes it only when told to
+      ---
+      duration_ms: 773.3972
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:76099'
+      failureType: 'testCodeFailure'
+      error: 'a question is on the page'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: ~
+      operator: '=='
+      stack: |-
+        ok (C:\Users\MILAN\Downloads\g2gv0\lib\releases\ok.ts:8:10)
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1610:5)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1358:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: removes a doc that has no text at once, and a change is never asked about
+    ok 2 - removes a doc that has no text at once, and a change is never asked about
+      ---
+      duration_ms: 1251.81
+      ...
+    1..2
+not ok 17 - removing a doc that has text
+  ---
+  duration_ms: 2025.7464
+  type: 'suite'
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:76039'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: the headings of a doc nest under its title
+    # Subtest: draws the doc's own headings below the level it is given, keeps their ids, and stops at h6
+    not ok 1 - draws the doc's own headings below the level it is given, keeps their ids, and stops at h6
+      ---
+      duration_ms: 80.0489
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:78478'
+      failureType: 'testCodeFailure'
+      error: |-
+        two levels down, and there is no h7
+        + actual - expected
+        
+          [
+        +   'H2',
+        +   'H3',
+            'H4',
+            'H5',
+        +   'H3'
+        -   'H6',
+        -   'H6',
+        -   'H5'
+          ]
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        0: 'H4'
+        1: 'H5'
+        2: 'H6'
+        3: 'H6'
+        4: 'H5'
+      actual:
+        0: 'H2'
+        1: 'H3'
+        2: 'H4'
+        3: 'H5'
+        4: 'H3'
+      operator: 'deepStrictEqual'
+      stack: |-
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1666:12)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1358:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    # Subtest: has one h3 for the title of the doc and no heading above it in the doc itself
+    not ok 2 - has one h3 for the title of the doc and no heading above it in the doc itself
+      ---
+      duration_ms: 172.908
+      location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:79469'
+      failureType: 'testCodeFailure'
+      error: |-
+        only the title is at h3 or above
+        + actual - expected
+        
+          [
+            'H3',
+        +   'H2',
+        +   'H3',
+        +   'H3'
+          ]
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        0: 'H3'
+      actual:
+        0: 'H3'
+        1: 'H2'
+        2: 'H3'
+        3: 'H3'
+      operator: 'deepStrictEqual'
+      stack: |-
+        TestContext.<anonymous> (C:\Users\MILAN\Downloads\g2gv0\lib\releases\releases-screen.test.tsx:1675:12)
+        async Test.run (node:internal/test_runner/test:980:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:677:7)
+      ...
+    1..2
+not ok 18 - the headings of a doc nest under its title
+  ---
+  duration_ms: 253.3649
+  type: 'suite'
+  location: 'C:\\Users\\MILAN\\Downloads\\g2gv0\\lib\\releases\\releases-screen.test.tsx:2:78196'
+  failureType: 'subtestsFailed'
+  error: '2 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..18
+# tests 75
+# suites 18
+# pass 53
+# fail 22
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 53197.6013

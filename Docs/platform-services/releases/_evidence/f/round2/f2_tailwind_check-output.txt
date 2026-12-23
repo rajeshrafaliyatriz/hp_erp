@@ -1,0 +1,27 @@
+ok   the list is a container (changes and docs)
+ok   container query at 36rem
+ok   container query at 44rem
+ok   container query at 49rem
+ok   changes: two lines from a container of 36rem (a row that wraps)
+ok   changes: one line from a container of 49rem (a row that does not)
+ok   changes: the title takes a line of its own from 36rem
+ok   changes: and goes last on it
+ok   changes: and takes what the rest leaves on one line, in its place
+ok   changes: and is back in its place
+ok   changes: the type select is 10rem wide
+ok   changes: the module select is 12rem wide
+ok   changes: the buttons keep to the right on the first line
+ok   docs: one line from a container of 36rem
+ok   the wrapper dissolves in the wide layout
+ok   the open part of a change: 7 and 5 columns from a container of 44rem
+ok   fields keep room under them for the sticky bar
+ok   field focus: border at full strength
+ok   field focus: ring 2px
+ok   field focus: ring colour
+ok   invalid field keeps the ring
+ok   invalid field keeps the ring in the dark theme
+ok   the chosen search hit has an inset ring
+ok   the chosen search hit has the ring colour
+ok   the invalid-field rule sets the ring colour to var(--ring) under [aria-invalid] and :focus-visible
+ok   no row of the two editor lists follows the window (sm: md: lg:) any more
+candidates 3412, css 47052 bytes, missing 0
