@@ -61,7 +61,7 @@ Written 23 Dec 2026, before any screen is touched. The owner approved the Unslop
 2. Build with the scaffolds named above. A new component goes under `components/domain/organization/` or `components/domain/competency/` next to its neighbours.
 3. Each screen: one purpose line, one primary action, no more than one secondary action, real states. Count the cards; remove a card that only repeats its neighbour.
 4. Check your own work with the Unslop checklist at the end of its `SKILL.md` and the Vercel guidelines. List what you fixed and what you left, with the reason, in your report.
-5. Render each screen you rebuilt once in Chrome at 1280 and 390 px (the scratch scripts are in `00-PROGRESS.md`) and keep the PNGs under `_evidence/screens/`.
+5. Do not take screenshots yourself. The integrator renders each rebuilt screen once in Chrome at 1280 and 390 px after the tracks report (the scratch scripts are in `00-PROGRESS.md`) and keeps the PNGs under `_evidence/screens/`.
 
 ## After the build (to be filled by the build)
 

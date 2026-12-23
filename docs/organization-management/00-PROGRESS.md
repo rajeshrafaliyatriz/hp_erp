@@ -64,6 +64,8 @@ The session had no way to ask the owner mid-run, so each open question got the r
 | D9 | Responsibility level in Job Role Tasks | No new Responsibility table. The role's responsibilities text is shown at role level; functions and tasks below | Nothing stores responsibilities per function | A table and an editor in the Capability Library |
 | D10 | "Show me before merging any pair" | Screenshots of the merged tabs go in the PR text. The owner merges the PRs himself | The owner reviews on the live frontend before merging | Split the tab |
 | D11 | Dev database login | Not received. All row counts, live sidebar rows and the no-op save diff against real data are marked **unverified** | The first message asked once; no answer | Provide a read-only login |
+| D12 | Two numbers for one thing: Competency (levels 1 to 5, from the gap report) and Capability Progress (0 to 100 score, "gap reduced") | In the merged drawer section the headline and every status come from the gap report only; Capability Progress contributes the history ("How it changed") and nothing else. The 0 to 100 score stays on the Capability Progress roster page | The server's own comment says the two can disagree (`CapabilityProgressController.php:165-168`); the owner asked for one section | Show the score again as a labelled second figure |
+| D13 | Where responsibilities appear in the Job role hierarchy (point 6) | Job role, its responsibilities as a short list at role level, then critical work function, then tasks. No link from a responsibility to a function is invented | Same as D9 | Same as D9 |
 
 ## Owner questions still open
 
@@ -108,7 +110,11 @@ Docs created in `docs/organization-management/` (this folder). Code created by t
 |---|---|---|
 | a65404b83b621186f | Design skills install and check | finished, verified |
 | a151d35f1ad8d2315 | E2 back-end crosswalk | finished, 3 claims re-checked by me |
-| aa44c8b98d76b0a08 | E1 drawer and front-end inventory | writing its last sections (asked to finish) |
+| aa44c8b98d76b0a08 | E1 drawer and front-end inventory | finished: sections 0 to 19 (Organisation Profile, sidebar rendering, label review and pinned tests included) |
+| aab6bcd17e8d77b32 | Track A: employee record back end (`briefs/TRACK-A.md`) | running |
+| a724765d712d16266 | Track B: drawer shell and people sections (`briefs/TRACK-B.md`) | running |
+| acae5d420edd122cc | Track C: Organisation Profile, sister companies, sidebar (`briefs/TRACK-C.md`) | running (started when E1 ended; three agents now run, the cap) |
+| (not started) | Track D: Job role, Level of responsibility, Skills and competencies (`briefs/TRACK-D.md`, written 23 Dec) | starts when A, B or C reports (three agents run now, the cap) |
 
 ## Baselines and tools on this PC (23 Dec 2026)
 
@@ -127,6 +133,7 @@ Docs created in `docs/organization-management/` (this folder). Code created by t
 
 | When | Done | Next |
 |---|---|---|
+| 23 Dec 2026 18:10 | The owner asked how much is done: answered about 30 percent of the whole job by my own estimate, 0 of 14 points finished (a point is DONE only with its proof). E1 finished; its Organisation Profile findings (adding a sister erases the others' GSTIN, PAN, phone, e-mail, website and logo; "+91 +91" cause; exact Structure Preview ranges) folded into `CONTRACT.md` and `briefs/TRACK-A|B|C.md`. Track C launched. | Write `briefs/TRACK-D.md`, commit the briefs, the progress file and the finished E1 (fetch first), launch D when A, B or C reports. |
 | 23 Dec 2026 18:05 | Evidence finished except E1's last sections. Wrote `02-CROSSWALK.md`, `DESIGN-LEDGER.md`, `CONTRACT.md`; the typed client `services/organization/employee-record.ts` and two stub tabs (type-check still at the 14-error baseline); two stub providers and two lines in `bootstrap/providers.php`. g2gv0 `milan1` merged with Milan's new commit. | Commit the docs and these files (merge `origin/Milan-2` first), launch Tracks A, B, C with the briefs, then D when a slot frees. |
 | 23 Dec 2026 17:20 | Phase 0 finished except the design-skills install (agent running). 12 screenshots read; `01-NOTE-TO-POINT-MATRIX.md` written. First local commit `7b6b5b66` on `Milan-2` (docs only, not pushed). Baselines taken. Three agents running: design skills, drawer inventory (E1), back-end crosswalk (E2). First message with the dev-login question sent. | Read E1 and E2, write the evidence and the crosswalk, then the contract. |
 | 23 Dec 2026 | Phase 0 started. Paste, approved prompt and approved plan saved in this folder. `Milan-2` fast-forwarded to `255c63a9`. `milan1` created in g2gv0 and merged with `origin/main` cleanly. | Design skills, screenshots, first message, Phase 1. |

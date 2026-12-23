@@ -11,10 +11,10 @@ Read-only inventory, 23 Dec 2026, for the Organisation Management build. Nothing
   1. Nothing was rendered in a browser. Every statement about how the drawer looks, overlaps or clips is read from class names and is INFERRED unless it says otherwise.
   2. I did not open the 12 Word screenshots. What they show is quoted from `docs/organization-management/01-NOTE-TO-POINT-MATRIX.md` and marked "per matrix".
   3. No database was queried; counts quoted from code comments are marked as comments.
-  4. `node scripts/check-api-contract.mjs` was not run: it only checks the Signals, Portfolio and Partner service files and needs `php artisan route:list` in `../../g2gb`. I read `routes/*.php` by hand instead (section 19).
+  4. `node scripts/check-api-contract.mjs` was not run: it only checks the Signals, Portfolio and Partner service files and needs `php artisan route:list` in `../../g2gb`. I read `routes/*.php` by hand instead (tooling note, section 19).
 - **Line anchors as I read them.** `EmployeeOverviewSheet` is a `function` (not a class) at `components/domain/organization/employee-directory-sheets.tsx:289`; `<SheetContent>` is at :809; the body wrapper with `overflow-hidden` is at :882.
 - **Other files in this folder** (`baseline-tsc-2026-12-23.txt`, `design-skills-install.md`) were written by someone else; I did not touch them. The parent's `tsc` baseline (14 errors) matches my own run (14 errors in 8 files, none in a drawer file).
-- **Companion file:** `label-census.txt` — 770 strings, each as `file:line<TAB>text`, plus a closing review list (summarised in section 15).
+- **Companion file:** `label-census.txt` — 770 strings, each as `file:line<TAB>text`, plus a closing review list (summarised in section 17; 770 strings in 32 files, 30 of them in the two orphan tabs).
 
 ## 1. The ten findings that matter most
 
@@ -331,4 +331,109 @@ Audit gap against owner point 10 ("Display … previous and updated values … E
 - **Nothing is fabricated** (owner point 10, last sentence): the timeline is read-only over what was recorded; older changes made before audit adoption do not appear. [VERIFIED by structure]
 - **States.** Loading, error, empty, "Show more" — present. **Scroll.** Wrapper `h-full overflow-y-auto overscroll-contain p-1` (shell :1098) with the comment "This tab's container clips its content, so the timeline scrolls inside its own box" (:1097). **Permission.** Server only. **Dead controls.** None. [VERIFIED]
 
-<!--E1-PART-4-->
+## 15. Organisation Profile screens (outside the drawer; read on the coordinator's request)
+
+Screen: `/module/organizational-management/organization-setup/organization-profile` → `OrganizationProfileTabs` (`components/domain/organization/organization-profile-tabs.tsx:12-39`): tabs Profile / Institutes (group admins only, :20) / Centers / Structure; the tab is `useState('profile')` (:15), so it is not in the URL. Files used: `organization-information.tsx` (1001 lines), `organization-information-edit-panel.tsx`, `./components` (`SectionCard`, `ReadField`), `services/organization/index.ts`, `institutes-tab.tsx`, `centers-summary.tsx`, `organization-structure-tree.tsx`. [VERIFIED]
+
+### 15.1 Sister companies — `organization-information.tsx`
+
+| Question | Answer | Evidence | Tag |
+|---|---|---|---|
+| How is the list drawn? | Read-only cards from `orgData.sistersOrg ?? sisters_org ?? []`: 2-letter monogram, "Sister Company" badge, name, CIN, address, "{n} staff". Empty text "No sister companies recorded." Header "Sister Companies" with the button "Add Sister Company" (only when `canEdit` = `access === 'full'`). The service folds the server's `sister_companies` onto `sisters_org`. | :637, :845-906 (cards :878-903, empty :866-870, button :848-855), :614; `services/organization/index.ts:605-628` | VERIFIED |
+| Edit or delete in the front end? | **None.** A card holds no button or link. | :879-902 | VERIFIED |
+| Edit or delete on the server? | No per-row endpoint: the old controller's `update()`/`destroy()` are empty stubs; the real route is one `POST /organization/profile` (`profile:admin,hr`). | `BE:app/Http/Controllers/settings/organizationDetailsController.php:271-282`; `BE:routes/api.php:1630` | VERIFIED |
+| The add dialog | `AddSisterCompanyDialog`: title "Add a sister company"; legal name (required, placeholder "Registered name of the subsidiary"), CIN, Registered address, Industry, Employee count; buttons "Add sister company"/"Adding…". Mounted only when `canEdit`. | :133-244 (state :150-154, button :238), :991-998 | VERIFIED |
+| What does the add Save send? | Multipart `POST /organization/profile`: the organisation's own record again (:543-557) **plus** `sister_companies[i][legal_name\|cin\|registered_address\|industry\|employee_count\|work_week]` for every existing sister and the new one (:559-576). **No logo.** | :533-591; `services/organization/index.ts:689-711` | VERIFIED |
+| What does the profile edit Save send? | legal_name, cin, gstin, pan, registered_address, industry, organization_type, udyam_registration_no, work_week, mobile_no, `country_code: '+91'` (hard-coded), email, website, `logo` (a File, only when one was picked and cropped), `custom_fields`. **No `sister_companies`.** | :443-514 (:467-504) | VERIFIED |
+| What does the server do with them? | Sisters in the payload → **delete every sister of the organisation, re-insert from the payload**, in one transaction; absent `sister_companies` → sisters untouched; absent `logo` → existing logo kept. Re-inserted columns come only from the payload (`gstin, pan, mobile_no, email, website, logo` → NULL if not sent; `country_code` → '+91'). | `BE:app/Http/Controllers/Api/Organization/OrganizationProfileController.php:198-…` (rules :247-259; logo kept :287-291; guard :313-315; delete :320-329; insert :331-347) | VERIFIED |
+| Consequence | Adding one sister silently **erases the GSTIN, PAN, phone, e-mail, website and logo of every existing sister** (the front end sends six fields per sister) and gives every row a new id. Effect on live rows is NOT CHECKED. | :561-569 against `BE:…:331-347` | VERIFIED both ends; effect INFERRED |
+| How to build edit/delete | On the same endpoint: re-send the full list with all columns per row ("the list IS the state", `BE:…:320-323`); omit a row to delete it. Advice, not code that exists. | `BE:…:313-347` | advice |
+
+### 15.2 Structure Preview — exact blocks to delete in `organization-information.tsx` (Structure tab stays: `organization-profile-tabs.tsx:36`)
+
+| What | Lines | Note |
+|---|---|---|
+| The card `<SectionCard title="Organization Structure Preview" …>` … `</SectionCard>` incl. the "Full interactive view available under Department Management." line | **:908-989** | the placeholder box, root chip, department rows, children, head names, headcounts [VERIFIED] |
+| The fetch: comment + `useEffect` calling `organizationService.getDepartmentsManagement(context)` → `GET /departments-management` (`services/organization/index.ts:713-714`) and mapping into `departments` | **:343-394** | failure is swallowed to an empty list on purpose (:386-388) [VERIFIED] |
+| State `departments` / `setDepartments` | **:284-286** (the docblock above it ends at :283; read :270-283 before deleting) | [VERIFIED] |
+| Derived values `byId`, `topLevel`, `childrenOf` and their comment | **:623-636** | `sisters` at :637 stays [VERIFIED] |
+| Imports that become unused | `Network` (only :953) and `Building2` (only :983) on line 5 | `Globe, Mail, Pencil, Phone, Plus` are still used (:799, :815, :667/:700, :824, :851) [VERIFIED by grep] |
+
+No test names this block (§18). `getDepartmentsManagement` stays in the service for Department Management.
+
+### 15.3 Registered Address — `splitAddress` (:38-48)
+
+- The address is **one text column** (`registered_address`). `splitAddress` splits it on every comma and assigns the pieces **by position**: line1, line2, city, state, postal, country (:38-48; used at :90). [VERIFIED]
+- Save builds the string with `[addressLine1, addressLine2, city, state, postalCode, country].filter(Boolean).join(', ')` (:472-479). `filter(Boolean)` throws away blank parts, so one blank part (usually Address Line 2) moves every later field one slot left — city lands in line 2, state in city, PIN in state, country in PIN — and a comma typed inside a part ("Plot 5, Sector 3") does the same. This is the "fields shifted" in the matrix. [VERIFIED code; the shift on a live record needs one saved sample]
+- Display: card "Registered Address" with City/State/Postal Code/Country (:832-842) and a "Full Address" line rebuilt from the same pieces (:647-656). Fix needs either separate columns on the server or a delimiter-safe format. [VERIFIED]
+
+### 15.4 Where "+91 +91" comes from
+
+- Display = `${country_code} ${mobile_no}` (:89), printed at :821-825 under "Phone Number". [VERIFIED]
+- The edit box starts from `orgData?.mobile_no ?? org.phone` (:419): when `mobile_no` is null it falls back to the **composite** (the bare "+91" or "+91 …"). The panel has one free box and no country-code control (`organization-information-edit-panel.tsx:449-450`). Save posts that text as `mobile_no` and **always** `country_code: '+91'` (:498-499; the add-sister path :554). Anyone who keeps or types the code in the box stores it inside `mobile_no`, and the next display prints it twice. Both ends VERIFIED; that a live row holds "+91" inside `mobile_no` is INFERRED (not queried). Server limits: `mobile_no` 20, `country_code` 5 (`BE:…OrganizationProfileController.php:239-240`). The drawer's own phone rule (7–15 digits, `lib/fields/validate.ts:168-170`) is not used here.
+
+## 16. Left menu rendering and the Organisation URLs
+
+**Why Organisation rows look different from Sales, and which file decides.** One recursive component draws every module: `SidebarMenuBranch` (`components/shell/gtg-sidebar.tsx:72-156`), called for a module's children at :594 (desktop), :691 (mobile) and :754 (flyout), each with `depth={0}` (:597, :694, :757) and recursing with `depth + 1` (:143). Nothing in it branches on the module. [VERIFIED]
+
+| What changes the look | Where decided | Evidence | Tag |
+|---|---|---|---|
+| **Depth** | `isTopLevel = depth === 0` (first level under a module): `min-h-9 text-sm`, darker text; deeper rows `min-h-8 text-xs`, muted | `gtg-sidebar.tsx:88, :107-112` | VERIFIED |
+| **Icon** | the `icon` column of `tblmenumaster_g2g` (an MDI class string, drawn by `IconGlyph`, `components/shell/icon-glyph.tsx:4-7`), drawn **only** at depth 0: `isTopLevel && node.icon`; a row without an icon in the data draws none; module rows always draw theirs (:575, :674) | `gtg-sidebar.tsx:116-124` | VERIFIED |
+| **Sort and nesting** | `sort_order` then id; tree from `parent_id`; a module with no children is "standalone" | `hooks/use-sidebar-navigation.ts:39-52, :54-73, :79-90` | VERIFIED |
+| **Data** | `GET /user/ajax_sidebar_menu_g2g` (`services/navigation/sidebar.ts:39-42`) → `BE:app/Http/Controllers/user/tblmenumasterG2gController.php:74-89, :804, :853-871`: rows `status=1`, tenant-visible, `can_view=1`; fields id, label, icon, access_link, sort_order, … | | VERIFIED |
+| **Sales-only code** | `collapseSignalsNav` runs on every tree (`use-sidebar-navigation.ts:243`) but only reshapes Signals/CRM rows (`lib/signals-nav.ts:343`; folds :46, :197, :425, :432) | | VERIFIED |
+
+So the Organisation/Sales difference is **data** (second-level `icon`, `sort_order`, which level a row sits on) plus Sales-only folds; the live values were not queried (the only copy I have is the stale 5 Aug backup `docs/phase3/_changes/backup-tblmenumaster_g2g-2026-08-05.sql`: icons on Organisation's second-level rows 7, 8, 205; none on Employee Directory 22, which is third level and would not draw one anyway) [INFERRED]. Reorder by `access_link`, as the 22 Dec migration did (`database/migrations/2027_01_23_110000_retire_organisation_sidebar_rows.php:32-63` already deleted Guided Setup, Shift Master and Readiness Gates). The front end still holds `SHIFT_MASTER_ACCESS_LINK` (`gtg-navigation.ts:46`) and a content-map entry (`content-map-m1.ts:19`). [VERIFIED]
+
+**Front-end URL patterns** (generic shell routes `app/module/[moduleId]/[menuId]/[submenuId]/page.tsx` → `GtgAppShell` → `hooks/content-map-m*.ts`) [VERIFIED]:
+
+| Screen | URL |
+|---|---|
+| Employee Directory (drawer state is local, not in the URL) | `/module/organizational-management/user-management/employee-directory` (also `/organization/employees`) |
+| Organisation Profile (tabs local; `/organization/information` and `/organization/add-detail` redirect here) | `/module/organizational-management/organization-setup/organization-profile` |
+| Department Management (`/organization` → `/organization/departments`; detail `/organization/departments/{id}`) | `/module/organizational-management/organization-setup/department-management` |
+| Centers; My department documents | `/module/organizational-management/organization-setup/centers`; `…/my-department-documents` |
+| Roles and permissions | `/module/organizational-management/user-management/role-and-permissions` |
+| Compliance / Disciplinary library | `/module/organizational-management/compliance-and-discipline/compliance-library`; `…/disciplinary-library` |
+| Job-role screens | `/module/capability-intelligence/capability-library` (starts on Job Role), `…/competency-library`, `…/competency-framework?tab=requirements` |
+
+## 17. Label review — real problems only (source: `label-census.txt`; counts are its own unless stated)
+
+| Problem | Where / count | Tag |
+|---|---|---|
+| **Typos** | None. 245 once-only words read; the Word notes' "Energency", "guirdian", "universlise", "compnies" and "recieve/seperate/occured" are absent from the product. | VERIFIED |
+| **Reads as a mistake** | "Jobrole" one word on two tabs (`employee-directory-sheets.tsx:143-144`) against "Job Role" in the same drawer (`personal-info-tab.tsx:323, :325`); "Pincode" (`personal-info-tab.tsx:429`) against "PIN code" (`lib/fields/validate.ts:33`); "Birthdate" (:297); "Level of Responsibility" against "Level of responsibility" inside one tab (`lor-tab.tsx:117` vs :287); level "Unknown" (`lor-tab.tsx:120`) | VERIFIED |
+| **Organisation / Organization** | Drawer census: lower-case "organisation" in 3 strings, "Behaviour" 3, "recognise" 1; sidebar rows say "Organization". Organisation Profile files (my count of string literals in six files): "Organization/organization" **21**, "organisation" **2** (e.g. "Your organisation", `organization-information.tsx:922`) | VERIFIED |
+| **Center / Centre** | Drawer census: "Center" in 9 strings, "Centre" 0 (`center-department-fields.tsx:91-113`, `employee-transfer-history.tsx:104`, `employee-transfer-dialog.tsx:108, :117`); Organisation Profile files: "Center" **12**, "Centre" **0**; but the History catalogue says "Centre" (`BE:app/Domain/Audit/Catalogue/People.php:34`), so one person's page says both | VERIFIED |
+| **Title Case that should be sentence case** | 53 distinct strings: tab names (Personal Information, Upload Document, Jobrole Skill, Jobrole Tasks, Level of Responsibility, Transfer History), every field label (First Name … Fixed Amount), "Save Changes", "Upload New Document", "Proficiency Level", "Critical Work Functions", "Description & Notes", "Responsibility Attributes"; the newer tabs use sentence case ("Documents on file", "Overall capability score", "Change schedule", "What happened") | VERIFIED |
+| **Dates (US and mixed)** | Transfer History "Dec 23, 2026" (`employee-transfer-history.tsx:17`, `en-US`); certificates in the browser's locale (`certificates-tab.tsx:192, :208`); date picker "PPP"; ISO example "2026-04-01" (`lib/fields/validate.ts:27`); History "day month year" (`lib/audit/format.ts:118`) — four styles | VERIFIED |
+| **Ids and technical words shown to people** | KASBA type word in 10 px capitals (`competency-assessment-tab.tsx:580-582`) and "KASBA" (:543); "Lvl" (`jobrole-skill-tab.tsx:224`); "Loading live API data..." (`employee-directory-sheets.tsx:833`); "server says", "roll-up" (`competency-assessment-tab.tsx:487, :591`); "An API client" (`lib/audit/format.ts:251`); History "Technical details" with correlation/request ids, route, address (`audit-detail.tsx:151-153`); "Your session is not ready yet. Reload and try again." (`certificates-tab.tsx:95`); "roster/rostered", month tiles P/IN/R/A/L/H (`attendance-day-status.ts:131-140`); "inside this institute" (`employee-transfer-dialog.tsx:108`); "IFSC Code", "Direct Deposit", "123 Main St" in an Indian form (`personal-info-tab.tsx:413, :511, :526`) | VERIFIED |
+| **Wrong audience** | "Are you proficient in this skill?" (`jobrole-skill-tab.tsx:285`, HR is the reader; saves nothing); "Summary for your manager" (`employee-directory-sheets.tsx:1038`) | VERIFIED |
+| **One idea, several words** | "not assessed" ×4 spellings; seven submit labels (Save Changes, Save level, Save assessment, Save note, Save hours, Upload, Transfer); "..." (13) against "…" (18); straight (12) against curly (6) apostrophes; "Could not…" against "Couldn't…" | VERIFIED |
+
+## 18. Tests the redesign must update on purpose (they pin labels, classes or URLs)
+
+| Test file | What it pins | What the redesign changes |
+|---|---|---|
+| `lib/fields/edit-employee-tab.test.tsx` (199 lines) | Personal Information sub-section labels "Personal Details", "Address", "Reporting", "Attendance", "Additional Details"; button "Save Changes"; link text "Add or change custom fields" → `/platform-services/fields-configuration?entity=tbluser&surface=edit`; directory pathname; mock `/field-settings/resolve/tbluser/edit`. Uses one constant `EMPLOYEE`, so it cannot catch the form-reset bug (§3) | renaming, merging or moving sub-sections or the save button |
+| `lib/hrms/shift-schedule-screens.test.tsx` (≈:168-245) | the Attendance sub-section button, "Change schedule", /Own hours\|General/, /Mon–Fri 09:00–18:00 · Sat 09:00–14:00/, /Schedule not set/, /could not be read/, and that Save sends neither `schedule` nor `shift_id` | merging the two Attendance places (owner point 3) |
+| `lib/fields/unslop-design.test.ts` | source scan of the drawer shell: must contain `bg-primary/10 text-foreground`, must not contain `bg-primary text-primary-foreground shadow-sm hover:bg-primary/90` | any restyle of the tab strip / active state |
+| `lib/competency/competency-level-descriptions.test.tsx:277-281` | Competency tab source must contain `const at = levelBand(row.measured_level)` and not `Math.round(row.measured_level)` | rewriting the descriptor block |
+| `lib/competency/engine-state.test.tsx:95-139`, `components/domain/competency/cm-capability-progress.test.tsx` | render the exported `CapabilityProgressRowView` (`cm-capability-progress.tsx:63`) | merging Competency and Capability Progress (keep the export or change both) |
+| `lib/organization/organization-information-custom-fields.test.tsx` | the Organisation Profile edit panel: a button "Save Draft", the text "This field is required.", mock `/field-settings/resolve/org_details/create`. Nothing names Structure Preview, sisters or the address | edit-panel buttons; deleting Structure Preview breaks nothing |
+| `lib/fields/employee-directory.test.tsx:55`, `lib/hrms/add-employee-schedule.test.tsx:29`, `lib/screen-access/content-gate.test.tsx`, `lib/screen-access/shell.test.tsx`, `lib/next-steps-panel/next-steps-panel.test.tsx:36` | the Employee Directory `access_link` (`/module/organizational-management/user-management/employee-directory`) | **must not change** the URL; a menu reorder must keep this `access_link` |
+| `lib/scaffolds/{page-tabs,page-tabs-contrast,record-drawer}.test.ts`, `lib/geo/geo-place-picker.test.tsx`, `lib/geo/geo-source-scan.test.ts:58,128`, `lib/org-accounts/shared-fixes.test.tsx`, `lib/agent/mobile-width.test.ts:44`, `lib/workflows/mobile-width.test.ts:77`, `lib/portfolio/scans.test.ts:120`, `lib/automation/panel.test.tsx` | source scans of shared pieces (page tabs, record drawer, geo picker, width rules) | only if those shared components are edited |
+| `lib/crm/people-sidebar.test.ts`, `lib/portfolio-list/sidebar.test.ts`, `lib/signals-nav-automation-rules.test.ts`, `lib/screen-access/sidebar-loaded.test.tsx` | sidebar tree shape and Signals folds | only if `gtg-sidebar.tsx`, `use-sidebar-navigation.ts` or `signals-nav.ts` change |
+| `lib/fields/add-employee-sheet.test.tsx` | the Add wizard, with an "Emergency contact number" phone custom-field fixture (:15-16) | Add wizard changes |
+
+No test names the drawer shell, Upload Document, Jobrole Skill, Jobrole Tasks, Level of Responsibility, Certificates, Transfer History, History, the sister-company dialog, or `splitAddress` (grep of `lib/` for those names). I did not run the test suite. All 22 test files above were confirmed to exist. Docs that quote shell line numbers and will go stale: `docs/client-presentation/content/g2g/_private/claims-{people,capability}.md`, `not-built-{people,capability}.md`, `components/domain/audit/README.md:16`. [VERIFIED]
+
+*Not written in this file, at the coordinator's request: the A1–A8 premise table and the "where the plan or the owner's task is wrong or incomplete" list; their evidence is in sections 1–15.*
+
+## 19. Tooling note and what I could not settle
+
+- `node scripts/dead-controls.mjs` on the 11 drawer files: one finding, the unreachable "under construction" branch (`employee-directory-sheets.tsx:1108-1115`; every tab id is excluded by the condition at :1108). It did **not** flag the dead Yes/No (section 7) or the two dead helpers (section 10). [VERIFIED]
+- `tsc --noEmit --incremental false -p tsconfig.json`: 14 errors in 8 files, none in a drawer or Organisation file; identical to the parent's `baseline-tsc-2026-12-23.txt`. `scripts/check-api-contract.mjs` was not run (it covers only Signals, Portfolio and Partner services). The test suite was not run. [VERIFIED]
+- Not settled: the 12 Word screenshots were not opened; nothing was rendered in a browser (overlap of Transfer and the Close X, clipped tabs, wide-screen layouts in the fixed 896 px drawer are INFERRED from class names); the cause of "Level 7 in the box, Level 3 in the banner" needs one query (section 9); header-versus-schedule hours need live data; whether transfer, bulk-centre, create and document events reach History is NOT CHECKED; one upload read back in both the drawer and the Document Library (plan A6) is NOT CHECKED; the NULL-tenant certificate claim (plan A7) is NOT CHECKED; live values of the sidebar `icon`/`sort_order` and of `org_details.mobile_no` / `registered_address` were not queried.
+
